@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <charconv>
+#include <utility>
 
 namespace guitarcomposer::theory
 {
@@ -77,11 +78,15 @@ int Pitch::midi() const
 
 std::expected<Pitch, ParseError> parsePitch(const std::string_view text, const OctaveConvention convention)
 {
-    const auto prefix = parseNotePrefix(text);
+    const auto prefix = detail::parseNotePrefix(text);
     if (!prefix)
     {
         return std::unexpected(ParseError{
             .position = 0, .token = std::string(text.substr(0, 1)), .message = "expected a note letter A-G"});
+    }
+    if (auto error = detail::accidentalError(*prefix, text))
+    {
+        return std::unexpected(std::move(*error));
     }
 
     const auto displayedOctave = parseOctave(text, prefix->length);

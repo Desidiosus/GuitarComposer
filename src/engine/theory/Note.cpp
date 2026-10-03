@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <utility>
 
 namespace guitarcomposer::theory
 {
@@ -71,7 +72,7 @@ int Note::fifths() const
     return kLetterFifths[static_cast<std::size_t>(letterIndex(letter_))] + kFifthsPerSharp * alteration_;
 }
 
-AccidentalPrefix parseAccidentals(const std::string_view text)
+detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
 {
     AccidentalPrefix result;
     while (result.length < text.size())
@@ -89,7 +90,7 @@ AccidentalPrefix parseAccidentals(const std::string_view text)
     return result;
 }
 
-std::optional<NotePrefix> parseNotePrefix(const std::string_view text)
+std::optional<detail::NotePrefix> detail::parseNotePrefix(const std::string_view text)
 {
     if (text.empty())
     {
@@ -107,6 +108,18 @@ std::optional<NotePrefix> parseNotePrefix(const std::string_view text)
                       .length = 1 + length};
 }
 
+std::optional<ParseError> detail::accidentalError(const NotePrefix& prefix, const std::string_view note,
+                                                  const std::size_t offset)
+{
+    if (std::abs(prefix.note.alteration()) <= kDoubleSharp)
+    {
+        return std::nullopt;
+    }
+    return ParseError{.position = offset + 1,
+                      .token = std::string(note.substr(1, prefix.length - 1)),
+                      .message = "too many accidentals"};
+}
+
 std::expected<Note, ParseError> parseNote(const std::string_view text)
 {
     if (text.empty())
@@ -114,18 +127,16 @@ std::expected<Note, ParseError> parseNote(const std::string_view text)
         return std::unexpected(ParseError{.position = 0, .token = "", .message = "missing note"});
     }
 
-    const auto prefix = parseNotePrefix(text);
+    const auto prefix = detail::parseNotePrefix(text);
     if (!prefix)
     {
         return std::unexpected(ParseError{
             .position = 0, .token = std::string(text.substr(0, 1)), .message = "expected a note letter A-G"});
     }
 
-    if (std::abs(prefix->note.alteration()) > 2)
+    if (auto error = detail::accidentalError(*prefix, text))
     {
-        return std::unexpected(ParseError{.position = 1,
-                                          .token = std::string(text.substr(1, prefix->length - 1)),
-                                          .message = "too many accidentals"});
+        return std::unexpected(std::move(*error));
     }
 
     if (prefix->length != text.size())

@@ -47,6 +47,10 @@ TEST_CASE("pitch parse errors point at the problem", "[pitch]")
     CHECK(trailing.error().token == "x");
 
     CHECK_FALSE(parsePitch("C99").has_value());
+
+    const auto accidentals = parsePitch("C###4");
+    REQUIRE_FALSE(accidentals.has_value());
+    CHECK(accidentals.error().message == "too many accidentals");
 }
 
 TEST_CASE("pitch parsing rejects huge octaves to prevent overflow", "[pitch]")

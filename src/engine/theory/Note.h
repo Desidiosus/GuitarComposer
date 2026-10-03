@@ -64,6 +64,9 @@ class Note
     int alteration_ = 0;
 };
 
+namespace detail
+{
+
 struct AccidentalPrefix
 {
     int alteration = 0;
@@ -79,6 +82,11 @@ struct NotePrefix
 };
 
 std::optional<NotePrefix> parseNotePrefix(std::string_view text);
+std::optional<ParseError> accidentalError(const NotePrefix& prefix, std::string_view note,
+                                          std::size_t offset = 0);
+
+} // namespace detail
+
 std::expected<Note, ParseError> parseNote(std::string_view text);
 
 std::string formatAlteration(int alteration, Accidentals accidentals);

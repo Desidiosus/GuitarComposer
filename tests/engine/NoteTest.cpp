@@ -67,11 +67,11 @@ TEST_CASE("note parse errors carry the position and token", "[note]")
 
 TEST_CASE("note prefixes report how much text they consumed", "[note]")
 {
-    const auto prefix = parseNotePrefix("Bbm7");
+    const auto prefix = detail::parseNotePrefix("Bbm7");
     REQUIRE(prefix.has_value());
     CHECK(prefix->note == Note(Letter::B, kFlat));
     CHECK(prefix->length == 2);
-    CHECK_FALSE(parseNotePrefix("m7").has_value());
+    CHECK_FALSE(detail::parseNotePrefix("m7").has_value());
 }
 
 TEST_CASE("notes format with ASCII or Unicode accidentals", "[note]")

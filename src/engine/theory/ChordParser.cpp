@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/ChordParser.h"
 
+#include "engine/theory/Harte.h"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -319,10 +321,8 @@ class QualityParser
 
     std::expected<void, ParseError> parseAddition(const std::size_t start)
     {
-        while (consume(" "))
-        {
-        }
-        const auto [alteration, length] = parseAccidentals(rest());
+        skipSpaces();
+        const auto [alteration, length] = detail::parseAccidentals(rest());
         position_ += length;
         const auto number = readNumber();
         if (!number ||
@@ -449,6 +449,123 @@ void removeNumber(std::vector<Interval>& formula, int number)
     std::erase_if(formula, [number](const Interval& interval) { return interval.number() == number; });
 }
 
+bool isPlainDominantSeventh(const QualitySpec& spec)
+{
+    return spec.base == Base::None && !spec.majorSeventh && (spec.level == 0 || spec.level == 7) &&
+           spec.alterations.empty();
+}
+
+bool hasExtensions(const QualitySpec& spec)
+{
+    return spec.level != 0 || spec.majorSeventh || spec.sus2 || spec.sus4 || !spec.alterations.empty();
+}
+
+bool hasMinorThird(const Base base)
+{
+    return base == Base::Minor || base == Base::Diminished || base == Base::HalfDiminished;
+}
+
+void addThird(std::vector<Interval>& formula, const QualitySpec& spec)
+{
+    if (spec.sus2)
+    {
+        formula.emplace_back(2);
+    }
+    if (spec.sus4)
+    {
+        formula.emplace_back(4);
+    }
+    if (!spec.sus2 && !spec.sus4)
+    {
+        formula.push_back(hasMinorThird(spec.base) ? kMinorThird : kMajorThird);
+    }
+}
+
+Interval fifthOf(const Base base)
+{
+    if (base == Base::Diminished || base == Base::HalfDiminished)
+    {
+        return kDiminishedFifth;
+    }
+    if (base == Base::Augmented)
+    {
+        return kAugmentedFifth;
+    }
+    return kPerfectFifth;
+}
+
+Interval seventhOf(const QualitySpec& spec)
+{
+    if (spec.majorSeventh)
+    {
+        return kMajorSeventh;
+    }
+    if (spec.base == Base::Diminished)
+    {
+        return kDiminishedSeventh;
+    }
+    return kMinorSeventh;
+}
+
+int extensionLevel(const QualitySpec& spec)
+{
+    return spec.base == Base::HalfDiminished && spec.level == 0 ? 7 : spec.level;
+}
+
+void addExtensions(std::vector<Interval>& formula, const QualitySpec& spec)
+{
+    const int level = extensionLevel(spec);
+    if (level == 6)
+    {
+        formula.emplace_back(6);
+        if (spec.sixNine)
+        {
+            formula.emplace_back(9);
+        }
+        return;
+    }
+    if (level < 7)
+    {
+        return;
+    }
+
+    formula.push_back(seventhOf(spec));
+    if (level >= 9)
+    {
+        formula.emplace_back(9);
+    }
+    if (level == 11 || (level == 13 && hasMinorThird(spec.base)))
+    {
+        formula.emplace_back(11);
+    }
+    if (level == 13)
+    {
+        formula.emplace_back(13);
+    }
+}
+
+void applyAlterations(std::vector<Interval>& formula, const std::vector<Interval>& alterations)
+{
+    for (const auto& alteration : alterations)
+    {
+        std::erase(formula, Interval(alteration.number()));
+        if (std::ranges::find(formula, alteration) == formula.end())
+        {
+            formula.push_back(alteration);
+        }
+    }
+}
+
+std::vector<Interval> tertianFormula(const QualitySpec& spec)
+{
+    std::vector formula{kPerfectUnison};
+    addThird(formula, spec);
+    formula.push_back(fifthOf(spec.base));
+    addExtensions(formula, spec);
+    applyAlterations(formula, spec.alterations);
+    return formula;
+}
+
 std::expected<std::vector<Interval>, ParseError>
 buildFormula(const QualitySpec& spec, const std::string_view text, const std::size_t qualityStart)
 {
@@ -459,107 +576,27 @@ buildFormula(const QualitySpec& spec, const std::string_view text, const std::si
                                           .message = std::move(message)});
     };
 
-    std::vector<Interval> formula{Interval(1)};
-
+    std::vector<Interval> formula;
     if (spec.altered)
     {
-        if (spec.base != Base::None || spec.majorSeventh || (spec.level != 0 && spec.level != 7) ||
-            !spec.alterations.empty())
+        if (!isPlainDominantSeventh(spec))
         {
             return fail("alt only applies to a plain dominant seventh");
         }
-        formula.insert(formula.end(),
-                       {Interval(3), Interval(7, -1), Interval(9, -1), Interval(9, 1), Interval(13, -1)});
+        formula = {kPerfectUnison, kMajorThird,     kMinorSeventh,
+                   kMinorNinth,    kAugmentedNinth, kMinorThirteenth};
     }
     else if (spec.base == Base::Power)
     {
-        if (spec.level != 0 || spec.majorSeventh || spec.sus2 || spec.sus4 || !spec.alterations.empty())
+        if (hasExtensions(spec))
         {
             return fail("a power chord takes no extensions");
         }
-        formula.emplace_back(5);
+        formula = {kPerfectUnison, kPerfectFifth};
     }
     else
     {
-        const bool minorThird =
-            spec.base == Base::Minor || spec.base == Base::Diminished || spec.base == Base::HalfDiminished;
-        if (spec.sus2)
-        {
-            formula.emplace_back(2);
-        }
-        if (spec.sus4)
-        {
-            formula.emplace_back(4);
-        }
-        if (!spec.sus2 && !spec.sus4)
-        {
-            formula.emplace_back(minorThird ? Interval(3, -1) : Interval(3));
-        }
-
-        if (spec.base == Base::Diminished || spec.base == Base::HalfDiminished)
-        {
-            formula.emplace_back(5, -1);
-        }
-        else if (spec.base == Base::Augmented)
-        {
-            formula.emplace_back(5, 1);
-        }
-        else
-        {
-            formula.emplace_back(5);
-        }
-
-        int level = spec.level;
-        if (spec.base == Base::HalfDiminished && level == 0)
-        {
-            level = 7;
-        }
-
-        if (level == 6)
-        {
-            formula.emplace_back(6);
-            if (spec.sixNine)
-            {
-                formula.emplace_back(9);
-            }
-        }
-        else if (level >= 7)
-        {
-            if (spec.majorSeventh)
-            {
-                formula.emplace_back(7);
-            }
-            else if (spec.base == Base::Diminished)
-            {
-                formula.emplace_back(7, -2);
-            }
-            else
-            {
-                formula.emplace_back(7, -1);
-            }
-
-            if (level >= 9)
-            {
-                formula.emplace_back(9);
-            }
-            if (level == 11 || (level == 13 && minorThird))
-            {
-                formula.emplace_back(11);
-            }
-            if (level == 13)
-            {
-                formula.emplace_back(13);
-            }
-        }
-
-        for (const auto& alteration : spec.alterations)
-        {
-            std::erase(formula, Interval(alteration.number()));
-            if (std::ranges::find(formula, alteration) == formula.end())
-            {
-                formula.emplace_back(alteration);
-            }
-        }
+        formula = tertianFormula(spec);
     }
 
     for (const auto& addition : spec.additions)
@@ -578,7 +615,35 @@ buildFormula(const QualitySpec& spec, const std::string_view text, const std::si
     return formula;
 }
 
-std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const NotePrefix& root)
+std::expected<Note, ParseError> parseSlashBass(const std::string_view text, const std::size_t position)
+{
+    const auto bassText = text.substr(position);
+    if (bassText.empty())
+    {
+        return std::unexpected(ParseError{.position = position, .token = "", .message = "missing bass note"});
+    }
+    const auto bassPrefix = detail::parseNotePrefix(bassText);
+    if (!bassPrefix)
+    {
+        return std::unexpected(
+            ParseError{.position = position,
+                       .token = std::string(bassText.substr(0, codePointLength(bassText[0]))),
+                       .message = "expected a bass note"});
+    }
+    if (auto error = detail::accidentalError(*bassPrefix, bassText, position))
+    {
+        return std::unexpected(std::move(*error));
+    }
+    if (bassPrefix->length != bassText.size())
+    {
+        return std::unexpected(ParseError{.position = position + bassPrefix->length,
+                                          .token = std::string(bassText.substr(bassPrefix->length)),
+                                          .message = "unexpected text after bass note"});
+    }
+    return bassPrefix->note;
+}
+
+std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)
 {
     QualityParser quality(text, root.length);
     const auto spec = quality.parse();
@@ -594,32 +659,15 @@ std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const 
     }
 
     std::optional<Note> bass;
-    if (auto position = quality.end(); position < text.size())
+    if (const auto slash = quality.end(); slash < text.size())
     {
-        ++position;
-        const auto bassText = text.substr(position);
-        if (bassText.empty())
+        const auto parsed = parseSlashBass(text, slash + 1);
+        if (!parsed)
         {
-            return std::unexpected(
-                ParseError{.position = position, .token = "", .message = "missing bass note"});
+            return std::unexpected(parsed.error());
         }
-        const auto bassPrefix = parseNotePrefix(bassText);
-        if (!bassPrefix)
-        {
-            return std::unexpected(
-                ParseError{.position = position,
-                           .token = std::string(bassText.substr(0, codePointLength(bassText[0]))),
-                           .message = "expected a bass note"});
-        }
-        if (bassPrefix->length != bassText.size())
-        {
-            return std::unexpected(ParseError{.position = position + bassPrefix->length,
-                                              .token = std::string(bassText.substr(bassPrefix->length)),
-                                              .message = "unexpected text after bass note"});
-        }
-        bass = bassPrefix->note;
+        bass = *parsed;
     }
-
     return Chord(root.note, *formula, bass);
 }
 
@@ -637,12 +685,26 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
         return std::unexpected(ParseError{.position = 0, .token = "", .message = "missing chord root"});
     }
 
-    const auto root = parseNotePrefix(text);
+    const auto root = detail::parseNotePrefix(text);
     if (!root)
     {
         return std::unexpected(ParseError{.position = 0,
                                           .token = std::string(text.substr(0, codePointLength(text[0]))),
                                           .message = "expected a chord root A-G"});
+    }
+    if (auto error = detail::accidentalError(*root, text))
+    {
+        return std::unexpected(std::move(*error));
+    }
+
+    if (root->length < text.size() && text[root->length] == ':')
+    {
+        auto chord = detail::parseHarte(text, *root);
+        if (!chord)
+        {
+            return std::unexpected(chord.error());
+        }
+        return *chord;
     }
 
     return parseSymbol(text, *root);

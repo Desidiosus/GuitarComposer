@@ -164,6 +164,20 @@ TEST_CASE("parse errors point at the offending token", "[parser]")
     CHECK(errorOf("C5maj7").position == 1);
 }
 
+TEST_CASE("roots and basses take at most a double sharp or flat", "[parser]")
+{
+    const auto root = errorOf("C###");
+    CHECK(root.message == "too many accidentals");
+    CHECK(root.position == 1);
+    CHECK(errorOf("Cbbb:maj").message == "too many accidentals");
+
+    const auto bass = errorOf("C/E###");
+    CHECK(bass.message == "too many accidentals");
+    CHECK(bass.position == 3);
+
+    CHECK(formulaOf("C##") == Tokens{"1", "3", "5"});
+}
+
 TEST_CASE("the parser never crashes on arbitrary input", "[parser]")
 {
     const std::string alphabet = "ABCDEFGabcdefgmijMnosu#b+-^()/,0123456789 :*";

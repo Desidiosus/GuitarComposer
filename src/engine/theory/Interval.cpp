@@ -14,8 +14,8 @@ namespace
 {
 
 constexpr int kMaxIntervalNumber = 15;
-constexpr int kMinAlteration = -3;
-constexpr int kMaxAlteration = 2;
+constexpr int kMinAlteration = kTripleFlat;
+constexpr int kMaxAlteration = kDoubleSharp;
 
 constexpr std::array<std::string_view, kLettersPerOctave> kOrdinals{"unison", "second", "third",  "fourth",
                                                                     "fifth",  "sixth",  "seventh"};
@@ -134,7 +134,7 @@ std::string Interval::longName() const
 
 std::expected<Interval, ParseError> parseInterval(const std::string_view token)
 {
-    const auto [alteration, length] = parseAccidentals(token);
+    const auto [alteration, length] = detail::parseAccidentals(token);
     if (alteration < kMinAlteration || alteration > kMaxAlteration)
     {
         return std::unexpected(ParseError{
