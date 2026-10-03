@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PluginProcessor.h"
 
+#include "BinaryData.h"
 #include "plugin/PluginState.h"
 #include "plugin/lab/LabEditor.h"
 
@@ -11,6 +12,15 @@ namespace
 
 constexpr int kMidiBufferBytes = 16384;
 constexpr int kMidiChannelCount = 16;
+
+// The embedded data never changes, so every plugin instance in the process shares one parse.
+const std::expected<theory::Catalogue, theory::LoadError>& embeddedCatalogue()
+{
+    static const auto kCatalogue =
+        theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
+                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize));
+    return kCatalogue;
+}
 
 } // namespace
 
@@ -111,8 +121,8 @@ void GuitarComposerProcessor::trackInputNotes(const juce::MidiBuffer& midi)
         }
 
         const auto note = static_cast<unsigned>(message.getNoteNumber());
-        const auto bit = std::uint64_t{1} << (note % 64);
-        auto& word = heldNotes_[note / 64];
+        const auto bit = std::uint64_t{1} << (note % kNotesPerHeldWord);
+        auto& word = heldNotes_[note / kNotesPerHeldWord];
         if (message.isNoteOn())
         {
             word.fetch_or(bit);
@@ -147,7 +157,7 @@ std::array<bool, theory::kMidiNoteCount> GuitarComposerProcessor::heldInputNotes
     std::array<bool, theory::kMidiNoteCount> result{};
     for (std::size_t note = 0; note < result.size(); ++note)
     {
-        result[note] = (heldNotes_[note / 64].load() >> (note % 64)) & 1u;
+        result[note] = (heldNotes_[note / kNotesPerHeldWord].load() >> (note % kNotesPerHeldWord)) & 1u;
     }
     return result;
 }
@@ -194,6 +204,30 @@ void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
 {
     previewSound_.store(enabled);
     updateState([enabled](juce::ValueTree& s) { s.setProperty(ids::kPreviewSound, enabled, nullptr); });
+}
+
+const theory::Catalogue* GuitarComposerProcessor::catalogue()
+{
+    const auto& loaded = embeddedCatalogue();
+    return loaded ? &*loaded : nullptr;
+}
+
+const theory::LoadError* GuitarComposerProcessor::catalogueError()
+{
+    const auto& loaded = embeddedCatalogue();
+    return loaded ? nullptr : &loaded.error();
+}
+
+theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return displayOptionsFrom(state_.getChildWithName(ids::kPreferences));
+}
+
+void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& options)
+{
+    updateState([&options](const juce::ValueTree& s)
+                { storeDisplayOptions(s.getChildWithName(ids::kPreferences), options); });
 }
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)

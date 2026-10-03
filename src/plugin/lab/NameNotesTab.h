@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/theory/Constants.h"
+#include "plugin/lab/LabTab.h"
+#include "plugin/lab/ResultActions.h"
+
+#include <array>
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class NameNotesTab final : public LabTab, juce::Timer
+{
+  public:
+    explicit NameNotesTab(LabContext& labContext);
+    ~NameNotesTab() override;
+
+    void resized() override;
+    void refresh() override;
+
+    void timerCallback() override;
+
+  private:
+    class ToggleKeyboard;
+
+    void toggle(int note);
+    bool isLit(int note) const;
+    std::vector<int> currentNotes() const;
+    void storeSelection() const;
+    void update();
+    std::optional<MidiClip> currentClip() const;
+
+    juce::MidiKeyboardState keyboardState_;
+    std::unique_ptr<ToggleKeyboard> keyboard_;
+    std::set<int> selected_;
+    std::array<bool, theory::kMidiNoteCount> heldInput_{};
+    juce::Label hint_;
+    juce::TextButton clearButton_{"Clear"};
+    ResultActions actions_;
+    juce::TextEditor result_;
+    std::string name_;
+};
+
+} // namespace guitarcomposer::plugin

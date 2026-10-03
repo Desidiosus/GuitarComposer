@@ -18,7 +18,6 @@ enum class NameRule : std::uint8_t
 {
     Dictionary,
     SingleNote,
-    PowerChord,
     Dyad,
     Octave,
     TriadPlusExtras,

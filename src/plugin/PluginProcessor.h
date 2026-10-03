@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/theory/Catalogue.h"
+#include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PreviewSynth.h"
@@ -51,7 +53,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     double hostBpm() const { return currentBpm_.load(); }
-    std::array<bool, 128> heldInputNotes() const;
+    std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
 
     juce::ValueTree stateSnapshot() const;
     // Runs `read` under the state lock, so it should copy out what it needs and return.
@@ -62,10 +64,17 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
+    static const theory::Catalogue* catalogue();
+    static const theory::LoadError* catalogueError();
+    theory::DisplayOptions displayOptions() const;
+    void setDisplayOptions(const theory::DisplayOptions& options);
+
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
+    static constexpr int kNotesPerHeldWord = 64;
+
     void updateTempoFromHost();
     void trackInputNotes(const juce::MidiBuffer& midi);
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
@@ -83,7 +92,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
     bool previewWasOn_ = true;
-    std::array<std::atomic<std::uint64_t>, 2> heldNotes_{};
+    std::array<std::atomic<std::uint64_t>, theory::kMidiNoteCount / kNotesPerHeldWord> heldNotes_{};
 
     mutable juce::CriticalSection stateLock_;
     juce::ValueTree state_;

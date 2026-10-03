@@ -3,7 +3,6 @@
 
 #include "engine/theory/Pitch.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/PluginState.h"
 
 #include <charconv>
 #include <limits>
@@ -65,6 +64,7 @@ void NotesTab::update()
     tokens.addTokens(text, " ", "");
     tokens.removeEmptyStrings();
 
+    const auto octaves = context_.processor.displayOptions().octaves;
     for (const auto& token : tokens)
     {
         if (const auto number = midiNumber(token))
@@ -73,7 +73,7 @@ void NotesTab::update()
             continue;
         }
 
-        const auto pitch = theory::parsePitch(token.toStdString());
+        const auto pitch = theory::parsePitch(token.toStdString(), octaves);
         if (!pitch)
         {
             result_.setText("Can't read \"" + token + "\": " + juce::String(pitch.error().message),

@@ -18,6 +18,11 @@ clap_juce_extensions_plugin(TARGET GuitarComposer
     CLAP_ID "io.github.desidiosus.guitarcomposer"
     CLAP_FEATURES instrument note-effect)
 
+juce_add_binary_data(guitarcomposer_data
+    SOURCES
+        ${PROJECT_SOURCE_DIR}/data/theory/chords.json
+        ${PROJECT_SOURCE_DIR}/data/theory/scales.json)
+
 target_sources(GuitarComposer PRIVATE
     ClipExport.cpp
     MidiClip.cpp
@@ -28,6 +33,9 @@ target_sources(GuitarComposer PRIVATE
     lab/LabTab.cpp
     lab/ResultActions.cpp
     lab/NotesTab.cpp
+    lab/PreferencesBar.cpp
+    lab/ChordTab.cpp
+    lab/NameNotesTab.cpp
     lab/LabEditor.cpp)
 
 target_include_directories(GuitarComposer PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -40,6 +48,7 @@ target_compile_definitions(GuitarComposer PUBLIC
 target_link_libraries(GuitarComposer
     PRIVATE
         guitarcomposer_engine
+        guitarcomposer_data
         juce::juce_audio_utils
         clap_juce_extensions
     PUBLIC

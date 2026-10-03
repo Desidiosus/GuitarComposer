@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/LabEditor.h"
 
+#include "plugin/lab/ChordTab.h"
+#include "plugin/lab/NameNotesTab.h"
 #include "plugin/lab/NotesTab.h"
 
 namespace guitarcomposer::plugin
@@ -15,7 +17,17 @@ constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
 
 LabEditor::LabEditor(GuitarComposerProcessor& owner)
     : AudioProcessorEditor(owner), processor_(owner),
-      context_{.processor = owner, .audition = [this](const MidiClip& clip) { auditionRequested(clip); }}
+      context_{.processor = owner,
+               .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
+               .catalogue = owner.catalogue(),
+               .worker = worker_,
+               .options = [this] { return processor_.displayOptions(); }},
+      preferences_(
+          [this](const theory::DisplayOptions& options)
+          {
+              processor_.setDisplayOptions(options);
+              refreshTabs();
+          })
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),
@@ -24,26 +36,38 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
     previewToggle_.onClick = [this] { processor_.setPreviewSoundEnabled(previewToggle_.getToggleState()); };
     panicButton_.onClick = [this] { processor_.panic(); };
+    preferences_.setOptions(processor_.displayOptions());
 
     hostNotice_.setText("Your DAW hasn't started this plugin yet. Press play and stop once to wake it up.",
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
-    hostNotice_.setVisible(false);
+
+    if (const auto* error = GuitarComposerProcessor::catalogueError())
+    {
+        catalogueNotice_.setText("Chord catalogue failed to load: " + juce::String(error->document) + " " +
+                                     juce::String(error->path) + ": " + juce::String(error->message),
+                                 juce::dontSendNotification);
+    }
+    catalogueNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
     const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
+    tabs_.addTab("Chord", tabColour, new ChordTab(context_), true);
+    tabs_.addTab("Name notes", tabColour, new NameNotesTab(context_), true);
 
     for (auto* component :
-         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &hostNotice_, &tabs_})
+         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &preferences_,
+                                           &hostNotice_, &catalogueNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
     hostNotice_.setVisible(false);
+    catalogueNotice_.setVisible(GuitarComposerProcessor::catalogueError() != nullptr);
 
     processor_.addChangeListener(this);
     setResizable(true, true);
-    setResizeLimits(640, 420, 2400, 1600);
-    setSize(900, 600);
+    setResizeLimits(760, 480, 2400, 1600);
+    setSize(1000, 680);
     startTimerHz(10);
 }
 
@@ -66,11 +90,18 @@ void LabEditor::resized()
     previewToggle_.setBounds(top.removeFromRight(130));
     header_.setBounds(top);
 
-    if (hostNotice_.isVisible())
+    area.removeFromTop(4);
+    preferences_.setBounds(area.removeFromTop(26));
+
+    for (auto* notice : {&hostNotice_, &catalogueNotice_})
     {
-        area.removeFromTop(4);
-        hostNotice_.setBounds(area.removeFromTop(24));
+        if (notice->isVisible())
+        {
+            area.removeFromTop(4);
+            notice->setBounds(area.removeFromTop(24));
+        }
     }
+
     area.removeFromTop(4);
     tabs_.setBounds(area);
 }
@@ -94,25 +125,30 @@ void LabEditor::timerCallback()
     if (processor_.processCallCount() != pendingAudition_->processCallsAtRequest)
     {
         pendingAudition_.reset();
-        if (hostNotice_.isVisible())
-        {
-            hostNotice_.setVisible(false);
-            resized();
-        }
+        showHostNotice(false);
         return;
     }
 
-    if (juce::Time::getMillisecondCounter() - pendingAudition_->requestedAtMs > kHostSilenceTimeoutMs &&
-        !hostNotice_.isVisible())
+    if (juce::Time::getMillisecondCounter() - pendingAudition_->requestedAtMs > kHostSilenceTimeoutMs)
     {
-        hostNotice_.setVisible(true);
-        resized();
+        showHostNotice(true);
     }
+}
+
+void LabEditor::showHostNotice(const bool visible)
+{
+    if (hostNotice_.isVisible() == visible)
+    {
+        return;
+    }
+    hostNotice_.setVisible(visible);
+    resized();
 }
 
 void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
+    preferences_.setOptions(processor_.displayOptions());
     refreshTabs();
 }
 

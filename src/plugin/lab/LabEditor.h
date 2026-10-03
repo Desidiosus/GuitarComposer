@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/EngineWorker.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/LabTab.h"
+#include "plugin/lab/PreferencesBar.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <optional>
@@ -30,15 +32,19 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     };
 
     void auditionRequested(const MidiClip& clip);
+    void showHostNotice(bool visible);
     void refreshTabs() const;
 
     GuitarComposerProcessor& processor_;
+    EngineWorker worker_;
     LabContext context_;
 
     juce::Label header_;
     juce::ToggleButton previewToggle_{"Preview sound"};
     juce::TextButton panicButton_{"Panic"};
+    PreferencesBar preferences_;
     juce::Label hostNotice_;
+    juce::Label catalogueNotice_;
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
     std::optional<PendingAudition> pendingAudition_;
 

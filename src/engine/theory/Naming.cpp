@@ -565,8 +565,6 @@ std::string renderName(const ChordName& name, const DisplayOptions& options)
         return root;
     case NameRule::Octave:
         return root + " octave";
-    case NameRule::PowerChord:
-        return root + (longStyle ? " power chord" : "5") + bassText(chord, options);
     case NameRule::Dyad:
     {
         const auto upper = formatNote(chord.notes().back(), options.accidentals);
