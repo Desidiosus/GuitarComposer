@@ -1,0 +1,5905 @@
+{
+  "format": "guitarcomposer.chords",
+  "version": 1,
+  "qualities": [
+    {
+      "id": "maj",
+      "formula": [
+        "1",
+        "3",
+        "5"
+      ],
+      "symbol": {
+        "pop": "",
+        "long": "major"
+      },
+      "aliases": [
+        "maj",
+        "M"
+      ],
+      "complexity": 1
+    },
+    {
+      "id": "m",
+      "formula": [
+        "1",
+        "b3",
+        "5"
+      ],
+      "symbol": {
+        "pop": "m",
+        "jazz": "-",
+        "long": "minor"
+      },
+      "aliases": [
+        "m",
+        "-",
+        "min",
+        "mi"
+      ],
+      "complexity": 1,
+      "minor": true
+    },
+    {
+      "id": "dim",
+      "formula": [
+        "1",
+        "b3",
+        "b5"
+      ],
+      "symbol": {
+        "pop": "dim",
+        "jazz": "°",
+        "long": "diminished"
+      },
+      "aliases": [
+        "dim",
+        "°",
+        "o"
+      ],
+      "complexity": 1,
+      "minor": true
+    },
+    {
+      "id": "aug",
+      "formula": [
+        "1",
+        "3",
+        "#5"
+      ],
+      "symbol": {
+        "pop": "aug",
+        "jazz": "+",
+        "long": "augmented"
+      },
+      "aliases": [
+        "aug",
+        "+"
+      ],
+      "complexity": 1
+    },
+    {
+      "id": "sus2",
+      "formula": [
+        "1",
+        "2",
+        "5"
+      ],
+      "symbol": {
+        "pop": "sus2",
+        "long": "suspended second"
+      },
+      "aliases": [
+        "sus2"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "sus4",
+      "formula": [
+        "1",
+        "4",
+        "5"
+      ],
+      "symbol": {
+        "pop": "sus4",
+        "long": "suspended fourth"
+      },
+      "aliases": [
+        "sus4"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "sus4addb9adds11",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "sus4addb9add#11",
+        "long": "suspended fourth flat nine sharp eleven"
+      },
+      "aliases": [
+        "sus4addb9add#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "maj7",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7",
+        "jazz": "Δ7",
+        "long": "major seventh"
+      },
+      "aliases": [
+        "maj7",
+        "Δ7",
+        "M7",
+        "^7"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "maj7sus2",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus2",
+        "jazz": "Δ7sus2",
+        "long": "major seventh suspended second"
+      },
+      "aliases": [
+        "maj7sus2",
+        "Δ7sus2",
+        "M7sus2",
+        "^7sus2"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "maj7sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus4",
+        "jazz": "Δ7sus4",
+        "long": "major seventh suspended fourth"
+      },
+      "aliases": [
+        "maj7sus4",
+        "Δ7sus4",
+        "M7sus4",
+        "^7sus4"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "maj7sus4b9",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus4b9",
+        "jazz": "Δ7sus4b9",
+        "long": "major seventh suspended fourth flat nine"
+      },
+      "aliases": [
+        "maj7sus4b9",
+        "Δ7sus4b9",
+        "M7sus4b9",
+        "^7sus4b9"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7sus2add13",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "7",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus2add13",
+        "jazz": "Δ7sus2add13",
+        "long": "major seventh suspended second added thirteenth"
+      },
+      "aliases": [
+        "maj7sus2add13",
+        "Δ7sus2add13",
+        "M7sus2add13",
+        "^7sus2add13"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "maj7sus4s11",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus4#11",
+        "jazz": "Δ7sus4#11",
+        "long": "major seventh suspended fourth sharp eleven"
+      },
+      "aliases": [
+        "maj7sus4#11",
+        "Δ7sus4#11",
+        "M7sus4#11",
+        "^7sus4#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7b9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7b9",
+        "jazz": "Δ7b9",
+        "long": "major seventh flat nine"
+      },
+      "aliases": [
+        "maj7b9",
+        "Δ7b9",
+        "M7b9",
+        "^7b9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "maj7s9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9",
+        "jazz": "Δ7#9",
+        "long": "major seventh sharp nine"
+      },
+      "aliases": [
+        "maj7#9",
+        "Δ7#9",
+        "M7#9",
+        "^7#9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "maj7s9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9#11",
+        "jazz": "Δ7#9#11",
+        "long": "major seventh sharp nine sharp eleven"
+      },
+      "aliases": [
+        "maj7#9#11",
+        "Δ7#9#11",
+        "M7#9#11",
+        "^7#9#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "maj7b5",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7b5",
+        "jazz": "Δ7b5",
+        "long": "major seventh flat five"
+      },
+      "aliases": [
+        "maj7b5",
+        "Δ7b5",
+        "M7b5",
+        "^7b5"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj7b5b9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "maj7b5b9",
+        "jazz": "Δ7b5b9",
+        "long": "major seventh flat five flat nine"
+      },
+      "aliases": [
+        "maj7b5b9",
+        "Δ7b5b9",
+        "M7b5b9",
+        "^7b5b9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7b5s9add13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7",
+        "#9",
+        "13"
+      ],
+      "symbol": {
+        "pop": "maj7b5#9add13",
+        "jazz": "Δ7b5#9add13",
+        "long": "major seventh flat five sharp nine added thirteenth"
+      },
+      "aliases": [
+        "maj7b5#9add13",
+        "Δ7b5#9add13",
+        "M7b5#9add13",
+        "^7b5#9add13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "m7",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7",
+        "jazz": "-7",
+        "long": "minor seventh"
+      },
+      "aliases": [
+        "m7",
+        "-7",
+        "min7",
+        "mi7"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "m7b5",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "m7b5",
+        "jazz": "ø7",
+        "long": "half-diminished seventh"
+      },
+      "aliases": [
+        "m7b5",
+        "ø7",
+        "min7b5",
+        "-7b5"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "m7b9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b9",
+        "jazz": "-7b9",
+        "long": "minor seventh flat nine"
+      },
+      "aliases": [
+        "m7b9",
+        "-7b9",
+        "min7b9",
+        "mi7b9"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m7add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7add11",
+        "jazz": "-7add11",
+        "long": "minor seventh added eleventh"
+      },
+      "aliases": [
+        "m7add11",
+        "-7add11",
+        "min7add11",
+        "mi7add11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m7add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7add13",
+        "jazz": "-7add13",
+        "long": "minor seventh added thirteenth"
+      },
+      "aliases": [
+        "m7add13",
+        "-7add13",
+        "min7add13",
+        "mi7add13"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m7add11add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "m7add11add13",
+        "jazz": "-7add11add13",
+        "long": "minor seventh added eleventh added thirteenth"
+      },
+      "aliases": [
+        "m7add11add13",
+        "-7add11add13",
+        "min7add11add13",
+        "mi7add11add13"
+      ],
+      "complexity": 6,
+      "minor": true
+    },
+    {
+      "id": "m7s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7#11",
+        "jazz": "-7#11",
+        "long": "minor seventh sharp eleven"
+      },
+      "aliases": [
+        "m7#11",
+        "-7#11",
+        "min7#11",
+        "mi7#11"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m7b9add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b9add11",
+        "jazz": "-7b9add11",
+        "long": "minor seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "m7b9add11",
+        "-7b9add11",
+        "min7b9add11",
+        "mi7b9add11"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "m7b9b13add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b9b13add11",
+        "jazz": "-7b9b13add11",
+        "long": "minor seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "m7b9b13add11",
+        "-7b9b13add11",
+        "min7b9b13add11",
+        "mi7b9b13add11"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "7b9s9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9#9",
+        "long": "dominant seventh flat nine sharp nine"
+      },
+      "aliases": [
+        "7b9#9"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "m7b9s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b9#11",
+        "jazz": "-7b9#11",
+        "long": "minor seventh flat nine sharp eleven"
+      },
+      "aliases": [
+        "m7b9#11",
+        "-7b9#11",
+        "min7b9#11",
+        "mi7b9#11"
+      ],
+      "complexity": 8,
+      "minor": true
+    },
+    {
+      "id": "7b9s9b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "#9",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9#9b13",
+        "long": "dominant seventh flat nine sharp nine flat thirteen"
+      },
+      "aliases": [
+        "7b9#9b13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "m7b9s11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b9#11b13",
+        "jazz": "-7b9#11b13",
+        "long": "minor seventh flat nine sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "m7b9#11b13",
+        "-7b9#11b13",
+        "min7b9#11b13",
+        "mi7b9#11b13"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "m11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m11b13",
+        "jazz": "-11b13",
+        "long": "minor eleventh flat thirteen"
+      },
+      "aliases": [
+        "m11b13",
+        "-11b13",
+        "min11b13",
+        "mi11b13"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "m7b5b9",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "m7b5b9",
+        "jazz": "ø7b9",
+        "long": "half-diminished seventh flat nine"
+      },
+      "aliases": [
+        "m7b5b9",
+        "ø7b9",
+        "min7b5b9",
+        "-7b5b9"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m7b5b9add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "m7b5b9add11",
+        "jazz": "ø7b9add11",
+        "long": "half-diminished seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "m7b5b9add11",
+        "ø7b9add11",
+        "min7b5b9add11",
+        "-7b5b9add11"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "7b5b9s9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "7b5b9#9",
+        "long": "dominant seventh flat five flat nine sharp nine"
+      },
+      "aliases": [
+        "7b5b9#9"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "m7b5b9b13add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "m7b5b9b13add11",
+        "jazz": "ø7b9b13add11",
+        "long": "half-diminished seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "m7b5b9b13add11",
+        "ø7b9b13add11",
+        "min7b5b9b13add11",
+        "-7b5b9b13add11"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "7b5b9s9b13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "#9",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "7b5b9#9b13",
+        "long": "dominant seventh flat five flat nine sharp nine flat thirteen"
+      },
+      "aliases": [
+        "7b5b9#9b13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "m7b5b9add11add13",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "b9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "11"
+      ],
+      "symbol": {
+        "pop": "m7b5b9add11add13",
+        "jazz": "ø7b9add11add13",
+        "long": "half-diminished seventh flat nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "m7b5b9add11add13",
+        "ø7b9add11add13",
+        "min7b5b9add11add13",
+        "-7b5b9add11add13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "mmaj7",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7",
+        "jazz": "-Δ7",
+        "long": "minor major seventh"
+      },
+      "aliases": [
+        "mmaj7",
+        "-Δ7",
+        "-maj7"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "mmaj9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj9",
+        "jazz": "-Δ9",
+        "long": "minor major ninth"
+      },
+      "aliases": [
+        "mmaj9",
+        "-Δ9",
+        "-maj9"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9",
+        "jazz": "-Δ7b9",
+        "long": "minor major seventh flat nine"
+      },
+      "aliases": [
+        "mmaj7b9",
+        "-Δ7b9",
+        "-maj7b9"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "mmaj7s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7#11",
+        "jazz": "-Δ7#11",
+        "long": "minor major seventh sharp eleven"
+      },
+      "aliases": [
+        "mmaj7#11",
+        "-Δ7#11",
+        "-maj7#11"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9#11",
+        "jazz": "-Δ7b9#11",
+        "long": "minor major seventh flat nine sharp eleven"
+      },
+      "aliases": [
+        "mmaj7b9#11",
+        "-Δ7b9#11",
+        "-maj7b9#11"
+      ],
+      "complexity": 8,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9s11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9#11b13",
+        "jazz": "-Δ7b9#11b13",
+        "long": "minor major seventh flat nine sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "mmaj7b9#11b13",
+        "-Δ7b9#11b13",
+        "-maj7b9#11b13"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "mmaj9s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj9#11",
+        "jazz": "-Δ9#11",
+        "long": "minor major ninth sharp eleven"
+      },
+      "aliases": [
+        "mmaj9#11",
+        "-Δ9#11",
+        "-maj9#11"
+      ],
+      "complexity": 6,
+      "minor": true
+    },
+    {
+      "id": "mmaj11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "mmaj11",
+        "jazz": "-Δ11",
+        "long": "minor major eleventh"
+      },
+      "aliases": [
+        "mmaj11",
+        "-Δ11",
+        "-maj11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9add11",
+        "jazz": "-Δ7b9add11",
+        "long": "minor major seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "mmaj7b9add11",
+        "-Δ7b9add11",
+        "-maj7b9add11"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "mmaj9s11add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "mmaj9#11add13",
+        "jazz": "-Δ9#11add13",
+        "long": "minor major ninth sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "mmaj9#11add13",
+        "-Δ9#11add13",
+        "-maj9#11add13"
+      ],
+      "complexity": 8,
+      "minor": true
+    },
+    {
+      "id": "mmaj9s11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj9#11b13",
+        "jazz": "-Δ9#11b13",
+        "long": "minor major ninth sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "mmaj9#11b13",
+        "-Δ9#11b13",
+        "-maj9#11b13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "mmaj13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "mmaj13",
+        "jazz": "-Δ13",
+        "long": "minor major thirteenth"
+      },
+      "aliases": [
+        "mmaj13",
+        "-Δ13",
+        "-maj13"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9add11add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9add11add13",
+        "jazz": "-Δ7b9add11add13",
+        "long": "minor major seventh flat nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "mmaj7b9add11add13",
+        "-Δ7b9add11add13",
+        "-maj7b9add11add13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "mmaj11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "mmaj11b13",
+        "jazz": "-Δ11b13",
+        "long": "minor major eleventh flat thirteen"
+      },
+      "aliases": [
+        "mmaj11b13",
+        "-Δ11b13",
+        "-maj11b13"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "mmaj7b9b13add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "mmaj7b9b13add11",
+        "jazz": "-Δ7b9b13add11",
+        "long": "minor major seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "mmaj7b9b13add11",
+        "-Δ7b9b13add11",
+        "-maj7b9b13add11"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "7",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7",
+        "long": "dominant seventh"
+      },
+      "aliases": [
+        "7"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "7sus2",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "b7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7sus2",
+        "long": "dominant seventh suspended second"
+      },
+      "aliases": [
+        "7sus2"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "7sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b7"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7sus4",
+        "long": "dominant seventh suspended fourth"
+      },
+      "aliases": [
+        "7sus4"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "7sus2b5",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7sus2b5",
+        "long": "dominant seventh suspended second flat five"
+      },
+      "aliases": [
+        "7sus2b5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7sus2b5b9",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "b7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "7sus2b5b9",
+        "long": "dominant seventh suspended second flat five flat nine"
+      },
+      "aliases": [
+        "7sus2b5b9"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "7sus2s11",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "b7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7sus2#11",
+        "long": "dominant seventh suspended second sharp eleven"
+      },
+      "aliases": [
+        "7sus2#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "7b5",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7b5",
+        "long": "dominant seventh flat five"
+      },
+      "aliases": [
+        "7b5"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7b5add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7b5add11",
+        "long": "dominant seventh flat five added eleventh"
+      },
+      "aliases": [
+        "7b5add11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "13",
+        "long": "dominant thirteenth"
+      },
+      "aliases": [
+        "13"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "dim7",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7"
+      ],
+      "symbol": {
+        "pop": "dim7",
+        "jazz": "°7",
+        "long": "diminished seventh"
+      },
+      "aliases": [
+        "dim7",
+        "°7",
+        "o7"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "dim7b9",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "dim7b9",
+        "jazz": "°7b9",
+        "long": "diminished seventh flat nine"
+      },
+      "aliases": [
+        "dim7b9",
+        "°7b9",
+        "o7b9"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "dim9",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "dim9",
+        "jazz": "°9",
+        "long": "diminished ninth"
+      },
+      "aliases": [
+        "dim9",
+        "°9",
+        "o9"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "dim11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "dim11",
+        "jazz": "°11",
+        "long": "diminished eleventh"
+      },
+      "aliases": [
+        "dim11",
+        "°11",
+        "o11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "6b5b9s9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "6",
+        "b9",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "6b5b9#9",
+        "long": "major sixth flat five flat nine sharp nine"
+      },
+      "aliases": [
+        "6b5b9#9"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "dim7b9add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "dim7b9add11",
+        "jazz": "°7b9add11",
+        "long": "diminished seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "dim7b9add11",
+        "°7b9add11",
+        "o7b9add11"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "6b5b9s9b13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "6",
+        "b9",
+        "#9",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "6b5b9#9b13",
+        "long": "major sixth flat five flat nine sharp nine flat thirteen"
+      },
+      "aliases": [
+        "6b5b9#9b13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "dim7b9b13add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "bb7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "dim7b9b13add11",
+        "jazz": "°7b9b13add11",
+        "long": "diminished seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "dim7b9b13add11",
+        "°7b9b13add11",
+        "o7b9b13add11"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "dims5",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "#5"
+      ],
+      "symbol": {
+        "pop": "dim(#5)",
+        "jazz": "°(#5)",
+        "long": "diminished sharp five"
+      },
+      "aliases": [
+        "dim(#5)",
+        "°(#5)",
+        "o(#5)"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "6",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6",
+        "long": "major sixth"
+      },
+      "aliases": [
+        "6"
+      ],
+      "complexity": 2,
+      "preferred": true
+    },
+    {
+      "id": "6s9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6#9",
+        "long": "major sixth sharp nine"
+      },
+      "aliases": [
+        "6#9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "m6",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6",
+        "jazz": "-6",
+        "long": "minor sixth"
+      },
+      "aliases": [
+        "m6",
+        "-6",
+        "min6",
+        "mi6"
+      ],
+      "complexity": 2,
+      "minor": true,
+      "preferred": true
+    },
+    {
+      "id": "m6add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6add11",
+        "jazz": "-6add11",
+        "long": "minor sixth added eleventh"
+      },
+      "aliases": [
+        "m6add11",
+        "-6add11",
+        "min6add11",
+        "mi6add11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m6b9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6b9",
+        "jazz": "-6b9",
+        "long": "minor sixth flat nine"
+      },
+      "aliases": [
+        "m6b9",
+        "-6b9",
+        "min6b9",
+        "mi6b9"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m6b9b11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "b9",
+        "b11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6b9b11",
+        "jazz": "-6b9b11",
+        "long": "minor sixth flat nine flat eleven"
+      },
+      "aliases": [
+        "m6b9b11",
+        "-6b9b11",
+        "min6b9b11",
+        "mi6b9b11"
+      ],
+      "complexity": 8,
+      "minor": true
+    },
+    {
+      "id": "m6b9b11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "b9",
+        "b11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6b9b11b13",
+        "jazz": "-6b9b11b13",
+        "long": "minor sixth flat nine flat eleven flat thirteen"
+      },
+      "aliases": [
+        "m6b9b11b13",
+        "-6b9b11b13",
+        "min6b9b11b13",
+        "mi6b9b11b13"
+      ],
+      "complexity": 10,
+      "minor": true
+    },
+    {
+      "id": "maj9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj9",
+        "jazz": "Δ9",
+        "long": "major ninth"
+      },
+      "aliases": [
+        "maj9",
+        "Δ9",
+        "M9",
+        "^9"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "maj9sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj9sus4",
+        "jazz": "Δ9sus4",
+        "long": "major ninth suspended fourth"
+      },
+      "aliases": [
+        "maj9sus4",
+        "Δ9sus4",
+        "M9sus4",
+        "^9sus4"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj9sus4s11",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj9sus4#11",
+        "jazz": "Δ9sus4#11",
+        "long": "major ninth suspended fourth sharp eleven"
+      },
+      "aliases": [
+        "maj9sus4#11",
+        "Δ9sus4#11",
+        "M9sus4#11",
+        "^9sus4#11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj13sus4s11",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj13sus4#11",
+        "jazz": "Δ13sus4#11",
+        "long": "major thirteenth suspended fourth sharp eleven"
+      },
+      "aliases": [
+        "maj13sus4#11",
+        "Δ13sus4#11",
+        "M13sus4#11",
+        "^13sus4#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "add9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add9",
+        "long": "major added ninth"
+      },
+      "aliases": [
+        "add9"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add13",
+        "long": "major added thirteenth"
+      },
+      "aliases": [
+        "add13"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "addb9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "addb9",
+        "long": "major flat nine"
+      },
+      "aliases": [
+        "addb9"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "69",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "69",
+        "long": "major six-nine"
+      },
+      "aliases": [
+        "69"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "m9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m9",
+        "jazz": "-9",
+        "long": "minor ninth"
+      },
+      "aliases": [
+        "m9",
+        "-9",
+        "min9",
+        "mi9"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "madd9add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "madd9add11",
+        "jazz": "-add9add11",
+        "long": "minor added ninth added eleventh"
+      },
+      "aliases": [
+        "madd9add11",
+        "-add9add11"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "madd9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd9",
+        "jazz": "-add9",
+        "long": "minor added ninth"
+      },
+      "aliases": [
+        "madd9",
+        "-add9"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "madd9no5",
+      "formula": [
+        "1",
+        "b3",
+        "9"
+      ],
+      "symbol": {
+        "pop": "madd9no5",
+        "jazz": "-add9no5",
+        "long": "minor added ninth no fifth"
+      },
+      "aliases": [
+        "madd9no5",
+        "-add9no5"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "maddb9",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maddb9",
+        "jazz": "-addb9",
+        "long": "minor flat nine"
+      },
+      "aliases": [
+        "maddb9",
+        "-addb9"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "madd11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd11",
+        "jazz": "-add11",
+        "long": "minor added eleventh"
+      },
+      "aliases": [
+        "madd11",
+        "-add11"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "madd13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd13",
+        "jazz": "-add13",
+        "long": "minor added thirteenth"
+      },
+      "aliases": [
+        "madd13",
+        "-add13"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "madds11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd#11",
+        "jazz": "-add#11",
+        "long": "minor sharp eleven"
+      },
+      "aliases": [
+        "madd#11",
+        "-add#11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m69",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m69",
+        "jazz": "-69",
+        "long": "minor six-nine"
+      },
+      "aliases": [
+        "m69",
+        "-69",
+        "min69",
+        "mi69"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "9b5",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "9b5",
+        "long": "dominant ninth flat five"
+      },
+      "aliases": [
+        "9b5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "m9b5",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m9b5",
+        "jazz": "ø9",
+        "long": "half-diminished ninth"
+      },
+      "aliases": [
+        "m9b5",
+        "ø9",
+        "min9b5",
+        "-9b5"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "9",
+        "long": "dominant ninth"
+      },
+      "aliases": [
+        "9"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "addb9adds9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b9",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "addb9add#9",
+        "long": "major flat nine sharp nine"
+      },
+      "aliases": [
+        "addb9add#9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7b9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9",
+        "long": "dominant seventh flat nine"
+      },
+      "aliases": [
+        "7b9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7b9b13add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9b13add11",
+        "long": "dominant seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "7b9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7s9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#9",
+        "long": "dominant seventh sharp nine"
+      },
+      "aliases": [
+        "7#9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#11",
+        "long": "dominant seventh sharp eleven"
+      },
+      "aliases": [
+        "7#11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7b5b9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "7b5b9",
+        "long": "dominant seventh flat five flat nine"
+      },
+      "aliases": [
+        "7b5b9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7b5s9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "7b5#9",
+        "long": "dominant seventh flat five sharp nine"
+      },
+      "aliases": [
+        "7b5#9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7s5b9",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "7#5b9",
+        "long": "dominant seventh sharp five flat nine"
+      },
+      "aliases": [
+        "7#5b9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7s5s9",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "7#5#9",
+        "long": "dominant seventh sharp five sharp nine"
+      },
+      "aliases": [
+        "7#5#9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "9s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "9#5",
+        "long": "dominant ninth sharp five"
+      },
+      "aliases": [
+        "9#5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "9s5s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "9",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "9#5#11",
+        "long": "dominant ninth sharp five sharp eleven"
+      },
+      "aliases": [
+        "9#5#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "13s5add11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "13#5add11",
+        "long": "dominant thirteenth sharp five added eleventh"
+      },
+      "aliases": [
+        "13#5add11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "13b5add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "13b5add11",
+        "long": "dominant thirteenth flat five added eleventh"
+      },
+      "aliases": [
+        "13b5add11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "7b5b9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "11"
+      ],
+      "symbol": {
+        "pop": "7b5b9add11add13",
+        "long": "dominant seventh flat five flat nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "7b5b9add11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7s5s9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "#9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "11"
+      ],
+      "symbol": {
+        "pop": "7#5#9add11add13",
+        "long": "dominant seventh sharp five sharp nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "7#5#9add11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "13s5s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "13#5#11",
+        "long": "dominant thirteenth sharp five sharp eleven"
+      },
+      "aliases": [
+        "13#5#11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "9sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b7",
+        "9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "9sus4",
+        "long": "dominant ninth suspended fourth"
+      },
+      "aliases": [
+        "9sus4"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7sus4b9",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b7",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7sus4b9",
+        "long": "dominant seventh suspended fourth flat nine"
+      },
+      "aliases": [
+        "7sus4b9"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "m9s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m9#11",
+        "jazz": "-9#11",
+        "long": "minor ninth sharp eleven"
+      },
+      "aliases": [
+        "m9#11",
+        "-9#11",
+        "min9#11",
+        "mi9#11"
+      ],
+      "complexity": 6,
+      "minor": true
+    },
+    {
+      "id": "m9b11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "b11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m9b11",
+        "jazz": "-9b11",
+        "long": "minor ninth flat eleven"
+      },
+      "aliases": [
+        "m9b11",
+        "-9b11",
+        "min9b11",
+        "mi9b11"
+      ],
+      "complexity": 6,
+      "minor": true
+    },
+    {
+      "id": "m9b11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "b11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m9b11b13",
+        "jazz": "-9b11b13",
+        "long": "minor ninth flat eleven flat thirteen"
+      },
+      "aliases": [
+        "m9b11b13",
+        "-9b11b13",
+        "min9b11b13",
+        "mi9b11b13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "m9s11b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m9#11b13",
+        "jazz": "-9#11b13",
+        "long": "minor ninth sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "m9#11b13",
+        "-9#11b13",
+        "min9#11b13",
+        "mi9#11b13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "maj9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj9#11",
+        "jazz": "Δ9#11",
+        "long": "major ninth sharp eleven"
+      },
+      "aliases": [
+        "maj9#11",
+        "Δ9#11",
+        "M9#11",
+        "^9#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj9s11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj9#11b13",
+        "jazz": "Δ9#11b13",
+        "long": "major ninth sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "maj9#11b13",
+        "Δ9#11b13",
+        "M9#11b13",
+        "^9#11b13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "9#11",
+        "long": "dominant ninth sharp eleven"
+      },
+      "aliases": [
+        "9#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "9s11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "9#11b13",
+        "long": "dominant ninth sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "9#11b13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "11",
+        "long": "dominant eleventh"
+      },
+      "aliases": [
+        "11"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "11b5",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "11b5",
+        "long": "dominant eleventh flat five"
+      },
+      "aliases": [
+        "11b5"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "11s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "11#5",
+        "long": "dominant eleventh sharp five"
+      },
+      "aliases": [
+        "11#5"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "7s5s9add11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "#9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7#5#9add11",
+        "long": "dominant seventh sharp five sharp nine added eleventh"
+      },
+      "aliases": [
+        "7#5#9add11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "7b5b9add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7b5b9add11",
+        "long": "dominant seventh flat five flat nine added eleventh"
+      },
+      "aliases": [
+        "7b5b9add11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "7b9add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9add11",
+        "long": "dominant seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "7b9add11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "11b5b13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "11b5b13",
+        "long": "dominant eleventh flat five flat thirteen"
+      },
+      "aliases": [
+        "11b5b13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "7b5b9b13add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "7b5b9b13add11",
+        "long": "dominant seventh flat five flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "7b5b9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "11b13",
+        "long": "dominant eleventh flat thirteen"
+      },
+      "aliases": [
+        "11b13"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "m11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m11",
+        "jazz": "-11",
+        "long": "minor eleventh"
+      },
+      "aliases": [
+        "m11",
+        "-11",
+        "min11",
+        "mi11"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m11b5",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "m11b5",
+        "jazz": "ø11",
+        "long": "half-diminished eleventh"
+      },
+      "aliases": [
+        "m11b5",
+        "ø11",
+        "min11b5",
+        "-11b5"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "m11b5b13",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "m11b5b13",
+        "jazz": "ø11b13",
+        "long": "half-diminished eleventh flat thirteen"
+      },
+      "aliases": [
+        "m11b5b13",
+        "ø11b13",
+        "min11b5b13",
+        "-11b5b13"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "maj11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj11",
+        "jazz": "Δ11",
+        "long": "major eleventh"
+      },
+      "aliases": [
+        "maj11",
+        "Δ11",
+        "M11",
+        "^11"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add11",
+        "long": "major added eleventh"
+      },
+      "aliases": [
+        "add11"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "add9add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "add9add11",
+        "long": "major added ninth added eleventh"
+      },
+      "aliases": [
+        "add9add11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "adds11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add#11",
+        "long": "major sharp eleven"
+      },
+      "aliases": [
+        "add#11"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj13add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj13add11",
+        "jazz": "Δ13add11",
+        "long": "major thirteenth added eleventh"
+      },
+      "aliases": [
+        "maj13add11",
+        "Δ13add11",
+        "M13add11",
+        "^13add11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj13s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj13#11",
+        "jazz": "Δ13#11",
+        "long": "major thirteenth sharp eleven"
+      },
+      "aliases": [
+        "maj13#11",
+        "Δ13#11",
+        "M13#11",
+        "^13#11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7s9s11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9#11add13",
+        "jazz": "Δ7#9#11add13",
+        "long": "major seventh sharp nine sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "maj7#9#11add13",
+        "Δ7#9#11add13",
+        "M7#9#11add13",
+        "^7#9#11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj11b13",
+        "jazz": "Δ11b13",
+        "long": "major eleventh flat thirteen"
+      },
+      "aliases": [
+        "maj11b13",
+        "Δ11b13",
+        "M11b13",
+        "^11b13"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "m13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "m13",
+        "jazz": "-13",
+        "long": "minor thirteenth"
+      },
+      "aliases": [
+        "m13",
+        "-13",
+        "min13",
+        "mi13"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m9s11add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m9#11add13",
+        "jazz": "-9#11add13",
+        "long": "minor ninth sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "m9#11add13",
+        "-9#11add13",
+        "min9#11add13",
+        "mi9#11add13"
+      ],
+      "complexity": 8,
+      "minor": true
+    },
+    {
+      "id": "m13b5",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "m13b5",
+        "jazz": "ø13",
+        "long": "half-diminished thirteenth"
+      },
+      "aliases": [
+        "m13b5",
+        "ø13",
+        "min13b5",
+        "-13b5"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "m7b9add11add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "m7b9add11add13",
+        "jazz": "-7b9add11add13",
+        "long": "minor seventh flat nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "m7b9add11add13",
+        "-7b9add11add13",
+        "min7b9add11add13",
+        "mi7b9add11add13"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "13add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "13add11",
+        "long": "dominant thirteenth added eleventh"
+      },
+      "aliases": [
+        "13add11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "7b9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7b9add11add13",
+        "long": "dominant seventh flat nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "7b9add11add13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "7s9s11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#9#11add13",
+        "long": "dominant seventh sharp nine sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "7#9#11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7b9s11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9#11add13",
+        "long": "dominant seventh flat nine sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "7b9#11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7s9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7#9add11add13",
+        "long": "dominant seventh sharp nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "7#9add11add13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "13s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "13#11",
+        "long": "dominant thirteenth sharp eleven"
+      },
+      "aliases": [
+        "13#11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7add11",
+        "long": "dominant seventh added eleventh"
+      },
+      "aliases": [
+        "7add11"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7add13",
+        "long": "dominant seventh added thirteenth"
+      },
+      "aliases": [
+        "7add13"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7add11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "7add11add13",
+        "long": "dominant seventh added eleventh added thirteenth"
+      },
+      "aliases": [
+        "7add11add13"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7s11no3",
+      "formula": [
+        "1",
+        "5",
+        "7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#11no3",
+        "jazz": "Δ7#11no3",
+        "long": "major seventh sharp eleven no third"
+      },
+      "aliases": [
+        "maj7#11no3",
+        "Δ7#11no3",
+        "M7#11no3",
+        "^7#11no3"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "adds9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "#9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add#9",
+        "long": "major sharp nine"
+      },
+      "aliases": [
+        "add#9"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "adds9addb13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "#9",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add#9addb13",
+        "long": "major sharp nine flat thirteen"
+      },
+      "aliases": [
+        "add#9addb13"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7add11",
+        "jazz": "Δ7add11",
+        "long": "major seventh added eleventh"
+      },
+      "aliases": [
+        "maj7add11",
+        "Δ7add11",
+        "M7add11",
+        "^7add11"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj7add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7add13",
+        "jazz": "Δ7add13",
+        "long": "major seventh added thirteenth"
+      },
+      "aliases": [
+        "maj7add13",
+        "Δ7add13",
+        "M7add13",
+        "^7add13"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj7add11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj7add11add13",
+        "jazz": "Δ7add11add13",
+        "long": "major seventh added eleventh added thirteenth"
+      },
+      "aliases": [
+        "maj7add11add13",
+        "Δ7add11add13",
+        "M7add11add13",
+        "^7add11add13"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#11",
+        "jazz": "Δ7#11",
+        "long": "major seventh sharp eleven"
+      },
+      "aliases": [
+        "maj7#11",
+        "Δ7#11",
+        "M7#11",
+        "^7#11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "maj7s11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#11b13",
+        "jazz": "Δ7#11b13",
+        "long": "major seventh sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "maj7#11b13",
+        "Δ7#11b13",
+        "M7#11b13",
+        "^7#11b13"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "augadds9adds11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "#9",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "augadd#9add#11",
+        "jazz": "+add#9add#11",
+        "long": "augmented sharp nine sharp eleven"
+      },
+      "aliases": [
+        "augadd#9add#11",
+        "+add#9add#11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7#5",
+        "long": "dominant seventh sharp five"
+      },
+      "aliases": [
+        "7#5"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj7s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7#5",
+        "jazz": "Δ7#5",
+        "long": "major seventh sharp five"
+      },
+      "aliases": [
+        "maj7#5",
+        "Δ7#5",
+        "M7#5",
+        "^7#5"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "augadd9",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "augadd9",
+        "jazz": "+add9",
+        "long": "augmented added ninth"
+      },
+      "aliases": [
+        "augadd9",
+        "+add9"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "augadd11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "augadd11",
+        "jazz": "+add11",
+        "long": "augmented added eleventh"
+      },
+      "aliases": [
+        "augadd11",
+        "+add11"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "augadd9add11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "augadd9add11",
+        "jazz": "+add9add11",
+        "long": "augmented added ninth added eleventh"
+      },
+      "aliases": [
+        "augadd9add11",
+        "+add9add11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "augadd13",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "13"
+      ],
+      "symbol": {
+        "pop": "augadd13",
+        "jazz": "+add13",
+        "long": "augmented added thirteenth"
+      },
+      "aliases": [
+        "augadd13",
+        "+add13"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "maj9s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj9#5",
+        "jazz": "Δ9#5",
+        "long": "major ninth sharp five"
+      },
+      "aliases": [
+        "maj9#5",
+        "Δ9#5",
+        "M9#5",
+        "^9#5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "maj11s5",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj11#5",
+        "jazz": "Δ11#5",
+        "long": "major eleventh sharp five"
+      },
+      "aliases": [
+        "maj11#5",
+        "Δ11#5",
+        "M11#5",
+        "^11#5"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7s5s9add11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9add11",
+        "jazz": "Δ7#5#9add11",
+        "long": "major seventh sharp five sharp nine added eleventh"
+      },
+      "aliases": [
+        "maj7#5#9add11",
+        "Δ7#5#9add11",
+        "M7#5#9add11",
+        "^7#5#9add11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "maj11b5",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj11b5",
+        "jazz": "Δ11b5",
+        "long": "major eleventh flat five"
+      },
+      "aliases": [
+        "maj11b5",
+        "Δ11b5",
+        "M11b5",
+        "^11b5"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7b9add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "b9",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7b9add11",
+        "jazz": "Δ7b9add11",
+        "long": "major seventh flat nine added eleventh"
+      },
+      "aliases": [
+        "maj7b9add11",
+        "Δ7b9add11",
+        "M7b9add11",
+        "^7b9add11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7b9b13add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7b9b13add11",
+        "jazz": "Δ7b9b13add11",
+        "long": "major seventh flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "maj7b9b13add11",
+        "Δ7b9b13add11",
+        "M7b9b13add11",
+        "^7b9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj7b5b9add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj7b5b9add11",
+        "jazz": "Δ7b5b9add11",
+        "long": "major seventh flat five flat nine added eleventh"
+      },
+      "aliases": [
+        "maj7b5b9add11",
+        "Δ7b5b9add11",
+        "M7b5b9add11",
+        "^7b5b9add11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "maj7b5b9b13add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "7",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "maj7b5b9b13add11",
+        "jazz": "Δ7b5b9b13add11",
+        "long": "major seventh flat five flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "maj7b5b9b13add11",
+        "Δ7b5b9b13add11",
+        "M7b5b9b13add11",
+        "^7b5b9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj7s9add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9add11",
+        "jazz": "Δ7#9add11",
+        "long": "major seventh sharp nine added eleventh"
+      },
+      "aliases": [
+        "maj7#9add11",
+        "Δ7#9add11",
+        "M7#9add11",
+        "^7#9add11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7s9b13add11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9b13add11",
+        "jazz": "Δ7#9b13add11",
+        "long": "major seventh sharp nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "maj7#9b13add11",
+        "Δ7#9b13add11",
+        "M7#9b13add11",
+        "^7#9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj13s5add11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj13#5add11",
+        "jazz": "Δ13#5add11",
+        "long": "major thirteenth sharp five added eleventh"
+      },
+      "aliases": [
+        "maj13#5add11",
+        "Δ13#5add11",
+        "M13#5add11",
+        "^13#5add11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "maj7s9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj7#9add11add13",
+        "jazz": "Δ7#9add11add13",
+        "long": "major seventh sharp nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "maj7#9add11add13",
+        "Δ7#9add11add13",
+        "M7#9add11add13",
+        "^7#9add11add13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "maj7s5s9add11add13",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9",
+        "11",
+        "13"
+      ],
+      "optional": [
+        "11"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9add11add13",
+        "jazz": "Δ7#5#9add11add13",
+        "long": "major seventh sharp five sharp nine added eleventh added thirteenth"
+      },
+      "aliases": [
+        "maj7#5#9add11add13",
+        "Δ7#5#9add11add13",
+        "M7#5#9add11add13",
+        "^7#5#9add11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj9s5s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "9",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "maj9#5#11",
+        "jazz": "Δ9#5#11",
+        "long": "major ninth sharp five sharp eleven"
+      },
+      "aliases": [
+        "maj9#5#11",
+        "Δ9#5#11",
+        "M9#5#11",
+        "^9#5#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "maj13s5s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "9",
+        "#11",
+        "13"
+      ],
+      "optional": [
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj13#5#11",
+        "jazz": "Δ13#5#11",
+        "long": "major thirteenth sharp five sharp eleven"
+      },
+      "aliases": [
+        "maj13#5#11",
+        "Δ13#5#11",
+        "M13#5#11",
+        "^13#5#11"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "maj7s5s9",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9",
+        "jazz": "Δ7#5#9",
+        "long": "major seventh sharp five sharp nine"
+      },
+      "aliases": [
+        "maj7#5#9",
+        "Δ7#5#9",
+        "M7#5#9",
+        "^7#5#9"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "maj7s5s9s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9#11",
+        "jazz": "Δ7#5#9#11",
+        "long": "major seventh sharp five sharp nine sharp eleven"
+      },
+      "aliases": [
+        "maj7#5#9#11",
+        "Δ7#5#9#11",
+        "M7#5#9#11",
+        "^7#5#9#11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj7s5s9s11s13",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9",
+        "#11",
+        "#13"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9#11#13",
+        "jazz": "Δ7#5#9#11#13",
+        "long": "major seventh sharp five sharp nine sharp eleven sharp thirteen"
+      },
+      "aliases": [
+        "maj7#5#9#11#13",
+        "Δ7#5#9#11#13",
+        "M7#5#9#11#13",
+        "^7#5#9#11#13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj7s5s9s11add13",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#9",
+        "#11",
+        "13"
+      ],
+      "symbol": {
+        "pop": "maj7#5#9#11add13",
+        "jazz": "Δ7#5#9#11add13",
+        "long": "major seventh sharp five sharp nine sharp eleven added thirteenth"
+      },
+      "aliases": [
+        "maj7#5#9#11add13",
+        "Δ7#5#9#11add13",
+        "M7#5#9#11add13",
+        "^7#5#9#11add13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "maj7s9s11s13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "#9",
+        "#11",
+        "#13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7#9#11#13",
+        "jazz": "Δ7#9#11#13",
+        "long": "major seventh sharp nine sharp eleven sharp thirteen"
+      },
+      "aliases": [
+        "maj7#9#11#13",
+        "Δ7#9#11#13",
+        "M7#9#11#13",
+        "^7#9#11#13"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "dimaddb9",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "dimaddb9",
+        "jazz": "°addb9",
+        "long": "diminished flat nine"
+      },
+      "aliases": [
+        "dimaddb9",
+        "°addb9",
+        "oaddb9"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "dimaddb9add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "dimaddb9add11",
+        "jazz": "°addb9add11",
+        "long": "diminished flat nine added eleventh"
+      },
+      "aliases": [
+        "dimaddb9add11",
+        "°addb9add11",
+        "oaddb9add11"
+      ],
+      "complexity": 6,
+      "minor": true
+    },
+    {
+      "id": "dimaddb9addb13add11",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "dimaddb9addb13add11",
+        "jazz": "°addb9addb13add11",
+        "long": "diminished flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "dimaddb9addb13add11",
+        "°addb9addb13add11",
+        "oaddb9addb13add11"
+      ],
+      "complexity": 9,
+      "minor": true
+    },
+    {
+      "id": "dimadd9",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "dimadd9",
+        "jazz": "°add9",
+        "long": "diminished added ninth"
+      },
+      "aliases": [
+        "dimadd9",
+        "°add9",
+        "oadd9"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "5",
+      "formula": [
+        "1",
+        "5"
+      ],
+      "symbol": {
+        "pop": "5",
+        "long": "power chord"
+      },
+      "aliases": [
+        "5"
+      ],
+      "complexity": 1
+    },
+    {
+      "id": "5adds11",
+      "formula": [
+        "1",
+        "5",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "5add#11",
+        "long": "power chord added sharp eleventh"
+      },
+      "aliases": [
+        "5add#11"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "7no3",
+      "formula": [
+        "1",
+        "5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7no3",
+        "long": "dominant seventh no third"
+      },
+      "aliases": [
+        "7no3"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "maj7no3",
+      "formula": [
+        "1",
+        "5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7no3",
+        "jazz": "Δ7no3",
+        "long": "major seventh no third"
+      },
+      "aliases": [
+        "maj7no3",
+        "Δ7no3",
+        "M7no3",
+        "^7no3"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "maj7b5no3",
+      "formula": [
+        "1",
+        "b5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7b5no3",
+        "jazz": "Δ7b5no3",
+        "long": "major seventh flat five no third"
+      },
+      "aliases": [
+        "maj7b5no3",
+        "Δ7b5no3",
+        "M7b5no3",
+        "^7b5no3"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "maj7s5no3",
+      "formula": [
+        "1",
+        "#5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7#5no3",
+        "jazz": "Δ7#5no3",
+        "long": "major seventh sharp five no third"
+      },
+      "aliases": [
+        "maj7#5no3",
+        "Δ7#5no3",
+        "M7#5no3",
+        "^7#5no3"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "majb5",
+      "formula": [
+        "1",
+        "3",
+        "b5"
+      ],
+      "symbol": {
+        "pop": "(b5)",
+        "long": "major flat five"
+      },
+      "aliases": [
+        "(b5)"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "majb5addb9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "(b5)addb9",
+        "long": "major flat five flat nine"
+      },
+      "aliases": [
+        "(b5)addb9"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "majb5adds9",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "(b5)add#9",
+        "long": "major flat five sharp nine"
+      },
+      "aliases": [
+        "(b5)add#9"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "majb5add11",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "11"
+      ],
+      "symbol": {
+        "pop": "(b5)add11",
+        "long": "major flat five added eleventh"
+      },
+      "aliases": [
+        "(b5)add11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "no5",
+      "formula": [
+        "1",
+        "3"
+      ],
+      "symbol": {
+        "pop": "no5",
+        "long": "major no fifth"
+      },
+      "aliases": [
+        "no5"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "mno5",
+      "formula": [
+        "1",
+        "b3"
+      ],
+      "symbol": {
+        "pop": "mno5",
+        "jazz": "-no5",
+        "long": "minor no fifth"
+      },
+      "aliases": [
+        "mno5",
+        "-no5"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "mmaj7no5",
+      "formula": [
+        "1",
+        "b3",
+        "7"
+      ],
+      "symbol": {
+        "pop": "mmaj7no5",
+        "jazz": "-Δ7no5",
+        "long": "minor major seventh no fifth"
+      },
+      "aliases": [
+        "mmaj7no5",
+        "-Δ7no5",
+        "-maj7no5"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "madds11addb13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd#11addb13",
+        "jazz": "-add#11addb13",
+        "long": "minor sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "madd#11addb13",
+        "-add#11addb13"
+      ],
+      "complexity": 7,
+      "minor": true
+    },
+    {
+      "id": "add9no5",
+      "formula": [
+        "1",
+        "3",
+        "9"
+      ],
+      "symbol": {
+        "pop": "add9no5",
+        "long": "major added ninth no fifth"
+      },
+      "aliases": [
+        "add9no5"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "sus2b5",
+      "formula": [
+        "1",
+        "2",
+        "b5"
+      ],
+      "symbol": {
+        "pop": "sus2(b5)",
+        "long": "suspended second flat five"
+      },
+      "aliases": [
+        "sus2(b5)"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "6sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "6"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6sus4",
+        "long": "sixth suspended fourth"
+      },
+      "aliases": [
+        "6sus4"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "6sus2",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "6"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6sus2",
+        "long": "sixth suspended second"
+      },
+      "aliases": [
+        "6sus2"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "6sus2b9",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "6",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6sus2b9",
+        "long": "sixth suspended second flat nine"
+      },
+      "aliases": [
+        "6sus2b9"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "6sus2b5",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "6"
+      ],
+      "symbol": {
+        "pop": "6sus2b5",
+        "long": "sixth suspended second flat five"
+      },
+      "aliases": [
+        "6sus2b5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "6sus2b5b9",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "6",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "6sus2b5b9",
+        "long": "sixth suspended second flat five flat nine"
+      },
+      "aliases": [
+        "6sus2b5b9"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "6sus2b5b9add11",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "6",
+        "b9",
+        "11"
+      ],
+      "symbol": {
+        "pop": "6sus2b5b9add11",
+        "long": "sixth suspended second flat five flat nine added eleventh"
+      },
+      "aliases": [
+        "6sus2b5b9add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "6sus2b5b9b13add11",
+      "formula": [
+        "1",
+        "2",
+        "b5",
+        "6",
+        "b9",
+        "11",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "6sus2b5b9b13add11",
+        "long": "sixth suspended second flat five flat nine flat thirteen added eleventh"
+      },
+      "aliases": [
+        "6sus2b5b9b13add11"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b13",
+        "long": "dominant seventh flat thirteen"
+      },
+      "aliases": [
+        "7b13"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7alt",
+      "formula": [
+        "1",
+        "3",
+        "b7",
+        "b9",
+        "#9",
+        "b13"
+      ],
+      "symbol": {
+        "pop": "7alt",
+        "long": "altered dominant seventh"
+      },
+      "aliases": [
+        "7alt"
+      ],
+      "complexity": 4,
+      "preferred": true
+    },
+    {
+      "id": "add4",
+      "formula": [
+        "1",
+        "3",
+        "4",
+        "5"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "add4",
+        "long": "major added fourth"
+      },
+      "aliases": [
+        "add4"
+      ],
+      "complexity": 3,
+      "preferred": true
+    },
+    {
+      "id": "madd4",
+      "formula": [
+        "1",
+        "b3",
+        "4",
+        "5"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "madd4",
+        "jazz": "-add4",
+        "long": "minor added fourth"
+      },
+      "aliases": [
+        "madd4",
+        "-add4"
+      ],
+      "complexity": 3,
+      "minor": true,
+      "preferred": true
+    },
+    {
+      "id": "dimmaj7",
+      "formula": [
+        "1",
+        "b3",
+        "b5",
+        "7"
+      ],
+      "symbol": {
+        "pop": "dimmaj7",
+        "jazz": "°Δ7",
+        "long": "diminished major seventh"
+      },
+      "aliases": [
+        "dimmaj7",
+        "°Δ7",
+        "omaj7",
+        "°maj7"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "m7s5",
+      "formula": [
+        "1",
+        "b3",
+        "#5",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "m7#5",
+        "jazz": "-7#5",
+        "long": "minor seventh sharp five"
+      },
+      "aliases": [
+        "m7#5",
+        "-7#5",
+        "min7#5",
+        "mi7#5"
+      ],
+      "complexity": 4,
+      "minor": true
+    },
+    {
+      "id": "13sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "13sus4",
+        "long": "dominant thirteenth suspended fourth"
+      },
+      "aliases": [
+        "13sus4"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "69s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6",
+        "9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "69#11",
+        "long": "major six-nine sharp eleven"
+      },
+      "aliases": [
+        "69#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "m9add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m9add13",
+        "jazz": "-9add13",
+        "long": "minor ninth added thirteenth"
+      },
+      "aliases": [
+        "m9add13",
+        "-9add13",
+        "min9add13",
+        "mi9add13"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "maj13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj13",
+        "jazz": "Δ13",
+        "long": "major thirteenth"
+      },
+      "aliases": [
+        "maj13",
+        "Δ13",
+        "M13",
+        "^13"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "sus2sus4",
+      "formula": [
+        "1",
+        "2",
+        "4",
+        "5"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "sus2sus4",
+        "long": "suspended second suspended fourth"
+      },
+      "aliases": [
+        "sus2sus4"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7s9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#9#11",
+        "long": "dominant seventh sharp nine sharp eleven"
+      },
+      "aliases": [
+        "7#9#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "7b9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9#11",
+        "long": "dominant seventh flat nine sharp eleven"
+      },
+      "aliases": [
+        "7b9#11"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "7s9b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#9",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#9b13",
+        "long": "dominant seventh sharp nine flat thirteen"
+      },
+      "aliases": [
+        "7#9b13"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "7b9b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9b13",
+        "long": "dominant seventh flat nine flat thirteen"
+      },
+      "aliases": [
+        "7b9b13"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "9b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "9",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "9b13",
+        "long": "dominant ninth flat thirteen"
+      },
+      "aliases": [
+        "9b13"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "maj7s5s11",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "7",
+        "#11"
+      ],
+      "symbol": {
+        "pop": "maj7#5#11",
+        "jazz": "Δ7#5#11",
+        "long": "major seventh sharp five sharp eleven"
+      },
+      "aliases": [
+        "maj7#5#11",
+        "Δ7#5#11",
+        "M7#5#11",
+        "^7#5#11"
+      ],
+      "complexity": 7
+    },
+    {
+      "id": "7s11b13",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "#11",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7#11b13",
+        "long": "dominant seventh sharp eleven flat thirteen"
+      },
+      "aliases": [
+        "7#11b13"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "m7b13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "b7",
+        "b13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m7b13",
+        "jazz": "-7b13",
+        "long": "minor seventh flat thirteen"
+      },
+      "aliases": [
+        "m7b13",
+        "-7b13",
+        "min7b13",
+        "mi7b13"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "maj13sus4",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "maj13sus4",
+        "jazz": "Δ13sus4",
+        "long": "major thirteenth suspended fourth"
+      },
+      "aliases": [
+        "maj13sus4",
+        "Δ13sus4",
+        "M13sus4",
+        "^13sus4"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "6s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6#11",
+        "long": "major sixth sharp eleven"
+      },
+      "aliases": [
+        "6#11"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "6b9",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "6",
+        "b9"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "6b9",
+        "long": "major sixth flat nine"
+      },
+      "aliases": [
+        "6b9"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "m6s11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "m6#11",
+        "jazz": "-6#11",
+        "long": "minor sixth sharp eleven"
+      },
+      "aliases": [
+        "m6#11",
+        "-6#11",
+        "min6#11",
+        "mi6#11"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "7sus4no5",
+      "formula": [
+        "1",
+        "4",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7sus4no5",
+        "long": "dominant seventh suspended fourth no fifth"
+      },
+      "aliases": [
+        "7sus4no5"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "7no5",
+      "formula": [
+        "1",
+        "3",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "7no5",
+        "long": "dominant seventh no fifth"
+      },
+      "aliases": [
+        "7no5"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "m7no5",
+      "formula": [
+        "1",
+        "b3",
+        "b7"
+      ],
+      "symbol": {
+        "pop": "m7no5",
+        "jazz": "-7no5",
+        "long": "minor seventh no fifth"
+      },
+      "aliases": [
+        "m7no5",
+        "-7no5",
+        "min7no5",
+        "mi7no5"
+      ],
+      "complexity": 2,
+      "minor": true
+    },
+    {
+      "id": "maj7no5",
+      "formula": [
+        "1",
+        "3",
+        "7"
+      ],
+      "symbol": {
+        "pop": "maj7no5",
+        "jazz": "Δ7no5",
+        "long": "major seventh no fifth"
+      },
+      "aliases": [
+        "maj7no5",
+        "Δ7no5",
+        "M7no5",
+        "^7no5"
+      ],
+      "complexity": 2
+    },
+    {
+      "id": "9no5",
+      "formula": [
+        "1",
+        "3",
+        "b7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "9no5",
+        "long": "dominant ninth no fifth"
+      },
+      "aliases": [
+        "9no5"
+      ],
+      "complexity": 3
+    },
+    {
+      "id": "m9no5",
+      "formula": [
+        "1",
+        "b3",
+        "b7",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m9no5",
+        "jazz": "-9no5",
+        "long": "minor ninth no fifth"
+      },
+      "aliases": [
+        "m9no5",
+        "-9no5",
+        "min9no5",
+        "mi9no5"
+      ],
+      "complexity": 3,
+      "minor": true
+    },
+    {
+      "id": "7s9no5",
+      "formula": [
+        "1",
+        "3",
+        "b7",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "7#9no5",
+        "long": "dominant seventh sharp nine no fifth"
+      },
+      "aliases": [
+        "7#9no5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "7add13no5",
+      "formula": [
+        "1",
+        "3",
+        "b7",
+        "13"
+      ],
+      "symbol": {
+        "pop": "7add13no5",
+        "long": "dominant seventh added thirteenth no fifth"
+      },
+      "aliases": [
+        "7add13no5"
+      ],
+      "complexity": 4
+    },
+    {
+      "id": "7b9no5",
+      "formula": [
+        "1",
+        "3",
+        "b7",
+        "b9"
+      ],
+      "symbol": {
+        "pop": "7b9no5",
+        "long": "dominant seventh flat nine no fifth"
+      },
+      "aliases": [
+        "7b9no5"
+      ],
+      "complexity": 5
+    },
+    {
+      "id": "m69add11",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "6",
+        "9",
+        "11"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "m69add11",
+        "jazz": "-69add11",
+        "long": "minor six-nine added eleventh"
+      },
+      "aliases": [
+        "m69add11",
+        "-69add11",
+        "min69add11",
+        "mi69add11"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "7sus4b9add13",
+      "formula": [
+        "1",
+        "4",
+        "5",
+        "b7",
+        "b9",
+        "13"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7sus4b9add13",
+        "long": "dominant seventh suspended fourth flat nine added thirteenth"
+      },
+      "aliases": [
+        "7sus4b9add13"
+      ],
+      "complexity": 8
+    },
+    {
+      "id": "maj7sus2s11",
+      "formula": [
+        "1",
+        "2",
+        "5",
+        "7",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "maj7sus2#11",
+        "jazz": "Δ7sus2#11",
+        "long": "major seventh suspended second sharp eleven"
+      },
+      "aliases": [
+        "maj7sus2#11",
+        "Δ7sus2#11",
+        "M7sus2#11",
+        "^7sus2#11"
+      ],
+      "complexity": 6
+    },
+    {
+      "id": "mmaj9add13",
+      "formula": [
+        "1",
+        "b3",
+        "5",
+        "7",
+        "9",
+        "13"
+      ],
+      "optional": [
+        "5",
+        "9"
+      ],
+      "symbol": {
+        "pop": "mmaj9add13",
+        "jazz": "-Δ9add13",
+        "long": "minor major ninth added thirteenth"
+      },
+      "aliases": [
+        "mmaj9add13",
+        "-Δ9add13",
+        "-maj9add13"
+      ],
+      "complexity": 5,
+      "minor": true
+    },
+    {
+      "id": "7s5b9s9",
+      "formula": [
+        "1",
+        "3",
+        "#5",
+        "b7",
+        "b9",
+        "#9"
+      ],
+      "symbol": {
+        "pop": "7#5b9#9",
+        "long": "dominant seventh sharp five flat nine sharp nine"
+      },
+      "aliases": [
+        "7#5b9#9"
+      ],
+      "complexity": 10
+    },
+    {
+      "id": "7b5b9add13",
+      "formula": [
+        "1",
+        "3",
+        "b5",
+        "b7",
+        "b9",
+        "13"
+      ],
+      "symbol": {
+        "pop": "7b5b9add13",
+        "long": "dominant seventh flat five flat nine added thirteenth"
+      },
+      "aliases": [
+        "7b5b9add13"
+      ],
+      "complexity": 9
+    },
+    {
+      "id": "7b9s9s11",
+      "formula": [
+        "1",
+        "3",
+        "5",
+        "b7",
+        "b9",
+        "#9",
+        "#11"
+      ],
+      "optional": [
+        "5"
+      ],
+      "symbol": {
+        "pop": "7b9#9#11",
+        "long": "dominant seventh flat nine sharp nine sharp eleven"
+      },
+      "aliases": [
+        "7b9#9#11"
+      ],
+      "complexity": 10
+    }
+  ]
+}

@@ -1,0 +1,1110 @@
+{
+  "format": "guitarcomposer.scales",
+  "version": 1,
+  "scales": [
+    {
+      "id": "major",
+      "name": "Major",
+      "aliases": [
+        "Ionian"
+      ],
+      "family": "major",
+      "parent": "major",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "dorian",
+      "name": "Dorian",
+      "aliases": [],
+      "family": "major",
+      "parent": "major",
+      "mode": 2,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "phrygian",
+      "name": "Phrygian",
+      "aliases": [],
+      "family": "major",
+      "parent": "major",
+      "mode": 3,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian",
+      "name": "Lydian",
+      "aliases": [],
+      "family": "major",
+      "parent": "major",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "#4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "mixolydian",
+      "name": "Mixolydian",
+      "aliases": [],
+      "family": "major",
+      "parent": "major",
+      "mode": 5,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "aeolian",
+      "name": "Minor",
+      "aliases": [
+        "Natural minor",
+        "Aeolian"
+      ],
+      "family": "major",
+      "parent": "major",
+      "mode": 6,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "locrian",
+      "name": "Locrian",
+      "aliases": [],
+      "family": "major",
+      "parent": "major",
+      "mode": 7,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "harmonic-minor",
+      "name": "Harmonic minor",
+      "aliases": [],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "locrian-natural-6",
+      "name": "Locrian natural 6",
+      "aliases": [],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 2,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "b5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "ionian-augmented",
+      "name": "Ionian augmented",
+      "aliases": [
+        "Ionian #5"
+      ],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 3,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "#5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "ukrainian-dorian",
+      "name": "Ukrainian Dorian",
+      "aliases": [
+        "Dorian #4",
+        "Romanian minor"
+      ],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "#4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "phrygian-dominant",
+      "name": "Phrygian dominant",
+      "aliases": [
+        "Spanish",
+        "Spanish Phrygian",
+        "Phrygian major"
+      ],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 5,
+      "formula": [
+        "1",
+        "b2",
+        "3",
+        "4",
+        "5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian-sharp-2",
+      "name": "Lydian #2",
+      "aliases": [],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 6,
+      "formula": [
+        "1",
+        "#2",
+        "3",
+        "#4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "super-locrian-double-flat-7",
+      "name": "Super-Locrian bb7",
+      "aliases": [
+        "Altered bb7",
+        "Ultralocrian"
+      ],
+      "family": "harmonic-minor",
+      "parent": "harmonic-minor",
+      "mode": 7,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "bb7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "melodic-minor",
+      "name": "Melodic minor",
+      "aliases": [
+        "Jazz minor"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "dorian-flat-2",
+      "name": "Dorian b2",
+      "aliases": [
+        "Phrygian natural 6"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 2,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian-augmented",
+      "name": "Lydian augmented",
+      "aliases": [
+        "Lydian #5"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 3,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "#4",
+        "#5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian-dominant",
+      "name": "Lydian dominant",
+      "aliases": [
+        "Acoustic",
+        "Overtone",
+        "Mixolydian #4"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "#4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "mixolydian-flat-6",
+      "name": "Mixolydian b6",
+      "aliases": [
+        "Aeolian dominant",
+        "Hindu"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 5,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "locrian-natural-2",
+      "name": "Locrian natural 2",
+      "aliases": [
+        "Half-diminished",
+        "Aeolian b5"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 6,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "altered",
+      "name": "Altered",
+      "aliases": [
+        "Super-Locrian",
+        "Diminished whole-tone"
+      ],
+      "family": "melodic-minor",
+      "parent": "melodic-minor",
+      "mode": 7,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "harmonic-major",
+      "name": "Harmonic major",
+      "aliases": [
+        "Ionian b6"
+      ],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "dorian-flat-5",
+      "name": "Dorian b5",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 2,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "b5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "phrygian-flat-4",
+      "name": "Phrygian b4",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 3,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "b4",
+        "5",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian-flat-3",
+      "name": "Lydian b3",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "#4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "mixolydian-flat-2",
+      "name": "Mixolydian b2",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 5,
+      "formula": [
+        "1",
+        "b2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "lydian-augmented-sharp-2",
+      "name": "Lydian augmented #2",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 6,
+      "formula": [
+        "1",
+        "#2",
+        "3",
+        "#4",
+        "#5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "locrian-double-flat-7",
+      "name": "Locrian bb7",
+      "aliases": [],
+      "family": "harmonic-major",
+      "parent": "harmonic-major",
+      "mode": 7,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "b5",
+        "b6",
+        "bb7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "neapolitan-major",
+      "name": "Neapolitan major",
+      "aliases": [],
+      "family": "neapolitan",
+      "parent": "neapolitan-major",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "neapolitan-minor",
+      "name": "Neapolitan minor",
+      "aliases": [],
+      "family": "neapolitan",
+      "parent": "neapolitan-minor",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "4",
+        "5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "double-harmonic",
+      "name": "Double harmonic",
+      "aliases": [
+        "Byzantine",
+        "Arabic",
+        "Gypsy major"
+      ],
+      "family": "double-harmonic",
+      "parent": "double-harmonic",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "3",
+        "4",
+        "5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "hungarian-minor",
+      "name": "Hungarian minor",
+      "aliases": [
+        "Gypsy minor",
+        "Double harmonic minor"
+      ],
+      "family": "double-harmonic",
+      "parent": "double-harmonic",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "#4",
+        "5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "persian",
+      "name": "Persian",
+      "aliases": [],
+      "family": "persian",
+      "parent": "persian",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "3",
+        "4",
+        "b5",
+        "b6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "major-pentatonic",
+      "name": "Major pentatonic",
+      "aliases": [],
+      "family": "pentatonic",
+      "parent": "major-pentatonic",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "suspended-pentatonic",
+      "name": "Suspended pentatonic",
+      "aliases": [
+        "Egyptian"
+      ],
+      "family": "pentatonic",
+      "parent": "major-pentatonic",
+      "mode": 2,
+      "formula": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "blues-minor-pentatonic",
+      "name": "Blues minor pentatonic",
+      "aliases": [
+        "Man gong"
+      ],
+      "family": "pentatonic",
+      "parent": "major-pentatonic",
+      "mode": 3,
+      "formula": [
+        "1",
+        "b3",
+        "4",
+        "b6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "blues-major-pentatonic",
+      "name": "Blues major pentatonic",
+      "aliases": [
+        "Ritsusen"
+      ],
+      "family": "pentatonic",
+      "parent": "major-pentatonic",
+      "mode": 4,
+      "formula": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "minor-pentatonic",
+      "name": "Minor pentatonic",
+      "aliases": [],
+      "family": "pentatonic",
+      "parent": "major-pentatonic",
+      "mode": 5,
+      "formula": [
+        "1",
+        "b3",
+        "4",
+        "5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "blues",
+      "name": "Blues",
+      "aliases": [
+        "Minor blues"
+      ],
+      "family": "blues",
+      "parent": "blues",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b3",
+        "4",
+        "b5",
+        "5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "major-blues",
+      "name": "Major blues",
+      "aliases": [],
+      "family": "blues",
+      "parent": "major-blues",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "3",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "hirajoshi",
+      "name": "Hirajoshi",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "hirajoshi",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "5",
+        "b6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "insen",
+      "name": "Insen",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "insen",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "4",
+        "5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "kumoi",
+      "name": "Kumoi",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "kumoi",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "iwato",
+      "name": "Iwato",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "iwato",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "4",
+        "b5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "ritsu",
+      "name": "Ritsu",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "ritsu",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "ryo",
+      "name": "Ryo",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "ryo",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "yo",
+      "name": "Yo",
+      "aliases": [],
+      "family": "japanese",
+      "parent": "yo",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "4",
+        "5",
+        "6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "miyako-bushi",
+      "name": "Miyako-bushi",
+      "aliases": [
+        "In"
+      ],
+      "family": "japanese",
+      "parent": "miyako-bushi",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "4",
+        "5",
+        "b6"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "ryukyu",
+      "name": "Ryukyu",
+      "aliases": [
+        "Okinawan"
+      ],
+      "family": "japanese",
+      "parent": "ryukyu",
+      "mode": 1,
+      "formula": [
+        "1",
+        "3",
+        "4",
+        "5",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "whole-tone",
+      "name": "Whole tone",
+      "aliases": [],
+      "family": "symmetric",
+      "parent": "whole-tone",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "#4",
+        "#5",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "diminished-half-whole",
+      "name": "Diminished half-whole",
+      "aliases": [
+        "Dominant diminished"
+      ],
+      "family": "symmetric",
+      "parent": "diminished-half-whole",
+      "mode": 1,
+      "formula": [
+        "1",
+        "b2",
+        "b3",
+        "3",
+        "#4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "diminished-whole-half",
+      "name": "Diminished whole-half",
+      "aliases": [
+        "Diminished"
+      ],
+      "family": "symmetric",
+      "parent": "diminished-whole-half",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "b5",
+        "b6",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "bebop-dominant",
+      "name": "Bebop dominant",
+      "aliases": [],
+      "family": "bebop",
+      "parent": "bebop-dominant",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "b7",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "bebop-major",
+      "name": "Bebop major",
+      "aliases": [],
+      "family": "bebop",
+      "parent": "bebop-major",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "#5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "bebop-dorian",
+      "name": "Bebop Dorian",
+      "aliases": [
+        "Bebop minor"
+      ],
+      "family": "bebop",
+      "parent": "bebop-dorian",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "3",
+        "4",
+        "5",
+        "6",
+        "b7"
+      ],
+      "tags": [],
+      "description": ""
+    },
+    {
+      "id": "bebop-melodic-minor",
+      "name": "Bebop melodic minor",
+      "aliases": [],
+      "family": "bebop",
+      "parent": "bebop-melodic-minor",
+      "mode": 1,
+      "formula": [
+        "1",
+        "2",
+        "b3",
+        "4",
+        "5",
+        "#5",
+        "6",
+        "7"
+      ],
+      "tags": [],
+      "description": ""
+    }
+  ]
+}

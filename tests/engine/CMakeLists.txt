@@ -9,7 +9,8 @@ add_executable(guitarcomposer_engine_tests
         ChordTest.cpp
         SpellingTest.cpp
         ChordParserTest.cpp
-        HarteTest.cpp)
+        HarteTest.cpp
+        TestData.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
     guitarcomposer_engine

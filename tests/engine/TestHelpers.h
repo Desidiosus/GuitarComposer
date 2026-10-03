@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/theory/Catalogue.h"
 #include "engine/theory/ChordParser.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -13,6 +14,13 @@ namespace testdata
 {
 
 using Tokens = std::vector<std::string>;
+
+inline const guitarcomposer::theory::Catalogue& shippedCatalogue()
+{
+    static const auto kLoaded =
+        guitarcomposer::theory::Catalogue::fromDirectory(GUITARCOMPOSER_DATA_DIR).value();
+    return kLoaded;
+}
 
 inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
 {
