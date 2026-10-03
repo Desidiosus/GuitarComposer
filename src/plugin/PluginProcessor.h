@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "plugin/AuditionPlayer.h"
+#include "plugin/MidiClip.h"
+#include "plugin/PreviewSynth.h"
+
+#include <array>
+#include <atomic>
+#include <clap-juce-extensions/clap-juce-extensions.h>
+#include <cstdint>
+#include <functional>
+#include <juce_audio_processors/juce_audio_processors.h>
+
+namespace guitarcomposer::plugin
+{
+
+class GuitarComposerProcessor final : public juce::AudioProcessor,
+                                      public clap_juce_extensions::clap_properties,
+                                      public juce::ChangeBroadcaster
+{
+  public:
+    GuitarComposerProcessor();
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    using AudioProcessor::processBlock;
+    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override;
+
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return true; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destination) override;
+    void setStateInformation(const void* data, int size) override;
+
+    void audition(const MidiClip& clip);
+    void stopAudition();
+    void panic();
+    void collectGarbage();
+
+    std::uint32_t processCallCount() const { return processCalls_.load(); }
+    double hostBpm() const { return currentBpm_.load(); }
+    std::array<bool, 128> heldInputNotes() const;
+
+    juce::ValueTree stateSnapshot() const;
+    // Runs `read` under the state lock, so it should copy out what it needs and return.
+    void readState(const std::function<void(const juce::ValueTree&)>& read) const;
+    void updateState(const std::function<void(juce::ValueTree&)>& change);
+
+    juce::String formatName() const;
+    bool previewSoundEnabled() const { return previewSound_.load(); }
+    void setPreviewSoundEnabled(bool enabled);
+
+  protected:
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+
+  private:
+    void updateTempoFromHost();
+    void trackInputNotes(const juce::MidiBuffer& midi);
+    void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
+    void releaseHeldNotes();
+    void emitPanic(juce::MidiBuffer& output);
+    juce::AudioProcessorEditor* createEditor() override;
+
+    AuditionPlayer player_;
+    PreviewSynth synth_;
+    juce::MidiBuffer generated_;
+    juce::MidiBuffer synthInput_;
+
+    std::atomic<std::uint32_t> processCalls_{0};
+    std::atomic<double> currentBpm_{0.0};
+    std::atomic<bool> panicRequested_{false};
+    std::atomic<bool> previewSound_{true};
+    bool previewWasOn_ = true;
+    std::array<std::atomic<std::uint64_t>, 2> heldNotes_{};
+
+    mutable juce::CriticalSection stateLock_;
+    juce::ValueTree state_;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
+};
+
+} // namespace guitarcomposer::plugin

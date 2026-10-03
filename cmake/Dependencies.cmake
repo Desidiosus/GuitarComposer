@@ -17,3 +17,22 @@ if(GUITARCOMPOSER_BUILD_TESTS)
     FetchContent_MakeAvailable(Catch2)
     list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 endif()
+
+if(GUITARCOMPOSER_BUILD_PLUGIN)
+    # Fixes stale drop positions and frozen drop feedback when dragging files out of the plugin on Linux
+    FetchContent_Declare(juce
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 9.0.3
+        GIT_SHALLOW TRUE
+        PATCH_COMMAND git apply ${PROJECT_SOURCE_DIR}/patches/juce-9.0.3-linux-external-drag.patch
+        UPDATE_DISCONNECTED TRUE)
+
+    # No tagged release supports JUCE 9, so this pins a commit on main.
+    FetchContent_Declare(clap_juce_extensions
+        GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
+        GIT_TAG 55525c9858d4b25687be7759a5e0f70eccef218e
+        GIT_SUBMODULES_RECURSE TRUE
+        EXCLUDE_FROM_ALL)
+
+    FetchContent_MakeAvailable(juce clap_juce_extensions)
+endif()

@@ -18,7 +18,7 @@ inline constexpr int kLowestMidiNote = 0;
 inline constexpr int kHighestMidiNote = 127;
 inline constexpr int kMidiNoteCount = kHighestMidiNote + 1;
 inline constexpr int kMiddleC = 60;
-// MIDI note 0 is C-1.
 inline constexpr int kLowestMidiOctave = -1;
+inline constexpr int kHighestMidiVelocity = 127;
 
 } // namespace guitarcomposer::theory

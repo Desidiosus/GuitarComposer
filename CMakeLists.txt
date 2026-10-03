@@ -8,12 +8,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+option(GUITARCOMPOSER_BUILD_PLUGIN "Build the JUCE plugin and standalone app" ON)
 option(GUITARCOMPOSER_BUILD_TESTS "Build the test suites" ON)
 
 include(cmake/Warnings.cmake)
 include(cmake/Dependencies.cmake)
 
 add_subdirectory(src/engine)
+
+if(GUITARCOMPOSER_BUILD_PLUGIN)
+    add_subdirectory(src/plugin)
+endif()
 
 if(GUITARCOMPOSER_BUILD_TESTS)
     enable_testing()

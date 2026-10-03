@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/AuditionPlayer.h"
+
+#include "engine/theory/Constants.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <vector>
+
+using namespace guitarcomposer::plugin;
+namespace theory = guitarcomposer::theory;
+
+namespace
+{
+
+struct Event
+{
+    int sample;
+    bool noteOn;
+    int note;
+};
+
+std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
+{
+    std::vector<Event> events;
+    for (const auto metadata : buffer)
+    {
+        if (const auto message = metadata.getMessage(); message.isNoteOnOrOff())
+        {
+            events.push_back({.sample = metadata.samplePosition,
+                              .noteOn = message.isNoteOn(),
+                              .note = message.getNoteNumber()});
+        }
+    }
+    return events;
+}
+
+} // namespace
+
+TEST_CASE("audition snapshots release notes before the next chord starts", "[audition]")
+{
+    const auto [events] =
+        makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}, {60, 67}}, .beatsPerChord = 2.0});
+
+    REQUIRE(events.size() == 8);
+    CHECK_THAT(events[2].beat, Catch::Matchers::WithinAbs(2.0, 1e-9));
+    CHECK(events[2].message.isNoteOff());
+    CHECK(events[3].message.isNoteOff());
+    CHECK(events[4].message.isNoteOn());
+}
+
+TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
+{
+    constexpr double kSampleRate = 48000.0;
+    constexpr int kBlockSize = 512;
+    constexpr double kBpm = 120.0;
+    constexpr double kSecondsPerMinute = 60.0;
+    constexpr int kNoteOffSample = static_cast<int>(kSampleRate * kSecondsPerMinute / kBpm);
+
+    AuditionPlayer player;
+    player.prepare(kSampleRate);
+    player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60}}, .beatsPerChord = 1.0}));
+
+    juce::MidiBuffer block;
+    player.process(block, kBlockSize, kBpm);
+    REQUIRE(eventsIn(block).size() == 1);
+    CHECK(eventsIn(block)[0].noteOn);
+    CHECK(eventsIn(block)[0].sample == 0);
+
+    for (int blockIndex = 1; blockIndex < kNoteOffSample / kBlockSize; ++blockIndex)
+    {
+        block.clear();
+        player.process(block, kBlockSize, kBpm);
+        CHECK(eventsIn(block).empty());
+    }
+    block.clear();
+    player.process(block, kBlockSize, kBpm);
+    REQUIRE(eventsIn(block).size() == 1);
+    CHECK_FALSE(eventsIn(block)[0].noteOn);
+    CHECK(eventsIn(block)[0].sample == kNoteOffSample % kBlockSize);
+    CHECK_FALSE(player.isPlaying());
+}
+
+TEST_CASE("stopping releases sounding notes immediately", "[audition]")
+{
+    AuditionPlayer player;
+    player.prepare(48000.0);
+    player.publish(
+        makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}}, .beatsPerChord = 4.0}));
+
+    juce::MidiBuffer block;
+    player.process(block, 256, 120.0);
+    player.requestStop();
+    block.clear();
+    player.process(block, 256, 120.0);
+
+    const auto events = eventsIn(block);
+    REQUIRE(events.size() == 2);
+    CHECK_FALSE(events[0].noteOn);
+    CHECK_FALSE(events[1].noteOn);
+    CHECK_FALSE(player.isPlaying());
+}
+
+TEST_CASE("a new audition releases the previous one before starting", "[audition]")
+{
+    AuditionPlayer player;
+    player.prepare(48000.0);
+    player.publish(makeAuditionSnapshot(MidiClip{.name = "first", .chords = {{60}}, .beatsPerChord = 4.0}));
+
+    juce::MidiBuffer block;
+    player.process(block, 256, 120.0);
+    player.publish(makeAuditionSnapshot(MidiClip{.name = "second", .chords = {{67}}, .beatsPerChord = 4.0}));
+    block.clear();
+    player.process(block, 256, 120.0);
+
+    const auto events = eventsIn(block);
+    REQUIRE(events.size() == 2);
+    CHECK(events[0].note == 60);
+    CHECK_FALSE(events[0].noteOn);
+    CHECK(events[1].note == 67);
+    CHECK(events[1].noteOn);
+
+    player.collectGarbage();
+}

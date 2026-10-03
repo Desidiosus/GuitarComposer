@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+juce_add_plugin(GuitarComposer
+    COMPANY_NAME "GuitarComposer"
+    COMPANY_WEBSITE "https://github.com/Desidiosus/GuitarComposer"
+    PRODUCT_NAME "GuitarComposer"
+    PLUGIN_MANUFACTURER_CODE Gcmp
+    PLUGIN_CODE Gcmp
+    FORMATS Standalone VST3 LV2
+    LV2URI "https://github.com/Desidiosus/GuitarComposer"
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT TRUE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD TRUE)
+
+clap_juce_extensions_plugin(TARGET GuitarComposer
+    CLAP_ID "io.github.desidiosus.guitarcomposer"
+    CLAP_FEATURES instrument note-effect)
+
+target_sources(GuitarComposer PRIVATE
+    PreviewSynth.cpp
+    AuditionPlayer.cpp
+    PluginState.cpp
+    PluginProcessor.cpp
+    lab/LabTab.cpp
+    lab/ResultActions.cpp
+    lab/NotesTab.cpp
+    lab/LabEditor.cpp)
+
+target_include_directories(GuitarComposer PRIVATE ${PROJECT_SOURCE_DIR}/src)
+
+target_compile_definitions(GuitarComposer PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(GuitarComposer
+    PRIVATE
+        guitarcomposer_engine
+        juce::juce_audio_utils
+        clap_juce_extensions
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags)
+
+guitarcomposer_enable_plugin_warnings(GuitarComposer)
