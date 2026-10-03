@@ -67,3 +67,14 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+docs/
+spike/
+
+# Tooling caches
+.tools/
+tools/
+__pycache__/
+
+
+.idea

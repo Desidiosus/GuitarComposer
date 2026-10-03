@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/theory/Note.h"
+
+#include "engine/theory/Arithmetic.h"
+#include "engine/theory/Constants.h"
+
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+
+namespace guitarcomposer::theory
+{
+namespace
+{
+
+constexpr std::array kNaturalPitchClasses{0, 2, 4, 5, 7, 9, 11};
+constexpr std::array kLetterFifths{0, 2, 4, -1, 1, 3, 5};
+constexpr std::array kLettersByFifths{Letter::F, Letter::C, Letter::G, Letter::D,
+                                      Letter::A, Letter::E, Letter::B};
+constexpr std::string_view kLetterNames = "CDEFGAB";
+
+struct AccidentalSpelling
+{
+    std::string_view text;
+    int alteration;
+};
+
+constexpr std::array<AccidentalSpelling, 9> kAccidentalSpellings{{
+    {.text = kUnicodeDoubleSharp, .alteration = kDoubleSharp},
+    {.text = kUnicodeDoubleFlat, .alteration = kDoubleFlat},
+    {.text = kUnicodeSharp, .alteration = kSharp},
+    {.text = kUnicodeFlat, .alteration = kFlat},
+    {.text = kUnicodeNatural, .alteration = kNatural},
+    {.text = kAsciiDoubleSharp, .alteration = kDoubleSharp},
+    {.text = kAsciiDoubleFlat, .alteration = kDoubleFlat},
+    {.text = kAsciiSharp, .alteration = kSharp},
+    {.text = kAsciiFlat, .alteration = kFlat},
+}};
+
+} // namespace
+
+int letterIndex(Letter letter)
+{
+    return static_cast<int>(letter);
+}
+
+int naturalPitchClass(const Letter letter)
+{
+    return kNaturalPitchClasses[static_cast<std::size_t>(letterIndex(letter))];
+}
+
+Letter letterFromIndex(const int index)
+{
+    return static_cast<Letter>(positiveModulo(index, kLettersPerOctave));
+}
+
+Note Note::fromFifths(const int fifths)
+{
+    const int shifted = fifths + 1;
+    return {kLettersByFifths[static_cast<std::size_t>(positiveModulo(shifted, kFifthsPerSharp))],
+            floorDivide(shifted, kFifthsPerSharp)};
+}
+
+int Note::pitchClass() const
+{
+    return positiveModulo(naturalPitchClass(letter_) + alteration_, kSemitonesPerOctave);
+}
+
+int Note::fifths() const
+{
+    return kLetterFifths[static_cast<std::size_t>(letterIndex(letter_))] + kFifthsPerSharp * alteration_;
+}
+
+AccidentalPrefix parseAccidentals(const std::string_view text)
+{
+    AccidentalPrefix result;
+    while (result.length < text.size())
+    {
+        const auto rest = text.substr(result.length);
+        const auto match = std::ranges::find_if(kAccidentalSpellings, [&](const AccidentalSpelling& s)
+                                                { return rest.starts_with(s.text); });
+        if (match == kAccidentalSpellings.end())
+        {
+            break;
+        }
+        result.alteration += match->alteration;
+        result.length += match->text.size();
+    }
+    return result;
+}
+
+std::optional<NotePrefix> parseNotePrefix(const std::string_view text)
+{
+    if (text.empty())
+    {
+        return std::nullopt;
+    }
+
+    const auto letterPosition = kLetterNames.find(text.front());
+    if (letterPosition == std::string_view::npos)
+    {
+        return std::nullopt;
+    }
+
+    const auto [alteration, length] = parseAccidentals(text.substr(1));
+    return NotePrefix{.note = Note(letterFromIndex(static_cast<int>(letterPosition)), alteration),
+                      .length = 1 + length};
+}
+
+std::expected<Note, ParseError> parseNote(const std::string_view text)
+{
+    if (text.empty())
+    {
+        return std::unexpected(ParseError{.position = 0, .token = "", .message = "missing note"});
+    }
+
+    const auto prefix = parseNotePrefix(text);
+    if (!prefix)
+    {
+        return std::unexpected(ParseError{
+            .position = 0, .token = std::string(text.substr(0, 1)), .message = "expected a note letter A-G"});
+    }
+
+    if (std::abs(prefix->note.alteration()) > 2)
+    {
+        return std::unexpected(ParseError{.position = 1,
+                                          .token = std::string(text.substr(1, prefix->length - 1)),
+                                          .message = "too many accidentals"});
+    }
+
+    if (prefix->length != text.size())
+    {
+        return std::unexpected(ParseError{.position = prefix->length,
+                                          .token = std::string(text.substr(prefix->length)),
+                                          .message = "unexpected text after note"});
+    }
+
+    return prefix->note;
+}
+
+std::string formatAlteration(const int alteration, const Accidentals accidentals)
+{
+    if (accidentals == Accidentals::Unicode)
+    {
+        if (alteration == kDoubleSharp)
+        {
+            return std::string(kUnicodeDoubleSharp);
+        }
+        if (alteration == kDoubleFlat)
+        {
+            return std::string(kUnicodeDoubleFlat);
+        }
+    }
+
+    std::string result;
+    const std::string_view sharp = accidentals == Accidentals::Unicode ? kUnicodeSharp : kAsciiSharp;
+    const std::string_view flat = accidentals == Accidentals::Unicode ? kUnicodeFlat : kAsciiFlat;
+    for (int i = 0; i < std::abs(alteration); ++i)
+    {
+        result += alteration > 0 ? sharp : flat;
+    }
+    return result;
+}
+
+std::string formatNote(const Note note, const Accidentals accidentals)
+{
+    return std::string(1, kLetterNames[static_cast<std::size_t>(letterIndex(note.letter()))]) +
+           formatAlteration(note.alteration(), accidentals);
+}
+
+} // namespace guitarcomposer::theory

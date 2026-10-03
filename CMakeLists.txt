@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.28)
+project(GuitarComposer VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+option(GUITARCOMPOSER_BUILD_TESTS "Build the test suites" ON)
+
+include(cmake/Warnings.cmake)
+include(cmake/Dependencies.cmake)
+
+add_subdirectory(src/engine)
+
+if(GUITARCOMPOSER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
