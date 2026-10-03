@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 add_executable(guitarcomposer_engine_tests
         NoteTest.cpp
-        IntervalTest.cpp)
+        IntervalTest.cpp
+        PitchTest.cpp
+        PitchClassSetTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
     guitarcomposer_engine
