@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/ChordParser.h"
 
+#include "engine/theory/ChordParserDetail.h"
+#include "engine/theory/Constants.h"
 #include "engine/theory/Harte.h"
 
 #include <algorithm>
@@ -65,6 +67,11 @@ std::size_t codePointLength(const char lead)
     }
     return 4;
 }
+
+constexpr std::array<std::string_view, 3> kSymbolicMajorMarkers{"Δ", "△", "^"};
+constexpr std::array<std::string_view, 3> kWordMajorMarkers{"maj", "Maj", "MAJ"};
+constexpr std::array<std::string_view, 2> kShortMajorMarkers{"ma", "Ma"};
+constexpr std::string_view kLetterMajorMarker = "M";
 
 class QualityParser
 {
@@ -213,7 +220,7 @@ class QualityParser
 
     bool consumeMajorMarker(bool& symbolic)
     {
-        for (const std::string_view token : {"Δ", "△", "^"})
+        for (const std::string_view token : kSymbolicMajorMarkers)
         {
             if (consume(token))
             {
@@ -222,21 +229,21 @@ class QualityParser
             }
         }
         symbolic = false;
-        for (const std::string_view token : {"maj", "Maj", "MAJ"})
+        for (const std::string_view token : kWordMajorMarkers)
         {
             if (consume(token))
             {
                 return true;
             }
         }
-        for (const std::string_view token : {"ma", "Ma"})
+        for (const std::string_view token : kShortMajorMarkers)
         {
-            if (rest().starts_with(token) && rest().size() > 2 && isDigit(rest()[2]))
+            if (rest().starts_with(token) && rest().size() > token.size() && isDigit(rest()[token.size()]))
             {
                 return consume(token);
             }
         }
-        return consume("M");
+        return consume(kLetterMajorMarker);
     }
 
     std::expected<void, ParseError> parseMajorMarker(const std::size_t start, const bool symbolic)
@@ -672,6 +679,23 @@ std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const 
 }
 
 } // namespace
+
+std::expected<Chord, ParseError> detail::parseQuality(const Note root, const std::string_view quality)
+{
+    const auto parsed = parseSymbol(quality, NotePrefix{.note = root, .length = 0});
+    if (!parsed)
+    {
+        return std::unexpected(parsed.error());
+    }
+    return std::get<Chord>(*parsed);
+}
+
+bool detail::isMajorMarker(const std::string_view text)
+{
+    return std::ranges::contains(kSymbolicMajorMarkers, text) ||
+           std::ranges::contains(kWordMajorMarkers, text) ||
+           std::ranges::contains(kShortMajorMarkers, text) || text == kLetterMajorMarker;
+}
 
 std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
 {

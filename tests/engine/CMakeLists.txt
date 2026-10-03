@@ -11,6 +11,7 @@ add_executable(guitarcomposer_engine_tests
         ChordParserTest.cpp
         HarteTest.cpp
         TestData.cpp
+        RomanTest.cpp
         NamingTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
