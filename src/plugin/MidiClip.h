@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
 #include <vector>
 
@@ -17,5 +18,9 @@ struct MidiClip
     std::vector<std::vector<int>> chords;
     double beatsPerChord = 2.0;
 };
+
+std::vector<int> playableNotes(const std::vector<int>& notes);
+
+juce::MidiFile toMidiFile(const MidiClip& clip, double bpm);
 
 } // namespace guitarcomposer::plugin

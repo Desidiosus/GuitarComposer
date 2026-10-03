@@ -5,8 +5,34 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/PluginState.h"
 
+#include <charconv>
+#include <limits>
+#include <optional>
+#include <string>
+
 namespace guitarcomposer::plugin
 {
+namespace
+{
+
+std::optional<int> midiNumber(const juce::String& token)
+{
+    const auto text = token.toStdString();
+    const char* const end = text.data() + text.size();
+    int number = 0;
+    const auto [stop, error] = std::from_chars(text.data(), end, number);
+    if (stop != end || error == std::errc::invalid_argument)
+    {
+        return std::nullopt;
+    }
+    if (error == std::errc::result_out_of_range)
+    {
+        return text.starts_with('-') ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
+    }
+    return number;
+}
+
+} // namespace
 
 NotesTab::NotesTab(LabContext& labContext)
     : LabTab(labContext), actions_(labContext, [this] { return currentClip(); })
@@ -41,17 +67,9 @@ void NotesTab::update()
 
     for (const auto& token : tokens)
     {
-        if (token.containsOnly("0123456789"))
+        if (const auto number = midiNumber(token))
         {
-            // Three digits at most, because getIntValue wraps longer numbers around to negatives.
-            const int midi = token.length() <= 3 ? token.getIntValue() : -1;
-            if (midi < 0 || midi > 127)
-            {
-                result_.setText("MIDI note out of range: " + token, juce::dontSendNotification);
-                midiNotes_.clear();
-                return;
-            }
-            midiNotes_.push_back(midi);
+            midiNotes_.push_back(*number);
             continue;
         }
 
@@ -67,7 +85,7 @@ void NotesTab::update()
     }
 
     juce::StringArray shown;
-    for (const int midi : midiNotes_)
+    for (const int midi : playableNotes(midiNotes_))
     {
         shown.add(juce::String(midi));
     }

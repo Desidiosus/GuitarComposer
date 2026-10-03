@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <limits>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
@@ -47,6 +48,29 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
     CHECK(events[2].message.isNoteOff());
     CHECK(events[3].message.isNoteOff());
     CHECK(events[4].message.isNoteOn());
+}
+
+TEST_CASE("audition notes outside the MIDI range play once at the nearest valid note", "[audition]")
+{
+    constexpr int kLowest = std::numeric_limits<int>::min();
+    constexpr int kHighest = std::numeric_limits<int>::max();
+    const auto [events] = makeAuditionSnapshot(
+        MidiClip{.name = "test",
+                 .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
+                            {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
+                 .beatsPerChord = 1.0});
+
+    std::vector<std::vector<int>> noteOns(3);
+    std::vector<std::vector<int>> noteOffs(3);
+    for (const auto& [beat, message] : events)
+    {
+        (message.isNoteOn() ? noteOns : noteOffs)[static_cast<std::size_t>(beat)].push_back(
+            message.getNoteNumber());
+    }
+    CHECK(noteOns ==
+          std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
+    CHECK(noteOffs ==
+          std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")

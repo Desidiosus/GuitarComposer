@@ -69,7 +69,7 @@ class AuditionPlayer
     Node* current_ = nullptr;
     std::array<std::uint8_t, theory::kMidiNoteCount> sounding_{};
     double sampleRate_ = 44100.0;
-    double playbackBpm_ = 120.0;
+    double playbackBpm_ = kFallbackBpm;
     std::int64_t position_ = 0;
     std::size_t nextEvent_ = 0;
 };

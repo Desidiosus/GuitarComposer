@@ -19,6 +19,8 @@ clap_juce_extensions_plugin(TARGET GuitarComposer
     CLAP_FEATURES instrument note-effect)
 
 target_sources(GuitarComposer PRIVATE
+    ClipExport.cpp
+    MidiClip.cpp
     PreviewSynth.cpp
     AuditionPlayer.cpp
     PluginState.cpp

@@ -28,7 +28,7 @@ AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
     for (std::size_t index = 0; index < clip.chords.size(); ++index)
     {
         const double start = static_cast<double>(index) * clip.beatsPerChord;
-        for (const int note : clip.chords[index])
+        for (const int note : playableNotes(clip.chords[index]))
         {
             snapshot.events.push_back(
                 {.beat = start, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});

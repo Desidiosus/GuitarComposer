@@ -1,8 +1,8 @@
 diff --git a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
-index 5a8f7f5..9b2004f 100644
+index 5a8f7f568..4f093e026 100644
 --- a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
 +++ b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
-@@ -44,6 +44,31 @@ class X11DragState
+@@ -44,6 +44,40 @@ class X11DragState
  public:
      X11DragState() = default;
  
@@ -21,7 +21,16 @@ index 5a8f7f5..9b2004f 100644
 +
 +    void pollPointer()
 +    {
-+        if (! dragging || dropPending)
++        if (dropPending)
++        {
++            // Some targets never answer the release position; without a deadline the drag
++            // stays pending and every later drag is refused.
++            if (Time::getMillisecondCounter() - dropRequestedAt > dropTimeoutMs)
++                finishDrop();
++            return;
++        }
++
++        if (! dragging)
 +        {
 +            pointerPoller.stopTimer();
 +            return;
@@ -34,7 +43,7 @@ index 5a8f7f5..9b2004f 100644
      //==============================================================================
      bool isDragging() const noexcept
      {
-@@ -86,6 +111,10 @@ public:
+@@ -86,6 +120,10 @@ public:
  
      void handleExternalDragAndDropStatus (const XClientMessageEvent& clientMsg)
      {
@@ -45,7 +54,7 @@ index 5a8f7f5..9b2004f 100644
          if (expectingStatus)
          {
              expectingStatus = false;
-@@ -105,6 +134,12 @@ public:
+@@ -105,6 +143,12 @@ public:
                  canDrop = true;
              }
          }
@@ -58,13 +67,14 @@ index 5a8f7f5..9b2004f 100644
      }
  
      void handleExternalDragButtonReleaseEvent()
-@@ -112,6 +147,20 @@ public:
+@@ -112,6 +156,22 @@ public:
          if (dragging)
              X11Symbols::getInstance()->xUngrabPointer (getDisplay(), CurrentTime);
  
 +        // The target drops at the last position it was sent, so send the release
 +        // position first and drop once the target has answered it.
 +        dropPending = true;
++        dropRequestedAt = Time::getMillisecondCounter();
 +
 +        if (expectingStatus)
 +            positionPending = true;
@@ -74,12 +84,13 @@ index 5a8f7f5..9b2004f 100644
 +
 +    void finishDrop()
 +    {
++        pointerPoller.stopTimer();
 +        dropPending = false;
 +
          if (canDrop)
          {
              sendExternalDragAndDropDrop();
-@@ -148,11 +197,14 @@ public:
+@@ -148,11 +208,14 @@ public:
                  return;
  
              targetWindow = newTargetWindow;
@@ -94,7 +105,7 @@ index 5a8f7f5..9b2004f 100644
      }
  
      void handleDragAndDropPosition (const XClientMessageEvent& clientMsg, ComponentPeer* peer)
-@@ -343,6 +395,8 @@ public:
+@@ -343,6 +406,8 @@ public:
  
      void externalResetDragAndDrop()
      {
@@ -103,7 +114,7 @@ index 5a8f7f5..9b2004f 100644
          if (dragging)
          {
              XWindowSystemUtilities::ScopedXLock xLock;
-@@ -361,6 +415,12 @@ public:
+@@ -361,6 +426,12 @@ public:
          textOrFiles        = str;
          targetWindow       = windowH;
          completionCallback = std::move (cb);
@@ -116,25 +127,25 @@ index 5a8f7f5..9b2004f 100644
  
          auto* display = getDisplay();
  
-@@ -455,8 +515,16 @@ private:
+@@ -455,8 +526,16 @@ private:
          sendExternalDragAndDropMessage (msg);
      }
  
 -    void sendExternalDragAndDropPosition()
 +    static Point<int> getPhysicalMousePosition()
-     {
++    {
 +        auto& desktop = Desktop::getInstance();
 +        return desktop.getDisplays().logicalToPhysical (desktop.getMousePosition().toFloat()).roundToInt();
 +    }
 +
 +    bool sendExternalDragAndDropPosition()
-+    {
+     {
 +        positionPending = false;
 +
          XClientMessageEvent msg;
          zerostruct (msg);
  
-@@ -467,7 +535,7 @@ private:
+@@ -467,7 +546,7 @@ private:
          auto mousePos = Desktop::getInstance().getMousePosition();
  
          if (silentRect.contains (mousePos)) // we've been asked to keep silent
@@ -143,7 +154,7 @@ index 5a8f7f5..9b2004f 100644
  
          mousePos = Desktop::getInstance().getDisplays().logicalToPhysical (mousePos.toFloat()).roundToInt();
  
-@@ -477,6 +545,8 @@ private:
+@@ -477,6 +556,8 @@ private:
          msg.data.l[4] = (long) atoms.XdndActionCopy; // this is all JUCE currently supports
  
          expectingStatus = sendExternalDragAndDropMessage (msg);
@@ -152,16 +163,18 @@ index 5a8f7f5..9b2004f 100644
      }
  
      void sendDragAndDropStatus (bool acceptDrop, Atom dropAction)
-@@ -601,6 +671,8 @@ private:
+@@ -601,6 +682,10 @@ private:
  
      int xdndVersion = -1;
      bool isText = false, dragging = false, expectingStatus = false, canDrop = false, finishAfterDropDataReceived = false;
 +    bool positionPending = false, dropPending = false;
++    uint32 dropRequestedAt = 0;
++    static constexpr uint32 dropTimeoutMs = 500;
 +    Point<int> lastSentPosition;
  
      Atom dragAndDropCurrentMimeType;
      Array<Atom> allowedTypes, srcMimeTypeAtomList;
-@@ -610,6 +682,7 @@ private:
+@@ -610,6 +695,7 @@ private:
      String textOrFiles;
  
      std::function<void()> completionCallback = nullptr;
