@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/theory/ChordParser.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+namespace testdata
+{
+
+using Tokens = std::vector<std::string>;
+
+inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
+{
+    const auto parsed = guitarcomposer::theory::parseChord(text);
+    INFO("parsing " << text);
+    REQUIRE(parsed.has_value());
+    REQUIRE(std::holds_alternative<guitarcomposer::theory::Chord>(*parsed));
+    return std::get<guitarcomposer::theory::Chord>(*parsed);
+}
+
+inline Tokens tokensOf(const guitarcomposer::theory::Chord& chord)
+{
+    Tokens tokens;
+    for (const auto& interval : chord.formula())
+    {
+        tokens.push_back(interval.token());
+    }
+    return tokens;
+}
+
+inline Tokens formulaOf(const std::string_view text)
+{
+    return tokensOf(chordOf(text));
+}
+
+inline guitarcomposer::theory::ParseError errorOf(const std::string_view text)
+{
+    const auto parsed = guitarcomposer::theory::parseChord(text);
+    INFO("parsing " << text);
+    REQUIRE_FALSE(parsed.has_value());
+    return parsed.error();
+}
+
+} // namespace testdata
