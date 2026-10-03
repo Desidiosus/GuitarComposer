@@ -4,6 +4,8 @@
 #include "plugin/lab/ChordTab.h"
 #include "plugin/lab/NameNotesTab.h"
 #include "plugin/lab/NotesTab.h"
+#include "plugin/lab/RomanTab.h"
+#include "plugin/lab/ScaleTab.h"
 
 namespace guitarcomposer::plugin
 {
@@ -19,9 +21,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     : AudioProcessorEditor(owner), processor_(owner),
       context_{.processor = owner,
                .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
-               .catalogue = owner.catalogue(),
-               .worker = worker_,
-               .options = [this] { return processor_.displayOptions(); }},
+               .worker = worker_},
       preferences_(
           [this](const theory::DisplayOptions& options)
           {
@@ -42,10 +42,12 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
-    if (const auto* error = GuitarComposerProcessor::catalogueError())
+    const auto& loaded = GuitarComposerProcessor::catalogue();
+    if (!loaded)
     {
-        catalogueNotice_.setText("Chord catalogue failed to load: " + juce::String(error->document) + " " +
-                                     juce::String(error->path) + ": " + juce::String(error->message),
+        const auto& [document, path, message] = loaded.error();
+        catalogueNotice_.setText("Chord catalogue failed to load: " + juce::String(document) + " " +
+                                     juce::String(path) + ": " + juce::String(message),
                                  juce::dontSendNotification);
     }
     catalogueNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
@@ -54,6 +56,8 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
     tabs_.addTab("Chord", tabColour, new ChordTab(context_), true);
     tabs_.addTab("Name notes", tabColour, new NameNotesTab(context_), true);
+    tabs_.addTab("Scale", tabColour, new ScaleTab(context_), true);
+    tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
 
     for (auto* component :
          std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &preferences_,
@@ -62,7 +66,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
         addAndMakeVisible(component);
     }
     hostNotice_.setVisible(false);
-    catalogueNotice_.setVisible(GuitarComposerProcessor::catalogueError() != nullptr);
+    catalogueNotice_.setVisible(!loaded.has_value());
 
     processor_.addChangeListener(this);
     setResizable(true, true);
@@ -158,7 +162,7 @@ void LabEditor::refreshTabs() const
     {
         if (auto* tab = dynamic_cast<LabTab*>(tabs_.getTabContentComponent(index)))
         {
-            tab->refresh();
+            tab->refreshWhenVisible();
         }
     }
 }

@@ -7,9 +7,22 @@
 namespace guitarcomposer::plugin
 {
 
-juce::ValueTree LabTab::labState() const
+void LabTab::refreshWhenVisible()
 {
-    return context_.processor.stateSnapshot().getChildWithName(ids::kLab);
+    stale_ = !isVisible();
+    if (!stale_)
+    {
+        refresh();
+    }
+}
+
+void LabTab::visibilityChanged()
+{
+    if (stale_ && isVisible())
+    {
+        stale_ = false;
+        refresh();
+    }
 }
 
 void LabTab::storeLab(std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const

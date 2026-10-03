@@ -3,6 +3,7 @@
 
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Naming.h"
+#include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
 
 #include <array>
@@ -21,6 +22,46 @@ constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 4> kStyles{{
     {theory::SymbolStyle::Harte, "Harte:    "},
 }};
 
+std::string chordFacts(const theory::Chord& chord, const theory::DisplayOptions& options)
+{
+    const auto formatted = [&](const theory::Note& note)
+    { return theory::formatNote(note, options.accidentals); };
+    const auto token = [](const theory::Interval& interval) { return interval.token(); };
+    const auto number = [](const int note) { return std::to_string(note); };
+    const auto notes = joined(chord.notes() | std::views::transform(formatted), " ");
+    const auto formula = joined(chord.formula() | std::views::transform(token), " ");
+    const auto midi = joined(blockVoicing(chord) | std::views::transform(number), " ");
+
+    std::string lines = "Notes:    " + notes + "\nFormula:  " + formula;
+    if (const auto bass = chord.bass())
+    {
+        lines += "\nBass:     " + theory::formatNote(*bass, options.accidentals);
+    }
+    return lines + "\nMIDI:     " + midi + "\n\n";
+}
+
+std::string nameInEveryStyle(const theory::ChordName& name, const theory::DisplayOptions& options)
+{
+    std::string lines;
+    for (const auto& [style, label] : kStyles)
+    {
+        auto styled = options;
+        styled.symbolStyle = style;
+        lines += std::string(label) + theory::renderName(name, styled) + "\n";
+    }
+    return lines;
+}
+
+std::string qualityLine(const theory::ChordName& name)
+{
+    if (name.quality == nullptr)
+    {
+        return "\nQuality:  not in the dictionary";
+    }
+    return "\nQuality:  " + name.quality->id + " (complexity " + std::to_string(name.quality->complexity) +
+           ")";
+}
+
 } // namespace
 
 ChordTab::ChordTab(LabContext& labContext)
@@ -33,7 +74,7 @@ ChordTab::ChordTab(LabContext& labContext)
     input_.onTextChange = [this] { requestAnalysis(); };
     caret_.setFont(monospaceFont());
     caret_.setColour(juce::Label::textColourId, juce::Colours::orangered);
-    caret_.setBorderSize(juce::BorderSize<int>(0, 5, 0, 0));
+    caret_.setBorderSize(juce::BorderSize(0, 5, 0, 0));
     makeReadout(details_);
 
     for (auto* component : std::initializer_list<Component*>{&hint_, &input_, &caret_, &actions_, &details_})
@@ -54,23 +95,16 @@ void ChordTab::requestAnalysis()
     const auto text = input_.getText();
     storeLab({{ids::kChordInput, text}});
 
-    if (context_.catalogue == nullptr)
+    const auto& loaded = GuitarComposerProcessor::catalogue();
+    if (!loaded)
     {
         details_.setText(kChordCatalogueLoadFailed, false);
         return;
     }
 
-    const int request = ++latestRequest_;
-    context_.worker.submit<Analysis>(
-        [text = text.toStdString(), catalogue = context_.catalogue, options = context_.options()]
-        { return analyse(text, *catalogue, options); },
-        [safe = SafePointer<ChordTab>(this), request](Analysis analysis)
-        {
-            if (safe != nullptr && safe->latestRequest_ == request)
-            {
-                safe->show(analysis);
-            }
-        });
+    runAnalysis<Analysis>(
+        [text = text.toStdString(), &catalogue = *loaded, options = context_.processor.displayOptions()]
+        { return analyse(text, catalogue, options); }, [this](const Analysis& analysis) { show(analysis); });
 }
 
 ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Catalogue& catalogue,
@@ -81,8 +115,7 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
     if (!parsed)
     {
         const auto& error = parsed.error();
-        analysis.error = error.message + (error.token.empty() ? "" : " \"" + error.token + "\"");
-        // Positions are byte offsets; the caret needs a character column.
+        analysis.error = parseErrorText(error);
         analysis.errorColumn = juce::String::fromUTF8(text.data(), static_cast<int>(error.position)).length();
         return analysis;
     }
@@ -93,36 +126,11 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
     }
 
     const auto& parsedChord = std::get<theory::Chord>(*parsed);
-    analysis.chord = parsedChord;
-
-    const auto formatted = [&](const theory::Note& note)
-    { return theory::formatNote(note, options.accidentals); };
-    const auto token = [](const theory::Interval& interval) { return interval.token(); };
-    const auto number = [](int note) { return std::to_string(note); };
-    const auto notes = joined(parsedChord.notes() | std::views::transform(formatted), " ");
-    const auto formula = joined(parsedChord.formula() | std::views::transform(token), " ");
-    const auto midi = joined(blockVoicing(parsedChord) | std::views::transform(number), " ");
-
-    std::string lines = "Notes:    " + notes + "\nFormula:  " + formula;
-    if (const auto bass = parsedChord.bass())
-    {
-        lines += "\nBass:     " + theory::formatNote(*bass, options.accidentals);
-    }
-    lines += "\nMIDI:     " + midi + "\n\n";
-
     const auto described = theory::describeChord(parsedChord, catalogue, options);
+    analysis.chord = parsedChord;
     analysis.name = described.text;
-    for (const auto& [style, label] : kStyles)
-    {
-        auto styled = options;
-        styled.symbolStyle = style;
-        lines += std::string(label) + theory::renderName(described, styled) + "\n";
-    }
-    lines += "\nQuality:  " + (described.quality != nullptr
-                                   ? described.quality->id + " (complexity " +
-                                         std::to_string(described.quality->complexity) + ")"
-                                   : std::string("no dictionary match"));
-    analysis.details = lines;
+    analysis.details =
+        chordFacts(parsedChord, options) + nameInEveryStyle(described, options) + qualityLine(described);
     return analysis;
 }
 

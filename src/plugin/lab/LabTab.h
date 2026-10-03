@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Catalogue.h"
-#include "engine/theory/DisplayOptions.h"
+#include "engine/theory/Errors.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PluginState.h"
@@ -11,6 +10,7 @@
 #include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
+#include <string>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -24,9 +24,7 @@ struct LabContext
 {
     GuitarComposerProcessor& processor;
     std::function<void(const MidiClip&)> audition;
-    const theory::Catalogue* catalogue;
     EngineWorker& worker;
-    std::function<theory::DisplayOptions()> options;
 };
 
 class LabTab : public juce::Component
@@ -34,15 +32,36 @@ class LabTab : public juce::Component
   public:
     explicit LabTab(LabContext& labContext) : context_(labContext) {}
 
-    // Called after preferences change or the host restores state.
+    void refreshWhenVisible();
+    void visibilityChanged() override;
+
     virtual void refresh() {}
 
   protected:
-    juce::ValueTree labState() const;
     void storeLab(std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const;
     [[nodiscard]] juce::var labProperty(const juce::Identifier& id) const;
 
+    template <typename Result> void runAnalysis(std::function<Result()> job, std::function<void(Result)> show)
+    {
+        const int request = ++latestRequest_;
+        context_.worker.submit<Result>(
+            std::move(job),
+            [safe = SafePointer(this), request, show = std::move(show)](Result result)
+            {
+                if (safe != nullptr && safe->latestRequest_ == request)
+                {
+                    show(std::move(result));
+                }
+            });
+    }
+
+    void cancelAnalysis() { ++latestRequest_; }
+
     LabContext& context_;
+
+  private:
+    int latestRequest_ = 0;
+    bool stale_ = false;
 };
 
 inline juce::Font monospaceFont()
@@ -61,6 +80,11 @@ inline void makeReadout(juce::TextEditor& editor)
     editor.setMultiLine(true);
     editor.setReadOnly(true);
     editor.setFont(monospaceFont());
+}
+
+inline std::string parseErrorText(const theory::ParseError& error)
+{
+    return error.message + (error.token.empty() ? "" : " \"" + error.token + "\"");
 }
 
 template <std::ranges::input_range Parts> std::string joined(Parts&& parts, const std::string_view separator)

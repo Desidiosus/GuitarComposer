@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 
+#include <cstddef>
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
 
@@ -18,6 +20,14 @@ inline const juce::Identifier kLab{"Lab"};
 inline const juce::Identifier kNotesInput{"notesInput"};
 inline const juce::Identifier kChordInput{"chordInput"};
 inline const juce::Identifier kNameNotesSelection{"nameNotesSelection"};
+inline const juce::Identifier kScaleTonic{"scaleTonic"};
+inline const juce::Identifier kScaleId{"scaleId"};
+inline const juce::Identifier kScaleStack{"scaleStack"};
+inline const juce::Identifier kScaleDegree{"scaleDegree"};
+inline const juce::Identifier kRomanTonic{"romanTonic"};
+inline const juce::Identifier kRomanScale{"romanScale"};
+inline const juce::Identifier kRomanNumerals{"romanNumerals"};
+inline const juce::Identifier kRomanChords{"romanChords"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kSymbolStyle{"symbolStyle"};
 inline const juce::Identifier kAccidentals{"accidentals"};
@@ -31,8 +41,11 @@ inline const juce::Identifier kInversionStyle{"inversionStyle"};
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().
 inline constexpr int kCurrentStateVersion = 1;
 
+inline constexpr int kScaleNotesStack = 100;
+
 juce::ValueTree makeDefaultState();
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml);
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue);
+int scaleDegreeWithin(std::size_t scaleSize, int degree);
 theory::DisplayOptions displayOptionsFrom(const juce::ValueTree& preferences);
 void storeDisplayOptions(juce::ValueTree preferences, const theory::DisplayOptions& options);
 

@@ -170,17 +170,28 @@ void NameNotesTab::update()
 {
     keyboard_->repaint();
     const auto notes = currentNotes();
-    if (notes.empty() || context_.catalogue == nullptr)
+    const auto& loaded = GuitarComposerProcessor::catalogue();
+    if (notes.empty() || !loaded)
     {
+        cancelAnalysis();
         name_.clear();
-        result_.setText(context_.catalogue == nullptr ? "The chord catalogue failed to load." : "", false);
+        result_.setText(!loaded ? kChordCatalogueLoadFailed : "", false);
         return;
     }
 
-    const auto options = context_.options();
-    const auto named =
-        theory::nameNotes(theory::NoteInput::fromMidi(notes), *context_.catalogue, {}, options);
-    name_ = named->text;
+    runAnalysis<Naming>([notes, &catalogue = *loaded, options = context_.processor.displayOptions()]
+                        { return nameOf(notes, catalogue, options); },
+                        [this](Naming naming)
+                        {
+                            name_ = std::move(naming.name);
+                            result_.setText(juce::String(naming.text), false);
+                        });
+}
+
+NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,
+                                          const theory::DisplayOptions& options)
+{
+    const auto named = theory::nameNotes(theory::NoteInput::fromMidi(notes), catalogue, {}, options);
 
     const auto pitchText = [&](const int note)
     {
@@ -190,7 +201,8 @@ void NameNotesTab::update()
     };
     const auto pitches = joined(notes | std::views::transform(pitchText), " ");
 
-    result_.setText(juce::String(name_ + "\n\nRule:   " + ruleText(*named) + "\nNotes:  " + pitches), false);
+    return {.name = named->text,
+            .text = named->text + "\n\nRule:   " + ruleText(*named) + "\nNotes:  " + pitches};
 }
 
 std::optional<MidiClip> NameNotesTab::currentClip() const

@@ -2,6 +2,9 @@
 #include "plugin/PluginState.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <initializer_list>
+#include <utility>
+#include <vector>
 
 using namespace guitarcomposer::plugin;
 
@@ -20,14 +23,14 @@ TEST_CASE("the default state is versioned and never empty", "[state]")
 
 TEST_CASE("restoring state rejects foreign or newer documents", "[state]")
 {
-    CHECK_FALSE(restoreState(juce::XmlElement("SomethingElse")).has_value());
+    CHECK_FALSE(restoreState(juce::XmlElement("SomethingElse"), nullptr).has_value());
 
     juce::XmlElement newer("GuitarComposerState");
     newer.setAttribute("formatVersion", kCurrentStateVersion + 1);
-    CHECK_FALSE(restoreState(newer).has_value());
+    CHECK_FALSE(restoreState(newer, nullptr).has_value());
 
     const juce::XmlElement unversioned("GuitarComposerState");
-    CHECK_FALSE(restoreState(unversioned).has_value());
+    CHECK_FALSE(restoreState(unversioned, nullptr).has_value());
 }
 
 TEST_CASE("restoring state fills in missing lab values with their defaults", "[state]")
@@ -38,12 +41,12 @@ TEST_CASE("restoring state fills in missing lab values with their defaults", "[s
     juce::XmlElement saved("GuitarComposerState");
     saved.setAttribute("formatVersion", kCurrentStateVersion);
     saved.createNewChildElement("Lab");
-    const auto restored = restoreState(saved);
+    const auto restored = restoreState(saved, nullptr);
     REQUIRE(restored.has_value());
     CHECK(restored->getChildWithName(ids::kLab).isEquivalentTo(defaults));
 
     saved.getChildByName("Lab")->setAttribute("notesInput", "48 52");
-    CHECK(restoreState(saved)->getChildWithName(ids::kLab).getProperty(ids::kNotesInput) == "48 52");
+    CHECK(restoreState(saved, nullptr)->getChildWithName(ids::kLab).getProperty(ids::kNotesInput) == "48 52");
 }
 
 TEST_CASE("restoring state replaces invalid lab values with their defaults", "[state]")
@@ -54,7 +57,7 @@ TEST_CASE("restoring state replaces invalid lab values with their defaults", "[s
         juce::XmlElement saved("GuitarComposerState");
         saved.setAttribute("formatVersion", kCurrentStateVersion);
         saved.createNewChildElement("Lab")->setAttribute(id, value);
-        return restoreState(saved)->getChildWithName(ids::kLab);
+        return restoreState(saved, nullptr)->getChildWithName(ids::kLab);
     };
 
     for (const auto* notes : {"60 200", "-1", "60 x", "60.5", "99999999999 60"})
@@ -67,13 +70,71 @@ TEST_CASE("restoring state replaces invalid lab values with their defaults", "[s
     CHECK(restoredLab(ids::kChordInput, "Bb7(#11)").getProperty(ids::kChordInput) == "Bb7(#11)");
 }
 
+TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show", "[state]")
+{
+    const auto catalogue = guitarcomposer::theory::Catalogue::fromJson(
+                               R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})",
+                               R"({"format": "guitarcomposer.scales", "version": 1, "scales": [
+                                   {"id": "major", "name": "Major", "formula": ["1","2","3","4","5","6","7"]},
+                                   {"id": "major-pentatonic", "name": "Major pentatonic", "formula": ["1","2","3","5","6"]}]})")
+                               .value();
+    const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
+    const auto restoredLab = [&](std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
+    {
+        juce::XmlElement saved("GuitarComposerState");
+        saved.setAttribute("formatVersion", kCurrentStateVersion);
+        auto* lab = saved.createNewChildElement("Lab");
+        for (const auto& [id, value] : values)
+        {
+            lab->setAttribute(id, value);
+        }
+        return restoreState(saved, &catalogue)->getChildWithName(ids::kLab);
+    };
+
+    const std::vector<std::pair<juce::Identifier, juce::String>> invalid{
+        {ids::kScaleTonic, "12"},    {ids::kScaleTonic, "-1"},  {ids::kRomanTonic, "C"},
+        {ids::kScaleId, "lydian"},   {ids::kRomanScale, ""},    {ids::kScaleStack, "-1"},
+        {ids::kScaleStack, "0"},     {ids::kScaleStack, "8"},   {ids::kScaleStack, "101"},
+        {ids::kScaleDegree, "0"},    {ids::kScaleDegree, "99"}, {ids::kScaleDegree, "8"},
+        {ids::kScaleDegree, "five"},
+    };
+    for (const auto& [id, value] : invalid)
+    {
+        INFO(id.toString() << " = " << value);
+        CHECK(restoredLab({{id, value}}).isEquivalentTo(defaults));
+    }
+
+    const auto valid = restoredLab({{ids::kScaleTonic, "11"},
+                                    {ids::kRomanTonic, "3"},
+                                    {ids::kScaleId, "major-pentatonic"},
+                                    {ids::kRomanScale, "major-pentatonic"},
+                                    {ids::kScaleStack, juce::String(kScaleNotesStack)},
+                                    {ids::kScaleDegree, "4"}});
+    CHECK(static_cast<int>(valid.getProperty(ids::kScaleTonic)) == 11);
+    CHECK(static_cast<int>(valid.getProperty(ids::kRomanTonic)) == 3);
+    CHECK(valid.getProperty(ids::kScaleId) == "major-pentatonic");
+    CHECK(valid.getProperty(ids::kRomanScale) == "major-pentatonic");
+    CHECK(static_cast<int>(valid.getProperty(ids::kScaleStack)) == kScaleNotesStack);
+    CHECK(static_cast<int>(valid.getProperty(ids::kScaleDegree)) == 4);
+    CHECK(static_cast<int>(restoredLab({{ids::kScaleStack, "7"}}).getProperty(ids::kScaleStack)) == 7);
+    CHECK(static_cast<int>(restoredLab({{ids::kScaleDegree, "7"}}).getProperty(ids::kScaleDegree)) == 7);
+}
+
+TEST_CASE("the Scale tab's degree follows the scale's size", "[state]")
+{
+    CHECK(scaleDegreeWithin(7, 6) == 6);
+    CHECK(scaleDegreeWithin(5, 6) == 5);
+    CHECK(scaleDegreeWithin(4, 6) == 4);
+    CHECK(scaleDegreeWithin(7, 0) == 5);
+}
+
 TEST_CASE("restoring state keeps values and fills in missing sections", "[state]")
 {
     juce::XmlElement saved("GuitarComposerState");
     saved.setAttribute("formatVersion", kCurrentStateVersion);
     saved.setAttribute("previewSound", 0);
 
-    const auto restored = restoreState(saved);
+    const auto restored = restoreState(saved, nullptr);
     REQUIRE(restored.has_value());
     CHECK_FALSE(static_cast<bool>(restored->getProperty(ids::kPreviewSound)));
     CHECK(restored->getChildWithName(ids::kPreferences).isValid());

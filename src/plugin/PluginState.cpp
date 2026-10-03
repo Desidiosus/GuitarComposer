@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PluginState.h"
 
+#include "engine/theory/Constants.h"
+#include "engine/theory/Diatonic.h"
+
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -10,6 +13,10 @@ namespace guitarcomposer::plugin
 
 namespace
 {
+
+constexpr int kDefaultScaleDegree = 5;
+constexpr const char* kDefaultScaleId = "major";
+constexpr int kStackCount = static_cast<int>(theory::Stack::Sus4) + 1;
 
 template <typename Enum, std::size_t Size> using Names = std::array<std::pair<Enum, const char*>, Size>;
 
@@ -80,20 +87,50 @@ bool isMidiNoteList(const juce::var& value)
     juce::StringArray tokens;
     tokens.addTokens(value.toString(), " ", "");
     tokens.removeEmptyStrings();
-    return std::ranges::all_of(tokens, [](const juce::String& token) { return isIntegerIn(token, 0, 127); });
+    return std::ranges::all_of(
+        tokens, [](const juce::String& token)
+        { return isIntegerIn(token, theory::kLowestMidiNote, theory::kHighestMidiNote); });
 }
 
-// Tabs use stored lab values as they are, so a missing or invalid value takes its default.
-void validateLab(juce::ValueTree& lab)
+bool isStackChoice(const juce::var& value)
 {
-    const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
+    const auto stack = integerFrom(value);
+    return stack && ((*stack >= 1 && *stack <= kStackCount) || *stack == kScaleNotesStack);
+}
+
+const theory::ScaleType* scaleNamed(const theory::Catalogue* catalogue, const juce::var& id)
+{
+    if (catalogue == nullptr)
+    {
+        return nullptr;
+    }
+    const auto found =
+        std::ranges::find(catalogue->scales(), id.toString().toStdString(), &theory::ScaleType::id);
+    return found == catalogue->scales().end() ? nullptr : &*found;
+}
+
+void addMissingProperties(juce::ValueTree& tree, const juce::ValueTree& defaults)
+{
     for (int index = 0; index < defaults.getNumProperties(); ++index)
     {
-        if (const auto id = defaults.getPropertyName(index); !lab.hasProperty(id))
+        if (const auto id = defaults.getPropertyName(index); !tree.hasProperty(id))
         {
-            lab.setProperty(id, defaults.getProperty(id), nullptr);
+            tree.setProperty(id, defaults.getProperty(id), nullptr);
         }
     }
+}
+
+int scaleDegreeFor(const juce::ValueTree& lab, const theory::Catalogue* catalogue)
+{
+    const auto* scale = scaleNamed(catalogue, lab.getProperty(ids::kScaleId));
+    const int degree = integerFrom(lab.getProperty(ids::kScaleDegree)).value_or(0);
+    return scale != nullptr ? scaleDegreeWithin(scale->formula.size(), degree) : kDefaultScaleDegree;
+}
+
+void validateLab(juce::ValueTree& lab, const theory::Catalogue* catalogue)
+{
+    const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
+    addMissingProperties(lab, defaults);
 
     const auto keepIf = [&](const juce::Identifier& id, const bool valid)
     {
@@ -103,6 +140,17 @@ void validateLab(juce::ValueTree& lab)
         }
     };
     keepIf(ids::kNameNotesSelection, isMidiNoteList(lab.getProperty(ids::kNameNotesSelection)));
+    for (const auto& id : {ids::kScaleTonic, ids::kRomanTonic})
+    {
+        keepIf(id, isIntegerIn(lab.getProperty(id), 0, theory::kSemitonesPerOctave - 1));
+    }
+    for (const auto& id : {ids::kScaleId, ids::kRomanScale})
+    {
+        keepIf(id, scaleNamed(catalogue, lab.getProperty(id)) != nullptr);
+    }
+    keepIf(ids::kScaleStack, isStackChoice(lab.getProperty(ids::kScaleStack)));
+
+    lab.setProperty(ids::kScaleDegree, scaleDegreeFor(lab, catalogue), nullptr);
 }
 
 } // namespace
@@ -118,11 +166,19 @@ juce::ValueTree makeDefaultState()
     lab.setProperty(ids::kNotesInput, "C3 E3 G3", nullptr);
     lab.setProperty(ids::kChordInput, "Cmaj7", nullptr);
     lab.setProperty(ids::kNameNotesSelection, "", nullptr);
+    lab.setProperty(ids::kScaleTonic, 0, nullptr);
+    lab.setProperty(ids::kScaleId, kDefaultScaleId, nullptr);
+    lab.setProperty(ids::kScaleStack, static_cast<int>(theory::Stack::Sevenths) + 1, nullptr);
+    lab.setProperty(ids::kScaleDegree, kDefaultScaleDegree, nullptr);
+    lab.setProperty(ids::kRomanTonic, 0, nullptr);
+    lab.setProperty(ids::kRomanScale, kDefaultScaleId, nullptr);
+    lab.setProperty(ids::kRomanNumerals, "I vi IV V7", nullptr);
+    lab.setProperty(ids::kRomanChords, "C Am F G7 Bb Fm/Ab", nullptr);
     state.appendChild(lab, nullptr);
     return state;
 }
 
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml)
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {
@@ -142,8 +198,14 @@ std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml)
     }
 
     auto lab = state.getOrCreateChildWithName(ids::kLab, nullptr);
-    validateLab(lab);
+    validateLab(lab, catalogue);
     return state;
+}
+
+int scaleDegreeWithin(const std::size_t scaleSize, const int degree)
+{
+    const int degrees = static_cast<int>(scaleSize);
+    return degree >= 1 && degree <= degrees ? degree : std::min(kDefaultScaleDegree, degrees);
 }
 
 theory::DisplayOptions displayOptionsFrom(const juce::ValueTree& preferences)

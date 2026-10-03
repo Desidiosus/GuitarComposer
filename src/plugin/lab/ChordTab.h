@@ -42,7 +42,6 @@ class ChordTab final : public LabTab
     ResultActions actions_;
     std::optional<theory::Chord> chord_;
     std::string chordName_;
-    int latestRequest_ = 0;
 };
 
 } // namespace guitarcomposer::plugin

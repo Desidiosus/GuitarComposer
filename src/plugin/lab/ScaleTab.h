@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "plugin/lab/KeyPicker.h"
+#include "plugin/lab/LabTab.h"
+#include "plugin/lab/ResultActions.h"
+
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class ScaleTab final : public LabTab
+{
+  public:
+    explicit ScaleTab(LabContext& labContext);
+
+    void resized() override;
+    void refresh() override;
+
+  private:
+    struct Analysis
+    {
+        std::string text;
+        std::vector<std::vector<int>> chords;
+        double beatsPerChord = 2.0;
+        juce::String clipName;
+    };
+
+    static Analysis analyse(const theory::Scale& key, std::optional<int> stackIndex, int degreeNumber,
+                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+    void showDegrees(int wanted);
+    void selectionChanged();
+    void update();
+    std::optional<MidiClip> currentClip() const;
+
+    KeyPicker keyPicker_;
+    juce::ComboBox stack_;
+    juce::ComboBox degree_;
+    ResultActions actions_;
+    juce::TextEditor details_;
+    std::vector<std::vector<int>> chordsToPlay_;
+    double beatsPerChord_ = 2.0;
+    juce::String clipName_;
+};
+
+} // namespace guitarcomposer::plugin

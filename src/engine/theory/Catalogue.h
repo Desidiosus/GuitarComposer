@@ -60,12 +60,14 @@ struct LoadError
     std::string message;
 };
 
+class Catalogue;
+using LoadedCatalogue = std::expected<Catalogue, LoadError>;
+
 class Catalogue
 {
   public:
-    static std::expected<Catalogue, LoadError> fromJson(std::string_view chordsJson,
-                                                        std::string_view scalesJson);
-    static std::expected<Catalogue, LoadError> fromDirectory(const std::filesystem::path& directory);
+    static LoadedCatalogue fromJson(std::string_view chordsJson, std::string_view scalesJson);
+    static LoadedCatalogue fromDirectory(const std::filesystem::path& directory);
 
     Catalogue(Catalogue&&) noexcept = default;
     Catalogue& operator=(Catalogue&&) noexcept = default;

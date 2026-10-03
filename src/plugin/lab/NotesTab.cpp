@@ -5,9 +5,11 @@
 #include "plugin/PluginProcessor.h"
 
 #include <charconv>
+#include <expected>
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -29,6 +31,32 @@ std::optional<int> midiNumber(const juce::String& token)
         return text.starts_with('-') ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
     }
     return number;
+}
+
+std::expected<std::vector<int>, juce::String> parseNotes(const juce::String& text,
+                                                         const theory::OctaveConvention octaves)
+{
+    juce::StringArray tokens;
+    tokens.addTokens(text, " ", "");
+    tokens.removeEmptyStrings();
+
+    std::vector<int> notes;
+    for (const auto& token : tokens)
+    {
+        if (const auto number = midiNumber(token))
+        {
+            notes.push_back(*number);
+            continue;
+        }
+        const auto pitch = theory::parsePitch(token.toStdString(), octaves);
+        if (!pitch)
+        {
+            return std::unexpected("Can't read \"" + token +
+                                   "\": " + juce::String(parseErrorText(pitch.error())));
+        }
+        notes.push_back(pitch->midi());
+    }
+    return notes;
 }
 
 } // namespace
@@ -59,30 +87,14 @@ void NotesTab::update()
     const auto text = input_.getText();
     storeLab({{ids::kNotesInput, text}});
 
-    midiNotes_.clear();
-    juce::StringArray tokens;
-    tokens.addTokens(text, " ", "");
-    tokens.removeEmptyStrings();
-
-    const auto octaves = context_.processor.displayOptions().octaves;
-    for (const auto& token : tokens)
+    auto notes = parseNotes(text, context_.processor.displayOptions().octaves);
+    if (!notes)
     {
-        if (const auto number = midiNumber(token))
-        {
-            midiNotes_.push_back(*number);
-            continue;
-        }
-
-        const auto pitch = theory::parsePitch(token.toStdString(), octaves);
-        if (!pitch)
-        {
-            result_.setText("Can't read \"" + token + "\": " + juce::String(pitch.error().message),
-                            juce::dontSendNotification);
-            midiNotes_.clear();
-            return;
-        }
-        midiNotes_.push_back(pitch->midi());
+        midiNotes_.clear();
+        result_.setText(notes.error(), juce::dontSendNotification);
+        return;
     }
+    midiNotes_ = *std::move(notes);
 
     juce::StringArray shown;
     for (const int midi : playableNotes(midiNotes_))

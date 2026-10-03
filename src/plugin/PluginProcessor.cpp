@@ -13,15 +13,6 @@ namespace
 constexpr int kMidiBufferBytes = 16384;
 constexpr int kMidiChannelCount = 16;
 
-// The embedded data never changes, so every plugin instance in the process shares one parse.
-const std::expected<theory::Catalogue, theory::LoadError>& embeddedCatalogue()
-{
-    static const auto kCatalogue =
-        theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
-                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize));
-    return kCatalogue;
-}
-
 } // namespace
 
 GuitarComposerProcessor::GuitarComposerProcessor()
@@ -182,12 +173,6 @@ void GuitarComposerProcessor::collectGarbage()
     player_.collectGarbage();
 }
 
-juce::ValueTree GuitarComposerProcessor::stateSnapshot() const
-{
-    const juce::ScopedLock lock(stateLock_);
-    return state_.createCopy();
-}
-
 void GuitarComposerProcessor::readState(const std::function<void(const juce::ValueTree&)>& read) const
 {
     const juce::ScopedLock lock(stateLock_);
@@ -206,16 +191,12 @@ void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
     updateState([enabled](juce::ValueTree& s) { s.setProperty(ids::kPreviewSound, enabled, nullptr); });
 }
 
-const theory::Catalogue* GuitarComposerProcessor::catalogue()
+const theory::LoadedCatalogue& GuitarComposerProcessor::catalogue()
 {
-    const auto& loaded = embeddedCatalogue();
-    return loaded ? &*loaded : nullptr;
-}
-
-const theory::LoadError* GuitarComposerProcessor::catalogueError()
-{
-    const auto& loaded = embeddedCatalogue();
-    return loaded ? nullptr : &loaded.error();
+    static const auto kCatalogue =
+        theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
+                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize));
+    return kCatalogue;
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
@@ -247,7 +228,8 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const int si
         return;
     }
 
-    const auto restored = restoreState(*xml);
+    const auto& loaded = catalogue();
+    const auto restored = restoreState(*xml, loaded ? &*loaded : nullptr);
     if (!restored)
     {
         return;

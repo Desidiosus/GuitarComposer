@@ -29,6 +29,15 @@ class NameNotesTab final : public LabTab, juce::Timer
   private:
     class ToggleKeyboard;
 
+    struct Naming
+    {
+        std::string name;
+        std::string text;
+    };
+
+    static Naming nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,
+                         const theory::DisplayOptions& options);
+
     void toggle(int note);
     bool isLit(int note) const;
     std::vector<int> currentNotes() const;

@@ -55,7 +55,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     double hostBpm() const { return currentBpm_.load(); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
 
-    juce::ValueTree stateSnapshot() const;
     // Runs `read` under the state lock, so it should copy out what it needs and return.
     void readState(const std::function<void(const juce::ValueTree&)>& read) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);
@@ -64,8 +63,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
-    static const theory::Catalogue* catalogue();
-    static const theory::LoadError* catalogueError();
+    static const theory::LoadedCatalogue& catalogue();
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
 

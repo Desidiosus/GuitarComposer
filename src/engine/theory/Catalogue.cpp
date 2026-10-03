@@ -561,8 +561,7 @@ bool ChordQuality::fits(const PitchClassSet rootRelative) const
     return requiredMask.isSubsetOf(rootRelative) && rootRelative.isSubsetOf(mask);
 }
 
-std::expected<Catalogue, LoadError> Catalogue::fromJson(const std::string_view chordsJson,
-                                                        const std::string_view scalesJson)
+LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std::string_view scalesJson)
 {
     auto qualities = loadQualities(chordsJson);
     if (!qualities)
@@ -591,7 +590,7 @@ std::expected<Catalogue, LoadError> Catalogue::fromJson(const std::string_view c
     return catalogue;
 }
 
-std::expected<Catalogue, LoadError> Catalogue::fromDirectory(const std::filesystem::path& directory)
+LoadedCatalogue Catalogue::fromDirectory(const std::filesystem::path& directory)
 {
     const auto chords = readFile(directory / "chords.json");
     if (!chords)
