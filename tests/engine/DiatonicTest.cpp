@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/theory/Diatonic.h"
+
+#include "TestCatalogueJson.h"
+#include "TestHelpers.h"
+#include "engine/theory/ChordParser.h"
+#include "engine/theory/Constants.h"
+
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp>
+#include <vector>
+
+using namespace guitarcomposer::theory;
+using namespace testdata;
+
+namespace
+{
+
+std::vector<Chord> chordsOf(const std::vector<DiatonicChord>& diatonic)
+{
+    std::vector<Chord> chords;
+    for (const auto& [degree, chord] : diatonic)
+    {
+        chords.push_back(chord);
+    }
+    return chords;
+}
+
+std::vector<int> degreesOf(const std::vector<DiatonicChord>& diatonic)
+{
+    std::vector<int> degrees;
+    for (const auto& [degree, chord] : diatonic)
+    {
+        degrees.push_back(degree);
+    }
+    return degrees;
+}
+
+} // namespace
+
+TEST_CASE("major-scale triads and sevenths", "[diatonic]")
+{
+    const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
+    CHECK(chordsOf(diatonicChords(cMajor, Stack::Triads)) ==
+          std::vector<Chord>{chordOf("C"), chordOf("Dm"), chordOf("Em"), chordOf("F"), chordOf("G"),
+                             chordOf("Am"), chordOf("Bdim")});
+    CHECK(chordsOf(diatonicChords(cMajor, Stack::Sevenths)) ==
+          std::vector<Chord>{chordOf("Cmaj7"), chordOf("Dm7"), chordOf("Em7"), chordOf("Fmaj7"),
+                             chordOf("G7"), chordOf("Am7"), chordOf("Bm7b5")});
+}
+
+TEST_CASE("extended stacks take scale tones by letter", "[diatonic]")
+{
+    const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
+    CHECK(diatonicChords(cMajor, Stack::Ninths)[2].chord == chordOf("Em7b9"));
+    CHECK(diatonicChords(cMajor, Stack::Thirteenths)[0].chord ==
+          Chord(Note(Letter::C, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh,
+                                            kMajorNinth, kPerfectEleventh, kMajorThirteenth}));
+    CHECK(diatonicChords(cMajor, Stack::Elevenths)[3].chord == chordOf("Fmaj9#11"));
+}
+
+TEST_CASE("harmonic minor gives a diminished seventh and an augmented major seventh", "[diatonic]")
+{
+    const Scale aHarmonicMinor(Note(Letter::A, kNatural), *testCatalogue().scale("harmonic-minor"));
+    const auto sevenths = diatonicChords(aHarmonicMinor, Stack::Sevenths);
+    REQUIRE(sevenths.size() == 7);
+    CHECK(sevenths[6].chord == chordOf("G#dim7"));
+    CHECK(sevenths[2].chord == chordOf("Cmaj7#5"));
+}
+
+TEST_CASE("degrees whose stack does not fit are omitted", "[diatonic]")
+{
+    const Scale cPentatonic(Note(Letter::C, kNatural), *testCatalogue().scale("major-pentatonic"));
+    const auto triads = diatonicChords(cPentatonic, Stack::Triads);
+    CHECK(degreesOf(triads) == std::vector<int>{1, 5});
+    CHECK(chordsOf(triads) == std::vector<Chord>{chordOf("C"), chordOf("Am")});
+    CHECK(chordsOf(diatonicChords(cPentatonic, Stack::Sevenths)) == std::vector<Chord>{chordOf("Am7")});
+    CHECK(degreesOf(diatonicChords(cPentatonic, Stack::Sus2)) == std::vector<int>{1, 2, 4});
+}
+
+TEST_CASE("sus stacks replace the third", "[diatonic]")
+{
+    const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
+    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus2)) == std::vector<int>{1, 2, 4, 5, 6});
+    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus4)) == std::vector<int>{1, 2, 3, 5, 6, 7});
+    CHECK(diatonicChords(cMajor, Stack::Sus4)[0].chord == chordOf("Csus4"));
+}
+
+TEST_CASE("scales with two candidates for a tone prefer the natural one", "[diatonic]")
+{
+    const Scale cBlues(Note(Letter::C, kNatural), *testCatalogue().scale("blues"));
+    CHECK(diatonicChords(cBlues, Stack::Triads).front().chord == chordOf("Cm"));
+}
+
+TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
+{
+    const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
+    const auto onG = qualitiesFitting(cMajor, 5, testCatalogue());
+    const auto has = [&](const std::string_view id)
+    { return std::ranges::any_of(onG, [&](const ChordQuality* q) { return q->id == id; }); };
+    CHECK(has("7"));
+    CHECK(has("9"));
+    CHECK(has("sus4"));
+    CHECK_FALSE(has("maj7"));
+    CHECK_FALSE(has("m"));
+    CHECK(std::ranges::is_sorted(onG, {}, [](const ChordQuality* q) { return q->complexity; }));
+    CHECK(qualitiesFitting(cMajor, 8, testCatalogue()).empty());
+}

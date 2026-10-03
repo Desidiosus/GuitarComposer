@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/theory/Diatonic.h"
+
+#include <algorithm>
+#include <optional>
+#include <vector>
+
+namespace guitarcomposer::theory
+{
+namespace
+{
+
+struct ToneRequest
+{
+    int simpleNumber;
+    std::vector<int> preferredAlterations;
+    int chordNumber;
+};
+
+std::vector<ToneRequest> stackTones(const Stack stack)
+{
+    std::vector<ToneRequest> tones;
+    if (stack == Stack::Sus2)
+    {
+        tones.push_back({.simpleNumber = 2, .preferredAlterations = {0}, .chordNumber = 2});
+    }
+    else if (stack == Stack::Sus4)
+    {
+        tones.push_back({.simpleNumber = 4, .preferredAlterations = {0}, .chordNumber = 4});
+    }
+    else
+    {
+        tones.push_back({.simpleNumber = 3, .preferredAlterations = {0, -1}, .chordNumber = 3});
+    }
+    tones.push_back({.simpleNumber = 5, .preferredAlterations = {0, -1, 1}, .chordNumber = 5});
+
+    if (stack >= Stack::Sevenths && stack <= Stack::Thirteenths)
+    {
+        tones.push_back({.simpleNumber = 7, .preferredAlterations = {-1, 0, -2}, .chordNumber = 7});
+    }
+    if (stack >= Stack::Ninths && stack <= Stack::Thirteenths)
+    {
+        tones.push_back({.simpleNumber = 2, .preferredAlterations = {0, -1, 1}, .chordNumber = 9});
+    }
+    if (stack >= Stack::Elevenths && stack <= Stack::Thirteenths)
+    {
+        tones.push_back({.simpleNumber = 4, .preferredAlterations = {0, 1}, .chordNumber = 11});
+    }
+    if (stack == Stack::Thirteenths)
+    {
+        tones.push_back({.simpleNumber = 6, .preferredAlterations = {0, -1}, .chordNumber = 13});
+    }
+    return tones;
+}
+
+std::optional<Interval> findTone(const Note root, const std::vector<Note>& notes, const ToneRequest& request)
+{
+    for (const int alteration : request.preferredAlterations)
+    {
+        for (const auto& note : notes)
+        {
+            if (const auto interval = intervalBetween(root, note);
+                interval.number() == request.simpleNumber && interval.alteration() == alteration)
+            {
+                return Interval(request.chordNumber, alteration);
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes,
+                             const std::vector<ToneRequest>& tones)
+{
+    std::vector formula{kPerfectUnison};
+    for (const auto& request : tones)
+    {
+        const auto tone = findTone(root, notes, request);
+        if (!tone)
+        {
+            return std::nullopt;
+        }
+        formula.push_back(*tone);
+    }
+    return Chord(root, formula);
+}
+
+} // namespace
+
+std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
+{
+    const auto notes = scale.notes();
+    const auto tones = stackTones(stack);
+    std::vector<DiatonicChord> result;
+    for (std::size_t index = 0; index < notes.size(); ++index)
+    {
+        if (auto chord = stackOn(notes[index], notes, tones))
+        {
+            result.push_back({.degree = static_cast<int>(index) + 1, .chord = *std::move(chord)});
+        }
+    }
+    return result;
+}
+
+std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree,
+                                                  const Catalogue& catalogue)
+{
+    const auto notes = scale.notes();
+    if (degree < 1 || static_cast<std::size_t>(degree) > notes.size())
+    {
+        return {};
+    }
+
+    const int root = notes[static_cast<std::size_t>(degree - 1)].pitchClass();
+    const auto scalePitchClasses = scale.pitchClasses();
+    std::vector<const ChordQuality*> result;
+    for (const auto& quality : catalogue.qualities())
+    {
+        if (quality.mask.transposed(root).isSubsetOf(scalePitchClasses))
+        {
+            result.push_back(&quality);
+        }
+    }
+
+    std::ranges::stable_sort(result, {}, [](const ChordQuality* quality) { return quality->complexity; });
+    return result;
+}
+
+} // namespace guitarcomposer::theory

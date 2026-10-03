@@ -11,7 +11,8 @@ add_library(guitarcomposer_engine STATIC
         theory/ChordParser.cpp
         theory/Harte.cpp
         theory/Naming.cpp
-        theory/Roman.cpp)
+        theory/Roman.cpp
+        theory/Diatonic.cpp)
 
 target_include_directories(guitarcomposer_engine PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_features(guitarcomposer_engine PUBLIC cxx_std_23)

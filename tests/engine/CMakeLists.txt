@@ -12,6 +12,7 @@ add_executable(guitarcomposer_engine_tests
         HarteTest.cpp
         TestData.cpp
         RomanTest.cpp
+        DiatonicTest.cpp
         NamingTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
