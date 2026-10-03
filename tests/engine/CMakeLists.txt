@@ -4,7 +4,9 @@ add_executable(guitarcomposer_engine_tests
         IntervalTest.cpp
         PitchTest.cpp
         PitchClassSetTest.cpp
-        CatalogueTest.cpp)
+        CatalogueTest.cpp
+        ScaleTest.cpp
+        ChordTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
     guitarcomposer_engine

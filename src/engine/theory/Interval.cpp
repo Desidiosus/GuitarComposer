@@ -205,7 +205,7 @@ Note transpose(const Note note, const Interval interval)
     return Note::fromFifths(note.fifths() + interval.fifths());
 }
 
-PitchClassSet pitchClassMask(std::span<const Interval> intervals)
+PitchClassSet pitchClassMask(const std::span<const Interval> intervals)
 {
     PitchClassSet mask;
     for (const auto& interval : intervals)
