@@ -1,0 +1,2197 @@
+{
+ "generator": "music21 10.5.0",
+ "entries": [
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "I",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "ii",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "iii",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "F",
+    "A",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "IV",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "vi",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "viio",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G",
+    "C"
+   ],
+   "root": "C",
+   "bass": "E",
+   "figure": "I6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "G",
+    "C",
+    "E"
+   ],
+   "root": "C",
+   "bass": "G",
+   "figure": "I64",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "G",
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "V7",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "G"
+   ],
+   "root": "G",
+   "bass": "B",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "G",
+    "B"
+   ],
+   "root": "G",
+   "bass": "D",
+   "figure": "V43",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "F",
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "F",
+   "figure": "V42",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 3,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "A",
+    "C"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "ii7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "F",
+    "A",
+    "C",
+    "D"
+   ],
+   "root": "D",
+   "bass": "F",
+   "figure": "ii65",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C",
+    "F"
+   ],
+   "root": "F",
+   "bass": "A",
+   "figure": "IV6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "Bb",
+    "D",
+    "F"
+   ],
+   "root": "Bb",
+   "bass": "Bb",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "Ab",
+    "C",
+    "Eb"
+   ],
+   "root": "Ab",
+   "bass": "Ab",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "Eb",
+    "G",
+    "Bb"
+   ],
+   "root": "Eb",
+   "bass": "Eb",
+   "figure": "bIII",
+   "degree": 3,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "F",
+    "Ab",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "Ab"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "viiob753",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "A"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "viiø7",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "major",
+   "notes": [
+    "C",
+    "E",
+    "G",
+    "B"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "I7",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "I",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "ii",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F#"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "iii",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "IV",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F#",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "vi",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "C"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "viio",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "G"
+   ],
+   "root": "G",
+   "bass": "B",
+   "figure": "I6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "D",
+    "G",
+    "B"
+   ],
+   "root": "G",
+   "bass": "D",
+   "figure": "I64",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F#",
+    "A",
+    "C"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "V7",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "C",
+    "D"
+   ],
+   "root": "D",
+   "bass": "F#",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C",
+    "D",
+    "F#"
+   ],
+   "root": "D",
+   "bass": "A",
+   "figure": "V43",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "C",
+    "D",
+    "F#",
+    "A"
+   ],
+   "root": "D",
+   "bass": "C",
+   "figure": "V42",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 3,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "ii7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "C",
+    "E",
+    "G",
+    "A"
+   ],
+   "root": "A",
+   "bass": "C",
+   "figure": "ii65",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G",
+    "C"
+   ],
+   "root": "C",
+   "bass": "E",
+   "figure": "IV6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "F",
+    "A",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "Eb",
+    "G",
+    "Bb"
+   ],
+   "root": "Eb",
+   "bass": "Eb",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "Bb",
+    "D",
+    "F"
+   ],
+   "root": "Bb",
+   "bass": "Bb",
+   "figure": "bIII",
+   "degree": 3,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "C",
+    "Eb",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "C",
+    "Eb"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "viiob753",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "viiø7",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "G",
+   "mode": "major",
+   "notes": [
+    "G",
+    "B",
+    "D",
+    "F#"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "I7",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Eb",
+    "G",
+    "Bb"
+   ],
+   "root": "Eb",
+   "bass": "Eb",
+   "figure": "I",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "F",
+    "Ab",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "ii",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "G",
+    "Bb",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "iii",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Ab",
+    "C",
+    "Eb"
+   ],
+   "root": "Ab",
+   "bass": "Ab",
+   "figure": "IV",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Bb",
+    "D",
+    "F"
+   ],
+   "root": "Bb",
+   "bass": "Bb",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "C",
+    "Eb",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "vi",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "Ab"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "viio",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "G",
+    "Bb",
+    "Eb"
+   ],
+   "root": "Eb",
+   "bass": "G",
+   "figure": "I6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Bb",
+    "Eb",
+    "G"
+   ],
+   "root": "Eb",
+   "bass": "Bb",
+   "figure": "I64",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Bb",
+    "D",
+    "F",
+    "Ab"
+   ],
+   "root": "Bb",
+   "bass": "Bb",
+   "figure": "V7",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "Ab",
+    "Bb"
+   ],
+   "root": "Bb",
+   "bass": "D",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "F",
+    "Ab",
+    "Bb",
+    "D"
+   ],
+   "root": "Bb",
+   "bass": "F",
+   "figure": "V43",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Ab",
+    "Bb",
+    "D",
+    "F"
+   ],
+   "root": "Bb",
+   "bass": "Ab",
+   "figure": "V42",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 3,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "F",
+    "Ab",
+    "C",
+    "Eb"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "ii7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Ab",
+    "C",
+    "Eb",
+    "F"
+   ],
+   "root": "F",
+   "bass": "Ab",
+   "figure": "ii65",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "C",
+    "Eb",
+    "Ab"
+   ],
+   "root": "Ab",
+   "bass": "C",
+   "figure": "IV6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Db",
+    "F",
+    "Ab"
+   ],
+   "root": "Db",
+   "bass": "Db",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Cb",
+    "Eb",
+    "Gb"
+   ],
+   "root": "Cb",
+   "bass": "Cb",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Gb",
+    "Bb",
+    "Db"
+   ],
+   "root": "Gb",
+   "bass": "Gb",
+   "figure": "bIII",
+   "degree": 3,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Ab",
+    "Cb",
+    "Eb"
+   ],
+   "root": "Ab",
+   "bass": "Ab",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "Ab",
+    "Cb"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "viiob753",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "Ab",
+    "C"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "viiø7",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "Eb",
+   "mode": "major",
+   "notes": [
+    "Eb",
+    "G",
+    "Bb",
+    "D"
+   ],
+   "root": "Eb",
+   "bass": "Eb",
+   "figure": "I7",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C#",
+    "E"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "I",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F#"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "ii",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "C#",
+    "E",
+    "G#"
+   ],
+   "root": "C#",
+   "bass": "C#",
+   "figure": "iii",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F#",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "IV",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G#",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "C#"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "vi",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "G#",
+    "B",
+    "D"
+   ],
+   "root": "G#",
+   "bass": "G#",
+   "figure": "viio",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "C#",
+    "E",
+    "A"
+   ],
+   "root": "A",
+   "bass": "C#",
+   "figure": "I6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "E",
+    "A",
+    "C#"
+   ],
+   "root": "A",
+   "bass": "E",
+   "figure": "I64",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "E",
+    "G#",
+    "B",
+    "D"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "V7",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "G#",
+    "B",
+    "D",
+    "E"
+   ],
+   "root": "E",
+   "bass": "G#",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "E",
+    "G#"
+   ],
+   "root": "E",
+   "bass": "B",
+   "figure": "V43",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 2,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "D",
+    "E",
+    "G#",
+    "B"
+   ],
+   "root": "E",
+   "bass": "D",
+   "figure": "V42",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 3,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "B",
+    "D",
+    "F#",
+    "A"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "ii7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F#",
+    "A",
+    "B"
+   ],
+   "root": "B",
+   "bass": "D",
+   "figure": "ii65",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "F#",
+    "A",
+    "D"
+   ],
+   "root": "D",
+   "bass": "F#",
+   "figure": "IV6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "F",
+    "A",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "bIII",
+   "degree": 3,
+   "alteration": -1,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "D",
+    "F",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "G#",
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "G#",
+   "bass": "G#",
+   "figure": "viiob753",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "G#",
+    "B",
+    "D",
+    "F#"
+   ],
+   "root": "G#",
+   "bass": "G#",
+   "figure": "viiø7",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "major",
+   "notes": [
+    "A",
+    "C#",
+    "E",
+    "G#"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "I7",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "i",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "iio",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "III",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "D",
+    "F",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "E",
+    "G",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "v",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "E",
+    "G#",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "F",
+    "A",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "C",
+    "E",
+    "A"
+   ],
+   "root": "A",
+   "bass": "C",
+   "figure": "i6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "E",
+    "G#",
+    "B",
+    "D"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "V75#3",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "G#",
+    "B",
+    "D",
+    "E"
+   ],
+   "root": "E",
+   "bass": "G#",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "F",
+    "A",
+    "D"
+   ],
+   "root": "D",
+   "bass": "F",
+   "figure": "iv6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "G#",
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "G#",
+   "bass": "G#",
+   "figure": "viio7",
+   "degree": 7,
+   "alteration": 1,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "A",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "A"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "iiø7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "E",
+    "G",
+    "B"
+   ],
+   "root": "E",
+   "bass": "E",
+   "figure": "i",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "F#",
+    "A",
+    "C"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "iio",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "III",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "A",
+   "bass": "A",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D",
+    "F#"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "v",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D#",
+    "F#"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "C",
+    "E",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "D",
+    "F#",
+    "A"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "B",
+    "E"
+   ],
+   "root": "E",
+   "bass": "G",
+   "figure": "i6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D#",
+    "F#",
+    "A"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "V75#3",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "D#",
+    "F#",
+    "A",
+    "B"
+   ],
+   "root": "B",
+   "bass": "D#",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "C",
+    "E",
+    "A"
+   ],
+   "root": "A",
+   "bass": "C",
+   "figure": "iv6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "D#",
+    "F#",
+    "A",
+    "C"
+   ],
+   "root": "D#",
+   "bass": "D#",
+   "figure": "viio7",
+   "degree": 7,
+   "alteration": 1,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "E",
+   "mode": "minor",
+   "notes": [
+    "F#",
+    "A",
+    "C",
+    "E"
+   ],
+   "root": "F#",
+   "bass": "F#",
+   "figure": "iiø7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "C",
+    "Eb",
+    "G"
+   ],
+   "root": "C",
+   "bass": "C",
+   "figure": "i",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "D",
+    "F",
+    "Ab"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "iio",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "Eb",
+    "G",
+    "Bb"
+   ],
+   "root": "Eb",
+   "bass": "Eb",
+   "figure": "III",
+   "degree": 3,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "F",
+    "Ab",
+    "C"
+   ],
+   "root": "F",
+   "bass": "F",
+   "figure": "iv",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "Bb",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "v",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "B",
+    "D"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "V",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "Ab",
+    "C",
+    "Eb"
+   ],
+   "root": "Ab",
+   "bass": "Ab",
+   "figure": "bVI",
+   "degree": 6,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "Bb",
+    "D",
+    "F"
+   ],
+   "root": "Bb",
+   "bass": "Bb",
+   "figure": "bVII",
+   "degree": 7,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "Eb",
+    "G",
+    "C"
+   ],
+   "root": "C",
+   "bass": "Eb",
+   "figure": "i6",
+   "degree": 1,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "G",
+    "B",
+    "D",
+    "F"
+   ],
+   "root": "G",
+   "bass": "G",
+   "figure": "V75#3",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "G"
+   ],
+   "root": "G",
+   "bass": "B",
+   "figure": "V65",
+   "degree": 5,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": true
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "Ab",
+    "C",
+    "F"
+   ],
+   "root": "F",
+   "bass": "Ab",
+   "figure": "iv6",
+   "degree": 4,
+   "alteration": 0,
+   "inversion": 1,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "B",
+    "D",
+    "F",
+    "Ab"
+   ],
+   "root": "B",
+   "bass": "B",
+   "figure": "viio7",
+   "degree": 7,
+   "alteration": 1,
+   "inversion": 0,
+   "upperCase": false
+  },
+  {
+   "key": "C",
+   "mode": "minor",
+   "notes": [
+    "D",
+    "F",
+    "Ab",
+    "C"
+   ],
+   "root": "D",
+   "bass": "D",
+   "figure": "iiø7",
+   "degree": 2,
+   "alteration": 0,
+   "inversion": 0,
+   "upperCase": false
+  }
+ ]
+}

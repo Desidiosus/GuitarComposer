@@ -1,0 +1,4324 @@
+{
+ "generator": "music21 10.5.0",
+ "entries": [
+  {
+   "symbol": "C",
+   "pitchClasses": [
+    0,
+    4,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm",
+   "pitchClasses": [
+    0,
+    3,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cmaj7",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    11
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm7",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm7b5",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cdim",
+   "pitchClasses": [
+    0,
+    3,
+    6
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cdim7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Caug",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Csus4",
+   "pitchClasses": [
+    0,
+    5,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Csus2",
+   "pitchClasses": [
+    0,
+    2,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7sus4",
+   "pitchClasses": [
+    0,
+    5,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cadd9",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C6",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    9
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm6",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    9
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C9",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm9",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C11",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm11",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cm13",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    9,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7b9",
+   "pitchClasses": [
+    0,
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7#9",
+   "pitchClasses": [
+    0,
+    3,
+    4,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7#11",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    7,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7b5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7#5",
+   "pitchClasses": [
+    0,
+    4,
+    8,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C5",
+   "pitchClasses": [
+    0,
+    7
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cmaj7#11",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    7,
+    11
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C7b13",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    8,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "Cø7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C+",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 0
+  },
+  {
+   "symbol": "C#",
+   "pitchClasses": [
+    1,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m",
+   "pitchClasses": [
+    1,
+    4,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#maj7",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m7",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m7b5",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#dim",
+   "pitchClasses": [
+    1,
+    4,
+    7
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#dim7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#aug",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#sus4",
+   "pitchClasses": [
+    1,
+    6,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#sus2",
+   "pitchClasses": [
+    1,
+    3,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7sus4",
+   "pitchClasses": [
+    1,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#add9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#6",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m6",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m9",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#11",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m11",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#m13",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7b9",
+   "pitchClasses": [
+    1,
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7#9",
+   "pitchClasses": [
+    1,
+    4,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7#11",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7b5",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7#5",
+   "pitchClasses": [
+    1,
+    5,
+    9,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#5",
+   "pitchClasses": [
+    1,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#maj7#11",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    7,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#7b13",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    9,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#ø7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "C#+",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db",
+   "pitchClasses": [
+    1,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm",
+   "pitchClasses": [
+    1,
+    4,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbmaj7",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm7",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm7b5",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbdim",
+   "pitchClasses": [
+    1,
+    4,
+    7
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbdim7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbaug",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbsus4",
+   "pitchClasses": [
+    1,
+    6,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbsus2",
+   "pitchClasses": [
+    1,
+    3,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7sus4",
+   "pitchClasses": [
+    1,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbadd9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db6",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm6",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    10
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm9",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db11",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm11",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbm13",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7b9",
+   "pitchClasses": [
+    1,
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7#9",
+   "pitchClasses": [
+    1,
+    4,
+    5,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7#11",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    8,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7b5",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7#5",
+   "pitchClasses": [
+    1,
+    5,
+    9,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db5",
+   "pitchClasses": [
+    1,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbmaj7#11",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    7,
+    8
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db7b13",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    9,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Dbø7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    11
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "Db+",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 1
+  },
+  {
+   "symbol": "D",
+   "pitchClasses": [
+    2,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm",
+   "pitchClasses": [
+    2,
+    5,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dmaj7",
+   "pitchClasses": [
+    1,
+    2,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm7",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm7b5",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    8
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Ddim",
+   "pitchClasses": [
+    2,
+    5,
+    8
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Ddim7",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Daug",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dsus4",
+   "pitchClasses": [
+    2,
+    7,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dsus2",
+   "pitchClasses": [
+    2,
+    4,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7sus4",
+   "pitchClasses": [
+    0,
+    2,
+    7,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dadd9",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D6",
+   "pitchClasses": [
+    2,
+    6,
+    9,
+    11
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm6",
+   "pitchClasses": [
+    2,
+    5,
+    9,
+    11
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D9",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm9",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    5,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D11",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm11",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dm13",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7b9",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7#9",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    6,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7#11",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    8,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7b5",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    8
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7#5",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    10
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D5",
+   "pitchClasses": [
+    2,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dmaj7#11",
+   "pitchClasses": [
+    1,
+    2,
+    6,
+    8,
+    9
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D7b13",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    9,
+    10
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Dø7",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    8
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "D+",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "Eb",
+   "pitchClasses": [
+    3,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm",
+   "pitchClasses": [
+    3,
+    6,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebmaj7",
+   "pitchClasses": [
+    2,
+    3,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm7",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm7b5",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    9
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebdim",
+   "pitchClasses": [
+    3,
+    6,
+    9
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebdim7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebaug",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebsus4",
+   "pitchClasses": [
+    3,
+    8,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebsus2",
+   "pitchClasses": [
+    3,
+    5,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7sus4",
+   "pitchClasses": [
+    1,
+    3,
+    8,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebadd9",
+   "pitchClasses": [
+    3,
+    5,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb6",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm6",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm9",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    6,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb11",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm11",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebm13",
+   "pitchClasses": [
+    0,
+    1,
+    3,
+    5,
+    6,
+    8,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7b9",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7#9",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    7,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7#11",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    9,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7b5",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    9
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7#5",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    11
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb5",
+   "pitchClasses": [
+    3,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebmaj7#11",
+   "pitchClasses": [
+    2,
+    3,
+    7,
+    9,
+    10
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb7b13",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    10,
+    11
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Ebø7",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    9
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "Eb+",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 3
+  },
+  {
+   "symbol": "E",
+   "pitchClasses": [
+    4,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em",
+   "pitchClasses": [
+    4,
+    7,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7",
+   "pitchClasses": [
+    2,
+    4,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Emaj7",
+   "pitchClasses": [
+    3,
+    4,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em7",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em7b5",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    10
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Edim",
+   "pitchClasses": [
+    4,
+    7,
+    10
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Edim7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Eaug",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Esus4",
+   "pitchClasses": [
+    4,
+    9,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Esus2",
+   "pitchClasses": [
+    4,
+    6,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7sus4",
+   "pitchClasses": [
+    2,
+    4,
+    9,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Eadd9",
+   "pitchClasses": [
+    4,
+    6,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E6",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em6",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E9",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em9",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    7,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E11",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em11",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Em13",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7b9",
+   "pitchClasses": [
+    2,
+    4,
+    5,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7#9",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7#11",
+   "pitchClasses": [
+    2,
+    4,
+    8,
+    10,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7b5",
+   "pitchClasses": [
+    2,
+    4,
+    8,
+    10
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7#5",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    8
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E5",
+   "pitchClasses": [
+    4,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Emaj7#11",
+   "pitchClasses": [
+    3,
+    4,
+    8,
+    10,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E7b13",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    8,
+    11
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Eø7",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    10
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "E+",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "F",
+   "pitchClasses": [
+    0,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm",
+   "pitchClasses": [
+    0,
+    5,
+    8
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fmaj7",
+   "pitchClasses": [
+    0,
+    4,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm7",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    8
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm7b5",
+   "pitchClasses": [
+    3,
+    5,
+    8,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fdim",
+   "pitchClasses": [
+    5,
+    8,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fdim7",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Faug",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fsus4",
+   "pitchClasses": [
+    0,
+    5,
+    10
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fsus2",
+   "pitchClasses": [
+    0,
+    5,
+    7
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7sus4",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    10
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fadd9",
+   "pitchClasses": [
+    0,
+    5,
+    7,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F6",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm6",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    8
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F9",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    7,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm9",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    7,
+    8
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F11",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    7,
+    9,
+    10
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm11",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fm13",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7b9",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    6,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7#9",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    8,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7#11",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    9,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7b5",
+   "pitchClasses": [
+    3,
+    5,
+    9,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7#5",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F5",
+   "pitchClasses": [
+    0,
+    5
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fmaj7#11",
+   "pitchClasses": [
+    0,
+    4,
+    5,
+    9,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F7b13",
+   "pitchClasses": [
+    0,
+    1,
+    3,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "Fø7",
+   "pitchClasses": [
+    3,
+    5,
+    8,
+    11
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F+",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 5
+  },
+  {
+   "symbol": "F#",
+   "pitchClasses": [
+    1,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m",
+   "pitchClasses": [
+    1,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#maj7",
+   "pitchClasses": [
+    1,
+    5,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m7",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m7b5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#dim",
+   "pitchClasses": [
+    0,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#dim7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#aug",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#sus4",
+   "pitchClasses": [
+    1,
+    6,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#sus2",
+   "pitchClasses": [
+    1,
+    6,
+    8
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7sus4",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#add9",
+   "pitchClasses": [
+    1,
+    6,
+    8,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#6",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m6",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#11",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m11",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#m13",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7b9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    7,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7#9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    9,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7#11",
+   "pitchClasses": [
+    0,
+    1,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7b5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7#5",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#5",
+   "pitchClasses": [
+    1,
+    6
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#maj7#11",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#7b13",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#ø7",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "F#+",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb",
+   "pitchClasses": [
+    1,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm",
+   "pitchClasses": [
+    1,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbmaj7",
+   "pitchClasses": [
+    1,
+    5,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm7",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm7b5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbdim",
+   "pitchClasses": [
+    0,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbdim7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbaug",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbsus4",
+   "pitchClasses": [
+    1,
+    6,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbsus2",
+   "pitchClasses": [
+    1,
+    6,
+    8
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7sus4",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbadd9",
+   "pitchClasses": [
+    1,
+    6,
+    8,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb6",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm6",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb11",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm11",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbm13",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7b9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    7,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7#9",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    9,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7#11",
+   "pitchClasses": [
+    0,
+    1,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7b5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7#5",
+   "pitchClasses": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb5",
+   "pitchClasses": [
+    1,
+    6
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbmaj7#11",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb7b13",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gbø7",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Gb+",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "G",
+   "pitchClasses": [
+    2,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm",
+   "pitchClasses": [
+    2,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gmaj7",
+   "pitchClasses": [
+    2,
+    6,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm7",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm7b5",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gdim",
+   "pitchClasses": [
+    1,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gdim7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gaug",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gsus4",
+   "pitchClasses": [
+    0,
+    2,
+    7
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gsus2",
+   "pitchClasses": [
+    2,
+    7,
+    9
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7sus4",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    7
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gadd9",
+   "pitchClasses": [
+    2,
+    7,
+    9,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G6",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm6",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G9",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    9,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm9",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    9,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G11",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    7,
+    9,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm11",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    7,
+    9,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gm13",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7b9",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    8,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7#9",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    10,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7#11",
+   "pitchClasses": [
+    1,
+    2,
+    5,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7b5",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7#5",
+   "pitchClasses": [
+    3,
+    5,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G5",
+   "pitchClasses": [
+    2,
+    7
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gmaj7#11",
+   "pitchClasses": [
+    1,
+    2,
+    6,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G7b13",
+   "pitchClasses": [
+    2,
+    3,
+    5,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Gø7",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    10
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "G+",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "Ab",
+   "pitchClasses": [
+    0,
+    3,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm",
+   "pitchClasses": [
+    3,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abmaj7",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm7",
+   "pitchClasses": [
+    3,
+    6,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm7b5",
+   "pitchClasses": [
+    2,
+    6,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abdim",
+   "pitchClasses": [
+    2,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abdim7",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abaug",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Absus4",
+   "pitchClasses": [
+    1,
+    3,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Absus2",
+   "pitchClasses": [
+    3,
+    8,
+    10
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7sus4",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abadd9",
+   "pitchClasses": [
+    0,
+    3,
+    8,
+    10
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab6",
+   "pitchClasses": [
+    0,
+    3,
+    5,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm6",
+   "pitchClasses": [
+    3,
+    5,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab9",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    8,
+    10
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm9",
+   "pitchClasses": [
+    3,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab11",
+   "pitchClasses": [
+    0,
+    1,
+    3,
+    6,
+    8,
+    10
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm11",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abm13",
+   "pitchClasses": [
+    1,
+    3,
+    5,
+    6,
+    8,
+    10,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7b9",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    8,
+    9
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7#9",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7#11",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7b5",
+   "pitchClasses": [
+    0,
+    2,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7#5",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab5",
+   "pitchClasses": [
+    3,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abmaj7#11",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    7,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab7b13",
+   "pitchClasses": [
+    0,
+    3,
+    4,
+    6,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Abø7",
+   "pitchClasses": [
+    2,
+    6,
+    8,
+    11
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "Ab+",
+   "pitchClasses": [
+    0,
+    4,
+    8
+   ],
+   "bass": 8
+  },
+  {
+   "symbol": "A",
+   "pitchClasses": [
+    1,
+    4,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am",
+   "pitchClasses": [
+    0,
+    4,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Amaj7",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am7",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am7b5",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Adim",
+   "pitchClasses": [
+    0,
+    3,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Adim7",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Aaug",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Asus4",
+   "pitchClasses": [
+    2,
+    4,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Asus2",
+   "pitchClasses": [
+    4,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7sus4",
+   "pitchClasses": [
+    2,
+    4,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Aadd9",
+   "pitchClasses": [
+    1,
+    4,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A6",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am6",
+   "pitchClasses": [
+    0,
+    4,
+    6,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A9",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am9",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A11",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    7,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am11",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    7,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Am13",
+   "pitchClasses": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    9,
+    11
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7b9",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    9,
+    10
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7#9",
+   "pitchClasses": [
+    0,
+    1,
+    4,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7#11",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7b5",
+   "pitchClasses": [
+    1,
+    3,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7#5",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A5",
+   "pitchClasses": [
+    4,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Amaj7#11",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    8,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A7b13",
+   "pitchClasses": [
+    1,
+    4,
+    5,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Aø7",
+   "pitchClasses": [
+    0,
+    3,
+    7,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "A+",
+   "pitchClasses": [
+    1,
+    5,
+    9
+   ],
+   "bass": 9
+  },
+  {
+   "symbol": "Bb",
+   "pitchClasses": [
+    2,
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm",
+   "pitchClasses": [
+    1,
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbmaj7",
+   "pitchClasses": [
+    2,
+    5,
+    9,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm7",
+   "pitchClasses": [
+    1,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm7b5",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbdim",
+   "pitchClasses": [
+    1,
+    4,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbdim7",
+   "pitchClasses": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbaug",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbsus4",
+   "pitchClasses": [
+    3,
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbsus2",
+   "pitchClasses": [
+    0,
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7sus4",
+   "pitchClasses": [
+    3,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbadd9",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb6",
+   "pitchClasses": [
+    2,
+    5,
+    7,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm6",
+   "pitchClasses": [
+    1,
+    5,
+    7,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb9",
+   "pitchClasses": [
+    0,
+    2,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm9",
+   "pitchClasses": [
+    0,
+    1,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb11",
+   "pitchClasses": [
+    0,
+    2,
+    3,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm11",
+   "pitchClasses": [
+    0,
+    1,
+    3,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbm13",
+   "pitchClasses": [
+    0,
+    1,
+    3,
+    5,
+    7,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7b9",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    10,
+    11
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7#9",
+   "pitchClasses": [
+    1,
+    2,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7#11",
+   "pitchClasses": [
+    2,
+    4,
+    5,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7b5",
+   "pitchClasses": [
+    2,
+    4,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7#5",
+   "pitchClasses": [
+    2,
+    6,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb5",
+   "pitchClasses": [
+    5,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbmaj7#11",
+   "pitchClasses": [
+    2,
+    4,
+    5,
+    9,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb7b13",
+   "pitchClasses": [
+    2,
+    5,
+    6,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bbø7",
+   "pitchClasses": [
+    1,
+    4,
+    8,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "Bb+",
+   "pitchClasses": [
+    2,
+    6,
+    10
+   ],
+   "bass": 10
+  },
+  {
+   "symbol": "B",
+   "pitchClasses": [
+    3,
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm",
+   "pitchClasses": [
+    2,
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7",
+   "pitchClasses": [
+    3,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bmaj7",
+   "pitchClasses": [
+    3,
+    6,
+    10,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm7",
+   "pitchClasses": [
+    2,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm7b5",
+   "pitchClasses": [
+    2,
+    5,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bdim",
+   "pitchClasses": [
+    2,
+    5,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bdim7",
+   "pitchClasses": [
+    2,
+    5,
+    8,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Baug",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bsus4",
+   "pitchClasses": [
+    4,
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bsus2",
+   "pitchClasses": [
+    1,
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7sus4",
+   "pitchClasses": [
+    4,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Badd9",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B6",
+   "pitchClasses": [
+    3,
+    6,
+    8,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm6",
+   "pitchClasses": [
+    2,
+    6,
+    8,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B9",
+   "pitchClasses": [
+    1,
+    3,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm9",
+   "pitchClasses": [
+    1,
+    2,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B11",
+   "pitchClasses": [
+    1,
+    3,
+    4,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm11",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bm13",
+   "pitchClasses": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7b9",
+   "pitchClasses": [
+    0,
+    3,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7#9",
+   "pitchClasses": [
+    2,
+    3,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7#11",
+   "pitchClasses": [
+    3,
+    5,
+    6,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7b5",
+   "pitchClasses": [
+    3,
+    5,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7#5",
+   "pitchClasses": [
+    3,
+    7,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B5",
+   "pitchClasses": [
+    6,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bmaj7#11",
+   "pitchClasses": [
+    3,
+    5,
+    6,
+    10,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B7b13",
+   "pitchClasses": [
+    3,
+    6,
+    7,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "Bø7",
+   "pitchClasses": [
+    2,
+    5,
+    9,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "B+",
+   "pitchClasses": [
+    3,
+    7,
+    11
+   ],
+   "bass": 11
+  },
+  {
+   "symbol": "C/E",
+   "pitchClasses": [
+    0,
+    4,
+    7
+   ],
+   "bass": 4
+  },
+  {
+   "symbol": "Am7/G",
+   "pitchClasses": [
+    0,
+    4,
+    7,
+    9
+   ],
+   "bass": 7
+  },
+  {
+   "symbol": "D/F#",
+   "pitchClasses": [
+    2,
+    6,
+    9
+   ],
+   "bass": 6
+  },
+  {
+   "symbol": "Bbmaj7/D",
+   "pitchClasses": [
+    2,
+    5,
+    9,
+    10
+   ],
+   "bass": 2
+  },
+  {
+   "symbol": "F#7b9/A#",
+   "pitchClasses": [
+    1,
+    4,
+    6,
+    7,
+    10
+   ],
+   "bass": 10
+  }
+ ]
+}
