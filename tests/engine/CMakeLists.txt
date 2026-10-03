@@ -6,7 +6,8 @@ add_executable(guitarcomposer_engine_tests
         PitchClassSetTest.cpp
         CatalogueTest.cpp
         ScaleTest.cpp
-        ChordTest.cpp)
+        ChordTest.cpp
+        SpellingTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
     guitarcomposer_engine

@@ -6,7 +6,8 @@ add_library(guitarcomposer_engine STATIC
         theory/PitchClassSet.cpp
         theory/Catalogue.cpp
         theory/Scale.cpp
-        theory/Chord.cpp)
+        theory/Chord.cpp
+        theory/Spelling.cpp)
 
 target_include_directories(guitarcomposer_engine PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_features(guitarcomposer_engine PUBLIC cxx_std_23)
