@@ -92,8 +92,8 @@ ResultActions::ResultActions(LabContext& labContext, std::function<std::optional
     stopButton_.onClick = [this] { context_.processor.stopAudition(); };
     exportButton_.onClick = [this] { exportMidi(); };
 
-    for (auto* component : std::initializer_list<juce::Component*>{&auditionButton_, &stopButton_,
-                                                                   &dragSource_, &exportButton_})
+    for (auto* component :
+         std::initializer_list<Component*>{&auditionButton_, &stopButton_, &dragSource_, &exportButton_})
     {
         addAndMakeVisible(component);
     }

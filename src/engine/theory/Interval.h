@@ -4,11 +4,13 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/Errors.h"
 #include "engine/theory/Note.h"
+#include "engine/theory/PitchClassSet.h"
 
 #include <cassert>
 #include <compare>
 #include <cstdint>
 #include <expected>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -80,5 +82,6 @@ Interval intervalForSemitones(int semitones);
 Interval enharmonic(Interval interval, int steps);
 Interval intervalBetween(Note from, Note to);
 Note transpose(Note note, Interval interval);
+PitchClassSet pitchClassMask(std::span<const Interval> intervals);
 
 } // namespace guitarcomposer::theory
