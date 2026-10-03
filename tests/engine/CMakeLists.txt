@@ -10,15 +10,16 @@ add_executable(guitarcomposer_engine_tests
         SpellingTest.cpp
         ChordParserTest.cpp
         HarteTest.cpp
-        TestData.cpp)
+        TestData.cpp
+        NamingTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
-    guitarcomposer_engine
-    nlohmann_json::nlohmann_json
-    Catch2::Catch2WithMain)
+        guitarcomposer_engine
+        nlohmann_json::nlohmann_json
+        Catch2::Catch2WithMain)
 target_compile_definitions(guitarcomposer_engine_tests PRIVATE
-    GUITARCOMPOSER_DATA_DIR="${PROJECT_SOURCE_DIR}/data/theory"
-    GUITARCOMPOSER_FIXTURES_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures")
+        GUITARCOMPOSER_DATA_DIR="${PROJECT_SOURCE_DIR}/data/theory"
+        GUITARCOMPOSER_FIXTURES_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures")
 guitarcomposer_enable_warnings(guitarcomposer_engine_tests)
 
 include(Catch)
