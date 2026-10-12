@@ -15,6 +15,11 @@ namespace
 // Reaper does not process a new CLAP or LV2 instance until its transport has played once.
 constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
 
+juce::String loadErrorText(const theory::LoadError& error)
+{
+    return juce::String(error.document) + " " + juce::String(error.path) + ": " + juce::String(error.message);
+}
+
 } // namespace
 
 LabEditor::LabEditor(GuitarComposerProcessor& owner)
@@ -27,7 +32,11 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
           {
               processor_.setDisplayOptions(options);
               refreshTabs();
-          })
+          }),
+      instrumentBar_(
+          GuitarComposerProcessor::tunings(),
+          [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
+          [this](const bool leftHanded) { leftHandedChanged(leftHanded); })
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),
@@ -45,12 +54,20 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     const auto& loaded = GuitarComposerProcessor::catalogue();
     if (!loaded)
     {
-        const auto& [document, path, message] = loaded.error();
-        catalogueNotice_.setText("Chord catalogue failed to load: " + juce::String(document) + " " +
-                                     juce::String(path) + ": " + juce::String(message),
+        catalogueNotice_.setText("Chord catalogue failed to load: " + loadErrorText(loaded.error()),
                                  juce::dontSendNotification);
     }
     catalogueNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
+    instrumentBar_.setProfile(processor_.profile());
+    instrumentBar_.setLeftHanded(processor_.leftHanded());
+
+    const auto* guitarError = GuitarComposerProcessor::guitarDataError();
+    if (guitarError != nullptr)
+    {
+        guitarNotice_.setText("Guitar data failed to load: " + loadErrorText(*guitarError),
+                              juce::dontSendNotification);
+    }
+    guitarNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
     const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
@@ -59,19 +76,20 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Scale", tabColour, new ScaleTab(context_), true);
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
 
-    for (auto* component :
-         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &preferences_,
-                                           &hostNotice_, &catalogueNotice_, &tabs_})
+    for (auto* component : std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_,
+                                                             &preferences_, &instrumentBar_, &hostNotice_,
+                                                             &catalogueNotice_, &guitarNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
     hostNotice_.setVisible(false);
     catalogueNotice_.setVisible(!loaded.has_value());
+    guitarNotice_.setVisible(guitarError != nullptr);
 
     processor_.addChangeListener(this);
     setResizable(true, true);
-    setResizeLimits(760, 480, 2400, 1600);
-    setSize(1000, 680);
+    setResizeLimits(900, 680, 2400, 1600);
+    setSize(1100, 760);
     startTimerHz(10);
 }
 
@@ -96,8 +114,10 @@ void LabEditor::resized()
 
     area.removeFromTop(4);
     preferences_.setBounds(area.removeFromTop(26));
+    area.removeFromTop(4);
+    instrumentBar_.setBounds(area.removeFromTop(26));
 
-    for (auto* notice : {&hostNotice_, &catalogueNotice_})
+    for (auto* notice : {&hostNotice_, &catalogueNotice_, &guitarNotice_})
     {
         if (notice->isVisible())
         {
@@ -153,7 +173,15 @@ void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
     preferences_.setOptions(processor_.displayOptions());
+    instrumentBar_.setProfile(processor_.profile());
+    instrumentBar_.setLeftHanded(processor_.leftHanded());
     refreshTabs();
+}
+
+void LabEditor::leftHandedChanged(const bool leftHanded)
+{
+    processor_.setLeftHanded(leftHanded);
+    tabs_.repaint();
 }
 
 void LabEditor::refreshTabs() const

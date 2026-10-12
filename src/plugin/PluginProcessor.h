@@ -73,10 +73,15 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
 
+    // Every tab voices chords with the profile and known shapes, so changing either notifies the change
+    // listeners at once. Call these on the message thread.
     guitar::Profile profile() const;
     void setProfile(const guitar::Profile& profile);
     GuitarSetup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known);
+    // Only mirrors the chord diagrams, so it does not notify the change listeners.
+    bool leftHanded() const;
+    void setLeftHanded(bool leftHanded);
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;

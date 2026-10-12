@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/guitar/Profile.h"
+#include "engine/guitar/TuningCatalogue.h"
+
+#include <functional>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class InstrumentBar final : public juce::Component
+{
+  public:
+    InstrumentBar(const guitar::TuningCatalogue* tunings,
+                  std::function<void(const guitar::Profile&)> onChange,
+                  std::function<void(bool)> onLeftHandedChange);
+
+    void setProfile(const guitar::Profile& profile);
+    void setLeftHanded(bool leftHanded);
+    void resized() override;
+
+  private:
+    void showTuning(const guitar::Tuning& shown);
+    void fillCapoChoices(int highestCapo);
+    void tuningChosen();
+    void customTuningEdited();
+    void commitCustomTuning();
+    void showCustomTuningError(const juce::String& message);
+    void publish() const;
+
+    std::function<void(const guitar::Profile&)> changed_;
+    std::function<void(bool)> leftHandedChanged_;
+    guitar::Profile current_;
+    bool editingCustomTuning_ = false;
+    std::vector<guitar::Tuning> choices_;
+    juce::ComboBox tuning_;
+    juce::TextEditor customTuning_;
+    juce::ComboBox capo_;
+    juce::ToggleButton leftHanded_{"Left-handed"};
+};
+
+} // namespace guitarcomposer::plugin

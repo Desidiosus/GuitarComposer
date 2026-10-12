@@ -263,6 +263,19 @@ void GuitarComposerProcessor::setProfile(const guitar::Profile& profile)
             auto instrument = s.getChildWithName(ids::kInstrument);
             storeProfile(instrument, profile.clamped());
         });
+    sendSynchronousChangeMessage();
+}
+
+bool GuitarComposerProcessor::leftHanded() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return state_.getChildWithName(ids::kInstrument).getProperty(ids::kLeftHanded, false);
+}
+
+void GuitarComposerProcessor::setLeftHanded(const bool leftHanded)
+{
+    updateState([leftHanded](const juce::ValueTree& s)
+                { s.getChildWithName(ids::kInstrument).setProperty(ids::kLeftHanded, leftHanded, nullptr); });
 }
 
 GuitarSetup GuitarComposerProcessor::guitarSetup() const
@@ -281,6 +294,7 @@ void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const b
             auto knownShapes = s.getChildWithName(ids::kKnownShapes);
             plugin::setShapeKnown(knownShapes, key, known);
         });
+    sendSynchronousChangeMessage();
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
