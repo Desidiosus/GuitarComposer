@@ -14,7 +14,8 @@ add_executable(guitarcomposer_engine_tests
         RomanTest.cpp
         DiatonicTest.cpp
         NamingTest.cpp
-        GoldensTest.cpp)
+        GoldensTest.cpp
+        TuningTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
         guitarcomposer_engine
@@ -22,6 +23,7 @@ target_link_libraries(guitarcomposer_engine_tests PRIVATE
         Catch2::Catch2WithMain)
 target_compile_definitions(guitarcomposer_engine_tests PRIVATE
         GUITARCOMPOSER_DATA_DIR="${PROJECT_SOURCE_DIR}/data/theory"
+        GUITARCOMPOSER_GUITAR_DATA_DIR="${PROJECT_SOURCE_DIR}/data/guitar"
         GUITARCOMPOSER_FIXTURES_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures")
 guitarcomposer_enable_warnings(guitarcomposer_engine_tests)
 

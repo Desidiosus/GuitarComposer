@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "TestHelpers.h"
+#include "engine/guitar/TuningCatalogue.h"
+
+#include <string>
+
+namespace testdata
+{
+
+inline const guitarcomposer::guitar::TuningCatalogue& shippedTunings()
+{
+    static const auto kLoaded = guitarcomposer::guitar::TuningCatalogue::fromFile(
+                                    std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/tunings.json")
+                                    .value();
+    return kLoaded;
+}
+
+inline guitarcomposer::guitar::Tuning tuningNamed(const std::string& id)
+{
+    const auto* tuning = shippedTunings().find(id);
+    REQUIRE(tuning != nullptr);
+    return *tuning;
+}
+
+} // namespace testdata
