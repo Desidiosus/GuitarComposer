@@ -2,7 +2,7 @@
 #pragma once
 
 #include "TestHelpers.h"
-#include "engine/guitar/Shape.h"
+#include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
 
 #include <catch2/catch_tostring.hpp>
@@ -15,6 +15,15 @@ inline const guitarcomposer::guitar::TuningCatalogue& shippedTunings()
 {
     static const auto kLoaded = guitarcomposer::guitar::TuningCatalogue::fromFile(
                                     std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/tunings.json")
+                                    .value();
+    return kLoaded;
+}
+
+inline const guitarcomposer::guitar::ShapeLibrary& shippedShapes()
+{
+    static const auto kLoaded = guitarcomposer::guitar::ShapeLibrary::fromFile(
+                                    std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/shapes.json",
+                                    shippedTunings(), shippedCatalogue())
                                     .value();
     return kLoaded;
 }

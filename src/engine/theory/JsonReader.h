@@ -128,6 +128,29 @@ class Reader
         return integer(object[key], childPath(parent, key), min, max);
     }
 
+    std::expected<std::vector<int>, LoadError> integerList(const Json& object, const std::string& key,
+                                                           const std::string& parent, const int min,
+                                                           const int max) const
+    {
+        const auto array = requiredArray(object, key, parent);
+        if (!array)
+        {
+            return std::unexpected(array.error());
+        }
+        const auto path = childPath(parent, key);
+        std::vector<int> result;
+        for (std::size_t i = 0; i < (*array)->size(); ++i)
+        {
+            const auto value = integer((**array)[i], itemPath(path, i), min, max);
+            if (!value)
+            {
+                return std::unexpected(value.error());
+            }
+            result.push_back(*value);
+        }
+        return result;
+    }
+
     std::expected<std::vector<std::string>, LoadError> stringList(const Json& object, const std::string& key,
                                                                   const std::string& parent) const
     {
@@ -189,6 +212,16 @@ class Reader
 
         std::ranges::sort(intervals);
         return intervals;
+    }
+
+    std::expected<bool, LoadError> requiredBoolean(const Json& object, const std::string& key,
+                                                   const std::string& parent) const
+    {
+        if (!object.contains(key) || !object[key].is_boolean())
+        {
+            return fail(childPath(parent, key), "missing boolean");
+        }
+        return object[key].get<bool>();
     }
 
     std::expected<bool, LoadError> optionalBoolean(const Json& object, const std::string& key,
