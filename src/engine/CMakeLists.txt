@@ -20,7 +20,8 @@ add_library(guitarcomposer_engine STATIC
         guitar/Fingering.cpp
         guitar/ShapeLibrary.cpp
         guitar/Ranking.cpp
-        guitar/ShapeGenerator.cpp)
+        guitar/ShapeGenerator.cpp
+        guitar/CapoSuggestion.cpp)
 
 target_include_directories(guitarcomposer_engine PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_compile_features(guitarcomposer_engine PUBLIC cxx_std_23)

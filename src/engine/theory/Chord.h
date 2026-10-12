@@ -28,6 +28,7 @@ class Chord
 
     [[nodiscard]] Chord withBass(std::optional<Note> bass) const;
     [[nodiscard]] Chord withoutBass() const;
+    [[nodiscard]] Chord transposed(Interval interval) const;
 
     bool operator==(const Chord&) const = default;
 

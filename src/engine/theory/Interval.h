@@ -55,6 +55,7 @@ class Interval
 };
 
 inline constexpr Interval kPerfectUnison{1};
+inline constexpr Interval kDiminishedSecond{2, kDoubleFlat};
 inline constexpr Interval kMinorSecond{2, kFlat};
 inline constexpr Interval kMajorSecond{2};
 inline constexpr Interval kMinorThird{3, kFlat};
@@ -69,6 +70,7 @@ inline constexpr Interval kMajorSixth{6};
 inline constexpr Interval kDiminishedSeventh{7, kDoubleFlat};
 inline constexpr Interval kMinorSeventh{7, kFlat};
 inline constexpr Interval kMajorSeventh{7};
+inline constexpr Interval kAugmentedSeventh{7, kSharp};
 inline constexpr Interval kMinorNinth{9, kFlat};
 inline constexpr Interval kMajorNinth{9};
 inline constexpr Interval kAugmentedNinth{9, kSharp};

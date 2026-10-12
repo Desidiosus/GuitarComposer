@@ -38,6 +38,16 @@ TEST_CASE("chords expose root-relative and absolute pitch classes", "[chord]")
     CHECK(cOverD.pitchClasses() == PitchClassSet::of({0, 2, 4, 7}));
 }
 
+TEST_CASE("a transposed chord keeps its formula and moves its bass", "[chord]")
+{
+    const Chord dOverFSharp(Note(Letter::D, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth},
+                            Note(Letter::F, kSharp));
+    const auto up = dOverFSharp.transposed(kMajorSecond);
+    CHECK(up.root() == Note(Letter::E, kNatural));
+    CHECK(up.formula() == dOverFSharp.formula());
+    CHECK(up.bass() == Note(Letter::G, kSharp));
+}
+
 TEST_CASE("a bass equal to the root is not a slash bass", "[chord]")
 {
     const Chord chord(Note(Letter::C, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth},

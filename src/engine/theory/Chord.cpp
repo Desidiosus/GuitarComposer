@@ -66,4 +66,14 @@ Chord Chord::withoutBass() const
     return {root_, formula_};
 }
 
+Chord Chord::transposed(const Interval interval) const
+{
+    std::optional<Note> bass;
+    if (bass_)
+    {
+        bass = transpose(*bass_, interval);
+    }
+    return {transpose(root_, interval), formula_, bass};
+}
+
 } // namespace guitarcomposer::theory
