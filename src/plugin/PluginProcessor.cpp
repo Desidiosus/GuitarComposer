@@ -265,6 +265,14 @@ void GuitarComposerProcessor::setProfile(const guitar::Profile& profile)
         });
 }
 
+GuitarSetup GuitarComposerProcessor::guitarSetup() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return GuitarSetup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), tunings()),
+                       .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
+                       .library = shapeLibrary()};
+}
+
 void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known)
 {
     updateState(

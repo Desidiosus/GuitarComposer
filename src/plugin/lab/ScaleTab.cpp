@@ -43,10 +43,10 @@ std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions&
     return text;
 }
 
-std::string stackedChordLine(const int degree, const theory::Chord& chord, const theory::Scale& key,
-                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+std::string stackedChordLine(const int degree, const std::string& name, const theory::Chord& chord,
+                             const theory::Scale& key, const theory::Catalogue& catalogue,
+                             const theory::DisplayOptions& options)
 {
-    const auto name = theory::describeChord(chord, catalogue, options).text;
     const auto numeral = theory::romanNumeral(chord, key, catalogue, options);
     return "  " + std::to_string(degree) + "  " + padded(name, 14) + padded(numeral.text, 10) +
            std::string(theory::functionNameText(numeral.function)) +
@@ -144,8 +144,9 @@ void ScaleTab::update()
     const int stackId = stack_.getSelectedId();
     const auto stackIndex = stackId == kScaleNotesStack ? std::nullopt : std::optional(stackId - 1);
     runAnalysis<Analysis>([key = *key, stackIndex, degreeNumber = degree_.getSelectedId(),
-                           &catalogue = *loaded, options = context_.processor.displayOptions()]
-                          { return analyse(key, stackIndex, degreeNumber, catalogue, options); },
+                           &catalogue = *loaded, options = context_.processor.displayOptions(),
+                           setup = context_.processor.guitarSetup()]
+                          { return analyse(key, stackIndex, degreeNumber, catalogue, options, setup); },
                           [this](Analysis analysis)
                           {
                               chordsToPlay_ = std::move(analysis.chords);
@@ -157,7 +158,7 @@ void ScaleTab::update()
 
 ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int> stackIndex,
                                      const int degreeNumber, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options)
+                                     const theory::DisplayOptions& options, const GuitarSetup& setup)
 {
     Analysis analysis;
     std::string text = scaleSummary(key, options);
@@ -165,13 +166,18 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
     if (stackIndex)
     {
         text += kStackNames[*stackIndex].toStdString() + ":\n";
+        std::vector<theory::Chord> chords;
+        std::vector<std::string> names;
         for (const auto& [degree, chord] :
              theory::diatonicChords(key, static_cast<theory::Stack>(*stackIndex)))
         {
-            text += stackedChordLine(degree, chord, key, catalogue, options);
-            analysis.chords.push_back(blockVoicing(chord));
+            names.push_back(theory::describeChord(chord, catalogue, options).text);
+            text += stackedChordLine(degree, names.back(), chord, key, catalogue, options);
+            chords.push_back(chord);
         }
-        text += '\n';
+        auto [notes, unplaced] = voiceChords(chords, catalogue, setup);
+        analysis.chords = std::move(notes);
+        text += noPositionLine("", names, unplaced) + '\n';
     }
     else
     {

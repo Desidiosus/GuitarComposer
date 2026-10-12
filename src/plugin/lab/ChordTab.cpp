@@ -22,7 +22,8 @@ constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 4> kStyles{{
     {theory::SymbolStyle::Harte, "Harte:    "},
 }};
 
-std::string chordFacts(const theory::Chord& chord, const theory::DisplayOptions& options)
+std::string chordFacts(const theory::Chord& chord, const VoicedChord& voiced,
+                       const theory::DisplayOptions& options)
 {
     const auto formatted = [&](const theory::Note& note)
     { return theory::formatNote(note, options.accidentals); };
@@ -30,13 +31,14 @@ std::string chordFacts(const theory::Chord& chord, const theory::DisplayOptions&
     const auto number = [](const int note) { return std::to_string(note); };
     const auto notes = joined(chord.notes() | std::views::transform(formatted), " ");
     const auto formula = joined(chord.formula() | std::views::transform(token), " ");
-    const auto midi = joined(blockVoicing(chord) | std::views::transform(number), " ");
+    const auto midi = joined(voiced.notes | std::views::transform(number), " ");
 
     std::string lines = "Notes:    " + notes + "\nFormula:  " + formula;
     if (const auto bass = chord.bass())
     {
         lines += "\nBass:     " + theory::formatNote(*bass, options.accidentals);
     }
+    lines += "\nShape:    " + (voiced.shape ? guitar::formatShape(*voiced.shape) : std::string(kNoPosition));
     return lines + "\nMIDI:     " + midi + "\n\n";
 }
 
@@ -103,12 +105,13 @@ void ChordTab::requestAnalysis()
     }
 
     runAnalysis<Analysis>(
-        [text = text.toStdString(), &catalogue = *loaded, options = context_.processor.displayOptions()]
-        { return analyse(text, catalogue, options); }, [this](const Analysis& analysis) { show(analysis); });
+        [text = text.toStdString(), &catalogue = *loaded, options = context_.processor.displayOptions(),
+         setup = context_.processor.guitarSetup()] { return analyse(text, catalogue, options, setup); },
+        [this](const Analysis& analysis) { show(analysis); });
 }
 
 ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Catalogue& catalogue,
-                                     theory::DisplayOptions options)
+                                     theory::DisplayOptions options, const GuitarSetup& setup)
 {
     Analysis analysis;
     const auto parsed = theory::parseChord(text);
@@ -127,16 +130,17 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
 
     const auto& parsedChord = std::get<theory::Chord>(*parsed);
     const auto described = theory::describeChord(parsedChord, catalogue, options);
-    analysis.chord = parsedChord;
+    const auto voiced = voiceChord(parsedChord, catalogue, setup);
+    analysis.notes = voiced.notes;
     analysis.name = described.text;
-    analysis.details =
-        chordFacts(parsedChord, options) + nameInEveryStyle(described, options) + qualityLine(described);
+    analysis.details = chordFacts(parsedChord, voiced, options) + nameInEveryStyle(described, options) +
+                       qualityLine(described);
     return analysis;
 }
 
 void ChordTab::show(const Analysis& analysis)
 {
-    chord_ = analysis.chord;
+    notes_ = analysis.notes;
     chordName_ = analysis.name;
 
     const bool failed = !analysis.error.empty();
@@ -153,12 +157,11 @@ void ChordTab::show(const Analysis& analysis)
 
 std::optional<MidiClip> ChordTab::currentClip() const
 {
-    if (!chord_)
+    if (notes_.empty())
     {
         return std::nullopt;
     }
-    return MidiClip{
-        .name = juce::String(chordName_), .chords = {blockVoicing(*chord_)}, .beatsPerChord = 4.0};
+    return MidiClip{.name = juce::String(chordName_), .chords = {notes_}, .beatsPerChord = 4.0};
 }
 
 void ChordTab::resized()

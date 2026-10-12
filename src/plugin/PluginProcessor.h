@@ -7,6 +7,7 @@
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
+#include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PreviewSynth.h"
 
@@ -74,6 +75,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     guitar::Profile profile() const;
     void setProfile(const guitar::Profile& profile);
+    GuitarSetup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known);
 
   protected:

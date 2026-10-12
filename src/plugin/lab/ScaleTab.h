@@ -4,6 +4,7 @@
 #include "plugin/lab/KeyPicker.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
+#include "plugin/lab/Voicing.h"
 
 #include <optional>
 #include <string>
@@ -30,7 +31,8 @@ class ScaleTab final : public LabTab
     };
 
     static Analysis analyse(const theory::Scale& key, std::optional<int> stackIndex, int degreeNumber,
-                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
+                            const GuitarSetup& setup);
     void showDegrees(int wanted);
     void selectionChanged();
     void update();

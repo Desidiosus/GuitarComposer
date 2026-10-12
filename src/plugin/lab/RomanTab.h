@@ -4,6 +4,7 @@
 #include "plugin/lab/KeyPicker.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
+#include "plugin/lab/Voicing.h"
 
 #include <string>
 #include <vector>
@@ -28,7 +29,7 @@ class RomanTab final : public LabTab
 
     static Analysis analyse(const theory::Scale& key, const std::string& numeralsText,
                             const juce::String& chordsText, const theory::Catalogue& catalogue,
-                            const theory::DisplayOptions& options);
+                            const theory::DisplayOptions& options, const GuitarSetup& setup);
     void inputsChanged();
     void update();
     std::optional<MidiClip> currentClip() const;

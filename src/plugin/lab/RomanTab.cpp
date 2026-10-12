@@ -107,8 +107,9 @@ void RomanTab::update()
 
     runAnalysis<Analysis>([key = *key, numerals = numeralsInput_.getText().toStdString(),
                            chords = chordsInput_.getText(), &catalogue = *loaded,
-                           options = context_.processor.displayOptions()]
-                          { return analyse(key, numerals, chords, catalogue, options); },
+                           options = context_.processor.displayOptions(),
+                           setup = context_.processor.guitarSetup()]
+                          { return analyse(key, numerals, chords, catalogue, options, setup); },
                           [this](Analysis analysis)
                           {
                               chordsToPlay_ = std::move(analysis.chords);
@@ -118,7 +119,7 @@ void RomanTab::update()
 
 RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string& numeralsText,
                                      const juce::String& chordsText, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options)
+                                     const theory::DisplayOptions& options, const GuitarSetup& setup)
 {
     Analysis analysis;
     std::string text = "Key: " + theory::formatNote(key.tonic(), options.accidentals) + " " +
@@ -134,9 +135,10 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
         for (const auto& chord : *numerals)
         {
             names.push_back(theory::describeChord(chord, catalogue, options).text);
-            analysis.chords.push_back(blockVoicing(chord));
         }
-        text += "  " + joined(names, "  ") + "\n";
+        auto [notes, unplaced] = voiceChords(*numerals, catalogue, setup);
+        analysis.chords = std::move(notes);
+        text += "  " + joined(names, "  ") + "\n" + noPositionLine("  ", names, unplaced);
     }
 
     text += "\nChords to numerals:\n" + chordsToNumerals(chordsText, key, catalogue, options);

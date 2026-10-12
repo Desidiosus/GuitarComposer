@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Chord.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
+#include "plugin/lab/Voicing.h"
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -22,7 +23,7 @@ class ChordTab final : public LabTab
   private:
     struct Analysis
     {
-        std::optional<theory::Chord> chord;
+        std::vector<int> notes;
         std::string name;
         std::string details;
         std::string error;
@@ -30,7 +31,7 @@ class ChordTab final : public LabTab
     };
 
     static Analysis analyse(const std::string& text, const theory::Catalogue& catalogue,
-                            theory::DisplayOptions options);
+                            theory::DisplayOptions options, const GuitarSetup& setup);
     void requestAnalysis();
     void show(const Analysis& analysis);
     std::optional<MidiClip> currentClip() const;
@@ -40,7 +41,7 @@ class ChordTab final : public LabTab
     juce::Label caret_;
     juce::TextEditor details_;
     ResultActions actions_;
-    std::optional<theory::Chord> chord_;
+    std::vector<int> notes_;
     std::string chordName_;
 };
 
