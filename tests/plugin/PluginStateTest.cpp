@@ -23,14 +23,14 @@ TEST_CASE("the default state is versioned and never empty", "[state]")
 
 TEST_CASE("restoring state rejects foreign or newer documents", "[state]")
 {
-    CHECK_FALSE(restoreState(juce::XmlElement("SomethingElse"), nullptr).has_value());
+    CHECK_FALSE(restoreState(juce::XmlElement("SomethingElse"), nullptr, nullptr).has_value());
 
     juce::XmlElement newer("GuitarComposerState");
     newer.setAttribute("formatVersion", kCurrentStateVersion + 1);
-    CHECK_FALSE(restoreState(newer, nullptr).has_value());
+    CHECK_FALSE(restoreState(newer, nullptr, nullptr).has_value());
 
     const juce::XmlElement unversioned("GuitarComposerState");
-    CHECK_FALSE(restoreState(unversioned, nullptr).has_value());
+    CHECK_FALSE(restoreState(unversioned, nullptr, nullptr).has_value());
 }
 
 TEST_CASE("restoring state fills in missing lab values with their defaults", "[state]")
@@ -41,12 +41,13 @@ TEST_CASE("restoring state fills in missing lab values with their defaults", "[s
     juce::XmlElement saved("GuitarComposerState");
     saved.setAttribute("formatVersion", kCurrentStateVersion);
     saved.createNewChildElement("Lab");
-    const auto restored = restoreState(saved, nullptr);
+    const auto restored = restoreState(saved, nullptr, nullptr);
     REQUIRE(restored.has_value());
     CHECK(restored->getChildWithName(ids::kLab).isEquivalentTo(defaults));
 
     saved.getChildByName("Lab")->setAttribute("notesInput", "48 52");
-    CHECK(restoreState(saved, nullptr)->getChildWithName(ids::kLab).getProperty(ids::kNotesInput) == "48 52");
+    CHECK(restoreState(saved, nullptr, nullptr)->getChildWithName(ids::kLab).getProperty(ids::kNotesInput) ==
+          "48 52");
 }
 
 TEST_CASE("restoring state replaces invalid lab values with their defaults", "[state]")
@@ -57,7 +58,7 @@ TEST_CASE("restoring state replaces invalid lab values with their defaults", "[s
         juce::XmlElement saved("GuitarComposerState");
         saved.setAttribute("formatVersion", kCurrentStateVersion);
         saved.createNewChildElement("Lab")->setAttribute(id, value);
-        return restoreState(saved, nullptr)->getChildWithName(ids::kLab);
+        return restoreState(saved, nullptr, nullptr)->getChildWithName(ids::kLab);
     };
 
     for (const auto* notes : {"60 200", "-1", "60 x", "60.5", "99999999999 60"})
@@ -88,7 +89,7 @@ TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show"
         {
             lab->setAttribute(id, value);
         }
-        return restoreState(saved, &catalogue)->getChildWithName(ids::kLab);
+        return restoreState(saved, &catalogue, nullptr)->getChildWithName(ids::kLab);
     };
 
     const std::vector<std::pair<juce::Identifier, juce::String>> invalid{
@@ -134,7 +135,7 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     saved.setAttribute("formatVersion", kCurrentStateVersion);
     saved.setAttribute("previewSound", 0);
 
-    const auto restored = restoreState(saved, nullptr);
+    const auto restored = restoreState(saved, nullptr, nullptr);
     REQUIRE(restored.has_value());
     CHECK_FALSE(static_cast<bool>(restored->getProperty(ids::kPreviewSound)));
     CHECK(restored->getChildWithName(ids::kPreferences).isValid());

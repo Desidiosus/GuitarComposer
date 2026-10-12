@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/Profile.h"
+#include "engine/guitar/ShapeLibrary.h"
+#include "engine/guitar/TuningCatalogue.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
@@ -55,7 +58,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     double hostBpm() const { return currentBpm_.load(); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
 
-    // Runs `read` under the state lock, so it should copy out what it needs and return.
     void readState(const std::function<void(const juce::ValueTree&)>& read) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);
 
@@ -64,8 +66,15 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setPreviewSoundEnabled(bool enabled);
 
     static const theory::LoadedCatalogue& catalogue();
+    static const guitar::TuningCatalogue* tunings();
+    static const guitar::ShapeLibrary* shapeLibrary();
+    static const theory::LoadError* guitarDataError();
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
+
+    guitar::Profile profile() const;
+    void setProfile(const guitar::Profile& profile);
+    void setShapeKnown(const guitar::ShapeKey& key, bool known);
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;

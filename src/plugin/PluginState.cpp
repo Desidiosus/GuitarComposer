@@ -3,10 +3,10 @@
 
 #include "engine/theory/Constants.h"
 #include "engine/theory/Diatonic.h"
+#include "plugin/InstrumentState.h"
+#include "plugin/StateValues.h"
 
 #include <algorithm>
-#include <array>
-#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -15,10 +15,8 @@ namespace
 {
 
 constexpr int kDefaultScaleDegree = 5;
-constexpr const char* kDefaultScaleId = "major";
+constexpr auto kDefaultScaleId = "major";
 constexpr int kStackCount = static_cast<int>(theory::Stack::Sus4) + 1;
-
-template <typename Enum, std::size_t Size> using Names = std::array<std::pair<Enum, const char*>, Size>;
 
 constexpr Names<theory::SymbolStyle, 4> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
                                                        {theory::SymbolStyle::Jazz, "jazz"},
@@ -35,52 +33,6 @@ constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
     {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
 constexpr Names<theory::InversionStyle, 2> kInversionStyles{
     {{theory::InversionStyle::FiguredBass, "figured"}, {theory::InversionStyle::SlashDegree, "slash"}}};
-
-template <typename Enum, std::size_t Size>
-Enum readChoice(const juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
-                Enum fallback)
-{
-    const auto text = tree.getProperty(id).toString();
-    for (const auto& [value, name] : names)
-    {
-        if (text == name)
-        {
-            return value;
-        }
-    }
-    return fallback;
-}
-
-template <typename Enum, std::size_t Size>
-void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
-                 Enum value)
-{
-    for (const auto& [candidate, name] : names)
-    {
-        if (candidate == value)
-        {
-            tree.setProperty(id, juce::String(name), nullptr);
-        }
-    }
-}
-
-std::optional<int> integerFrom(const juce::var& value)
-{
-    const auto text = value.toString();
-    // getIntValue wraps numbers that do not fit in an int.
-    if (const auto digits = text.startsWithChar('-') ? text.substring(1) : text;
-        digits.isEmpty() || digits.length() > 9 || !digits.containsOnly("0123456789"))
-    {
-        return std::nullopt;
-    }
-    return text.getIntValue();
-}
-
-bool isIntegerIn(const juce::var& value, const int min, const int max)
-{
-    const auto number = integerFrom(value);
-    return number && *number >= min && *number <= max;
-}
 
 bool isMidiNoteList(const juce::var& value)
 {
@@ -107,17 +59,6 @@ const theory::ScaleType* scaleNamed(const theory::Catalogue* catalogue, const ju
     const auto found =
         std::ranges::find(catalogue->scales(), id.toString().toStdString(), &theory::ScaleType::id);
     return found == catalogue->scales().end() ? nullptr : &*found;
-}
-
-void addMissingProperties(juce::ValueTree& tree, const juce::ValueTree& defaults)
-{
-    for (int index = 0; index < defaults.getNumProperties(); ++index)
-    {
-        if (const auto id = defaults.getPropertyName(index); !tree.hasProperty(id))
-        {
-            tree.setProperty(id, defaults.getProperty(id), nullptr);
-        }
-    }
 }
 
 int scaleDegreeFor(const juce::ValueTree& lab, const theory::Catalogue* catalogue)
@@ -174,11 +115,17 @@ juce::ValueTree makeDefaultState()
     lab.setProperty(ids::kRomanScale, kDefaultScaleId, nullptr);
     lab.setProperty(ids::kRomanNumerals, "I vi IV V7", nullptr);
     lab.setProperty(ids::kRomanChords, "C Am F G7 Bb Fm/Ab", nullptr);
+    lab.setProperty(ids::kShapesChord, "C", nullptr);
+    lab.setProperty(ids::kCapoProgression, "E A B C#m", nullptr);
     state.appendChild(lab, nullptr);
+
+    state.appendChild(makeDefaultInstrument(), nullptr);
+    state.appendChild(juce::ValueTree(ids::kKnownShapes), nullptr);
     return state;
 }
 
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue)
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue,
+                                            const guitar::TuningCatalogue* tunings)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {
@@ -199,6 +146,11 @@ std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const t
 
     auto lab = state.getOrCreateChildWithName(ids::kLab, nullptr);
     validateLab(lab, catalogue);
+    auto instrument = state.getOrCreateChildWithName(ids::kInstrument, nullptr);
+    validateInstrument(instrument, tunings);
+    auto knownShapes = state.getOrCreateChildWithName(ids::kKnownShapes, nullptr);
+    validateKnownShapes(knownShapes);
+    state.setProperty(ids::kFormatVersion, kCurrentStateVersion, nullptr);
     return state;
 }
 

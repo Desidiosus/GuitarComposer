@@ -8,14 +8,20 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         PluginStateTest.cpp
         PreviewSynthTest.cpp
         VoicingTest.cpp
+        InstrumentStateTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp)
 
-target_include_directories(guitarcomposer_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_compile_definitions(guitarcomposer_plugin_tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_include_directories(guitarcomposer_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/engine)
+target_compile_definitions(guitarcomposer_plugin_tests PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        GUITARCOMPOSER_DATA_DIR="${PROJECT_SOURCE_DIR}/data/theory"
+        GUITARCOMPOSER_GUITAR_DATA_DIR="${PROJECT_SOURCE_DIR}/data/guitar")
 target_link_libraries(guitarcomposer_plugin_tests PRIVATE
         guitarcomposer_engine
         juce::juce_audio_basics

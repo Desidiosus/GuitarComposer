@@ -21,7 +21,9 @@ clap_juce_extensions_plugin(TARGET GuitarComposer
 juce_add_binary_data(guitarcomposer_data
     SOURCES
         ${PROJECT_SOURCE_DIR}/data/theory/chords.json
-        ${PROJECT_SOURCE_DIR}/data/theory/scales.json)
+        ${PROJECT_SOURCE_DIR}/data/theory/scales.json
+        ${PROJECT_SOURCE_DIR}/data/guitar/tunings.json
+        ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json)
 
 target_sources(GuitarComposer PRIVATE
     ClipExport.cpp
@@ -29,6 +31,7 @@ target_sources(GuitarComposer PRIVATE
     PreviewSynth.cpp
     AuditionPlayer.cpp
     PluginState.cpp
+    InstrumentState.cpp
     PluginProcessor.cpp
     lab/LabTab.cpp
     lab/ResultActions.cpp

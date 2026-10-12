@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/TuningCatalogue.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 
@@ -28,6 +29,8 @@ inline const juce::Identifier kRomanTonic{"romanTonic"};
 inline const juce::Identifier kRomanScale{"romanScale"};
 inline const juce::Identifier kRomanNumerals{"romanNumerals"};
 inline const juce::Identifier kRomanChords{"romanChords"};
+inline const juce::Identifier kShapesChord{"shapesChord"};
+inline const juce::Identifier kCapoProgression{"capoProgression"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kSymbolStyle{"symbolStyle"};
 inline const juce::Identifier kAccidentals{"accidentals"};
@@ -39,12 +42,13 @@ inline const juce::Identifier kInversionStyle{"inversionStyle"};
 } // namespace ids
 
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().
-inline constexpr int kCurrentStateVersion = 1;
+inline constexpr int kCurrentStateVersion = 2;
 
 inline constexpr int kScaleNotesStack = 100;
 
 juce::ValueTree makeDefaultState();
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue);
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue,
+                                            const guitar::TuningCatalogue* tunings);
 int scaleDegreeWithin(std::size_t scaleSize, int degree);
 theory::DisplayOptions displayOptionsFrom(const juce::ValueTree& preferences);
 void storeDisplayOptions(juce::ValueTree preferences, const theory::DisplayOptions& options);
