@@ -42,6 +42,7 @@ target_sources(GuitarComposer PRIVATE
     lab/KeyPicker.cpp
     lab/ScaleTab.cpp
     lab/RomanTab.cpp
+    lab/ChordDiagram.cpp
     lab/LabEditor.cpp)
 
 target_include_directories(GuitarComposer PRIVATE ${PROJECT_SOURCE_DIR}/src)
