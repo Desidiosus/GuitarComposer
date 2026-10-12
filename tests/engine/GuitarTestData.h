@@ -2,6 +2,7 @@
 #pragma once
 
 #include "TestHelpers.h"
+#include "engine/guitar/ShapeGenerator.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
 
@@ -33,6 +34,12 @@ inline guitarcomposer::guitar::Tuning tuningNamed(const std::string& id)
     const auto* tuning = shippedTunings().find(id);
     REQUIRE(tuning != nullptr);
     return *tuning;
+}
+
+inline guitarcomposer::guitar::ShapeSources
+shippedSources(const guitarcomposer::guitar::KnownShapes* known = nullptr)
+{
+    return {.catalogue = &shippedCatalogue(), .library = &shippedShapes(), .known = known, .weights = {}};
 }
 
 } // namespace testdata

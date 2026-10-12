@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/guitar/Fingering.h"
+#include "engine/guitar/Profile.h"
+#include "engine/guitar/Shape.h"
+#include "engine/guitar/ShapeLibrary.h"
+#include "engine/theory/Interval.h"
+
+#include <string_view>
+#include <vector>
+
+namespace guitarcomposer::guitar
+{
+
+struct RankingWeights
+{
+    double spanFret = 0.75;
+    double finger = 0.5;
+    double indexBarre = 1.5;
+    double sharedFinger = 1.0;
+    double innerMutedString = 1.5;
+    double positionFret = 0.1;
+
+    double rootNotInBass = 4.0;
+    double omittedTone = 1.0;
+    double omittedRoot = 3.0;
+    double unplayedString = 0.4;
+    double againstStyle = 3.0;
+    double outsideRegionFret = 0.5;
+    double familiar = 2.0;
+    double known = 4.0;
+    double capoFret = 0.5;
+
+    double easy = 3.0;
+    double medium = 6.0;
+    double hard = 9.0;
+};
+
+struct ScoreTerm
+{
+    std::string_view name;
+    double cost = 0.0;
+};
+
+struct ShapeFacts
+{
+    bool rootInBass = true;
+    std::vector<theory::Interval> omitted;
+    Familiarity familiarity = Familiarity::None;
+};
+
+struct RankedShape
+{
+    Shape shape;
+    Fingering fingering;
+    ShapeFacts facts;
+    double difficulty = 0.0;
+    Difficulty level = Difficulty::Easy;
+    double score = 0.0;
+    std::vector<ScoreTerm> breakdown;
+};
+
+struct ShapeScore
+{
+    double difficulty = 0.0;
+    double score = 0.0;
+};
+
+ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
+                      const Profile& profile, const RankingWeights& weights);
+RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
+                      const Profile& profile, const RankingWeights& weights);
+Difficulty difficultyLevel(double difficulty, const RankingWeights& weights);
+
+} // namespace guitarcomposer::guitar

@@ -18,7 +18,8 @@ add_executable(guitarcomposer_engine_tests
         TuningTest.cpp
         ShapeTest.cpp
         FingeringTest.cpp
-        ShapeLibraryTest.cpp)
+        ShapeLibraryTest.cpp
+        ShapeGeneratorTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
         guitarcomposer_engine
