@@ -122,10 +122,9 @@ void InstrumentBar::fillCapoChoices(const int highestCapo)
         return;
     }
     capo_.clear(juce::dontSendNotification);
-    capo_.addItem("No capo", 1);
-    for (int fret = 1; fret <= highestCapo; ++fret)
+    for (int fret = 0; fret <= highestCapo; ++fret)
     {
-        capo_.addItem("Capo " + juce::String(fret), fret + 1);
+        capo_.addItem(juce::String(capoName(fret)), fret + 1);
     }
 }
 

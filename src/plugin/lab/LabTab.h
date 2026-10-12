@@ -6,12 +6,16 @@
 #include "plugin/MidiClip.h"
 #include "plugin/PluginState.h"
 
+#include <atomic>
 #include <functional>
 #include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -41,26 +45,48 @@ class LabTab : public juce::Component
     void storeLab(std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const;
     [[nodiscard]] juce::var labProperty(const juce::Identifier& id) const;
 
+    class Requests
+    {
+      public:
+        [[nodiscard]] std::function<bool()> next()
+        {
+            const int request = ++*latest_;
+            return [counter = latest_, request] { return *counter == request; };
+        }
+        // ReSharper disable once CppMemberFunctionMayBeConst
+        void cancel() { ++*latest_; }
+
+      private:
+        std::shared_ptr<std::atomic<int>> latest_ = std::make_shared<std::atomic<int>>(0);
+    };
+
     template <typename Result> void runAnalysis(std::function<Result()> job, std::function<void(Result)> show)
     {
-        const int request = ++latestRequest_;
+        runAnalysis(requests_, std::move(job), std::move(show));
+    }
+
+    template <typename Result>
+    void runAnalysis(Requests& kind, std::function<Result()> job, std::function<void(Result)> show)
+    {
+        auto isCurrent = kind.next();
         context_.worker.submit<Result>(
             std::move(job),
-            [safe = SafePointer(this), request, show = std::move(show)](Result result)
+            [safe = SafePointer(this), isCurrent, show = std::move(show)](Result result)
             {
-                if (safe != nullptr && safe->latestRequest_ == request)
+                if (safe != nullptr && isCurrent())
                 {
                     show(std::move(result));
                 }
-            });
+            },
+            isCurrent);
     }
 
-    void cancelAnalysis() { ++latestRequest_; }
+    void cancelAnalysis() { requests_.cancel(); }
 
     LabContext& context_;
 
   private:
-    int latestRequest_ = 0;
+    Requests requests_;
     bool stale_ = false;
 };
 
@@ -101,6 +127,22 @@ template <std::ranges::input_range Parts> std::string joined(Parts&& parts, cons
         first = false;
     }
     return result;
+}
+
+inline std::string joinedNumbers(const std::vector<int>& numbers)
+{
+    return joined(numbers | std::views::transform([](const int number) { return std::to_string(number); }),
+                  " ");
+}
+
+inline std::string capoName(const int capo)
+{
+    return capo == 0 ? "No capo" : "Capo " + std::to_string(capo);
+}
+
+inline std::string padded(const std::string& text, const int width)
+{
+    return juce::String(text).paddedRight(' ', width).toStdString();
 }
 
 } // namespace guitarcomposer::plugin

@@ -6,6 +6,7 @@
 #include "plugin/lab/NotesTab.h"
 #include "plugin/lab/RomanTab.h"
 #include "plugin/lab/ScaleTab.h"
+#include "plugin/lab/ShapesTab.h"
 
 namespace guitarcomposer::plugin
 {
@@ -75,6 +76,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Name notes", tabColour, new NameNotesTab(context_), true);
     tabs_.addTab("Scale", tabColour, new ScaleTab(context_), true);
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
+    tabs_.addTab("Shapes", tabColour, new ShapesTab(context_), true);
 
     for (auto* component : std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_,
                                                              &preferences_, &instrumentBar_, &hostNotice_,

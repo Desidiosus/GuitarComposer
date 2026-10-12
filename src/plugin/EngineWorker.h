@@ -20,11 +20,17 @@ class EngineWorker
     EngineWorker(const EngineWorker&) = delete;
     EngineWorker& operator=(const EngineWorker&) = delete;
 
-    template <typename Result> void submit(std::function<Result()> job, std::function<void(Result)> onDone)
+    template <typename Result>
+    void submit(std::function<Result()> job, std::function<void(Result)> onDone,
+                std::function<bool()> stillWanted)
     {
         pool_.addJob(
-            [job = std::move(job), onDone = std::move(onDone)]() mutable
+            [job = std::move(job), onDone = std::move(onDone), stillWanted = std::move(stillWanted)]() mutable
             {
+                if (!stillWanted())
+                {
+                    return;
+                }
                 auto result = std::make_shared<Result>(job());
                 juce::MessageManager::callAsync([result, onDone = std::move(onDone)]
                                                 { onDone(std::move(*result)); });

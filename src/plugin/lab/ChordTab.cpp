@@ -28,10 +28,9 @@ std::string chordFacts(const theory::Chord& chord, const VoicedChord& voiced,
     const auto formatted = [&](const theory::Note& note)
     { return theory::formatNote(note, options.accidentals); };
     const auto token = [](const theory::Interval& interval) { return interval.token(); };
-    const auto number = [](const int note) { return std::to_string(note); };
     const auto notes = joined(chord.notes() | std::views::transform(formatted), " ");
     const auto formula = joined(chord.formula() | std::views::transform(token), " ");
-    const auto midi = joined(voiced.notes | std::views::transform(number), " ");
+    const auto midi = joinedNumbers(voiced.notes);
 
     std::string lines = "Notes:    " + notes + "\nFormula:  " + formula;
     if (const auto bass = chord.bass())

@@ -20,11 +20,6 @@ const juce::StringArray kStackNames{"Triads",      "Sevenths", "Ninths", "Eleven
 constexpr std::size_t kQualitiesShown = 60;
 constexpr auto kNoneYet = "(none yet)";
 
-std::string padded(const std::string& text, const int width)
-{
-    return juce::String(text).paddedRight(' ', width).toStdString();
-}
-
 std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions& options)
 {
     const auto& type = key.type();
