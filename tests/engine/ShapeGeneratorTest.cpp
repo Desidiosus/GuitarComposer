@@ -7,7 +7,10 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <fstream>
 #include <limits>
+#include <map>
+#include <nlohmann/json.hpp>
 #include <set>
 #include <string>
 #include <utility>
@@ -84,6 +87,47 @@ TEST_CASE("chords without open shapes start with their barre shapes", "[generato
 {
     CHECK(shapesFor("F").front().shape == Shape{{1, 3, 3, 2, 1, 1}});
     CHECK(shapesFor("Bm").front().shape == Shape{{kMutedString, 2, 4, 4, 3, kMutedString}});
+}
+
+TEST_CASE("the generator finds the chords-db shapes for their chords", "[generator][chords-db]")
+{
+    std::ifstream stream(std::string(GUITARCOMPOSER_FIXTURES_DIR) + "/chords-db-guitar.json");
+    REQUIRE(stream.good());
+    const auto fixture = nlohmann::json::parse(stream);
+    const std::set<std::pair<std::string, std::vector<int>>> elevenChordsWithoutThird{
+        {"D11", {kMutedString, kMutedString, kMutedString, 7, 8, 8}}};
+
+    Profile upToFifteenthFret;
+    upToFifteenthFret.highestFret = 15;
+    upToFifteenthFret.preferences.partialShapes = true;
+
+    std::map<std::string, std::vector<RankedShape>> shapesBySymbol;
+    int checked = 0;
+    for (const auto& entry : fixture["shapes"])
+    {
+        const auto symbol = entry["symbol"].get<std::string>();
+        const Shape shape{entry["frets"].get<std::vector<int>>()};
+        const auto chord = chordOf(symbol);
+        const auto chordTones = chord.pitchClasses();
+        const auto notes = shape.midiNotes(standardTuning(), 0);
+        if (!std::ranges::all_of(notes, [&](const int note) { return chordTones.contains(note); }) ||
+            !fingerShape(shape, kHandFingers) || elevenChordsWithoutThird.contains({symbol, shape.frets}))
+        {
+            continue;
+        }
+
+        ++checked;
+        INFO(symbol << " " << formatShape(shape));
+        auto [cached, added] = shapesBySymbol.try_emplace(symbol);
+        if (added)
+        {
+            auto everyShape = shippedSources();
+            everyShape.limit = std::numeric_limits<std::size_t>::max();
+            cached->second = generateShapes(chord, upToFifteenthFret, everyShape);
+        }
+        CHECK(rankOf(cached->second, shape) < cached->second.size());
+    }
+    CHECK(checked > 3200);
 }
 
 TEST_CASE("a slash chord always has its bass note lowest", "[generator]")
