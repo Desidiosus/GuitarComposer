@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/guitar/Shape.h"
+
+#include <algorithm>
+#include <charconv>
+#include <cstddef>
+#include <ranges>
+#include <utility>
+
+namespace guitarcomposer::guitar
+{
+namespace
+{
+
+constexpr auto kMutedSymbol = "x";
+constexpr int kLargestSingleDigitFret = 9;
+constexpr char kFieldSeparator = '|';
+constexpr std::string_view kNumberSeparator = ",";
+constexpr std::string_view kMovableKind = "m";
+constexpr std::string_view kOpenKind = "o";
+
+std::optional<std::ranges::min_max_result<int>> frettedRange(const std::vector<int>& frets)
+{
+    auto fretted = frets | std::views::filter([](const int fret) { return fret > 0; });
+    if (std::ranges::empty(fretted))
+    {
+        return std::nullopt;
+    }
+    return std::ranges::minmax(fretted);
+}
+
+std::string joinedNumbers(const std::vector<int>& numbers, const std::string_view separator,
+                          const bool mutedAsX)
+{
+    std::string text;
+    for (std::size_t index = 0; index < numbers.size(); ++index)
+    {
+        if (index > 0)
+        {
+            text += separator;
+        }
+        text += mutedAsX && numbers[index] == kMutedString ? kMutedSymbol : std::to_string(numbers[index]);
+    }
+    return text;
+}
+
+std::optional<std::vector<int>> splitNumbers(const std::string_view text, const bool mutedAsX)
+{
+    std::vector<int> numbers;
+    for (const auto part : text | std::views::split(kNumberSeparator))
+    {
+        const std::string_view token(part.begin(), part.end());
+        if (mutedAsX && token == kMutedSymbol)
+        {
+            numbers.push_back(kMutedString);
+            continue;
+        }
+        int value = 0;
+        if (const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
+            error != std::errc{} || end != token.data() + token.size())
+        {
+            return std::nullopt;
+        }
+        numbers.push_back(value);
+    }
+    return numbers;
+}
+
+} // namespace
+
+bool Shape::sounds(const int string) const
+{
+    return isSounding(frets[static_cast<std::size_t>(string)]);
+}
+
+int Shape::soundingCount() const
+{
+    return static_cast<int>(std::ranges::count_if(frets, isSounding));
+}
+
+bool Shape::usesOpenStrings() const
+{
+    return std::ranges::contains(frets, 0);
+}
+
+std::optional<int> Shape::lowestFret() const
+{
+    return frettedRange(frets).transform([](const auto range) { return range.min; });
+}
+
+std::optional<int> Shape::highestFret() const
+{
+    return frettedRange(frets).transform([](const auto range) { return range.max; });
+}
+
+int Shape::span() const
+{
+    const auto range = frettedRange(frets);
+    return range ? range->max - range->min + 1 : 0;
+}
+
+int Shape::innerMutedCount() const
+{
+    const auto first = std::ranges::find_if(frets, isSounding);
+    const auto last = std::ranges::find_if(frets | std::views::reverse, isSounding);
+    if (first == frets.end())
+    {
+        return 0;
+    }
+    return static_cast<int>(std::count(first, last.base(), kMutedString));
+}
+
+std::vector<int> Shape::midiNotes(const Tuning& tuning, const int capo) const
+{
+    std::vector<int> notes;
+    for (int string = 0; string < stringCount(); ++string)
+    {
+        if (sounds(string))
+        {
+            notes.push_back(tuning.openMidi(string) + capo + frets[static_cast<std::size_t>(string)]);
+        }
+    }
+    return notes;
+}
+
+Shape Shape::movedBy(const int distance) const
+{
+    Shape moved = *this;
+    for (auto& fret : moved.frets)
+    {
+        if (isSounding(fret))
+        {
+            fret += distance;
+        }
+    }
+    return moved;
+}
+
+std::string formatShape(const Shape& shape)
+{
+    const bool twoDigits =
+        std::ranges::any_of(shape.frets, [](const int fret) { return fret > kLargestSingleDigitFret; });
+    return joinedNumbers(shape.frets, twoDigits ? "-" : "", true);
+}
+
+ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
+{
+    return of(shape, tuning.intervals());
+}
+
+ShapeKey ShapeKey::of(const Shape& shape, std::vector<int> stringIntervals)
+{
+    ShapeKey key;
+    key.intervals_ = std::move(stringIntervals);
+    key.movable_ = !shape.usesOpenStrings();
+    const auto lowest = shape.lowestFret();
+    key.pattern_ = key.movable_ && lowest ? shape.movedBy(-*lowest).frets : shape.frets;
+    return key;
+}
+
+std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
+{
+    const auto firstBar = text.find(kFieldSeparator);
+    const auto secondBar =
+        firstBar == std::string_view::npos ? firstBar : text.find(kFieldSeparator, firstBar + 1);
+    if (secondBar == std::string_view::npos)
+    {
+        return std::nullopt;
+    }
+
+    const auto kind = text.substr(firstBar + 1, secondBar - firstBar - 1);
+    if (kind != kMovableKind && kind != kOpenKind)
+    {
+        return std::nullopt;
+    }
+    auto intervals = splitNumbers(text.substr(0, firstBar), false);
+    auto pattern = splitNumbers(text.substr(secondBar + 1), true);
+    if (!intervals || !pattern || std::cmp_less(pattern->size(), kMinStrings) ||
+        std::cmp_greater(pattern->size(), kMaxStrings) || intervals->size() + 1 != pattern->size() ||
+        std::ranges::any_of(*pattern,
+                            [](const int fret) { return fret < kMutedString || fret > kFretLimit; }))
+    {
+        return std::nullopt;
+    }
+
+    ShapeKey key;
+    key.intervals_ = std::move(*intervals);
+    key.movable_ = kind == kMovableKind;
+    key.pattern_ = std::move(*pattern);
+    return key;
+}
+
+std::string ShapeKey::toString() const
+{
+    return joinedNumbers(intervals_, kNumberSeparator, false) + kFieldSeparator +
+           std::string(movable_ ? kMovableKind : kOpenKind) + kFieldSeparator +
+           joinedNumbers(pattern_, kNumberSeparator, true);
+}
+
+} // namespace guitarcomposer::guitar

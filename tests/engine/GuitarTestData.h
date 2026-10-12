@@ -2,8 +2,10 @@
 #pragma once
 
 #include "TestHelpers.h"
+#include "engine/guitar/Shape.h"
 #include "engine/guitar/TuningCatalogue.h"
 
+#include <catch2/catch_tostring.hpp>
 #include <string>
 
 namespace testdata
@@ -25,3 +27,11 @@ inline guitarcomposer::guitar::Tuning tuningNamed(const std::string& id)
 }
 
 } // namespace testdata
+
+template <> struct Catch::StringMaker<guitarcomposer::guitar::Shape>
+{
+    static std::string convert(const guitarcomposer::guitar::Shape& shape)
+    {
+        return guitarcomposer::guitar::formatShape(shape);
+    }
+};

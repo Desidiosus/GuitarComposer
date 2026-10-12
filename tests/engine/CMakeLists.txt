@@ -15,7 +15,8 @@ add_executable(guitarcomposer_engine_tests
         DiatonicTest.cpp
         NamingTest.cpp
         GoldensTest.cpp
-        TuningTest.cpp)
+        TuningTest.cpp
+        ShapeTest.cpp)
 
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
         guitarcomposer_engine
