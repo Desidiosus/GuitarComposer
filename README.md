@@ -1,2 +1,105 @@
 # GuitarComposer
 Open-source songwriting tool and plugin
+
+GuitarComposer is in early development. It builds as a standalone app and as VST3, LV2 and CLAP
+plugins.
+
+## Building
+
+GuitarComposer is developed on Linux. You need:
+
+- CMake 3.28 or newer
+- A C++23 compiler (GCC 15 is what CI uses)
+- Ninja (optional, but the commands below use it)
+- Git, which CMake uses to fetch JUCE and the other dependencies
+
+On Debian or Ubuntu, the plugin also needs these development packages:
+
+```sh
+sudo apt-get install ninja-build g++-15 libasound2-dev libjack-jackd2-dev \
+  libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+  libxi-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev
+```
+
+Configure, build and run the tests:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Pass `-DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15` when the default compiler is older.
+
+The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
+plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap`.
+
+Two options turn parts of the build off:
+
+| Option | Default | Effect |
+|---|---|---|
+| `GUITARCOMPOSER_BUILD_PLUGIN` | `ON` | Builds the standalone app and the plugins. With `OFF`, only the engine is built and JUCE is not fetched. |
+| `GUITARCOMPOSER_BUILD_TESTS` | `ON` | Builds the test suites. |
+
+An engine-only build is much faster when you are working on the theory code:
+
+```sh
+cmake -S . -B build-engine -G Ninja -DGUITARCOMPOSER_BUILD_PLUGIN=OFF
+cmake --build build-engine
+ctest --test-dir build-engine --output-on-failure
+```
+
+## Licence
+
+GuitarComposer is licensed under the GNU General Public License v3.0 or later; see `LICENSE`.
+
+The JUCE modules are licensed under the AGPLv3 (or a commercial JUCE licence), so builds of the app
+and plugins are covered by the AGPLv3. The engine in `src/engine` does not use JUCE.
+
+## Third-party material
+
+### chords-db
+
+`data/guitar/shapes.json` and `tests/fixtures/chords-db-guitar.json` are converted from
+[chords-db](https://github.com/tabsy-gr/chords-db) at commit
+`7a480f4d8019a2f8a98ea4ed3a070f6403e83e4c`, which is available under the MIT License:
+
+```
+Copyright (c) 2016 David Rubert and the tombatossals/chords-db contributors
+Copyright (c) 2026 Tabsy contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+Only the shapes in standard tuning are used. Each one keeps its frets, fingers and barres, and its
+chord quality is matched to one in `data/theory/chords.json`.
+
+### music21
+
+`tests/fixtures/chord_symbols.json` and `tests/fixtures/roman_numerals.json` record how
+[music21](https://github.com/cuthbertLab/music21) 10.5.0 (BSD 3-Clause License) reads chord
+symbols and analyses chords as roman numerals. The tests check the engine against them.
+
+### Build dependencies
+
+CMake fetches these when it configures the project; none of them are stored in this repository.
+
+| Project | Licence | Used for |
+|---|---|---|
+| [JUCE](https://github.com/juce-framework/JUCE) 9.0.3 | AGPLv3 or commercial | App and plugins, patched with `patches/juce-9.0.3-linux-external-drag.patch` |
+| [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) | MIT | CLAP plugin |
+| [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 | MIT | Reading the data files |
+| [Catch2](https://github.com/catchorg/Catch2) 3.16.0 | BSL-1.0 | Tests |
