@@ -221,13 +221,13 @@ void GuitarComposerProcessor::setLeftHanded(const bool leftHanded)
                 { s.getChildWithName(ids::kInstrument).setProperty(ids::kLeftHanded, leftHanded, nullptr); });
 }
 
-GuitarSetup GuitarComposerProcessor::guitarSetup() const
+guitar::Setup GuitarComposerProcessor::guitarSetup() const
 {
     const auto& loaded = embeddedData();
     const juce::ScopedLock lock(stateLock_);
-    return GuitarSetup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings()),
-                       .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
-                       .library = loaded ? &loaded->shapes : nullptr};
+    return guitar::Setup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings()),
+                         .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
+                         .library = loaded ? &loaded->shapes : nullptr};
 }
 
 void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known)

@@ -32,7 +32,7 @@ class ScaleTab final : public LabTab
 
     static Analysis analyse(const theory::Scale& key, std::optional<int> stackIndex, int degreeNumber,
                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
-                            const GuitarSetup& setup);
+                            const guitar::Setup& setup);
     void showDegrees(int wanted);
     void selectionChanged();
     void update();

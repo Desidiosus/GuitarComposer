@@ -25,6 +25,15 @@ struct ShapeSources
     std::size_t limit = kDefaultShapeLimit;
 };
 
+struct Setup
+{
+    Profile profile;
+    KnownShapes known;
+    const ShapeLibrary* library = nullptr;
+
+    [[nodiscard]] ShapeSources sources(const theory::Catalogue& catalogue, std::size_t limit) const;
+};
+
 std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,
                                         const ShapeSources& sources);
 std::optional<RankedShape> bestShape(const theory::Chord& chord, const Profile& profile,

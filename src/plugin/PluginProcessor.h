@@ -71,7 +71,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     // listeners at once. Call these on the message thread.
     guitar::Profile profile() const;
     void setProfile(const guitar::Profile& profile);
-    GuitarSetup guitarSetup() const;
+    guitar::Setup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known);
     // Only mirrors the chord diagrams, so it does not notify the change listeners.
     bool leftHanded() const;

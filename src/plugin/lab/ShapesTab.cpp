@@ -373,7 +373,7 @@ void ShapesTab::requestAnalysis()
     requestCapoRows(*loaded, guitarSetup, options);
 }
 
-void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const GuitarSetup& guitarSetup,
+void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,
                                 const theory::DisplayOptions& options)
 {
     auto sweptSetup = guitarSetup;
@@ -394,7 +394,7 @@ void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const Guitar
 }
 
 ShapesTab::Analysis ShapesTab::analyse(const std::string& chordText, const theory::Catalogue& catalogue,
-                                       const theory::DisplayOptions& options, const GuitarSetup& setup)
+                                       const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     Analysis analysis;
     const auto parsed = theory::parseChord(chordText);
@@ -419,7 +419,7 @@ ShapesTab::Analysis ShapesTab::analyse(const std::string& chordText, const theor
 std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progressionText,
                                                        const theory::Catalogue& catalogue,
                                                        const theory::DisplayOptions& options,
-                                                       const GuitarSetup& setup)
+                                                       const guitar::Setup& setup)
 {
     std::vector<theory::Chord> chords;
     for (const auto& symbol : spaceSeparated(juce::String(progressionText)))
@@ -533,7 +533,7 @@ void ShapesTab::showDetails()
     {
         text += "\nBarre:      " + line;
     }
-    text += "\nMIDI:       " + joinedNumbers(ranked.shape.midiNotes(profile.tuning, profile.capo));
+    text += "\nMIDI:       " + joinedNumbers(ranked.shape.midiNotes(profile));
     if (!ranked.facts.omitted.empty())
     {
         text += "\nOmitted:    " + omittedTones(ranked);
@@ -572,7 +572,7 @@ std::optional<MidiClip> ShapesTab::currentClip() const
     }
     const auto& profile = setup_.profile;
     return MidiClip{.name = juce::String(name_ + " " + guitar::formatShape(shapes_[*selected_].shape)),
-                    .chords = {shapes_[*selected_].shape.midiNotes(profile.tuning, profile.capo)},
+                    .chords = {shapes_[*selected_].shape.midiNotes(profile)},
                     .beatsPerChord = 4.0};
 }
 

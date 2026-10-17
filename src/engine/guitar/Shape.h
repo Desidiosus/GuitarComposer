@@ -12,6 +12,8 @@
 namespace guitarcomposer::guitar
 {
 
+struct Profile;
+
 inline constexpr int kMutedString = -1;
 inline constexpr int kFirstFret = 1;
 
@@ -34,6 +36,7 @@ struct Shape
     [[nodiscard]] int span() const;
     [[nodiscard]] int innerMutedCount() const;
     [[nodiscard]] std::vector<int> midiNotes(const Tuning& tuning, int capo) const;
+    [[nodiscard]] std::vector<int> midiNotes(const Profile& profile) const;
     [[nodiscard]] Shape movedBy(int distance) const;
 
     bool operator==(const Shape&) const = default;

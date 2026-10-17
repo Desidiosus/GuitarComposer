@@ -22,7 +22,7 @@ constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 4> kStyles{{
     {theory::SymbolStyle::Harte, "Harte:    "},
 }};
 
-std::string chordFacts(const theory::Chord& chord, const VoicedChord& voiced,
+std::string chordFacts(const theory::Chord& chord, const guitar::VoicedChord& voiced,
                        const theory::DisplayOptions& options)
 {
     const auto formatted = [&](const theory::Note& note)
@@ -110,7 +110,7 @@ void ChordTab::requestAnalysis()
 }
 
 ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Catalogue& catalogue,
-                                     theory::DisplayOptions options, const GuitarSetup& setup)
+                                     theory::DisplayOptions options, const guitar::Setup& setup)
 {
     Analysis analysis;
     const auto parsed = theory::parseChord(text);
@@ -129,7 +129,7 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
 
     const auto& parsedChord = std::get<theory::Chord>(*parsed);
     const auto described = theory::describeChord(parsedChord, catalogue, options);
-    const auto voiced = voiceChord(parsedChord, catalogue, setup);
+    const auto voiced = guitar::voiceChord(parsedChord, catalogue, setup);
     analysis.notes = voiced.notes;
     analysis.name = described.text;
     analysis.details = chordFacts(parsedChord, voiced, options) + nameInEveryStyle(described, options) +

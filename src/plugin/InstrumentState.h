@@ -32,19 +32,6 @@ inline const juce::Identifier kKnownShape{"Shape"};
 inline const juce::Identifier kShapeKey{"key"};
 } // namespace ids
 
-struct GuitarSetup
-{
-    guitar::Profile profile;
-    guitar::KnownShapes known;
-    const guitar::ShapeLibrary* library = nullptr;
-
-    [[nodiscard]] guitar::ShapeSources sources(const theory::Catalogue& catalogue,
-                                               const std::size_t limit) const
-    {
-        return {.catalogue = &catalogue, .library = library, .known = &known, .weights = {}, .limit = limit};
-    }
-};
-
 juce::ValueTree makeDefaultInstrument();
 void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings);
 void validateKnownShapes(juce::ValueTree& knownShapes);

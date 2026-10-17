@@ -329,6 +329,11 @@ class Search
 
 } // namespace
 
+ShapeSources Setup::sources(const theory::Catalogue& catalogue, const std::size_t limit) const
+{
+    return {.catalogue = &catalogue, .library = library, .known = &known, .weights = {}, .limit = limit};
+}
+
 std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,
                                         const ShapeSources& sources)
 {

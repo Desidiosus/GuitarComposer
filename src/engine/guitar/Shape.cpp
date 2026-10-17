@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/Shape.h"
 
+#include "engine/guitar/Profile.h"
+
 #include <algorithm>
 #include <charconv>
 #include <cstddef>
@@ -121,6 +123,11 @@ std::vector<int> Shape::midiNotes(const Tuning& tuning, const int capo) const
         }
     }
     return notes;
+}
+
+std::vector<int> Shape::midiNotes(const Profile& profile) const
+{
+    return midiNotes(profile.tuning, profile.capo);
 }
 
 Shape Shape::movedBy(const int distance) const

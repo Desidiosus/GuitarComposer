@@ -153,7 +153,7 @@ void ScaleTab::update()
 
 ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int> stackIndex,
                                      const int degreeNumber, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options, const GuitarSetup& setup)
+                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     Analysis analysis;
     std::string text = scaleSummary(key, options);
@@ -170,7 +170,7 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
             text += stackedChordLine(degree, names.back(), chord, key, catalogue, options);
             chords.push_back(chord);
         }
-        auto [notes, unplaced] = voiceChords(chords, catalogue, setup);
+        auto [notes, unplaced] = guitar::voiceChords(chords, catalogue, setup);
         analysis.chords = std::move(notes);
         text += noPositionLine("", names, unplaced) + '\n';
     }

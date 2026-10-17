@@ -118,7 +118,7 @@ void RomanTab::update()
 
 RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string& numeralsText,
                                      const juce::String& chordsText, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options, const GuitarSetup& setup)
+                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     Analysis analysis;
     std::string text = "Key: " + theory::formatNote(key.tonic(), options.accidentals) + " " +
@@ -135,7 +135,7 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
         {
             names.push_back(theory::describeChord(chord, catalogue, options).text);
         }
-        auto [notes, unplaced] = voiceChords(*numerals, catalogue, setup);
+        auto [notes, unplaced] = guitar::voiceChords(*numerals, catalogue, setup);
         analysis.chords = std::move(notes);
         text += "  " + joined(names, "  ") + "\n" + noPositionLine("  ", names, unplaced);
     }
