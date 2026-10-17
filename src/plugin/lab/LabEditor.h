@@ -35,7 +35,6 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     void auditionRequested(const MidiClip& clip);
     void showHostNotice(bool visible);
     void refreshTabs() const;
-    void leftHandedChanged(bool leftHanded);
 
     GuitarComposerProcessor& processor_;
     EngineWorker worker_;

@@ -64,16 +64,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
+    // The editor shows these settings in every tab, so each setter notifies the change listeners at once.
+    // Call the setters on the message thread.
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
-
-    // Every tab voices chords with the profile and known shapes, so changing either notifies the change
-    // listeners at once. Call these on the message thread.
     guitar::Profile profile() const;
     void setProfile(const guitar::Profile& profile);
     guitar::Setup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known);
-    // Only mirrors the chord diagrams, so it does not notify the change listeners.
     bool leftHanded() const;
     void setLeftHanded(bool leftHanded);
 

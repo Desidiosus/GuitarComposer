@@ -251,6 +251,7 @@ void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& op
 {
     updateState([&options](const juce::ValueTree& s)
                 { storeDisplayOptions(s.getChildWithName(ids::kPreferences), options); });
+    sendSynchronousChangeMessage();
 }
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)

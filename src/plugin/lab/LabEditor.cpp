@@ -28,15 +28,14 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
       context_{.processor = owner,
                .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
                .worker = worker_},
-      preferences_(
-          [this](const theory::DisplayOptions& options)
-          {
-              processor_.setDisplayOptions(options);
-              refreshTabs();
-          }),
+      preferences_([this](const theory::DisplayOptions& options) { processor_.setDisplayOptions(options); }),
       instrumentBar_(
           embeddedTunings(), [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
-          [this](const bool leftHanded) { leftHandedChanged(leftHanded); })
+          [this](const bool leftHanded)
+          {
+              processor_.setLeftHanded(leftHanded);
+              tabs_.repaint();
+          })
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),
@@ -168,11 +167,6 @@ void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
     instrumentBar_.setProfile(processor_.profile());
     instrumentBar_.setLeftHanded(processor_.leftHanded());
     refreshTabs();
-}
-
-void LabEditor::leftHandedChanged(const bool leftHanded)
-{
-    processor_.setLeftHanded(leftHanded);
     tabs_.repaint();
 }
 
