@@ -65,7 +65,7 @@ std::string fittingQualities(const theory::Scale& key, const int degreeNumber,
 } // namespace
 
 ScaleTab::ScaleTab(LabContext& labContext)
-    : LabTab(labContext), keyPicker_(GuitarComposerProcessor::catalogue()),
+    : LabTab(labContext), keyPicker_(embeddedCatalogue()),
       actions_(labContext, [this] { return currentClip(); })
 {
     stack_.addItem("Scale notes", kScaleNotesStack);
@@ -127,12 +127,12 @@ void ScaleTab::selectionChanged()
 void ScaleTab::update()
 {
     const auto key = keyPicker_.key();
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto* loaded = embeddedCatalogue();
     if (!key || !loaded)
     {
         cancelAnalysis();
         chordsToPlay_.clear();
-        details_.setText("The scale catalogue failed to load.", false);
+        details_.setText(kDataLoadFailed, false);
         return;
     }
 

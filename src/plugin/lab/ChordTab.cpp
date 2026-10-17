@@ -96,10 +96,10 @@ void ChordTab::requestAnalysis()
     const auto text = input_.getText();
     storeLab({{ids::kChordInput, text}});
 
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto* loaded = embeddedCatalogue();
     if (!loaded)
     {
-        details_.setText(kChordCatalogueLoadFailed, false);
+        details_.setText(kDataLoadFailed, false);
         return;
     }
 

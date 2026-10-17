@@ -47,8 +47,7 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     PreferencesBar preferences_;
     InstrumentBar instrumentBar_;
     juce::Label hostNotice_;
-    juce::Label catalogueNotice_;
-    juce::Label guitarNotice_;
+    juce::Label dataNotice_;
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
     std::optional<PendingAudition> pendingAudition_;
 

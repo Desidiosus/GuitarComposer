@@ -22,7 +22,7 @@ namespace guitarcomposer::plugin
 
 class GuitarComposerProcessor;
 
-inline constexpr auto kChordCatalogueLoadFailed = "The chord catalogue failed to load.";
+inline constexpr auto kDataLoadFailed = "The plugin's data failed to load.";
 
 struct LabContext
 {

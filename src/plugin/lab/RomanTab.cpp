@@ -52,7 +52,7 @@ std::string chordsToNumerals(const juce::String& chordsText, const theory::Scale
 } // namespace
 
 RomanTab::RomanTab(LabContext& labContext)
-    : LabTab(labContext), keyPicker_(GuitarComposerProcessor::catalogue()),
+    : LabTab(labContext), keyPicker_(embeddedCatalogue()),
       actions_(labContext, [this] { return currentClip(); })
 {
     numeralsLabel_.setText("Numerals to chords", juce::dontSendNotification);
@@ -95,12 +95,12 @@ void RomanTab::inputsChanged()
 void RomanTab::update()
 {
     const auto key = keyPicker_.key();
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto* loaded = embeddedCatalogue();
     if (!key || !loaded)
     {
         cancelAnalysis();
         chordsToPlay_.clear();
-        output_.setText("The catalogue failed to load.", false);
+        output_.setText(kDataLoadFailed, false);
         return;
     }
 

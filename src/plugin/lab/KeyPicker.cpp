@@ -8,7 +8,7 @@
 namespace guitarcomposer::plugin
 {
 
-KeyPicker::KeyPicker(const theory::LoadedCatalogue& scaleCatalogue) : catalogue_(scaleCatalogue)
+KeyPicker::KeyPicker(const theory::Catalogue* scaleCatalogue) : catalogue_(scaleCatalogue)
 {
     const juce::StringArray tonics{"C",     "C#/Db", "D",     "Eb/D#", "E",     "F",
                                    "F#/Gb", "G",     "Ab/G#", "A",     "Bb/A#", "B"};

@@ -35,8 +35,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
               refreshTabs();
           }),
       instrumentBar_(
-          GuitarComposerProcessor::tunings(),
-          [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
+          embeddedTunings(), [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
           [this](const bool leftHanded) { leftHandedChanged(leftHanded); })
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
@@ -52,23 +51,15 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto& loaded = embeddedData();
     if (!loaded)
     {
-        catalogueNotice_.setText("Chord catalogue failed to load: " + loadErrorText(loaded.error()),
-                                 juce::dontSendNotification);
+        dataNotice_.setText("The plugin's data failed to load: " + loadErrorText(loaded.error()),
+                            juce::dontSendNotification);
     }
-    catalogueNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
+    dataNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
     instrumentBar_.setProfile(processor_.profile());
     instrumentBar_.setLeftHanded(processor_.leftHanded());
-
-    const auto* guitarError = GuitarComposerProcessor::guitarDataError();
-    if (guitarError != nullptr)
-    {
-        guitarNotice_.setText("Guitar data failed to load: " + loadErrorText(*guitarError),
-                              juce::dontSendNotification);
-    }
-    guitarNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
     const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
@@ -78,15 +69,14 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
     tabs_.addTab("Shapes", tabColour, new ShapesTab(context_), true);
 
-    for (auto* component : std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_,
-                                                             &preferences_, &instrumentBar_, &hostNotice_,
-                                                             &catalogueNotice_, &guitarNotice_, &tabs_})
+    for (auto* component :
+         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &preferences_,
+                                           &instrumentBar_, &hostNotice_, &dataNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
     hostNotice_.setVisible(false);
-    catalogueNotice_.setVisible(!loaded.has_value());
-    guitarNotice_.setVisible(guitarError != nullptr);
+    dataNotice_.setVisible(!loaded.has_value());
 
     processor_.addChangeListener(this);
     setResizable(true, true);
@@ -119,7 +109,7 @@ void LabEditor::resized()
     area.removeFromTop(4);
     instrumentBar_.setBounds(area.removeFromTop(26));
 
-    for (auto* notice : {&hostNotice_, &catalogueNotice_, &guitarNotice_})
+    for (auto* notice : {&hostNotice_, &dataNotice_})
     {
         if (notice->isVisible())
         {

@@ -15,8 +15,7 @@ namespace guitarcomposer::plugin
 class KeyPicker final : public juce::Component
 {
   public:
-    explicit KeyPicker(const theory::LoadedCatalogue& scaleCatalogue);
-    explicit KeyPicker(theory::LoadedCatalogue&&) = delete;
+    explicit KeyPicker(const theory::Catalogue* scaleCatalogue);
 
     [[nodiscard]] std::optional<theory::Scale> key() const;
     [[nodiscard]] int tonicPitchClass() const;
@@ -30,7 +29,7 @@ class KeyPicker final : public juce::Component
   private:
     [[nodiscard]] const theory::ScaleType* selectedType() const;
 
-    const theory::LoadedCatalogue& catalogue_;
+    const theory::Catalogue* catalogue_;
     juce::ComboBox tonic_;
     juce::ComboBox scale_;
 };

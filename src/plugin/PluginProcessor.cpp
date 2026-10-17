@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PluginProcessor.h"
 
-#include "BinaryData.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/InstrumentState.h"
 #include "plugin/PluginState.h"
 #include "plugin/lab/LabEditor.h"
@@ -13,33 +13,6 @@ namespace
 
 constexpr int kMidiBufferBytes = 16384;
 constexpr int kMidiChannelCount = 16;
-
-const std::expected<guitar::TuningCatalogue, data::LoadError>& embeddedTunings()
-{
-    static const auto kTunings = guitar::TuningCatalogue::fromJson(
-        std::string_view(BinaryData::tunings_json, BinaryData::tunings_jsonSize));
-    return kTunings;
-}
-
-const std::expected<guitar::ShapeLibrary, data::LoadError>& embeddedShapes()
-{
-    static const auto kShapes = [] -> std::expected<guitar::ShapeLibrary, data::LoadError>
-    {
-        const auto& tunings = embeddedTunings();
-        const auto& catalogue = GuitarComposerProcessor::catalogue();
-        if (!tunings)
-        {
-            return std::unexpected(tunings.error());
-        }
-        if (!catalogue)
-        {
-            return std::unexpected(catalogue.error());
-        }
-        return guitar::ShapeLibrary::fromJson(
-            std::string_view(BinaryData::shapes_json, BinaryData::shapes_jsonSize), *tunings, *catalogue);
-    }();
-    return kShapes;
-}
 
 } // namespace
 
@@ -219,40 +192,10 @@ void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
     updateState([enabled](juce::ValueTree& s) { s.setProperty(ids::kPreviewSound, enabled, nullptr); });
 }
 
-const theory::LoadedCatalogue& GuitarComposerProcessor::catalogue()
-{
-    static const auto kCatalogue =
-        theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
-                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize));
-    return kCatalogue;
-}
-
-const guitar::TuningCatalogue* GuitarComposerProcessor::tunings()
-{
-    const auto& loaded = embeddedTunings();
-    return loaded ? &*loaded : nullptr;
-}
-
-const guitar::ShapeLibrary* GuitarComposerProcessor::shapeLibrary()
-{
-    const auto& loaded = embeddedShapes();
-    return loaded ? &*loaded : nullptr;
-}
-
-const data::LoadError* GuitarComposerProcessor::guitarDataError()
-{
-    if (const auto& loaded = embeddedTunings(); !loaded)
-    {
-        return &loaded.error();
-    }
-    const auto& shapes = embeddedShapes();
-    return shapes ? nullptr : &shapes.error();
-}
-
 guitar::Profile GuitarComposerProcessor::profile() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return profileFrom(state_.getChildWithName(ids::kInstrument), tunings());
+    return profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings());
 }
 
 void GuitarComposerProcessor::setProfile(const guitar::Profile& profile)
@@ -280,10 +223,11 @@ void GuitarComposerProcessor::setLeftHanded(const bool leftHanded)
 
 GuitarSetup GuitarComposerProcessor::guitarSetup() const
 {
+    const auto& loaded = embeddedData();
     const juce::ScopedLock lock(stateLock_);
-    return GuitarSetup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), tunings()),
+    return GuitarSetup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings()),
                        .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
-                       .library = shapeLibrary()};
+                       .library = loaded ? &loaded->shapes : nullptr};
 }
 
 void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known)
@@ -326,8 +270,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const int si
         return;
     }
 
-    const auto& loaded = catalogue();
-    const auto restored = restoreState(*xml, loaded ? &*loaded : nullptr, tunings());
+    const auto restored = restoreState(*xml, embeddedCatalogue(), embeddedTunings());
     if (!restored)
     {
         return;

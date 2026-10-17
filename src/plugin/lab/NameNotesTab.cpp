@@ -168,12 +168,12 @@ void NameNotesTab::update()
 {
     keyboard_->repaint();
     const auto notes = currentNotes();
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto* loaded = embeddedCatalogue();
     if (notes.empty() || !loaded)
     {
         cancelAnalysis();
         name_.clear();
-        result_.setText(!loaded ? kChordCatalogueLoadFailed : "", false);
+        result_.setText(!loaded ? kDataLoadFailed : "", false);
         return;
     }
 

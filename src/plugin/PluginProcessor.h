@@ -2,11 +2,9 @@
 #pragma once
 
 #include "engine/guitar/Profile.h"
-#include "engine/guitar/ShapeLibrary.h"
-#include "engine/guitar/TuningCatalogue.h"
-#include "engine/theory/Catalogue.h"
 #include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PreviewSynth.h"
@@ -66,10 +64,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
-    static const theory::LoadedCatalogue& catalogue();
-    static const guitar::TuningCatalogue* tunings();
-    static const guitar::ShapeLibrary* shapeLibrary();
-    static const data::LoadError* guitarDataError();
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
 

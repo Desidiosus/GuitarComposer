@@ -278,7 +278,7 @@ ShapesTab::ShapesTab(LabContext& labContext)
     progression_.onTextChange = [this]
     {
         storeLab({{ids::kCapoProgression, progression_.getText()}});
-        if (const auto& loaded = GuitarComposerProcessor::catalogue())
+        if (const auto* loaded = embeddedCatalogue())
         {
             requestCapoRows(*loaded, context_.processor.guitarSetup(), context_.processor.displayOptions());
         }
@@ -355,10 +355,10 @@ void ShapesTab::applyCapo(const int capo) const
 
 void ShapesTab::requestAnalysis()
 {
-    const auto& loaded = GuitarComposerProcessor::catalogue();
+    const auto* loaded = embeddedCatalogue();
     if (!loaded)
     {
-        details_.setText(kChordCatalogueLoadFailed, false);
+        details_.setText(kDataLoadFailed, false);
         return;
     }
     const auto guitarSetup = context_.processor.guitarSetup();

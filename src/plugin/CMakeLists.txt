@@ -32,6 +32,7 @@ target_sources(GuitarComposer PRIVATE
     AuditionPlayer.cpp
     PluginState.cpp
     InstrumentState.cpp
+    EmbeddedData.cpp
     PluginProcessor.cpp
     lab/LabTab.cpp
     lab/ResultActions.cpp
