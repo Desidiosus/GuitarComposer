@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/Tuning.h"
 
+#include "engine/theory/Tokens.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <string>
@@ -44,28 +46,27 @@ std::string stringCountError()
 
 std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view text)
 {
-    Tuning tuning{.id = kCustomTuningId, .name = "Custom", .category = TuningCategory::Custom, .strings = {}};
-    std::size_t position = 0;
-    while (position < text.size())
+    auto strings = theory::readTokens<theory::Pitch>(
+        text, " ",
+        [](const std::string_view token,
+           const std::size_t position) -> std::expected<theory::Pitch, theory::ParseError>
+        {
+            auto pitch = theory::parsePitch(token);
+            if (!pitch)
+            {
+                pitch.error().position += position;
+            }
+            return pitch;
+        });
+    if (!strings)
     {
-        if (text[position] == ' ')
-        {
-            ++position;
-            continue;
-        }
-        const auto end = std::min(text.find(' ', position), text.size());
-        const auto token = text.substr(position, end - position);
-        auto pitch = theory::parsePitch(token);
-        if (!pitch)
-        {
-            auto error = pitch.error();
-            error.position += position;
-            return std::unexpected(std::move(error));
-        }
-        tuning.strings.push_back(*pitch);
-        position = end;
+        return std::unexpected(std::move(strings.error()));
     }
 
+    Tuning tuning{.id = kCustomTuningId,
+                  .name = "Custom",
+                  .category = TuningCategory::Custom,
+                  .strings = *std::move(strings)};
     if (tuning.stringCount() < kMinStrings || tuning.stringCount() > kMaxStrings)
     {
         return std::unexpected(

@@ -4,6 +4,7 @@
 #include "engine/theory/ChordParserDetail.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Naming.h"
+#include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <array>
@@ -710,26 +711,9 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
 std::expected<std::vector<Chord>, ParseError> parseRoman(const std::string_view text, const Scale& key,
                                                          const DisplayOptions& options)
 {
-    std::vector<Chord> chords;
-    std::size_t position = 0;
-    while (position < text.size())
-    {
-        if (text[position] == ' ' || text[position] == ',')
-        {
-            ++position;
-            continue;
-        }
-        const auto end = std::min(text.find_first_of(" ,", position), text.size());
-        auto chord = parseNumeral(text.substr(position, end - position), position, key, options);
-        if (!chord)
-        {
-            return std::unexpected(chord.error());
-        }
-        chords.push_back(*chord);
-        position = end;
-    }
-
-    if (chords.empty())
+    auto chords = readTokens<Chord>(text, " ,", [&](const std::string_view token, const std::size_t position)
+                                    { return parseNumeral(token, position, key, options); });
+    if (chords && chords->empty())
     {
         return std::unexpected(ParseError{.position = 0, .token = "", .message = "no roman numerals"});
     }
