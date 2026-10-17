@@ -4,6 +4,7 @@
 #include "engine/theory/ChordParserDetail.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Harte.h"
+#include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <array>
@@ -732,6 +733,24 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
     }
 
     return parseSymbol(text, *root);
+}
+
+std::expected<std::vector<Chord>, ParseError> parseChordSequence(const std::string_view text)
+{
+    return readTokens<Chord>(
+        text, " ",
+        [](const std::string_view symbol, const std::size_t position) -> std::expected<Chord, ParseError>
+        {
+            const auto parsed = parseChord(symbol);
+            if (parsed && std::holds_alternative<Chord>(*parsed))
+            {
+                return std::get<Chord>(*parsed);
+            }
+            return std::unexpected(
+                ParseError{.position = position,
+                           .token = std::string(symbol),
+                           .message = parsed ? "expected a chord" : parsed.error().message});
+        });
 }
 
 } // namespace guitarcomposer::theory

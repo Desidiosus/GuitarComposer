@@ -62,7 +62,12 @@ std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, co
         atCapo.capo = capo;
         CapoOption option{.capo = capo,
                           .total = sources.weights.capoFret * capo,
+                          .chords = {},
                           .shapes = bestShapes(chords, atCapo, sources)};
+        for (const auto& chord : chords)
+        {
+            option.chords.push_back(chordUnderCapo(chord, capo));
+        }
         for (const auto& shape : option.shapes)
         {
             if (shape)

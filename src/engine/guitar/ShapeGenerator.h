@@ -32,6 +32,8 @@ struct Setup
     const ShapeLibrary* library = nullptr;
 
     [[nodiscard]] ShapeSources sources(const theory::Catalogue& catalogue, std::size_t limit) const;
+
+    bool operator==(const Setup&) const = default;
 };
 
 std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,

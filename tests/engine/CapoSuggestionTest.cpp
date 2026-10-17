@@ -55,11 +55,13 @@ TEST_CASE("a capo turns barre chords into open shapes", "[capo]")
     CHECK(capo2.shapes[0]->shape == Shape{{kMutedString, kMutedString, 0, 2, 3, 2}});
     CHECK(capo2.shapes[1]->shape == Shape{{3, 2, 0, 0, 0, 3}});
     CHECK(capo2.shapes[2]->shape == Shape{{kMutedString, 0, 2, 2, 2, 0}});
+    CHECK(capo2.chords == std::vector{chordOf("D"), chordOf("G"), chordOf("A")});
 }
 
 TEST_CASE("the total adds up each chord's best score and the capo's cost", "[capo]")
 {
-    for (const auto options = suggestionsFor({"G", "C", "D"}); const auto& [capo, total, shapes] : options)
+    for (const auto options = suggestionsFor({"G", "C", "D"});
+         const auto& [capo, total, chords, shapes] : options)
     {
         double sum = RankingWeights{}.capoFret * capo;
         for (const auto& shape : shapes)

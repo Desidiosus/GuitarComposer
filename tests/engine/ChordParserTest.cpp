@@ -198,3 +198,18 @@ TEST_CASE("the parser never crashes on arbitrary input", "[parser]")
         }
     }
 }
+
+TEST_CASE("a chord sequence reads every space-separated symbol", "[parser]")
+{
+    CHECK(parseChordSequence("  G  Em7 C/E D ").value() ==
+          std::vector{chordOf("G"), chordOf("Em7"), chordOf("C/E"), chordOf("D")});
+    CHECK(parseChordSequence("").value().empty());
+}
+
+TEST_CASE("a chord sequence names the first symbol it cannot play", "[parser]")
+{
+    const auto unreadable = parseChordSequence("G Hm7 Xb").error();
+    CHECK(unreadable.token == "Hm7");
+    CHECK(unreadable.position == 2);
+    CHECK(parseChordSequence("G N.C. D").error().token == "N.C.");
+}

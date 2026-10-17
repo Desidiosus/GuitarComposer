@@ -7,6 +7,7 @@
 #include <expected>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace guitarcomposer::theory
 {
@@ -20,5 +21,8 @@ using ParsedChord = std::variant<Chord, NoChord>;
 
 // Error positions are byte offsets into the text.
 std::expected<ParsedChord, ParseError> parseChord(std::string_view text);
+// Reads space-separated chord symbols. An error names the whole symbol that failed, and a no-chord
+// symbol is an error as it has nothing to play.
+std::expected<std::vector<Chord>, ParseError> parseChordSequence(std::string_view text);
 
 } // namespace guitarcomposer::theory

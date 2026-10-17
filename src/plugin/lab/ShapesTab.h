@@ -37,8 +37,7 @@ class ShapesTab final : public LabTab
     struct CapoInput
     {
         std::string progression;
-        guitar::Profile profile;
-        guitar::KnownShapes known;
+        guitar::Setup setup;
         theory::DisplayOptions options;
 
         bool operator==(const CapoInput&) const = default;

@@ -7,7 +7,6 @@
 #include "engine/theory/Interval.h"
 #include "engine/theory/Naming.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/StateValues.h"
 #include "plugin/lab/ChordDiagram.h"
 
 #include <algorithm>
@@ -67,16 +66,6 @@ std::string omittedTones(const guitar::RankedShape& ranked)
     return joined(ranked.facts.omitted | std::views::transform([](const theory::Interval& interval)
                                                                { return interval.token(); }),
                   ", ");
-}
-
-std::optional<theory::Chord> parsedChord(const std::string& text)
-{
-    const auto parsed = theory::parseChord(text);
-    if (!parsed || !std::holds_alternative<theory::Chord>(*parsed))
-    {
-        return std::nullopt;
-    }
-    return std::get<theory::Chord>(*parsed);
 }
 
 std::vector<std::string> barreLines(const guitar::RankedShape& ranked)
@@ -376,19 +365,16 @@ void ShapesTab::requestAnalysis()
 void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,
                                 const theory::DisplayOptions& options)
 {
-    auto sweptSetup = guitarSetup;
-    sweptSetup.profile.capo = 0;
-    CapoInput capoInput{.progression = progression_.getText().toStdString(),
-                        .profile = sweptSetup.profile,
-                        .known = sweptSetup.known,
-                        .options = options};
+    CapoInput capoInput{
+        .progression = progression_.getText().toStdString(), .setup = guitarSetup, .options = options};
+    capoInput.setup.profile.capo = 0;
     if (capoInput == requestedCapoInput_)
     {
         return;
     }
     runAnalysis<std::vector<CapoRow>>(
-        capoRequests_, [progressionText = capoInput.progression, &catalogue, options, sweptSetup]
-        { return capoRowsFor(progressionText, catalogue, options, sweptSetup); },
+        capoRequests_, [input = capoInput, &catalogue]
+        { return capoRowsFor(input.progression, catalogue, input.options, input.setup); },
         [this](std::vector<CapoRow> rows) { showCapoRows(std::move(rows)); });
     requestedCapoInput_ = std::move(capoInput);
 }
@@ -421,34 +407,24 @@ std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progre
                                                        const theory::DisplayOptions& options,
                                                        const guitar::Setup& setup)
 {
-    std::vector<theory::Chord> chords;
-    for (const auto& symbol : spaceSeparated(juce::String(progressionText)))
+    const auto chords = theory::parseChordSequence(progressionText);
+    if (!chords)
     {
-        if (const auto chord = parsedChord(symbol.toStdString()))
-        {
-            chords.push_back(*chord);
-        }
-        else
-        {
-            return {{.capo = std::nullopt, .text = "Can't read \"" + symbol.toStdString() + "\""}};
-        }
+        return {{.capo = std::nullopt, .text = "Can't read \"" + chords.error().token + "\""}};
     }
-
-    if (chords.empty())
+    if (chords->empty())
     {
         return {};
     }
 
     std::vector<CapoRow> rows;
-    for (const auto& option : guitar::suggestCapo(chords, setup.profile, setup.sources(catalogue, 1)))
+    for (const auto& option : guitar::suggestCapo(*chords, setup.profile, setup.sources(catalogue, 1)))
     {
         std::vector<std::string> played;
-        for (std::size_t index = 0; index < chords.size(); ++index)
+        for (std::size_t index = 0; index < chords->size(); ++index)
         {
             played.push_back(option.shapes[index]
-                                 ? theory::describeChord(guitar::chordUnderCapo(chords[index], option.capo),
-                                                         catalogue, options)
-                                       .text
+                                 ? theory::describeChord(option.chords[index], catalogue, options).text
                                  : "(none)");
         }
         rows.push_back({.capo = option.capo,
