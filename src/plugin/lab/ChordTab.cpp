@@ -96,17 +96,11 @@ void ChordTab::requestAnalysis()
     const auto text = input_.getText();
     storeLab({{ids::kChordInput, text}});
 
-    const auto* loaded = embeddedCatalogue();
-    if (!loaded)
-    {
-        details_.setText(kDataLoadFailed, false);
-        return;
-    }
-
-    runAnalysis<Analysis>(
-        [text = text.toStdString(), &catalogue = *loaded, options = context_.processor.displayOptions(),
-         setup = context_.processor.guitarSetup()] { return analyse(text, catalogue, options, setup); },
-        [this](const Analysis& analysis) { show(analysis); });
+    runAnalysis<Analysis>([text = text.toStdString(), &catalogue = embeddedCatalogue(),
+                           options = context_.processor.displayOptions(),
+                           setup = context_.processor.guitarSetup()]
+                          { return analyse(text, catalogue, options, setup); },
+                          [this](const Analysis& analysis) { show(analysis); });
 }
 
 ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Catalogue& catalogue,

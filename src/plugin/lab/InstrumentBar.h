@@ -15,7 +15,7 @@ namespace guitarcomposer::plugin
 class InstrumentBar final : public juce::Component
 {
   public:
-    InstrumentBar(const guitar::TuningCatalogue* tunings,
+    InstrumentBar(const guitar::TuningCatalogue& tunings,
                   std::function<void(const guitar::Profile&)> onChange,
                   std::function<void(bool)> onLeftHandedChange);
 

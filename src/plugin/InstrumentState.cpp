@@ -22,7 +22,7 @@ constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Ea
 const guitar::Profile kDefaultProfile{};
 
 std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument,
-                                           const guitar::TuningCatalogue* tunings)
+                                           const guitar::TuningCatalogue& tunings)
 {
     const auto id = instrument.getProperty(ids::kTuningId).toString().toStdString();
     if (id == guitar::kCustomTuningId)
@@ -31,27 +31,15 @@ std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument,
             guitar::parseTuning(instrument.getProperty(ids::kCustomTuning).toString().toStdString());
         return custom ? std::optional(*std::move(custom)) : std::nullopt;
     }
-    if (tunings != nullptr)
+    if (const auto* tuning = tunings.find(id))
     {
-        if (const auto* tuning = tunings->find(id))
-        {
-            return *tuning;
-        }
-    }
-    if (auto standard = guitar::standardTuning(); id == standard.id)
-    {
-        return standard;
+        return *tuning;
     }
     return std::nullopt;
 }
 
-bool isKnownTuning(const juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings)
+bool isKnownTuning(const juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings)
 {
-    if (const auto id = instrument.getProperty(ids::kTuningId).toString();
-        tunings == nullptr && id != guitar::kCustomTuningId)
-    {
-        return id.isNotEmpty();
-    }
     return storedTuning(instrument, tunings).has_value();
 }
 
@@ -93,7 +81,7 @@ juce::ValueTree makeDefaultInstrument()
     return instrument;
 }
 
-void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings)
+void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings)
 {
     const auto defaults = makeDefaultInstrument();
     addMissingProperties(instrument, defaults);
@@ -142,7 +130,7 @@ void validateKnownShapes(juce::ValueTree& knownShapes)
     }
 }
 
-guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings)
+guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings)
 {
     guitar::Profile profile;
     profile.tuning = storedTuning(instrument, tunings).value_or(guitar::standardTuning());

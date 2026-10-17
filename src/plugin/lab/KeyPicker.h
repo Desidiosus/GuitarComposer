@@ -6,7 +6,6 @@
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <optional>
 #include <string>
 
 namespace guitarcomposer::plugin
@@ -15,9 +14,9 @@ namespace guitarcomposer::plugin
 class KeyPicker final : public juce::Component
 {
   public:
-    explicit KeyPicker(const theory::Catalogue* scaleCatalogue);
+    explicit KeyPicker(const theory::Catalogue& scaleCatalogue);
 
-    [[nodiscard]] std::optional<theory::Scale> key() const;
+    [[nodiscard]] theory::Scale key() const;
     [[nodiscard]] int tonicPitchClass() const;
     [[nodiscard]] std::string scaleId() const;
     void select(int pitchClass, const std::string& scaleId);
@@ -27,9 +26,9 @@ class KeyPicker final : public juce::Component
     std::function<void()> onChange;
 
   private:
-    [[nodiscard]] const theory::ScaleType* selectedType() const;
+    [[nodiscard]] const theory::ScaleType& selectedType() const;
 
-    const theory::Catalogue* catalogue_;
+    const theory::Catalogue& catalogue_;
     juce::ComboBox tonic_;
     juce::ComboBox scale_;
 };

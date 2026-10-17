@@ -229,10 +229,8 @@ ShapesTab::ShapesTab(LabContext& labContext)
     progression_.onTextChange = [this]
     {
         storeLab({{ids::kCapoProgression, progression_.getText()}});
-        if (const auto* loaded = embeddedCatalogue())
-        {
-            requestCapoRows(*loaded, context_.processor.guitarSetup(), context_.processor.displayOptions());
-        }
+        requestCapoRows(embeddedCatalogue(), context_.processor.guitarSetup(),
+                        context_.processor.displayOptions());
     };
     capoList_.setModel(capoModel_.get());
     capoList_.setRowHeight(22);
@@ -267,22 +265,17 @@ void ShapesTab::applyCapo(const int capo) const
 
 void ShapesTab::requestAnalysis()
 {
-    const auto* loaded = embeddedCatalogue();
-    if (!loaded)
-    {
-        details_.setText(kDataLoadFailed, false);
-        return;
-    }
     const auto guitarSetup = context_.processor.guitarSetup();
     const auto options = context_.processor.displayOptions();
-    runAnalysis<Analysis>([chordText = input_.getText().toStdString(), &catalogue = *loaded, options,
-                           guitarSetup] { return analyse(chordText, catalogue, options, guitarSetup); },
-                          [this, guitarSetup](Analysis analysis)
-                          {
-                              setup_ = guitarSetup;
-                              show(std::move(analysis));
-                          });
-    requestCapoRows(*loaded, guitarSetup, options);
+    runAnalysis<Analysis>(
+        [chordText = input_.getText().toStdString(), &catalogue = embeddedCatalogue(), options, guitarSetup]
+        { return analyse(chordText, catalogue, options, guitarSetup); },
+        [this, guitarSetup](Analysis analysis)
+        {
+            setup_ = guitarSetup;
+            show(std::move(analysis));
+        });
+    requestCapoRows(embeddedCatalogue(), guitarSetup, options);
 }
 
 void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,

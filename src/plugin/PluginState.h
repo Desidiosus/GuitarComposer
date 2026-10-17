@@ -47,8 +47,8 @@ inline constexpr int kCurrentStateVersion = 2;
 inline constexpr int kScaleNotesStack = 100;
 
 juce::ValueTree makeDefaultState();
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue,
-                                            const guitar::TuningCatalogue* tunings);
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue& catalogue,
+                                            const guitar::TuningCatalogue& tunings);
 int scaleDegreeWithin(std::size_t scaleSize, int degree);
 theory::DisplayOptions displayOptionsFrom(const juce::ValueTree& preferences);
 void storeDisplayOptions(juce::ValueTree preferences, const theory::DisplayOptions& options);

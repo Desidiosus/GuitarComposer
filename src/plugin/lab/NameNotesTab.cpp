@@ -168,22 +168,22 @@ void NameNotesTab::update()
 {
     keyboard_->repaint();
     const auto notes = currentNotes();
-    const auto* loaded = embeddedCatalogue();
-    if (notes.empty() || !loaded)
+    if (notes.empty())
     {
         cancelAnalysis();
         name_.clear();
-        result_.setText(!loaded ? kDataLoadFailed : "", false);
+        result_.setText("", false);
         return;
     }
 
-    runAnalysis<Naming>([notes, &catalogue = *loaded, options = context_.processor.displayOptions()]
-                        { return nameOf(notes, catalogue, options); },
-                        [this](Naming naming)
-                        {
-                            name_ = std::move(naming.name);
-                            result_.setText(juce::String(naming.text), false);
-                        });
+    runAnalysis<Naming>(
+        [notes, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions()]
+        { return nameOf(notes, catalogue, options); },
+        [this](Naming naming)
+        {
+            name_ = std::move(naming.name);
+            result_.setText(juce::String(naming.text), false);
+        });
 }
 
 NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,

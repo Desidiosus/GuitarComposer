@@ -28,7 +28,7 @@ juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, j
             instrument->setAttribute(id, value);
         }
     }
-    const auto restored = restoreState(saved, nullptr, &testdata::shippedTunings());
+    const auto restored = restoreState(saved, testdata::shippedCatalogue(), testdata::shippedTunings());
     REQUIRE(restored.has_value());
     return *restored;
 }
@@ -47,14 +47,14 @@ TEST_CASE("a version 1 document gains the default instrument", "[state][instrume
     CHECK(static_cast<int>(restored.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
     CHECK(restored.getChildWithName(ids::kInstrument).isEquivalentTo(makeDefaultInstrument()));
     CHECK(restored.getChildWithName(ids::kKnownShapes).isValid());
-    CHECK(profileFrom(restored.getChildWithName(ids::kInstrument), &testdata::shippedTunings()) ==
+    CHECK(profileFrom(restored.getChildWithName(ids::kInstrument), testdata::shippedTunings()) ==
           guitar::Profile{});
 }
 
 TEST_CASE("the default instrument is a standard-tuned guitar", "[state][instrument]")
 {
     // ReSharper disable once CppUseStructuredBinding
-    const auto profile = profileFrom(makeDefaultInstrument(), &testdata::shippedTunings());
+    const auto profile = profileFrom(makeDefaultInstrument(), testdata::shippedTunings());
     CHECK(profile.tuning == guitar::standardTuning());
     CHECK(profile.capo == 0);
     CHECK(profile.highestFret == 12);
@@ -80,7 +80,7 @@ TEST_CASE("a profile round-trips through the state tree", "[state][instrument]")
 
     juce::ValueTree instrument(ids::kInstrument);
     storeProfile(instrument, profile);
-    CHECK(profileFrom(instrument, &testdata::shippedTunings()) == profile);
+    CHECK(profileFrom(instrument, testdata::shippedTunings()) == profile);
 }
 
 TEST_CASE("a typed tuning is saved as its text", "[state][instrument]")
@@ -91,7 +91,7 @@ TEST_CASE("a typed tuning is saved as its text", "[state][instrument]")
     storeProfile(instrument, profile);
     CHECK(instrument.getProperty(ids::kTuningId) == guitar::kCustomTuningId);
     CHECK(instrument.getProperty(ids::kCustomTuning) == "C2 G2 D3 G3 B3 E4");
-    CHECK(profileFrom(instrument, &testdata::shippedTunings()).tuning == profile.tuning);
+    CHECK(profileFrom(instrument, testdata::shippedTunings()).tuning == profile.tuning);
 }
 
 TEST_CASE("restoring state replaces instrument values out of range", "[state][instrument]")
@@ -130,20 +130,10 @@ TEST_CASE("restoring state keeps valid instrument values", "[state][instrument]"
                                                 {ids::kRegionEnabled, "1"},
                                                 {ids::kRegionLow, "9"},
                                                 {ids::kRegionHigh, "4"}});
-    const auto profile = profileFrom(instrument, &testdata::shippedTunings());
+    const auto profile = profileFrom(instrument, testdata::shippedTunings());
     CHECK(profile.tuning.id == "open-g");
     CHECK(profile.capo == 14);
     CHECK(profile.preferences.region == guitar::FretRegion{.low = 9, .high = guitar::kDefaultHighestFret});
-}
-
-TEST_CASE("restoring state without the tuning catalogue keeps the saved tuning", "[state][instrument]")
-{
-    juce::XmlElement saved("GuitarComposerState");
-    saved.setAttribute("formatVersion", kCurrentStateVersion);
-    saved.createNewChildElement("Instrument")->setAttribute(ids::kTuningId, "drop-d");
-    const auto restored = restoreState(saved, nullptr, nullptr);
-    REQUIRE(restored.has_value());
-    CHECK(restored->getChildWithName(ids::kInstrument).getProperty(ids::kTuningId) == "drop-d");
 }
 
 TEST_CASE("known shapes are added once then removed and checked on restore", "[state][instrument]")
@@ -162,7 +152,7 @@ TEST_CASE("known shapes are added once then removed and checked on restore", "[s
     auto* savedKnown = saved.createNewChildElement("KnownShapes");
     savedKnown->createNewChildElement("Shape")->setAttribute("key", juce::String(openC.toString()));
     savedKnown->createNewChildElement("Shape")->setAttribute("key", "nonsense");
-    const auto restored = restoreState(saved, nullptr, &testdata::shippedTunings());
+    const auto restored = restoreState(saved, testdata::shippedCatalogue(), testdata::shippedTunings());
     REQUIRE(restored.has_value());
     CHECK(knownShapesFrom(restored->getChildWithName(ids::kKnownShapes)) == guitar::KnownShapes{openC});
     CHECK(restored->getChildWithName(ids::kKnownShapes).getNumChildren() == 1);

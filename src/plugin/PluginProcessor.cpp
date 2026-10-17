@@ -223,11 +223,10 @@ void GuitarComposerProcessor::setLeftHanded(const bool leftHanded)
 
 guitar::Setup GuitarComposerProcessor::guitarSetup() const
 {
-    const auto& loaded = embeddedData();
     const juce::ScopedLock lock(stateLock_);
     return guitar::Setup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings()),
                          .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
-                         .library = loaded ? &loaded->shapes : nullptr};
+                         .library = &embeddedData().shapes};
 }
 
 void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known)

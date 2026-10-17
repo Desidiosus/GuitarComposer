@@ -8,7 +8,7 @@
 namespace guitarcomposer::plugin
 {
 
-KeyPicker::KeyPicker(const theory::Catalogue* scaleCatalogue) : catalogue_(scaleCatalogue)
+KeyPicker::KeyPicker(const theory::Catalogue& scaleCatalogue) : catalogue_(scaleCatalogue)
 {
     const juce::StringArray tonics{"C",     "C#/Db", "D",     "Eb/D#", "E",     "F",
                                    "F#/Gb", "G",     "Ab/G#", "A",     "Bb/A#", "B"};
@@ -17,12 +17,9 @@ KeyPicker::KeyPicker(const theory::Catalogue* scaleCatalogue) : catalogue_(scale
         tonic_.addItem(tonics[pitchClass], pitchClass + 1);
     }
 
-    if (catalogue_)
+    for (std::size_t index = 0; index < catalogue_.scales().size(); ++index)
     {
-        for (std::size_t index = 0; index < catalogue_->scales().size(); ++index)
-        {
-            scale_.addItem(juce::String(catalogue_->scales()[index].name), static_cast<int>(index) + 1);
-        }
+        scale_.addItem(juce::String(catalogue_.scales()[index].name), static_cast<int>(index) + 1);
     }
 
     tonic_.setSelectedId(1, juce::dontSendNotification);
@@ -40,24 +37,15 @@ KeyPicker::KeyPicker(const theory::Catalogue* scaleCatalogue) : catalogue_(scale
     addAndMakeVisible(scale_);
 }
 
-const theory::ScaleType* KeyPicker::selectedType() const
+const theory::ScaleType& KeyPicker::selectedType() const
 {
-    const auto index = selectedIndex(scale_);
-    if (!catalogue_ || !index)
-    {
-        return nullptr;
-    }
-    return &catalogue_->scales()[static_cast<std::size_t>(*index)];
+    return catalogue_.scales()[static_cast<std::size_t>(selectedIndex(scale_).value_or(0))];
 }
 
-std::optional<theory::Scale> KeyPicker::key() const
+theory::Scale KeyPicker::key() const
 {
-    const auto* type = selectedType();
-    if (type == nullptr)
-    {
-        return std::nullopt;
-    }
-    return theory::Scale(theory::tonicSpelling(tonicPitchClass(), *type), *type);
+    const auto& type = selectedType();
+    return {theory::tonicSpelling(tonicPitchClass(), type), type};
 }
 
 int KeyPicker::tonicPitchClass() const
@@ -67,20 +55,15 @@ int KeyPicker::tonicPitchClass() const
 
 std::string KeyPicker::scaleId() const
 {
-    const auto* type = selectedType();
-    return type == nullptr ? std::string() : type->id;
+    return selectedType().id;
 }
 
 void KeyPicker::select(const int pitchClass, const std::string& scaleId)
 {
     tonic_.setSelectedItemIndex(pitchClass, juce::dontSendNotification);
-    if (!catalogue_)
+    for (std::size_t index = 0; index < catalogue_.scales().size(); ++index)
     {
-        return;
-    }
-    for (std::size_t index = 0; index < catalogue_->scales().size(); ++index)
-    {
-        if (catalogue_->scales()[index].id == scaleId)
+        if (catalogue_.scales()[index].id == scaleId)
         {
             scale_.setSelectedId(static_cast<int>(index) + 1, juce::dontSendNotification);
         }

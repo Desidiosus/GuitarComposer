@@ -58,20 +58,12 @@ bool editorMatches(const juce::TextEditor& editor, const guitar::Tuning& tuning)
 
 } // namespace
 
-InstrumentBar::InstrumentBar(const guitar::TuningCatalogue* tunings,
+InstrumentBar::InstrumentBar(const guitar::TuningCatalogue& tunings,
                              std::function<void(const guitar::Profile&)> onChange,
                              std::function<void(bool)> onLeftHandedChange)
-    : changed_(std::move(onChange)), leftHandedChanged_(std::move(onLeftHandedChange))
+    : changed_(std::move(onChange)), leftHandedChanged_(std::move(onLeftHandedChange)),
+      choices_(tunings.tunings())
 {
-    if (tunings != nullptr)
-    {
-        choices_ = tunings->tunings();
-    }
-    else
-    {
-        choices_.push_back(guitar::standardTuning());
-    }
-
     std::optional<guitar::TuningCategory> heading;
     for (std::size_t index = 0; index < choices_.size(); ++index)
     {

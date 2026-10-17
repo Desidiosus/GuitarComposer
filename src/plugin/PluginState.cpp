@@ -47,25 +47,21 @@ bool isStackChoice(const juce::var& value)
     return stack && ((*stack >= 1 && *stack <= kStackCount) || *stack == kScaleNotesStack);
 }
 
-const theory::ScaleType* scaleNamed(const theory::Catalogue* catalogue, const juce::var& id)
+const theory::ScaleType* scaleNamed(const theory::Catalogue& catalogue, const juce::var& id)
 {
-    if (catalogue == nullptr)
-    {
-        return nullptr;
-    }
     const auto found =
-        std::ranges::find(catalogue->scales(), id.toString().toStdString(), &theory::ScaleType::id);
-    return found == catalogue->scales().end() ? nullptr : &*found;
+        std::ranges::find(catalogue.scales(), id.toString().toStdString(), &theory::ScaleType::id);
+    return found == catalogue.scales().end() ? nullptr : &*found;
 }
 
-int scaleDegreeFor(const juce::ValueTree& lab, const theory::Catalogue* catalogue)
+int scaleDegreeFor(const juce::ValueTree& lab, const theory::Catalogue& catalogue)
 {
     const auto* scale = scaleNamed(catalogue, lab.getProperty(ids::kScaleId));
     const int degree = integerFrom(lab.getProperty(ids::kScaleDegree)).value_or(0);
     return scale != nullptr ? scaleDegreeWithin(scale->formula.size(), degree) : kDefaultScaleDegree;
 }
 
-void validateLab(juce::ValueTree& lab, const theory::Catalogue* catalogue)
+void validateLab(juce::ValueTree& lab, const theory::Catalogue& catalogue)
 {
     const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
     addMissingProperties(lab, defaults);
@@ -121,8 +117,8 @@ juce::ValueTree makeDefaultState()
     return state;
 }
 
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue* catalogue,
-                                            const guitar::TuningCatalogue* tunings)
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue& catalogue,
+                                            const guitar::TuningCatalogue& tunings)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {

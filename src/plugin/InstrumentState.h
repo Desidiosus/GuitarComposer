@@ -33,10 +33,10 @@ inline const juce::Identifier kShapeKey{"key"};
 } // namespace ids
 
 juce::ValueTree makeDefaultInstrument();
-void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings);
+void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings);
 void validateKnownShapes(juce::ValueTree& knownShapes);
 
-guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::TuningCatalogue* tunings);
+guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings);
 void storeProfile(juce::ValueTree& instrument, const guitar::Profile& profile);
 
 guitar::KnownShapes knownShapesFrom(const juce::ValueTree& knownShapes);

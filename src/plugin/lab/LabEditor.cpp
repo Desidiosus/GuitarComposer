@@ -16,11 +16,6 @@ namespace
 // Reaper does not process a new CLAP or LV2 instance until its transport has played once.
 constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
 
-juce::String loadErrorText(const data::LoadError& error)
-{
-    return juce::String(error.document) + " " + juce::String(error.path) + ": " + juce::String(error.message);
-}
-
 } // namespace
 
 LabEditor::LabEditor(GuitarComposerProcessor& owner)
@@ -50,13 +45,6 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
-    const auto& loaded = embeddedData();
-    if (!loaded)
-    {
-        dataNotice_.setText("The plugin's data failed to load: " + loadErrorText(loaded.error()),
-                            juce::dontSendNotification);
-    }
-    dataNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
     instrumentBar_.setProfile(processor_.profile());
     instrumentBar_.setLeftHanded(processor_.leftHanded());
 
@@ -68,14 +56,12 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
     tabs_.addTab("Shapes", tabColour, new ShapesTab(context_), true);
 
-    for (auto* component :
-         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &preferences_,
-                                           &instrumentBar_, &hostNotice_, &dataNotice_, &tabs_})
+    for (auto* component : std::initializer_list<Component*>{
+             &header_, &previewToggle_, &panicButton_, &preferences_, &instrumentBar_, &hostNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
     hostNotice_.setVisible(false);
-    dataNotice_.setVisible(!loaded.has_value());
 
     processor_.addChangeListener(this);
     setResizable(true, true);
@@ -108,13 +94,10 @@ void LabEditor::resized()
     area.removeFromTop(4);
     instrumentBar_.setBounds(area.removeFromTop(InstrumentBar::preferredHeight()));
 
-    for (auto* notice : {&hostNotice_, &dataNotice_})
+    if (hostNotice_.isVisible())
     {
-        if (notice->isVisible())
-        {
-            area.removeFromTop(4);
-            notice->setBounds(area.removeFromTop(24));
-        }
+        area.removeFromTop(4);
+        hostNotice_.setBounds(area.removeFromTop(24));
     }
 
     area.removeFromTop(4);

@@ -22,8 +22,6 @@ namespace guitarcomposer::plugin
 
 class GuitarComposerProcessor;
 
-inline constexpr auto kDataLoadFailed = "The plugin's data failed to load.";
-
 struct LabContext
 {
     GuitarComposerProcessor& processor;

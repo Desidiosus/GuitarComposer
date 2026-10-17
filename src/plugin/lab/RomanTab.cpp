@@ -95,17 +95,8 @@ void RomanTab::inputsChanged()
 void RomanTab::update()
 {
     const auto key = keyPicker_.key();
-    const auto* loaded = embeddedCatalogue();
-    if (!key || !loaded)
-    {
-        cancelAnalysis();
-        chordsToPlay_.clear();
-        output_.setText(kDataLoadFailed, false);
-        return;
-    }
-
-    runAnalysis<Analysis>([key = *key, numerals = numeralsInput_.getText().toStdString(),
-                           chords = chordsInput_.getText(), &catalogue = *loaded,
+    runAnalysis<Analysis>([key, numerals = numeralsInput_.getText().toStdString(),
+                           chords = chordsInput_.getText(), &catalogue = embeddedCatalogue(),
                            options = context_.processor.displayOptions(),
                            setup = context_.processor.guitarSetup()]
                           { return analyse(key, numerals, chords, catalogue, options, setup); },

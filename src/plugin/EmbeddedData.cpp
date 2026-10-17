@@ -11,34 +11,26 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-LoadedData load()
+EmbeddedData load()
 {
     auto catalogue =
         theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
-                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize));
-    if (!catalogue)
-    {
-        return std::unexpected(catalogue.error());
-    }
+                                    std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize))
+            .value();
     auto tunings = guitar::TuningCatalogue::fromJson(
-        std::string_view(BinaryData::tunings_json, BinaryData::tunings_jsonSize));
-    if (!tunings)
-    {
-        return std::unexpected(tunings.error());
-    }
-    auto shapes = guitar::ShapeLibrary::fromJson(
-        std::string_view(BinaryData::shapes_json, BinaryData::shapes_jsonSize), *tunings, *catalogue);
-    if (!shapes)
-    {
-        return std::unexpected(shapes.error());
-    }
+                       std::string_view(BinaryData::tunings_json, BinaryData::tunings_jsonSize))
+                       .value();
+    auto shapes =
+        guitar::ShapeLibrary::fromJson(std::string_view(BinaryData::shapes_json, BinaryData::shapes_jsonSize),
+                                       tunings, catalogue)
+            .value();
     return EmbeddedData{
-        .catalogue = *std::move(catalogue), .tunings = *std::move(tunings), .shapes = *std::move(shapes)};
+        .catalogue = std::move(catalogue), .tunings = std::move(tunings), .shapes = std::move(shapes)};
 }
 
 } // namespace
 
-const LoadedData& embeddedData()
+const EmbeddedData& embeddedData()
 {
     static const auto kLoaded = load();
     return kLoaded;

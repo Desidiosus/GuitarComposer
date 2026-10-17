@@ -104,15 +104,11 @@ void ScaleTab::showDegrees(const int wanted)
 {
     degree_.clear(juce::dontSendNotification);
     const auto key = keyPicker_.key();
-    if (!key)
-    {
-        return;
-    }
-    for (int number = 1; number <= static_cast<int>(key->size()); ++number)
+    for (int number = 1; number <= static_cast<int>(key.size()); ++number)
     {
         degree_.addItem("Chord types on degree " + juce::String(number), number);
     }
-    degree_.setSelectedId(scaleDegreeWithin(key->size(), wanted), juce::dontSendNotification);
+    degree_.setSelectedId(scaleDegreeWithin(key.size(), wanted), juce::dontSendNotification);
 }
 
 void ScaleTab::selectionChanged()
@@ -127,19 +123,10 @@ void ScaleTab::selectionChanged()
 void ScaleTab::update()
 {
     const auto key = keyPicker_.key();
-    const auto* loaded = embeddedCatalogue();
-    if (!key || !loaded)
-    {
-        cancelAnalysis();
-        chordsToPlay_.clear();
-        details_.setText(kDataLoadFailed, false);
-        return;
-    }
-
     const int stackId = stack_.getSelectedId();
     const auto stackIndex = stackId == kScaleNotesStack ? std::nullopt : std::optional(stackId - 1);
-    runAnalysis<Analysis>([key = *key, stackIndex, degreeNumber = degree_.getSelectedId(),
-                           &catalogue = *loaded, options = context_.processor.displayOptions(),
+    runAnalysis<Analysis>([key, stackIndex, degreeNumber = degree_.getSelectedId(),
+                           &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
                            setup = context_.processor.guitarSetup()]
                           { return analyse(key, stackIndex, degreeNumber, catalogue, options, setup); },
                           [this](Analysis analysis)
