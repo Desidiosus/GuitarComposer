@@ -326,10 +326,10 @@ TEST_CASE("library shapes are marked familiar", "[generator][familiarity]")
           Familiarity::Familiar);
 }
 
-TEST_CASE("the difficulty limit drops harder shapes", "[generator][preferences]")
+TEST_CASE("the difficulty filter drops shapes of unchosen difficulties", "[generator][preferences]")
 {
     Profile easy;
-    easy.preferences.maxDifficulty = Difficulty::Easy;
+    easy.preferences.difficulties = DifficultySet::of({Difficulty::Easy});
     const auto shapes = shapesFor("C", easy);
     REQUIRE_FALSE(shapes.empty());
     for (const auto& ranked : shapes)
@@ -337,6 +337,19 @@ TEST_CASE("the difficulty limit drops harder shapes", "[generator][preferences]"
         CHECK(ranked.level == Difficulty::Easy);
     }
     CHECK(rankOf(shapes, Shape{{8, 10, 10, 9, 8, 8}}) == shapes.size());
+}
+
+TEST_CASE("the difficulty filter can leave out the easier shapes", "[generator][preferences]")
+{
+    Profile harder;
+    harder.preferences.difficulties = DifficultySet::of({Difficulty::Medium, Difficulty::Hard});
+    const auto shapes = shapesFor("C", harder);
+    REQUIRE_FALSE(shapes.empty());
+    for (const auto& ranked : shapes)
+    {
+        CHECK((ranked.level == Difficulty::Medium || ranked.level == Difficulty::Hard));
+    }
+    CHECK(rankOf(shapes, Shape{{kMutedString, 3, 2, 0, 1, 0}}) == shapes.size());
 }
 
 TEST_CASE("barre shapes are easier than medium only when they are not", "[generator][preferences]")

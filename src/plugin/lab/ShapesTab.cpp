@@ -8,6 +8,7 @@
 #include "engine/theory/Naming.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/ChordDiagram.h"
+#include "plugin/lab/DifficultyFilter.h"
 
 #include <algorithm>
 #include <ranges>
@@ -26,20 +27,9 @@ constexpr int kCaptionLineHeight = kCaptionHeight / 3;
 constexpr float kCaptionFontHeight = 15.0f;
 constexpr auto kColumnSeparator = " \xc2\xb7 ";
 
-const char* difficultyName(const guitar::Difficulty level)
+std::string difficultyName(const guitar::Difficulty level)
 {
-    switch (level)
-    {
-    case guitar::Difficulty::Easy:
-        return "easy";
-    case guitar::Difficulty::Medium:
-        return "medium";
-    case guitar::Difficulty::Hard:
-        return "hard";
-    case guitar::Difficulty::VeryHard:
-        break;
-    }
-    return "very hard";
+    return juce::String(difficultyLabel(level)).toLowerCase().toStdString();
 }
 
 const char* familiarityName(const guitar::Familiarity familiarity)
@@ -220,42 +210,14 @@ ShapesTab::ShapesTab(LabContext& labContext)
     : LabTab(labContext), actions_(labContext, [this] { return currentClip(); }),
       grid_(std::make_unique<ShapeGrid>(*this)), capoModel_(std::make_unique<CapoRows>(*this))
 {
-    hint_.setText("Chord symbol; the tuning and capo are in the instrument bar", juce::dontSendNotification);
+    hint_.setText("Type a chord. Set the tuning, capo and shape limits in the instrument bar.",
+                  juce::dontSendNotification);
     input_.setFont(monospaceFont());
     input_.onTextChange = [this]
     {
         storeLab({{ids::kShapesChord, input_.getText()}});
         requestAnalysis();
     };
-
-    for (int fret = 1; fret <= guitar::kFretLimit; ++fret)
-    {
-        highestFret_.addItem("Up to fret " + juce::String(fret), fret);
-    }
-    for (int span = guitar::kMinSpan; span <= guitar::kMaxSpan; ++span)
-    {
-        maxSpan_.addItem("Span " + juce::String(span), span);
-    }
-    for (int fingers = 1; fingers <= guitar::kHandFingers; ++fingers)
-    {
-        maxFingers_.addItem(juce::String(fingers) + (fingers == 1 ? " finger" : " fingers"), fingers);
-    }
-    style_.addItemList({"Open or barre", "Prefer open", "Prefer barre"}, 1);
-    difficulty_.addItemList({"Easy", "Medium", "Hard", "Any difficulty"}, 1);
-    for (int fret = 0; fret <= guitar::kFretLimit; ++fret)
-    {
-        regionLow_.addItem("From " + juce::String(fret), fret + 1);
-        regionHigh_.addItem("to " + juce::String(fret), fret + 1);
-    }
-    for (auto* box :
-         {&highestFret_, &maxSpan_, &maxFingers_, &style_, &difficulty_, &regionLow_, &regionHigh_})
-    {
-        box->onChange = [this] { profileEdited(); };
-    }
-    for (auto* toggle : {&partial_, &region_})
-    {
-        toggle->onClick = [this] { profileEdited(); };
-    }
 
     viewport_.setViewedComponent(grid_.get(), false);
     viewport_.setScrollBarsShown(true, false);
@@ -275,10 +237,9 @@ ShapesTab::ShapesTab(LabContext& labContext)
     capoList_.setModel(capoModel_.get());
     capoList_.setRowHeight(22);
 
-    for (auto* component : std::initializer_list<Component*>{
-             &hint_, &input_, &chordName_, &highestFret_, &maxSpan_, &maxFingers_, &style_, &difficulty_,
-             &partial_, &region_, &regionLow_, &regionHigh_, &actions_, &viewport_, &details_, &knownButton_,
-             &capoLabel_, &progression_, &capoList_})
+    for (auto* component :
+         std::initializer_list<Component*>{&hint_, &input_, &chordName_, &actions_, &viewport_, &details_,
+                                           &knownButton_, &capoLabel_, &progression_, &capoList_})
     {
         addAndMakeVisible(component);
     }
@@ -294,45 +255,7 @@ void ShapesTab::refresh()
 {
     input_.setText(labProperty(ids::kShapesChord).toString(), juce::dontSendNotification);
     progression_.setText(labProperty(ids::kCapoProgression).toString(), juce::dontSendNotification);
-    showProfile(context_.processor.profile());
     requestAnalysis();
-}
-
-void ShapesTab::showProfile(const guitar::Profile& profile)
-{
-    // ReSharper disable once CppUseStructuredBinding
-    const auto& preferences = profile.preferences;
-    highestFret_.setSelectedId(profile.highestFret, juce::dontSendNotification);
-    maxSpan_.setSelectedId(profile.maxSpan, juce::dontSendNotification);
-    maxFingers_.setSelectedId(profile.maxFingers, juce::dontSendNotification);
-    style_.setSelectedId(static_cast<int>(preferences.style) + 1, juce::dontSendNotification);
-    difficulty_.setSelectedId(static_cast<int>(preferences.maxDifficulty) + 1, juce::dontSendNotification);
-    partial_.setToggleState(preferences.partialShapes, juce::dontSendNotification);
-    region_.setToggleState(preferences.region.has_value(), juce::dontSendNotification);
-    const auto [low, high] = preferences.region.value_or(guitar::FretRegion{});
-    regionLow_.setSelectedId(low + 1, juce::dontSendNotification);
-    regionHigh_.setSelectedId(high + 1, juce::dontSendNotification);
-    regionLow_.setEnabled(preferences.region.has_value());
-    regionHigh_.setEnabled(preferences.region.has_value());
-}
-
-void ShapesTab::profileEdited() const
-{
-    auto profile = context_.processor.profile();
-    profile.highestFret = highestFret_.getSelectedId();
-    profile.maxSpan = maxSpan_.getSelectedId();
-    profile.maxFingers = maxFingers_.getSelectedId();
-    profile.preferences.style = static_cast<guitar::ShapeStyle>(selectedIndex(style_).value_or(0));
-    profile.preferences.maxDifficulty = static_cast<guitar::Difficulty>(
-        selectedIndex(difficulty_).value_or(static_cast<int>(guitar::Difficulty::VeryHard)));
-    profile.preferences.partialShapes = partial_.getToggleState();
-    profile.preferences.region.reset();
-    if (region_.getToggleState())
-    {
-        profile.preferences.region = guitar::FretRegion{.low = regionLow_.getSelectedId() - 1,
-                                                        .high = regionHigh_.getSelectedId() - 1};
-    }
-    context_.processor.setProfile(profile);
 }
 
 void ShapesTab::applyCapo(const int capo) const
@@ -565,21 +488,6 @@ void ShapesTab::resized()
     input_.setBounds(inputRow.removeFromLeft(240));
     inputRow.removeFromLeft(8);
     chordName_.setBounds(inputRow);
-
-    area.removeFromTop(6);
-    auto limits = area.removeFromTop(26);
-    for (auto* box : {&highestFret_, &maxSpan_, &maxFingers_, &style_, &difficulty_})
-    {
-        box->setBounds(limits.removeFromLeft(box == &maxSpan_ || box == &maxFingers_ ? 100 : 150));
-        limits.removeFromLeft(6);
-    }
-    area.removeFromTop(4);
-    auto toggles = area.removeFromTop(26);
-    partial_.setBounds(toggles.removeFromLeft(130));
-    region_.setBounds(toggles.removeFromLeft(110));
-    regionLow_.setBounds(toggles.removeFromLeft(100));
-    toggles.removeFromLeft(4);
-    regionHigh_.setBounds(toggles.removeFromLeft(90));
 
     area.removeFromTop(6);
     actions_.setBounds(area.removeFromTop(32));

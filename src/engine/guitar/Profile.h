@@ -4,6 +4,7 @@
 #include "engine/guitar/Tuning.h"
 
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 
 namespace guitarcomposer::guitar
@@ -31,6 +32,45 @@ enum class Difficulty : std::uint8_t
     VeryHard
 };
 
+class DifficultySet
+{
+  public:
+    constexpr DifficultySet() = default;
+
+    static constexpr DifficultySet of(const std::initializer_list<Difficulty> levels)
+    {
+        DifficultySet set;
+        for (const auto level : levels)
+        {
+            set = set.with(level);
+        }
+        return set;
+    }
+    static constexpr DifficultySet all()
+    {
+        return of({Difficulty::Easy, Difficulty::Medium, Difficulty::Hard, Difficulty::VeryHard});
+    }
+
+    [[nodiscard]] constexpr bool empty() const { return mask_ == 0; }
+    [[nodiscard]] constexpr bool contains(const Difficulty level) const { return (mask_ & bit(level)) != 0; }
+    [[nodiscard]] constexpr DifficultySet with(const Difficulty level) const
+    {
+        return DifficultySet{static_cast<std::uint8_t>(mask_ | bit(level))};
+    }
+
+    bool operator==(const DifficultySet&) const = default;
+
+  private:
+    explicit constexpr DifficultySet(const std::uint8_t mask) : mask_(mask) {}
+
+    static constexpr std::uint8_t bit(const Difficulty level)
+    {
+        return static_cast<std::uint8_t>(1U << static_cast<unsigned>(level));
+    }
+
+    std::uint8_t mask_ = 0;
+};
+
 struct FretRegion
 {
     int low = 0;
@@ -43,7 +83,7 @@ struct ShapePreferences
 {
     ShapeStyle style = ShapeStyle::Either;
     std::optional<FretRegion> region;
-    Difficulty maxDifficulty = Difficulty::VeryHard;
+    DifficultySet difficulties = DifficultySet::all();
     bool partialShapes = false;
 
     bool operator==(const ShapePreferences&) const = default;

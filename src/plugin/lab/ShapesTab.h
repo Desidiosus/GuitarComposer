@@ -66,8 +66,6 @@ class ShapesTab final : public LabTab
     void scrollToSelected();
     void showDetails();
     void toggleKnown() const;
-    void showProfile(const guitar::Profile& profile);
-    void profileEdited() const;
     void applyCapo(int capo) const;
     void layOutGrid() const;
     std::optional<MidiClip> currentClip() const;
@@ -75,15 +73,6 @@ class ShapesTab final : public LabTab
     juce::Label hint_;
     juce::TextEditor input_;
     juce::Label chordName_;
-    juce::ComboBox highestFret_;
-    juce::ComboBox maxSpan_;
-    juce::ComboBox maxFingers_;
-    juce::ComboBox style_;
-    juce::ComboBox difficulty_;
-    juce::ToggleButton partial_{"Partial shapes"};
-    juce::ToggleButton region_{"Fret region"};
-    juce::ComboBox regionLow_;
-    juce::ComboBox regionHigh_;
     ResultActions actions_;
     juce::Viewport viewport_;
     std::unique_ptr<ShapeGrid> grid_;

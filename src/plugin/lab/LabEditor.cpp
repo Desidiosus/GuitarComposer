@@ -80,7 +80,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
 
     processor_.addChangeListener(this);
     setResizable(true, true);
-    setResizeLimits(900, 680, 2400, 1600);
+    setResizeLimits(920, 680, 2400, 1600);
     setSize(1100, 760);
     startTimerHz(10);
 }
@@ -107,7 +107,7 @@ void LabEditor::resized()
     area.removeFromTop(4);
     preferences_.setBounds(area.removeFromTop(26));
     area.removeFromTop(4);
-    instrumentBar_.setBounds(area.removeFromTop(26));
+    instrumentBar_.setBounds(area.removeFromTop(InstrumentBar::preferredHeight()));
 
     for (auto* notice : {&hostNotice_, &dataNotice_})
     {

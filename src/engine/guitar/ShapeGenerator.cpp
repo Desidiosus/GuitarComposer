@@ -264,7 +264,7 @@ class Search
 
         auto facts = factsFor(state, bass, key, stored != nullptr);
         const auto [difficulty, score] = scoreShape(shape, *fingering, facts, profile_, sources_.weights);
-        if (difficultyLevel(difficulty, sources_.weights) > profile_.preferences.maxDifficulty)
+        if (!profile_.preferences.difficulties.contains(difficultyLevel(difficulty, sources_.weights)))
         {
             return;
         }

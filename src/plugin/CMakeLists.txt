@@ -41,6 +41,7 @@ target_sources(GuitarComposer PRIVATE
     lab/ChordTab.cpp
     lab/NameNotesTab.cpp
     lab/KeyPicker.cpp
+    lab/DifficultyFilter.cpp
     lab/ScaleTab.cpp
     lab/RomanTab.cpp
     lab/ChordDiagram.cpp

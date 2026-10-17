@@ -3,6 +3,7 @@
 
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/TuningCatalogue.h"
+#include "plugin/lab/DifficultyFilter.h"
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -22,9 +23,15 @@ class InstrumentBar final : public juce::Component
     void setLeftHanded(bool leftHanded);
     void resized() override;
 
+    static constexpr int kRowHeight = 26;
+    static int preferredHeight();
+
   private:
     void showTuning(const guitar::Tuning& shown);
     void fillCapoChoices(int highestCapo);
+    void fillLimitChoices();
+    void showLimits(const guitar::Profile& profile);
+    void limitsEdited();
     void tuningChosen();
     void customTuningEdited();
     void commitCustomTuning();
@@ -40,6 +47,15 @@ class InstrumentBar final : public juce::Component
     juce::TextEditor customTuning_;
     juce::ComboBox capo_;
     juce::ToggleButton leftHanded_{"Left-handed"};
+    juce::ComboBox highestFret_;
+    juce::ComboBox maxSpan_;
+    juce::ComboBox maxFingers_;
+    juce::ComboBox style_;
+    DifficultyFilter difficulty_;
+    juce::ToggleButton partial_{"Partial shapes"};
+    juce::ToggleButton region_{"Fret region"};
+    juce::ComboBox regionLow_;
+    juce::ComboBox regionHigh_;
 };
 
 } // namespace guitarcomposer::plugin

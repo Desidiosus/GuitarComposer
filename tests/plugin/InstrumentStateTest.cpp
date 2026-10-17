@@ -72,10 +72,11 @@ TEST_CASE("a profile round-trips through the state tree", "[state][instrument]")
     profile.highestFret = 15;
     profile.maxSpan = 5;
     profile.maxFingers = 3;
-    profile.preferences = guitar::ShapePreferences{.style = guitar::ShapeStyle::Barre,
-                                                   .region = guitar::FretRegion{.low = 5, .high = 9},
-                                                   .maxDifficulty = guitar::Difficulty::Medium,
-                                                   .partialShapes = true};
+    profile.preferences = guitar::ShapePreferences{
+        .style = guitar::ShapeStyle::Barre,
+        .region = guitar::FretRegion{.low = 5, .high = 9},
+        .difficulties = guitar::DifficultySet::of({guitar::Difficulty::Easy, guitar::Difficulty::Hard}),
+        .partialShapes = true};
 
     juce::ValueTree instrument(ids::kInstrument);
     storeProfile(instrument, profile);
@@ -97,11 +98,20 @@ TEST_CASE("restoring state replaces instrument values out of range", "[state][in
 {
     const auto defaults = makeDefaultInstrument();
     const std::initializer_list<std::pair<juce::Identifier, juce::String>> invalid{
-        {ids::kTuningId, "lute"},   {ids::kHighestFret, "0"},   {ids::kHighestFret, "25"},
-        {ids::kCapo, "-1"},         {ids::kCapo, "12"},         {ids::kMaxSpan, "1"},
-        {ids::kMaxSpan, "8"},       {ids::kMaxFingers, "5"},    {ids::kLeftHanded, "maybe"},
-        {ids::kShapeStyle, "jazz"}, {ids::kMaxDifficulty, "x"}, {ids::kRegionLow, "30"},
+        {ids::kTuningId, "lute"},
+        {ids::kHighestFret, "0"},
+        {ids::kHighestFret, juce::String(guitar::kFretLimit + 1)},
+        {ids::kCapo, "-1"},
+        {ids::kCapo, juce::String(guitar::kDefaultHighestFret)},
+        {ids::kMaxSpan, juce::String(guitar::kMinSpan - 1)},
+        {ids::kMaxSpan, juce::String(guitar::kMaxSpan + 1)},
+        {ids::kMaxFingers, juce::String(guitar::kHandFingers + 1)},
+        {ids::kLeftHanded, "maybe"},
+        {ids::kShapeStyle, "jazz"},
+        {ids::kDifficulties, "easy x"},
+        {ids::kRegionLow, juce::String(guitar::kFretLimit + 1)},
         {ids::kPartialShapes, "2"},
+        {ids::kDifficulties, ""},
     };
     for (const auto& [id, value] : invalid)
     {

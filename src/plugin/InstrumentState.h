@@ -25,7 +25,7 @@ inline const juce::Identifier kShapeStyle{"shapeStyle"};
 inline const juce::Identifier kRegionEnabled{"regionEnabled"};
 inline const juce::Identifier kRegionLow{"regionLow"};
 inline const juce::Identifier kRegionHigh{"regionHigh"};
-inline const juce::Identifier kMaxDifficulty{"maxDifficulty"};
+inline const juce::Identifier kDifficulties{"difficulties"};
 inline const juce::Identifier kPartialShapes{"partialShapes"};
 inline const juce::Identifier kKnownShapes{"KnownShapes"};
 inline const juce::Identifier kKnownShape{"Shape"};

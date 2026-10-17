@@ -14,10 +14,10 @@ namespace
 constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{{{guitar::ShapeStyle::Either, "either"},
                                                      {guitar::ShapeStyle::Open, "open"},
                                                      {guitar::ShapeStyle::Barre, "barre"}}};
-constexpr Names<guitar::Difficulty, 4> kDifficulties{{{guitar::Difficulty::Easy, "easy"},
-                                                      {guitar::Difficulty::Medium, "medium"},
-                                                      {guitar::Difficulty::Hard, "hard"},
-                                                      {guitar::Difficulty::VeryHard, "very-hard"}}};
+constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
+                                                         {guitar::Difficulty::Medium, "medium"},
+                                                         {guitar::Difficulty::Hard, "hard"},
+                                                         {guitar::Difficulty::VeryHard, "very-hard"}}};
 
 const guitar::Profile kDefaultProfile{};
 
@@ -53,6 +53,34 @@ bool isKnownTuning(const juce::ValueTree& instrument, const guitar::TuningCatalo
         return id.isNotEmpty();
     }
     return storedTuning(instrument, tunings).has_value();
+}
+
+std::optional<guitar::DifficultySet> difficultiesFrom(const juce::var& value)
+{
+    guitar::DifficultySet difficulties;
+    for (const auto& name : spaceSeparated(value.toString()))
+    {
+        const auto level = findChoice(name, kDifficultyNames);
+        if (!level)
+        {
+            return std::nullopt;
+        }
+        difficulties = difficulties.with(*level);
+    }
+    return difficulties.empty() ? std::nullopt : std::optional(difficulties);
+}
+
+juce::String difficultiesText(const guitar::DifficultySet difficulties)
+{
+    juce::StringArray names;
+    for (const auto& [level, name] : kDifficultyNames)
+    {
+        if (difficulties.contains(level))
+        {
+            names.add(name);
+        }
+    }
+    return names.joinIntoString(" ");
 }
 
 } // namespace
@@ -91,7 +119,7 @@ void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalog
         keepIf(id, isBoolean(instrument.getProperty(id)));
     }
     keepIf(ids::kShapeStyle, isChoice(instrument.getProperty(ids::kShapeStyle), kShapeStyles));
-    keepIf(ids::kMaxDifficulty, isChoice(instrument.getProperty(ids::kMaxDifficulty), kDifficulties));
+    keepIf(ids::kDifficulties, difficultiesFrom(instrument.getProperty(ids::kDifficulties)).has_value());
     keepIf(ids::kRegionLow, isIntegerIn(instrument.getProperty(ids::kRegionLow), 0, guitar::kFretLimit));
     const int regionLow = instrument.getProperty(ids::kRegionLow);
     keepIf(ids::kRegionHigh,
@@ -123,9 +151,9 @@ guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::Tun
     profile.maxSpan = instrument.getProperty(ids::kMaxSpan, kDefaultProfile.maxSpan);
     profile.maxFingers = instrument.getProperty(ids::kMaxFingers, kDefaultProfile.maxFingers);
 
-    auto& [style, region, maxDifficulty, partialShapes] = profile.preferences;
+    auto& [style, region, difficulties, partialShapes] = profile.preferences;
     style = readChoice(instrument, ids::kShapeStyle, kShapeStyles, style);
-    maxDifficulty = readChoice(instrument, ids::kMaxDifficulty, kDifficulties, maxDifficulty);
+    difficulties = difficultiesFrom(instrument.getProperty(ids::kDifficulties)).value_or(difficulties);
     partialShapes = instrument.getProperty(ids::kPartialShapes, partialShapes);
     if (static_cast<bool>(instrument.getProperty(ids::kRegionEnabled, false)))
     {
@@ -148,9 +176,9 @@ void storeProfile(juce::ValueTree& instrument, const guitar::Profile& profile)
     instrument.setProperty(ids::kMaxSpan, profile.maxSpan, nullptr);
     instrument.setProperty(ids::kMaxFingers, profile.maxFingers, nullptr);
 
-    const auto& [style, region, maxDifficulty, partialShapes] = profile.preferences;
+    const auto& [style, region, difficulties, partialShapes] = profile.preferences;
     writeChoice(instrument, ids::kShapeStyle, kShapeStyles, style);
-    writeChoice(instrument, ids::kMaxDifficulty, kDifficulties, maxDifficulty);
+    instrument.setProperty(ids::kDifficulties, difficultiesText(difficulties), nullptr);
     instrument.setProperty(ids::kPartialShapes, partialShapes, nullptr);
     const auto [low, high] = region.value_or(guitar::FretRegion{});
     instrument.setProperty(ids::kRegionEnabled, region.has_value(), nullptr);
