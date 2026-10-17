@@ -7,6 +7,7 @@
 #include "engine/theory/Interval.h"
 #include "engine/theory/Naming.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/StateValues.h"
 #include "plugin/lab/ChordDiagram.h"
 
 #include <algorithm>
@@ -421,10 +422,7 @@ std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progre
                                                        const GuitarSetup& setup)
 {
     std::vector<theory::Chord> chords;
-    juce::StringArray symbols;
-    symbols.addTokens(juce::String(progressionText), " ", "");
-    symbols.removeEmptyStrings();
-    for (const auto& symbol : symbols)
+    for (const auto& symbol : spaceSeparated(juce::String(progressionText)))
     {
         if (const auto chord = parsedChord(symbol.toStdString()))
         {

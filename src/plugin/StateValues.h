@@ -69,6 +69,14 @@ inline bool isIntegerIn(const juce::var& value, const int min, const int max)
     return number && *number >= min && *number <= max;
 }
 
+inline juce::StringArray spaceSeparated(const juce::String& text)
+{
+    juce::StringArray tokens;
+    tokens.addTokens(text, " ", "");
+    tokens.removeEmptyStrings();
+    return tokens;
+}
+
 inline bool isBoolean(const juce::var& value)
 {
     const auto text = value.toString();

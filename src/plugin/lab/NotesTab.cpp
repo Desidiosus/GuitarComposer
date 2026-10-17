@@ -3,6 +3,7 @@
 
 #include "engine/theory/Pitch.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/StateValues.h"
 
 #include <charconv>
 #include <expected>
@@ -36,12 +37,8 @@ std::optional<int> midiNumber(const juce::String& token)
 std::expected<std::vector<int>, juce::String> parseNotes(const juce::String& text,
                                                          const theory::OctaveConvention octaves)
 {
-    juce::StringArray tokens;
-    tokens.addTokens(text, " ", "");
-    tokens.removeEmptyStrings();
-
     std::vector<int> notes;
-    for (const auto& token : tokens)
+    for (const auto& token : spaceSeparated(text))
     {
         if (const auto number = midiNumber(token))
         {

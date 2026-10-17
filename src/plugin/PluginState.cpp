@@ -36,11 +36,8 @@ constexpr Names<theory::InversionStyle, 2> kInversionStyles{
 
 bool isMidiNoteList(const juce::var& value)
 {
-    juce::StringArray tokens;
-    tokens.addTokens(value.toString(), " ", "");
-    tokens.removeEmptyStrings();
     return std::ranges::all_of(
-        tokens, [](const juce::String& token)
+        spaceSeparated(value.toString()), [](const juce::String& token)
         { return isIntegerIn(token, theory::kLowestMidiNote, theory::kHighestMidiNote); });
 }
 

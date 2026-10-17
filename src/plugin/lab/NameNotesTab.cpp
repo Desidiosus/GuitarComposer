@@ -3,6 +3,7 @@
 
 #include "engine/theory/Naming.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/StateValues.h"
 
 namespace guitarcomposer::plugin
 {
@@ -106,10 +107,7 @@ void NameNotesTab::refresh()
         context_.processor.displayOptions().octaves == theory::OctaveConvention::MiddleC3 ? 3 : 4);
 
     selected_.clear();
-    juce::StringArray stored;
-    stored.addTokens(labProperty(ids::kNameNotesSelection).toString(), " ", "");
-    stored.removeEmptyStrings();
-    for (const auto& token : stored)
+    for (const auto& token : spaceSeparated(labProperty(ids::kNameNotesSelection).toString()))
     {
         selected_.insert(token.getIntValue());
     }

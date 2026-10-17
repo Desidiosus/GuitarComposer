@@ -5,6 +5,7 @@
 #include "engine/theory/Naming.h"
 #include "engine/theory/Roman.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/StateValues.h"
 #include "plugin/lab/Voicing.h"
 
 namespace guitarcomposer::plugin
@@ -37,9 +38,7 @@ std::string numeralFor(const std::string& symbol, const theory::Scale& key,
 std::string chordsToNumerals(const juce::String& chordsText, const theory::Scale& key,
                              const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    juce::StringArray symbols;
-    symbols.addTokens(chordsText, " ", "");
-    symbols.removeEmptyStrings();
+    const auto symbols = spaceSeparated(chordsText);
 
     std::string text;
     for (const auto& symbol : symbols)
