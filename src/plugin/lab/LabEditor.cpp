@@ -16,7 +16,7 @@ namespace
 // Reaper does not process a new CLAP or LV2 instance until its transport has played once.
 constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
 
-juce::String loadErrorText(const theory::LoadError& error)
+juce::String loadErrorText(const data::LoadError& error)
 {
     return juce::String(error.document) + " " + juce::String(error.path) + ": " + juce::String(error.message);
 }

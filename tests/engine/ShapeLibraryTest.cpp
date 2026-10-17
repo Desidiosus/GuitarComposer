@@ -39,7 +39,7 @@ std::string entry(const Fields& fields)
            R"(, "movable": true})";
 }
 
-theory::LoadError loadErrorOf(const std::string& entries)
+data::LoadError loadErrorOf(const std::string& entries)
 {
     const auto loaded = ShapeLibrary::fromJson(shapesJson(entries), shippedTunings(), shippedCatalogue());
     REQUIRE_FALSE(loaded.has_value());

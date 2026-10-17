@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/Catalogue.h"
 
-#include "engine/theory/JsonReader.h"
+#include "engine/data/JsonReader.h"
 
 #include <algorithm>
 #include <cctype>
@@ -13,15 +13,57 @@ namespace guitarcomposer::theory
 namespace
 {
 
-using detail::Json;
-using detail::loadEntries;
-using detail::Reader;
-using detail::readFile;
+using data::Json;
+using data::loadEntries;
+using data::LoadError;
+using data::Reader;
+using data::readFile;
+
+constexpr auto kFormulaKey = "formula";
 
 bool equalsIgnoringCase(std::string_view a, std::string_view b)
 {
     return std::ranges::equal(a, b, [](const unsigned char x, const unsigned char y)
                               { return std::tolower(x) == std::tolower(y); });
+}
+
+std::expected<std::vector<Interval>, LoadError> readFormula(const Reader& reader, const Json& object,
+                                                            const std::string& parent)
+{
+    const auto path = Reader::childPath(parent, kFormulaKey);
+    if (!object.contains(kFormulaKey) || !object[kFormulaKey].is_array() || object[kFormulaKey].empty())
+    {
+        return reader.fail(path, "missing formula");
+    }
+
+    std::vector<Interval> intervals;
+    for (std::size_t i = 0; i < object[kFormulaKey].size(); ++i)
+    {
+        const auto tokenPath = Reader::itemPath(path, i);
+        const auto& item = object[kFormulaKey][i];
+        if (!item.is_string())
+        {
+            return reader.fail(tokenPath, "expected a formula token");
+        }
+        const auto interval = parseInterval(item.get<std::string>());
+        if (!interval)
+        {
+            return reader.fail(tokenPath, "invalid formula token \"" + item.get<std::string>() + "\"");
+        }
+        if (std::ranges::find(intervals, *interval) != intervals.end())
+        {
+            return reader.fail(tokenPath, "duplicate formula token");
+        }
+        intervals.push_back(*interval);
+    }
+
+    if (std::ranges::find(intervals, kPerfectUnison) == intervals.end())
+    {
+        return reader.fail(path, "formula must contain the root \"1\"");
+    }
+
+    std::ranges::sort(intervals);
+    return intervals;
 }
 
 std::expected<std::vector<Interval>, LoadError> readOptionalTones(const Reader& reader, const Json& entry,
@@ -94,7 +136,7 @@ std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const J
     ChordQuality quality;
     quality.id = std::move(id);
 
-    auto formula = reader.formula(entry, path);
+    auto formula = readFormula(reader, entry, path);
     if (!formula)
     {
         return std::unexpected(formula.error());
@@ -181,7 +223,7 @@ std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Js
     }
     scale.name = std::move(*name);
 
-    auto formula = reader.formula(entry, path);
+    auto formula = readFormula(reader, entry, path);
     if (!formula)
     {
         return std::unexpected(formula.error());

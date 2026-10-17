@@ -41,11 +41,11 @@ struct LibraryShape
 class ShapeLibrary
 {
   public:
-    static std::expected<ShapeLibrary, theory::LoadError>
+    static std::expected<ShapeLibrary, data::LoadError>
     fromJson(std::string_view shapesJson, const TuningCatalogue& tunings, const theory::Catalogue& chords);
-    static std::expected<ShapeLibrary, theory::LoadError> fromFile(const std::filesystem::path& path,
-                                                                   const TuningCatalogue& tunings,
-                                                                   const theory::Catalogue& chords);
+    static std::expected<ShapeLibrary, data::LoadError> fromFile(const std::filesystem::path& path,
+                                                                 const TuningCatalogue& tunings,
+                                                                 const theory::Catalogue& chords);
 
     [[nodiscard]] const std::vector<LibraryShape>& shapes() const { return shapes_; }
     [[nodiscard]] bool isFamiliar(const ShapeKey& key) const { return fingerings_.contains(key); }

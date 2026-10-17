@@ -29,7 +29,7 @@ std::string tuningsJson(const std::string& entries)
     return R"({"format": "guitarcomposer.tunings", "version": 1, "tunings": [)" + entries + "]}";
 }
 
-theory::LoadError loadErrorOf(const std::string& entries)
+data::LoadError loadErrorOf(const std::string& entries)
 {
     const auto loaded = TuningCatalogue::fromJson(tuningsJson(entries));
     REQUIRE_FALSE(loaded.has_value());

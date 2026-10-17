@@ -14,16 +14,16 @@ namespace
 constexpr int kMidiBufferBytes = 16384;
 constexpr int kMidiChannelCount = 16;
 
-const std::expected<guitar::TuningCatalogue, theory::LoadError>& embeddedTunings()
+const std::expected<guitar::TuningCatalogue, data::LoadError>& embeddedTunings()
 {
     static const auto kTunings = guitar::TuningCatalogue::fromJson(
         std::string_view(BinaryData::tunings_json, BinaryData::tunings_jsonSize));
     return kTunings;
 }
 
-const std::expected<guitar::ShapeLibrary, theory::LoadError>& embeddedShapes()
+const std::expected<guitar::ShapeLibrary, data::LoadError>& embeddedShapes()
 {
-    static const auto kShapes = [] -> std::expected<guitar::ShapeLibrary, theory::LoadError>
+    static const auto kShapes = [] -> std::expected<guitar::ShapeLibrary, data::LoadError>
     {
         const auto& tunings = embeddedTunings();
         const auto& catalogue = GuitarComposerProcessor::catalogue();
@@ -239,7 +239,7 @@ const guitar::ShapeLibrary* GuitarComposerProcessor::shapeLibrary()
     return loaded ? &*loaded : nullptr;
 }
 
-const theory::LoadError* GuitarComposerProcessor::guitarDataError()
+const data::LoadError* GuitarComposerProcessor::guitarDataError()
 {
     if (const auto& loaded = embeddedTunings(); !loaded)
     {

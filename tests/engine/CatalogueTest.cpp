@@ -13,6 +13,7 @@
 #include <vector>
 
 using namespace guitarcomposer::theory;
+using guitarcomposer::data::LoadError;
 
 namespace
 {

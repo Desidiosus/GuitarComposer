@@ -69,7 +69,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     static const theory::LoadedCatalogue& catalogue();
     static const guitar::TuningCatalogue* tunings();
     static const guitar::ShapeLibrary* shapeLibrary();
-    static const theory::LoadError* guitarDataError();
+    static const data::LoadError* guitarDataError();
     theory::DisplayOptions displayOptions() const;
     void setDisplayOptions(const theory::DisplayOptions& options);
 

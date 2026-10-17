@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/ShapeLibrary.h"
 
+#include "engine/data/JsonReader.h"
 #include "engine/guitar/Profile.h"
-#include "engine/theory/JsonReader.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -16,9 +16,9 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using theory::LoadError;
-using theory::detail::Json;
-using theory::detail::Reader;
+using data::Json;
+using data::LoadError;
+using data::Reader;
 
 constexpr int kNoBarre = -1;
 
@@ -206,7 +206,7 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromJson(const std::string_
 {
     const Reader reader("shapes");
     ShapeLibrary library;
-    const auto loaded = theory::detail::forEachEntry(
+    const auto loaded = data::forEachEntry(
         reader, shapesJson, "guitarcomposer.shapes", "shapes",
         [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
         {
@@ -240,7 +240,7 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromFile(const std::filesys
                                                               const TuningCatalogue& tunings,
                                                               const theory::Catalogue& chords)
 {
-    const auto text = theory::detail::readFile(path);
+    const auto text = data::readFile(path);
     if (!text)
     {
         return std::unexpected(text.error());

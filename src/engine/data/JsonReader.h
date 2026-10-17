@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Catalogue.h"
-#include "engine/theory/Interval.h"
+#include "engine/data/LoadError.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -18,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace guitarcomposer::theory::detail
+namespace guitarcomposer::data
 {
 
 using Json = nlohmann::json;
@@ -26,7 +24,6 @@ using Json = nlohmann::json;
 inline constexpr int kSupportedVersion = 1;
 inline constexpr auto kFormatKey = "format";
 inline constexpr auto kVersionKey = "version";
-inline constexpr auto kFormulaKey = "formula";
 
 class Reader
 {
@@ -34,6 +31,11 @@ class Reader
     static std::string itemPath(const std::string& parent, const std::size_t index)
     {
         return parent + "[" + std::to_string(index) + "]";
+    }
+
+    static std::string childPath(const std::string& parent, const std::string& key)
+    {
+        return parent.empty() ? key : parent + "." + key;
     }
 
     explicit Reader(std::string documentName) : document_(std::move(documentName)) {}
@@ -175,45 +177,6 @@ class Reader
         return result;
     }
 
-    std::expected<std::vector<Interval>, LoadError> formula(const Json& object,
-                                                            const std::string& parent) const
-    {
-        const auto path = childPath(parent, kFormulaKey);
-        if (!object.contains(kFormulaKey) || !object[kFormulaKey].is_array() || object[kFormulaKey].empty())
-        {
-            return fail(path, "missing formula");
-        }
-
-        std::vector<Interval> intervals;
-        for (std::size_t i = 0; i < object[kFormulaKey].size(); ++i)
-        {
-            const auto tokenPath = itemPath(path, i);
-            const auto& item = object[kFormulaKey][i];
-            if (!item.is_string())
-            {
-                return fail(tokenPath, "expected a formula token");
-            }
-            const auto interval = parseInterval(item.get<std::string>());
-            if (!interval)
-            {
-                return fail(tokenPath, "invalid formula token \"" + item.get<std::string>() + "\"");
-            }
-            if (std::ranges::find(intervals, *interval) != intervals.end())
-            {
-                return fail(tokenPath, "duplicate formula token");
-            }
-            intervals.push_back(*interval);
-        }
-
-        if (std::ranges::find(intervals, kPerfectUnison) == intervals.end())
-        {
-            return fail(path, "formula must contain the root \"1\"");
-        }
-
-        std::ranges::sort(intervals);
-        return intervals;
-    }
-
     std::expected<bool, LoadError> requiredBoolean(const Json& object, const std::string& key,
                                                    const std::string& parent) const
     {
@@ -264,11 +227,6 @@ class Reader
     }
 
   private:
-    static std::string childPath(const std::string& parent, const std::string& key)
-    {
-        return parent.empty() ? key : parent + "." + key;
-    }
-
     std::expected<int, LoadError> integer(const Json& value, const std::string& path, const int min,
                                           const int max) const
     {
@@ -368,4 +326,4 @@ inline std::expected<std::string, LoadError> readFile(const std::filesystem::pat
     return contents.str();
 }
 
-} // namespace guitarcomposer::theory::detail
+} // namespace guitarcomposer::data

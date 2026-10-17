@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/data/LoadError.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Interval.h"
 #include "engine/theory/PitchClassSet.h"
@@ -53,15 +54,8 @@ struct ScaleType
     double brightness = 0.0;
 };
 
-struct LoadError
-{
-    std::string document;
-    std::string path;
-    std::string message;
-};
-
 class Catalogue;
-using LoadedCatalogue = std::expected<Catalogue, LoadError>;
+using LoadedCatalogue = std::expected<Catalogue, data::LoadError>;
 
 class Catalogue
 {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/TuningCatalogue.h"
 
-#include "engine/theory/JsonReader.h"
+#include "engine/data/JsonReader.h"
 
 #include <algorithm>
 #include <array>
@@ -13,9 +13,9 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using theory::LoadError;
-using theory::detail::Json;
-using theory::detail::Reader;
+using data::Json;
+using data::LoadError;
+using data::Reader;
 
 constexpr std::array<std::pair<TuningCategory, std::string_view>, 9> kCategoryNames{{
     {TuningCategory::Standard, "standard"},
@@ -92,8 +92,8 @@ std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& en
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::string_view tuningsJson)
 {
-    auto tunings = theory::detail::loadEntries<Tuning>(Reader("tunings"), tuningsJson,
-                                                       "guitarcomposer.tunings", "tunings", readTuning);
+    auto tunings = data::loadEntries<Tuning>(Reader("tunings"), tuningsJson, "guitarcomposer.tunings",
+                                             "tunings", readTuning);
     if (!tunings)
     {
         return std::unexpected(tunings.error());
@@ -105,7 +105,7 @@ std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::s
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromFile(const std::filesystem::path& path)
 {
-    const auto text = theory::detail::readFile(path);
+    const auto text = data::readFile(path);
     if (!text)
     {
         return std::unexpected(text.error());
