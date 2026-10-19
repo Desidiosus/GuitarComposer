@@ -5,6 +5,7 @@
 #include "TestHelpers.h"
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/Diatonic.h"
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
@@ -291,9 +292,12 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
             DisplayOptions options;
             options.symbolStyle = symbolStyle;
             options.accidentals = accidentals;
-            roundTrips(key(Letter::C, 0, "major"), options);
-            options.numeralReference = NumeralReference::CurrentScale;
-            roundTrips(key(Letter::A, 0, "aeolian"), options);
+            for (const auto reference : {NumeralReference::CurrentScale, NumeralReference::MajorOfTonic})
+            {
+                options.numeralReference = reference;
+                roundTrips(key(Letter::C, 0, "major"), options);
+                roundTrips(key(Letter::A, 0, "aeolian"), options);
+            }
         }
     }
 }
@@ -302,6 +306,8 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
 {
     const auto cMajor = key(Letter::C, 0, "major");
     const auto& catalogue = testdata::testCatalogue();
+    DisplayOptions options;
+    options.secondaryNumerals = false;
     for (const auto& [symbol, text] :
          std::array<std::pair<std::string_view, std::string_view>, 7>{{{"C(b9,#11)", "Iaddb9add#11"},
                                                                        {"C7(b9,#11)", "I7addb9add#11"},
@@ -313,8 +319,8 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
     {
         INFO(symbol);
         const auto chord = chordOf(symbol);
-        CHECK(romanNumeral(chord, cMajor, catalogue, {}).text == text);
-        const auto parsed = parseRoman(text, cMajor, catalogue, {});
+        CHECK(romanNumeral(chord, cMajor, catalogue, options).text == text);
+        const auto parsed = parseRoman(text, cMajor, catalogue, options);
         REQUIRE(parsed.has_value());
         CHECK(parsed->front() == chord);
     }
@@ -366,4 +372,133 @@ TEST_CASE("secondary numerals allow one slash level", "[roman]")
     const auto cMajor = key(Letter::C, 0, "major");
     CHECK(parseNumerals("V/V/V", cMajor, {}).error().position == 2);
     CHECK(parseNumerals("ii V/x", cMajor, {}).error().position == 5);
+}
+
+TEST_CASE("applied dominants and leading-tone chords render as secondary numerals", "[roman]")
+{
+    const auto cMajor = key(Letter::C, 0, "major");
+    CHECK(numeral("D7", cMajor).text == "V7/V");
+    CHECK(numeral("E", cMajor).text == "V/vi");
+    CHECK(numeral("A7", cMajor).text == "V7/ii");
+    CHECK(numeral("C7", cMajor).text == "V7/IV");
+    CHECK(numeral("B7", cMajor).text == "V7/iii");
+    CHECK(numeral("A7b9", cMajor).text == "V7b9/ii");
+    CHECK(numeral("F#dim7", cMajor).text == "vii°7/V");
+    CHECK(numeral("C#dim7", cMajor).text == "vii°7/ii");
+    CHECK(numeral("G#dim", cMajor).text == "vii°/vi");
+    CHECK(numeral("F#m7b5", cMajor).text == "viiø7/V");
+    CHECK(numeral("D7/F#", cMajor).text == "V65/V");
+
+    const auto applied = numeral("D7", cMajor);
+    CHECK(applied.secondary == SecondaryTarget{.degree = 5, .alteration = 0});
+    CHECK(applied.degree == 2);
+    CHECK(applied.function == FunctionName::Supertonic);
+}
+
+TEST_CASE("chords that are diatonic or not applied keep their plain numerals", "[roman]")
+{
+    const auto cMajor = key(Letter::C, 0, "major");
+    CHECK(numeral("G7", cMajor).text == "V7");
+    CHECK_FALSE(numeral("G7", cMajor).secondary.has_value());
+    CHECK(numeral("Bdim", cMajor).text == "vii°");
+    CHECK(numeral("Bb", cMajor).text == "bVII");
+    CHECK(numeral("Eb7", cMajor).text == "bIII7");
+    CHECK_FALSE(numeral("Fb7", cMajor).secondary.has_value());
+    CHECK_FALSE(numeral("Cb7", cMajor).secondary.has_value());
+    CHECK(numeral("Dadd9", cMajor).text == "IIadd9");
+    CHECK(numeral("D7sus4", cMajor).text == "II7sus4");
+    CHECK(numeral("D7", key(Letter::C, 0, "major-pentatonic")).text == "II7");
+
+    DisplayOptions off;
+    off.secondaryNumerals = false;
+    CHECK(numeral("D7", cMajor, off).text == "II7");
+    CHECK_FALSE(numeral("D7", cMajor, off).secondary.has_value());
+    CHECK(parseNumerals("V7/V", cMajor, off).value().front() == chordOf("D7"));
+}
+
+TEST_CASE("secondary targets follow the key and the reference convention", "[roman]")
+{
+    const auto cMinor = key(Letter::C, 0, "aeolian");
+    CHECK(numeral("D7", cMinor).text == "V7/v");
+    CHECK(numeral("F7", cMinor).text == "V7/VII");
+    CHECK(numeral("Bb7", cMinor).text == "VII7");
+    CHECK(numeral("F7", cMinor, with(NumeralReference::MajorOfTonic)).text == "V7/bVII");
+    CHECK_FALSE(numeral("G7", cMinor).secondary.has_value());
+
+    DisplayOptions unicode = with(NumeralReference::MajorOfTonic);
+    unicode.accidentals = Accidentals::Unicode;
+    CHECK(numeral("F7", cMinor, unicode).text == "V7/♭VII");
+
+    DisplayOptions slash;
+    slash.inversionStyle = InversionStyle::SlashDegree;
+    CHECK(numeral("D7/F#", key(Letter::C, 0, "major"), slash).text == "V7/3/V");
+    CHECK(numeral("D/A", key(Letter::C, 0, "major"), slash).text == "V/5/V");
+    CHECK(parseNumerals("V7/3/V", key(Letter::C, 0, "major"), slash).value().front() == chordOf("D7/F#"));
+}
+
+TEST_CASE("major triads on the tonic and the fourth stay plain in minor keys", "[roman]")
+{
+    const auto cMinor = key(Letter::C, 0, "aeolian");
+    CHECK(numeral("C", cMinor).text == "I");
+    CHECK_FALSE(numeral("C", cMinor).secondary.has_value());
+    CHECK(numeral("F", cMinor).text == "IV");
+    CHECK_FALSE(numeral("F", cMinor).secondary.has_value());
+    CHECK(numeral("C7", cMinor).text == "V7/iv");
+
+    CHECK(numeral("D", key(Letter::A, 0, "aeolian")).text == "IV");
+    CHECK(numeral("C", key(Letter::C, 0, "dorian")).text == "I");
+}
+
+TEST_CASE("applied chords on chromatic roots render numerals that parse back", "[roman]")
+{
+    constexpr std::array kRoots{"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
+    constexpr std::array kQualities{"", "7", "9", "dim", "dim7", "m7b5"};
+    int secondaryCount = 0;
+
+    for (const auto& scale : {key(Letter::C, 0, "major"), key(Letter::A, 0, "aeolian")})
+    {
+        for (const auto reference : {NumeralReference::MajorOfTonic, NumeralReference::CurrentScale})
+        {
+            for (const auto style : {InversionStyle::FiguredBass, InversionStyle::SlashDegree})
+            {
+                DisplayOptions options = with(reference);
+                options.inversionStyle = style;
+                for (const auto* root : kRoots)
+                {
+                    for (const auto* quality : kQualities)
+                    {
+                        const Chord rootPosition = chordOf(std::string(root) + quality);
+                        for (const auto& bass : rootPosition.notes())
+                        {
+                            const Chord chord = rootPosition.withBass(bass);
+                            const auto rendered = romanNumeral(chord, scale, shippedCatalogue(), options);
+                            INFO("chord " << root << quality << " rendered " << rendered.text);
+                            const auto parsed = parseNumerals(rendered.text, scale, options);
+                            REQUIRE(parsed.has_value());
+                            CHECK(parsed->front() == chord);
+                            secondaryCount += rendered.secondary.has_value() ? 1 : 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    CHECK(secondaryCount > 0);
+}
+
+TEST_CASE("diatonic chords never render as secondary numerals", "[roman]")
+{
+    for (const auto* mode : {"major", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian",
+                             "harmonic-minor", "melodic-minor"})
+    {
+        for (const auto stack : {Stack::Triads, Stack::Sevenths})
+        {
+            for (const auto& [degree, chord] : diatonicChords(key(Letter::C, 0, mode), stack))
+            {
+                const auto rendered = romanNumeral(chord, key(Letter::C, 0, mode), shippedCatalogue(), {});
+                INFO(mode << " degree " << degree << " rendered " << rendered.text);
+                CHECK_FALSE(rendered.secondary.has_value());
+            }
+        }
+    }
 }

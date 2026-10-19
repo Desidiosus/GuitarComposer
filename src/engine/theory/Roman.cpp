@@ -3,6 +3,8 @@
 
 #include "engine/theory/ChordParserDetail.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/Diatonic.h"
+#include "engine/theory/Interval.h"
 #include "engine/theory/Naming.h"
 #include "engine/theory/Tokens.h"
 
@@ -545,6 +547,19 @@ Chord withBassDegree(const Chord& chord, const Interval degree)
     return chord.withBass(transpose(chord.root(), tone && degree.alteration() == kNatural ? *tone : degree));
 }
 
+std::optional<Interval> appliedResolution(const Chord& chord, const Shape shape)
+{
+    if (shape == Shape::DiminishedTriad || shape == Shape::Diminished7 || shape == Shape::HalfDiminished7)
+    {
+        return kMinorSecond;
+    }
+    if (shape == Shape::MajorTriad || (chord.hasInterval(kMajorThird) && chord.hasInterval(kMinorSeventh)))
+    {
+        return kPerfectFourth;
+    }
+    return std::nullopt;
+}
+
 const ScaleType* tonicisedScale(const Catalogue& catalogue, const bool major)
 {
     return catalogue.scale(major ? "major" : "harmonic-minor");
@@ -555,6 +570,32 @@ DisplayOptions appliedOptions(const DisplayOptions& options)
     DisplayOptions applied = options;
     applied.numeralReference = NumeralReference::CurrentScale;
     return applied;
+}
+
+struct TonicisableTriad
+{
+    Chord triad;
+    bool major;
+};
+
+std::optional<TonicisableTriad> tonicisableTriad(const Scale& key, const Note root)
+{
+    const auto degree = key.degreeOf(root.pitchClass());
+    if (!degree || *degree == 1)
+    {
+        return std::nullopt;
+    }
+    auto triad = diatonicChord(key, *degree, Stack::Triads);
+    if (!triad || triad->root() != root)
+    {
+        return std::nullopt;
+    }
+    const Shape shape = shapeOf(*triad);
+    if (shape != Shape::MajorTriad && shape != Shape::MinorTriad)
+    {
+        return std::nullopt;
+    }
+    return TonicisableTriad{.triad = *std::move(triad), .major = shape == Shape::MajorTriad};
 }
 
 struct SecondaryTargetNumeral
@@ -749,6 +790,85 @@ std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperC
     return suffix;
 }
 
+RomanNumeral numeralFields(const Chord& chord, const Scale& key, const DisplayOptions& options)
+{
+    RomanNumeral result;
+    const bool fromScale = measuresFromScale(key, options);
+    result.fellBack = options.numeralReference == NumeralReference::CurrentScale && !fromScale;
+
+    const Interval fromTonic = intervalBetween(key.tonic(), chord.root());
+    result.degree = fromTonic.number();
+    result.alteration = fromTonic.alteration() - (fromScale ? scaleAlteration(key, result.degree) : kNatural);
+    result.upperCase = !isMinor(chord.formula());
+    result.inversion = inversionOf(chord);
+    result.function = functionOf(fromTonic);
+    return result;
+}
+
+std::string plainNumeralText(const RomanNumeral& numeral, const Chord& chord, const Shape shape,
+                             const Catalogue& catalogue, const DisplayOptions& options)
+{
+    const bool figured =
+        options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, numeral.inversion);
+    return numeralText(numeral, options.accidentals) +
+           (figured ? figuredSuffix(shape, numeral.inversion, options.symbolStyle)
+                    : slashSuffix(chord, shape, numeral.upperCase, catalogue, options));
+}
+
+bool isPlainTonicOrSubdominantTriad(const Chord& chord, const Scale& key, const Shape shape)
+{
+    if (shape != Shape::MajorTriad)
+    {
+        return false;
+    }
+    const auto degree = key.degreeOf(chord.root().pitchClass());
+    return degree == 1 || degree == 4;
+}
+
+struct Secondary
+{
+    std::string text;
+    SecondaryTarget target;
+};
+
+std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape, const Scale& key,
+                                          const Catalogue& catalogue, const DisplayOptions& options)
+{
+    if (!options.secondaryNumerals || !key.isHeptatonic() ||
+        chord.pitchClasses().isSubsetOf(key.pitchClasses()))
+    {
+        return std::nullopt;
+    }
+    if (isPlainTonicOrSubdominantTriad(chord, key, shape))
+    {
+        return std::nullopt;
+    }
+    const auto resolution = appliedResolution(chord, shape);
+    if (!resolution)
+    {
+        return std::nullopt;
+    }
+    const auto target = tonicisableTriad(key, transpose(chord.root(), *resolution));
+    if (!target)
+    {
+        return std::nullopt;
+    }
+
+    const ScaleType* type = tonicisedScale(catalogue, target->major);
+    if (!type)
+    {
+        return std::nullopt;
+    }
+    const Scale tonicised(target->triad.root(), *type);
+    const auto applied = appliedOptions(options);
+    const auto appliedNumeral = numeralFields(chord, tonicised, applied);
+
+    const auto targetNumeral = numeralFields(target->triad, key, options);
+    return Secondary{.text = plainNumeralText(appliedNumeral, chord, shape, catalogue, applied) + "/" +
+                             numeralText(targetNumeral, options.accidentals),
+                     .target = {.degree = targetNumeral.degree, .alteration = targetNumeral.alteration}};
+}
+
 } // namespace
 
 std::string_view functionNameText(const FunctionName name)
@@ -778,23 +898,15 @@ std::string_view functionNameText(const FunctionName name)
 RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue& catalogue,
                           const DisplayOptions& options)
 {
-    RomanNumeral result;
-    const bool fromScale = measuresFromScale(key, options);
-    result.fellBack = options.numeralReference == NumeralReference::CurrentScale && !fromScale;
-
-    const Interval fromTonic = intervalBetween(key.tonic(), chord.root());
-    result.degree = fromTonic.number();
-    result.alteration = fromTonic.alteration() - (fromScale ? scaleAlteration(key, result.degree) : kNatural);
-    result.upperCase = !isMinor(chord.formula());
-    result.inversion = inversionOf(chord);
-    result.function = functionOf(fromTonic);
-
+    RomanNumeral result = numeralFields(chord, key, options);
     const Shape shape = shapeOf(chord);
-    const bool figured =
-        options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, result.inversion);
-    result.text = numeralText(result, options.accidentals) +
-                  (figured ? figuredSuffix(shape, result.inversion, options.symbolStyle)
-                           : slashSuffix(chord, shape, result.upperCase, catalogue, options));
+    if (auto secondary = secondaryNumeral(chord, shape, key, catalogue, options))
+    {
+        result.text = std::move(secondary->text);
+        result.secondary = secondary->target;
+        return result;
+    }
+    result.text = plainNumeralText(result, chord, shape, catalogue, options);
     return result;
 }
 

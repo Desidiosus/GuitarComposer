@@ -45,6 +45,7 @@ struct DisplayOptions
     OctaveConvention octaves = OctaveConvention::MiddleC4;
     NumeralReference numeralReference = NumeralReference::CurrentScale;
     InversionStyle inversionStyle = InversionStyle::FiguredBass;
+    bool secondaryNumerals = true;
 
     bool operator==(const DisplayOptions&) const = default;
 };

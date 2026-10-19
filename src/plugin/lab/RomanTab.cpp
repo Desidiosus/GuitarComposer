@@ -18,6 +18,11 @@ std::string describeError(const theory::ParseError& error)
     return "can't read at position " + std::to_string(error.position) + ": " + parseErrorText(error);
 }
 
+std::string functionLabel(const theory::RomanNumeral& numeral)
+{
+    return numeral.secondary ? "secondary" : std::string(theory::functionNameText(numeral.function));
+}
+
 std::string numeralFor(const std::string& symbol, const theory::Scale& key,
                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
@@ -31,7 +36,7 @@ std::string numeralFor(const std::string& symbol, const theory::Scale& key,
         return "no chord";
     }
     const auto numeral = theory::romanNumeral(std::get<theory::Chord>(*parsed), key, catalogue, options);
-    return numeral.text + "  (" + std::string(theory::functionNameText(numeral.function)) + ")" +
+    return numeral.text + "  (" + functionLabel(numeral) + ")" +
            (numeral.fellBack ? "  (relative to the major scale)" : "");
 }
 
