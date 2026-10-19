@@ -20,11 +20,6 @@ using namespace testdata;
 namespace
 {
 
-Scale key(const Letter letter, const int alteration, const std::string_view scaleId)
-{
-    return Scale(Note(letter, alteration), *shippedCatalogue().scale(scaleId));
-}
-
 std::string joined(const Tokens& tokens)
 {
     std::string text;

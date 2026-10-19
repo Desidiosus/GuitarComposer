@@ -3,6 +3,8 @@
 
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/ChordParser.h"
+#include "engine/theory/Note.h"
+#include "engine/theory/Scale.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <string>
@@ -20,6 +22,12 @@ inline const guitarcomposer::theory::Catalogue& shippedCatalogue()
     static const auto kLoaded =
         guitarcomposer::theory::Catalogue::fromDirectory(GUITARCOMPOSER_DATA_DIR).value();
     return kLoaded;
+}
+
+inline guitarcomposer::theory::Scale key(const guitarcomposer::theory::Letter letter, const int alteration,
+                                         const std::string_view scaleId)
+{
+    return {guitarcomposer::theory::Note(letter, alteration), *shippedCatalogue().scale(scaleId)};
 }
 
 inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
