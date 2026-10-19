@@ -92,6 +92,17 @@ TEST_CASE("scales with two candidates for a tone prefer the natural one", "[diat
     CHECK(diatonicChords(cBlues, Stack::Triads).front().chord == chordOf("Cm"));
 }
 
+TEST_CASE("a single degree stacks like the whole scale", "[diatonic]")
+{
+    const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
+    CHECK(diatonicChord(cMajor, 5, Stack::Sevenths) == chordOf("G7"));
+    CHECK(diatonicChord(cMajor, 7, Stack::Triads) == chordOf("Bdim"));
+    CHECK_FALSE(diatonicChord(cMajor, 8, Stack::Triads).has_value());
+
+    const Scale cPentatonic(Note(Letter::C, kNatural), *testCatalogue().scale("major-pentatonic"));
+    CHECK_FALSE(diatonicChord(cPentatonic, 2, Stack::Triads).has_value());
+}
+
 TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
 {
     const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));

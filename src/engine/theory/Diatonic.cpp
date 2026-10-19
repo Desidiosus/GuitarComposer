@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace guitarcomposer::theory
@@ -85,6 +86,15 @@ std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes,
     return Chord(root, formula);
 }
 
+std::optional<Note> noteAtDegree(const std::vector<Note>& notes, const int degree)
+{
+    if (degree < 1 || std::cmp_greater(degree, notes.size()))
+    {
+        return std::nullopt;
+    }
+    return notes[static_cast<std::size_t>(degree - 1)];
+}
+
 } // namespace
 
 std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
@@ -102,16 +112,27 @@ std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
     return result;
 }
 
+std::optional<Chord> diatonicChord(const Scale& scale, const int degree, const Stack stack)
+{
+    const auto notes = scale.notes();
+    const auto root = noteAtDegree(notes, degree);
+    if (!root)
+    {
+        return std::nullopt;
+    }
+    return stackOn(*root, notes, stackTones(stack));
+}
+
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree,
                                                   const Catalogue& catalogue)
 {
-    const auto notes = scale.notes();
-    if (degree < 1 || static_cast<std::size_t>(degree) > notes.size())
+    const auto note = noteAtDegree(scale.notes(), degree);
+    if (!note)
     {
         return {};
     }
 
-    const int root = notes[static_cast<std::size_t>(degree - 1)].pitchClass();
+    const int root = note->pitchClass();
     const auto scalePitchClasses = scale.pitchClasses();
     std::vector<const ChordQuality*> result;
     for (const auto& quality : catalogue.qualities())

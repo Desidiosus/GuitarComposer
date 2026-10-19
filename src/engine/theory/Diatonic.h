@@ -6,6 +6,7 @@
 #include "engine/theory/Scale.h"
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace guitarcomposer::theory
@@ -29,6 +30,7 @@ struct DiatonicChord
 };
 
 std::vector<DiatonicChord> diatonicChords(const Scale& scale, Stack stack);
+std::optional<Chord> diatonicChord(const Scale& scale, int degree, Stack stack);
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, int degree, const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory
