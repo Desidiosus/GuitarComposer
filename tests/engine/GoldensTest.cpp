@@ -28,6 +28,33 @@ Note noteOf(const Json& value)
     return parseNote(value.get<std::string>()).value();
 }
 
+bool isMajor(const Json& entry)
+{
+    return entry["mode"] == "major";
+}
+
+std::string goldenLabel(const Json& entry)
+{
+    return entry["key"].get<std::string>() + " " + entry["mode"].get<std::string>() + ": " +
+           entry["figure"].get<std::string>();
+}
+
+Scale goldenKey(const Json& entry)
+{
+    return {noteOf(entry["key"]), *shippedCatalogue().scale(isMajor(entry) ? "major" : "aeolian")};
+}
+
+Chord goldenChord(const Json& entry)
+{
+    const Note root = noteOf(entry["root"]);
+    std::vector<Interval> formula;
+    for (const auto& note : entry["notes"])
+    {
+        formula.push_back(intervalBetween(root, noteOf(note)));
+    }
+    return {root, formula, noteOf(entry["bass"])};
+}
+
 } // namespace
 
 TEST_CASE("chord symbols parse to the notes music21 gives them", "[golden]")
@@ -54,18 +81,11 @@ TEST_CASE("roman numerals agree with music21's analysis", "[golden]")
     REQUIRE(!entries.empty());
     for (const auto& entry : entries)
     {
-        const bool major = entry["mode"] == "major";
-        INFO(entry["key"].get<std::string>()
-             << " " << entry["mode"].get<std::string>() << ": " << entry["figure"].get<std::string>());
+        const bool major = isMajor(entry);
+        INFO(goldenLabel(entry));
 
-        const Scale key(noteOf(entry["key"]), *shippedCatalogue().scale(major ? "major" : "aeolian"));
-        const Note root = noteOf(entry["root"]);
-        std::vector<Interval> formula;
-        for (const auto& note : entry["notes"])
-        {
-            formula.push_back(intervalBetween(root, noteOf(note)));
-        }
-        const Chord chord(root, formula, noteOf(entry["bass"]));
+        const Scale key = goldenKey(entry);
+        const Chord chord = goldenChord(entry);
 
         DisplayOptions options;
         options.numeralReference = major ? NumeralReference::MajorOfTonic : NumeralReference::CurrentScale;
@@ -78,5 +98,51 @@ TEST_CASE("roman numerals agree with music21's analysis", "[golden]")
         {
             CHECK(numeral.alteration == entry["alteration"].get<int>());
         }
+    }
+}
+
+TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
+{
+    const auto golden = fixture("secondary_numerals.json");
+    const auto& entries = golden["entries"];
+    REQUIRE(!entries.empty());
+    for (const auto& entry : entries)
+    {
+        const auto figure = entry["figure"].get<std::string>();
+        INFO(goldenLabel(entry));
+
+        const Scale key = goldenKey(entry);
+        const Chord chord = goldenChord(entry);
+        const auto numeral = romanNumeral(chord, key, shippedCatalogue(), {});
+        CHECK(numeral.text == figure);
+        REQUIRE(numeral.secondary.has_value());
+        CHECK(numeral.secondary->degree == entry["targetDegree"].get<int>());
+        CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<int>());
+
+        DisplayOptions majorOfTonic;
+        majorOfTonic.numeralReference = NumeralReference::MajorOfTonic;
+        const auto fromMajor = romanNumeral(chord, key, shippedCatalogue(), majorOfTonic);
+        const Interval toTarget = intervalBetween(key.tonic(), noteOf(entry["targetRoot"]));
+        CHECK(fromMajor.secondary ==
+              SecondaryTarget{.degree = toTarget.number(), .alteration = toTarget.alteration()});
+
+        const auto parsed = parseRoman(figure, key, shippedCatalogue(), {});
+        REQUIRE(parsed.has_value());
+        CHECK(parsed->front() == chord);
+    }
+}
+
+TEST_CASE("chromatic chords music21 reads as plain numerals stay plain", "[golden]")
+{
+    const auto golden = fixture("secondary_numerals.json");
+    const auto& entries = golden["plain"];
+    REQUIRE(!entries.empty());
+    for (const auto& entry : entries)
+    {
+        INFO(goldenLabel(entry));
+
+        const auto numeral = romanNumeral(goldenChord(entry), goldenKey(entry), shippedCatalogue(), {});
+        CHECK_FALSE(numeral.secondary.has_value());
+        CHECK(numeral.degree == entry["degree"].get<int>());
     }
 }
