@@ -25,6 +25,7 @@ class Scale
     [[nodiscard]] bool contains(int pitchClass) const;
     [[nodiscard]] std::optional<int> degreeOf(int pitchClass) const;
     [[nodiscard]] std::optional<Note> noteOf(int pitchClass) const;
+    [[nodiscard]] Note noteAt(int degree) const;
     [[nodiscard]] bool isHeptatonic() const;
     [[nodiscard]] std::size_t size() const { return type_->formula.size(); }
 

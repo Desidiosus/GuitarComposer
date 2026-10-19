@@ -7,6 +7,7 @@
 #include "engine/theory/Scale.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -37,6 +38,17 @@ inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
     REQUIRE(parsed.has_value());
     REQUIRE(std::holds_alternative<guitarcomposer::theory::Chord>(*parsed));
     return std::get<guitarcomposer::theory::Chord>(*parsed);
+}
+
+inline std::vector<guitarcomposer::theory::Chord>
+chordsOf(const std::initializer_list<std::string_view> symbols)
+{
+    std::vector<guitarcomposer::theory::Chord> chords;
+    for (const auto symbol : symbols)
+    {
+        chords.push_back(chordOf(symbol));
+    }
+    return chords;
 }
 
 inline Tokens tokensOf(const guitarcomposer::theory::Chord& chord)

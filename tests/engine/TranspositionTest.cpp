@@ -4,12 +4,12 @@
 
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/Naming.h"
 #include "engine/theory/Note.h"
 #include "engine/theory/Roman.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <string>
-#include <string_view>
 #include <vector>
 
 using namespace guitarcomposer::theory;
@@ -20,14 +20,14 @@ namespace
 
 constexpr int kLargestTransposition = kSemitonesPerOctave - 1;
 
-std::vector<Chord> chordsOf(const std::initializer_list<std::string_view> symbols)
+std::vector<std::string> namesOf(const std::vector<Chord>& chords)
 {
-    std::vector<Chord> chords;
-    for (const auto symbol : symbols)
+    std::vector<std::string> texts;
+    for (const auto& chord : chords)
     {
-        chords.push_back(chordOf(symbol));
+        texts.push_back(describeChord(chord, shippedCatalogue(), {}).text);
     }
-    return chords;
+    return texts;
 }
 
 } // namespace
@@ -124,4 +124,70 @@ TEST_CASE("transposed notes stay in the MIDI range", "[transposition]")
     CHECK(transposeNotes(std::vector{60, 64, 67}, 5) == std::vector{65, 69, 72});
     CHECK(transposeNotes(std::vector{kHighestMidiNote, 125}, 4) == std::vector{119, 117});
     CHECK(transposeNotes(std::vector{kLowestMidiNote, 2}, -3) == std::vector{9, 11});
+}
+
+TEST_CASE("mapping to another scale moves notes by degree", "[transposition]")
+{
+    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMinor = key(Letter::C, kNatural, "aeolian");
+    CHECK(mapNotesToScale(std::vector{60, 62, 64, 65, 67, 69, 71, 72}, cMajor, cMinor).value() ==
+          std::vector{60, 62, 63, 65, 67, 68, 70, 72});
+    CHECK(mapNotesToScale(std::vector{61, 66, 70}, cMajor, cMinor).value() == std::vector{61, 66, 70});
+
+    const auto dDorian = key(Letter::D, kNatural, "dorian");
+    CHECK(mapNotesToScale(std::vector{60, 64, 61}, cMajor, dDorian).value() == std::vector{62, 65, 63});
+}
+
+TEST_CASE("mapped notes stay within half an octave of the original", "[transposition]")
+{
+    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto fSharpMajor = key(Letter::F, kSharp, "major");
+    std::vector<int> notes;
+    for (int note = 40; note < 90; ++note)
+    {
+        notes.push_back(note);
+    }
+    const auto mapped = mapNotesToScale(notes, cMajor, fSharpMajor).value();
+    for (std::size_t index = 0; index < notes.size(); ++index)
+    {
+        INFO(notes[index] << " -> " << mapped[index]);
+        CHECK(mapped[index] - notes[index] >= -kSemitonesPerHalfOctave);
+        CHECK(mapped[index] - notes[index] < kSemitonesPerHalfOctave);
+    }
+}
+
+TEST_CASE("mapping chords renames them in the target scale", "[transposition]")
+{
+    const auto mapped =
+        mapChordsToScale(chordsOf({"C", "Am", "F", "G7", "G/B"}), key(Letter::C, kNatural, "major"),
+                         key(Letter::C, kNatural, "aeolian"));
+    REQUIRE(mapped.has_value());
+    CHECK(mapped->key.tonic() == Note(Letter::C, kNatural));
+    CHECK(namesOf(mapped->chords) == std::vector<std::string>{"Cm", "Ab", "Fm", "Gm7", "Gm/Bb"});
+}
+
+TEST_CASE("mapping chords keeps their roots and extensions", "[transposition]")
+{
+    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMinor = key(Letter::C, kNatural, "aeolian");
+    const auto mapped = mapChordsToScale(chordsOf({"C6", "C9"}), cMajor, cMinor);
+    REQUIRE(mapped.has_value());
+    CHECK(mapped->chords ==
+          std::vector{Chord(Note(Letter::C, kNatural), {kMinorThird, kPerfectFifth, kMinorSixth}),
+                      chordOf("Cm9")});
+}
+
+TEST_CASE("mapping refuses to merge two notes of a chord", "[transposition]")
+{
+    CHECK(mapChordsToScale(chordsOf({"C7#9"}), key(Letter::C, kNatural, "major"),
+                           key(Letter::C, kNatural, "aeolian"))
+              .error() == MappingError::ChordTonesMerge);
+}
+
+TEST_CASE("mapping needs scales of the same size", "[transposition]")
+{
+    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto pentatonic = key(Letter::C, kNatural, "major-pentatonic");
+    CHECK(mapNotesToScale(std::vector{60}, cMajor, pentatonic).error() == MappingError::ScaleSizesDiffer);
+    CHECK(mapChordsToScale(chordsOf({"C"}), cMajor, pentatonic).error() == MappingError::ScaleSizesDiffer);
 }

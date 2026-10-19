@@ -5,6 +5,7 @@ namespace guitarcomposer::theory
 {
 
 inline constexpr int kSemitonesPerOctave = 12;
+inline constexpr int kSemitonesPerHalfOctave = 6;
 inline constexpr int kLettersPerOctave = 7;
 inline constexpr int kFifthsPerSharp = 7;
 inline constexpr int kNatural = 0;

@@ -39,7 +39,7 @@ std::size_t index(const int pitchClass)
 int alterationReaching(const int pitchClass, const Letter letter)
 {
     const int alteration = positiveModulo(pitchClass - naturalPitchClass(letter), kSemitonesPerOctave);
-    return alteration > kSemitonesPerOctave / 2 ? alteration - kSemitonesPerOctave : alteration;
+    return alteration > kSemitonesPerHalfOctave ? alteration - kSemitonesPerOctave : alteration;
 }
 
 std::tuple<int, int, int> tonicScore(const Note tonic, const ScaleType& type)

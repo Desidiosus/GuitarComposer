@@ -6,6 +6,8 @@
 #include "engine/theory/Spelling.h"
 
 #include <cstdlib>
+#include <optional>
+#include <utility>
 
 namespace guitarcomposer::theory
 {
@@ -57,6 +59,55 @@ int intoMidiRange(const int note)
     return note;
 }
 
+Note mappedNote(const Note note, const Scale& from, const Scale& to)
+{
+    if (const auto degree = from.degreeOf(note.pitchClass()))
+    {
+        return to.noteAt(*degree);
+    }
+    return transpose(note, intervalBetween(from.tonic(), to.tonic()));
+}
+
+int mappedPitchClass(const int pitchClass, const Scale& from, const Scale& to)
+{
+    return mappedNote(spell(pitchClass, SpellingContext{.key = from}), from, to).pitchClass();
+}
+
+Interval mappedInterval(const Interval interval, const Note root, const Note mappedRoot, const Scale& from,
+                        const Scale& to)
+{
+    const auto simple = intervalBetween(mappedRoot, mappedNote(transpose(root, interval), from, to));
+    return Interval(simple.number() + interval.number() - interval.simpleNumber(), simple.alteration());
+}
+
+std::optional<Chord> mappedChord(const Chord& chord, const Scale& from, const Scale& to)
+{
+    const Note root = mappedNote(chord.root(), from, to);
+    std::vector<Interval> formula;
+    formula.reserve(chord.formula().size());
+    for (const auto& interval : chord.formula())
+    {
+        formula.push_back(mappedInterval(interval, chord.root(), root, from, to));
+    }
+    const auto bass = chord.bass().transform([&](const Note note) { return mappedNote(note, from, to); });
+    Chord mapped(root, std::move(formula), bass);
+    if (mapped.pitchClasses().size() < chord.pitchClasses().size())
+    {
+        return std::nullopt;
+    }
+    return mapped;
+}
+
+int nearestWithPitchClass(const int midiNote, const int pitchClass)
+{
+    int step = pitchClassOf(pitchClass - midiNote);
+    if (step >= kSemitonesPerHalfOctave)
+    {
+        step -= kSemitonesPerOctave;
+    }
+    return intoMidiRange(midiNote + step);
+}
+
 } // namespace
 
 Progression transpose(const std::span<const Chord> chords, const Scale& key, const int semitones)
@@ -85,6 +136,43 @@ std::vector<int> transposeNotes(const std::span<const int> midiNotes, const int 
     for (const int note : midiNotes)
     {
         result.push_back(intoMidiRange(note + semitones));
+    }
+    return result;
+}
+
+std::expected<std::vector<int>, MappingError> mapNotesToScale(const std::span<const int> midiNotes,
+                                                              const Scale& from, const Scale& to)
+{
+    if (from.size() != to.size())
+    {
+        return std::unexpected(MappingError::ScaleSizesDiffer);
+    }
+    std::vector<int> result;
+    result.reserve(midiNotes.size());
+    for (const int note : midiNotes)
+    {
+        result.push_back(nearestWithPitchClass(note, mappedPitchClass(pitchClassOf(note), from, to)));
+    }
+    return result;
+}
+
+std::expected<Progression, MappingError> mapChordsToScale(const std::span<const Chord> chords,
+                                                          const Scale& from, const Scale& to)
+{
+    if (from.size() != to.size())
+    {
+        return std::unexpected(MappingError::ScaleSizesDiffer);
+    }
+    Progression result{.key = to, .chords = {}};
+    result.chords.reserve(chords.size());
+    for (const auto& chord : chords)
+    {
+        auto mapped = mappedChord(chord, from, to);
+        if (!mapped)
+        {
+            return std::unexpected(MappingError::ChordTonesMerge);
+        }
+        result.chords.push_back(*std::move(mapped));
     }
     return result;
 }

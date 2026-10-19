@@ -5,7 +5,8 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
-#include <string>
+#include <initializer_list>
+#include <string_view>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -15,17 +16,8 @@ using namespace testdata;
 namespace
 {
 
-std::vector<theory::Chord> chordsOf(const std::vector<std::string>& symbols)
-{
-    std::vector<theory::Chord> chords;
-    for (const auto& symbol : symbols)
-    {
-        chords.push_back(chordOf(symbol));
-    }
-    return chords;
-}
-
-std::vector<CapoOption> suggestionsFor(const std::vector<std::string>& symbols, const Profile& profile = {})
+std::vector<CapoOption> suggestionsFor(const std::initializer_list<std::string_view> symbols,
+                                       const Profile& profile = {})
 {
     return suggestCapo(chordsOf(symbols), profile, shippedSources());
 }

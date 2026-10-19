@@ -86,13 +86,13 @@ std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes,
     return Chord(root, formula);
 }
 
-std::optional<Note> noteAtDegree(const std::vector<Note>& notes, const int degree)
+std::optional<Note> noteAtDegree(const Scale& scale, const int degree)
 {
-    if (degree < 1 || std::cmp_greater(degree, notes.size()))
+    if (degree < 1 || std::cmp_greater(degree, scale.size()))
     {
         return std::nullopt;
     }
-    return notes[static_cast<std::size_t>(degree - 1)];
+    return scale.noteAt(degree);
 }
 
 } // namespace
@@ -114,19 +114,18 @@ std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
 
 std::optional<Chord> diatonicChord(const Scale& scale, const int degree, const Stack stack)
 {
-    const auto notes = scale.notes();
-    const auto root = noteAtDegree(notes, degree);
+    const auto root = noteAtDegree(scale, degree);
     if (!root)
     {
         return std::nullopt;
     }
-    return stackOn(*root, notes, stackTones(stack));
+    return stackOn(*root, scale.notes(), stackTones(stack));
 }
 
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree,
                                                   const Catalogue& catalogue)
 {
-    const auto note = noteAtDegree(scale.notes(), degree);
+    const auto note = noteAtDegree(scale, degree);
     if (!note)
     {
         return {};

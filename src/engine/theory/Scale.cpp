@@ -5,6 +5,7 @@
 #include "engine/theory/Constants.h"
 
 #include <array>
+#include <cassert>
 
 namespace guitarcomposer::theory
 {
@@ -51,7 +52,13 @@ std::optional<Note> Scale::noteOf(const int pitchClass) const
     {
         return std::nullopt;
     }
-    return transpose(tonic_, type_->formula[static_cast<std::size_t>(*degree - 1)]);
+    return noteAt(*degree);
+}
+
+Note Scale::noteAt(const int degree) const
+{
+    assert(degree >= 1 && static_cast<std::size_t>(degree) <= size());
+    return transpose(tonic_, type_->formula[static_cast<std::size_t>(degree - 1)]);
 }
 
 bool Scale::isHeptatonic() const
