@@ -3,9 +3,12 @@
 
 #include "engine/guitar/TuningCatalogue.h"
 #include "engine/theory/Catalogue.h"
+#include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
+#include "plugin/StateValues.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
 
@@ -31,6 +34,13 @@ inline const juce::Identifier kRomanNumerals{"romanNumerals"};
 inline const juce::Identifier kRomanChords{"romanChords"};
 inline const juce::Identifier kShapesChord{"shapesChord"};
 inline const juce::Identifier kCapoProgression{"capoProgression"};
+inline const juce::Identifier kTransformChords{"transformChords"};
+inline const juce::Identifier kTransformTonic{"transformTonic"};
+inline const juce::Identifier kTransformScale{"transformScale"};
+inline const juce::Identifier kTransformOperation{"transformOperation"};
+inline const juce::Identifier kTransformSemitones{"transformSemitones"};
+inline const juce::Identifier kTransformTargetTonic{"transformTargetTonic"};
+inline const juce::Identifier kTransformTargetScale{"transformTargetScale"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kSymbolStyle{"symbolStyle"};
 inline const juce::Identifier kAccidentals{"accidentals"};
@@ -46,6 +56,21 @@ inline const juce::Identifier kSecondaryNumerals{"secondaryNumerals"};
 inline constexpr int kCurrentStateVersion = 2;
 
 inline constexpr int kScaleNotesStack = 100;
+
+enum class TransformOperation : std::uint8_t
+{
+    Transpose,
+    ChangeKey,
+    RelabelKey,
+    MapToScale
+};
+
+inline constexpr Names<TransformOperation, 4> kTransformOperations{
+    {{TransformOperation::Transpose, "transpose"},
+     {TransformOperation::ChangeKey, "change-key"},
+     {TransformOperation::RelabelKey, "relabel-key"},
+     {TransformOperation::MapToScale, "map-to-scale"}}};
+inline constexpr int kMaxTransposeSemitones = theory::kSemitonesPerOctave - 1;
 
 juce::ValueTree makeDefaultState();
 std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const theory::Catalogue& catalogue,

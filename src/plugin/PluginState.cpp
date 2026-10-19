@@ -16,6 +16,8 @@ namespace
 
 constexpr int kDefaultScaleDegree = 5;
 constexpr auto kDefaultScaleId = "major";
+constexpr auto kDefaultTargetScaleId = "aeolian";
+constexpr int kDefaultTransposeSemitones = 2;
 constexpr int kStackCount = static_cast<int>(theory::Stack::Sus4) + 1;
 
 constexpr Names<theory::SymbolStyle, 4> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
@@ -74,15 +76,20 @@ void validateLab(juce::ValueTree& lab, const theory::Catalogue& catalogue)
         }
     };
     keepIf(ids::kNameNotesSelection, isMidiNoteList(lab.getProperty(ids::kNameNotesSelection)));
-    for (const auto& id : {ids::kScaleTonic, ids::kRomanTonic})
+    for (const auto& id :
+         {ids::kScaleTonic, ids::kRomanTonic, ids::kTransformTonic, ids::kTransformTargetTonic})
     {
         keepIf(id, isIntegerIn(lab.getProperty(id), 0, theory::kSemitonesPerOctave - 1));
     }
-    for (const auto& id : {ids::kScaleId, ids::kRomanScale})
+    for (const auto& id : {ids::kScaleId, ids::kRomanScale, ids::kTransformScale, ids::kTransformTargetScale})
     {
         keepIf(id, scaleNamed(catalogue, lab.getProperty(id)) != nullptr);
     }
     keepIf(ids::kScaleStack, isStackChoice(lab.getProperty(ids::kScaleStack)));
+    keepIf(ids::kTransformOperation,
+           isChoice(lab.getProperty(ids::kTransformOperation), kTransformOperations));
+    keepIf(ids::kTransformSemitones, isIntegerIn(lab.getProperty(ids::kTransformSemitones),
+                                                 -kMaxTransposeSemitones, kMaxTransposeSemitones));
 
     lab.setProperty(ids::kScaleDegree, scaleDegreeFor(lab, catalogue), nullptr);
 }
@@ -110,6 +117,13 @@ juce::ValueTree makeDefaultState()
     lab.setProperty(ids::kRomanChords, "C Am F G7 Bb Fm/Ab", nullptr);
     lab.setProperty(ids::kShapesChord, "C", nullptr);
     lab.setProperty(ids::kCapoProgression, "E A B C#m", nullptr);
+    lab.setProperty(ids::kTransformChords, "C Am F G7", nullptr);
+    lab.setProperty(ids::kTransformTonic, 0, nullptr);
+    lab.setProperty(ids::kTransformScale, kDefaultScaleId, nullptr);
+    writeChoice(lab, ids::kTransformOperation, kTransformOperations, TransformOperation::Transpose);
+    lab.setProperty(ids::kTransformSemitones, kDefaultTransposeSemitones, nullptr);
+    lab.setProperty(ids::kTransformTargetTonic, 0, nullptr);
+    lab.setProperty(ids::kTransformTargetScale, kDefaultTargetScaleId, nullptr);
     state.appendChild(lab, nullptr);
 
     state.appendChild(makeDefaultInstrument(), nullptr);

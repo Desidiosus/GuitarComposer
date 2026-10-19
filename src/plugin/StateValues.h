@@ -33,17 +33,23 @@ Enum readChoice(const juce::ValueTree& tree, const juce::Identifier& id, const N
     return findChoice(tree.getProperty(id), names).value_or(fallback);
 }
 
-template <typename Enum, std::size_t Size>
-void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
-                 Enum value)
+template <typename Enum, std::size_t Size> juce::String choiceName(const Names<Enum, Size>& names, Enum value)
 {
     for (const auto& [candidate, name] : names)
     {
         if (candidate == value)
         {
-            tree.setProperty(id, juce::String(name), nullptr);
+            return name;
         }
     }
+    return {};
+}
+
+template <typename Enum, std::size_t Size>
+void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
+                 Enum value)
+{
+    tree.setProperty(id, choiceName(names, value), nullptr);
 }
 
 template <typename Enum, std::size_t Size>

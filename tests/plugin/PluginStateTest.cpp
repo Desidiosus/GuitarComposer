@@ -10,6 +10,27 @@
 
 using namespace guitarcomposer::plugin;
 
+namespace
+{
+
+using LabValue = std::pair<juce::Identifier, juce::String>;
+using LabValues = std::initializer_list<LabValue>;
+
+juce::ValueTree restoredLab(const LabValues values,
+                            const guitarcomposer::theory::Catalogue& catalogue = testdata::shippedCatalogue())
+{
+    juce::XmlElement saved("GuitarComposerState");
+    saved.setAttribute("formatVersion", kCurrentStateVersion);
+    auto* lab = saved.createNewChildElement("Lab");
+    for (const auto& [id, value] : values)
+    {
+        lab->setAttribute(id, value);
+    }
+    return restoreState(saved, catalogue, testdata::shippedTunings())->getChildWithName(ids::kLab);
+}
+
+} // namespace
+
 TEST_CASE("the default state is versioned and never empty", "[state]")
 {
     const auto state = makeDefaultState();
@@ -59,23 +80,15 @@ TEST_CASE("restoring state fills in missing lab values with their defaults", "[s
 TEST_CASE("restoring state replaces invalid lab values with their defaults", "[state]")
 {
     const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
-    const auto restoredLab = [](const juce::Identifier& id, const juce::String& value)
-    {
-        juce::XmlElement saved("GuitarComposerState");
-        saved.setAttribute("formatVersion", kCurrentStateVersion);
-        saved.createNewChildElement("Lab")->setAttribute(id, value);
-        return restoreState(saved, testdata::shippedCatalogue(), testdata::shippedTunings())
-            ->getChildWithName(ids::kLab);
-    };
 
     for (const auto* notes : {"60 200", "-1", "60 x", "60.5", "99999999999 60"})
     {
         INFO(notes);
-        CHECK(restoredLab(ids::kNameNotesSelection, notes).isEquivalentTo(defaults));
+        CHECK(restoredLab({{ids::kNameNotesSelection, notes}}).isEquivalentTo(defaults));
     }
-    CHECK(restoredLab(ids::kNameNotesSelection, "0 64 127").getProperty(ids::kNameNotesSelection) ==
+    CHECK(restoredLab({{ids::kNameNotesSelection, "0 64 127"}}).getProperty(ids::kNameNotesSelection) ==
           "0 64 127");
-    CHECK(restoredLab(ids::kChordInput, "Bb7(#11)").getProperty(ids::kChordInput) == "Bb7(#11)");
+    CHECK(restoredLab({{ids::kChordInput, "Bb7(#11)"}}).getProperty(ids::kChordInput) == "Bb7(#11)");
 }
 
 TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show", "[state]")
@@ -86,20 +99,10 @@ TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show"
                                    {"id": "major", "name": "Major", "formula": ["1","2","3","4","5","6","7"]},
                                    {"id": "major-pentatonic", "name": "Major pentatonic", "formula": ["1","2","3","5","6"]}]})")
                                .value();
+    const auto restored = [&](const LabValues values) { return restoredLab(values, catalogue); };
     const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
-    const auto restoredLab = [&](std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
-    {
-        juce::XmlElement saved("GuitarComposerState");
-        saved.setAttribute("formatVersion", kCurrentStateVersion);
-        auto* lab = saved.createNewChildElement("Lab");
-        for (const auto& [id, value] : values)
-        {
-            lab->setAttribute(id, value);
-        }
-        return restoreState(saved, catalogue, testdata::shippedTunings())->getChildWithName(ids::kLab);
-    };
 
-    const std::vector<std::pair<juce::Identifier, juce::String>> invalid{
+    const std::vector<LabValue> invalid{
         {ids::kScaleTonic, "12"},    {ids::kScaleTonic, "-1"},  {ids::kRomanTonic, "C"},
         {ids::kScaleId, "lydian"},   {ids::kRomanScale, ""},    {ids::kScaleStack, "-1"},
         {ids::kScaleStack, "0"},     {ids::kScaleStack, "8"},   {ids::kScaleStack, "101"},
@@ -109,23 +112,56 @@ TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show"
     for (const auto& [id, value] : invalid)
     {
         INFO(id.toString() << " = " << value);
-        CHECK(restoredLab({{id, value}}).isEquivalentTo(defaults));
+        CHECK(restored({{id, value}}).isEquivalentTo(defaults));
     }
 
-    const auto valid = restoredLab({{ids::kScaleTonic, "11"},
-                                    {ids::kRomanTonic, "3"},
-                                    {ids::kScaleId, "major-pentatonic"},
-                                    {ids::kRomanScale, "major-pentatonic"},
-                                    {ids::kScaleStack, juce::String(kScaleNotesStack)},
-                                    {ids::kScaleDegree, "4"}});
+    const auto valid = restored({{ids::kScaleTonic, "11"},
+                                 {ids::kRomanTonic, "3"},
+                                 {ids::kScaleId, "major-pentatonic"},
+                                 {ids::kRomanScale, "major-pentatonic"},
+                                 {ids::kScaleStack, juce::String(kScaleNotesStack)},
+                                 {ids::kScaleDegree, "4"}});
     CHECK(static_cast<int>(valid.getProperty(ids::kScaleTonic)) == 11);
     CHECK(static_cast<int>(valid.getProperty(ids::kRomanTonic)) == 3);
     CHECK(valid.getProperty(ids::kScaleId) == "major-pentatonic");
     CHECK(valid.getProperty(ids::kRomanScale) == "major-pentatonic");
     CHECK(static_cast<int>(valid.getProperty(ids::kScaleStack)) == kScaleNotesStack);
     CHECK(static_cast<int>(valid.getProperty(ids::kScaleDegree)) == 4);
-    CHECK(static_cast<int>(restoredLab({{ids::kScaleStack, "7"}}).getProperty(ids::kScaleStack)) == 7);
-    CHECK(static_cast<int>(restoredLab({{ids::kScaleDegree, "7"}}).getProperty(ids::kScaleDegree)) == 7);
+    CHECK(static_cast<int>(restored({{ids::kScaleStack, "7"}}).getProperty(ids::kScaleStack)) == 7);
+    CHECK(static_cast<int>(restored({{ids::kScaleDegree, "7"}}).getProperty(ids::kScaleDegree)) == 7);
+}
+
+TEST_CASE("restoring state replaces Transform values the tab cannot show", "[state]")
+{
+    const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
+
+    const std::vector<LabValue> invalid{
+        {ids::kTransformTonic, "12"},     {ids::kTransformTargetTonic, "-1"},
+        {ids::kTransformScale, "nope"},   {ids::kTransformTargetScale, ""},
+        {ids::kTransformOperation, "3"},  {ids::kTransformOperation, "rotate"},
+        {ids::kTransformSemitones, "12"}, {ids::kTransformSemitones, "-12"},
+        {ids::kTransformSemitones, "up"},
+    };
+    for (const auto& [id, value] : invalid)
+    {
+        INFO(id.toString() << " = " << value);
+        CHECK(restoredLab({{id, value}}).isEquivalentTo(defaults));
+    }
+
+    const std::vector<LabValue> valid{
+        {ids::kTransformTonic, "11"},
+        {ids::kTransformTargetTonic, "7"},
+        {ids::kTransformScale, "dorian"},
+        {ids::kTransformTargetScale, "major-pentatonic"},
+        {ids::kTransformOperation, "map-to-scale"},
+        {ids::kTransformSemitones, "-11"},
+        {ids::kTransformChords, "Dm7 G7 Cmaj7"},
+    };
+    for (const auto& [id, value] : valid)
+    {
+        INFO(id.toString() << " = " << value);
+        CHECK(restoredLab({{id, value}}).getProperty(id).toString() == value);
+    }
 }
 
 TEST_CASE("the Scale tab's degree follows the scale's size", "[state]")
