@@ -5,8 +5,11 @@
 #include "plugin/EngineWorker.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PluginState.h"
+#include "plugin/StateValues.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <functional>
 #include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -99,6 +102,31 @@ inline std::optional<int> selectedIndex(const juce::ComboBox& box)
     return index < 0 ? std::nullopt : std::optional(index);
 }
 
+template <typename Enum, std::size_t Size>
+void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
+{
+    for (std::size_t index = 0; index < Size; ++index)
+    {
+        box.addItem(labels[index].second, static_cast<int>(index) + 1);
+    }
+}
+
+template <typename Enum, std::size_t Size>
+void showChoice(juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum value)
+{
+    const auto found =
+        std::ranges::find_if(labels, [value](const auto& label) { return label.first == value; });
+    box.setSelectedId(static_cast<int>(found - labels.begin()) + 1, juce::dontSendNotification);
+}
+
+template <typename Enum, std::size_t Size>
+Enum chosen(const juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum fallback)
+{
+    const int id = box.getSelectedId();
+    return id >= 1 && std::cmp_less_equal(id, Size) ? labels[static_cast<std::size_t>(id - 1)].first
+                                                    : fallback;
+}
+
 inline void makeReadout(juce::TextEditor& editor)
 {
     editor.setMultiLine(true);
@@ -109,6 +137,11 @@ inline void makeReadout(juce::TextEditor& editor)
 inline std::string parseErrorText(const theory::ParseError& error)
 {
     return error.message + (error.token.empty() ? "" : " \"" + error.token + "\"");
+}
+
+inline std::string sequenceErrorText(const theory::ParseError& error)
+{
+    return "Can't read \"" + error.token + "\"";
 }
 
 template <std::ranges::input_range Parts> std::string joined(Parts&& parts, const std::string_view separator)

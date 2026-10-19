@@ -29,7 +29,7 @@ std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions&
                " ");
     const auto tags = joined(type.tags, ", ");
 
-    std::string text = theory::formatNote(key.tonic(), options.accidentals) + " " + type.name + "\n\n";
+    std::string text = theory::formatKey(key, options.accidentals) + "\n\n";
     text += "Notes:        " + notes + "\n";
     text += "Brightness:   " + juce::String(type.brightness, 2).toStdString() + "\n";
     text += "Tags:         " + (tags.empty() ? std::string(kNoneYet) : tags) + "\n";
@@ -168,7 +168,7 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
     }
 
     text += fittingQualities(key, degreeNumber, catalogue, options);
-    analysis.clipName = juce::String(theory::formatNote(key.tonic()) + " " + key.type().name + " " +
+    analysis.clipName = juce::String(theory::formatKey(key) + " " +
                                      (stackIndex ? kStackNames[*stackIndex].toStdString() : "scale"));
     analysis.text = text;
     return analysis;

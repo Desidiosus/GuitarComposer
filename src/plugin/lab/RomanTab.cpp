@@ -117,8 +117,7 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
                                      const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     Analysis analysis;
-    std::string text = "Key: " + theory::formatNote(key.tonic(), options.accidentals) + " " +
-                       key.type().name + "\n\nNumerals to chords:\n";
+    std::string text = "Key: " + theory::formatKey(key, options.accidentals) + "\n\nNumerals to chords:\n";
 
     if (const auto numerals = theory::parseRoman(numeralsText, key, catalogue, options); !numerals)
     {

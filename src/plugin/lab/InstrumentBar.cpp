@@ -20,31 +20,6 @@ constexpr Names<guitar::ShapeStyle, 3> kStyleLabels{{{guitar::ShapeStyle::Either
                                                      {guitar::ShapeStyle::Open, "Prefer open"},
                                                      {guitar::ShapeStyle::Barre, "Prefer barre"}}};
 
-template <typename Enum, std::size_t Size>
-void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
-{
-    for (std::size_t index = 0; index < Size; ++index)
-    {
-        box.addItem(labels[index].second, static_cast<int>(index) + 1);
-    }
-}
-
-template <typename Enum, std::size_t Size>
-void showChoice(juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum value)
-{
-    const auto found =
-        std::ranges::find_if(labels, [value](const auto& label) { return label.first == value; });
-    box.setSelectedId(static_cast<int>(found - labels.begin()) + 1, juce::dontSendNotification);
-}
-
-template <typename Enum, std::size_t Size>
-Enum chosen(const juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum fallback)
-{
-    const int id = box.getSelectedId();
-    return id >= 1 && std::cmp_less_equal(id, Size) ? labels[static_cast<std::size_t>(id - 1)].first
-                                                    : fallback;
-}
-
 juce::String headingFor(const guitar::TuningCategory category)
 {
     return juce::String(std::string(guitar::categoryName(category))).toUpperCase();

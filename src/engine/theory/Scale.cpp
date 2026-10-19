@@ -80,4 +80,9 @@ bool Scale::isHeptatonic() const
     return true;
 }
 
+std::string formatKey(const Scale& key, const Accidentals accidentals)
+{
+    return formatNote(key.tonic(), accidentals) + " " + key.type().name;
+}
+
 } // namespace guitarcomposer::theory

@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace guitarcomposer::theory
@@ -33,5 +34,7 @@ class Scale
     Note tonic_;
     const ScaleType* type_;
 };
+
+std::string formatKey(const Scale& key, Accidentals accidentals = Accidentals::Ascii);
 
 } // namespace guitarcomposer::theory

@@ -44,6 +44,7 @@ target_sources(GuitarComposer PRIVATE
     lab/DifficultyFilter.cpp
     lab/ScaleTab.cpp
     lab/RomanTab.cpp
+    lab/TransformTab.cpp
     lab/ChordDiagram.cpp
     lab/InstrumentBar.cpp
     lab/ShapesTab.cpp

@@ -326,7 +326,7 @@ std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progre
     const auto chords = theory::parseChordSequence(progressionText);
     if (!chords)
     {
-        return {{.capo = std::nullopt, .text = "Can't read \"" + chords.error().token + "\""}};
+        return {{.capo = std::nullopt, .text = sequenceErrorText(chords.error())}};
     }
     if (chords->empty())
     {
