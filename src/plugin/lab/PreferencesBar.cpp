@@ -49,8 +49,13 @@ PreferencesBar::PreferencesBar(std::function<void(const theory::DisplayOptions&)
         box->onChange = [this] { changed_(collect()); };
         addAndMakeVisible(box);
     }
-    slashBass_.onClick = [this] { changed_(collect()); };
-    addAndMakeVisible(slashBass_);
+    slashBass_.setTooltip("Show the bass note of inversions");
+    secondaryNumerals_.setTooltip("Write chords like D7 in C major as V7/V");
+    for (auto* toggle : {&slashBass_, &secondaryNumerals_})
+    {
+        toggle->onClick = [this] { changed_(collect()); };
+        addAndMakeVisible(toggle);
+    }
 
     setOptions({});
 }
@@ -64,6 +69,7 @@ void PreferencesBar::setOptions(const theory::DisplayOptions& options)
     select(numeralReference_, options.numeralReference);
     select(inversionStyle_, options.inversionStyle);
     slashBass_.setToggleState(options.showSlashBass, juce::dontSendNotification);
+    secondaryNumerals_.setToggleState(options.secondaryNumerals, juce::dontSendNotification);
 }
 
 theory::DisplayOptions PreferencesBar::collect() const
@@ -76,19 +82,21 @@ theory::DisplayOptions PreferencesBar::collect() const
     options.numeralReference = selected(numeralReference_, options.numeralReference);
     options.inversionStyle = selected(inversionStyle_, options.inversionStyle);
     options.showSlashBass = slashBass_.getToggleState();
+    options.secondaryNumerals = secondaryNumerals_.getToggleState();
     return options;
 }
 
 void PreferencesBar::resized()
 {
     auto area = getLocalBounds();
-    const int width = area.getWidth() / 7;
-    for (auto* component : std::initializer_list<Component*>{&symbolStyle_, &accidentals_, &spelling_,
-                                                             &octaves_, &numeralReference_, &inversionStyle_})
+    const std::initializer_list<Component*> columns{&symbolStyle_, &accidentals_,      &spelling_,
+                                                    &octaves_,     &numeralReference_, &inversionStyle_,
+                                                    &slashBass_,   &secondaryNumerals_};
+    const int width = area.getWidth() / static_cast<int>(columns.size());
+    for (auto* component : columns)
     {
         component->setBounds(area.removeFromLeft(width).reduced(2, 0));
     }
-    slashBass_.setBounds(area.reduced(2, 0));
 }
 
 } // namespace guitarcomposer::plugin

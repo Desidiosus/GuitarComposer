@@ -166,6 +166,8 @@ theory::DisplayOptions displayOptionsFrom(const juce::ValueTree& preferences)
         readChoice(preferences, ids::kNumeralReference, kNumeralReferences, options.numeralReference);
     options.inversionStyle =
         readChoice(preferences, ids::kInversionStyle, kInversionStyles, options.inversionStyle);
+    options.secondaryNumerals =
+        static_cast<bool>(preferences.getProperty(ids::kSecondaryNumerals, options.secondaryNumerals));
     return options;
 }
 
@@ -178,6 +180,7 @@ void storeDisplayOptions(juce::ValueTree preferences, const theory::DisplayOptio
     writeChoice(preferences, ids::kOctaves, kOctaveConventions, options.octaves);
     writeChoice(preferences, ids::kNumeralReference, kNumeralReferences, options.numeralReference);
     writeChoice(preferences, ids::kInversionStyle, kInversionStyles, options.inversionStyle);
+    preferences.setProperty(ids::kSecondaryNumerals, options.secondaryNumerals, nullptr);
 }
 
 } // namespace guitarcomposer::plugin

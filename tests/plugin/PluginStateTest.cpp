@@ -161,6 +161,7 @@ TEST_CASE("display preferences round-trip through the state tree", "[state]")
     options.octaves = OctaveConvention::MiddleC3;
     options.numeralReference = NumeralReference::MajorOfTonic;
     options.inversionStyle = InversionStyle::SlashDegree;
+    options.secondaryNumerals = false;
 
     const juce::ValueTree preferences(ids::kPreferences);
     storeDisplayOptions(preferences, options);

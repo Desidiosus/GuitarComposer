@@ -39,6 +39,7 @@ inline const juce::Identifier kSpelling{"spelling"};
 inline const juce::Identifier kOctaves{"octaves"};
 inline const juce::Identifier kNumeralReference{"numeralReference"};
 inline const juce::Identifier kInversionStyle{"inversionStyle"};
+inline const juce::Identifier kSecondaryNumerals{"secondaryNumerals"};
 } // namespace ids
 
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().

@@ -28,6 +28,7 @@ class PreferencesBar final : public juce::Component
     juce::ComboBox numeralReference_;
     juce::ComboBox inversionStyle_;
     juce::ToggleButton slashBass_{"Slash bass"};
+    juce::ToggleButton secondaryNumerals_{"Secondaries"};
 };
 
 } // namespace guitarcomposer::plugin
