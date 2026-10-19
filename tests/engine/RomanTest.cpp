@@ -39,6 +39,12 @@ RomanNumeral numeral(const std::string_view chord, const Scale& scale, const Dis
     return romanNumeral(chordOf(chord), scale, shippedCatalogue(), options);
 }
 
+std::expected<std::vector<Chord>, ParseError> parseNumerals(const std::string_view text, const Scale& scale,
+                                                            const DisplayOptions& options)
+{
+    return parseRoman(text, scale, shippedCatalogue(), options);
+}
+
 DisplayOptions with(const NumeralReference reference)
 {
     DisplayOptions options;
@@ -137,38 +143,39 @@ TEST_CASE("degrees have function names", "[roman]")
 TEST_CASE("roman numerals parse into chords", "[roman]")
 {
     const auto cMajor = key(Letter::C, 0, "major");
-    const auto chords = parseRoman("ii7 V7 Imaj7", cMajor, {});
+    const auto chords = parseNumerals("ii7 V7 Imaj7", cMajor, {});
     REQUIRE(chords.has_value());
     REQUIRE(chords->size() == 3);
     CHECK((*chords)[0] == chordOf("Dm7"));
     CHECK((*chords)[1] == chordOf("G7"));
     CHECK((*chords)[2] == chordOf("Cmaj7"));
 
-    CHECK(parseRoman("bVII, IV, I", cMajor, {}).value() ==
+    CHECK(parseNumerals("bVII, IV, I", cMajor, {}).value() ==
           std::vector<Chord>{chordOf("Bb"), chordOf("F"), chordOf("C")});
-    CHECK(parseRoman("V65", cMajor, {}).value().front() == chordOf("G7/B"));
-    CHECK(parseRoman("I6", cMajor, {}).value().front() == chordOf("C/E"));
-    CHECK(parseRoman("vii°7", cMajor, {}).value().front() == chordOf("Bdim7"));
-    CHECK(parseRoman("viiø7", cMajor, {}).value().front() == chordOf("Bm7b5"));
-    CHECK(parseRoman("iv", cMajor, {}).value().front() == chordOf("Fm"));
-    CHECK(parseRoman("V/5", cMajor, {}).value().front() == chordOf("G/D"));
-    CHECK(parseRoman("I(add6)", cMajor, {}).value().front() == chordOf("Cadd6"));
-    CHECK(parseRoman("VIIb5", cMajor, {}).value().front() == chordOf("B(b5)"));
-    CHECK(parseRoman("I#11", cMajor, {}).value().front() == chordOf("C(#11)"));
+    CHECK(parseNumerals("V65", cMajor, {}).value().front() == chordOf("G7/B"));
+    CHECK(parseNumerals("I6", cMajor, {}).value().front() == chordOf("C/E"));
+    CHECK(parseNumerals("vii°7", cMajor, {}).value().front() == chordOf("Bdim7"));
+    CHECK(parseNumerals("viiø7", cMajor, {}).value().front() == chordOf("Bm7b5"));
+    CHECK(parseNumerals("iv", cMajor, {}).value().front() == chordOf("Fm"));
+    CHECK(parseNumerals("V/5", cMajor, {}).value().front() == chordOf("G/D"));
+    CHECK(parseNumerals("I(add6)", cMajor, {}).value().front() == chordOf("Cadd6"));
+    CHECK(parseNumerals("VIIb5", cMajor, {}).value().front() == chordOf("B(b5)"));
+    CHECK(parseNumerals("I#11", cMajor, {}).value().front() == chordOf("C(#11)"));
 
     const auto cDorian = key(Letter::C, 0, "dorian");
-    CHECK(parseRoman("VII", cDorian, {}).value().front() == chordOf("Bb"));
-    CHECK(parseRoman("VII", cDorian, with(NumeralReference::MajorOfTonic)).value().front() == chordOf("B"));
+    CHECK(parseNumerals("VII", cDorian, {}).value().front() == chordOf("Bb"));
+    CHECK(parseNumerals("VII", cDorian, with(NumeralReference::MajorOfTonic)).value().front() ==
+          chordOf("B"));
 }
 
 TEST_CASE("roman numeral parse errors point at the token", "[roman]")
 {
     const auto cMajor = key(Letter::C, 0, "major");
-    CHECK(parseRoman("X", cMajor, {}).error().position == 0);
-    CHECK(parseRoman("ii7 Q", cMajor, {}).error().position == 4);
-    CHECK(parseRoman("V7/x", cMajor, {}).error().position == 3);
-    CHECK_FALSE(parseRoman("I6/b7", cMajor, {}).has_value());
-    CHECK_FALSE(parseRoman("", cMajor, {}).has_value());
+    CHECK(parseNumerals("X", cMajor, {}).error().position == 0);
+    CHECK(parseNumerals("ii7 Q", cMajor, {}).error().position == 4);
+    CHECK(parseNumerals("V7/x", cMajor, {}).error().position == 3);
+    CHECK_FALSE(parseNumerals("I6/b7", cMajor, {}).has_value());
+    CHECK_FALSE(parseNumerals("", cMajor, {}).has_value());
 }
 
 TEST_CASE("rendered numerals parse back to the same chord", "[roman]")
@@ -179,7 +186,7 @@ TEST_CASE("rendered numerals parse back to the same chord", "[roman]")
           "V43", "V42", "Imaj7", "viiø7", "vii°7", "ii9", "V7sus4", "iv",   "bIII", "I+"})
     {
         INFO(text);
-        const auto chords = parseRoman(text, cMajor, {});
+        const auto chords = parseNumerals(text, cMajor, {});
         REQUIRE(chords.has_value());
         CHECK(romanNumeral(chords->front(), cMajor, shippedCatalogue(), {}).text == text);
     }
@@ -197,7 +204,7 @@ TEST_CASE("sixth chords are written so they do not read as inversions", "[roman]
         const auto chord = chordOf(symbol);
         const auto text = numeral(symbol, cMajor).text;
         INFO(text);
-        const auto parsed = parseRoman(text, cMajor, {});
+        const auto parsed = parseNumerals(text, cMajor, {});
         REQUIRE(parsed.has_value());
         CHECK(parsed->front().pitchClasses() == chord.pitchClasses());
         CHECK(parsed->front().bass() == chord.bass());
@@ -214,7 +221,7 @@ TEST_CASE("seventh-chord inversion figures accept every major marker", "[roman]"
         {
             const auto text = "V" + marker + std::string(figure);
             INFO(text);
-            const auto chords = parseRoman(text, cMajor, {});
+            const auto chords = parseNumerals(text, cMajor, {});
             REQUIRE(chords.has_value());
             CHECK(chords->front() == chordOf(symbol));
         }
@@ -241,7 +248,7 @@ TEST_CASE("two-note chords on every degree render numerals that parse back", "[r
             {
                 const auto text = romanNumeral(chord, cMajor, shippedCatalogue(), {}).text;
                 INFO(formatNote(root) << " + " << interval.token() << " rendered as " << text);
-                const auto parsed = parseRoman(text, cMajor, {});
+                const auto parsed = parseNumerals(text, cMajor, {});
                 REQUIRE(parsed.has_value());
                 CHECK(parsed->front() == chord);
             }
@@ -269,7 +276,7 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
                     const auto text = romanNumeral(chord, scale, shippedCatalogue(), options).text;
                     INFO(quality.id << " as " << joined(tokensOf(chord)) << " on " << formatNote(root)
                                     << " rendered as " << text);
-                    const auto parsed = parseRoman(text, scale, options);
+                    const auto parsed = parseNumerals(text, scale, options);
                     REQUIRE(parsed.has_value());
                     CHECK(parsed->front() == chord);
                 }
@@ -307,7 +314,7 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
         INFO(symbol);
         const auto chord = chordOf(symbol);
         CHECK(romanNumeral(chord, cMajor, catalogue, {}).text == text);
-        const auto parsed = parseRoman(text, cMajor, {});
+        const auto parsed = parseRoman(text, cMajor, catalogue, {});
         REQUIRE(parsed.has_value());
         CHECK(parsed->front() == chord);
     }
@@ -321,11 +328,42 @@ TEST_CASE("chords with an uncatalogued spelling render numerals that parse back"
         const auto chord = chordOf(symbol);
         const auto text = romanNumeral(chord, cMajor, shippedCatalogue(), {}).text;
         INFO(symbol << " rendered as " << text);
-        const auto parsed = parseRoman(text, cMajor, {});
+        const auto parsed = parseNumerals(text, cMajor, {});
         CHECK(parsed.has_value());
         if (parsed)
         {
             CHECK(parsed->front() == chord);
         }
     }
+}
+
+TEST_CASE("secondary numerals parse in the key of their target", "[roman]")
+{
+    const auto cMajor = key(Letter::C, 0, "major");
+    CHECK(parseNumerals("V7/V", cMajor, {}).value().front() == chordOf("D7"));
+    CHECK(parseNumerals("V/vi", cMajor, {}).value().front() == chordOf("E"));
+    CHECK(parseNumerals("V/#iv", cMajor, {}).value().front() == chordOf("C#"));
+    CHECK(parseNumerals("V/ii", cMajor, {}).value().front() == chordOf("A"));
+    CHECK(parseNumerals("vii°7/V", cMajor, {}).value().front() == chordOf("F#dim7"));
+    CHECK(parseNumerals("vii°7/vi", cMajor, {}).value().front() == chordOf("G#dim7"));
+    CHECK(parseNumerals("ii7/V", cMajor, {}).value().front() == chordOf("Am7"));
+    CHECK(parseNumerals("IV/IV", cMajor, {}).value().front() == chordOf("Bb"));
+    CHECK(parseNumerals("V65/V", cMajor, {}).value().front() == chordOf("D7/F#"));
+    CHECK(parseNumerals("V7/bIII", key(Letter::C, 0, "aeolian"), with(NumeralReference::MajorOfTonic))
+              .value()
+              .front() == chordOf("Bb7"));
+}
+
+TEST_CASE("errors inside a secondary numeral report the whole token", "[roman]")
+{
+    const auto error = parseNumerals("ii V7x/V", key(Letter::C, 0, "major"), {}).error();
+    CHECK(error.token == "V7x/V");
+    CHECK(error.position == 4);
+}
+
+TEST_CASE("secondary numerals allow one slash level", "[roman]")
+{
+    const auto cMajor = key(Letter::C, 0, "major");
+    CHECK(parseNumerals("V/V/V", cMajor, {}).error().position == 2);
+    CHECK(parseNumerals("ii V/x", cMajor, {}).error().position == 5);
 }

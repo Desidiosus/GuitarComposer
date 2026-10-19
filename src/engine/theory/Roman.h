@@ -45,6 +45,7 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
                           const DisplayOptions& options);
 
 std::expected<std::vector<Chord>, ParseError> parseRoman(std::string_view text, const Scale& key,
+                                                         const Catalogue& catalogue,
                                                          const DisplayOptions& options);
 
 } // namespace guitarcomposer::theory
