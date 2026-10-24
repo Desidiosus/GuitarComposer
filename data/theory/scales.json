@@ -11,6 +11,7 @@
       "family": "major",
       "parent": "major",
       "mode": 1,
+      "commonness": 8,
       "formula": [
         "1",
         "2",
@@ -30,6 +31,7 @@
       "family": "major",
       "parent": "major",
       "mode": 2,
+      "commonness": 3,
       "formula": [
         "1",
         "2",
@@ -49,6 +51,7 @@
       "family": "major",
       "parent": "major",
       "mode": 3,
+      "commonness": 3,
       "formula": [
         "1",
         "b2",
@@ -68,6 +71,7 @@
       "family": "major",
       "parent": "major",
       "mode": 4,
+      "commonness": 3,
       "formula": [
         "1",
         "2",
@@ -87,6 +91,7 @@
       "family": "major",
       "parent": "major",
       "mode": 5,
+      "commonness": 6,
       "formula": [
         "1",
         "2",
@@ -109,6 +114,7 @@
       "family": "major",
       "parent": "major",
       "mode": 6,
+      "commonness": 8,
       "formula": [
         "1",
         "2",
@@ -128,6 +134,7 @@
       "family": "major",
       "parent": "major",
       "mode": 7,
+      "commonness": 3,
       "formula": [
         "1",
         "b2",
@@ -147,6 +154,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 1,
+      "commonness": 7,
       "formula": [
         "1",
         "2",
@@ -166,6 +174,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 2,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -187,6 +196,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 3,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -209,6 +219,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 4,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -232,6 +243,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 5,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -251,6 +263,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 6,
+      "commonness": 2,
       "formula": [
         "1",
         "#2",
@@ -273,6 +286,7 @@
       "family": "harmonic-minor",
       "parent": "harmonic-minor",
       "mode": 7,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -294,6 +308,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 1,
+      "commonness": 7,
       "formula": [
         "1",
         "2",
@@ -315,6 +330,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 2,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -336,6 +352,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 3,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -359,6 +376,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 4,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -381,6 +399,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 5,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -403,6 +422,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 6,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -425,6 +445,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 7,
+      "commonness": 4,
       "formula": [
         "1",
         "b2",
@@ -446,6 +467,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 1,
+      "commonness": 7,
       "formula": [
         "1",
         "2",
@@ -465,6 +487,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 2,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -484,6 +507,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 3,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -503,6 +527,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 4,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -522,6 +547,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 5,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -541,6 +567,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 6,
+      "commonness": 2,
       "formula": [
         "1",
         "#2",
@@ -560,6 +587,7 @@
       "family": "harmonic-major",
       "parent": "harmonic-major",
       "mode": 7,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -579,6 +607,7 @@
       "family": "neapolitan",
       "parent": "neapolitan-major",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -598,6 +627,7 @@
       "family": "neapolitan",
       "parent": "neapolitan-minor",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -621,6 +651,7 @@
       "family": "double-harmonic",
       "parent": "double-harmonic",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -643,6 +674,7 @@
       "family": "double-harmonic",
       "parent": "double-harmonic",
       "mode": 4,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -662,6 +694,7 @@
       "family": "persian",
       "parent": "persian",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -681,6 +714,7 @@
       "family": "pentatonic",
       "parent": "major-pentatonic",
       "mode": 1,
+      "commonness": 5,
       "formula": [
         "1",
         "2",
@@ -700,6 +734,7 @@
       "family": "pentatonic",
       "parent": "major-pentatonic",
       "mode": 2,
+      "commonness": 5,
       "formula": [
         "1",
         "2",
@@ -719,6 +754,7 @@
       "family": "pentatonic",
       "parent": "major-pentatonic",
       "mode": 3,
+      "commonness": 5,
       "formula": [
         "1",
         "b3",
@@ -738,6 +774,7 @@
       "family": "pentatonic",
       "parent": "major-pentatonic",
       "mode": 4,
+      "commonness": 5,
       "formula": [
         "1",
         "2",
@@ -755,6 +792,7 @@
       "family": "pentatonic",
       "parent": "major-pentatonic",
       "mode": 5,
+      "commonness": 5,
       "formula": [
         "1",
         "b3",
@@ -774,6 +812,7 @@
       "family": "blues",
       "parent": "blues",
       "mode": 1,
+      "commonness": 4,
       "formula": [
         "1",
         "b3",
@@ -792,6 +831,7 @@
       "family": "blues",
       "parent": "major-blues",
       "mode": 1,
+      "commonness": 4,
       "formula": [
         "1",
         "2",
@@ -810,6 +850,7 @@
       "family": "japanese",
       "parent": "hirajoshi",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -827,6 +868,7 @@
       "family": "japanese",
       "parent": "insen",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "b2",
@@ -844,6 +886,7 @@
       "family": "japanese",
       "parent": "kumoi",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -861,6 +904,7 @@
       "family": "japanese",
       "parent": "iwato",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "b2",
@@ -878,6 +922,7 @@
       "family": "japanese",
       "parent": "ritsu",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -897,6 +942,7 @@
       "family": "japanese",
       "parent": "ryo",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -914,6 +960,7 @@
       "family": "japanese",
       "parent": "yo",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -933,6 +980,7 @@
       "family": "japanese",
       "parent": "miyako-bushi",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "b2",
@@ -952,6 +1000,7 @@
       "family": "japanese",
       "parent": "ryukyu",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "3",
@@ -969,6 +1018,7 @@
       "family": "symmetric",
       "parent": "whole-tone",
       "mode": 1,
+      "commonness": 1,
       "formula": [
         "1",
         "2",
@@ -989,6 +1039,7 @@
       "family": "symmetric",
       "parent": "diminished-half-whole",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "b2",
@@ -1011,6 +1062,7 @@
       "family": "symmetric",
       "parent": "diminished-whole-half",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -1031,6 +1083,7 @@
       "family": "bebop",
       "parent": "bebop-dominant",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -1051,6 +1104,7 @@
       "family": "bebop",
       "parent": "bebop-major",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -1073,6 +1127,7 @@
       "family": "bebop",
       "parent": "bebop-dorian",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "2",
@@ -1093,6 +1148,7 @@
       "family": "bebop",
       "parent": "bebop-melodic-minor",
       "mode": 1,
+      "commonness": 2,
       "formula": [
         "1",
         "2",

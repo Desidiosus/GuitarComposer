@@ -96,8 +96,8 @@ TEST_CASE("restoring state replaces Scale and Roman values the tabs cannot show"
     const auto catalogue = guitarcomposer::theory::Catalogue::fromJson(
                                R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})",
                                R"({"format": "guitarcomposer.scales", "version": 1, "scales": [
-                                   {"id": "major", "name": "Major", "formula": ["1","2","3","4","5","6","7"]},
-                                   {"id": "major-pentatonic", "name": "Major pentatonic", "formula": ["1","2","3","5","6"]}]})")
+                                   {"id": "major", "name": "Major", "commonness": 8, "formula": ["1","2","3","4","5","6","7"]},
+                                   {"id": "major-pentatonic", "name": "Major pentatonic", "commonness": 5, "formula": ["1","2","3","5","6"]}]})")
                                .value();
     const auto restored = [&](const LabValues values) { return restoredLab(values, catalogue); };
     const auto defaults = makeDefaultState().getChildWithName(ids::kLab);

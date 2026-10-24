@@ -177,6 +177,15 @@ TEST_CASE("load errors name the document and the JSON path", "[catalogue]")
     CHECK(badScale.error().path == "scales[0].name");
 }
 
+TEST_CASE("a scale type without a commonness rank does not load", "[catalogue]")
+{
+    const auto unranked = Catalogue::fromJson(
+        kNoChords,
+        R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "name": "X", "formula": ["1"]}]})");
+    REQUIRE_FALSE(unranked.has_value());
+    CHECK(unranked.error().path == "scales[0].commonness");
+}
+
 TEST_CASE("unknown keys are ignored", "[catalogue]")
 {
     const auto result = Catalogue::fromJson(
@@ -253,6 +262,7 @@ TEST_CASE("a field of the wrong type is reported at its path", "[catalogue]")
                             {"family", "major"},
                             {"parent", "major"},
                             {"mode", 1},
+                            {"commonness", 8},
                             {"formula", {"1", "2", "3", "4", "5", "6", "7"}},
                             {"tags", {"diatonic"}},
                             {"description", "The major scale."}}}}};
@@ -294,6 +304,9 @@ TEST_CASE("a field of the wrong type is reported at its path", "[catalogue]")
         {"/scales/0/parent", 1},
         {"/scales/0/mode", "1"},
         {"/scales/0/mode", tooBig},
+        {"/scales/0/commonness", "8"},
+        {"/scales/0/commonness", 0},
+        {"/scales/0/commonness", 9},
         {"/scales/0/formula", "1 2 3"},
         {"/scales/0/formula/0", 1},
         {"/scales/0/tags", "diatonic"},

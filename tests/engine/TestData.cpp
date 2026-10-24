@@ -150,6 +150,61 @@ TEST_CASE("every scale the product spec lists is present", "[data]")
     }
 }
 
+TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese scales", "[data]")
+{
+    constexpr int kExoticTier = 6;
+    constexpr std::size_t kTierCount = 8;
+    const std::map<std::string, int> namedTiers{
+        {"major", 0},
+        {"aeolian", 0},
+        {"harmonic-minor", 1},
+        {"harmonic-major", 1},
+        {"melodic-minor", 1},
+        {"mixolydian", 2},
+        {"major-pentatonic", 3},
+        {"minor-pentatonic", 3},
+        {"suspended-pentatonic", 3},
+        {"blues-minor-pentatonic", 3},
+        {"blues-major-pentatonic", 3},
+        {"blues", 4},
+        {"major-blues", 4},
+        {"altered", 4},
+        {"dorian", 5},
+        {"phrygian", 5},
+        {"lydian", 5},
+        {"locrian", 5},
+        {"whole-tone", 7},
+        {"hirajoshi", 7},
+        {"insen", 7},
+        {"kumoi", 7},
+        {"iwato", 7},
+        {"ritsu", 7},
+        {"ryo", 7},
+        {"yo", 7},
+        {"miyako-bushi", 7},
+        {"ryukyu", 7},
+    };
+    std::map<int, std::set<int>> valuesByTier;
+    for (const auto& scale : shippedCatalogue().scales())
+    {
+        const auto named = namedTiers.find(scale.id);
+        valuesByTier[named == namedTiers.end() ? kExoticTier : named->second].insert(scale.commonness);
+    }
+
+    REQUIRE(valuesByTier.size() == kTierCount);
+    std::optional<int> higher;
+    for (const auto& [tier, values] : valuesByTier)
+    {
+        INFO("tier " << tier);
+        REQUIRE(values.size() == 1);
+        if (higher)
+        {
+            CHECK(*values.begin() < *higher);
+        }
+        higher = *values.begin();
+    }
+}
+
 TEST_CASE("scale tags come from the controlled vocabulary", "[data]")
 {
     const std::set<std::string> vocabulary{

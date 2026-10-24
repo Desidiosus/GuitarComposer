@@ -47,6 +47,7 @@ struct ScaleType
     std::string family;
     std::string parent;
     int mode = 1;
+    int commonness = 0;
     std::vector<Interval> formula;
     std::vector<std::string> tags;
     std::string description;

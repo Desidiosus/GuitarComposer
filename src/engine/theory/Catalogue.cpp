@@ -20,6 +20,8 @@ using data::Reader;
 using data::readFile;
 
 constexpr auto kFormulaKey = "formula";
+constexpr int kLowestCommonness = 1;
+constexpr int kHighestCommonness = 8;
 
 bool equalsIgnoringCase(std::string_view a, std::string_view b)
 {
@@ -271,6 +273,14 @@ std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Js
         return std::unexpected(description.error());
     }
     scale.description = std::move(*description);
+
+    const auto commonness =
+        reader.requiredInteger(entry, "commonness", path, kLowestCommonness, kHighestCommonness);
+    if (!commonness)
+    {
+        return std::unexpected(commonness.error());
+    }
+    scale.commonness = *commonness;
 
     scale.mask = pitchClassMask(scale.formula);
     scale.brightness = brightnessOf(scale.formula);

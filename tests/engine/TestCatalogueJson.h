@@ -35,17 +35,17 @@ inline constexpr std::string_view kChordsJson = R"json({
 inline constexpr std::string_view kScalesJson = R"json({
   "format": "guitarcomposer.scales", "version": 1,
   "scales": [
-    {"id": "major", "name": "Major", "aliases": ["Ionian"], "family": "major", "parent": "major", "mode": 1, "formula": ["1","2","3","4","5","6","7"]},
-    {"id": "dorian", "name": "Dorian", "family": "major", "parent": "major", "mode": 2, "formula": ["1","2","b3","4","5","6","b7"]},
-    {"id": "phrygian", "name": "Phrygian", "family": "major", "parent": "major", "mode": 3, "formula": ["1","b2","b3","4","5","b6","b7"]},
-    {"id": "lydian", "name": "Lydian", "family": "major", "parent": "major", "mode": 4, "formula": ["1","2","3","#4","5","6","7"]},
-    {"id": "mixolydian", "name": "Mixolydian", "family": "major", "parent": "major", "mode": 5, "formula": ["1","2","3","4","5","6","b7"]},
-    {"id": "aeolian", "name": "Aeolian", "aliases": ["Natural minor","Minor"], "family": "major", "parent": "major", "mode": 6, "formula": ["1","2","b3","4","5","b6","b7"]},
-    {"id": "locrian", "name": "Locrian", "family": "major", "parent": "major", "mode": 7, "formula": ["1","b2","b3","4","b5","b6","b7"]},
-    {"id": "harmonic-minor", "name": "Harmonic minor", "family": "harmonic-minor", "parent": "harmonic-minor", "mode": 1, "formula": ["1","2","b3","4","5","b6","7"]},
-    {"id": "melodic-minor", "name": "Melodic minor", "family": "melodic-minor", "parent": "melodic-minor", "mode": 1, "formula": ["1","2","b3","4","5","6","7"]},
-    {"id": "major-pentatonic", "name": "Major pentatonic", "family": "pentatonic", "parent": "major-pentatonic", "mode": 1, "formula": ["1","2","3","5","6"]},
-    {"id": "blues", "name": "Blues", "family": "blues", "parent": "blues", "mode": 1, "formula": ["1","b3","4","b5","5","b7"]}
+    {"id": "major", "name": "Major", "aliases": ["Ionian"], "family": "major", "parent": "major", "mode": 1, "commonness": 8, "formula": ["1","2","3","4","5","6","7"]},
+    {"id": "dorian", "name": "Dorian", "family": "major", "parent": "major", "mode": 2, "commonness": 3, "formula": ["1","2","b3","4","5","6","b7"]},
+    {"id": "phrygian", "name": "Phrygian", "family": "major", "parent": "major", "mode": 3, "commonness": 3, "formula": ["1","b2","b3","4","5","b6","b7"]},
+    {"id": "lydian", "name": "Lydian", "family": "major", "parent": "major", "mode": 4, "commonness": 3, "formula": ["1","2","3","#4","5","6","7"]},
+    {"id": "mixolydian", "name": "Mixolydian", "family": "major", "parent": "major", "mode": 5, "commonness": 6, "formula": ["1","2","3","4","5","6","b7"]},
+    {"id": "aeolian", "name": "Aeolian", "aliases": ["Natural minor","Minor"], "family": "major", "parent": "major", "mode": 6, "commonness": 8, "formula": ["1","2","b3","4","5","b6","b7"]},
+    {"id": "locrian", "name": "Locrian", "family": "major", "parent": "major", "mode": 7, "commonness": 3, "formula": ["1","b2","b3","4","b5","b6","b7"]},
+    {"id": "harmonic-minor", "name": "Harmonic minor", "family": "harmonic-minor", "parent": "harmonic-minor", "mode": 1, "commonness": 7, "formula": ["1","2","b3","4","5","b6","7"]},
+    {"id": "melodic-minor", "name": "Melodic minor", "family": "melodic-minor", "parent": "melodic-minor", "mode": 1, "commonness": 7, "formula": ["1","2","b3","4","5","6","7"]},
+    {"id": "major-pentatonic", "name": "Major pentatonic", "family": "pentatonic", "parent": "major-pentatonic", "mode": 1, "commonness": 5, "formula": ["1","2","3","5","6"]},
+    {"id": "blues", "name": "Blues", "family": "blues", "parent": "blues", "mode": 1, "commonness": 4, "formula": ["1","b3","4","b5","5","b7"]}
   ]
 })json";
 
