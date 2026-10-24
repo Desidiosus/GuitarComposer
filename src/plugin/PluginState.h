@@ -41,6 +41,13 @@ inline const juce::Identifier kTransformOperation{"transformOperation"};
 inline const juce::Identifier kTransformSemitones{"transformSemitones"};
 inline const juce::Identifier kTransformTargetTonic{"transformTargetTonic"};
 inline const juce::Identifier kTransformTargetScale{"transformTargetScale"};
+inline const juce::Identifier kScaleFinderNotes{"scaleFinderNotes"};
+inline const juce::Identifier kScaleFinderChords{"scaleFinderChords"};
+inline const juce::Identifier kScaleFinderRequireChords{"scaleFinderRequireChords"};
+inline const juce::Identifier kScaleFinderRoot{"scaleFinderRoot"};
+inline const juce::Identifier kScaleFinderFamily{"scaleFinderFamily"};
+inline const juce::Identifier kScaleFinderMoodTag{"scaleFinderMoodTag"};
+inline const juce::Identifier kScaleFinderSearch{"scaleFinderSearch"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kSymbolStyle{"symbolStyle"};
 inline const juce::Identifier kAccidentals{"accidentals"};
@@ -56,6 +63,7 @@ inline const juce::Identifier kSecondaryNumerals{"secondaryNumerals"};
 inline constexpr int kCurrentStateVersion = 2;
 
 inline constexpr int kScaleNotesStack = 100;
+inline constexpr int kAnyScaleRoot = -1;
 
 enum class TransformOperation : std::uint8_t
 {

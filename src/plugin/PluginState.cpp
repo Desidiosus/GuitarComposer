@@ -7,6 +7,8 @@
 #include "plugin/StateValues.h"
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -47,6 +49,12 @@ bool isStackChoice(const juce::var& value)
 {
     const auto stack = integerFrom(value);
     return stack && ((*stack >= 1 && *stack <= kStackCount) || *stack == kScaleNotesStack);
+}
+
+bool isEmptyOrOneOf(const std::vector<std::string>& choices, const juce::var& value)
+{
+    const auto choice = value.toString().toStdString();
+    return choice.empty() || std::ranges::contains(choices, choice);
 }
 
 const theory::ScaleType* scaleNamed(const theory::Catalogue& catalogue, const juce::var& id)
@@ -90,6 +98,13 @@ void validateLab(juce::ValueTree& lab, const theory::Catalogue& catalogue)
            isChoice(lab.getProperty(ids::kTransformOperation), kTransformOperations));
     keepIf(ids::kTransformSemitones, isIntegerIn(lab.getProperty(ids::kTransformSemitones),
                                                  -kMaxTransposeSemitones, kMaxTransposeSemitones));
+    keepIf(ids::kScaleFinderRoot, isIntegerIn(lab.getProperty(ids::kScaleFinderRoot), kAnyScaleRoot,
+                                              theory::kSemitonesPerOctave - 1));
+    keepIf(ids::kScaleFinderRequireChords, isBoolean(lab.getProperty(ids::kScaleFinderRequireChords)));
+    keepIf(ids::kScaleFinderFamily,
+           isEmptyOrOneOf(catalogue.scaleFamilies(), lab.getProperty(ids::kScaleFinderFamily)));
+    keepIf(ids::kScaleFinderMoodTag,
+           isEmptyOrOneOf(catalogue.moodTags(), lab.getProperty(ids::kScaleFinderMoodTag)));
 
     lab.setProperty(ids::kScaleDegree, scaleDegreeFor(lab, catalogue), nullptr);
 }
@@ -124,6 +139,13 @@ juce::ValueTree makeDefaultState()
     lab.setProperty(ids::kTransformSemitones, kDefaultTransposeSemitones, nullptr);
     lab.setProperty(ids::kTransformTargetTonic, 0, nullptr);
     lab.setProperty(ids::kTransformTargetScale, kDefaultTargetScaleId, nullptr);
+    lab.setProperty(ids::kScaleFinderNotes, "C E G", nullptr);
+    lab.setProperty(ids::kScaleFinderChords, "Dm7 G7", nullptr);
+    lab.setProperty(ids::kScaleFinderRequireChords, false, nullptr);
+    lab.setProperty(ids::kScaleFinderRoot, kAnyScaleRoot, nullptr);
+    lab.setProperty(ids::kScaleFinderFamily, "", nullptr);
+    lab.setProperty(ids::kScaleFinderMoodTag, "", nullptr);
+    lab.setProperty(ids::kScaleFinderSearch, "", nullptr);
     state.appendChild(lab, nullptr);
 
     state.appendChild(makeDefaultInstrument(), nullptr);

@@ -29,6 +29,14 @@ bool equalsIgnoringCase(std::string_view a, std::string_view b)
                               { return std::tolower(x) == std::tolower(y); });
 }
 
+void addDistinct(std::vector<std::string>& values, const std::string& value)
+{
+    if (!std::ranges::contains(values, value))
+    {
+        values.push_back(value);
+    }
+}
+
 std::expected<std::vector<Interval>, LoadError> readFormula(const Reader& reader, const Json& object,
                                                             const std::string& parent)
 {
@@ -380,6 +388,29 @@ const ScaleType* Catalogue::scale(const std::string_view idNameOrAlias) const
         scales_, [&](const ScaleType& scale)
         { return matches(scale.id) || matches(scale.name) || std::ranges::any_of(scale.aliases, matches); });
     return found == scales_.end() ? nullptr : &*found;
+}
+
+std::vector<std::string> Catalogue::scaleFamilies() const
+{
+    std::vector<std::string> families;
+    for (const auto& scale : scales_)
+    {
+        addDistinct(families, scale.family);
+    }
+    return families;
+}
+
+std::vector<std::string> Catalogue::moodTags() const
+{
+    std::vector<std::string> tags;
+    for (const auto& scale : scales_)
+    {
+        for (const auto& tag : scale.tags)
+        {
+            addDistinct(tags, tag);
+        }
+    }
+    return tags;
 }
 
 std::vector<const ChordQuality*> Catalogue::qualitiesWithMask(const PitchClassSet rootRelativeMask) const

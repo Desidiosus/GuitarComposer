@@ -116,6 +116,14 @@ TEST_CASE("scales are found by id or name or alias ignoring case", "[catalogue]"
     CHECK(catalogue.scale("major-pentatonic")->mask == PitchClassSet::of({0, 2, 4, 7, 9}));
 }
 
+TEST_CASE("scale families and mood tags are listed once in catalogue order", "[catalogue]")
+{
+    const auto catalogue = testdata::catalogue();
+    CHECK(catalogue.scaleFamilies() ==
+          std::vector<std::string>{"major", "harmonic-minor", "melodic-minor", "pentatonic", "blues"});
+    CHECK(catalogue.moodTags() == std::vector<std::string>{"dark", "exotic", "bright", "dreamy"});
+}
+
 TEST_CASE("brightness orders the diatonic modes from Lydian to Locrian", "[catalogue]")
 {
     const auto catalogue = testdata::catalogue();

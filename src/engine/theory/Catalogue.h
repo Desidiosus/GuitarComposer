@@ -74,6 +74,8 @@ class Catalogue
 
     [[nodiscard]] const ChordQuality* quality(std::string_view id) const;
     [[nodiscard]] const ScaleType* scale(std::string_view idNameOrAlias) const;
+    [[nodiscard]] std::vector<std::string> scaleFamilies() const;
+    [[nodiscard]] std::vector<std::string> moodTags() const;
     [[nodiscard]] std::vector<const ChordQuality*> qualitiesWithMask(PitchClassSet rootRelativeMask) const;
     [[nodiscard]] const ChordQuality* bestQualityWithMask(PitchClassSet rootRelativeMask) const;
 

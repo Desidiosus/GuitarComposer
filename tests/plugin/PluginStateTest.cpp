@@ -164,6 +164,44 @@ TEST_CASE("restoring state replaces Transform values the tab cannot show", "[sta
     }
 }
 
+TEST_CASE("restoring state replaces Scale finder values the tab cannot show", "[state]")
+{
+    const auto catalogue = guitarcomposer::theory::Catalogue::fromJson(
+                               R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})",
+                               R"({"format": "guitarcomposer.scales", "version": 1, "scales": [
+                                   {"id": "major", "name": "Major", "family": "major", "tags": ["bright"],
+                                    "commonness": 8, "formula": ["1","2","3","4","5","6","7"]}]})")
+                               .value();
+    const auto restored = [&](const LabValues values) { return restoredLab(values, catalogue); };
+    const auto defaults = makeDefaultState().getChildWithName(ids::kLab);
+
+    const std::vector<LabValue> invalid{
+        {ids::kScaleFinderRoot, "12"},
+        {ids::kScaleFinderRoot, "-2"},
+        {ids::kScaleFinderRoot, "C"},
+        {ids::kScaleFinderRequireChords, "maybe"},
+        {ids::kScaleFinderFamily, "pentatonic"},
+        {ids::kScaleFinderMoodTag, "dark"},
+    };
+    for (const auto& [id, value] : invalid)
+    {
+        INFO(id.toString() << " = " << value);
+        CHECK(restored({{id, value}}).isEquivalentTo(defaults));
+    }
+
+    const std::vector<LabValue> valid{
+        {ids::kScaleFinderRoot, "11"},         {ids::kScaleFinderRoot, juce::String(kAnyScaleRoot)},
+        {ids::kScaleFinderRequireChords, "1"}, {ids::kScaleFinderFamily, "major"},
+        {ids::kScaleFinderMoodTag, "bright"},  {ids::kScaleFinderNotes, "C Eb G"},
+        {ids::kScaleFinderChords, "Cm7 F7"},   {ids::kScaleFinderSearch, "dorian"},
+    };
+    for (const auto& [id, value] : valid)
+    {
+        INFO(id.toString() << " = " << value);
+        CHECK(restored({{id, value}}).getProperty(id).toString() == value);
+    }
+}
+
 TEST_CASE("the Scale tab's degree follows the scale's size", "[state]")
 {
     CHECK(scaleDegreeWithin(7, 6) == 6);
