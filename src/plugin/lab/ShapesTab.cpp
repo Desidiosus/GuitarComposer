@@ -176,18 +176,11 @@ class ShapesTab::CapoRows final : public juce::ListBoxModel
     void paintListBoxItem(const int row, juce::Graphics& g, const int width, const int height,
                           const bool rowIsSelected) override
     {
-        if (row < 0 || row >= getNumRows())
+        if (row >= 0 && row < getNumRows())
         {
-            return;
+            paintTextRow(g, juce::String(tab_.capoRows_[static_cast<std::size_t>(row)].text), width, height,
+                         rowIsSelected);
         }
-        if (rowIsSelected)
-        {
-            g.fillAll(juce::Colours::darkslateblue);
-        }
-        g.setColour(juce::Colours::white);
-        g.setFont(monospaceFont());
-        g.drawText(juce::String(tab_.capoRows_[static_cast<std::size_t>(row)].text), 6, 0, width - 12, height,
-                   juce::Justification::centredLeft);
     }
 
     void listBoxItemClicked(const int row, const juce::MouseEvent&) override
@@ -233,7 +226,7 @@ ShapesTab::ShapesTab(LabContext& labContext)
                         context_.processor.displayOptions());
     };
     capoList_.setModel(capoModel_.get());
-    capoList_.setRowHeight(22);
+    capoList_.setRowHeight(kTextRowHeight);
 
     for (auto* component :
          std::initializer_list<Component*>{&hint_, &input_, &chordName_, &actions_, &viewport_, &details_,

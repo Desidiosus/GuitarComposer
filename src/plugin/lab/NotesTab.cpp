@@ -48,8 +48,7 @@ std::expected<std::vector<int>, juce::String> parseNotes(const juce::String& tex
         const auto pitch = theory::parsePitch(token.toStdString(), octaves);
         if (!pitch)
         {
-            return std::unexpected("Can't read \"" + token +
-                                   "\": " + juce::String(parseErrorText(pitch.error())));
+            return std::unexpected(juce::String(wordErrorText(token.toStdString(), pitch.error())));
         }
         notes.push_back(pitch->midi());
     }

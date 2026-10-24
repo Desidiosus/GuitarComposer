@@ -14,6 +14,7 @@ namespace guitarcomposer::plugin
 {
 
 inline constexpr auto kNoPosition = "No guitar shape, played as a block chord";
+inline constexpr double kBeatsPerScaleNote = 0.5;
 
 inline std::string noPositionLine(const std::string_view indent, const std::vector<std::string>& names,
                                   const std::vector<std::size_t>& unplaced)

@@ -82,6 +82,7 @@ RomanTab::RomanTab(LabContext& labContext)
 
 void RomanTab::refresh()
 {
+    keyPicker_.showAccidentals(context_.processor.displayOptions().accidentals);
     keyPicker_.select(labProperty(ids::kRomanTonic), labProperty(ids::kRomanScale).toString().toStdString());
     numeralsInput_.setText(labProperty(ids::kRomanNumerals).toString(), juce::dontSendNotification);
     chordsInput_.setText(labProperty(ids::kRomanChords).toString(), juce::dontSendNotification);

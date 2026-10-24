@@ -21,6 +21,8 @@ struct ScaleFilters
     std::string family{};
     std::string moodTag{};
     std::string nameSearch{};
+
+    bool operator==(const ScaleFilters&) const = default;
 };
 
 struct ScaleMaterial

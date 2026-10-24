@@ -2,6 +2,8 @@
 #pragma once
 
 #include "engine/theory/Errors.h"
+#include "engine/theory/Scale.h"
+#include "engine/theory/Spelling.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PluginState.h"
@@ -91,9 +93,23 @@ class LabTab : public juce::Component
     bool stale_ = false;
 };
 
+inline constexpr int kTextRowHeight = 22;
+
 inline juce::Font monospaceFont()
 {
     return {juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 15.0f, juce::Font::plain)};
+}
+
+inline void paintTextRow(juce::Graphics& g, const juce::String& text, const int width, const int height,
+                         const bool selected)
+{
+    if (selected)
+    {
+        g.fillAll(juce::Colours::darkslateblue);
+    }
+    g.setColour(juce::Colours::white);
+    g.setFont(monospaceFont());
+    g.drawText(text, 6, 0, width - 12, height, juce::Justification::centredLeft);
 }
 
 inline std::optional<int> selectedIndex(const juce::ComboBox& box)
@@ -144,6 +160,11 @@ inline std::string sequenceErrorText(const theory::ParseError& error)
     return "Can't read \"" + error.token + "\"";
 }
 
+inline std::string wordErrorText(const std::string& word, const theory::ParseError& error)
+{
+    return "Can't read \"" + word + "\": " + (error.token == word ? error.message : parseErrorText(error));
+}
+
 template <std::ranges::input_range Parts> std::string joined(Parts&& parts, const std::string_view separator)
 {
     std::string result;
@@ -164,6 +185,28 @@ inline std::string joinedNumbers(const std::vector<int>& numbers)
 {
     return joined(numbers | std::views::transform([](const int number) { return std::to_string(number); }),
                   " ");
+}
+
+inline std::string yesOrNo(const bool value)
+{
+    return value ? "yes" : "no";
+}
+
+inline std::string scaleNoteNames(const theory::Scale& scale, const theory::Accidentals accidentals)
+{
+    return joined(scale.notes() | std::views::transform([&](const theory::Note& note)
+                                                        { return theory::formatNote(note, accidentals); }),
+                  " ");
+}
+
+inline std::string tonicName(const int pitchClass, const theory::Accidentals accidentals)
+{
+    const auto spelledWith = [&](const theory::SpellingPolicy policy)
+    { return theory::formatNote(theory::spell(pitchClass, {}, policy), accidentals); };
+    const auto usual = spelledWith(theory::SpellingPolicy::ScaleAware);
+    const auto sharp = spelledWith(theory::SpellingPolicy::Sharps);
+    const auto other = usual == sharp ? spelledWith(theory::SpellingPolicy::Flats) : sharp;
+    return usual == other ? usual : usual + "/" + other;
 }
 
 inline std::string capoName(const int capo)

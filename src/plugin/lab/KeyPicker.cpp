@@ -10,11 +10,9 @@ namespace guitarcomposer::plugin
 
 KeyPicker::KeyPicker(const theory::Catalogue& scaleCatalogue) : catalogue_(scaleCatalogue)
 {
-    const juce::StringArray tonics{"C",     "C#/Db", "D",     "Eb/D#", "E",     "F",
-                                   "F#/Gb", "G",     "Ab/G#", "A",     "Bb/A#", "B"};
     for (int pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
-        tonic_.addItem(tonics[pitchClass], pitchClass + 1);
+        tonic_.addItem(tonicName(pitchClass, theory::Accidentals::Ascii), pitchClass + 1);
     }
 
     for (std::size_t index = 0; index < catalogue_.scales().size(); ++index)
@@ -67,6 +65,14 @@ void KeyPicker::select(const int pitchClass, const std::string& scaleId)
         {
             scale_.setSelectedId(static_cast<int>(index) + 1, juce::dontSendNotification);
         }
+    }
+}
+
+void KeyPicker::showAccidentals(const theory::Accidentals accidentals)
+{
+    for (int pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
+    {
+        tonic_.changeItemText(pitchClass + 1, tonicName(pitchClass, accidentals));
     }
 }
 

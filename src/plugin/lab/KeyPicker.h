@@ -20,6 +20,7 @@ class KeyPicker final : public juce::Component
     [[nodiscard]] int tonicPitchClass() const;
     [[nodiscard]] std::string scaleId() const;
     void select(int pitchClass, const std::string& scaleId);
+    void showAccidentals(theory::Accidentals accidentals);
 
     void resized() override;
 

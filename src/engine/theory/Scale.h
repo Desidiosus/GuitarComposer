@@ -30,6 +30,8 @@ class Scale
     [[nodiscard]] bool isHeptatonic() const;
     [[nodiscard]] std::size_t size() const { return type_->formula.size(); }
 
+    bool operator==(const Scale&) const = default;
+
   private:
     Note tonic_;
     const ScaleType* type_;

@@ -84,6 +84,10 @@ TransformTab::TransformTab(LabContext& labContext)
 
 void TransformTab::refresh()
 {
+    for (auto* picker : {&keyPicker_, &targetPicker_})
+    {
+        picker->showAccidentals(context_.processor.displayOptions().accidentals);
+    }
     keyPicker_.select(labProperty(ids::kTransformTonic),
                       labProperty(ids::kTransformScale).toString().toStdString());
     targetPicker_.select(labProperty(ids::kTransformTargetTonic),

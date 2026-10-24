@@ -5,6 +5,7 @@
 #include "plugin/lab/NameNotesTab.h"
 #include "plugin/lab/NotesTab.h"
 #include "plugin/lab/RomanTab.h"
+#include "plugin/lab/ScaleFinderTab.h"
 #include "plugin/lab/ScaleTab.h"
 #include "plugin/lab/ShapesTab.h"
 #include "plugin/lab/TransformTab.h"
@@ -54,6 +55,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Chord", tabColour, new ChordTab(context_), true);
     tabs_.addTab("Name notes", tabColour, new NameNotesTab(context_), true);
     tabs_.addTab("Scale", tabColour, new ScaleTab(context_), true);
+    tabs_.addTab("Scale finder", tabColour, new ScaleFinderTab(context_), true);
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
     tabs_.addTab("Shapes", tabColour, new ShapesTab(context_), true);
     tabs_.addTab("Transform", tabColour, new TransformTab(context_), true);

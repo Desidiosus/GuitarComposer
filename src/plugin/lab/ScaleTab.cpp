@@ -23,18 +23,14 @@ constexpr auto kNoneYet = "(none yet)";
 std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions& options)
 {
     const auto& type = key.type();
-    const auto notes =
-        joined(key.notes() | std::views::transform([&](const theory::Note& note)
-                                                   { return theory::formatNote(note, options.accidentals); }),
-               " ");
     const auto tags = joined(type.tags, ", ");
 
     std::string text = theory::formatKey(key, options.accidentals) + "\n\n";
-    text += "Notes:        " + notes + "\n";
+    text += "Notes:        " + scaleNoteNames(key, options.accidentals) + "\n";
     text += "Brightness:   " + juce::String(type.brightness, 2).toStdString() + "\n";
     text += "Tags:         " + (tags.empty() ? std::string(kNoneYet) : tags) + "\n";
     text += "Description:  " + (type.description.empty() ? std::string(kNoneYet) : type.description) + "\n";
-    text += "Heptatonic:   " + std::string(key.isHeptatonic() ? "yes" : "no") + "\n\n";
+    text += "Heptatonic:   " + yesOrNo(key.isHeptatonic()) + "\n\n";
     return text;
 }
 
@@ -94,6 +90,7 @@ ScaleTab::ScaleTab(LabContext& labContext)
 
 void ScaleTab::refresh()
 {
+    keyPicker_.showAccidentals(context_.processor.displayOptions().accidentals);
     keyPicker_.select(labProperty(ids::kScaleTonic), labProperty(ids::kScaleId).toString().toStdString());
     stack_.setSelectedId(labProperty(ids::kScaleStack), juce::dontSendNotification);
     showDegrees(labProperty(ids::kScaleDegree));
@@ -164,7 +161,7 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
     else
     {
         analysis.chords = scaleRun(key);
-        analysis.beatsPerChord = 0.5;
+        analysis.beatsPerChord = kBeatsPerScaleNote;
     }
 
     text += fittingQualities(key, degreeNumber, catalogue, options);
