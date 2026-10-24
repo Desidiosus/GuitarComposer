@@ -3,9 +3,11 @@
 
 #include "engine/theory/Arithmetic.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdlib>
 #include <utility>
 
@@ -147,6 +149,21 @@ std::expected<Note, ParseError> parseNote(const std::string_view text)
     }
 
     return prefix->note;
+}
+
+std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view text)
+{
+    const auto notes = parseTokens<Note>(text, " ", parseNote);
+    if (!notes)
+    {
+        return std::unexpected(notes.error());
+    }
+    PitchClassSet pitchClasses;
+    for (const auto note : *notes)
+    {
+        pitchClasses = pitchClasses.with(note.pitchClass());
+    }
+    return pitchClasses;
 }
 
 std::string formatAlteration(const int alteration, const Accidentals accidentals)

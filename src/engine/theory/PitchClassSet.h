@@ -34,6 +34,7 @@ class PitchClassSet
 
     PitchClassSet operator|(PitchClassSet other) const;
     PitchClassSet operator&(PitchClassSet other) const;
+    PitchClassSet operator-(PitchClassSet other) const;
     bool operator==(const PitchClassSet&) const = default;
 
   private:

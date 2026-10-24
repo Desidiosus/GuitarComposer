@@ -37,8 +37,8 @@ inline constexpr std::string_view kScalesJson = R"json({
   "scales": [
     {"id": "major", "name": "Major", "aliases": ["Ionian"], "family": "major", "parent": "major", "mode": 1, "commonness": 8, "formula": ["1","2","3","4","5","6","7"]},
     {"id": "dorian", "name": "Dorian", "family": "major", "parent": "major", "mode": 2, "commonness": 3, "formula": ["1","2","b3","4","5","6","b7"]},
-    {"id": "phrygian", "name": "Phrygian", "family": "major", "parent": "major", "mode": 3, "commonness": 3, "formula": ["1","b2","b3","4","5","b6","b7"]},
-    {"id": "lydian", "name": "Lydian", "family": "major", "parent": "major", "mode": 4, "commonness": 3, "formula": ["1","2","3","#4","5","6","7"]},
+    {"id": "phrygian", "name": "Phrygian", "family": "major", "parent": "major", "mode": 3, "commonness": 3, "formula": ["1","b2","b3","4","5","b6","b7"], "tags": ["dark", "exotic"]},
+    {"id": "lydian", "name": "Lydian", "family": "major", "parent": "major", "mode": 4, "commonness": 3, "formula": ["1","2","3","#4","5","6","7"], "tags": ["bright", "dreamy"]},
     {"id": "mixolydian", "name": "Mixolydian", "family": "major", "parent": "major", "mode": 5, "commonness": 6, "formula": ["1","2","3","4","5","6","b7"]},
     {"id": "aeolian", "name": "Aeolian", "aliases": ["Natural minor","Minor"], "family": "major", "parent": "major", "mode": 6, "commonness": 8, "formula": ["1","2","b3","4","5","b6","b7"]},
     {"id": "locrian", "name": "Locrian", "family": "major", "parent": "major", "mode": 7, "commonness": 3, "formula": ["1","b2","b3","4","b5","b6","b7"]},

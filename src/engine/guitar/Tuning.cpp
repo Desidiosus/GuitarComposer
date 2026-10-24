@@ -46,18 +46,8 @@ std::string stringCountError()
 
 std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view text)
 {
-    auto strings = theory::readTokens<theory::Pitch>(
-        text, " ",
-        [](const std::string_view token,
-           const std::size_t position) -> std::expected<theory::Pitch, theory::ParseError>
-        {
-            auto pitch = theory::parsePitch(token);
-            if (!pitch)
-            {
-                pitch.error().position += position;
-            }
-            return pitch;
-        });
+    auto strings = theory::parseTokens<theory::Pitch>(text, " ", [](const std::string_view token)
+                                                      { return theory::parsePitch(token); });
     if (!strings)
     {
         return std::unexpected(std::move(strings.error()));

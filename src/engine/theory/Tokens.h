@@ -38,4 +38,21 @@ std::expected<std::vector<Value>, ParseError> readTokens(const std::string_view 
     return values;
 }
 
+template <typename Value, typename Parse>
+std::expected<std::vector<Value>, ParseError>
+parseTokens(const std::string_view text, const std::string_view separators, const Parse& parse)
+{
+    return readTokens<Value>(
+        text, separators,
+        [&](const std::string_view token, const std::size_t position) -> std::expected<Value, ParseError>
+        {
+            auto value = parse(token);
+            if (!value)
+            {
+                value.error().position += position;
+            }
+            return value;
+        });
+}
+
 } // namespace guitarcomposer::theory

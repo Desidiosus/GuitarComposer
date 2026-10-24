@@ -97,4 +97,9 @@ PitchClassSet PitchClassSet::operator&(const PitchClassSet other) const
     return fromMask(static_cast<std::uint16_t>(mask_ & other.mask_));
 }
 
+PitchClassSet PitchClassSet::operator-(const PitchClassSet other) const
+{
+    return fromMask(static_cast<std::uint16_t>(mask_ & ~other.mask_));
+}
+
 } // namespace guitarcomposer::theory

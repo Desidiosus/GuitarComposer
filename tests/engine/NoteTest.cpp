@@ -84,3 +84,14 @@ TEST_CASE("notes format with ASCII or Unicode accidentals", "[note]")
     CHECK(formatNote(Note(Letter::C, kDoubleSharp), Accidentals::Unicode) == "C𝄪");
     CHECK(formatNote(Note(Letter::B, kDoubleFlat), Accidentals::Unicode) == "B𝄫");
 }
+
+TEST_CASE("note sets parse from space-separated names", "[note]")
+{
+    CHECK(parseNoteSet("C  E G E").value() == PitchClassSet::of({0, 4, 7}));
+    CHECK(parseNoteSet("").value().empty());
+
+    const auto bad = parseNoteSet("C Eq G");
+    REQUIRE_FALSE(bad.has_value());
+    CHECK(bad.error().position == 3);
+    CHECK(bad.error().token == "q");
+}

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/theory/Errors.h"
+#include "engine/theory/PitchClassSet.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -88,6 +89,8 @@ std::optional<ParseError> accidentalError(const NotePrefix& prefix, std::string_
 } // namespace detail
 
 std::expected<Note, ParseError> parseNote(std::string_view text);
+// Accepts space-separated note names
+std::expected<PitchClassSet, ParseError> parseNoteSet(std::string_view text);
 
 std::string formatAlteration(int alteration, Accidentals accidentals);
 std::string formatNote(Note note, Accidentals accidentals = Accidentals::Ascii);

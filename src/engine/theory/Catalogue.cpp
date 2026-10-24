@@ -128,8 +128,7 @@ std::expected<ChordSymbols, LoadError> readSymbols(const Reader& reader, const J
 
 PitchClassSet requiredMaskOf(const PitchClassSet mask, const std::vector<Interval>& optional)
 {
-    const PitchClassSet optionalMask = pitchClassMask(optional);
-    return PitchClassSet::fromMask(static_cast<std::uint16_t>(mask.mask() & ~optionalMask.mask())).with(0);
+    return (mask - pitchClassMask(optional)).with(0);
 }
 
 std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const Json& entry,

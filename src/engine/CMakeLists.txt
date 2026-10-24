@@ -14,6 +14,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Roman.cpp
         theory/Diatonic.cpp
         theory/Transposition.cpp
+        theory/ScaleFinder.cpp
         guitar/Tuning.cpp
         guitar/TuningCatalogue.cpp
         guitar/Profile.cpp
