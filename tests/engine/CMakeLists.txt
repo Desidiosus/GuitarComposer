@@ -15,6 +15,7 @@ add_executable(guitarcomposer_engine_tests
         DiatonicTest.cpp
         TranspositionTest.cpp
         ScaleFinderTest.cpp
+        MeterTest.cpp
         NamingTest.cpp
         GoldensTest.cpp
         TuningTest.cpp
