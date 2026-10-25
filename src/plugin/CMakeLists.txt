@@ -48,6 +48,7 @@ target_sources(GuitarComposer PRIVATE
     lab/ScaleFinderTab.cpp
     lab/RomanTab.cpp
     lab/TransformTab.cpp
+    lab/DetectTab.cpp
     lab/ChordDiagram.cpp
     lab/InstrumentBar.cpp
     lab/ShapesTab.cpp

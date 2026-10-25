@@ -2,6 +2,7 @@
 #include "plugin/lab/LabEditor.h"
 
 #include "plugin/lab/ChordTab.h"
+#include "plugin/lab/DetectTab.h"
 #include "plugin/lab/NameNotesTab.h"
 #include "plugin/lab/NotesTab.h"
 #include "plugin/lab/RomanTab.h"
@@ -59,6 +60,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Roman", tabColour, new RomanTab(context_), true);
     tabs_.addTab("Shapes", tabColour, new ShapesTab(context_), true);
     tabs_.addTab("Transform", tabColour, new TransformTab(context_), true);
+    tabs_.addTab("Detect", tabColour, new DetectTab(context_), true);
 
     for (auto* component : std::initializer_list<Component*>{
              &header_, &previewToggle_, &panicButton_, &preferences_, &instrumentBar_, &hostNotice_, &tabs_})
