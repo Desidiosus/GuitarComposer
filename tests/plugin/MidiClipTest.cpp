@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <limits>
+#include <utility>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
@@ -13,7 +14,8 @@ namespace theory = guitarcomposer::theory;
 
 TEST_CASE("clips become one-track MIDI files at the given tempo", "[midiclip]")
 {
-    const auto file = toMidiFile(MidiClip{"test", {{60, 64, 67}, {62, 65, 69}}, 2.0}, 100.0);
+    const auto file = toMidiFile(
+        MidiClip{.name = "test", .chords = {{60, 64, 67}, {62, 65, 69}}, .beatsPerChord = 2.0}, 100.0);
 
     REQUIRE(file.getNumTracks() == 1);
     const auto* track = file.getTrack(0);
@@ -46,10 +48,10 @@ TEST_CASE("exported notes outside the MIDI range move once to the nearest valid 
     constexpr int kLowest = std::numeric_limits<int>::min();
     constexpr int kHighest = std::numeric_limits<int>::max();
     const auto file =
-        toMidiFile(MidiClip{"test",
-                            {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
-                             {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
-                            1.0},
+        toMidiFile(MidiClip{.name = "test",
+                            .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
+                                       {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
+                            .beatsPerChord = 1.0},
                    120.0);
 
     std::vector<std::vector<int>> noteOns(3);
@@ -67,4 +69,32 @@ TEST_CASE("exported notes outside the MIDI range move once to the nearest valid 
           std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
     CHECK(noteOffs ==
           std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
+}
+
+TEST_CASE("clips with spans keep each chord's start and length", "[midiclip]")
+{
+    const auto file =
+        toMidiFile(MidiClip{.name = "test",
+                            .chords = {{60}, {62}},
+                            .spans = {{.start = 1.0, .length = 0.5}, {.start = 3.0, .length = 2.0}}},
+                   120.0);
+
+    std::vector<std::pair<int, int>> noteTicks;
+    double end = 0.0;
+    for (const auto* holder : *file.getTrack(0))
+    {
+        const auto& message = holder->message;
+        if (message.isNoteOnOrOff())
+        {
+            noteTicks.emplace_back(message.getNoteNumber(), juce::roundToInt(message.getTimeStamp()));
+        }
+        if (message.isEndOfTrackMetaEvent())
+        {
+            end = message.getTimeStamp();
+        }
+    }
+    const int beat = file.getTimeFormat();
+    CHECK(noteTicks ==
+          std::vector<std::pair<int, int>>{{60, beat}, {60, beat * 3 / 2}, {62, beat * 3}, {62, beat * 5}});
+    CHECK(juce::roundToInt(end) == beat * 5);
 }

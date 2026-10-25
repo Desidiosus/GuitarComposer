@@ -12,12 +12,28 @@ constexpr int kClipChannel = 1;
 constexpr juce::uint8 kClipVelocity = 96;
 constexpr double kFallbackBpm = 120.0;
 
+struct ClipSpan
+{
+    double start = 0.0;
+    double length = 0.0;
+};
+
 struct MidiClip
 {
     juce::String name;
     std::vector<std::vector<int>> chords;
     double beatsPerChord = 2.0;
+    // One span per chord, in beats. Without spans the chords play beatsPerChord apart.
+    std::vector<ClipSpan> spans{};
 };
+
+struct TimedChord
+{
+    std::vector<int> notes;
+    ClipSpan span;
+};
+
+std::vector<TimedChord> timedChords(const MidiClip& clip);
 
 std::vector<int> playableNotes(const std::vector<int>& notes);
 

@@ -2,6 +2,7 @@
 #include "plugin/AuditionPlayer.h"
 
 #include <algorithm>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -25,15 +26,19 @@ bool playsBefore(const TimedMidiEvent& a, const TimedMidiEvent& b)
 AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
 {
     AuditionSnapshot snapshot;
-    for (std::size_t index = 0; index < clip.chords.size(); ++index)
+    const auto chords = timedChords(clip);
+    const auto starts =
+        chords | std::views::transform([](const TimedChord& chord) { return chord.span.start; });
+    const double firstStart = chords.empty() ? 0.0 : std::ranges::min(starts);
+    for (const auto& [notes, span] : chords)
     {
-        const double start = static_cast<double>(index) * clip.beatsPerChord;
-        for (const int note : playableNotes(clip.chords[index]))
+        const double start = span.start - firstStart;
+        for (const int note : notes)
         {
             snapshot.events.push_back(
                 {.beat = start, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
-            snapshot.events.push_back({.beat = start + clip.beatsPerChord,
-                                       .message = juce::MidiMessage::noteOff(kClipChannel, note)});
+            snapshot.events.push_back(
+                {.beat = start + span.length, .message = juce::MidiMessage::noteOff(kClipChannel, note)});
         }
     }
     std::ranges::stable_sort(snapshot.events, playsBefore);

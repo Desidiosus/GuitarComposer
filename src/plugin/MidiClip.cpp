@@ -4,6 +4,8 @@
 #include "engine/theory/Constants.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <ranges>
 
 namespace guitarcomposer::plugin
 {
@@ -13,6 +15,17 @@ namespace
 constexpr int kTicksPerQuarter = 960;
 constexpr double kMicrosecondsPerMinute = 60'000'000.0;
 constexpr int kTrackNameMetaEvent = 3;
+
+std::vector<ClipSpan> evenSpans(const MidiClip& clip)
+{
+    std::vector<ClipSpan> spans;
+    for (std::size_t index = 0; index < clip.chords.size(); ++index)
+    {
+        spans.push_back(
+            {.start = static_cast<double>(index) * clip.beatsPerChord, .length = clip.beatsPerChord});
+    }
+    return spans;
+}
 
 } // namespace
 
@@ -30,6 +43,22 @@ std::vector<int> playableNotes(const std::vector<int>& notes)
     return playable;
 }
 
+std::vector<TimedChord> timedChords(const MidiClip& clip)
+{
+    jassert(clip.spans.empty() || clip.spans.size() == clip.chords.size());
+    const auto even = clip.spans.empty() ? evenSpans(clip) : std::vector<ClipSpan>{};
+    const auto& spans = clip.spans.empty() ? even : clip.spans;
+    std::vector<TimedChord> chords;
+    for (const auto& [notes, span] : std::views::zip(clip.chords, spans))
+    {
+        if (span.length > 0.0)
+        {
+            chords.push_back({.notes = playableNotes(notes), .span = span});
+        }
+    }
+    return chords;
+}
+
 juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
 {
     juce::MidiMessageSequence track;
@@ -37,18 +66,19 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
     track.addEvent(juce::MidiMessage::tempoMetaEvent(juce::roundToInt(kMicrosecondsPerMinute / bpm)), 0);
     track.addEvent(juce::MidiMessage::timeSignatureMetaEvent(4, 4), 0);
 
-    for (std::size_t index = 0; index < clip.chords.size(); ++index)
+    double end = 0.0;
+    for (const auto& [notes, span] : timedChords(clip))
     {
-        const double on = static_cast<double>(index) * clip.beatsPerChord * kTicksPerQuarter;
-        const double off = on + clip.beatsPerChord * kTicksPerQuarter;
-        for (const int note : playableNotes(clip.chords[index]))
+        const double on = span.start * kTicksPerQuarter;
+        const double off = on + span.length * kTicksPerQuarter;
+        for (const int note : notes)
         {
             track.addEvent(juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity), on);
             track.addEvent(juce::MidiMessage::noteOff(kClipChannel, note), off);
         }
+        end = std::max(end, off);
     }
 
-    const double end = static_cast<double>(clip.chords.size()) * clip.beatsPerChord * kTicksPerQuarter;
     track.addEvent(juce::MidiMessage::endOfTrack(), end);
     track.updateMatchedPairs();
 

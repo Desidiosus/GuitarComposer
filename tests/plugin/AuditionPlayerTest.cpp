@@ -50,6 +50,35 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
     CHECK(events[4].message.isNoteOn());
 }
 
+TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]")
+{
+    const auto [events] = makeAuditionSnapshot(
+        MidiClip{.name = "test",
+                 .chords = {{60}, {62}},
+                 .spans = {{.start = 4.0, .length = 1.0}, {.start = 6.0, .length = 0.5}}});
+
+    std::vector<double> beats;
+    // ReSharper disable once CppUseStructuredBinding
+    for (const auto& event : events)
+    {
+        beats.push_back(event.beat);
+    }
+    CHECK(beats == std::vector{0.0, 1.0, 2.0, 2.5});
+}
+
+TEST_CASE("chords without length are left out of auditions", "[audition]")
+{
+    const auto [events] = makeAuditionSnapshot(
+        MidiClip{.name = "test",
+                 .chords = {{60}, {62}},
+                 .spans = {{.start = 0.0, .length = 0.0}, {.start = 1.0, .length = 1.0}}});
+
+    REQUIRE(events.size() == 2);
+    CHECK(events[0].message.isNoteOn());
+    CHECK(events[0].message.getNoteNumber() == 62);
+    CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, 1e-9));
+}
+
 TEST_CASE("audition notes outside the MIDI range play once at the nearest valid note", "[audition]")
 {
     constexpr int kLowest = std::numeric_limits<int>::min();
