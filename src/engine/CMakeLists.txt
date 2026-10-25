@@ -16,6 +16,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Transposition.cpp
         theory/ScaleFinder.cpp
         analysis/Meter.cpp
+        analysis/ChordGrouping.cpp
         guitar/Tuning.cpp
         guitar/TuningCatalogue.cpp
         guitar/Profile.cpp

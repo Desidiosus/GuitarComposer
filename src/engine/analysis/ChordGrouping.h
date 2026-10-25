@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/analysis/NoteEvent.h"
+#include "engine/theory/Catalogue.h"
+#include "engine/theory/DisplayOptions.h"
+#include "engine/theory/Naming.h"
+#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/Spelling.h"
+
+#include <span>
+#include <vector>
+
+namespace guitarcomposer::analysis
+{
+
+struct NoteGroup
+{
+    double start = 0.0;
+    double length = 0.0;
+    std::vector<int> notes;
+};
+
+struct DetectedChord
+{
+    double start = 0.0;
+    double length = 0.0;
+    theory::ChordName name;
+};
+
+struct Detection
+{
+    std::vector<DetectedChord> chords;
+    std::vector<theory::ScaleMatch> scales;
+};
+
+std::vector<NoteGroup> groupNotes(std::span<const NoteEvent> events);
+
+Detection detectChords(std::span<const NoteEvent> events, const theory::Catalogue& catalogue,
+                       const theory::DisplayOptions& options);
+
+} // namespace guitarcomposer::analysis
