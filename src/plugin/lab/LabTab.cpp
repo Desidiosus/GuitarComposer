@@ -25,9 +25,10 @@ void LabTab::visibilityChanged()
     }
 }
 
-void LabTab::storeLab(std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const
+void storeLab(const LabContext& context,
+              std::initializer_list<std::pair<juce::Identifier, juce::var>> changes)
 {
-    context_.processor.updateState(
+    context.processor.updateState(
         [&changes](const juce::ValueTree& state)
         {
             auto lab = state.getChildWithName(ids::kLab);
@@ -36,6 +37,11 @@ void LabTab::storeLab(std::initializer_list<std::pair<juce::Identifier, juce::va
                 lab.setProperty(id, value, nullptr);
             }
         });
+}
+
+void LabTab::storeLab(const std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const
+{
+    plugin::storeLab(context_, changes);
 }
 
 juce::var LabTab::labProperty(const juce::Identifier& id) const

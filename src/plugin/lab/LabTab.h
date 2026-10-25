@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
@@ -33,6 +34,9 @@ struct LabContext
     std::function<void(const MidiClip&)> audition;
     EngineWorker& worker;
 };
+
+void storeLab(const LabContext& context,
+              std::initializer_list<std::pair<juce::Identifier, juce::var>> changes);
 
 class LabTab : public juce::Component
 {
@@ -217,6 +221,22 @@ inline std::string capoName(const int capo)
 inline std::string padded(const std::string& text, const int width)
 {
     return juce::String(text).paddedRight(' ', width).toStdString();
+}
+
+inline juce::String countText(const std::size_t count, const juce::String& noun)
+{
+    return juce::String(count) + " " + noun + (count == 1 ? "" : "s");
+}
+
+inline std::string readableName(const std::string& id)
+{
+    std::string name = id;
+    std::ranges::replace(name, '-', ' ');
+    if (!name.empty())
+    {
+        name.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(name.front())));
+    }
+    return name;
 }
 
 } // namespace guitarcomposer::plugin
