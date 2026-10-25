@@ -28,6 +28,7 @@ juce_add_binary_data(guitarcomposer_data
 target_sources(GuitarComposer PRIVATE
     ClipExport.cpp
     MidiClip.cpp
+    MidiFileImport.cpp
     PreviewSynth.cpp
     AuditionPlayer.cpp
     PluginState.cpp

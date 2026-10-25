@@ -5,6 +5,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         AuditionPlayerTest.cpp
         ClipExportTest.cpp
         MidiClipTest.cpp
+        MidiFileImportTest.cpp
         PluginStateTest.cpp
         PreviewSynthTest.cpp
         VoicingTest.cpp
@@ -13,6 +14,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/MidiFileImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp)
