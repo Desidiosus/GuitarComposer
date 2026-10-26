@@ -66,5 +66,6 @@ void insertChord(Section& section, std::size_t index, SketchChord chord, const a
 void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter);
 void deleteSlot(Section& section, std::size_t index);
 void moveSlot(Section& section, std::size_t from, std::size_t to);
+void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
 
 } // namespace guitarcomposer::sketch

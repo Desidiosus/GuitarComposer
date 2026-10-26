@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Section.h"
 
+#include "engine/analysis/Beats.h"
+
 #include <algorithm>
-#include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <functional>
 #include <ranges>
@@ -26,6 +28,16 @@ void insertSlot(Section& section, const std::size_t index, ChordSlot slot)
         return;
     }
     section.slots.insert(section.slots.begin() + static_cast<std::ptrdiff_t>(index), std::move(slot));
+}
+
+double firstGridLineFrom(const double beat, const double gridStep)
+{
+    return analysis::ceilSteps(beat, gridStep) * gridStep;
+}
+
+double nearestGridLine(const double beat, const double gridStep)
+{
+    return analysis::roundSteps(beat, gridStep) * gridStep;
 }
 
 } // namespace
@@ -76,6 +88,23 @@ void moveSlot(Section& section, const std::size_t from, const std::size_t to)
     ChordSlot moved = std::move(section.slots[from]);
     deleteSlot(section, from);
     insertSlot(section, to, std::move(moved));
+}
+
+void resizeSlot(Section& section, const std::size_t index, const double lengthBeats,
+                const double gridStepBeats)
+{
+    if (index >= section.slots.size())
+    {
+        return;
+    }
+    if (!std::isfinite(lengthBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
+    {
+        return;
+    }
+    const double startBeats = section.startBeatsOf(index);
+    const double endBeats = std::max(nearestGridLine(startBeats + lengthBeats, gridStepBeats),
+                                     firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats));
+    section.slots[index].lengthBeats = endBeats - startBeats;
 }
 
 } // namespace guitarcomposer::sketch
