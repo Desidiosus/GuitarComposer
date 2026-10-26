@@ -3,6 +3,7 @@
 
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/ChordParser.h"
+#include "engine/theory/Naming.h"
 #include "engine/theory/Note.h"
 #include "engine/theory/Scale.h"
 
@@ -38,6 +39,11 @@ inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
     REQUIRE(parsed.has_value());
     REQUIRE(std::holds_alternative<guitarcomposer::theory::Chord>(*parsed));
     return std::get<guitarcomposer::theory::Chord>(*parsed);
+}
+
+inline std::string nameOf(const guitarcomposer::theory::Chord& chord)
+{
+    return guitarcomposer::theory::describeChord(chord, shippedCatalogue(), {}).text;
 }
 
 inline std::vector<guitarcomposer::theory::Chord>

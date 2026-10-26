@@ -25,7 +25,7 @@ std::vector<std::string> namesOf(const std::vector<Chord>& chords)
     std::vector<std::string> texts;
     for (const auto& chord : chords)
     {
-        texts.push_back(describeChord(chord, shippedCatalogue(), {}).text);
+        texts.push_back(nameOf(chord));
     }
     return texts;
 }
