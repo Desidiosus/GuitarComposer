@@ -18,6 +18,7 @@ add_executable(guitarcomposer_engine_tests
         MeterTest.cpp
         ChordGroupingTest.cpp
         SectionTest.cpp
+        SketchTest.cpp
         NamingTest.cpp
         GoldensTest.cpp
         TuningTest.cpp
