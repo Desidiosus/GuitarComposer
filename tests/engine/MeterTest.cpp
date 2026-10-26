@@ -38,3 +38,21 @@ TEST_CASE("a time signature change in mid-bar starts a new bar", "[meter]")
     CHECK(barPosition(meter, 5.0) == BarPosition{.bar = 2, .beatInBar = 2.0});
     CHECK(barPosition(meter, 6.0) == BarPosition{.bar = 3, .beatInBar = 1.0});
 }
+
+TEST_CASE("the time signature at a beat is the last change before it", "[meter]")
+{
+    const TimeSignature threeFour{.startBeats = 8.0, .numerator = 3, .denominator = 4};
+    const Meter meter{.changes = {threeFour}};
+
+    CHECK(signatureAt(meter, 7.0) == TimeSignature{});
+    CHECK(signatureAt(meter, 8.0) == threeFour);
+    CHECK(signatureAt(meter, 20.0) == threeFour);
+}
+
+TEST_CASE("a bar lasts its beats counted in quarter notes", "[meter]")
+{
+    CHECK(barLengthBeats(TimeSignature{}) == 4.0);
+    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 6, .denominator = 8}) == 3.0);
+    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 7, .denominator = 8}) == 3.5);
+    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 2, .denominator = 2}) == 4.0);
+}

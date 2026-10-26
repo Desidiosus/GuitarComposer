@@ -37,5 +37,7 @@ struct BarPosition
 };
 
 BarPosition barPosition(const Meter& meter, double beat);
+TimeSignature signatureAt(const Meter& meter, double beat);
+double barLengthBeats(const TimeSignature& signature);
 
 } // namespace guitarcomposer::analysis
