@@ -56,3 +56,41 @@ TEST_CASE("an inserted rest pushes later chords back by one bar", "[sketch]")
     CHECK(section.startBeatsOf(2) == 8.0);
     CHECK(section.lengthBeats() == 10.0);
 }
+
+TEST_CASE("deleting a chord closes the gap", "[sketch]")
+{
+    Section section{.slots = {slot("Em", 4.0), noChord(4.0), slot("G", 2.0)}};
+
+    deleteSlot(section, 0);
+
+    CHECK(section.slots == std::vector{noChord(4.0), slot("G", 2.0)});
+    CHECK(section.startBeatsOf(1) == 4.0);
+}
+
+TEST_CASE("moving a chord later shifts the chords it passes back", "[sketch]")
+{
+    Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0), slot("D", 4.0)}};
+
+    moveSlot(section, 0, 2);
+
+    CHECK(section.slots == std::vector{slot("C", 2.0), slot("G", 2.0), slot("Em", 4.0), slot("D", 4.0)});
+}
+
+TEST_CASE("moving a chord earlier shifts the chords it passes forward", "[sketch]")
+{
+    Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0), slot("D", 4.0)}};
+
+    moveSlot(section, 3, 0);
+
+    CHECK(section.slots == std::vector{slot("D", 4.0), slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0)});
+}
+
+TEST_CASE("moving a chord to its own place changes nothing", "[sketch]")
+{
+    const Section original{.slots = {slot("Em", 4.0), slot("C", 2.0)}};
+    Section section = original;
+
+    moveSlot(section, 1, 1);
+
+    CHECK(section == original);
+}

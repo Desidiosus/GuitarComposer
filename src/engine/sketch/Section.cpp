@@ -58,4 +58,24 @@ void insertNoChord(Section& section, const std::size_t index, const analysis::Me
     insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)});
 }
 
+void deleteSlot(Section& section, const std::size_t index)
+{
+    if (index >= section.slots.size())
+    {
+        return;
+    }
+    section.slots.erase(section.slots.begin() + static_cast<std::ptrdiff_t>(index));
+}
+
+void moveSlot(Section& section, const std::size_t from, const std::size_t to)
+{
+    if (from >= section.slots.size() || to >= section.slots.size())
+    {
+        return;
+    }
+    ChordSlot moved = std::move(section.slots[from]);
+    deleteSlot(section, from);
+    insertSlot(section, to, std::move(moved));
+}
+
 } // namespace guitarcomposer::sketch

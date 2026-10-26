@@ -64,5 +64,7 @@ analysis::Meter sectionMeter(const Section& section, const analysis::Meter& song
 
 void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter);
 void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter);
+void deleteSlot(Section& section, std::size_t index);
+void moveSlot(Section& section, std::size_t from, std::size_t to);
 
 } // namespace guitarcomposer::sketch
