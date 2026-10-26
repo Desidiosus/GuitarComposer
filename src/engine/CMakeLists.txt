@@ -19,6 +19,7 @@ add_library(guitarcomposer_engine STATIC
         analysis/ChordGrouping.cpp
         sketch/Section.cpp
         sketch/Sketch.cpp
+        sketch/Unroll.cpp
         guitar/Tuning.cpp
         guitar/TuningCatalogue.cpp
         guitar/Profile.cpp

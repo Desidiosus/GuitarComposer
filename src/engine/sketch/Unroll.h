@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/analysis/Meter.h"
+#include "engine/sketch/Section.h"
+
+#include <vector>
+
+namespace guitarcomposer::sketch
+{
+
+struct TimedChord
+{
+    // From the section's start
+    double startBeats = 0.0;
+    double lengthBeats = 0.0;
+    SketchChord chord;
+
+    bool operator==(const TimedChord&) const = default;
+};
+
+struct UnrolledSection
+{
+    std::vector<TimedChord> chords{};
+    double lengthBeats = 0.0;
+    analysis::Meter meter{};
+
+    bool operator==(const UnrolledSection&) const = default;
+};
+
+// `songMeter` counts from the section's start.
+UnrolledSection unrollSection(const Section& section, const analysis::Meter& songMeter);
+
+} // namespace guitarcomposer::sketch
