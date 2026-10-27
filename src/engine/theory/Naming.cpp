@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/Naming.h"
 
+#include "engine/text/Characters.h"
 #include "engine/theory/Arithmetic.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Harte.h"
@@ -86,7 +87,7 @@ std::string withAccidentals(const std::string_view symbol, const Accidentals acc
     for (std::size_t i = 0; i < symbol.size(); ++i)
     {
         const auto rest = symbol.substr(i);
-        const bool beforeDigit = i + 1 < symbol.size() && symbol[i + 1] >= '0' && symbol[i + 1] <= '9';
+        const bool beforeDigit = i + 1 < symbol.size() && text::isDigit(symbol[i + 1]);
         if (rest.starts_with(kAsciiSharp))
         {
             result += kUnicodeSharp;

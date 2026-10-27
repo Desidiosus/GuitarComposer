@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/ChordParser.h"
 
+#include "engine/text/Characters.h"
 #include "engine/theory/ChordParserDetail.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Harte.h"
@@ -40,11 +41,6 @@ struct QualitySpec
     std::vector<Interval> additions;
     std::vector<int> omissions;
 };
-
-bool isDigit(const char c)
-{
-    return c >= '0' && c <= '9';
-}
 
 bool isSeparator(const char c)
 {
@@ -155,7 +151,7 @@ class QualityParser
     std::optional<int> readNumber()
     {
         const auto begin = position_;
-        while (position_ < text_.size() && isDigit(text_[position_]))
+        while (position_ < text_.size() && text::isDigit(text_[position_]))
         {
             ++position_;
         }
@@ -239,7 +235,8 @@ class QualityParser
         }
         for (const std::string_view token : kShortMajorMarkers)
         {
-            if (rest().starts_with(token) && rest().size() > token.size() && isDigit(rest()[token.size()]))
+            if (rest().starts_with(token) && rest().size() > token.size() &&
+                text::isDigit(rest()[token.size()]))
             {
                 return consume(token);
             }
@@ -256,7 +253,7 @@ class QualityParser
         majorMarker_ = true;
         skipMarkerGap();
 
-        if (position_ < text_.size() && isDigit(text_[position_]))
+        if (position_ < text_.size() && text::isDigit(text_[position_]))
         {
             return parseMajorLevel(start);
         }
@@ -437,7 +434,7 @@ class QualityParser
             return parseAlteration(start, *alteration);
         }
 
-        if (isDigit(c))
+        if (text::isDigit(c))
         {
             return parseLevel(start, firstToken);
         }

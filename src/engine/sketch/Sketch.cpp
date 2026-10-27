@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Sketch.h"
 
+#include "engine/text/Characters.h"
+
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
@@ -16,11 +18,6 @@ namespace
 
 constexpr std::int64_t kFirstDuplicateNumber = 2;
 
-bool isDigit(const char c)
-{
-    return c >= '0' && c <= '9';
-}
-
 struct NumberedName
 {
     std::string_view base;
@@ -30,7 +27,7 @@ struct NumberedName
 std::optional<int> numberFrom(const std::string_view digits)
 {
     int number = 0;
-    if (!std::ranges::all_of(digits, isDigit) ||
+    if (!std::ranges::all_of(digits, text::isDigit) ||
         std::from_chars(digits.data(), digits.data() + digits.size(), number).ec != std::errc{})
     {
         return std::nullopt;
