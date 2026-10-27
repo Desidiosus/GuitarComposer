@@ -16,15 +16,15 @@ namespace guitarcomposer::analysis
 
 struct NoteGroup
 {
-    double start = 0.0;
-    double length = 0.0;
+    double startBeats = 0.0;
+    double lengthBeats = 0.0;
     std::vector<int> notes;
 };
 
 struct DetectedChord
 {
-    double start = 0.0;
-    double length = 0.0;
+    double startBeats = 0.0;
+    double lengthBeats = 0.0;
     theory::ChordName name;
 };
 

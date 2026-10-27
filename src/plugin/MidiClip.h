@@ -14,8 +14,8 @@ constexpr double kFallbackBpm = 120.0;
 
 struct ClipSpan
 {
-    double start = 0.0;
-    double length = 0.0;
+    double startBeats = 0.0;
+    double lengthBeats = 0.0;
 };
 
 struct MidiClip
@@ -23,7 +23,7 @@ struct MidiClip
     juce::String name;
     std::vector<std::vector<int>> chords;
     double beatsPerChord = 2.0;
-    // One span per chord, in beats. Without spans the chords play beatsPerChord apart.
+    // One span per chord. Without spans the chords play beatsPerChord apart.
     std::vector<ClipSpan> spans{};
 };
 

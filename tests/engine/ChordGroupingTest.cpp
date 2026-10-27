@@ -19,8 +19,8 @@ namespace
 
 struct Grouped
 {
-    double start;
-    double length;
+    double startBeats;
+    double lengthBeats;
     std::string name;
 
     bool operator==(const Grouped&) const = default;
@@ -28,12 +28,12 @@ struct Grouped
 
 std::ostream& operator<<(std::ostream& stream, const Grouped& chord)
 {
-    return stream << chord.name << " at " << chord.start << " for " << chord.length;
+    return stream << chord.name << " at " << chord.startBeats << " for " << chord.lengthBeats;
 }
 
 NoteEvent note(const double start, const double duration, const int midiNote)
 {
-    return {.start = start, .duration = duration, .note = midiNote};
+    return {.startBeats = start, .durationBeats = duration, .note = midiNote};
 }
 
 std::vector<NoteEvent> block(const double start, const double duration,
@@ -67,7 +67,8 @@ std::vector<Grouped> summary(const std::vector<NoteEvent>& events)
     std::vector<Grouped> chords;
     for (const auto& chord : grouped(events))
     {
-        chords.push_back({.start = chord.start, .length = chord.length, .name = chord.name.text});
+        chords.push_back(
+            {.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats, .name = chord.name.text});
     }
     return chords;
 }
@@ -115,7 +116,7 @@ TEST_CASE("an octave of a held pitch class changes nothing", "[chord-grouping]")
 
     REQUIRE(groups.size() == 1);
     CHECK(groups.front().notes == std::vector{48, 52, 55});
-    CHECK(groups.front().length == 4.0);
+    CHECK(groups.front().lengthBeats == 4.0);
 }
 
 TEST_CASE("arpeggio notes that do not overlap give one-note chords", "[chord-grouping]")

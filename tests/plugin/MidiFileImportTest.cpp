@@ -74,8 +74,9 @@ TEST_CASE("note-on and note-off pairs become note events in beats", "[midifile]"
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks.size() == 1);
     CHECK(contents->tracks[0].events ==
-          std::vector<analysis::NoteEvent>{{.start = 1.0, .duration = 1.5, .note = 60, .velocity = 90},
-                                           {.start = 1.0, .duration = 1.5, .note = 64, .velocity = 90}});
+          std::vector<analysis::NoteEvent>{
+              {.startBeats = 1.0, .durationBeats = 1.5, .note = 60, .velocity = 90},
+              {.startBeats = 1.0, .durationBeats = 1.5, .note = 64, .velocity = 90}});
 }
 
 TEST_CASE("a note-on with velocity 0 ends the note", "[midifile]")
@@ -85,7 +86,7 @@ TEST_CASE("a note-on with velocity 0 ends the note", "[midifile]")
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks[0].events.size() == 1);
-    CHECK_THAT(contents->tracks[0].events[0].duration, Catch::Matchers::WithinAbs(2.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(2.0, 1e-9));
 }
 
 TEST_CASE("notes still held at the end of a track end at its last event", "[midifile]")
@@ -94,7 +95,7 @@ TEST_CASE("notes still held at the end of a track end at its last event", "[midi
                                        at(juce::MidiMessage::controllerEvent(1, 7, 100), 3.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK_THAT(contents->tracks[0].events[0].duration, Catch::Matchers::WithinAbs(3.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(3.0, 1e-9));
 }
 
 TEST_CASE("notes pair up per channel", "[midifile]")
@@ -107,8 +108,8 @@ TEST_CASE("notes pair up per channel", "[midifile]")
     REQUIRE(contents.has_value());
     const auto& events = contents->tracks[0].events;
     REQUIRE(events.size() == 2);
-    CHECK_THAT(events[0].duration, Catch::Matchers::WithinAbs(4.0, 1e-9));
-    CHECK_THAT(events[1].duration, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(events[0].durationBeats, Catch::Matchers::WithinAbs(4.0, 1e-9));
+    CHECK_THAT(events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
 }
 
 TEST_CASE("drum notes on channel 10 are dropped", "[midifile]")
@@ -164,8 +165,9 @@ TEST_CASE("time signatures from every track make up the meter", "[midifile]")
               track({at(juce::MidiMessage::timeSignatureMetaEvent(6, 8), 6.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK(contents->meter == analysis::Meter{.changes = {{.start = 0.0, .numerator = 3, .denominator = 4},
-                                                         {.start = 6.0, .numerator = 6, .denominator = 8}}});
+    CHECK(contents->meter ==
+          analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4},
+                                      {.startBeats = 6.0, .numerator = 6, .denominator = 8}}});
 }
 
 TEST_CASE("a repeated note-on ends the held note of the same pitch", "[midifile]")
@@ -177,8 +179,8 @@ TEST_CASE("a repeated note-on ends the held note of the same pitch", "[midifile]
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks[0].events.size() == 2);
-    CHECK_THAT(contents->tracks[0].events[0].duration, Catch::Matchers::WithinAbs(1.0, 1e-9));
-    CHECK_THAT(contents->tracks[0].events[1].duration, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
 }
 
 TEST_CASE("notes without length are left out", "[midifile]")
@@ -193,8 +195,9 @@ TEST_CASE("notes without length are left out", "[midifile]")
 
     REQUIRE(contents.has_value());
     CHECK(contents->tracks[0].events ==
-          std::vector<analysis::NoteEvent>{{.start = 1.0, .duration = 1.0, .note = 64, .velocity = 90},
-                                           {.start = 3.0, .duration = 1.0, .note = 60, .velocity = 90}});
+          std::vector<analysis::NoteEvent>{
+              {.startBeats = 1.0, .durationBeats = 1.0, .note = 64, .velocity = 90},
+              {.startBeats = 3.0, .durationBeats = 1.0, .note = 60, .velocity = 90}});
 }
 
 TEST_CASE("a later time signature at the same time replaces an earlier one", "[midifile]")
@@ -204,7 +207,8 @@ TEST_CASE("a later time signature at the same time replaces an earlier one", "[m
               track({at(juce::MidiMessage::timeSignatureMetaEvent(6, 8), 0.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK(contents->meter == analysis::Meter{.changes = {{.start = 0.0, .numerator = 6, .denominator = 8}}});
+    CHECK(contents->meter ==
+          analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}});
 }
 
 TEST_CASE("a file without time signatures has an empty meter", "[midifile]")

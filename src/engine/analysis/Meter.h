@@ -11,7 +11,7 @@ inline constexpr int kQuarterNoteValue = 4;
 
 struct TimeSignature
 {
-    double start = 0.0;
+    double startBeats = 0.0;
     int numerator = kCommonTimeBeats;
     int denominator = kQuarterNoteValue;
 
@@ -26,12 +26,12 @@ struct Meter
     bool operator==(const Meter&) const = default;
 };
 
-// Bar and beat count from 1. The beat is in the time signature's beat unit, so the second
-// eighth of a 6/8 bar is beat 2.
+// Counted from 1
 struct BarPosition
 {
     int bar = 1;
-    double beat = 1.0;
+    // In the time signature's beat unit, such as eighths in 6/8
+    double beatInBar = 1.0;
 
     bool operator==(const BarPosition&) const = default;
 };

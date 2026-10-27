@@ -21,8 +21,8 @@ std::vector<ClipSpan> evenSpans(const MidiClip& clip)
     std::vector<ClipSpan> spans;
     for (std::size_t index = 0; index < clip.chords.size(); ++index)
     {
-        spans.push_back(
-            {.start = static_cast<double>(index) * clip.beatsPerChord, .length = clip.beatsPerChord});
+        spans.push_back({.startBeats = static_cast<double>(index) * clip.beatsPerChord,
+                         .lengthBeats = clip.beatsPerChord});
     }
     return spans;
 }
@@ -51,7 +51,7 @@ std::vector<TimedChord> timedChords(const MidiClip& clip)
     std::vector<TimedChord> chords;
     for (const auto& [notes, span] : std::views::zip(clip.chords, spans))
     {
-        if (span.length > 0.0)
+        if (span.lengthBeats > 0.0)
         {
             chords.push_back({.notes = playableNotes(notes), .span = span});
         }
@@ -69,8 +69,8 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
     double end = 0.0;
     for (const auto& [notes, span] : timedChords(clip))
     {
-        const double on = span.start * kTicksPerQuarter;
-        const double off = on + span.length * kTicksPerQuarter;
+        const double on = span.startBeats * kTicksPerQuarter;
+        const double off = on + span.lengthBeats * kTicksPerQuarter;
         for (const int note : notes)
         {
             track.addEvent(juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity), on);

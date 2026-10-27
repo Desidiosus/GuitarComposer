@@ -60,7 +60,7 @@ class NotePairing
                 }
             }
         }
-        std::ranges::stable_sort(events_, {}, &analysis::NoteEvent::start);
+        std::ranges::stable_sort(events_, {}, &analysis::NoteEvent::startBeats);
         return std::move(events_);
     }
 
@@ -86,8 +86,8 @@ class NotePairing
         {
             return;
         }
-        events_.push_back({.start = start.tick / ticksPerBeat_,
-                           .duration = (endTick - start.tick) / ticksPerBeat_,
+        events_.push_back({.startBeats = start.tick / ticksPerBeat_,
+                           .durationBeats = (endTick - start.tick) / ticksPerBeat_,
                            .note = note,
                            .velocity = start.velocity});
     }
@@ -145,11 +145,11 @@ analysis::Meter meterOf(const juce::MidiFile& file, const double ticksPerBeat)
             continue;
         }
         const double start = juce::roundToInt(holder->message.getTimeStamp()) / ticksPerBeat;
-        if (!meter.changes.empty() && juce::exactlyEqual(meter.changes.back().start, start))
+        if (!meter.changes.empty() && juce::exactlyEqual(meter.changes.back().startBeats, start))
         {
             meter.changes.pop_back();
         }
-        meter.changes.push_back({.start = start, .numerator = numerator, .denominator = denominator});
+        meter.changes.push_back({.startBeats = start, .numerator = numerator, .denominator = denominator});
     }
     return meter;
 }
@@ -212,7 +212,7 @@ std::vector<analysis::NoteEvent> allTrackEvents(const MidiFileContents& contents
     {
         events.insert(events.end(), track.events.begin(), track.events.end());
     }
-    std::ranges::stable_sort(events, {}, &analysis::NoteEvent::start);
+    std::ranges::stable_sort(events, {}, &analysis::NoteEvent::startBeats);
     return events;
 }
 

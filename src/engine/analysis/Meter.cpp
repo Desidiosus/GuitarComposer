@@ -16,7 +16,7 @@ double beatLength(const TimeSignature& signature)
     return static_cast<double>(kQuarterNoteValue) / signature.denominator;
 }
 
-double barLength(const TimeSignature& signature)
+double barLengthBeats(const TimeSignature& signature)
 {
     return beatLength(signature) * signature.numerator;
 }
@@ -24,7 +24,7 @@ double barLength(const TimeSignature& signature)
 int barsUntil(const TimeSignature& signature, const double end)
 {
     // A change in the middle of a bar starts a new bar.
-    return static_cast<int>(std::ceil((end - signature.start) / barLength(signature) - kTolerance));
+    return static_cast<int>(std::ceil((end - signature.startBeats) / barLengthBeats(signature) - kTolerance));
 }
 
 } // namespace
@@ -35,18 +35,18 @@ BarPosition barPosition(const Meter& meter, const double beat)
     int bar = 1;
     for (const auto& change : meter.changes)
     {
-        if (change.start > beat + kTolerance)
+        if (change.startBeats > beat + kTolerance)
         {
             break;
         }
-        bar += barsUntil(current, change.start);
+        bar += barsUntil(current, change.startBeats);
         current = change;
     }
 
-    const double sinceChange = beat - current.start;
-    const int fullBars = static_cast<int>(std::floor(sinceChange / barLength(current) + kTolerance));
-    const double intoBar = sinceChange - fullBars * barLength(current);
-    return {.bar = bar + fullBars, .beat = 1.0 + intoBar / beatLength(current)};
+    const double sinceChange = beat - current.startBeats;
+    const int fullBars = static_cast<int>(std::floor(sinceChange / barLengthBeats(current) + kTolerance));
+    const double intoBar = sinceChange - fullBars * barLengthBeats(current);
+    return {.bar = bar + fullBars, .beatInBar = 1.0 + intoBar / beatLength(current)};
 }
 
 } // namespace guitarcomposer::analysis

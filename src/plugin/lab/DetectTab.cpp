@@ -31,7 +31,7 @@ constexpr double kHundredthsNudge = 1e-6;
 std::string positionText(const analysis::BarPosition position)
 {
     const auto hundredths =
-        static_cast<long long>(std::floor(position.beat * kHundredths + kHundredthsNudge));
+        static_cast<long long>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
     return std::format("{}.{}.{:02}", position.bar, hundredths / kHundredths, hundredths % kHundredths);
 }
 
@@ -200,7 +200,10 @@ DetectTab::Analysis DetectTab::analyse(const Request& request, const theory::Cat
                      .spans = chords |
                               std::views::transform(
                                   [](const analysis::DetectedChord& chord)
-                                  { return ClipSpan{.start = chord.start, .length = chord.length}; }) |
+                                  {
+                                      return ClipSpan{.startBeats = chord.startBeats,
+                                                      .lengthBeats = chord.lengthBeats};
+                                  }) |
                               std::ranges::to<std::vector>()}};
 }
 

@@ -36,7 +36,7 @@ double snapped(const double time)
 bool isSounding(const NoteEvent& event)
 {
     return event.note >= theory::kLowestMidiNote && event.note <= theory::kHighestMidiNote &&
-           snapped(event.start + event.duration) > snapped(event.start);
+           snapped(event.startBeats + event.durationBeats) > snapped(event.startBeats);
 }
 
 std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
@@ -44,9 +44,9 @@ std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
     std::vector<NoteChange> changes;
     for (const auto& event : events | std::views::filter(&isSounding))
     {
-        changes.push_back({.time = snapped(event.start), .pressed = true, .note = event.note});
+        changes.push_back({.time = snapped(event.startBeats), .pressed = true, .note = event.note});
         changes.push_back(
-            {.time = snapped(event.start + event.duration), .pressed = false, .note = event.note});
+            {.time = snapped(event.startBeats + event.durationBeats), .pressed = false, .note = event.note});
     }
     std::ranges::sort(changes, {}, [](const NoteChange& change)
                       { return std::tuple(change.time, change.pressed, change.note); });
@@ -109,7 +109,7 @@ class HeldNotes
         {
         case Action::Start:
             closeCurrent(time);
-            groups_.push_back({.start = time, .length = 0.0, .notes = held});
+            groups_.push_back({.startBeats = time, .lengthBeats = 0.0, .notes = held});
             groupOpen_ = true;
             break;
         case Action::Grow:
@@ -167,7 +167,7 @@ class HeldNotes
     {
         if (groupOpen_)
         {
-            groups_.back().length = time - groups_.back().start;
+            groups_.back().lengthBeats = time - groups_.back().startBeats;
         }
         groupOpen_ = false;
     }
@@ -216,8 +216,9 @@ Detection detectChords(const std::span<const NoteEvent> events, const theory::Ca
     Detection detection{.chords = {}, .scales = std::move(scales)};
     for (const auto& group : groups)
     {
-        detection.chords.push_back(
-            {.start = group.start, .length = group.length, .name = nameOf(group, catalogue, key, options)});
+        detection.chords.push_back({.startBeats = group.startBeats,
+                                    .lengthBeats = group.lengthBeats,
+                                    .name = nameOf(group, catalogue, key, options)});
     }
     return detection;
 }

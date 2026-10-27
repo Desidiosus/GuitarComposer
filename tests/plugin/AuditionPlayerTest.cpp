@@ -52,10 +52,10 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
 
 TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]")
 {
-    const auto [events] = makeAuditionSnapshot(
-        MidiClip{.name = "test",
-                 .chords = {{60}, {62}},
-                 .spans = {{.start = 4.0, .length = 1.0}, {.start = 6.0, .length = 0.5}}});
+    const auto [events] = makeAuditionSnapshot(MidiClip{
+        .name = "test",
+        .chords = {{60}, {62}},
+        .spans = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
 
     std::vector<double> beats;
     // ReSharper disable once CppUseStructuredBinding
@@ -68,10 +68,10 @@ TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]
 
 TEST_CASE("chords without length are left out of auditions", "[audition]")
 {
-    const auto [events] = makeAuditionSnapshot(
-        MidiClip{.name = "test",
-                 .chords = {{60}, {62}},
-                 .spans = {{.start = 0.0, .length = 0.0}, {.start = 1.0, .length = 1.0}}});
+    const auto [events] = makeAuditionSnapshot(MidiClip{
+        .name = "test",
+        .chords = {{60}, {62}},
+        .spans = {{.startBeats = 0.0, .lengthBeats = 0.0}, {.startBeats = 1.0, .lengthBeats = 1.0}}});
 
     REQUIRE(events.size() == 2);
     CHECK(events[0].message.isNoteOn());
