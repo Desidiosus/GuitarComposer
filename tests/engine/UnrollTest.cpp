@@ -70,3 +70,57 @@ TEST_CASE("a repeat plays its body on every pass", "[unroll]")
           });
     CHECK(unrolled.lengthBeats == 20.0);
 }
+
+TEST_CASE("each pass plays the ending that holds it", "[unroll]")
+{
+    const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("D", 4.0)},
+                          .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}}};
+
+    const auto unrolled = unrollSection(section, kCommonTime);
+
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 2},
+              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 3},
+              {.startBeats = 20.0, .lengthBeats = 4.0, .chord = sketchChord("D"), .slotIndex = 2, .pass = 3},
+          });
+    CHECK(unrolled.lengthBeats == 24.0);
+}
+
+TEST_CASE("a final pass without an ending goes on after the repeat", "[unroll]")
+{
+    const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("B7", 4.0)},
+                          .repeat = Repeat{.passCount = 2, .endings = {ending(1, {1})}}};
+
+    const auto unrolled = unrollSection(section, kCommonTime);
+
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = sketchChord("B7"), .slotIndex = 2, .pass = 1},
+          });
+    CHECK(unrolled.lengthBeats == 16.0);
+}
+
+TEST_CASE("a middle pass without an ending rests for one bar", "[unroll]")
+{
+    const Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("D", 2.0)},
+                          .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {3})}}};
+
+    const auto unrolled = unrollSection(section, kCommonTime);
+
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 6.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 14.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 3},
+              {.startBeats = 18.0, .lengthBeats = 2.0, .chord = sketchChord("D"), .slotIndex = 2, .pass = 3},
+          });
+    CHECK(unrolled.lengthBeats == 20.0);
+}

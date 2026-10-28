@@ -91,6 +91,8 @@ struct Section
 
 // `songMeter` counts from the section's start.
 analysis::Meter sectionMeter(const Section& section, const analysis::Meter& songMeter);
+// `songMeter` counts from the section's start.
+double oneBarAt(const Section& section, std::size_t index, const analysis::Meter& songMeter);
 
 void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter);
 void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter);

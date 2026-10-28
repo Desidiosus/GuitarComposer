@@ -15,12 +15,6 @@ namespace guitarcomposer::sketch
 namespace
 {
 
-double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
-{
-    const auto meter = sectionMeter(section, songMeter);
-    return analysis::barLengthBeats(analysis::signatureAt(meter, section.startBeatsOf(index)));
-}
-
 void insertSlot(Section& section, const std::size_t index, ChordSlot slot)
 {
     if (index > section.slots.size())
@@ -78,6 +72,12 @@ double Section::startBeatsOf(const std::size_t index) const
 analysis::Meter sectionMeter(const Section& section, const analysis::Meter& songMeter)
 {
     return section.meter.value_or(songMeter);
+}
+
+double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
+{
+    const auto meter = sectionMeter(section, songMeter);
+    return analysis::barLengthBeats(analysis::signatureAt(meter, section.startBeatsOf(index)));
 }
 
 void insertChord(Section& section, const std::size_t index, SketchChord chord,
