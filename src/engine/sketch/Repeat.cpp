@@ -206,4 +206,49 @@ void removeEnding(Section& section, const std::size_t ending)
     releaseEnding(section, ending);
 }
 
+void moveRepeatStart(Section& section, const std::size_t boundarySlot)
+{
+    if (!section.repeat || boundarySlot >= section.repeat->bodyEnd())
+    {
+        return;
+    }
+    auto& repeat = *section.repeat;
+    repeat.bodySlotCount = repeat.bodyEnd() - boundarySlot;
+    repeat.startSlot = boundarySlot;
+}
+
+void moveRepeatEnd(Section& section, const std::size_t boundarySlot)
+{
+    if (!section.repeat || boundarySlot <= section.repeat->startSlot || boundarySlot > section.slots.size() ||
+        boundarySlot == section.repeat->bodyEnd())
+    {
+        return;
+    }
+    auto& repeat = *section.repeat;
+    repeat.bodySlotCount = boundarySlot - repeat.startSlot;
+    repeat.endings.clear();
+}
+
+void moveEndingEnd(Section& section, const std::size_t ending, const std::size_t boundarySlot)
+{
+    if (!hasEnding(section, ending))
+    {
+        return;
+    }
+    auto& repeat = *section.repeat;
+    const std::size_t start = repeat.endingStart(ending);
+    const bool lastEnding = ending + 1 == repeat.endings.size();
+    if (const std::size_t lastBoundarySlot =
+            lastEnding ? section.slots.size() : repeat.endingEnd(ending + 1) - 1;
+        boundarySlot <= start || boundarySlot > lastBoundarySlot)
+    {
+        return;
+    }
+    if (!lastEnding)
+    {
+        repeat.endings[ending + 1].slotCount = repeat.endingEnd(ending + 1) - boundarySlot;
+    }
+    repeat.endings[ending].slotCount = boundarySlot - start;
+}
+
 } // namespace guitarcomposer::sketch

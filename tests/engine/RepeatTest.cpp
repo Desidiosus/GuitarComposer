@@ -213,3 +213,71 @@ TEST_CASE("the pass count stays between two and sixteen", "[repeat]")
 
     CHECK(section == original);
 }
+
+TEST_CASE("dragging the start sign moves chords in or out of the body", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
+    Section earlier = original;
+    Section later = original;
+    Section pastTheEnd = original;
+
+    moveRepeatStart(earlier, 0);
+    moveRepeatStart(later, 2);
+    moveRepeatStart(pastTheEnd, 3);
+
+    CHECK(earlier.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = 2});
+    CHECK(later.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1, .passCount = 2});
+    CHECK(pastTheEnd == original);
+}
+
+TEST_CASE("dragging the end sign moves chords in or out of the body", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
+    Section later = original;
+    Section ontoTheStart = original;
+
+    moveRepeatEnd(later, 4);
+    moveRepeatEnd(ontoTheStart, 1);
+
+    CHECK(later.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3, .passCount = 2});
+    CHECK(ontoTheStart == original);
+}
+
+TEST_CASE("dragging the end sign removes the endings", "[repeat]")
+{
+    Section section =
+        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1})}});
+
+    moveRepeatEnd(section, 1);
+
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
+}
+
+TEST_CASE("the last ending's end grows into the chords after it", "[repeat]")
+{
+    const Section original =
+        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 2, .endings = {ending(1, {1})}});
+    Section longer = original;
+    Section empty = original;
+
+    moveEndingEnd(longer, 0, 4);
+    moveEndingEnd(empty, 0, 2);
+
+    CHECK(longer.repeat->endings == std::vector{ending(2, {1})});
+    CHECK(empty == original);
+}
+
+TEST_CASE("an ending's end trades chords with the next ending", "[repeat]")
+{
+    const Section original =
+        withRepeat(fourChords(), {.passCount = 2, .endings = {ending(1, {1}), ending(2, {2})}});
+    Section traded = original;
+    Section swallowed = original;
+
+    moveEndingEnd(traded, 0, 3);
+    moveEndingEnd(swallowed, 0, 4);
+
+    CHECK(traded.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
+    CHECK(swallowed == original);
+}
