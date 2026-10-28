@@ -4,6 +4,7 @@
 #include "engine/analysis/Meter.h"
 #include "engine/sketch/Section.h"
 
+#include <cstddef>
 #include <vector>
 
 namespace guitarcomposer::sketch
@@ -15,6 +16,9 @@ struct TimedChord
     double startBeats = 0.0;
     double lengthBeats = 0.0;
     SketchChord chord;
+    std::size_t slotIndex = 0;
+    // Counted from 1.
+    int pass = 1;
 
     bool operator==(const TimedChord&) const = default;
 };

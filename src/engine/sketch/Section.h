@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -43,6 +44,34 @@ struct ChordSlot
     bool operator==(const ChordSlot&) const = default;
 };
 
+inline constexpr int kMinPassCount = 2;
+inline constexpr int kMaxPassCount = 16;
+
+struct Ending
+{
+    std::size_t slotCount = 1;
+    // Counted from 1
+    std::set<int> passes{};
+
+    bool operator==(const Ending&) const = default;
+};
+
+struct Repeat
+{
+    std::size_t startSlot = 0;
+    std::size_t bodySlotCount = 1;
+    int passCount = kMinPassCount;
+    std::vector<Ending> endings{};
+
+    [[nodiscard]] std::size_t bodyEnd() const;
+    [[nodiscard]] std::size_t endingStart(std::size_t ending) const;
+    [[nodiscard]] std::size_t endingEnd(std::size_t ending) const;
+    // Past the last ending
+    [[nodiscard]] std::size_t end() const;
+
+    bool operator==(const Repeat&) const = default;
+};
+
 struct Section
 {
     std::string name{};
@@ -51,6 +80,7 @@ struct Section
     // Counted from the section's start
     std::optional<analysis::Meter> meter{};
     std::vector<ChordSlot> slots{};
+    std::optional<Repeat> repeat{};
 
     [[nodiscard]] double lengthBeats() const;
     // An index past the last slot gives the section's length.

@@ -16,11 +16,12 @@ TEST_CASE("unrolled chords follow each other from the section start", "[unroll]"
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords == std::vector<TimedChord>{
-                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
-                                 {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C")},
-                                 {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G")},
-                             });
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
+              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1},
+              {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2},
+          });
     CHECK(unrolled.lengthBeats == 8.0);
 }
 
@@ -30,10 +31,11 @@ TEST_CASE("rests take time but play nothing", "[unroll]")
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords == std::vector<TimedChord>{
-                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
-                                 {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("G")},
-                             });
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
+              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("G"), .slotIndex = 2},
+          });
     CHECK(unrolled.lengthBeats == 14.0);
 }
 
@@ -46,4 +48,25 @@ TEST_CASE("an unrolled section is counted in its own meter or the song's", "[unr
 
     CHECK(unrollSection(ownMeter, threeFour).meter == sixEight);
     CHECK(unrollSection(songMeter, threeFour).meter == threeFour);
+}
+
+TEST_CASE("a repeat plays its body on every pass", "[unroll]")
+{
+    const Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0), slot("D", 4.0)},
+                          .repeat = Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 3}};
+
+    const auto unrolled = unrollSection(section, kCommonTime);
+
+    CHECK(unrolled.chords ==
+          std::vector<TimedChord>{
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 2},
+              {.startBeats = 10.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 3},
+              {.startBeats = 14.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2, .pass = 3},
+              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = sketchChord("D"), .slotIndex = 3, .pass = 1},
+          });
+    CHECK(unrolled.lengthBeats == 20.0);
 }

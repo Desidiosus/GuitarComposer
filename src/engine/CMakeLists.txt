@@ -17,6 +17,7 @@ add_library(guitarcomposer_engine STATIC
         theory/ScaleFinder.cpp
         analysis/Meter.cpp
         analysis/ChordGrouping.cpp
+        sketch/Repeat.cpp
         sketch/Section.cpp
         sketch/Sketch.cpp
         sketch/Unroll.cpp

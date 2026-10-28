@@ -5,8 +5,12 @@
 #include "engine/sketch/Section.h"
 
 #include <catch2/catch_tostring.hpp>
+#include <cstddef>
+#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace testdata
 {
@@ -28,6 +32,23 @@ inline guitarcomposer::sketch::ChordSlot noChord(const double length)
     return {.lengthBeats = length};
 }
 
+inline guitarcomposer::sketch::Ending ending(const std::size_t slotCount, std::set<int> passes)
+{
+    return {.slotCount = slotCount, .passes = std::move(passes)};
+}
+
+inline guitarcomposer::sketch::Section fourChords()
+{
+    return {.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0), slot("D", 4.0)}};
+}
+
+inline guitarcomposer::sketch::Section withRepeat(guitarcomposer::sketch::Section section,
+                                                  guitarcomposer::sketch::Repeat repeat)
+{
+    section.repeat = std::move(repeat);
+    return section;
+}
+
 } // namespace testdata
 
 template <> struct Catch::StringMaker<guitarcomposer::sketch::ChordSlot>
@@ -36,5 +57,25 @@ template <> struct Catch::StringMaker<guitarcomposer::sketch::ChordSlot>
     {
         const auto name = slot.chord ? testdata::nameOf(slot.chord->identity) : std::string("N.C.");
         return name + " for " + Catch::StringMaker<double>::convert(slot.lengthBeats);
+    }
+};
+
+template <> struct Catch::StringMaker<guitarcomposer::sketch::Ending>
+{
+    static std::string convert(const guitarcomposer::sketch::Ending& ending)
+    {
+        return std::to_string(ending.slotCount) + " slots on passes " +
+               Catch::StringMaker<std::set<int>>::convert(ending.passes);
+    }
+};
+
+template <> struct Catch::StringMaker<guitarcomposer::sketch::Repeat>
+{
+    static std::string convert(const guitarcomposer::sketch::Repeat& repeat)
+    {
+        return "body from " + std::to_string(repeat.startSlot) + " for " +
+               std::to_string(repeat.bodySlotCount) + " slots x" + std::to_string(repeat.passCount) +
+               " endings " +
+               Catch::StringMaker<std::vector<guitarcomposer::sketch::Ending>>::convert(repeat.endings);
     }
 };
