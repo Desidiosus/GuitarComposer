@@ -11,6 +11,11 @@ namespace guitarcomposer::sketch
 namespace
 {
 
+bool validPassCount(const int passCount)
+{
+    return passCount >= kMinPassCount && passCount <= kMaxPassCount;
+}
+
 bool hasEnding(const Section& section, const std::size_t ending)
 {
     return section.repeat && ending < section.repeat->endings.size();
@@ -59,16 +64,80 @@ void claimPasses(Section& section, const std::size_t claimer)
     releaseEmptyEndings(section);
 }
 
+std::optional<int> lowestFreePass(const Repeat& repeat)
+{
+    for (int pass = 1; pass <= repeat.passCount; ++pass)
+    {
+        if (!repeat.endingHolding(pass))
+        {
+            return pass;
+        }
+    }
+    return std::nullopt;
+}
+
+void stepUp(Repeat& repeat, const int passCount)
+{
+    const int oldFinal = repeat.passCount;
+    const auto finalEnding = repeat.endingHolding(oldFinal);
+    const auto middleEnding = repeat.endingHolding(oldFinal - 1);
+    repeat.passCount = passCount;
+    if (!finalEnding)
+    {
+        return;
+    }
+    repeat.endings[*finalEnding].passes.erase(oldFinal);
+    repeat.endings[*finalEnding].passes.insert(passCount);
+    if (middleEnding)
+    {
+        for (int pass = oldFinal; pass < passCount; ++pass)
+        {
+            repeat.endings[*middleEnding].passes.insert(pass);
+        }
+    }
+}
+
+void stepDown(Section& section, const int passCount)
+{
+    auto& repeat = *section.repeat;
+    const bool finalHadEnding = repeat.endingHolding(repeat.passCount).has_value();
+    repeat.passCount = passCount;
+    if (repeat.endings.size() > static_cast<std::size_t>(passCount))
+    {
+        repeat.endings.resize(static_cast<std::size_t>(passCount));
+    }
+    for (auto& ending : repeat.endings)
+    {
+        std::erase_if(ending.passes, [passCount](const int pass) { return pass > passCount; });
+    }
+    if (finalHadEnding)
+    {
+        for (auto& ending : repeat.endings)
+        {
+            ending.passes.erase(passCount);
+        }
+        repeat.endings.back().passes.insert(passCount);
+    }
+    for (auto& ending : repeat.endings)
+    {
+        if (ending.passes.empty())
+        {
+            if (const auto pass = lowestFreePass(repeat))
+            {
+                ending.passes.insert(*pass);
+            }
+        }
+    }
+    releaseEmptyEndings(section);
+}
+
 } // namespace
 
 void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount,
                   const int passCount)
 {
-    if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size())
-    {
-        return;
-    }
-    if (passCount < kMinPassCount || passCount > kMaxPassCount)
+    if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size() ||
+        !validPassCount(passCount))
     {
         return;
     }
@@ -78,6 +147,22 @@ void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size
 void removeRepeat(Section& section)
 {
     section.repeat.reset();
+}
+
+void setPassCount(Section& section, const int passCount)
+{
+    if (!section.repeat || !validPassCount(passCount))
+    {
+        return;
+    }
+    if (passCount > section.repeat->passCount)
+    {
+        stepUp(*section.repeat, passCount);
+    }
+    else if (passCount < section.repeat->passCount)
+    {
+        stepDown(section, passCount);
+    }
 }
 
 void markEnding(Section& section, const std::size_t startSlot, const std::size_t slotCount,

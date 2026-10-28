@@ -116,3 +116,100 @@ TEST_CASE("a removed ending's chords follow the other endings", "[repeat]")
     CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("C", 4.0), slot("D", 4.0)});
     CHECK(section.repeat->endings == std::vector{ending(1, {2})});
 }
+
+TEST_CASE("more passes move the final ending and fill the middle", "[repeat]")
+{
+    Section section =
+        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
+
+    setPassCount(section, 6);
+
+    CHECK(section.repeat == Repeat{.passCount = 6, .endings = {ending(1, {1, 2, 3, 4, 5}), ending(1, {6})}});
+}
+
+TEST_CASE("without a final ending added passes stay uncovered", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2})}});
+
+    setPassCount(section, 6);
+
+    CHECK(section.repeat == Repeat{.passCount = 6, .endings = {ending(1, {1}), ending(1, {2})}});
+}
+
+TEST_CASE("fewer passes keep only as many endings as passes", "[repeat]")
+{
+    const Section original = withRepeat(
+        fourChords(),
+        {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3}), ending(1, {4})}});
+    Section section = original;
+
+    setPassCount(section, 2);
+
+    CHECK(section.slots == original.slots);
+    CHECK(section.repeat == Repeat{.passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
+}
+
+TEST_CASE("fewer passes move the final ending to the last pass", "[repeat]")
+{
+    const Section original =
+        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
+    Section twoPasses = original;
+    Section threePasses = original;
+
+    setPassCount(twoPasses, 2);
+    setPassCount(threePasses, 3);
+
+    CHECK(twoPasses.repeat == Repeat{.passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
+    CHECK(threePasses.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
+}
+
+TEST_CASE("a final ending over several passes keeps its lower ones", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {2, 3, 4})}});
+
+    setPassCount(section, 3);
+
+    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {2, 3})}});
+}
+
+TEST_CASE("without a final ending fewer passes leave the last uncovered", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2})}});
+
+    setPassCount(section, 3);
+
+    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2})}});
+}
+
+TEST_CASE("an ending left without passes takes the lowest free pass", "[repeat]")
+{
+    Section section = withRepeat(
+        fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1}), ending(1, {4})}});
+
+    setPassCount(section, 3);
+
+    CHECK(section.repeat ==
+          Repeat{.passCount = 3, .endings = {ending(1, {2}), ending(1, {1}), ending(1, {3})}});
+}
+
+TEST_CASE("an ending with no free pass left becomes plain chords", "[repeat]")
+{
+    Section section = withRepeat(
+        fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1, 2}), ending(1, {4})}});
+
+    setPassCount(section, 3);
+
+    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0), slot("C", 4.0)});
+    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
+}
+
+TEST_CASE("the pass count stays between two and sixteen", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.passCount = 4});
+    Section section = original;
+
+    setPassCount(section, kMinPassCount - 1);
+    setPassCount(section, kMaxPassCount + 1);
+
+    CHECK(section == original);
+}

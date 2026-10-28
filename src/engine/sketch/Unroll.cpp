@@ -28,16 +28,11 @@ void playEndingOrRest(const Section& section, const int pass, const double restB
                       UnrolledSection& unrolled)
 {
     const auto& repeat = *section.repeat;
-    for (std::size_t ending = 0; ending < repeat.endings.size(); ++ending)
+    if (const auto ending = repeat.endingHolding(pass))
     {
-        if (repeat.endings[ending].passes.contains(pass))
-        {
-            const auto start = repeat.endingStart(ending);
-            play(section, start, start + repeat.endings[ending].slotCount, pass, unrolled);
-            return;
-        }
+        play(section, repeat.endingStart(*ending), repeat.endingEnd(*ending), pass, unrolled);
     }
-    if (!repeat.endings.empty() && pass < repeat.passCount)
+    else if (!repeat.endings.empty() && pass < repeat.passCount)
     {
         unrolled.lengthBeats += restBeats;
     }

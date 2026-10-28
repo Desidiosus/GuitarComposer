@@ -68,6 +68,7 @@ struct Repeat
     [[nodiscard]] std::size_t endingEnd(std::size_t ending) const;
     // Past the last ending
     [[nodiscard]] std::size_t end() const;
+    [[nodiscard]] std::optional<std::size_t> endingHolding(int pass) const;
 
     bool operator==(const Repeat&) const = default;
 };

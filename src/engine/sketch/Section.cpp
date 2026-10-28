@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <ranges>
 #include <utility>
 
@@ -56,6 +57,17 @@ std::size_t Repeat::endingEnd(const std::size_t ending) const
 std::size_t Repeat::end() const
 {
     return endingStart(endings.size());
+}
+
+std::optional<std::size_t> Repeat::endingHolding(const int pass) const
+{
+    const auto found =
+        std::ranges::find_if(endings, [pass](const Ending& ending) { return ending.passes.contains(pass); });
+    if (found == endings.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - endings.begin());
 }
 
 double Section::lengthBeats() const
