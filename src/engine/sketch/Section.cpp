@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <ranges>
@@ -16,13 +17,147 @@ namespace guitarcomposer::sketch
 namespace
 {
 
-void insertSlot(Section& section, const std::size_t index, ChordSlot slot)
+enum class Region : std::uint8_t
+{
+    LeadIn,
+    Body,
+    Ending,
+    Tail
+};
+
+struct Place
+{
+    Region region = Region::Tail;
+    std::size_t ending = 0;
+};
+
+Place placeOf(const Repeat& repeat, const std::size_t index)
+{
+    if (index < repeat.startSlot)
+    {
+        return {.region = Region::LeadIn};
+    }
+    if (index < repeat.bodyEnd())
+    {
+        return {.region = Region::Body};
+    }
+    for (std::size_t ending = 0; ending < repeat.endings.size(); ++ending)
+    {
+        if (index < repeat.endingEnd(ending))
+        {
+            return {.region = Region::Ending, .ending = ending};
+        }
+    }
+    return {.region = Region::Tail};
+}
+
+Place joinedPlace(const Repeat& repeat, const std::size_t index, const Joins joins)
+{
+    if (joins == Joins::Next)
+    {
+        return placeOf(repeat, index);
+    }
+    if (index == 0)
+    {
+        return {.region = Region::LeadIn};
+    }
+    return placeOf(repeat, index - 1);
+}
+
+std::size_t* slotCountOf(Repeat& repeat, const Place place)
+{
+    switch (place.region)
+    {
+    case Region::LeadIn:
+        return &repeat.startSlot;
+    case Region::Body:
+        return &repeat.bodySlotCount;
+    case Region::Ending:
+        return &repeat.endings[place.ending].slotCount;
+    case Region::Tail:
+        return nullptr;
+    }
+    return nullptr;
+}
+
+void insertSlot(Section& section, const std::size_t index, ChordSlot slot, const Joins joins)
 {
     if (index > section.slots.size())
     {
         return;
     }
+    if (section.repeat)
+    {
+        if (auto* const count = slotCountOf(*section.repeat, joinedPlace(*section.repeat, index, joins)))
+        {
+            ++*count;
+        }
+    }
     section.slots.insert(section.slots.begin() + static_cast<std::ptrdiff_t>(index), std::move(slot));
+}
+
+ChordSlot eraseSlot(Section& section, const std::size_t index)
+{
+    ChordSlot erased = std::move(section.slots[index]);
+    section.slots.erase(section.slots.begin() + static_cast<std::ptrdiff_t>(index));
+    return erased;
+}
+
+bool isOnlySlot(const Repeat& repeat, const Place place)
+{
+    if (place.region == Region::Body)
+    {
+        return repeat.bodySlotCount == 1;
+    }
+    return place.region == Region::Ending && repeat.endings[place.ending].slotCount == 1;
+}
+
+bool takingLeavesRest(const Section& section, const std::size_t index)
+{
+    if (!section.repeat || section.repeat->endings.empty() || !section.slots[index].chord)
+    {
+        return false;
+    }
+    return isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
+}
+
+void removeRegion(Section& section, const Place place)
+{
+    auto& endings = section.repeat->endings;
+    if (place.region == Region::Ending)
+    {
+        endings.erase(endings.begin() + static_cast<std::ptrdiff_t>(place.ending));
+    }
+    else
+    {
+        section.repeat.reset();
+    }
+}
+
+ChordSlot takeSlot(Section& section, const std::size_t index)
+{
+    if (takingLeavesRest(section, index))
+    {
+        auto& [chord, lengthBeats] = section.slots[index];
+        return {.chord = std::exchange(chord, std::nullopt), .lengthBeats = lengthBeats};
+    }
+    if (section.repeat)
+    {
+        if (const auto place = placeOf(*section.repeat, index); isOnlySlot(*section.repeat, place))
+        {
+            removeRegion(section, place);
+        }
+        else if (auto* const count = slotCountOf(*section.repeat, place))
+        {
+            --*count;
+        }
+    }
+    return eraseSlot(section, index);
+}
+
+bool staysInPlace(const Section& section, const std::size_t index)
+{
+    return !section.repeat || isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
 }
 
 double firstGridLineFrom(const double beat, const double gridStep)
@@ -93,15 +228,17 @@ double oneBarAt(const Section& section, const std::size_t index, const analysis:
 }
 
 void insertChord(Section& section, const std::size_t index, SketchChord chord,
-                 const analysis::Meter& songMeter)
+                 const analysis::Meter& songMeter, const Joins joins)
 {
     insertSlot(section, index,
-               {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)});
+               {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
 }
 
-void insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter)
+void insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter,
+                   const Joins joins)
 {
-    insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)});
+    insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)},
+               joins);
 }
 
 void deleteSlot(Section& section, const std::size_t index)
@@ -110,18 +247,25 @@ void deleteSlot(Section& section, const std::size_t index)
     {
         return;
     }
-    section.slots.erase(section.slots.begin() + static_cast<std::ptrdiff_t>(index));
+    takeSlot(section, index);
 }
 
-void moveSlot(Section& section, const std::size_t from, const std::size_t to)
+void moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
 {
-    if (from >= section.slots.size() || to >= section.slots.size())
+    if (from >= section.slots.size())
     {
         return;
     }
-    ChordSlot moved = std::move(section.slots[from]);
-    deleteSlot(section, from);
-    insertSlot(section, to, std::move(moved));
+    const std::size_t slotCountAfterTaking = section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
+    if (to > slotCountAfterTaking)
+    {
+        return;
+    }
+    if (from == to && staysInPlace(section, from))
+    {
+        return;
+    }
+    insertSlot(section, to, takeSlot(section, from), joins);
 }
 
 void resizeSlot(Section& section, const std::size_t index, const double lengthBeats,

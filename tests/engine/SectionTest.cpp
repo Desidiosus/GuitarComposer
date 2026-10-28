@@ -206,3 +206,192 @@ TEST_CASE("the start past the last slot is the section length", "[sketch]")
 
     CHECK(section.startBeatsOf(5) == section.lengthBeats());
 }
+
+TEST_CASE("deleting a chord in the repeat shortens it", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
+
+    deleteSlot(section, 1);
+
+    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0)});
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("deleting a chord before the repeat moves it up", "[sketch]")
+{
+    Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+                    .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
+
+    deleteSlot(section, 0);
+
+    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 1});
+}
+
+TEST_CASE("deleting the only chord of a repeat without endings removes it", "[sketch]")
+{
+    Section section{.slots = {slot("C", 4.0), slot("D", 4.0)}, .repeat = Repeat{}};
+
+    deleteSlot(section, 0);
+
+    CHECK(section.slots == std::vector{slot("D", 4.0)});
+    CHECK_FALSE(section.repeat.has_value());
+}
+
+TEST_CASE("deleting the only chord of an ending leaves a rest", "[sketch]")
+{
+    const Repeat repeat{.endings = {ending(1, {1})}};
+    Section section{.slots = {slot("C", 4.0), slot("G", 2.0)}, .repeat = repeat};
+
+    deleteSlot(section, 1);
+
+    CHECK(section.slots == std::vector{slot("C", 4.0), noChord(2.0)});
+    CHECK(section.repeat == repeat);
+}
+
+TEST_CASE("deleting the only chord of a body with endings leaves a rest", "[sketch]")
+{
+    const Repeat repeat{.endings = {ending(1, {1})}};
+    Section section{.slots = {slot("C", 2.0), slot("G", 4.0)}, .repeat = repeat};
+
+    deleteSlot(section, 0);
+
+    CHECK(section.slots == std::vector{noChord(2.0), slot("G", 4.0)});
+    CHECK(section.repeat == repeat);
+}
+
+TEST_CASE("deleting the rest left in an ending removes the ending", "[sketch]")
+{
+    Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("D", 4.0)},
+                    .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
+
+    deleteSlot(section, 1);
+
+    CHECK(section.slots == std::vector{slot("C", 4.0), slot("D", 4.0)});
+    CHECK(section.repeat == Repeat{.endings = {ending(1, {2})}});
+}
+
+TEST_CASE("deleting the rest left in the body removes the repeat", "[sketch]")
+{
+    Section section{.slots = {noChord(4.0), slot("D", 4.0)}, .repeat = Repeat{.endings = {ending(1, {1})}}};
+
+    deleteSlot(section, 0);
+
+    CHECK(section.slots == std::vector{slot("D", 4.0)});
+    CHECK_FALSE(section.repeat.has_value());
+}
+
+TEST_CASE("a chord inserted at the start sign joins the side it is given", "[sketch]")
+{
+    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+                           .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
+    Section before = original;
+    Section inside = original;
+
+    insertChord(before, 1, sketchChord("Am"), kCommonTime, Joins::Previous);
+    insertChord(inside, 1, sketchChord("Am"), kCommonTime, Joins::Next);
+
+    CHECK(before.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
+    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
+}
+
+TEST_CASE("a chord inserted at the end sign joins the side it is given", "[sketch]")
+{
+    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+                           .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
+    Section inside = original;
+    Section after = original;
+
+    insertChord(inside, 2, sketchChord("Am"), kCommonTime, Joins::Previous);
+    insertChord(after, 2, sketchChord("Am"), kCommonTime, Joins::Next);
+
+    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
+    CHECK(after.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("a rest inserted between endings joins the side it is given", "[sketch]")
+{
+    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("D", 4.0)},
+                           .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
+    Section first = original;
+    Section second = original;
+
+    insertNoChord(first, 2, kCommonTime, Joins::Previous);
+    insertNoChord(second, 2, kCommonTime, Joins::Next);
+
+    CHECK(first.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
+    CHECK(second.repeat->endings == std::vector{ending(1, {1}), ending(2, {2})});
+}
+
+TEST_CASE("moving a chord out of the repeat shortens it", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
+
+    moveSlot(section, 1, 3);
+
+    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0), slot("C", 4.0)});
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("moving a chord into the repeat grows it", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
+
+    moveSlot(section, 0, 1);
+
+    CHECK(section.slots == std::vector{slot("C", 4.0), slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0)});
+    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
+}
+
+TEST_CASE("moving the only chord of an ending leaves a rest", "[sketch]")
+{
+    const Repeat repeat{.endings = {ending(1, {1}), ending(1, {2})}};
+    Section section{.slots = {slot("C", 4.0), slot("G", 2.0), slot("D", 4.0), slot("B7", 4.0)},
+                    .repeat = repeat};
+
+    moveSlot(section, 1, 4);
+
+    CHECK(section.slots ==
+          std::vector{slot("C", 4.0), noChord(2.0), slot("D", 4.0), slot("B7", 4.0), slot("G", 2.0)});
+    CHECK(section.repeat == repeat);
+}
+
+TEST_CASE("dropping a chord on its own place keeps the repeat", "[sketch]")
+{
+    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)},
+                           .repeat = Repeat{.endings = {ending(1, {1})}}};
+    const Section twoChordBody{.slots = {slot("C", 4.0), slot("G", 4.0)},
+                               .repeat = Repeat{.bodySlotCount = 2}};
+    Section first = loneBody;
+    Section second = twoChordBody;
+
+    moveSlot(first, 0, 0);
+    moveSlot(second, 1, 1, Joins::Previous);
+
+    CHECK(first == loneBody);
+    CHECK(second == twoChordBody);
+}
+
+TEST_CASE("dropping the only slot of a body or ending on its own place keeps it", "[sketch]")
+{
+    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{}};
+    const Section restEnding{.slots = {slot("C", 4.0), noChord(4.0), slot("D", 4.0)},
+                             .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
+    Section body = loneBody;
+    Section rest = restEnding;
+
+    moveSlot(body, 0, 0);
+    moveSlot(rest, 1, 1, Joins::Previous);
+
+    CHECK(body == loneBody);
+    CHECK(rest == restEnding);
+}
+
+TEST_CASE("dropping a chord past the end sign moves it out of the body", "[sketch]")
+{
+    Section section{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.bodySlotCount = 2}};
+
+    moveSlot(section, 1, 1, Joins::Next);
+
+    CHECK(section.slots == std::vector{slot("C", 4.0), slot("G", 4.0)});
+    CHECK(section.repeat == Repeat{.bodySlotCount = 1});
+}

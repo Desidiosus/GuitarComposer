@@ -73,6 +73,12 @@ struct Repeat
     bool operator==(const Repeat&) const = default;
 };
 
+enum class Joins : std::uint8_t
+{
+    Next,
+    Previous
+};
+
 struct Section
 {
     std::string name{};
@@ -95,10 +101,12 @@ analysis::Meter sectionMeter(const Section& section, const analysis::Meter& song
 // `songMeter` counts from the section's start.
 double oneBarAt(const Section& section, std::size_t index, const analysis::Meter& songMeter);
 
-void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter);
-void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter);
+void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
+                 Joins joins = Joins::Next);
+void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter,
+                   Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
-void moveSlot(Section& section, std::size_t from, std::size_t to);
+void moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
 
 } // namespace guitarcomposer::sketch
