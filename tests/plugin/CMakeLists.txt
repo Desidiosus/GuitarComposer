@@ -12,6 +12,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         InstrumentStateTest.cpp
         DiagramLayoutTest.cpp
         LabSettingsTest.cpp
+        UserSettingsTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
@@ -19,6 +20,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/UserSettings.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
 
 target_include_directories(guitarcomposer_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/engine)
@@ -31,6 +33,7 @@ target_link_libraries(guitarcomposer_plugin_tests PRIVATE
         guitarcomposer_engine
         juce::juce_audio_basics
         juce::juce_data_structures
+        nlohmann_json::nlohmann_json
         juce::juce_recommended_config_flags
         Catch2::Catch2WithMain)
 guitarcomposer_enable_plugin_warnings(guitarcomposer_plugin_tests)

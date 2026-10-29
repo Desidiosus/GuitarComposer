@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -13,9 +14,8 @@ namespace guitarcomposer::plugin
 template <typename Enum, std::size_t Size> using Names = std::array<std::pair<Enum, const char*>, Size>;
 
 template <typename Enum, std::size_t Size>
-std::optional<Enum> findChoice(const juce::var& value, const Names<Enum, Size>& names)
+std::optional<Enum> findChoice(const std::string_view text, const Names<Enum, Size>& names)
 {
-    const auto text = value.toString();
     for (const auto& [candidate, name] : names)
     {
         if (text == name)
@@ -24,6 +24,12 @@ std::optional<Enum> findChoice(const juce::var& value, const Names<Enum, Size>& 
         }
     }
     return std::nullopt;
+}
+
+template <typename Enum, std::size_t Size>
+std::optional<Enum> findChoice(const juce::var& value, const Names<Enum, Size>& names)
+{
+    return findChoice(std::string_view(value.toString().toStdString()), names);
 }
 
 template <typename Enum, std::size_t Size>

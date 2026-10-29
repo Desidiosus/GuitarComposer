@@ -2,6 +2,7 @@
 #include "plugin/InstrumentState.h"
 
 #include "plugin/StateValues.h"
+#include "plugin/UserSettings.h"
 
 #include <optional>
 #include <utility>
@@ -10,14 +11,6 @@ namespace guitarcomposer::plugin
 {
 namespace
 {
-
-constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{{{guitar::ShapeStyle::Either, "either"},
-                                                     {guitar::ShapeStyle::Open, "open"},
-                                                     {guitar::ShapeStyle::Barre, "barre"}}};
-constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
-                                                         {guitar::Difficulty::Medium, "medium"},
-                                                         {guitar::Difficulty::Hard, "hard"},
-                                                         {guitar::Difficulty::VeryHard, "very-hard"}}};
 
 const guitar::Profile kDefaultProfile{};
 

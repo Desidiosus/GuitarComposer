@@ -3,28 +3,13 @@
 
 #include "plugin/InstrumentState.h"
 #include "plugin/StateValues.h"
+#include "plugin/UserSettings.h"
 
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
-
-constexpr Names<theory::SymbolStyle, 4> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
-                                                       {theory::SymbolStyle::Jazz, "jazz"},
-                                                       {theory::SymbolStyle::Long, "long"},
-                                                       {theory::SymbolStyle::Harte, "harte"}}};
-constexpr Names<theory::Accidentals, 2> kAccidentalStyles{
-    {{theory::Accidentals::Ascii, "ascii"}, {theory::Accidentals::Unicode, "unicode"}}};
-constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingPolicy::ScaleAware, "scale"},
-                                                              {theory::SpellingPolicy::Sharps, "sharps"},
-                                                              {theory::SpellingPolicy::Flats, "flats"}}};
-constexpr Names<theory::OctaveConvention, 2> kOctaveConventions{
-    {{theory::OctaveConvention::MiddleC4, "c4"}, {theory::OctaveConvention::MiddleC3, "c3"}}};
-constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
-    {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
-constexpr Names<theory::InversionStyle, 2> kInversionStyles{
-    {{theory::InversionStyle::FiguredBass, "figured"}, {theory::InversionStyle::SlashDegree, "slash"}}};
 
 const juce::Identifier kRetiredLab{"Lab"};
 

@@ -33,6 +33,7 @@ target_sources(GuitarComposer PRIVATE
     AuditionPlayer.cpp
     PluginState.cpp
     InstrumentState.cpp
+    UserSettings.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     lab/LabSettings.cpp
@@ -66,6 +67,7 @@ target_link_libraries(GuitarComposer
     PRIVATE
         guitarcomposer_engine
         guitarcomposer_data
+        nlohmann_json::nlohmann_json
         juce::juce_audio_utils
         clap_juce_extensions
     PUBLIC
