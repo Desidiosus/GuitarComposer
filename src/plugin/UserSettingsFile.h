@@ -6,7 +6,6 @@
 #include <functional>
 #include <juce_core/juce_core.h>
 #include <utility>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -17,6 +16,9 @@ class UserSettingsFile
     using Change = std::function<void(UserSettings&)>;
 
     explicit UserSettingsFile(juce::File file);
+    ~UserSettingsFile();
+    UserSettingsFile(const UserSettingsFile&) = delete;
+    UserSettingsFile& operator=(const UserSettingsFile&) = delete;
 
     [[nodiscard]] UserSettings current() const;
 
@@ -26,7 +28,7 @@ class UserSettingsFile
         return reader(std::as_const(settings_));
     }
 
-    void update(Change change);
+    bool update(const Change& change);
     bool reload();
 
     [[nodiscard]] juce::File backupLocation() const;
@@ -34,19 +36,18 @@ class UserSettingsFile
 
   private:
     bool readLatest();
-    bool readLatestAndWriteUnsaved();
+    bool readLatestAndWriteUnsaved(int lockTimeoutMs);
     void writeUnsaved();
+    [[nodiscard]] bool hasUnsavedChanges() const;
     [[nodiscard]] bool holdsUnreadableText() const;
 
     juce::File file_;
     juce::InterProcessLock fileLock_;
     mutable juce::CriticalSection lock_;
     UserSettings settings_;
-    juce::Time lastModified_;
-    juce::int64 lastSize_ = -1;
+    UserSettings saved_;
     juce::String lastText_;
     juce::String lastGoodText_;
-    std::vector<Change> unsavedChanges_;
 };
 
 } // namespace guitarcomposer::plugin

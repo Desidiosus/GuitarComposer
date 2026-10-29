@@ -1,27 +1,55 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/SharedUserSettings.h"
 
-#include <utility>
-
 namespace guitarcomposer::plugin
 {
 
-SharedUserSettings::SharedUserSettings() : file_(UserSettingsFile::defaultLocation()) {}
-
-UserSettings SharedUserSettings::current() const
+namespace
 {
-    return file_.current();
+
+constexpr int kReloadIntervalMs = 1000;
+
+} // namespace
+
+SharedUserSettings::SharedUserSettings() : file_(UserSettingsFile::defaultLocation())
+{
+    startTimer(kReloadIntervalMs);
 }
 
-void SharedUserSettings::read(const std::function<void(const UserSettings&)>& reader) const
+SharedUserSettings::~SharedUserSettings()
 {
-    file_.read(reader);
+    stopTimer();
 }
 
-void SharedUserSettings::update(UserSettingsFile::Change change)
+void SharedUserSettings::update(const UserSettingsFile::Change& change)
 {
-    file_.update(std::move(change));
-    sendChangeMessage();
+    if (file_.update(change))
+    {
+        triggerAsyncUpdate();
+    }
+}
+
+void SharedUserSettings::addListener(Listener& listener)
+{
+    listeners_.add(listener);
+}
+
+void SharedUserSettings::removeListener(Listener& listener)
+{
+    listeners_.remove(listener);
+}
+
+void SharedUserSettings::handleAsyncUpdate()
+{
+    listeners_.call([](Listener& listener) { listener.userSettingsChanged(); });
+}
+
+void SharedUserSettings::timerCallback()
+{
+    if (file_.reload())
+    {
+        triggerAsyncUpdate();
+    }
 }
 
 } // namespace guitarcomposer::plugin

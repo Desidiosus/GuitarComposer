@@ -67,27 +67,6 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->knownShapes.empty());
 }
 
-TEST_CASE("a hand-limit edit gives the new hand settings", "[user-settings]")
-{
-    const guitar::Profile before;
-    auto after = before;
-    after.maxSpan = guitar::kMinSpan;
-    after.highestFret = guitar::kFretLimit + 1;
-    const auto hand = changedHand(before, after);
-    REQUIRE(hand.has_value());
-    CHECK(hand->maxSpan == guitar::kMinSpan);
-    CHECK(hand->highestFret == guitar::kFretLimit);
-}
-
-TEST_CASE("a tuning or capo edit leaves the hand settings alone", "[user-settings]")
-{
-    const guitar::Profile before;
-    auto after = before;
-    after.capo = 3;
-    after.tuning = guitar::parseTuning("D2 A2 D3 G3 A3 D4").value();
-    CHECK_FALSE(changedHand(before, after).has_value());
-}
-
 TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
 {
     guitar::Profile song;

@@ -9,7 +9,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kFileLockTimeoutMs = 500;
+constexpr int kNoWait = 0;
+constexpr int kFileLockTimeoutOnCloseMs = 500;
 
 juce::String textOf(const juce::File& file)
 {
@@ -34,36 +35,41 @@ UserSettingsFile::UserSettingsFile(juce::File file)
     readLatest();
 }
 
+UserSettingsFile::~UserSettingsFile()
+{
+    if (hasUnsavedChanges())
+    {
+        readLatestAndWriteUnsaved(kFileLockTimeoutOnCloseMs);
+    }
+}
+
 UserSettings UserSettingsFile::current() const
 {
     return read([](const UserSettings& stored) { return stored; });
 }
 
-void UserSettingsFile::update(Change change)
+bool UserSettingsFile::update(const Change& change)
 {
     const juce::ScopedLock scoped(lock_);
-    change(settings_);
-    unsavedChanges_.push_back(std::move(change));
-    readLatestAndWriteUnsaved();
+    auto edited = settings_;
+    change(edited);
+    if (edited == settings_)
+    {
+        return false;
+    }
+    settings_ = std::move(edited);
+    readLatestAndWriteUnsaved(kNoWait);
+    return true;
 }
 
 bool UserSettingsFile::reload()
 {
     const juce::ScopedLock scoped(lock_);
-    return unsavedChanges_.empty() ? readLatest() : readLatestAndWriteUnsaved();
+    return hasUnsavedChanges() ? readLatestAndWriteUnsaved(kNoWait) : readLatest();
 }
 
 bool UserSettingsFile::readLatest()
 {
-    const auto modified = file_.getLastModificationTime();
-    const auto size = file_.getSize();
-    if (modified == lastModified_ && size == lastSize_)
-    {
-        return false;
-    }
-    lastModified_ = modified;
-    lastSize_ = size;
-
     auto text = textOf(file_);
     if (text == lastText_)
     {
@@ -76,29 +82,32 @@ bool UserSettingsFile::readLatest()
         return false;
     }
     lastGoodText_ = lastText_;
-    for (const auto& change : unsavedChanges_)
-    {
-        change(*read);
-    }
-    const bool changed = *read != settings_;
-    settings_ = *std::move(read);
+    auto merged = *read;
+    applyChanges(merged, saved_, settings_);
+    saved_ = *std::move(read);
+    const bool changed = merged != settings_;
+    settings_ = std::move(merged);
     return changed;
 }
 
-bool UserSettingsFile::readLatestAndWriteUnsaved()
+bool UserSettingsFile::readLatestAndWriteUnsaved(const int lockTimeoutMs)
 {
-    const bool locked = fileLock_.enter(kFileLockTimeoutMs);
+    if (!fileLock_.enter(lockTimeoutMs))
+    {
+        return readLatest();
+    }
     const bool changed = readLatest();
     writeUnsaved();
-    if (locked)
-    {
-        fileLock_.exit();
-    }
+    fileLock_.exit();
     return changed;
 }
 
 void UserSettingsFile::writeUnsaved()
 {
+    if (!hasUnsavedChanges())
+    {
+        return;
+    }
     if (holdsUnreadableText() && !writeReplacing(backupLocation(), lastText_))
     {
         return;
@@ -108,11 +117,14 @@ void UserSettingsFile::writeUnsaved()
     {
         return;
     }
-    lastModified_ = file_.getLastModificationTime();
-    lastSize_ = file_.getSize();
     lastText_ = text;
     lastGoodText_ = text;
-    unsavedChanges_.clear();
+    saved_ = settings_;
+}
+
+bool UserSettingsFile::hasUnsavedChanges() const
+{
+    return settings_ != saved_;
 }
 
 bool UserSettingsFile::holdsUnreadableText() const

@@ -22,7 +22,7 @@ namespace guitarcomposer::plugin
 class GuitarComposerProcessor final : public juce::AudioProcessor,
                                       public clap_juce_extensions::clap_properties,
                                       public juce::ChangeBroadcaster,
-                                      juce::ChangeListener
+                                      SharedUserSettings::Listener
 {
   public:
     GuitarComposerProcessor();
@@ -67,15 +67,15 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setPreviewSoundEnabled(bool enabled);
 
     theory::DisplayOptions displayOptions() const;
-    void setDisplayOptions(const theory::DisplayOptions& options) const;
-    guitar::Profile profile() const;
-    void setProfile(const guitar::Profile& profile);
+    void setDisplayOptions(const theory::DisplayOptions& before, const theory::DisplayOptions& after);
+    void setTuning(const guitar::Tuning& tuning);
     void setCapo(int capo);
+    void setHand(const HandSettings& before, const HandSettings& after);
     guitar::Setup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known) const;
     bool leftHanded() const;
     void setLeftHanded(bool leftHanded) const;
-    void changeListenerCallback(ChangeBroadcaster*) override;
+    void userSettingsChanged() override;
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
@@ -83,6 +83,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
   private:
     static constexpr int kNotesPerHeldWord = 64;
 
+    guitar::Profile profileWith(const HandSettings& hand) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);
     void updateInstrument(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();

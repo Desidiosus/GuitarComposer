@@ -32,8 +32,18 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
         juce::uint32 requestedAtMs;
     };
 
+    struct AnalysisSettings
+    {
+        theory::DisplayOptions display;
+        guitar::Setup setup;
+
+        bool operator==(const AnalysisSettings&) const = default;
+    };
+
     void auditionRequested(const MidiClip& clip);
     void showHostNotice(bool visible);
+    [[nodiscard]] AnalysisSettings currentAnalysisSettings() const;
+    void refreshTabsIfChanged(AnalysisSettings latest);
     void refreshTabs() const;
 
     GuitarComposerProcessor& processor_;
@@ -48,6 +58,7 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     juce::Label hostNotice_;
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
     std::optional<PendingAudition> pendingAudition_;
+    AnalysisSettings analysisSettings_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LabEditor)
 };

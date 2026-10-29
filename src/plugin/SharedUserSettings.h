@@ -1,27 +1,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/UserSettings.h"
 #include "plugin/UserSettingsFile.h"
 
-#include <functional>
 #include <juce_events/juce_events.h>
 
 namespace guitarcomposer::plugin
 {
 
-// One per process, shared by every plugin instance through juce::SharedResourcePointer.
-class SharedUserSettings final : public juce::ChangeBroadcaster
+// One per process, shared by every plugin instance through juce::SharedResourcePointer. It also picks up
+// changes that instances in other processes write to the file.
+class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
 {
   public:
-    SharedUserSettings();
+    class Listener
+    {
+      public:
+        virtual ~Listener() = default;
+        virtual void userSettingsChanged() = 0;
+    };
 
-    [[nodiscard]] UserSettings current() const;
-    void read(const std::function<void(const UserSettings&)>& reader) const;
-    void update(UserSettingsFile::Change change);
+    SharedUserSettings();
+    ~SharedUserSettings() override;
+
+    template <typename Reader> auto read(const Reader& reader) const { return file_.read(reader); }
+    void update(const UserSettingsFile::Change& change);
+
+    void addListener(Listener& listener);
+    void removeListener(Listener& listener);
+
+    void handleAsyncUpdate() override;
+    void timerCallback() override;
 
   private:
     UserSettingsFile file_;
+    juce::ListenerList<Listener, juce::Array<Listener*, juce::CriticalSection>> listeners_;
 };
 
 } // namespace guitarcomposer::plugin

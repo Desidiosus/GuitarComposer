@@ -64,39 +64,21 @@ TEST_CASE("the default instrument is a standard-tuned guitar", "[state][instrume
 TEST_CASE("tuning and capo round-trip through the state tree", "[state][instrument]")
 {
     auto instrument = makeDefaultInstrument();
-    const auto before = songProfile(instrument);
-    auto after = before;
-    after.tuning = testdata::tuningNamed("dadgad");
-    after.capo = 3;
-    storeSongChanges(instrument, before, after);
-    CHECK(songProfile(instrument) == after);
+    storeTuning(instrument, testdata::tuningNamed("dadgad"));
+    storeCapo(instrument, 3);
+    const auto profile = songProfile(instrument);
+    CHECK(profile.tuning == testdata::tuningNamed("dadgad"));
+    CHECK(profile.capo == 3);
 }
 
 TEST_CASE("a typed tuning is saved as its text", "[state][instrument]")
 {
     auto instrument = makeDefaultInstrument();
-    const auto before = songProfile(instrument);
-    auto after = before;
-    after.tuning = guitar::parseTuning("C2 G2 D3 G3 B3 E4").value();
-    storeSongChanges(instrument, before, after);
+    const auto typed = guitar::parseTuning("C2 G2 D3 G3 B3 E4").value();
+    storeTuning(instrument, typed);
     CHECK(instrument.getProperty(ids::kTuningId) == guitar::kCustomTuningId);
     CHECK(instrument.getProperty(ids::kCustomTuning) == "C2 G2 D3 G3 B3 E4");
-    CHECK(songProfile(instrument).tuning == after.tuning);
-}
-
-TEST_CASE("a lower highest fret never changes the saved capo", "[state][instrument]")
-{
-    auto instrument = makeDefaultInstrument();
-    instrument.setProperty(ids::kCapo, 7, nullptr);
-    HandSettings hand;
-    hand.highestFret = 5;
-    const auto before = profileFrom(instrument, hand, testdata::shippedTunings());
-    CHECK(before.capo == 4);
-    auto after = before;
-    after.maxSpan = guitar::kMinSpan;
-    storeSongChanges(instrument, before, after);
-    CHECK(static_cast<int>(instrument.getProperty(ids::kCapo)) == 7);
-    CHECK(songProfile(instrument).capo == 7);
+    CHECK(songProfile(instrument).tuning == typed);
 }
 
 TEST_CASE("a chosen capo is saved even when it matches the clamped one", "[state][instrument]")

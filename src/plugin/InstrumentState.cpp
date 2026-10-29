@@ -29,6 +29,8 @@ std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument,
     return std::nullopt;
 }
 
+} // namespace
+
 void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning)
 {
     const bool custom = tuning.category == guitar::TuningCategory::Custom;
@@ -37,8 +39,6 @@ void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning)
     instrument.setProperty(ids::kCustomTuning, custom ? juce::String(guitar::formatTuning(tuning)) : "",
                            nullptr);
 }
-
-} // namespace
 
 void storeCapo(juce::ValueTree& instrument, const int capo)
 {
@@ -75,22 +75,6 @@ guitar::Profile profileFrom(const juce::ValueTree& instrument, const HandSetting
     profile.tuning = storedTuning(instrument, tunings).value_or(guitar::standardTuning());
     profile.capo = instrument.getProperty(ids::kCapo, profile.capo);
     return withHand(profile, hand);
-}
-
-bool storeSongChanges(juce::ValueTree& instrument, const guitar::Profile& before,
-                      const guitar::Profile& after)
-{
-    const bool tuningChanged = after.tuning != before.tuning;
-    const bool capoChanged = after.capo != before.capo;
-    if (tuningChanged)
-    {
-        storeTuning(instrument, after.tuning);
-    }
-    if (capoChanged)
-    {
-        storeCapo(instrument, after.capo);
-    }
-    return tuningChanged || capoChanged;
 }
 
 } // namespace guitarcomposer::plugin

@@ -12,6 +12,8 @@
 #include "plugin/lab/ShapesTab.h"
 #include "plugin/lab/TransformTab.h"
 
+#include <utility>
+
 namespace guitarcomposer::plugin
 {
 namespace
@@ -27,15 +29,20 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
       context_{.processor = owner,
                .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
                .worker = worker_},
-      labSettingsBar_([this](const theory::DisplayOptions& options)
-                      { processor_.setDisplayOptions(options); }),
+      labSettingsBar_([this](const theory::DisplayOptions& before, const theory::DisplayOptions& after)
+                      { processor_.setDisplayOptions(before, after); }),
       labInstrumentBar_(
-          embeddedTunings(), [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
-          [this](const bool leftHanded)
-          {
-              processor_.setLeftHanded(leftHanded);
-              tabs_.repaint();
-          })
+          embeddedTunings(),
+          {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
+           .capoChanged = [this](const int capo) { processor_.setCapo(capo); },
+           .handChanged = [this](const HandSettings& before, const HandSettings& after)
+           { processor_.setHand(before, after); },
+           .leftHandedChanged =
+               [this](const bool leftHanded)
+           {
+               processor_.setLeftHanded(leftHanded);
+               tabs_.repaint();
+           }})
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),
@@ -44,13 +51,14 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
     previewToggle_.onClick = [this] { processor_.setPreviewSoundEnabled(previewToggle_.getToggleState()); };
     panicButton_.onClick = [this] { processor_.panic(); };
-    labSettingsBar_.setOptions(processor_.displayOptions());
 
     hostNotice_.setText("Your DAW hasn't started this plugin yet. Press play and stop once to wake it up.",
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
-    labInstrumentBar_.setProfile(processor_.profile());
+    analysisSettings_ = currentAnalysisSettings();
+    labSettingsBar_.setOptions(analysisSettings_.display);
+    labInstrumentBar_.setProfile(analysisSettings_.setup.profile);
     labInstrumentBar_.setLeftHanded(processor_.leftHanded());
 
     const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
@@ -154,12 +162,28 @@ void LabEditor::showHostNotice(const bool visible)
 
 void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
+    auto latest = currentAnalysisSettings();
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
-    labSettingsBar_.setOptions(processor_.displayOptions());
-    labInstrumentBar_.setProfile(processor_.profile());
+    labSettingsBar_.setOptions(latest.display);
+    labInstrumentBar_.setProfile(latest.setup.profile);
     labInstrumentBar_.setLeftHanded(processor_.leftHanded());
-    refreshTabs();
+    refreshTabsIfChanged(std::move(latest));
     tabs_.repaint();
+}
+
+LabEditor::AnalysisSettings LabEditor::currentAnalysisSettings() const
+{
+    return {.display = processor_.displayOptions(), .setup = processor_.guitarSetup()};
+}
+
+void LabEditor::refreshTabsIfChanged(AnalysisSettings latest)
+{
+    if (latest == analysisSettings_)
+    {
+        return;
+    }
+    analysisSettings_ = std::move(latest);
+    refreshTabs();
 }
 
 void LabEditor::refreshTabs() const

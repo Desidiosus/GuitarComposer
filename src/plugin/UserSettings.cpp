@@ -180,6 +180,25 @@ template <typename Value> void copyIfChanged(Value& target, const Value& before,
     }
 }
 
+void applyKnownShapeChanges(guitar::KnownShapes& known, const guitar::KnownShapes& before,
+                            const guitar::KnownShapes& after)
+{
+    for (const auto& key : after)
+    {
+        if (!before.contains(key))
+        {
+            known.insert(key);
+        }
+    }
+    for (const auto& key : before)
+    {
+        if (!after.contains(key))
+        {
+            known.erase(key);
+        }
+    }
+}
+
 OrderedJson displayJson(const theory::DisplayOptions& display)
 {
     return {{"symbolStyle", nameOf(kSymbolStyles, display.symbolStyle)},
@@ -284,12 +303,6 @@ guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand)
     return profile.clamped();
 }
 
-std::optional<HandSettings> changedHand(const guitar::Profile& before, const guitar::Profile& after)
-{
-    const auto hand = handOf(after.clamped());
-    return hand == handOf(before) ? std::nullopt : std::optional(hand);
-}
-
 void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after)
 {
     auto& [highestFret, maxSpan, maxFingers, preferences] = settings;
@@ -316,6 +329,15 @@ void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions
     copyIfChanged(numeralReference, before.numeralReference, after.numeralReference);
     copyIfChanged(inversionStyle, before.inversionStyle, after.inversionStyle);
     copyIfChanged(secondaryNumerals, before.secondaryNumerals, after.secondaryNumerals);
+}
+
+void applyChanges(UserSettings& settings, const UserSettings& before, const UserSettings& after)
+{
+    auto& [display, leftHanded, hand, knownShapes] = settings;
+    applyChanges(display, before.display, after.display);
+    copyIfChanged(leftHanded, before.leftHanded, after.leftHanded);
+    applyChanges(hand, before.hand, after.hand);
+    applyKnownShapeChanges(knownShapes, before.knownShapes, after.knownShapes);
 }
 
 } // namespace guitarcomposer::plugin

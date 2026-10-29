@@ -40,10 +40,10 @@ std::optional<UserSettings> userSettingsFromJson(std::string_view text);
 
 HandSettings handOf(const guitar::Profile& profile);
 guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand);
-std::optional<HandSettings> changedHand(const guitar::Profile& before, const guitar::Profile& after);
 
 void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after);
 void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions& before,
                   const theory::DisplayOptions& after);
+void applyChanges(UserSettings& settings, const UserSettings& before, const UserSettings& after);
 
 } // namespace guitarcomposer::plugin

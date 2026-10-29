@@ -3,6 +3,7 @@
 
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/TuningCatalogue.h"
+#include "plugin/UserSettings.h"
 #include "plugin/lab/DifficultyFilter.h"
 
 #include <functional>
@@ -15,9 +16,15 @@ namespace guitarcomposer::plugin
 class LabInstrumentBar final : public juce::Component
 {
   public:
-    LabInstrumentBar(const guitar::TuningCatalogue& tunings,
-                     std::function<void(const guitar::Profile&)> onChange,
-                     std::function<void(bool)> onLeftHandedChange);
+    struct Callbacks
+    {
+        std::function<void(const guitar::Tuning&)> tuningChanged;
+        std::function<void(int)> capoChanged;
+        std::function<void(const HandSettings& before, const HandSettings& after)> handChanged;
+        std::function<void(bool)> leftHandedChanged;
+    };
+
+    LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks changeCallbacks);
 
     void setProfile(const guitar::Profile& profile);
     void setLeftHanded(bool leftHanded);
@@ -36,10 +43,8 @@ class LabInstrumentBar final : public juce::Component
     void customTuningEdited();
     void commitCustomTuning();
     void showCustomTuningError(const juce::String& message);
-    void publish() const;
 
-    std::function<void(const guitar::Profile&)> changed_;
-    std::function<void(bool)> leftHandedChanged_;
+    Callbacks callbacks_;
     guitar::Profile current_;
     bool editingCustomTuning_ = false;
     std::vector<guitar::Tuning> choices_;

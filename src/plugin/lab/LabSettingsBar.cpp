@@ -33,8 +33,7 @@ template <typename Enum> void select(juce::ComboBox& box, Enum value)
 
 } // namespace
 
-LabSettingsBar::LabSettingsBar(std::function<void(const theory::DisplayOptions&)> onChange)
-    : changed_(std::move(onChange))
+LabSettingsBar::LabSettingsBar(Change onChange) : changed_(std::move(onChange))
 {
     fill(symbolStyle_, {"Pop symbols", "Jazz symbols", "Long names", "Harte"}, "Chord symbol style");
     fill(accidentals_, {"b #", "♭ ♯"}, "Accidentals");
@@ -46,14 +45,14 @@ LabSettingsBar::LabSettingsBar(std::function<void(const theory::DisplayOptions&)
     for (auto* box :
          {&symbolStyle_, &accidentals_, &spelling_, &octaves_, &numeralReference_, &inversionStyle_})
     {
-        box->onChange = [this] { changed_(collect()); };
+        box->onChange = [this] { publish(); };
         addAndMakeVisible(box);
     }
     slashBass_.setTooltip("Show the bass note of inversions");
     secondaryNumerals_.setTooltip("Write chords like D7 in C major as V7/V");
     for (auto* toggle : {&slashBass_, &secondaryNumerals_})
     {
-        toggle->onClick = [this] { changed_(collect()); };
+        toggle->onClick = [this] { publish(); };
         addAndMakeVisible(toggle);
     }
 
@@ -62,6 +61,7 @@ LabSettingsBar::LabSettingsBar(std::function<void(const theory::DisplayOptions&)
 
 void LabSettingsBar::setOptions(const theory::DisplayOptions& options)
 {
+    shownOptions_ = options;
     select(symbolStyle_, options.symbolStyle);
     select(accidentals_, options.accidentals);
     select(spelling_, options.spelling);
@@ -84,6 +84,13 @@ theory::DisplayOptions LabSettingsBar::collect() const
     options.showSlashBass = slashBass_.getToggleState();
     options.secondaryNumerals = secondaryNumerals_.getToggleState();
     return options;
+}
+
+void LabSettingsBar::publish()
+{
+    const auto edited = collect();
+    changed_(shownOptions_, edited);
+    shownOptions_ = edited;
 }
 
 void LabSettingsBar::resized()

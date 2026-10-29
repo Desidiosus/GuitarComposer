@@ -12,15 +12,20 @@ namespace guitarcomposer::plugin
 class LabSettingsBar final : public juce::Component
 {
   public:
-    explicit LabSettingsBar(std::function<void(const theory::DisplayOptions&)> onChange);
+    using Change =
+        std::function<void(const theory::DisplayOptions& before, const theory::DisplayOptions& after)>;
+
+    explicit LabSettingsBar(Change onChange);
 
     void setOptions(const theory::DisplayOptions& options);
     void resized() override;
 
   private:
     [[nodiscard]] theory::DisplayOptions collect() const;
+    void publish();
 
-    std::function<void(const theory::DisplayOptions&)> changed_;
+    Change changed_;
+    theory::DisplayOptions shownOptions_;
     juce::ComboBox symbolStyle_;
     juce::ComboBox accidentals_;
     juce::ComboBox spelling_;

@@ -77,6 +77,40 @@ TEST_CASE("shapes marked known in two stores both end up saved", "[user-settings
     CHECK(first.current().knownShapes == both);
 }
 
+TEST_CASE("a shape unmarked in one store keeps shapes marked in another", "[user-settings]")
+{
+    const ScratchFolder folder;
+    UserSettingsFile first(folder.settingsPath());
+    markKnown(first, kOpenC);
+    UserSettingsFile second(folder.settingsPath());
+    markKnown(first, kOpenG);
+
+    second.update([](UserSettings& settings) { settings.knownShapes.erase(kOpenC); });
+    CHECK(UserSettingsFile(folder.settingsPath()).current().knownShapes == guitar::KnownShapes{kOpenG});
+}
+
+TEST_CASE("a same-size change by another store is picked up", "[user-settings]")
+{
+    const ScratchFolder folder;
+    const auto path = folder.settingsPath();
+    UserSettingsFile store(path);
+    store.update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMaxSpan; });
+    const auto size = path.getSize();
+
+    UserSettingsFile(path).update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMinSpan; });
+    REQUIRE(path.getSize() == size);
+    CHECK(store.reload());
+    CHECK(store.current().hand.maxSpan == guitar::kMinSpan);
+}
+
+TEST_CASE("a change that leaves the settings as they were is not written", "[user-settings]")
+{
+    const ScratchFolder folder;
+    UserSettingsFile store(folder.settingsPath());
+    CHECK_FALSE(store.update([](UserSettings& settings) { settings.leftHanded = false; }));
+    CHECK_FALSE(folder.settingsPath().exists());
+}
+
 TEST_CASE("the settings file holds exactly the written JSON", "[user-settings]")
 {
     const ScratchFolder folder;

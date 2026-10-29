@@ -26,9 +26,7 @@ juce::ValueTree restoreInstrument(const juce::ValueTree& saved, const guitar::Tu
 guitar::Profile profileFrom(const juce::ValueTree& instrument, const HandSettings& hand,
                             const guitar::TuningCatalogue& tunings);
 
+void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning);
 void storeCapo(juce::ValueTree& instrument, int capo);
-
-bool storeSongChanges(juce::ValueTree& instrument, const guitar::Profile& before,
-                      const guitar::Profile& after);
 
 } // namespace guitarcomposer::plugin

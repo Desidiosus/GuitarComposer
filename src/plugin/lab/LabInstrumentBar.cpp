@@ -33,11 +33,8 @@ bool editorMatches(const juce::TextEditor& editor, const guitar::Tuning& tuning)
 
 } // namespace
 
-LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings,
-                                   std::function<void(const guitar::Profile&)> onChange,
-                                   std::function<void(bool)> onLeftHandedChange)
-    : changed_(std::move(onChange)), leftHandedChanged_(std::move(onLeftHandedChange)),
-      choices_(tunings.tunings())
+LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks changeCallbacks)
+    : callbacks_(std::move(changeCallbacks)), choices_(tunings.tunings())
 {
     std::optional<guitar::TuningCategory> heading;
     for (std::size_t index = 0; index < choices_.size(); ++index)
@@ -64,13 +61,9 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings,
     customTuning_.onFocusLost = [this] { commitCustomTuning(); };
 
     capo_.setTooltip("Capo");
-    capo_.onChange = [this]
-    {
-        current_.capo = capo_.getSelectedId() - 1;
-        publish();
-    };
+    capo_.onChange = [this] { callbacks_.capoChanged(capo_.getSelectedId() - 1); };
 
-    leftHanded_.onClick = [this] { leftHandedChanged_(leftHanded_.getToggleState()); };
+    leftHanded_.onClick = [this] { callbacks_.leftHandedChanged(leftHanded_.getToggleState()); };
 
     fillLimitChoices();
     for (auto* box : {&highestFret_, &maxSpan_, &maxFingers_, &style_, &regionLow_, &regionHigh_})
@@ -147,11 +140,12 @@ void LabInstrumentBar::showLimits(const guitar::Profile& profile)
 
 void LabInstrumentBar::limitsEdited()
 {
+    auto edited = current_;
     // ReSharper disable once CppUseStructuredBinding
-    auto& preferences = current_.preferences;
-    current_.highestFret = highestFret_.getSelectedId();
-    current_.maxSpan = maxSpan_.getSelectedId();
-    current_.maxFingers = maxFingers_.getSelectedId();
+    auto& preferences = edited.preferences;
+    edited.highestFret = highestFret_.getSelectedId();
+    edited.maxSpan = maxSpan_.getSelectedId();
+    edited.maxFingers = maxFingers_.getSelectedId();
     preferences.style = chosen(style_, kStyleLabels, preferences.style);
     preferences.difficulties = difficulty_.difficulties();
     preferences.partialShapes = partial_.getToggleState();
@@ -161,7 +155,11 @@ void LabInstrumentBar::limitsEdited()
         preferences.region = guitar::FretRegion{.low = regionLow_.getSelectedId() - 1,
                                                 .high = regionHigh_.getSelectedId() - 1};
     }
-    publish();
+
+    const auto before = handOf(current_);
+    current_ = edited.clamped();
+    showLimits(current_);
+    callbacks_.handChanged(before, handOf(current_));
 }
 
 void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
@@ -219,8 +217,7 @@ void LabInstrumentBar::tuningChosen()
     editingCustomTuning_ = false;
     customTuning_.setVisible(false);
     resized();
-    current_.tuning = choices_[static_cast<std::size_t>(id - 1)];
-    publish();
+    callbacks_.tuningChanged(choices_[static_cast<std::size_t>(id - 1)]);
 }
 
 void LabInstrumentBar::customTuningEdited()
@@ -242,8 +239,7 @@ void LabInstrumentBar::commitCustomTuning()
         return;
     }
     editingCustomTuning_ = false;
-    current_.tuning = *parsed;
-    publish();
+    callbacks_.tuningChanged(*parsed);
 }
 
 void LabInstrumentBar::showCustomTuningError(const juce::String& message)
@@ -251,14 +247,6 @@ void LabInstrumentBar::showCustomTuningError(const juce::String& message)
     customTuning_.applyColourToAllText(message.isEmpty() ? findColour(juce::Label::textColourId)
                                                          : juce::Colours::orangered);
     customTuning_.setTooltip(message);
-}
-
-void LabInstrumentBar::publish() const
-{
-    if (changed_)
-    {
-        changed_(current_);
-    }
 }
 
 int LabInstrumentBar::preferredHeight()
