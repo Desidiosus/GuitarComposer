@@ -13,6 +13,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         DiagramLayoutTest.cpp
         LabSettingsTest.cpp
         UserSettingsTest.cpp
+        UserSettingsFileTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
@@ -21,6 +22,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/UserSettings.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/UserSettingsFile.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
 
 target_include_directories(guitarcomposer_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/engine)
