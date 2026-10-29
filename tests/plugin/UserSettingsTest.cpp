@@ -67,6 +67,27 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->knownShapes.empty());
 }
 
+TEST_CASE("a hand-limit edit gives the new hand settings", "[user-settings]")
+{
+    const guitar::Profile before;
+    auto after = before;
+    after.maxSpan = guitar::kMinSpan;
+    after.highestFret = guitar::kFretLimit + 1;
+    const auto hand = changedHand(before, after);
+    REQUIRE(hand.has_value());
+    CHECK(hand->maxSpan == guitar::kMinSpan);
+    CHECK(hand->highestFret == guitar::kFretLimit);
+}
+
+TEST_CASE("a tuning or capo edit leaves the hand settings alone", "[user-settings]")
+{
+    const guitar::Profile before;
+    auto after = before;
+    after.capo = 3;
+    after.tuning = guitar::parseTuning("D2 A2 D3 G3 A3 D4").value();
+    CHECK_FALSE(changedHand(before, after).has_value());
+}
+
 TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
 {
     guitar::Profile song;
@@ -77,4 +98,30 @@ TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
     CHECK(profile.highestFret == 5);
     CHECK(profile.capo == 4);
     CHECK(handOf(profile) == hand);
+}
+
+TEST_CASE("a hand edit keeps limits that another instance changed", "[user-settings]")
+{
+    const HandSettings before;
+    auto edited = before;
+    edited.highestFret = 5;
+    auto stored = before;
+    stored.maxSpan = guitar::kMinSpan;
+
+    applyChanges(stored, before, edited);
+    CHECK(stored.highestFret == 5);
+    CHECK(stored.maxSpan == guitar::kMinSpan);
+}
+
+TEST_CASE("a display edit keeps options that another instance changed", "[user-settings]")
+{
+    const theory::DisplayOptions before;
+    auto edited = before;
+    edited.symbolStyle = theory::SymbolStyle::Jazz;
+    auto stored = before;
+    stored.secondaryNumerals = !before.secondaryNumerals;
+
+    applyChanges(stored, before, edited);
+    CHECK(stored.symbolStyle == theory::SymbolStyle::Jazz);
+    CHECK(stored.secondaryNumerals == !before.secondaryNumerals);
 }

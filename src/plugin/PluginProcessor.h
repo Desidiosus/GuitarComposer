@@ -2,12 +2,12 @@
 #pragma once
 
 #include "engine/guitar/Profile.h"
+#include "engine/guitar/ShapeGenerator.h"
 #include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
-#include "plugin/EmbeddedData.h"
-#include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"
 #include "plugin/PreviewSynth.h"
+#include "plugin/SharedUserSettings.h"
 
 #include <array>
 #include <atomic>
@@ -21,10 +21,12 @@ namespace guitarcomposer::plugin
 
 class GuitarComposerProcessor final : public juce::AudioProcessor,
                                       public clap_juce_extensions::clap_properties,
-                                      public juce::ChangeBroadcaster
+                                      public juce::ChangeBroadcaster,
+                                      juce::ChangeListener
 {
   public:
     GuitarComposerProcessor();
+    ~GuitarComposerProcessor() override;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -64,16 +66,16 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
-    // The editor shows these settings in every tab, so each setter notifies the change listeners at once.
-    // Call the setters on the message thread.
     theory::DisplayOptions displayOptions() const;
-    void setDisplayOptions(const theory::DisplayOptions& options);
+    void setDisplayOptions(const theory::DisplayOptions& options) const;
     guitar::Profile profile() const;
     void setProfile(const guitar::Profile& profile);
+    void setCapo(int capo);
     guitar::Setup guitarSetup() const;
-    void setShapeKnown(const guitar::ShapeKey& key, bool known);
+    void setShapeKnown(const guitar::ShapeKey& key, bool known) const;
     bool leftHanded() const;
-    void setLeftHanded(bool leftHanded);
+    void setLeftHanded(bool leftHanded) const;
+    void changeListenerCallback(ChangeBroadcaster*) override;
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
@@ -82,6 +84,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     static constexpr int kNotesPerHeldWord = 64;
 
     void updateState(const std::function<void(juce::ValueTree&)>& change);
+    void updateInstrument(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();
     void trackInputNotes(const juce::MidiBuffer& midi);
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
@@ -101,6 +104,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewWasOn_ = true;
     std::array<std::atomic<std::uint64_t>, theory::kMidiNoteCount / kNotesPerHeldWord> heldNotes_{};
 
+    juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     juce::ValueTree state_;
     juce::ValueTree labSettings_;

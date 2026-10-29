@@ -5,6 +5,7 @@
 #include "engine/theory/Naming.h"
 #include "engine/theory/Roman.h"
 #include "engine/theory/Transposition.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
 

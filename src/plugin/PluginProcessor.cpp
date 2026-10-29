@@ -21,6 +21,12 @@ GuitarComposerProcessor::GuitarComposerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       state_(makeDefaultState()), labSettings_(makeDefaultLabSettings())
 {
+    userSettings_->addChangeListener(this);
+}
+
+GuitarComposerProcessor::~GuitarComposerProcessor()
+{
+    userSettings_->removeChangeListener(this);
 }
 
 void GuitarComposerProcessor::prepareToPlay(const double sampleRate, int)
@@ -193,6 +199,16 @@ void GuitarComposerProcessor::updateState(const std::function<void(juce::ValueTr
     change(state_);
 }
 
+void GuitarComposerProcessor::updateInstrument(const std::function<void(juce::ValueTree&)>& change)
+{
+    updateState(
+        [&change](const juce::ValueTree& s)
+        {
+            auto instrument = s.getChildWithName(ids::kInstrument);
+            change(instrument);
+        });
+}
+
 void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
 {
     previewSound_.store(enabled);
@@ -201,63 +217,87 @@ void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
 
 guitar::Profile GuitarComposerProcessor::profile() const
 {
+    HandSettings hand;
+    userSettings_->read([&hand](const UserSettings& settings) { hand = settings.hand; });
     const juce::ScopedLock lock(stateLock_);
-    return profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings());
+    return profileFrom(state_.getChildWithName(ids::kInstrument), hand, embeddedTunings());
 }
 
 void GuitarComposerProcessor::setProfile(const guitar::Profile& profile)
 {
-    updateState(
-        [&profile](const juce::ValueTree& s)
-        {
-            auto instrument = s.getChildWithName(ids::kInstrument);
-            storeProfile(instrument, profile.clamped());
-        });
+    const auto before = this->profile();
+    bool songChanged = false;
+    updateInstrument([&](juce::ValueTree& instrument)
+                     { songChanged = storeSongChanges(instrument, before, profile); });
+    const auto hand = changedHand(before, profile);
+    if (hand)
+    {
+        userSettings_->update([from = handOf(before), to = *hand](UserSettings& settings)
+                              { applyChanges(settings.hand, from, to); });
+    }
+    if (songChanged || !hand)
+    {
+        sendSynchronousChangeMessage();
+    }
+}
+
+void GuitarComposerProcessor::setCapo(const int capo)
+{
+    updateInstrument([capo](juce::ValueTree& instrument) { storeCapo(instrument, capo); });
     sendSynchronousChangeMessage();
 }
 
 bool GuitarComposerProcessor::leftHanded() const
 {
-    const juce::ScopedLock lock(stateLock_);
-    return state_.getChildWithName(ids::kInstrument).getProperty(ids::kLeftHanded, false);
+    bool leftHanded = false;
+    userSettings_->read([&leftHanded](const UserSettings& settings) { leftHanded = settings.leftHanded; });
+    return leftHanded;
 }
 
-void GuitarComposerProcessor::setLeftHanded(const bool leftHanded)
+void GuitarComposerProcessor::setLeftHanded(const bool leftHanded) const
 {
-    updateState([leftHanded](const juce::ValueTree& s)
-                { s.getChildWithName(ids::kInstrument).setProperty(ids::kLeftHanded, leftHanded, nullptr); });
+    userSettings_->update([leftHanded](UserSettings& settings) { settings.leftHanded = leftHanded; });
 }
 
 guitar::Setup GuitarComposerProcessor::guitarSetup() const
 {
-    const juce::ScopedLock lock(stateLock_);
-    return guitar::Setup{.profile = profileFrom(state_.getChildWithName(ids::kInstrument), embeddedTunings()),
-                         .known = knownShapesFrom(state_.getChildWithName(ids::kKnownShapes)),
-                         .library = &embeddedData().shapes};
+    guitar::KnownShapes known;
+    userSettings_->read([&known](const UserSettings& settings) { known = settings.knownShapes; });
+    return guitar::Setup{.profile = profile(), .known = std::move(known), .library = &embeddedData().shapes};
 }
 
-void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known)
+void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known) const
 {
-    updateState(
-        [&](const juce::ValueTree& s)
+    userSettings_->update(
+        [key, known](UserSettings& settings)
         {
-            auto knownShapes = s.getChildWithName(ids::kKnownShapes);
-            plugin::setShapeKnown(knownShapes, key, known);
+            if (known)
+            {
+                settings.knownShapes.insert(key);
+            }
+            else
+            {
+                settings.knownShapes.erase(key);
+            }
         });
-    sendSynchronousChangeMessage();
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 {
-    const juce::ScopedLock lock(stateLock_);
-    return displayOptionsFrom(state_.getChildWithName(ids::kPreferences));
+    theory::DisplayOptions options;
+    userSettings_->read([&options](const UserSettings& settings) { options = settings.display; });
+    return options;
 }
 
-void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& options)
+void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& options) const
 {
-    updateState([&options](const juce::ValueTree& s)
-                { storeDisplayOptions(s.getChildWithName(ids::kPreferences), options); });
-    sendSynchronousChangeMessage();
+    userSettings_->update([before = displayOptions(), options](UserSettings& settings)
+                          { applyChanges(settings.display, before, options); });
+}
+
+void GuitarComposerProcessor::changeListenerCallback(juce::ChangeBroadcaster*)
+{
+    sendChangeMessage();
 }
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)

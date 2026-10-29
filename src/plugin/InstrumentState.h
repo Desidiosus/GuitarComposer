@@ -2,9 +2,8 @@
 #pragma once
 
 #include "engine/guitar/Profile.h"
-#include "engine/guitar/ShapeGenerator.h"
-#include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
+#include "plugin/UserSettings.h"
 
 #include <juce_data_structures/juce_data_structures.h>
 
@@ -17,29 +16,19 @@ inline const juce::Identifier kInstrument{"Instrument"};
 inline const juce::Identifier kTuningId{"tuningId"};
 inline const juce::Identifier kCustomTuning{"customTuning"};
 inline const juce::Identifier kCapo{"capo"};
-inline const juce::Identifier kHighestFret{"highestFret"};
-inline const juce::Identifier kMaxSpan{"maxSpan"};
-inline const juce::Identifier kMaxFingers{"maxFingers"};
-inline const juce::Identifier kLeftHanded{"leftHanded"};
-inline const juce::Identifier kShapeStyle{"shapeStyle"};
-inline const juce::Identifier kRegionEnabled{"regionEnabled"};
-inline const juce::Identifier kRegionLow{"regionLow"};
-inline const juce::Identifier kRegionHigh{"regionHigh"};
-inline const juce::Identifier kDifficulties{"difficulties"};
-inline const juce::Identifier kPartialShapes{"partialShapes"};
-inline const juce::Identifier kKnownShapes{"KnownShapes"};
-inline const juce::Identifier kKnownShape{"Shape"};
-inline const juce::Identifier kShapeKey{"key"};
 } // namespace ids
 
+inline constexpr int kHighestCapo = guitar::kFretLimit - 1;
+
 juce::ValueTree makeDefaultInstrument();
-void validateInstrument(juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings);
-void validateKnownShapes(juce::ValueTree& knownShapes);
+juce::ValueTree restoreInstrument(const juce::ValueTree& saved, const guitar::TuningCatalogue& tunings);
 
-guitar::Profile profileFrom(const juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings);
-void storeProfile(juce::ValueTree& instrument, const guitar::Profile& profile);
+guitar::Profile profileFrom(const juce::ValueTree& instrument, const HandSettings& hand,
+                            const guitar::TuningCatalogue& tunings);
 
-guitar::KnownShapes knownShapesFrom(const juce::ValueTree& knownShapes);
-void setShapeKnown(juce::ValueTree& knownShapes, const guitar::ShapeKey& key, bool known);
+void storeCapo(juce::ValueTree& instrument, int capo);
+
+bool storeSongChanges(juce::ValueTree& instrument, const guitar::Profile& before,
+                      const guitar::Profile& after);
 
 } // namespace guitarcomposer::plugin

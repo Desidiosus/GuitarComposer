@@ -35,6 +35,7 @@ target_sources(GuitarComposer PRIVATE
     InstrumentState.cpp
     UserSettings.cpp
     UserSettingsFile.cpp
+    SharedUserSettings.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     lab/LabSettings.cpp

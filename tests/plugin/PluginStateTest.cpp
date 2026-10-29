@@ -2,18 +2,25 @@
 #include "plugin/PluginState.h"
 
 #include "GuitarTestData.h"
+#include "plugin/InstrumentState.h"
 #include "plugin/lab/LabSettings.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 using namespace guitarcomposer::plugin;
 
+namespace
+{
+
+constexpr int kVersionBeforeUserSettings = 2;
+
+} // namespace
+
 TEST_CASE("the default state is versioned and never empty", "[state]")
 {
     const auto state = makeDefaultState();
     CHECK(state.hasType(ids::kState));
     CHECK(static_cast<int>(state.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
-    CHECK(state.getChildWithName(ids::kPreferences).isValid());
 
     const auto xml = state.createXml();
     REQUIRE(xml != nullptr);
@@ -41,7 +48,7 @@ TEST_CASE("the saved state holds no lab settings", "[state]")
 TEST_CASE("restoring state drops lab inputs saved by older builds", "[state]")
 {
     juce::XmlElement saved("GuitarComposerState");
-    saved.setAttribute("formatVersion", kCurrentStateVersion);
+    saved.setAttribute("formatVersion", kVersionBeforeUserSettings);
     saved.createNewChildElement("Lab")->setAttribute("chordInput", "Dm7");
     const auto restored = restoreState(saved, testdata::shippedTunings());
     REQUIRE(restored.has_value());
@@ -57,35 +64,25 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     const auto restored = restoreState(saved, testdata::shippedTunings());
     REQUIRE(restored.has_value());
     CHECK_FALSE(static_cast<bool>(restored->getProperty(ids::kPreviewSound)));
-    CHECK(restored->getChildWithName(ids::kPreferences).isValid());
 }
 
-TEST_CASE("display preferences round-trip through the state tree", "[state]")
+TEST_CASE("restoring an older state keeps only what belongs to the song", "[state]")
 {
-    using namespace guitarcomposer::theory;
-
-    DisplayOptions options;
-    options.symbolStyle = SymbolStyle::Jazz;
-    options.accidentals = Accidentals::Unicode;
-    options.showSlashBass = false;
-    options.spelling = SpellingPolicy::Flats;
-    options.octaves = OctaveConvention::MiddleC3;
-    options.numeralReference = NumeralReference::MajorOfTonic;
-    options.inversionStyle = InversionStyle::SlashDegree;
-    options.secondaryNumerals = false;
-
-    const juce::ValueTree preferences(ids::kPreferences);
-    storeDisplayOptions(preferences, options);
-    CHECK(displayOptionsFrom(preferences) == options);
-}
-
-TEST_CASE("missing or unknown preference values fall back to defaults", "[state]")
-{
-    using namespace guitarcomposer::theory;
-
-    CHECK(displayOptionsFrom(juce::ValueTree(ids::kPreferences)) == DisplayOptions{});
-
-    juce::ValueTree preferences(ids::kPreferences);
-    preferences.setProperty(ids::kSymbolStyle, "baroque", nullptr);
-    CHECK(displayOptionsFrom(preferences).symbolStyle == SymbolStyle::Pop);
+    juce::XmlElement saved("GuitarComposerState");
+    saved.setAttribute("formatVersion", kVersionBeforeUserSettings);
+    saved.setAttribute("previewSound", "0");
+    saved.createNewChildElement("Preferences")->setAttribute("symbolStyle", "jazz");
+    saved.createNewChildElement("KnownShapes");
+    auto* instrument = saved.createNewChildElement("Instrument");
+    instrument->setAttribute("capo", "3");
+    instrument->setAttribute("leftHanded", "1");
+    instrument->setAttribute("maxSpan", "5");
+    const auto restored = restoreState(saved, testdata::shippedTunings());
+    REQUIRE(restored.has_value());
+    CHECK_FALSE(static_cast<bool>(restored->getProperty("previewSound")));
+    CHECK(restored->getNumChildren() == 1);
+    const auto restoredInstrument = restored->getChildWithName(ids::kInstrument);
+    CHECK(static_cast<int>(restoredInstrument.getProperty(ids::kCapo)) == 3);
+    CHECK_FALSE(restoredInstrument.hasProperty("leftHanded"));
+    CHECK_FALSE(restoredInstrument.hasProperty("maxSpan"));
 }

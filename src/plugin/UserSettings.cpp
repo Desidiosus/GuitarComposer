@@ -2,6 +2,7 @@
 #include "plugin/UserSettings.h"
 
 #include "engine/guitar/Tuning.h"
+#include "plugin/StateValues.h"
 
 #include <algorithm>
 #include <nlohmann/json.hpp>
@@ -16,6 +17,29 @@ using Json = nlohmann::json;
 using OrderedJson = nlohmann::ordered_json;
 
 constexpr int kJsonIndent = 2;
+
+constexpr Names<theory::SymbolStyle, 4> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
+                                                       {theory::SymbolStyle::Jazz, "jazz"},
+                                                       {theory::SymbolStyle::Long, "long"},
+                                                       {theory::SymbolStyle::Harte, "harte"}}};
+constexpr Names<theory::Accidentals, 2> kAccidentalStyles{
+    {{theory::Accidentals::Ascii, "ascii"}, {theory::Accidentals::Unicode, "unicode"}}};
+constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingPolicy::ScaleAware, "scale"},
+                                                              {theory::SpellingPolicy::Sharps, "sharps"},
+                                                              {theory::SpellingPolicy::Flats, "flats"}}};
+constexpr Names<theory::OctaveConvention, 2> kOctaveConventions{
+    {{theory::OctaveConvention::MiddleC4, "c4"}, {theory::OctaveConvention::MiddleC3, "c3"}}};
+constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
+    {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
+constexpr Names<theory::InversionStyle, 2> kInversionStyles{
+    {{theory::InversionStyle::FiguredBass, "figured"}, {theory::InversionStyle::SlashDegree, "slash"}}};
+constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{{{guitar::ShapeStyle::Either, "either"},
+                                                     {guitar::ShapeStyle::Open, "open"},
+                                                     {guitar::ShapeStyle::Barre, "barre"}}};
+constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
+                                                         {guitar::Difficulty::Medium, "medium"},
+                                                         {guitar::Difficulty::Hard, "hard"},
+                                                         {guitar::Difficulty::VeryHard, "very-hard"}}};
 
 const Json* member(const Json& object, const char* key)
 {
@@ -148,15 +172,23 @@ guitar::KnownShapes knownShapesFrom(const Json& object)
     return known;
 }
 
+template <typename Value> void copyIfChanged(Value& target, const Value& before, const Value& after)
+{
+    if (after != before)
+    {
+        target = after;
+    }
+}
+
 OrderedJson displayJson(const theory::DisplayOptions& display)
 {
-    return {{"symbolStyle", choiceName(kSymbolStyles, display.symbolStyle).toStdString()},
-            {"accidentals", choiceName(kAccidentalStyles, display.accidentals).toStdString()},
+    return {{"symbolStyle", nameOf(kSymbolStyles, display.symbolStyle)},
+            {"accidentals", nameOf(kAccidentalStyles, display.accidentals)},
             {"showSlashBass", display.showSlashBass},
-            {"spelling", choiceName(kSpellingPolicies, display.spelling).toStdString()},
-            {"octaves", choiceName(kOctaveConventions, display.octaves).toStdString()},
-            {"numeralReference", choiceName(kNumeralReferences, display.numeralReference).toStdString()},
-            {"inversionStyle", choiceName(kInversionStyles, display.inversionStyle).toStdString()},
+            {"spelling", nameOf(kSpellingPolicies, display.spelling)},
+            {"octaves", nameOf(kOctaveConventions, display.octaves)},
+            {"numeralReference", nameOf(kNumeralReferences, display.numeralReference)},
+            {"inversionStyle", nameOf(kInversionStyles, display.inversionStyle)},
             {"secondaryNumerals", display.secondaryNumerals}};
 }
 
@@ -179,7 +211,7 @@ OrderedJson handJson(const HandSettings& hand)
     return {{"highestFret", hand.highestFret},
             {"maxSpan", hand.maxSpan},
             {"maxFingers", hand.maxFingers},
-            {"shapeStyle", choiceName(kShapeStyles, style).toStdString()},
+            {"shapeStyle", nameOf(kShapeStyles, style)},
             {"difficulties", names},
             {"partialShapes", partialShapes},
             {"region", regionJson}};
@@ -250,6 +282,40 @@ guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand)
     profile.maxFingers = hand.maxFingers;
     profile.preferences = hand.preferences;
     return profile.clamped();
+}
+
+std::optional<HandSettings> changedHand(const guitar::Profile& before, const guitar::Profile& after)
+{
+    const auto hand = handOf(after.clamped());
+    return hand == handOf(before) ? std::nullopt : std::optional(hand);
+}
+
+void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after)
+{
+    auto& [highestFret, maxSpan, maxFingers, preferences] = settings;
+    auto& [style, region, difficulties, partialShapes] = preferences;
+    copyIfChanged(highestFret, before.highestFret, after.highestFret);
+    copyIfChanged(maxSpan, before.maxSpan, after.maxSpan);
+    copyIfChanged(maxFingers, before.maxFingers, after.maxFingers);
+    copyIfChanged(style, before.preferences.style, after.preferences.style);
+    copyIfChanged(region, before.preferences.region, after.preferences.region);
+    copyIfChanged(difficulties, before.preferences.difficulties, after.preferences.difficulties);
+    copyIfChanged(partialShapes, before.preferences.partialShapes, after.preferences.partialShapes);
+}
+
+void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions& before,
+                  const theory::DisplayOptions& after)
+{
+    auto& [symbolStyle, accidentals, showSlashBass, spelling, octaves, numeralReference, inversionStyle,
+           secondaryNumerals] = settings;
+    copyIfChanged(symbolStyle, before.symbolStyle, after.symbolStyle);
+    copyIfChanged(accidentals, before.accidentals, after.accidentals);
+    copyIfChanged(showSlashBass, before.showSlashBass, after.showSlashBass);
+    copyIfChanged(spelling, before.spelling, after.spelling);
+    copyIfChanged(octaves, before.octaves, after.octaves);
+    copyIfChanged(numeralReference, before.numeralReference, after.numeralReference);
+    copyIfChanged(inversionStyle, before.inversionStyle, after.inversionStyle);
+    copyIfChanged(secondaryNumerals, before.secondaryNumerals, after.secondaryNumerals);
 }
 
 } // namespace guitarcomposer::plugin

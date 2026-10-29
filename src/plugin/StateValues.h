@@ -32,14 +32,7 @@ std::optional<Enum> findChoice(const juce::var& value, const Names<Enum, Size>& 
     return findChoice(std::string_view(value.toString().toStdString()), names);
 }
 
-template <typename Enum, std::size_t Size>
-Enum readChoice(const juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
-                Enum fallback)
-{
-    return findChoice(tree.getProperty(id), names).value_or(fallback);
-}
-
-template <typename Enum, std::size_t Size> juce::String choiceName(const Names<Enum, Size>& names, Enum value)
+template <typename Enum, std::size_t Size> const char* nameOf(const Names<Enum, Size>& names, Enum value)
 {
     for (const auto& [candidate, name] : names)
     {
@@ -48,7 +41,12 @@ template <typename Enum, std::size_t Size> juce::String choiceName(const Names<E
             return name;
         }
     }
-    return {};
+    return "";
+}
+
+template <typename Enum, std::size_t Size> juce::String choiceName(const Names<Enum, Size>& names, Enum value)
+{
+    return nameOf(names, value);
 }
 
 template <typename Enum, std::size_t Size>
@@ -56,12 +54,6 @@ void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<
                  Enum value)
 {
     tree.setProperty(id, choiceName(names, value), nullptr);
-}
-
-template <typename Enum, std::size_t Size>
-bool isChoice(const juce::var& value, const Names<Enum, Size>& names)
-{
-    return findChoice(value, names).has_value();
 }
 
 inline std::optional<int> integerFrom(const juce::var& value)
@@ -93,17 +85,6 @@ inline bool isBoolean(const juce::var& value)
 {
     const auto text = value.toString();
     return text == "0" || text == "1" || text == "true" || text == "false";
-}
-
-inline void addMissingProperties(juce::ValueTree& tree, const juce::ValueTree& defaults)
-{
-    for (int index = 0; index < defaults.getNumProperties(); ++index)
-    {
-        if (const auto id = defaults.getPropertyName(index); !tree.hasProperty(id))
-        {
-            tree.setProperty(id, defaults.getProperty(id), nullptr);
-        }
-    }
 }
 
 } // namespace guitarcomposer::plugin

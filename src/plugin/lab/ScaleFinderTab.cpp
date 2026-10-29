@@ -4,6 +4,7 @@
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/ScaleFinder.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 
 #include <algorithm>

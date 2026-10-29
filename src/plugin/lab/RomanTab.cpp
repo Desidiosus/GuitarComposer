@@ -4,6 +4,7 @@
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Naming.h"
 #include "engine/theory/Roman.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/StateValues.h"
 #include "plugin/lab/Voicing.h"

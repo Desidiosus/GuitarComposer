@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/LabEditor.h"
 
+#include "plugin/EmbeddedData.h"
 #include "plugin/lab/ChordTab.h"
 #include "plugin/lab/DetectTab.h"
 #include "plugin/lab/NameNotesTab.h"

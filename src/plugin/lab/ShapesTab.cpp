@@ -6,6 +6,7 @@
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Interval.h"
 #include "engine/theory/Naming.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/ChordDiagram.h"
 #include "plugin/lab/DifficultyFilter.h"
@@ -251,9 +252,7 @@ void ShapesTab::refresh()
 
 void ShapesTab::applyCapo(const int capo) const
 {
-    auto profile = context_.processor.profile();
-    profile.capo = capo;
-    context_.processor.setProfile(profile);
+    context_.processor.setCapo(capo);
 }
 
 void ShapesTab::requestAnalysis()

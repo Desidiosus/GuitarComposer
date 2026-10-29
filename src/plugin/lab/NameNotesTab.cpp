@@ -2,6 +2,7 @@
 #include "plugin/lab/NameNotesTab.h"
 
 #include "engine/theory/Naming.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/StateValues.h"
 

@@ -4,6 +4,7 @@
 #include "engine/analysis/ChordGrouping.h"
 #include "engine/analysis/Meter.h"
 #include "engine/guitar/Voicing.h"
+#include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
 
