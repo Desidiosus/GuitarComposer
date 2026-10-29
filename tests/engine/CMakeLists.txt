@@ -14,6 +14,7 @@ add_executable(guitarcomposer_engine_tests
         RomanTest.cpp
         DiatonicTest.cpp
         SecondaryTest.cpp
+        SuggestTest.cpp
         TranspositionTest.cpp
         ScaleFinderTest.cpp
         MeterTest.cpp
