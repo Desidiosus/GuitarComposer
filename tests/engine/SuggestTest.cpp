@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/Suggest.h"
 
+#include "TestCatalogueJson.h"
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Diatonic.h"
+#include "engine/theory/Degrees.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <ranges>
 #include <string_view>
 #include <vector>
 
@@ -16,8 +18,6 @@ using namespace testdata;
 namespace
 {
 
-constexpr int kSubdominant = 4;
-
 std::vector<Suggestion> suggest(const std::string_view seed, const Scale& scale, const SuggestionPool pool)
 {
     return suggestNextChords(chordOf(seed), scale, pool, shippedCatalogue());
@@ -25,12 +25,7 @@ std::vector<Suggestion> suggest(const std::string_view seed, const Scale& scale,
 
 std::vector<Chord> suggestedChords(const std::vector<Suggestion>& suggestions)
 {
-    std::vector<Chord> chords;
-    for (const auto& suggestion : suggestions)
-    {
-        chords.push_back(suggestion.chord);
-    }
-    return chords;
+    return suggestions | std::views::transform(&Suggestion::chord) | std::ranges::to<std::vector>();
 }
 
 std::vector<Chord> inCMajor(const std::string_view seed)
@@ -43,10 +38,24 @@ bool containsChord(const std::vector<Chord>& chords, const std::string_view symb
     return std::ranges::contains(chords, chordOf(symbol));
 }
 
-std::vector<Chord> sortedByName(std::vector<Chord> chords)
+std::vector<Suggestion> borrowedSuggestions(const std::vector<Suggestion>& suggestions)
 {
-    std::ranges::sort(chords, {}, [](const Chord& chord) { return nameOf(chord); });
-    return chords;
+    return suggestions |
+           std::views::filter([](const Suggestion& suggestion)
+                              { return suggestion.source == SuggestionSource::Borrowed; }) |
+           std::ranges::to<std::vector>();
+}
+
+std::vector<Chord> borrowedOf(const std::vector<Suggestion>& suggestions)
+{
+    auto borrowed = borrowedSuggestions(suggestions);
+    std::ranges::stable_sort(borrowed, {}, &Suggestion::degree);
+    return suggestedChords(borrowed);
+}
+
+std::vector<int> degreesOf(const std::vector<Suggestion>& suggestions)
+{
+    return suggestions | std::views::transform(&Suggestion::degree) | std::ranges::to<std::vector>();
 }
 
 } // namespace
@@ -69,15 +78,7 @@ TEST_CASE("diminished chords come last in a minor key", "[suggest]")
 
 TEST_CASE("a seventh seed gets seventh candidates", "[suggest]")
 {
-    std::vector<Chord> sevenths;
-    for (const auto& [degree, chord] : diatonicChords(key(Letter::C, kNatural, "major"), Stack::Sevenths))
-    {
-        if (chord != chordOf("G7"))
-        {
-            sevenths.push_back(chord);
-        }
-    }
-    CHECK(sortedByName(inCMajor("G7")) == sortedByName(sevenths));
+    CHECK(inCMajor("G7") == chordsOf({"Cmaj7", "Am7", "Em7", "Dm7", "Fmaj7", "Bm7b5"}));
 }
 
 TEST_CASE("a slash seed is suggested like its plain chord", "[suggest]")
@@ -110,4 +111,60 @@ TEST_CASE("degrees and sources are reported", "[suggest]")
     REQUIRE_FALSE(suggestions.empty());
     CHECK(suggestions.front().degree == kSubdominant);
     CHECK(suggestions.front().source == SuggestionSource::Diatonic);
+}
+
+TEST_CASE("chromatic after G in C major", "[suggest]")
+{
+    const auto suggestions = suggest("G", key(Letter::C, kNatural, "major"), SuggestionPool::Chromatic);
+    CHECK(suggestedChords(suggestions) ==
+          chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
+    const auto borrowed = borrowedSuggestions(suggestions);
+    CHECK(suggestedChords(borrowed) == chordsOf({"Eb", "Ab", "Bb", "Fm"}));
+    CHECK(degreesOf(borrowed) == std::vector{kMediant, kSubmediant, kSubtonic, kSubdominant});
+}
+
+TEST_CASE("a subtonic seed without a leading tone gets no pull to the tonic", "[suggest]")
+{
+    const auto suggestions = suggest("G", key(Letter::A, kNatural, "aeolian"), SuggestionPool::InScale);
+    CHECK(suggestedChords(suggestions) == chordsOf({"C", "Am", "Em", "Dm", "F", "Bdim"}));
+}
+
+TEST_CASE("chromatic in A minor borrows ii IV and V", "[suggest]")
+{
+    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
+    CHECK(borrowedOf(suggestions) == chordsOf({"Bm", "D", "E"}));
+}
+
+TEST_CASE("chromatic sevenths in A minor", "[suggest]")
+{
+    const auto suggestions = suggest("Am7", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
+    CHECK(borrowedOf(suggestions) == chordsOf({"Bm7", "Dmaj7", "E7"}));
+}
+
+TEST_CASE("chromatic in C altered borrows from major", "[suggest]")
+{
+    const auto suggestions = suggest("C", key(Letter::C, kNatural, "altered"), SuggestionPool::Chromatic);
+    CHECK(borrowedOf(suggestions) == chordsOf({"Dm", "F", "G"}));
+}
+
+TEST_CASE("mixolydian skips a borrowed chord it already has", "[suggest]")
+{
+    const auto suggestions = suggest("G", key(Letter::G, kNatural, "mixolydian"), SuggestionPool::Chromatic);
+    CHECK(borrowedOf(suggestions) == chordsOf({"Bb", "Cm", "Eb"}));
+}
+
+TEST_CASE("a pentatonic scale gets no chromatic extras", "[suggest]")
+{
+    const auto suggestions =
+        suggest("Am", key(Letter::A, kNatural, "minor-pentatonic"), SuggestionPool::Chromatic);
+    CHECK(suggestedChords(suggestions) == chordsOf({"C"}));
+}
+
+TEST_CASE("chromatic adds nothing without the parallel scale in the catalogue", "[suggest]")
+{
+    const auto& catalogue = mixolydianOnlyCatalogue();
+    const Scale gMixolydian(Note(Letter::G, kNatural), *catalogue.scale("mixolydian"));
+    const auto chromatic = suggestNextChords(chordOf("G"), gMixolydian, SuggestionPool::Chromatic, catalogue);
+    CHECK(borrowedSuggestions(chromatic).empty());
+    CHECK_FALSE(chromatic.empty());
 }
