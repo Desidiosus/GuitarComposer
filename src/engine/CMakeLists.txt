@@ -13,6 +13,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Naming.cpp
         theory/Roman.cpp
         theory/Diatonic.cpp
+        theory/Secondary.cpp
         theory/Transposition.cpp
         theory/ScaleFinder.cpp
         analysis/Meter.cpp

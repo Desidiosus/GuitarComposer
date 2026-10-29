@@ -49,6 +49,13 @@ inline constexpr std::string_view kScalesJson = R"json({
   ]
 })json";
 
+inline constexpr std::string_view kMixolydianOnlyScalesJson = R"json({
+  "format": "guitarcomposer.scales", "version": 1,
+  "scales": [
+    {"id": "mixolydian", "name": "Mixolydian", "family": "major", "parent": "major", "mode": 5, "commonness": 6, "formula": ["1","2","3","4","5","6","b7"]}
+  ]
+})json";
+
 inline guitarcomposer::theory::Catalogue catalogue()
 {
     return guitarcomposer::theory::Catalogue::fromJson(kChordsJson, kScalesJson).value();
@@ -57,6 +64,13 @@ inline guitarcomposer::theory::Catalogue catalogue()
 inline const guitarcomposer::theory::Catalogue& testCatalogue()
 {
     static const auto kLoaded = catalogue();
+    return kLoaded;
+}
+
+inline const guitarcomposer::theory::Catalogue& mixolydianOnlyCatalogue()
+{
+    static const auto kLoaded =
+        guitarcomposer::theory::Catalogue::fromJson(kChordsJson, kMixolydianOnlyScalesJson).value();
     return kLoaded;
 }
 
