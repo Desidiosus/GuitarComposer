@@ -5,6 +5,7 @@
 #include "plugin/InstrumentState.h"
 #include "plugin/PluginState.h"
 #include "plugin/lab/LabEditor.h"
+#include "plugin/lab/LabSettings.h"
 
 namespace guitarcomposer::plugin
 {
@@ -18,7 +19,7 @@ constexpr int kMidiChannelCount = 16;
 
 GuitarComposerProcessor::GuitarComposerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      state_(makeDefaultState())
+      state_(makeDefaultState()), labSettings_(makeDefaultLabSettings())
 {
 }
 
@@ -174,10 +175,16 @@ void GuitarComposerProcessor::collectGarbage()
     player_.collectGarbage();
 }
 
-void GuitarComposerProcessor::readState(const std::function<void(const juce::ValueTree&)>& read) const
+void GuitarComposerProcessor::readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const
 {
     const juce::ScopedLock lock(stateLock_);
-    read(state_);
+    read(labSettings_);
+}
+
+void GuitarComposerProcessor::updateLabSettings(const std::function<void(juce::ValueTree&)>& change)
+{
+    const juce::ScopedLock lock(stateLock_);
+    change(labSettings_);
 }
 
 void GuitarComposerProcessor::updateState(const std::function<void(juce::ValueTree&)>& change)
@@ -270,7 +277,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const int si
         return;
     }
 
-    const auto restored = restoreState(*xml, embeddedCatalogue(), embeddedTunings());
+    const auto restored = restoreState(*xml, embeddedTunings());
     if (!restored)
     {
         return;

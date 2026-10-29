@@ -2,7 +2,6 @@
 #include "plugin/lab/LabTab.h"
 
 #include "plugin/PluginProcessor.h"
-#include "plugin/PluginState.h"
 
 namespace guitarcomposer::plugin
 {
@@ -28,10 +27,9 @@ void LabTab::visibilityChanged()
 void storeLab(const LabContext& context,
               std::initializer_list<std::pair<juce::Identifier, juce::var>> changes)
 {
-    context.processor.updateState(
-        [&changes](const juce::ValueTree& state)
+    context.processor.updateLabSettings(
+        [&changes](juce::ValueTree& lab)
         {
-            auto lab = state.getChildWithName(ids::kLab);
             for (const auto& [id, value] : changes)
             {
                 lab.setProperty(id, value, nullptr);
@@ -47,8 +45,7 @@ void LabTab::storeLab(const std::initializer_list<std::pair<juce::Identifier, ju
 juce::var LabTab::labProperty(const juce::Identifier& id) const
 {
     juce::var value;
-    context_.processor.readState([&](const juce::ValueTree& state)
-                                 { value = state.getChildWithName(ids::kLab).getProperty(id); });
+    context_.processor.readLabSettings([&](const juce::ValueTree& lab) { value = lab.getProperty(id); });
     return value;
 }
 

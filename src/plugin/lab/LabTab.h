@@ -6,8 +6,8 @@
 #include "engine/theory/Spelling.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/MidiClip.h"
-#include "plugin/PluginState.h"
 #include "plugin/StateValues.h"
+#include "plugin/lab/LabSettings.h"
 
 #include <algorithm>
 #include <atomic>

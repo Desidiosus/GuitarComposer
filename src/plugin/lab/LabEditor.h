@@ -3,9 +3,9 @@
 
 #include "plugin/EngineWorker.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/lab/InstrumentBar.h"
+#include "plugin/lab/LabInstrumentBar.h"
+#include "plugin/lab/LabSettingsBar.h"
 #include "plugin/lab/LabTab.h"
-#include "plugin/lab/PreferencesBar.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <optional>
@@ -43,8 +43,8 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     juce::Label header_;
     juce::ToggleButton previewToggle_{"Preview sound"};
     juce::TextButton panicButton_{"Panic"};
-    PreferencesBar preferences_;
-    InstrumentBar instrumentBar_;
+    LabSettingsBar labSettingsBar_;
+    LabInstrumentBar labInstrumentBar_;
     juce::Label hostNotice_;
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};
     std::optional<PendingAudition> pendingAudition_;

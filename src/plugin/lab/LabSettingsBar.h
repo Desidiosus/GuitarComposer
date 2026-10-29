@@ -9,10 +9,10 @@
 namespace guitarcomposer::plugin
 {
 
-class PreferencesBar final : public juce::Component
+class LabSettingsBar final : public juce::Component
 {
   public:
-    explicit PreferencesBar(std::function<void(const theory::DisplayOptions&)> onChange);
+    explicit LabSettingsBar(std::function<void(const theory::DisplayOptions&)> onChange);
 
     void setOptions(const theory::DisplayOptions& options);
     void resized() override;

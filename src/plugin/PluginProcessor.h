@@ -57,8 +57,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     double hostBpm() const { return currentBpm_.load(); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
 
-    void readState(const std::function<void(const juce::ValueTree&)>& read) const;
-    void updateState(const std::function<void(juce::ValueTree&)>& change);
+    void readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const;
+    void updateLabSettings(const std::function<void(juce::ValueTree&)>& change);
 
     juce::String formatName() const;
     bool previewSoundEnabled() const { return previewSound_.load(); }
@@ -81,6 +81,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
   private:
     static constexpr int kNotesPerHeldWord = 64;
 
+    void updateState(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();
     void trackInputNotes(const juce::MidiBuffer& midi);
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
@@ -102,6 +103,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     mutable juce::CriticalSection stateLock_;
     juce::ValueTree state_;
+    juce::ValueTree labSettings_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };

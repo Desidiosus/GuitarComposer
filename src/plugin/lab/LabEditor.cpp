@@ -26,8 +26,9 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
       context_{.processor = owner,
                .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
                .worker = worker_},
-      preferences_([this](const theory::DisplayOptions& options) { processor_.setDisplayOptions(options); }),
-      instrumentBar_(
+      labSettingsBar_([this](const theory::DisplayOptions& options)
+                      { processor_.setDisplayOptions(options); }),
+      labInstrumentBar_(
           embeddedTunings(), [this](const guitar::Profile& profile) { processor_.setProfile(profile); },
           [this](const bool leftHanded)
           {
@@ -42,14 +43,14 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
     previewToggle_.onClick = [this] { processor_.setPreviewSoundEnabled(previewToggle_.getToggleState()); };
     panicButton_.onClick = [this] { processor_.panic(); };
-    preferences_.setOptions(processor_.displayOptions());
+    labSettingsBar_.setOptions(processor_.displayOptions());
 
     hostNotice_.setText("Your DAW hasn't started this plugin yet. Press play and stop once to wake it up.",
                         juce::dontSendNotification);
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
-    instrumentBar_.setProfile(processor_.profile());
-    instrumentBar_.setLeftHanded(processor_.leftHanded());
+    labInstrumentBar_.setProfile(processor_.profile());
+    labInstrumentBar_.setLeftHanded(processor_.leftHanded());
 
     const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
@@ -62,8 +63,9 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     tabs_.addTab("Transform", tabColour, new TransformTab(context_), true);
     tabs_.addTab("Detect", tabColour, new DetectTab(context_), true);
 
-    for (auto* component : std::initializer_list<Component*>{
-             &header_, &previewToggle_, &panicButton_, &preferences_, &instrumentBar_, &hostNotice_, &tabs_})
+    for (auto* component :
+         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &labSettingsBar_,
+                                           &labInstrumentBar_, &hostNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
@@ -96,9 +98,9 @@ void LabEditor::resized()
     header_.setBounds(top);
 
     area.removeFromTop(4);
-    preferences_.setBounds(area.removeFromTop(26));
+    labSettingsBar_.setBounds(area.removeFromTop(26));
     area.removeFromTop(4);
-    instrumentBar_.setBounds(area.removeFromTop(InstrumentBar::preferredHeight()));
+    labInstrumentBar_.setBounds(area.removeFromTop(LabInstrumentBar::preferredHeight()));
 
     if (hostNotice_.isVisible())
     {
@@ -152,9 +154,9 @@ void LabEditor::showHostNotice(const bool visible)
 void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
-    preferences_.setOptions(processor_.displayOptions());
-    instrumentBar_.setProfile(processor_.profile());
-    instrumentBar_.setLeftHanded(processor_.leftHanded());
+    labSettingsBar_.setOptions(processor_.displayOptions());
+    labInstrumentBar_.setProfile(processor_.profile());
+    labInstrumentBar_.setLeftHanded(processor_.leftHanded());
     refreshTabs();
     tabs_.repaint();
 }

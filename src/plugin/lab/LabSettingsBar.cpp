@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/lab/PreferencesBar.h"
+#include "plugin/lab/LabSettingsBar.h"
 
 #include "plugin/lab/LabTab.h"
 
@@ -33,7 +33,7 @@ template <typename Enum> void select(juce::ComboBox& box, Enum value)
 
 } // namespace
 
-PreferencesBar::PreferencesBar(std::function<void(const theory::DisplayOptions&)> onChange)
+LabSettingsBar::LabSettingsBar(std::function<void(const theory::DisplayOptions&)> onChange)
     : changed_(std::move(onChange))
 {
     fill(symbolStyle_, {"Pop symbols", "Jazz symbols", "Long names", "Harte"}, "Chord symbol style");
@@ -60,7 +60,7 @@ PreferencesBar::PreferencesBar(std::function<void(const theory::DisplayOptions&)
     setOptions({});
 }
 
-void PreferencesBar::setOptions(const theory::DisplayOptions& options)
+void LabSettingsBar::setOptions(const theory::DisplayOptions& options)
 {
     select(symbolStyle_, options.symbolStyle);
     select(accidentals_, options.accidentals);
@@ -72,7 +72,7 @@ void PreferencesBar::setOptions(const theory::DisplayOptions& options)
     secondaryNumerals_.setToggleState(options.secondaryNumerals, juce::dontSendNotification);
 }
 
-theory::DisplayOptions PreferencesBar::collect() const
+theory::DisplayOptions LabSettingsBar::collect() const
 {
     theory::DisplayOptions options;
     options.symbolStyle = selected(symbolStyle_, options.symbolStyle);
@@ -86,7 +86,7 @@ theory::DisplayOptions PreferencesBar::collect() const
     return options;
 }
 
-void PreferencesBar::resized()
+void LabSettingsBar::resized()
 {
     auto area = getLocalBounds();
     const std::initializer_list<Component*> columns{&symbolStyle_, &accidentals_,      &spelling_,

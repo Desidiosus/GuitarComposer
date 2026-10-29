@@ -12,12 +12,12 @@
 namespace guitarcomposer::plugin
 {
 
-class InstrumentBar final : public juce::Component
+class LabInstrumentBar final : public juce::Component
 {
   public:
-    InstrumentBar(const guitar::TuningCatalogue& tunings,
-                  std::function<void(const guitar::Profile&)> onChange,
-                  std::function<void(bool)> onLeftHandedChange);
+    LabInstrumentBar(const guitar::TuningCatalogue& tunings,
+                     std::function<void(const guitar::Profile&)> onChange,
+                     std::function<void(bool)> onLeftHandedChange);
 
     void setProfile(const guitar::Profile& profile);
     void setLeftHanded(bool leftHanded);

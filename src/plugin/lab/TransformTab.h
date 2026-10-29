@@ -6,8 +6,8 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Scale.h"
 #include "engine/theory/Transposition.h"
-#include "plugin/PluginState.h"
 #include "plugin/lab/KeyPicker.h"
+#include "plugin/lab/LabSettings.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
 

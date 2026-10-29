@@ -35,10 +35,11 @@ target_sources(GuitarComposer PRIVATE
     InstrumentState.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
+    lab/LabSettings.cpp
     lab/LabTab.cpp
     lab/ResultActions.cpp
     lab/NotesTab.cpp
-    lab/PreferencesBar.cpp
+    lab/LabSettingsBar.cpp
     lab/ChordTab.cpp
     lab/NameNotesTab.cpp
     lab/KeyPicker.cpp
@@ -50,7 +51,7 @@ target_sources(GuitarComposer PRIVATE
     lab/TransformTab.cpp
     lab/DetectTab.cpp
     lab/ChordDiagram.cpp
-    lab/InstrumentBar.cpp
+    lab/LabInstrumentBar.cpp
     lab/ShapesTab.cpp
     lab/LabEditor.cpp)
 

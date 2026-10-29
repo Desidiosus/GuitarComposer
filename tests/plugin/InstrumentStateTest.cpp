@@ -28,7 +28,7 @@ juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, j
             instrument->setAttribute(id, value);
         }
     }
-    const auto restored = restoreState(saved, testdata::shippedCatalogue(), testdata::shippedTunings());
+    const auto restored = restoreState(saved, testdata::shippedTunings());
     REQUIRE(restored.has_value());
     return *restored;
 }
@@ -152,7 +152,7 @@ TEST_CASE("known shapes are added once then removed and checked on restore", "[s
     auto* savedKnown = saved.createNewChildElement("KnownShapes");
     savedKnown->createNewChildElement("Shape")->setAttribute("key", juce::String(openC.toString()));
     savedKnown->createNewChildElement("Shape")->setAttribute("key", "nonsense");
-    const auto restored = restoreState(saved, testdata::shippedCatalogue(), testdata::shippedTunings());
+    const auto restored = restoreState(saved, testdata::shippedTunings());
     REQUIRE(restored.has_value());
     CHECK(knownShapesFrom(restored->getChildWithName(ids::kKnownShapes)) == guitar::KnownShapes{openC});
     CHECK(restored->getChildWithName(ids::kKnownShapes).getNumChildren() == 1);

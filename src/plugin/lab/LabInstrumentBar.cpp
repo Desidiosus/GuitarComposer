@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/lab/InstrumentBar.h"
+#include "plugin/lab/LabInstrumentBar.h"
 
 #include "plugin/StateValues.h"
 #include "plugin/lab/LabTab.h"
@@ -33,9 +33,9 @@ bool editorMatches(const juce::TextEditor& editor, const guitar::Tuning& tuning)
 
 } // namespace
 
-InstrumentBar::InstrumentBar(const guitar::TuningCatalogue& tunings,
-                             std::function<void(const guitar::Profile&)> onChange,
-                             std::function<void(bool)> onLeftHandedChange)
+LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings,
+                                   std::function<void(const guitar::Profile&)> onChange,
+                                   std::function<void(bool)> onLeftHandedChange)
     : changed_(std::move(onChange)), leftHandedChanged_(std::move(onLeftHandedChange)),
       choices_(tunings.tunings())
 {
@@ -92,7 +92,7 @@ InstrumentBar::InstrumentBar(const guitar::TuningCatalogue& tunings,
     setProfile({});
 }
 
-void InstrumentBar::setProfile(const guitar::Profile& profile)
+void LabInstrumentBar::setProfile(const guitar::Profile& profile)
 {
     const bool keepCustomEdit = editingCustomTuning_ && profile.tuning == current_.tuning;
     current_ = profile;
@@ -106,7 +106,7 @@ void InstrumentBar::setProfile(const guitar::Profile& profile)
     resized();
 }
 
-void InstrumentBar::fillLimitChoices()
+void LabInstrumentBar::fillLimitChoices()
 {
     for (int fret = 1; fret <= guitar::kFretLimit; ++fret)
     {
@@ -128,7 +128,7 @@ void InstrumentBar::fillLimitChoices()
     }
 }
 
-void InstrumentBar::showLimits(const guitar::Profile& profile)
+void LabInstrumentBar::showLimits(const guitar::Profile& profile)
 {
     const auto& [shapeStyle, fretRegion, difficulties, partialShapes] = profile.preferences;
     highestFret_.setSelectedId(profile.highestFret, juce::dontSendNotification);
@@ -145,7 +145,7 @@ void InstrumentBar::showLimits(const guitar::Profile& profile)
     regionHigh_.setEnabled(fretRegion.has_value());
 }
 
-void InstrumentBar::limitsEdited()
+void LabInstrumentBar::limitsEdited()
 {
     // ReSharper disable once CppUseStructuredBinding
     auto& preferences = current_.preferences;
@@ -164,7 +164,7 @@ void InstrumentBar::limitsEdited()
     publish();
 }
 
-void InstrumentBar::showTuning(const guitar::Tuning& shown)
+void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
 {
     editingCustomTuning_ = false;
     const bool custom = shown.category == guitar::TuningCategory::Custom;
@@ -181,12 +181,12 @@ void InstrumentBar::showTuning(const guitar::Tuning& shown)
 }
 
 // ReSharper disable once CppParameterNamesMismatch
-void InstrumentBar::setLeftHanded(const bool isLeftHanded)
+void LabInstrumentBar::setLeftHanded(const bool isLeftHanded)
 {
     leftHanded_.setToggleState(isLeftHanded, juce::dontSendNotification);
 }
 
-void InstrumentBar::fillCapoChoices(const int highestCapo)
+void LabInstrumentBar::fillCapoChoices(const int highestCapo)
 {
     if (capo_.getNumItems() == highestCapo + 1)
     {
@@ -199,7 +199,7 @@ void InstrumentBar::fillCapoChoices(const int highestCapo)
     }
 }
 
-void InstrumentBar::tuningChosen()
+void LabInstrumentBar::tuningChosen()
 {
     const int id = tuning_.getSelectedId();
     if (id == kCustomItemId)
@@ -223,14 +223,14 @@ void InstrumentBar::tuningChosen()
     publish();
 }
 
-void InstrumentBar::customTuningEdited()
+void LabInstrumentBar::customTuningEdited()
 {
     editingCustomTuning_ = true;
     const auto parsed = guitar::parseTuning(customTuning_.getText().toStdString());
     showCustomTuningError(parsed ? juce::String() : juce::String(parseErrorText(parsed.error())));
 }
 
-void InstrumentBar::commitCustomTuning()
+void LabInstrumentBar::commitCustomTuning()
 {
     if (!editingCustomTuning_)
     {
@@ -246,14 +246,14 @@ void InstrumentBar::commitCustomTuning()
     publish();
 }
 
-void InstrumentBar::showCustomTuningError(const juce::String& message)
+void LabInstrumentBar::showCustomTuningError(const juce::String& message)
 {
     customTuning_.applyColourToAllText(message.isEmpty() ? findColour(juce::Label::textColourId)
                                                          : juce::Colours::orangered);
     customTuning_.setTooltip(message);
 }
 
-void InstrumentBar::publish() const
+void LabInstrumentBar::publish() const
 {
     if (changed_)
     {
@@ -261,12 +261,12 @@ void InstrumentBar::publish() const
     }
 }
 
-int InstrumentBar::preferredHeight()
+int LabInstrumentBar::preferredHeight()
 {
     return 2 * kRowHeight + kRowGap;
 }
 
-void InstrumentBar::resized()
+void LabInstrumentBar::resized()
 {
     const auto place = [](juce::Rectangle<int>& row, Component& component, const int width)
     {
