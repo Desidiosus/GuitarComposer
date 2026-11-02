@@ -8,10 +8,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         MidiFileImportTest.cpp
         PluginStateTest.cpp
         PreviewSynthTest.cpp
-        VoicingTest.cpp
         InstrumentStateTest.cpp
-        DiagramLayoutTest.cpp
-        LabSettingsTest.cpp
         UserSettingsTest.cpp
         UserSettingsFileTest.cpp
         WindowSizingTest.cpp
@@ -24,8 +21,15 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/UserSettings.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/UserSettingsFile.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/WindowSizing.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/WindowSizing.cpp)
+
+if(GUITARCOMPOSER_BUILD_LAB)
+    target_sources(guitarcomposer_plugin_tests PRIVATE
+            VoicingTest.cpp
+            DiagramLayoutTest.cpp
+            LabSettingsTest.cpp
+            ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
+endif()
 
 target_include_directories(guitarcomposer_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/tests/engine)
 target_compile_definitions(guitarcomposer_plugin_tests PRIVATE

@@ -23,6 +23,7 @@ class NameNotesTab final : public LabTab, juce::Timer
 
     void resized() override;
     void refresh() override;
+    void visibilityChanged() override;
 
     void timerCallback() override;
 

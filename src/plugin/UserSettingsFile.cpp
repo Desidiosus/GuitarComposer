@@ -126,12 +126,13 @@ void UserSettingsFile::writeUnsaved()
 
 bool UserSettingsFile::hasUnsavedChanges() const
 {
-    return settings_ != saved_;
+    const juce::ScopedLock scoped(lock_);
+    return !unsaved_.empty();
 }
 
 void UserSettingsFile::forgetChangesIfNoneUnsaved()
 {
-    if (!hasUnsavedChanges())
+    if (settings_ == saved_)
     {
         unsaved_.clear();
     }

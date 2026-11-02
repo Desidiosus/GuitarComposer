@@ -34,12 +34,13 @@ Pass `-DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15` when the default co
 The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
 plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap`.
 
-Two options turn parts of the build off:
+Three options turn parts of the build off or on:
 
 | Option | Default | Effect |
 |---|---|---|
 | `GUITARCOMPOSER_BUILD_PLUGIN` | `ON` | Builds the standalone app and the plugins. With `OFF`, only the engine is built and JUCE is not fetched. |
 | `GUITARCOMPOSER_BUILD_TESTS` | `ON` | Builds the test suites. |
+| `GUITARCOMPOSER_BUILD_LAB` | `OFF` | Adds the developer lab to the plugin as a Lab tab. |
 
 An engine-only build is much faster when you are working on the theory code:
 
@@ -92,6 +93,12 @@ chord quality is matched to one in `data/theory/chords.json`.
 `tests/fixtures/chord_symbols.json` and `tests/fixtures/roman_numerals.json` record how
 [music21](https://github.com/cuthbertLab/music21) 10.5.0 (BSD 3-Clause License) reads chord
 symbols and analyses chords as roman numerals. The tests check the engine against them.
+
+### Material Symbols
+
+The icons in `data/icons` are from [Google Material Symbols](https://fonts.google.com/icons) and
+are licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); see
+`data/icons/LICENSE`.
 
 ### Build dependencies
 

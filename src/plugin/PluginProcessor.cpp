@@ -4,8 +4,11 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/InstrumentState.h"
 #include "plugin/PluginState.h"
-#include "plugin/lab/LabEditor.h"
+#include "plugin/ui/MainEditor.h"
+
+#if GUITARCOMPOSER_LAB
 #include "plugin/lab/LabSettings.h"
+#endif
 
 #include <utility>
 
@@ -21,8 +24,11 @@ constexpr int kMidiChannelCount = 16;
 
 GuitarComposerProcessor::GuitarComposerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      state_(makeDefaultState()), labSettings_(makeDefaultLabSettings())
+      state_(makeDefaultState())
 {
+#if GUITARCOMPOSER_LAB
+    labSettings_ = makeDefaultLabSettings();
+#endif
     userSettings_->addListener(*this);
 }
 
@@ -183,6 +189,7 @@ void GuitarComposerProcessor::collectGarbage()
     player_.collectGarbage();
 }
 
+#if GUITARCOMPOSER_LAB
 void GuitarComposerProcessor::readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const
 {
     const juce::ScopedLock lock(stateLock_);
@@ -194,6 +201,7 @@ void GuitarComposerProcessor::updateLabSettings(const std::function<void(juce::V
     const juce::ScopedLock lock(stateLock_);
     change(labSettings_);
 }
+#endif
 
 void GuitarComposerProcessor::updateState(const std::function<void(juce::ValueTree&)>& change)
 {
@@ -340,7 +348,7 @@ juce::String GuitarComposerProcessor::formatName() const
 
 juce::AudioProcessorEditor* GuitarComposerProcessor::createEditor()
 {
-    return new LabEditor(*this);
+    return new MainEditor(*this);
 }
 
 } // namespace guitarcomposer::plugin

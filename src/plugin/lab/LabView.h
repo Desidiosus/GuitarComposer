@@ -13,13 +13,14 @@
 namespace guitarcomposer::plugin
 {
 
-class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::ChangeListener
+class LabView final : public juce::Component, juce::Timer, juce::ChangeListener
 {
   public:
-    explicit LabEditor(GuitarComposerProcessor& owner);
-    ~LabEditor() override;
+    explicit LabView(GuitarComposerProcessor& owner);
+    ~LabView() override;
 
-    void paint(juce::Graphics& g) override;
+    void lookAndFeelChanged() override;
+    void visibilityChanged() override;
     void resized() override;
 
     void timerCallback() override;
@@ -60,7 +61,7 @@ class LabEditor final : public juce::AudioProcessorEditor, juce::Timer, juce::Ch
     std::optional<PendingAudition> pendingAudition_;
     AnalysisSettings analysisSettings_;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LabEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LabView)
 };
 
 } // namespace guitarcomposer::plugin

@@ -29,6 +29,7 @@ class LabInstrumentBar final : public juce::Component
     void setProfile(const guitar::Profile& profile);
     void setLeftHanded(bool leftHanded);
     void resized() override;
+    void lookAndFeelChanged() override;
 
     static constexpr int kRowHeight = 26;
     static int preferredHeight();
@@ -43,6 +44,7 @@ class LabInstrumentBar final : public juce::Component
     void customTuningEdited();
     void commitCustomTuning();
     void showCustomTuningError(const juce::String& message);
+    void showCustomTuningValidity();
 
     Callbacks callbacks_;
     guitar::Profile current_;

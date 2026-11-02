@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/lab/LabEditor.h"
+#include "plugin/lab/LabView.h"
 
 #include "plugin/EmbeddedData.h"
 #include "plugin/lab/ChordTab.h"
@@ -21,14 +21,26 @@ namespace
 
 // Reaper does not process a new CLAP or LV2 instance until its transport has played once.
 constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
+constexpr int kAuditionChecksPerSecond = 10;
+
+void recolourText(const juce::Component& parent)
+{
+    for (auto* child : parent.getChildren())
+    {
+        if (auto* editor = dynamic_cast<juce::TextEditor*>(child))
+        {
+            editor->applyColourToAllText(editor->findColour(juce::TextEditor::textColourId));
+        }
+        recolourText(*child);
+    }
+}
 
 } // namespace
 
-LabEditor::LabEditor(GuitarComposerProcessor& owner)
-    : AudioProcessorEditor(owner), processor_(owner),
-      context_{.processor = owner,
-               .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
-               .worker = worker_},
+LabView::LabView(GuitarComposerProcessor& owner)
+    : processor_(owner), context_{.processor = owner,
+                                  .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
+                                  .worker = worker_},
       labSettingsBar_([this](const ChordNameSettings& before, const ChordNameSettings& after)
                       { processor_.setChordNames(before, after); }),
       labInstrumentBar_(
@@ -61,7 +73,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     labInstrumentBar_.setProfile(analysisSettings_.setup.profile);
     labInstrumentBar_.setLeftHanded(processor_.leftHanded());
 
-    const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
+    const auto tabColour = juce::Colours::transparentBlack;
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
     tabs_.addTab("Chord", tabColour, new ChordTab(context_), true);
     tabs_.addTab("Name notes", tabColour, new NameNotesTab(context_), true);
@@ -81,23 +93,22 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     hostNotice_.setVisible(false);
 
     processor_.addChangeListener(this);
-    setResizable(true, true);
-    setResizeLimits(920, 680, 2400, 1600);
-    setSize(1100, 760);
-    startTimerHz(10);
 }
 
-LabEditor::~LabEditor()
+LabView::~LabView()
 {
     processor_.removeChangeListener(this);
 }
 
-void LabEditor::paint(juce::Graphics& g)
+void LabView::visibilityChanged()
 {
-    g.fillAll(getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId));
+    if (auto* tab = dynamic_cast<LabTab*>(tabs_.getCurrentContentComponent()))
+    {
+        tab->visibilityChanged();
+    }
 }
 
-void LabEditor::resized()
+void LabView::resized()
 {
     auto area = getLocalBounds().reduced(8);
     auto top = area.removeFromTop(28);
@@ -121,24 +132,19 @@ void LabEditor::resized()
     tabs_.setBounds(area);
 }
 
-void LabEditor::auditionRequested(const MidiClip& clip)
+void LabView::auditionRequested(const MidiClip& clip)
 {
     pendingAudition_ = PendingAudition{.processCallsAtRequest = processor_.processCallCount(),
                                        .requestedAtMs = juce::Time::getMillisecondCounter()};
     processor_.audition(clip);
+    startTimerHz(kAuditionChecksPerSecond);
 }
 
-void LabEditor::timerCallback()
+void LabView::timerCallback()
 {
-    processor_.collectGarbage();
-
-    if (!pendingAudition_)
-    {
-        return;
-    }
-
     if (processor_.processCallCount() != pendingAudition_->processCallsAtRequest)
     {
+        stopTimer();
         pendingAudition_.reset();
         showHostNotice(false);
         return;
@@ -150,7 +156,7 @@ void LabEditor::timerCallback()
     }
 }
 
-void LabEditor::showHostNotice(const bool visible)
+void LabView::showHostNotice(const bool visible)
 {
     if (hostNotice_.isVisible() == visible)
     {
@@ -160,7 +166,7 @@ void LabEditor::showHostNotice(const bool visible)
     resized();
 }
 
-void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
+void LabView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     auto latest = currentAnalysisSettings();
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
@@ -171,12 +177,12 @@ void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
     tabs_.repaint();
 }
 
-LabEditor::AnalysisSettings LabEditor::currentAnalysisSettings() const
+LabView::AnalysisSettings LabView::currentAnalysisSettings() const
 {
     return {.display = processor_.displayOptions(), .setup = processor_.guitarSetup()};
 }
 
-void LabEditor::refreshTabsIfChanged(AnalysisSettings latest)
+void LabView::refreshTabsIfChanged(AnalysisSettings latest)
 {
     if (latest == analysisSettings_)
     {
@@ -186,7 +192,18 @@ void LabEditor::refreshTabsIfChanged(AnalysisSettings latest)
     refreshTabs();
 }
 
-void LabEditor::refreshTabs() const
+void LabView::lookAndFeelChanged()
+{
+    for (int index = 0; index < tabs_.getNumTabs(); ++index)
+    {
+        if (auto* tab = tabs_.getTabContentComponent(index))
+        {
+            recolourText(*tab);
+        }
+    }
+}
+
+void LabView::refreshTabs() const
 {
     for (int index = 0; index < tabs_.getNumTabs(); ++index)
     {

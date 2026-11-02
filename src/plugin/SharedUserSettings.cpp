@@ -11,10 +11,7 @@ constexpr int kReloadIntervalMs = 1000;
 
 } // namespace
 
-SharedUserSettings::SharedUserSettings() : file_(UserSettingsFile::defaultLocation())
-{
-    startTimer(kReloadIntervalMs);
-}
+SharedUserSettings::SharedUserSettings() : file_(UserSettingsFile::defaultLocation()) {}
 
 SharedUserSettings::~SharedUserSettings()
 {
@@ -26,6 +23,10 @@ void SharedUserSettings::update(const UserSettingsFile::Change& change)
     if (file_.update(change))
     {
         triggerAsyncUpdate();
+    }
+    if (file_.hasUnsavedChanges())
+    {
+        startReloading();
     }
 }
 
@@ -39,6 +40,37 @@ void SharedUserSettings::removeListener(Listener& listener)
     listeners_.remove(listener);
 }
 
+void SharedUserSettings::editorOpened()
+{
+    if (openEditors_++ == 0)
+    {
+        timerCallback();
+        startReloading();
+    }
+}
+
+void SharedUserSettings::editorClosed()
+{
+    --openEditors_;
+    stopReloadingIfIdle();
+}
+
+void SharedUserSettings::startReloading()
+{
+    if (!isTimerRunning())
+    {
+        startTimer(kReloadIntervalMs);
+    }
+}
+
+void SharedUserSettings::stopReloadingIfIdle()
+{
+    if (openEditors_ == 0 && !file_.hasUnsavedChanges())
+    {
+        stopTimer();
+    }
+}
+
 void SharedUserSettings::handleAsyncUpdate()
 {
     listeners_.call([](Listener& listener) { listener.userSettingsChanged(); });
@@ -50,6 +82,7 @@ void SharedUserSettings::timerCallback()
     {
         triggerAsyncUpdate();
     }
+    stopReloadingIfIdle();
 }
 
 } // namespace guitarcomposer::plugin

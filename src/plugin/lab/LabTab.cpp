@@ -8,7 +8,7 @@ namespace guitarcomposer::plugin
 
 void LabTab::refreshWhenVisible()
 {
-    stale_ = !isVisible();
+    stale_ = !isShowing();
     if (!stale_)
     {
         refresh();
@@ -17,7 +17,7 @@ void LabTab::refreshWhenVisible()
 
 void LabTab::visibilityChanged()
 {
-    if (stale_ && isVisible())
+    if (stale_ && isShowing())
     {
         stale_ = false;
         refresh();

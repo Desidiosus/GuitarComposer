@@ -8,8 +8,9 @@
 namespace guitarcomposer::plugin
 {
 
-// One per process, shared by every plugin instance through juce::SharedResourcePointer. It also picks up
-// changes that instances in other processes write to the file.
+// One per process, shared by every plugin instance through juce::SharedResourcePointer. While an editor is
+// open it also picks up changes that instances in other processes write to the file. Changes that could not
+// be saved yet are retried even with no editor open.
 class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
 {
   public:
@@ -20,10 +21,27 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
         virtual void userSettingsChanged() = 0;
     };
 
+    // Held by an open editor, so that changes from other processes are picked up while anyone can see them.
+    class OpenEditor
+    {
+      public:
+        explicit OpenEditor(SharedUserSettings& settings) : settings_(settings) { settings_.editorOpened(); }
+        ~OpenEditor() { settings_.editorClosed(); }
+        OpenEditor(const OpenEditor&) = delete;
+        OpenEditor& operator=(const OpenEditor&) = delete;
+
+      private:
+        SharedUserSettings& settings_;
+    };
+
     SharedUserSettings();
     ~SharedUserSettings() override;
 
     template <typename Reader> auto read(const Reader& reader) const { return file_.read(reader); }
+    [[nodiscard]] WindowSettings windowSettings() const
+    {
+        return read([](const UserSettings& settings) { return settings.window; });
+    }
     void update(const UserSettingsFile::Change& change);
 
     void addListener(Listener& listener);
@@ -33,7 +51,13 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
     void timerCallback() override;
 
   private:
+    void editorOpened();
+    void editorClosed();
+    void startReloading();
+    void stopReloadingIfIdle();
+
     UserSettingsFile file_;
+    int openEditors_ = 0;
     juce::ListenerList<Listener, juce::Array<Listener*, juce::CriticalSection>> listeners_;
 };
 

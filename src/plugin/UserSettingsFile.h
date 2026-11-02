@@ -29,6 +29,7 @@ class UserSettingsFile
 
     bool update(const Change& change);
     bool reload();
+    [[nodiscard]] bool hasUnsavedChanges() const;
 
     [[nodiscard]] juce::File backupLocation() const;
     static juce::File defaultLocation();
@@ -37,7 +38,6 @@ class UserSettingsFile
     bool readLatest();
     bool readLatestAndWriteUnsaved(int lockTimeoutMs);
     void writeUnsaved();
-    [[nodiscard]] bool hasUnsavedChanges() const;
     void forgetChangesIfNoneUnsaved();
     [[nodiscard]] bool holdsUnreadableText() const;
 

@@ -23,7 +23,8 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/theory/chords.json
         ${PROJECT_SOURCE_DIR}/data/theory/scales.json
         ${PROJECT_SOURCE_DIR}/data/guitar/tunings.json
-        ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json)
+        ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json
+        ${PROJECT_SOURCE_DIR}/data/icons/settings.svg)
 
 target_sources(GuitarComposer PRIVATE
     ClipExport.cpp
@@ -39,25 +40,34 @@ target_sources(GuitarComposer PRIVATE
     WindowSizing.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
-    lab/LabSettings.cpp
-    lab/LabTab.cpp
-    lab/ResultActions.cpp
-    lab/NotesTab.cpp
-    lab/LabSettingsBar.cpp
-    lab/ChordTab.cpp
-    lab/NameNotesTab.cpp
-    lab/KeyPicker.cpp
-    lab/DifficultyFilter.cpp
-    lab/ScaleTab.cpp
-    lab/ScaleList.cpp
-    lab/ScaleFinderTab.cpp
-    lab/RomanTab.cpp
-    lab/TransformTab.cpp
-    lab/DetectTab.cpp
-    lab/ChordDiagram.cpp
-    lab/LabInstrumentBar.cpp
-    lab/ShapesTab.cpp
-    lab/LabEditor.cpp)
+    ui/Theme.cpp
+    ui/Hint.cpp
+    ui/components/TopBar.cpp
+    ui/components/StatusBar.cpp
+    ui/MainEditor.cpp)
+
+if(GUITARCOMPOSER_BUILD_LAB)
+    target_sources(GuitarComposer PRIVATE
+        lab/LabSettings.cpp
+        lab/LabTab.cpp
+        lab/ResultActions.cpp
+        lab/NotesTab.cpp
+        lab/LabSettingsBar.cpp
+        lab/ChordTab.cpp
+        lab/NameNotesTab.cpp
+        lab/KeyPicker.cpp
+        lab/DifficultyFilter.cpp
+        lab/ScaleTab.cpp
+        lab/ScaleList.cpp
+        lab/ScaleFinderTab.cpp
+        lab/RomanTab.cpp
+        lab/TransformTab.cpp
+        lab/DetectTab.cpp
+        lab/ChordDiagram.cpp
+        lab/LabInstrumentBar.cpp
+        lab/ShapesTab.cpp
+        lab/LabView.cpp)
+endif()
 
 target_include_directories(GuitarComposer PRIVATE ${PROJECT_SOURCE_DIR}/src)
 
@@ -65,6 +75,7 @@ target_compile_definitions(GuitarComposer PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
+target_compile_definitions(GuitarComposer PRIVATE GUITARCOMPOSER_LAB=$<BOOL:${GUITARCOMPOSER_BUILD_LAB}>)
 
 target_link_libraries(GuitarComposer
     PRIVATE

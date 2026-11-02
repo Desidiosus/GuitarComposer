@@ -59,13 +59,16 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     double hostBpm() const { return currentBpm_.load(); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
 
+#if GUITARCOMPOSER_LAB
     void readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const;
     void updateLabSettings(const std::function<void(juce::ValueTree&)>& change);
+#endif
 
     juce::String formatName() const;
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
+    SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
     ChordNameSettings chordNames() const;
     void setChordNames(const ChordNameSettings& before, const ChordNameSettings& after) const;
@@ -109,7 +112,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     juce::ValueTree state_;
+#if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
+#endif
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };

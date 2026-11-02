@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/components/StatusBar.h"
+
+#include "plugin/ui/Theme.h"
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr int kHintChecksPerSecond = 10;
+
+} // namespace
+
+StatusBar::StatusBar()
+{
+    setInterceptsMouseClicks(false, false);
+}
+
+void StatusBar::visibilityChanged()
+{
+    if (isVisible())
+    {
+        startTimerHz(kHintChecksPerSecond);
+    }
+    else
+    {
+        stopTimer();
+    }
+}
+
+void StatusBar::paint(juce::Graphics& g)
+{
+    const auto& palette = paletteOf(*this);
+    g.fillAll(palette.panel);
+    g.setColour(palette.outline);
+    g.fillRect(getLocalBounds().removeFromTop(1));
+
+    const juce::Font font{juce::FontOptions(Metrics::kStatusFontHeight)};
+    juce::AttributedString text;
+    text.setJustification(juce::Justification::centredLeft);
+    text.append(shown_.label, font.boldened(), palette.accent);
+    if (shown_.label.isNotEmpty())
+    {
+        text.append("  ", font, palette.dimText);
+    }
+    text.append(shown_.text, font, palette.dimText);
+    text.draw(g, getLocalBounds().withTrimmedLeft(Metrics::kTextInset).toFloat());
+}
+
+void StatusBar::timerCallback()
+{
+    const auto* under = juce::Desktop::getInstance().getMainMouseSource().getComponentUnderMouse();
+    const bool inside = getParentComponent()->isParentOf(under);
+    if (const auto hint = inside ? hintFor(under).value_or(Hint{}) : Hint{}; hint != shown_)
+    {
+        shown_ = hint;
+        repaint();
+    }
+}
+
+} // namespace guitarcomposer::plugin

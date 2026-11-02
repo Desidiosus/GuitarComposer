@@ -223,6 +223,16 @@ void LabInstrumentBar::tuningChosen()
 void LabInstrumentBar::customTuningEdited()
 {
     editingCustomTuning_ = true;
+    showCustomTuningValidity();
+}
+
+void LabInstrumentBar::lookAndFeelChanged()
+{
+    showCustomTuningValidity();
+}
+
+void LabInstrumentBar::showCustomTuningValidity()
+{
     const auto parsed = guitar::parseTuning(customTuning_.getText().toStdString());
     showCustomTuningError(parsed ? juce::String() : juce::String(parseErrorText(parsed.error())));
 }

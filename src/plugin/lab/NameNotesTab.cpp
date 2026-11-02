@@ -14,6 +14,7 @@ namespace
 constexpr int kLowestKey = theory::kMiddleC - 2 * theory::kSemitonesPerOctave;
 constexpr int kHighestKey = theory::kMiddleC + 3 * theory::kSemitonesPerOctave;
 constexpr int kMiddleCOctave = 4;
+constexpr int kHeldNoteChecksPerSecond = 10;
 
 std::string ruleText(const theory::ChordName& name)
 {
@@ -96,7 +97,19 @@ NameNotesTab::NameNotesTab(LabContext& labContext)
 
     keyboard_->setOctaveForMiddleC(kMiddleCOctave);
     refresh();
-    startTimerHz(10);
+}
+
+void NameNotesTab::visibilityChanged()
+{
+    LabTab::visibilityChanged();
+    if (isShowing())
+    {
+        startTimerHz(kHeldNoteChecksPerSecond);
+    }
+    else
+    {
+        stopTimer();
+    }
 }
 
 NameNotesTab::~NameNotesTab()
