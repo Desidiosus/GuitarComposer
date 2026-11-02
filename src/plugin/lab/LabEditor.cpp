@@ -29,8 +29,8 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
       context_{.processor = owner,
                .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
                .worker = worker_},
-      labSettingsBar_([this](const theory::DisplayOptions& before, const theory::DisplayOptions& after)
-                      { processor_.setDisplayOptions(before, after); }),
+      labSettingsBar_([this](const ChordNameSettings& before, const ChordNameSettings& after)
+                      { processor_.setChordNames(before, after); }),
       labInstrumentBar_(
           embeddedTunings(),
           {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
@@ -57,7 +57,7 @@ LabEditor::LabEditor(GuitarComposerProcessor& owner)
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
     analysisSettings_ = currentAnalysisSettings();
-    labSettingsBar_.setOptions(analysisSettings_.display);
+    labSettingsBar_.setNames(processor_.chordNames());
     labInstrumentBar_.setProfile(analysisSettings_.setup.profile);
     labInstrumentBar_.setLeftHanded(processor_.leftHanded());
 
@@ -164,7 +164,7 @@ void LabEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     auto latest = currentAnalysisSettings();
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
-    labSettingsBar_.setOptions(latest.display);
+    labSettingsBar_.setNames(processor_.chordNames());
     labInstrumentBar_.setProfile(latest.setup.profile);
     labInstrumentBar_.setLeftHanded(processor_.leftHanded());
     refreshTabsIfChanged(std::move(latest));

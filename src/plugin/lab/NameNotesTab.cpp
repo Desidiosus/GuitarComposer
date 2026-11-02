@@ -13,6 +13,7 @@ namespace
 
 constexpr int kLowestKey = theory::kMiddleC - 2 * theory::kSemitonesPerOctave;
 constexpr int kHighestKey = theory::kMiddleC + 3 * theory::kSemitonesPerOctave;
+constexpr int kMiddleCOctave = 4;
 
 std::string ruleText(const theory::ChordName& name)
 {
@@ -93,6 +94,7 @@ NameNotesTab::NameNotesTab(LabContext& labContext)
         addAndMakeVisible(component);
     }
 
+    keyboard_->setOctaveForMiddleC(kMiddleCOctave);
     refresh();
     startTimerHz(10);
 }
@@ -104,9 +106,6 @@ NameNotesTab::~NameNotesTab()
 
 void NameNotesTab::refresh()
 {
-    keyboard_->setOctaveForMiddleC(
-        context_.processor.displayOptions().octaves == theory::OctaveConvention::MiddleC3 ? 3 : 4);
-
     selected_.clear();
     for (const auto& token : spaceSeparated(labProperty(ids::kNameNotesSelection).toString()))
     {

@@ -12,6 +12,16 @@
 namespace guitarcomposer::plugin
 {
 
+struct ChordNameSettings
+{
+    theory::SymbolStyle symbolStyle = theory::DisplayOptions{}.symbolStyle;
+    theory::SpellingPolicy spelling = theory::DisplayOptions{}.spelling;
+    theory::NumeralReference numeralReference = theory::DisplayOptions{}.numeralReference;
+    bool secondaryNumerals = theory::DisplayOptions{}.secondaryNumerals;
+
+    bool operator==(const ChordNameSettings&) const = default;
+};
+
 struct HandSettings
 {
     int highestFret = guitar::Profile{}.highestFret;
@@ -24,7 +34,7 @@ struct HandSettings
 
 struct UserSettings
 {
-    theory::DisplayOptions display;
+    ChordNameSettings chordNames;
     bool leftHanded = false;
     HandSettings hand;
     guitar::KnownShapes knownShapes;
@@ -32,17 +42,19 @@ struct UserSettings
     bool operator==(const UserSettings&) const = default;
 };
 
-inline constexpr int kUserSettingsVersion = 1;
+inline constexpr int kUserSettingsVersion = 2;
 
 std::string toJson(const UserSettings& settings, std::string_view previousText = {});
 
 std::optional<UserSettings> userSettingsFromJson(std::string_view text);
 
+theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names);
+
 HandSettings handOf(const guitar::Profile& profile);
 guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand);
 
 void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after);
-void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions& before,
-                  const theory::DisplayOptions& after);
+void applyChanges(ChordNameSettings& settings, const ChordNameSettings& before,
+                  const ChordNameSettings& after);
 
 } // namespace guitarcomposer::plugin

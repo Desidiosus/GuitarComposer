@@ -67,10 +67,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setPreviewSoundEnabled(bool enabled);
 
     theory::DisplayOptions displayOptions() const;
-    void setDisplayOptions(const theory::DisplayOptions& before, const theory::DisplayOptions& after);
+    ChordNameSettings chordNames() const;
+    void setChordNames(const ChordNameSettings& before, const ChordNameSettings& after) const;
     void setTuning(const guitar::Tuning& tuning);
     void setCapo(int capo);
-    void setHand(const HandSettings& before, const HandSettings& after);
+    void setHand(const HandSettings& before, const HandSettings& after) const;
     guitar::Setup guitarSetup() const;
     void setShapeKnown(const guitar::ShapeKey& key, bool known) const;
     bool leftHanded() const;

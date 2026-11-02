@@ -10,8 +10,8 @@ using namespace guitarcomposer::plugin;
 TEST_CASE("user settings round-trip through JSON", "[user-settings]")
 {
     UserSettings settings;
-    settings.display.symbolStyle = theory::SymbolStyle::Jazz;
-    settings.display.secondaryNumerals = false;
+    settings.chordNames.symbolStyle = theory::SymbolStyle::Jazz;
+    settings.chordNames.secondaryNumerals = false;
     settings.leftHanded = true;
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
@@ -24,11 +24,11 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
 TEST_CASE("writing keeps settings this build does not know", "[user-settings]")
 {
     const auto written =
-        toJson(UserSettings{}, R"({"version": 2, "theme": "dark", "hand": {"capoHint": true}})");
+        toJson(UserSettings{}, R"({"version": 3, "beta": "on", "hand": {"capoHint": true}})");
     const auto document = nlohmann::json::parse(written);
-    CHECK(document["theme"] == "dark");
+    CHECK(document["beta"] == "on");
     CHECK(document["hand"]["capoHint"] == true);
-    CHECK(document["version"] == 2);
+    CHECK(document["version"] == 3);
     CHECK(userSettingsFromJson(written) == UserSettings{});
 }
 
@@ -47,7 +47,7 @@ TEST_CASE("an empty JSON object gives the default settings", "[user-settings]")
 TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
 {
     const auto settings = userSettingsFromJson(R"({
-        "display": {"symbolStyle": "jazz", "spelling": 3},
+        "chordNames": {"symbolStyle": "jazz", "spelling": 3},
         "leftHanded": 1,
         "hand": {"highestFret": "15", "maxSpan": 99, "maxFingers": 3, "shapeStyle": "barre",
                  "difficulties": [], "region": {"low": 9, "high": 4}},
@@ -55,8 +55,8 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     })");
     REQUIRE(settings.has_value());
     const UserSettings defaults;
-    CHECK(settings->display.symbolStyle == theory::SymbolStyle::Jazz);
-    CHECK(settings->display.spelling == defaults.display.spelling);
+    CHECK(settings->chordNames.symbolStyle == theory::SymbolStyle::Jazz);
+    CHECK(settings->chordNames.spelling == defaults.chordNames.spelling);
     CHECK(settings->leftHanded == defaults.leftHanded);
     CHECK(settings->hand.highestFret == defaults.hand.highestFret);
     CHECK(settings->hand.maxSpan == defaults.hand.maxSpan);
@@ -66,6 +66,23 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->hand.preferences.region ==
           guitar::FretRegion{.low = 9, .high = 9 + guitar::kMinRegionFrets - 1});
     CHECK(settings->knownShapes.empty());
+}
+
+TEST_CASE("the long symbol style reads as pop", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({"chordNames": {"symbolStyle": "long"}})");
+    REQUIRE(settings.has_value());
+    CHECK(settings->chordNames.symbolStyle == theory::SymbolStyle::Pop);
+}
+
+TEST_CASE("chord names always use unicode slash bass c4 and slash degrees", "[user-settings]")
+{
+    const auto display = displayOptionsOf({.symbolStyle = theory::SymbolStyle::Jazz});
+    CHECK(display.symbolStyle == theory::SymbolStyle::Jazz);
+    CHECK(display.accidentals == theory::Accidentals::Unicode);
+    CHECK(display.showSlashBass);
+    CHECK(display.octaves == theory::OctaveConvention::MiddleC4);
+    CHECK(display.inversionStyle == theory::InversionStyle::SlashDegree);
 }
 
 TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
@@ -93,15 +110,15 @@ TEST_CASE("a hand edit keeps limits that another instance changed", "[user-setti
     CHECK(stored.maxSpan == guitar::kMinSpan);
 }
 
-TEST_CASE("a display edit keeps options that another instance changed", "[user-settings]")
+TEST_CASE("a chord name edit keeps options that another instance changed", "[user-settings]")
 {
-    const theory::DisplayOptions before;
-    auto edited = before;
+    constexpr ChordNameSettings kBefore;
+    auto edited = kBefore;
     edited.symbolStyle = theory::SymbolStyle::Jazz;
-    auto stored = before;
-    stored.secondaryNumerals = !before.secondaryNumerals;
+    auto stored = kBefore;
+    stored.secondaryNumerals = !kBefore.secondaryNumerals;
 
-    applyChanges(stored, before, edited);
+    applyChanges(stored, kBefore, edited);
     CHECK(stored.symbolStyle == theory::SymbolStyle::Jazz);
-    CHECK(stored.secondaryNumerals == !before.secondaryNumerals);
+    CHECK(stored.secondaryNumerals == !kBefore.secondaryNumerals);
 }

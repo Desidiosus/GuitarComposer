@@ -235,7 +235,7 @@ void GuitarComposerProcessor::setCapo(const int capo)
     sendSynchronousChangeMessage();
 }
 
-void GuitarComposerProcessor::setHand(const HandSettings& before, const HandSettings& after)
+void GuitarComposerProcessor::setHand(const HandSettings& before, const HandSettings& after) const
 {
     userSettings_->update([before, after](UserSettings& settings)
                           { applyChanges(settings.hand, before, after); });
@@ -277,14 +277,20 @@ void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const b
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 {
-    return userSettings_->read([](const UserSettings& settings) { return settings.display; });
+    return displayOptionsOf(
+        userSettings_->read([](const UserSettings& settings) { return settings.chordNames; }));
 }
 
-void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& before,
-                                                const theory::DisplayOptions& after)
+ChordNameSettings GuitarComposerProcessor::chordNames() const
+{
+    return userSettings_->read([](const UserSettings& settings) { return settings.chordNames; });
+}
+
+void GuitarComposerProcessor::setChordNames(const ChordNameSettings& before,
+                                            const ChordNameSettings& after) const
 {
     userSettings_->update([before, after](UserSettings& settings)
-                          { applyChanges(settings.display, before, after); });
+                          { applyChanges(settings.chordNames, before, after); });
 }
 
 void GuitarComposerProcessor::userSettingsChanged()

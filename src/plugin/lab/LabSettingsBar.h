@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/DisplayOptions.h"
+#include "plugin/UserSettings.h"
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -12,27 +12,22 @@ namespace guitarcomposer::plugin
 class LabSettingsBar final : public juce::Component
 {
   public:
-    using Change =
-        std::function<void(const theory::DisplayOptions& before, const theory::DisplayOptions& after)>;
+    using Change = std::function<void(const ChordNameSettings& before, const ChordNameSettings& after)>;
 
     explicit LabSettingsBar(Change onChange);
 
-    void setOptions(const theory::DisplayOptions& options);
+    void setNames(const ChordNameSettings& names);
     void resized() override;
 
   private:
-    [[nodiscard]] theory::DisplayOptions collect() const;
+    [[nodiscard]] ChordNameSettings collect() const;
     void publish();
 
     Change changed_;
-    theory::DisplayOptions shownOptions_;
+    ChordNameSettings shownNames_;
     juce::ComboBox symbolStyle_;
-    juce::ComboBox accidentals_;
     juce::ComboBox spelling_;
-    juce::ComboBox octaves_;
     juce::ComboBox numeralReference_;
-    juce::ComboBox inversionStyle_;
-    juce::ToggleButton slashBass_{"Slash bass"};
     juce::ToggleButton secondaryNumerals_{"Secondaries"};
 };
 

@@ -18,21 +18,14 @@ using OrderedJson = nlohmann::ordered_json;
 
 constexpr int kJsonIndent = 2;
 
-constexpr Names<theory::SymbolStyle, 4> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
+constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
                                                        {theory::SymbolStyle::Jazz, "jazz"},
-                                                       {theory::SymbolStyle::Long, "long"},
                                                        {theory::SymbolStyle::Harte, "harte"}}};
-constexpr Names<theory::Accidentals, 2> kAccidentalStyles{
-    {{theory::Accidentals::Ascii, "ascii"}, {theory::Accidentals::Unicode, "unicode"}}};
 constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingPolicy::ScaleAware, "scale"},
                                                               {theory::SpellingPolicy::Sharps, "sharps"},
                                                               {theory::SpellingPolicy::Flats, "flats"}}};
-constexpr Names<theory::OctaveConvention, 2> kOctaveConventions{
-    {{theory::OctaveConvention::MiddleC4, "c4"}, {theory::OctaveConvention::MiddleC3, "c3"}}};
 constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
     {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
-constexpr Names<theory::InversionStyle, 2> kInversionStyles{
-    {{theory::InversionStyle::FiguredBass, "figured"}, {theory::InversionStyle::SlashDegree, "slash"}}};
 constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{{{guitar::ShapeStyle::Either, "either"},
                                                      {guitar::ShapeStyle::Open, "open"},
                                                      {guitar::ShapeStyle::Barre, "barre"}}};
@@ -121,20 +114,15 @@ std::optional<guitar::FretRegion> regionFrom(const Json& object)
     return guitar::FretRegion{.low = *low, .high = high}.clamped();
 }
 
-theory::DisplayOptions displayFrom(const Json& object)
+ChordNameSettings chordNamesFrom(const Json& object)
 {
-    theory::DisplayOptions display;
-    display.symbolStyle = choice(object, "symbolStyle", kSymbolStyles).value_or(display.symbolStyle);
-    display.accidentals = choice(object, "accidentals", kAccidentalStyles).value_or(display.accidentals);
-    display.showSlashBass = boolean(object, "showSlashBass").value_or(display.showSlashBass);
-    display.spelling = choice(object, "spelling", kSpellingPolicies).value_or(display.spelling);
-    display.octaves = choice(object, "octaves", kOctaveConventions).value_or(display.octaves);
-    display.numeralReference =
-        choice(object, "numeralReference", kNumeralReferences).value_or(display.numeralReference);
-    display.inversionStyle =
-        choice(object, "inversionStyle", kInversionStyles).value_or(display.inversionStyle);
-    display.secondaryNumerals = boolean(object, "secondaryNumerals").value_or(display.secondaryNumerals);
-    return display;
+    ChordNameSettings names;
+    names.symbolStyle = choice(object, "symbolStyle", kSymbolStyles).value_or(names.symbolStyle);
+    names.spelling = choice(object, "spelling", kSpellingPolicies).value_or(names.spelling);
+    names.numeralReference =
+        choice(object, "numeralReference", kNumeralReferences).value_or(names.numeralReference);
+    names.secondaryNumerals = boolean(object, "secondaryNumerals").value_or(names.secondaryNumerals);
+    return names;
 }
 
 HandSettings handFrom(const Json& object)
@@ -180,16 +168,12 @@ template <typename Value> void copyIfChanged(Value& target, const Value& before,
     }
 }
 
-OrderedJson displayJson(const theory::DisplayOptions& display)
+OrderedJson chordNamesJson(const ChordNameSettings& names)
 {
-    return {{"symbolStyle", nameOf(kSymbolStyles, display.symbolStyle)},
-            {"accidentals", nameOf(kAccidentalStyles, display.accidentals)},
-            {"showSlashBass", display.showSlashBass},
-            {"spelling", nameOf(kSpellingPolicies, display.spelling)},
-            {"octaves", nameOf(kOctaveConventions, display.octaves)},
-            {"numeralReference", nameOf(kNumeralReferences, display.numeralReference)},
-            {"inversionStyle", nameOf(kInversionStyles, display.inversionStyle)},
-            {"secondaryNumerals", display.secondaryNumerals}};
+    return {{"symbolStyle", nameOf(kSymbolStyles, names.symbolStyle)},
+            {"spelling", nameOf(kSpellingPolicies, names.spelling)},
+            {"numeralReference", nameOf(kNumeralReferences, names.numeralReference)},
+            {"secondaryNumerals", names.secondaryNumerals}};
 }
 
 OrderedJson handJson(const HandSettings& hand)
@@ -226,7 +210,7 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
     {
         known.push_back(key.toString());
     }
-    const OrderedJson current{{"display", displayJson(settings.display)},
+    const OrderedJson current{{"chordNames", chordNamesJson(settings.chordNames)},
                               {"leftHanded", settings.leftHanded},
                               {"hand", handJson(settings.hand)},
                               {"knownShapes", known}};
@@ -254,9 +238,9 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     }
 
     UserSettings settings;
-    if (const auto* display = member(document, "display"))
+    if (const auto* names = member(document, "chordNames"))
     {
-        settings.display = displayFrom(*display);
+        settings.chordNames = chordNamesFrom(*names);
     }
     settings.leftHanded = boolean(document, "leftHanded").value_or(settings.leftHanded);
     if (const auto* hand = member(document, "hand"))
@@ -265,6 +249,18 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     }
     settings.knownShapes = knownShapesFrom(document);
     return settings;
+}
+
+theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)
+{
+    return {.symbolStyle = names.symbolStyle,
+            .accidentals = theory::Accidentals::Unicode,
+            .showSlashBass = true,
+            .spelling = names.spelling,
+            .octaves = theory::OctaveConvention::MiddleC4,
+            .numeralReference = names.numeralReference,
+            .inversionStyle = theory::InversionStyle::SlashDegree,
+            .secondaryNumerals = names.secondaryNumerals};
 }
 
 HandSettings handOf(const guitar::Profile& profile)
@@ -297,18 +293,13 @@ void applyChanges(HandSettings& settings, const HandSettings& before, const Hand
     copyIfChanged(partialShapes, before.preferences.partialShapes, after.preferences.partialShapes);
 }
 
-void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions& before,
-                  const theory::DisplayOptions& after)
+void applyChanges(ChordNameSettings& settings, const ChordNameSettings& before,
+                  const ChordNameSettings& after)
 {
-    auto& [symbolStyle, accidentals, showSlashBass, spelling, octaves, numeralReference, inversionStyle,
-           secondaryNumerals] = settings;
+    auto& [symbolStyle, spelling, numeralReference, secondaryNumerals] = settings;
     copyIfChanged(symbolStyle, before.symbolStyle, after.symbolStyle);
-    copyIfChanged(accidentals, before.accidentals, after.accidentals);
-    copyIfChanged(showSlashBass, before.showSlashBass, after.showSlashBass);
     copyIfChanged(spelling, before.spelling, after.spelling);
-    copyIfChanged(octaves, before.octaves, after.octaves);
     copyIfChanged(numeralReference, before.numeralReference, after.numeralReference);
-    copyIfChanged(inversionStyle, before.inversionStyle, after.inversionStyle);
     copyIfChanged(secondaryNumerals, before.secondaryNumerals, after.secondaryNumerals);
 }
 
