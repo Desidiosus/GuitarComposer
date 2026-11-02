@@ -40,9 +40,14 @@ const guitar::ShapeKey kOpenC =
 const guitar::ShapeKey kOpenG =
     guitar::ShapeKey::of(guitar::Shape{{3, 2, 0, 0, 0, 3}}, guitar::standardTuning());
 
+UserSettings currentOf(const UserSettingsFile& store)
+{
+    return store.read([](const UserSettings& stored) { return stored; });
+}
+
 void markKnown(UserSettingsFile& store, const guitar::ShapeKey& key)
 {
-    store.update([&key](UserSettings& settings) { settings.knownShapes.insert(key); });
+    store.update([key](UserSettings& settings) { settings.knownShapes.insert(key); });
 }
 
 } // namespace
@@ -51,7 +56,7 @@ TEST_CASE("a missing settings file gives defaults and is not created", "[user-se
 {
     const ScratchFolder folder;
     const UserSettingsFile store(folder.settingsPath());
-    CHECK(store.current() == UserSettings{});
+    CHECK(currentOf(store) == UserSettings{});
     CHECK_FALSE(folder.settingsPath().exists());
 }
 
@@ -60,7 +65,7 @@ TEST_CASE("a change is written and read back by a new store", "[user-settings]")
     const ScratchFolder folder;
     UserSettingsFile store(folder.settingsPath());
     store.update([](UserSettings& settings) { settings.leftHanded = true; });
-    CHECK(UserSettingsFile(folder.settingsPath()).current().leftHanded);
+    CHECK(currentOf(UserSettingsFile(folder.settingsPath())).leftHanded);
 }
 
 TEST_CASE("shapes marked known in two stores both end up saved", "[user-settings]")
@@ -72,9 +77,9 @@ TEST_CASE("shapes marked known in two stores both end up saved", "[user-settings
     markKnown(second, kOpenG);
 
     const guitar::KnownShapes both{kOpenC, kOpenG};
-    CHECK(UserSettingsFile(folder.settingsPath()).current().knownShapes == both);
+    CHECK(currentOf(UserSettingsFile(folder.settingsPath())).knownShapes == both);
     CHECK(first.reload());
-    CHECK(first.current().knownShapes == both);
+    CHECK(currentOf(first).knownShapes == both);
 }
 
 TEST_CASE("a shape unmarked in one store keeps shapes marked in another", "[user-settings]")
@@ -86,7 +91,7 @@ TEST_CASE("a shape unmarked in one store keeps shapes marked in another", "[user
     markKnown(first, kOpenG);
 
     second.update([](UserSettings& settings) { settings.knownShapes.erase(kOpenC); });
-    CHECK(UserSettingsFile(folder.settingsPath()).current().knownShapes == guitar::KnownShapes{kOpenG});
+    CHECK(currentOf(UserSettingsFile(folder.settingsPath())).knownShapes == guitar::KnownShapes{kOpenG});
 }
 
 TEST_CASE("a same-size change by another store is picked up", "[user-settings]")
@@ -94,13 +99,13 @@ TEST_CASE("a same-size change by another store is picked up", "[user-settings]")
     const ScratchFolder folder;
     const auto path = folder.settingsPath();
     UserSettingsFile store(path);
-    store.update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMaxSpan; });
+    store.update([](UserSettings& settings) { settings.hand.highestFret = 13; });
     const auto size = path.getSize();
 
-    UserSettingsFile(path).update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMinSpan; });
+    UserSettingsFile(path).update([](UserSettings& settings) { settings.hand.highestFret = 15; });
     REQUIRE(path.getSize() == size);
     CHECK(store.reload());
-    CHECK(store.current().hand.maxSpan == guitar::kMinSpan);
+    CHECK(currentOf(store).hand.highestFret == 15);
 }
 
 TEST_CASE("a change that leaves the settings as they were is not written", "[user-settings]")
@@ -116,7 +121,7 @@ TEST_CASE("the settings file holds exactly the written JSON", "[user-settings]")
     const ScratchFolder folder;
     UserSettingsFile store(folder.settingsPath());
     markKnown(store, kOpenC);
-    CHECK(folder.settingsPath().loadFileAsString() == juce::String(toJson(store.current())));
+    CHECK(folder.settingsPath().loadFileAsString() == juce::String(toJson(currentOf(store))));
     CHECK(folder.settingsPath().getParentDirectory().getNumberOfChildFiles(juce::File::findFiles) == 1);
 }
 
@@ -128,17 +133,18 @@ TEST_CASE("a change that cannot be saved is saved after the next reload", "[user
 
     UserSettingsFile store(path);
     store.update([](UserSettings& settings) { settings.leftHanded = true; });
-    CHECK(store.current().leftHanded);
+    CHECK(currentOf(store).leftHanded);
 
     REQUIRE(blocked.deleteFile());
-    UserSettingsFile(path).update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMinSpan; });
+    UserSettingsFile(path).update([](UserSettings& settings)
+                                  { settings.hand.highestFret = guitar::kFretLimit; });
     CHECK(store.reload());
-    CHECK(store.current().leftHanded);
-    CHECK(store.current().hand.maxSpan == guitar::kMinSpan);
+    CHECK(currentOf(store).leftHanded);
+    CHECK(currentOf(store).hand.highestFret == guitar::kFretLimit);
 
-    const auto reread = UserSettingsFile(path).current();
+    const auto reread = currentOf(UserSettingsFile(path));
     CHECK(reread.leftHanded);
-    CHECK(reread.hand.maxSpan == guitar::kMinSpan);
+    CHECK(reread.hand.highestFret == guitar::kFretLimit);
 }
 
 TEST_CASE("a change that cannot be saved is saved by a reload of the same file", "[user-settings]")
@@ -152,7 +158,23 @@ TEST_CASE("a change that cannot be saved is saved by a reload of the same file",
     REQUIRE(blocked.deleteFile());
 
     CHECK_FALSE(store.reload());
-    CHECK(UserSettingsFile(path).current().leftHanded);
+    CHECK(currentOf(UserSettingsFile(path)).leftHanded);
+}
+
+TEST_CASE("a change undone before saving leaves another store's value", "[user-settings]")
+{
+    const ScratchFolder folder;
+    const auto path = folder.settingsPath();
+    const auto blocked = folder.blockSettingsFolder();
+
+    UserSettingsFile store(path);
+    store.update([](UserSettings& settings) { settings.leftHanded = true; });
+    store.update([](UserSettings& settings) { settings.leftHanded = false; });
+
+    REQUIRE(blocked.deleteFile());
+    UserSettingsFile(path).update([](UserSettings& settings) { settings.leftHanded = true; });
+    CHECK(store.reload());
+    CHECK(currentOf(store).leftHanded);
 }
 
 TEST_CASE("a change keeps settings written by a newer build", "[user-settings]")
@@ -160,11 +182,11 @@ TEST_CASE("a change keeps settings written by a newer build", "[user-settings]")
     const ScratchFolder folder;
     const auto path = folder.settingsPath();
     REQUIRE(path.getParentDirectory().createDirectory());
-    REQUIRE(path.replaceWithText(R"({"version": 2, "theme": "dark"})"));
+    REQUIRE(path.replaceWithText(R"({"version": 3, "beta": "on"})"));
 
     UserSettingsFile store(path);
     markKnown(store, kOpenC);
-    CHECK(path.loadFileAsString().contains("\"theme\": \"dark\""));
+    CHECK(path.loadFileAsString().contains("\"beta\": \"on\""));
 }
 
 TEST_CASE("reloading an unchanged file reports no change", "[user-settings]")
@@ -183,7 +205,7 @@ TEST_CASE("a broken file at startup is left untouched until a change", "[user-se
     REQUIRE(path.replaceWithText("{oops"));
 
     UserSettingsFile store(path);
-    CHECK(store.current() == UserSettings{});
+    CHECK(currentOf(store) == UserSettings{});
     CHECK(path.loadFileAsString() == "{oops");
 
     markKnown(store, kOpenC);
@@ -209,10 +231,10 @@ TEST_CASE("a file broken while running keeps the last good values", "[user-setti
     REQUIRE(path.replaceWithText("{oops"));
 
     CHECK_FALSE(store.reload());
-    CHECK(store.current().knownShapes == guitar::KnownShapes{kOpenC});
+    CHECK(currentOf(store).knownShapes == guitar::KnownShapes{kOpenC});
 
     markKnown(store, kOpenG);
-    CHECK(UserSettingsFile(path).current().knownShapes == guitar::KnownShapes{kOpenC, kOpenG});
+    CHECK(currentOf(UserSettingsFile(path)).knownShapes == guitar::KnownShapes{kOpenC, kOpenG});
 }
 
 TEST_CASE("a settings file deleted while running is written again", "[user-settings]")
@@ -224,10 +246,10 @@ TEST_CASE("a settings file deleted while running is written again", "[user-setti
     REQUIRE(path.deleteFile());
 
     CHECK_FALSE(store.reload());
-    CHECK(store.current().leftHanded);
+    CHECK(currentOf(store).leftHanded);
 
-    store.update([](UserSettings& settings) { settings.hand.maxSpan = guitar::kMinSpan; });
-    const auto reread = UserSettingsFile(path).current();
+    store.update([](UserSettings& settings) { settings.hand.highestFret = guitar::kFretLimit; });
+    const auto reread = currentOf(UserSettingsFile(path));
     CHECK(reread.leftHanded);
-    CHECK(reread.hand.maxSpan == guitar::kMinSpan);
+    CHECK(reread.hand.highestFret == guitar::kFretLimit);
 }

@@ -43,11 +43,6 @@ UserSettingsFile::~UserSettingsFile()
     }
 }
 
-UserSettings UserSettingsFile::current() const
-{
-    return read([](const UserSettings& stored) { return stored; });
-}
-
 bool UserSettingsFile::update(const Change& change)
 {
     const juce::ScopedLock scoped(lock_);
@@ -58,6 +53,8 @@ bool UserSettingsFile::update(const Change& change)
         return false;
     }
     settings_ = std::move(edited);
+    unsaved_.push_back(change);
+    forgetChangesIfNoneUnsaved();
     readLatestAndWriteUnsaved(kNoWait);
     return true;
 }
@@ -83,10 +80,14 @@ bool UserSettingsFile::readLatest()
     }
     lastGoodText_ = lastText_;
     auto merged = *read;
-    applyChanges(merged, saved_, settings_);
+    for (const auto& change : unsaved_)
+    {
+        change(merged);
+    }
     saved_ = *std::move(read);
     const bool changed = merged != settings_;
     settings_ = std::move(merged);
+    forgetChangesIfNoneUnsaved();
     return changed;
 }
 
@@ -120,11 +121,20 @@ void UserSettingsFile::writeUnsaved()
     lastText_ = text;
     lastGoodText_ = text;
     saved_ = settings_;
+    unsaved_.clear();
 }
 
 bool UserSettingsFile::hasUnsavedChanges() const
 {
     return settings_ != saved_;
+}
+
+void UserSettingsFile::forgetChangesIfNoneUnsaved()
+{
+    if (!hasUnsavedChanges())
+    {
+        unsaved_.clear();
+    }
 }
 
 bool UserSettingsFile::holdsUnreadableText() const

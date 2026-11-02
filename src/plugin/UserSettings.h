@@ -44,6 +44,5 @@ guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand);
 void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after);
 void applyChanges(theory::DisplayOptions& settings, const theory::DisplayOptions& before,
                   const theory::DisplayOptions& after);
-void applyChanges(UserSettings& settings, const UserSettings& before, const UserSettings& after);
 
 } // namespace guitarcomposer::plugin

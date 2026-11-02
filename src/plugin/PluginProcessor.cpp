@@ -237,7 +237,7 @@ void GuitarComposerProcessor::setCapo(const int capo)
 
 void GuitarComposerProcessor::setHand(const HandSettings& before, const HandSettings& after)
 {
-    userSettings_->update([&before, &after](UserSettings& settings)
+    userSettings_->update([before, after](UserSettings& settings)
                           { applyChanges(settings.hand, before, after); });
 }
 
@@ -283,7 +283,7 @@ theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 void GuitarComposerProcessor::setDisplayOptions(const theory::DisplayOptions& before,
                                                 const theory::DisplayOptions& after)
 {
-    userSettings_->update([&before, &after](UserSettings& settings)
+    userSettings_->update([before, after](UserSettings& settings)
                           { applyChanges(settings.display, before, after); });
 }
 
