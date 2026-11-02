@@ -10,8 +10,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kWholePercent = 100;
-
 int scaledUp(const int dimension, const int percent)
 {
     return (dimension * percent + kWholePercent - 1) / kWholePercent;
@@ -42,30 +40,86 @@ std::vector<int> offeredScales(const WindowSize screen)
     return scales;
 }
 
-std::vector<WindowSize> offeredWindowSizes(const int scalePercent, const WindowSize screen)
+std::vector<WindowSize> offeredWindowSizes(const WindowSize screen)
 {
-    const auto minimum = minimumWindowSize(scalePercent);
     std::vector<WindowSize> sizes;
     std::ranges::copy_if(kWindowSizePresets, std::back_inserter(sizes),
-                         [&](const WindowSize size) { return fits(minimum, size) && fits(size, screen); });
+                         [screen](const WindowSize size) { return fits(size, screen); });
     return sizes;
 }
 
-WindowSize openingWindowSize(const WindowSize saved, const int scalePercent, const WindowSize screen)
+WindowSize fittedWindowSize(const WindowSize wanted, const int scalePercent, const WindowSize screen)
 {
     const auto [minWidth, minHeight] = minimumWindowSize(scalePercent);
-    return {.width = std::max(std::min(saved.width, screen.width), minWidth),
-            .height = std::max(std::min(saved.height, screen.height), minHeight)};
+    return {.width = std::max(std::min(wanted.width, screen.width), minWidth),
+            .height = std::max(std::min(wanted.height, screen.height), minHeight)};
 }
 
-std::optional<std::size_t> presetIndexOf(const WindowSize size)
+WindowSize rescaledWindowSize(const WindowSize size, const int fromPercent, const int toPercent,
+                              const WindowSize screen)
 {
-    const auto found = std::ranges::find(kWindowSizePresets, size);
-    if (found == kWindowSizePresets.end())
+    const auto rescaled = [=](const int dimension)
+    { return (dimension * toPercent + fromPercent / 2) / fromPercent; };
+    return fittedWindowSize({.width = rescaled(size.width), .height = rescaled(size.height)}, toPercent,
+                            screen);
+}
+
+std::string windowSizeLabel(const WindowSize size)
+{
+    return std::to_string(size.width) + " \u00d7 " + std::to_string(size.height);
+}
+
+bool WindowSizeTracker::sizeChanged(const WindowSize size)
+{
+    if (size == lastSeen_)
+    {
+        return false;
+    }
+    lastSeen_ = size;
+    return true;
+}
+
+void WindowSizeTracker::resized(const WindowSize size, const std::uint32_t nowMs)
+{
+    if (!sizeChanged(size))
+    {
+        return;
+    }
+    if (settlingFromMs_ && nowMs - *settlingFromMs_ < kResizeSettleMs)
+    {
+        return;
+    }
+    changedAtMs_ = nowMs;
+}
+
+void WindowSizeTracker::resizedBySettings(const WindowSize size, const std::uint32_t nowMs)
+{
+    if (!sizeChanged(size))
+    {
+        return;
+    }
+    changedAtMs_.reset();
+    expectSettling(nowMs);
+}
+
+void WindowSizeTracker::expectSettling(const std::uint32_t nowMs)
+{
+    settlingFromMs_ = nowMs;
+}
+
+std::optional<WindowSize> WindowSizeTracker::settled(const std::uint32_t nowMs)
+{
+    if (!changedAtMs_ || nowMs - *changedAtMs_ < kResizeSettleMs)
     {
         return std::nullopt;
     }
-    return static_cast<std::size_t>(std::distance(kWindowSizePresets.begin(), found));
+    changedAtMs_.reset();
+    return lastSeen_;
+}
+
+std::optional<WindowSize> WindowSizeTracker::pending() const
+{
+    return changedAtMs_ ? std::optional(lastSeen_) : std::nullopt;
 }
 
 } // namespace guitarcomposer::plugin

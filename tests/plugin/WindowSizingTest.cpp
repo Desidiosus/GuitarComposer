@@ -2,6 +2,7 @@
 #include "plugin/WindowSizing.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
@@ -31,46 +32,148 @@ TEST_CASE("the smallest scale is offered even on a tiny screen", "[window-sizing
     CHECK(offeredScales({800, 600}) == std::vector{90});
 }
 
-TEST_CASE("window sizes below the scaled minimum are not offered", "[window-sizing]")
-{
-    CHECK(offeredWindowSizes(125, kFullHd) == std::vector<WindowSize>{{1600, 1000}, {1920, 1080}});
-}
-
 TEST_CASE("window sizes larger than the screen are not offered", "[window-sizing]")
 {
-    CHECK(offeredWindowSizes(100, {1600, 1000}) ==
+    CHECK(offeredWindowSizes({1600, 1000}) ==
           std::vector<WindowSize>{{1280, 800}, {1440, 900}, {1600, 1000}});
 }
 
 TEST_CASE("a small screen offers no window sizes", "[window-sizing]")
 {
-    CHECK(offeredWindowSizes(100, kSmallLaptop).empty());
-}
-
-TEST_CASE("the largest scales offer no window sizes", "[window-sizing]")
-{
-    constexpr WindowSize kUltraHd{.width = 3840, .height = 2160};
-    CHECK(offeredWindowSizes(140, kUltraHd).empty());
-    CHECK(offeredWindowSizes(160, kUltraHd).empty());
+    CHECK(offeredWindowSizes(kSmallLaptop).empty());
 }
 
 TEST_CASE("a saved size below the scaled minimum opens at the minimum", "[window-sizing]")
 {
-    CHECK(openingWindowSize(kMinimumWindowSize, 125, kFullHd) == WindowSize{1600, 1000});
+    CHECK(fittedWindowSize(kMinimumWindowSize, 125, kFullHd) == WindowSize{1600, 1000});
 }
 
 TEST_CASE("a saved size larger than the screen opens at the screen size", "[window-sizing]")
 {
-    CHECK(openingWindowSize({2560, 1440}, 100, kFullHd) == kFullHd);
+    CHECK(fittedWindowSize({2560, 1440}, 100, kFullHd) == kFullHd);
 }
 
 TEST_CASE("a screen smaller than the minimum still opens at the minimum", "[window-sizing]")
 {
-    CHECK(openingWindowSize(kMinimumWindowSize, 100, kSmallLaptop) == kMinimumWindowSize);
+    CHECK(fittedWindowSize(kMinimumWindowSize, 100, kSmallLaptop) == kMinimumWindowSize);
 }
 
-TEST_CASE("a dragged size matches no preset", "[window-sizing]")
+TEST_CASE("a new scale is applied to the current window size", "[window-sizing]")
 {
-    CHECK(presetIndexOf({1440, 900}) == 1U);
-    CHECK_FALSE(presetIndexOf({1441, 900}).has_value());
+    CHECK(rescaledWindowSize(kMinimumWindowSize, 100, 125, kFullHd) == WindowSize{1600, 1000});
+    CHECK(rescaledWindowSize({1440, 900}, 100, 110, kFullHd) == WindowSize{1584, 990});
+}
+
+TEST_CASE("going back to the old scale restores the window size", "[window-sizing]")
+{
+    CHECK(rescaledWindowSize({1600, 1000}, 125, 100, kFullHd) == kMinimumWindowSize);
+}
+
+TEST_CASE("a rescaled window stops at the screen size", "[window-sizing]")
+{
+    CHECK(rescaledWindowSize(kFullHd, 100, 125, kFullHd) == kFullHd);
+}
+
+TEST_CASE("a rescaled window never drops below the scaled minimum", "[window-sizing]")
+{
+    CHECK(rescaledWindowSize(kMinimumWindowSize, 100, 125, kSmallLaptop) == WindowSize{1600, 1000});
+}
+
+TEST_CASE("a resized window is remembered once it settles", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resized({1440, 900}, 0);
+    CHECK_FALSE(tracker.settled(kResizeSettleMs - 1).has_value());
+    CHECK(tracker.settled(kResizeSettleMs) == WindowSize{1440, 900});
+    CHECK_FALSE(tracker.settled(2 * kResizeSettleMs).has_value());
+}
+
+TEST_CASE("a size still settling can be saved when the window closes", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    CHECK_FALSE(tracker.pending().has_value());
+    tracker.resized({1440, 900}, 0);
+    CHECK(tracker.pending() == WindowSize{1440, 900});
+}
+
+TEST_CASE("a settled size is no longer pending", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resized({1440, 900}, 0);
+    REQUIRE(tracker.settled(kResizeSettleMs).has_value());
+    CHECK_FALSE(tracker.pending().has_value());
+}
+
+TEST_CASE("laying out again at the same size is not remembered", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resized(kMinimumWindowSize, 0);
+    CHECK_FALSE(tracker.settled(kResizeSettleMs).has_value());
+}
+
+TEST_CASE("growth forced by a new scale is not remembered", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resizedBySettings({1600, 1000}, 0);
+    tracker.resized({1600, 1000}, 0);
+    CHECK_FALSE(tracker.settled(kResizeSettleMs).has_value());
+}
+
+TEST_CASE("sizes echoed right after a settings change are not remembered", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resizedBySettings({1600, 1000}, 0);
+    tracker.resized(kMinimumWindowSize, 1);
+    tracker.resized({1600, 1000}, 2);
+    CHECK_FALSE(tracker.settled(kResizeSettleMs + 2).has_value());
+}
+
+TEST_CASE("a settings change at the same size keeps a pending drag", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resized({1440, 900}, 0);
+    tracker.resizedBySettings({1440, 900}, 1);
+    CHECK(tracker.settled(kResizeSettleMs) == WindowSize{1440, 900});
+}
+
+TEST_CASE("a settings change at the same size does not ignore a new drag", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resizedBySettings(kMinimumWindowSize, 0);
+    tracker.resized({1440, 900}, 1);
+    CHECK(tracker.pending() == WindowSize{1440, 900});
+}
+
+TEST_CASE("a settings change to a new size replaces a pending drag", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resized({1440, 900}, 0);
+    tracker.resizedBySettings({1600, 1000}, 1);
+    CHECK_FALSE(tracker.pending().has_value());
+}
+
+TEST_CASE("host adjustments right after the window shows are not remembered", "[window-sizing]")
+{
+    constexpr std::uint32_t kShownAtMs = 5000;
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.expectSettling(kShownAtMs);
+    tracker.resized({1440, 900}, kShownAtMs + kResizeSettleMs - 1);
+    CHECK_FALSE(tracker.pending().has_value());
+}
+
+TEST_CASE("a drag after the window has settled is remembered", "[window-sizing]")
+{
+    constexpr std::uint32_t kShownAtMs = 5000;
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.expectSettling(kShownAtMs);
+    tracker.resized({1440, 900}, kShownAtMs + kResizeSettleMs);
+    CHECK(tracker.pending() == WindowSize{1440, 900});
+}
+
+TEST_CASE("a drag after a settings change is remembered again", "[window-sizing]")
+{
+    WindowSizeTracker tracker(kMinimumWindowSize);
+    tracker.resizedBySettings({1600, 1000}, 0);
+    tracker.resized({1700, 1000}, kResizeSettleMs);
+    CHECK(tracker.settled(2 * kResizeSettleMs) == WindowSize{1700, 1000});
 }

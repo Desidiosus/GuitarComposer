@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MainEditor.h"
 
+#include <algorithm>
+
 namespace guitarcomposer::plugin
 {
 
@@ -29,14 +31,15 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
 
     processor_.userSettings().addListener(*this);
     setResizable(true, true);
-    setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension,
-                    kMaxWindowDimension);
-    setSize(kMinimumWindowSize.width, kMinimumWindowSize.height);
+    applyResizeLimits(applied_.scalePercent);
+    openingSize_ = fittedWindowSize(applied_.size, applied_.scalePercent, screenSize());
+    setSize(openingSize_.width, openingSize_.height);
     startTimerHz(kUpkeepPerSecond);
 }
 
 MainEditor::~MainEditor()
 {
+    rememberSize(sizeTracker_.pending());
     processor_.userSettings().removeListener(*this);
     setLookAndFeel(nullptr);
 }
@@ -64,12 +67,83 @@ void MainEditor::paint(juce::Graphics& g)
 
 void MainEditor::resized()
 {
-    content_.setBounds(getLocalBounds());
     layoutContent();
+    trackSize();
+}
+
+void MainEditor::trackSize()
+{
+    const WindowSize size{.width = getWidth(), .height = getHeight()};
+    if (resizingForSettings_ || !shown_)
+    {
+        sizeTracker_.resizedBySettings(size, juce::Time::getMillisecondCounter());
+    }
+    else
+    {
+        sizeTracker_.resized(size, juce::Time::getMillisecondCounter());
+    }
+}
+
+void MainEditor::finishOpening()
+{
+    shown_ = true;
+    if (WindowSize{.width = getWidth(), .height = getHeight()} == openingSize_)
+    {
+        resizeForSettings(fittedWindowSize(applied_.size, applied_.scalePercent, screenSize()));
+    }
+    sizeTracker_.expectSettling(juce::Time::getMillisecondCounter());
+}
+
+void MainEditor::resizeForSettings(const WindowSize size)
+{
+    const juce::ScopedValueSetter forSettings(resizingForSettings_, true);
+    setSize(size.width, size.height);
+}
+
+void MainEditor::rescaleWindow(const int fromPercent, const int toPercent)
+{
+    const auto size = rescaledWindowSize({.width = getWidth(), .height = getHeight()}, fromPercent, toPercent,
+                                         screenSize());
+    applyResizeLimits(toPercent);
+    resizeForSettings(size);
+    rememberSize(size);
+}
+
+void MainEditor::applyResizeLimits(const int percent)
+{
+    const juce::ScopedValueSetter forSettings(resizingForSettings_, true);
+    const auto [minWidth, minHeight] = minimumWindowSize(percent);
+    setResizeLimits(minWidth, minHeight, kMaxWindowDimension, kMaxWindowDimension);
+}
+
+WindowSize MainEditor::screenSize() const
+{
+    const auto& displays = juce::Desktop::getInstance().getDisplays();
+    const auto* display =
+        isShowing() ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
+    if (display == nullptr)
+    {
+        return kMinimumWindowSize;
+    }
+    const auto area = display->userBounds.toNearestIntEdges();
+    return {.width = area.getWidth(), .height = area.getHeight()};
+}
+
+void MainEditor::rememberSize(const std::optional<WindowSize>& size) const
+{
+    if (size)
+    {
+        processor_.userSettings().update([saved = *size](UserSettings& settings)
+                                         { settings.window.size = saved; });
+    }
 }
 
 void MainEditor::layoutContent()
 {
+    const float scale = static_cast<float>(applied_.scalePercent) / static_cast<float>(kWholePercent);
+    content_.setTransform(juce::AffineTransform::scale(scale));
+    content_.setBounds(0, 0, juce::roundToInt(static_cast<float>(getWidth()) / scale),
+                       juce::roundToInt(static_cast<float>(getHeight()) / scale));
     auto area = content_.getLocalBounds();
     if (statusBar_.isVisible())
     {
@@ -96,14 +170,24 @@ void MainEditor::userSettingsChanged()
         sendLookAndFeelChange();
         repaint();
     }
+    const int previousScale = applied_.scalePercent;
     applied_ = settings;
     statusBar_.setVisible(settings.statusBar);
+    if (settings.scalePercent != previousScale)
+    {
+        rescaleWindow(previousScale, settings.scalePercent);
+    }
     layoutContent();
 }
 
 void MainEditor::timerCallback()
 {
     processor_.collectGarbage();
+    if (!shown_ && isShowing())
+    {
+        finishOpening();
+    }
+    rememberSize(sizeTracker_.settled(juce::Time::getMillisecondCounter()));
 }
 
 } // namespace guitarcomposer::plugin
