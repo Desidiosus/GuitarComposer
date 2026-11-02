@@ -162,8 +162,6 @@ HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
     hand.highestFret = integerIn(object, "highestFret", 1, guitar::kFretLimit).value_or(hand.highestFret);
-    hand.maxSpan = integerIn(object, "maxSpan", guitar::kMinSpan, guitar::kMaxSpan).value_or(hand.maxSpan);
-    hand.maxFingers = integerIn(object, "maxFingers", 1, guitar::kHandFingers).value_or(hand.maxFingers);
     auto& [style, region, difficulties, partialShapes] = hand.preferences;
     style = choice(object, "shapeStyle", kShapeStyles).value_or(style);
     difficulties = difficultiesFrom(object).value_or(difficulties);
@@ -191,14 +189,6 @@ guitar::KnownShapes knownShapesFrom(const Json& object)
         }
     }
     return known;
-}
-
-template <typename Value> void copyIfChanged(Value& target, const Value& before, const Value& after)
-{
-    if (after != before)
-    {
-        target = after;
-    }
 }
 
 OrderedJson chordNamesJson(const ChordNameSettings& names)
@@ -234,8 +224,6 @@ OrderedJson handJson(const HandSettings& hand)
         regionJson = {{"low", region->low}, {"high", region->high}};
     }
     return {{"highestFret", hand.highestFret},
-            {"maxSpan", hand.maxSpan},
-            {"maxFingers", hand.maxFingers},
             {"shapeStyle", nameOf(kShapeStyles, style)},
             {"difficulties", names},
             {"partialShapes", partialShapes},
@@ -309,44 +297,23 @@ theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)
             .secondaryNumerals = names.secondaryNumerals};
 }
 
-HandSettings handOf(const guitar::Profile& profile)
-{
-    return {.highestFret = profile.highestFret,
-            .maxSpan = profile.maxSpan,
-            .maxFingers = profile.maxFingers,
-            .preferences = profile.preferences};
-}
-
 guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand)
 {
     profile.highestFret = hand.highestFret;
-    profile.maxSpan = hand.maxSpan;
-    profile.maxFingers = hand.maxFingers;
     profile.preferences = hand.preferences;
     return profile.clamped();
 }
 
-void applyChanges(HandSettings& settings, const HandSettings& before, const HandSettings& after)
+void setShapeKnown(UserSettings& settings, const guitar::ShapeKey& key, const bool known)
 {
-    auto& [highestFret, maxSpan, maxFingers, preferences] = settings;
-    auto& [style, region, difficulties, partialShapes] = preferences;
-    copyIfChanged(highestFret, before.highestFret, after.highestFret);
-    copyIfChanged(maxSpan, before.maxSpan, after.maxSpan);
-    copyIfChanged(maxFingers, before.maxFingers, after.maxFingers);
-    copyIfChanged(style, before.preferences.style, after.preferences.style);
-    copyIfChanged(region, before.preferences.region, after.preferences.region);
-    copyIfChanged(difficulties, before.preferences.difficulties, after.preferences.difficulties);
-    copyIfChanged(partialShapes, before.preferences.partialShapes, after.preferences.partialShapes);
-}
-
-void applyChanges(ChordNameSettings& settings, const ChordNameSettings& before,
-                  const ChordNameSettings& after)
-{
-    auto& [symbolStyle, spelling, numeralReference, secondaryNumerals] = settings;
-    copyIfChanged(symbolStyle, before.symbolStyle, after.symbolStyle);
-    copyIfChanged(spelling, before.spelling, after.spelling);
-    copyIfChanged(numeralReference, before.numeralReference, after.numeralReference);
-    copyIfChanged(secondaryNumerals, before.secondaryNumerals, after.secondaryNumerals);
+    if (known)
+    {
+        settings.knownShapes.insert(key);
+    }
+    else
+    {
+        settings.knownShapes.erase(key);
+    }
 }
 
 } // namespace guitarcomposer::plugin

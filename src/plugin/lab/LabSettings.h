@@ -14,6 +14,8 @@ namespace guitarcomposer::plugin
 namespace ids
 {
 inline const juce::Identifier kLabSettings{"LabSettings"};
+inline const juce::Identifier kShapeMaxSpan{"shapeMaxSpan"};
+inline const juce::Identifier kShapeMaxFingers{"shapeMaxFingers"};
 inline const juce::Identifier kNotesInput{"notesInput"};
 inline const juce::Identifier kChordInput{"chordInput"};
 inline const juce::Identifier kNameNotesSelection{"nameNotesSelection"};

@@ -64,11 +64,12 @@ TEST_CASE("the default instrument is a standard-tuned guitar", "[state][instrume
 TEST_CASE("tuning and capo round-trip through the state tree", "[state][instrument]")
 {
     auto instrument = makeDefaultInstrument();
-    storeTuning(instrument, testdata::tuningNamed("dadgad"));
-    storeCapo(instrument, 3);
-    const auto profile = songProfile(instrument);
-    CHECK(profile.tuning == testdata::tuningNamed("dadgad"));
-    CHECK(profile.capo == 3);
+    auto expected = songProfile(instrument);
+    expected.tuning = testdata::tuningNamed("dadgad");
+    expected.capo = 3;
+    storeTuning(instrument, expected.tuning);
+    storeCapo(instrument, expected.capo);
+    CHECK(songProfile(instrument) == expected);
 }
 
 TEST_CASE("a typed tuning is saved as its text", "[state][instrument]")
@@ -79,6 +80,16 @@ TEST_CASE("a typed tuning is saved as its text", "[state][instrument]")
     CHECK(instrument.getProperty(ids::kTuningId) == guitar::kCustomTuningId);
     CHECK(instrument.getProperty(ids::kCustomTuning) == "C2 G2 D3 G3 B3 E4");
     CHECK(songProfile(instrument).tuning == typed);
+}
+
+TEST_CASE("a lower highest fret clamps the capo without saving it", "[state][instrument]")
+{
+    auto instrument = makeDefaultInstrument();
+    instrument.setProperty(ids::kCapo, 7, nullptr);
+    HandSettings hand;
+    hand.highestFret = 5;
+    CHECK(profileFrom(instrument, hand, testdata::shippedTunings()).capo == 4);
+    CHECK(songProfile(instrument).capo == 7);
 }
 
 TEST_CASE("a chosen capo is saved even when it matches the clamped one", "[state][instrument]")

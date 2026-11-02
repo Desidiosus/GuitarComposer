@@ -105,7 +105,7 @@ void RomanTab::update()
     runAnalysis<Analysis>([key, numerals = numeralsInput_.getText().toStdString(),
                            chords = chordsInput_.getText(), &catalogue = embeddedCatalogue(),
                            options = context_.processor.displayOptions(),
-                           setup = context_.processor.guitarSetup()]
+                           setup = labGuitarSetup(context_.processor)]
                           { return analyse(key, numerals, chords, catalogue, options, setup); },
                           [this](Analysis analysis)
                           {

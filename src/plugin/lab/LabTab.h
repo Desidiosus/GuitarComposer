@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/ShapeGenerator.h"
 #include "engine/theory/Errors.h"
 #include "engine/theory/Scale.h"
 #include "engine/theory/Spelling.h"
@@ -34,6 +35,8 @@ struct LabContext
     std::function<void(const MidiClip&)> audition;
     EngineWorker& worker;
 };
+
+guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor);
 
 void storeLab(const LabContext& context,
               std::initializer_list<std::pair<juce::Identifier, juce::var>> changes);

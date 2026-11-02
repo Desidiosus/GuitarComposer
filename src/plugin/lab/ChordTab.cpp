@@ -99,7 +99,7 @@ void ChordTab::requestAnalysis()
 
     runAnalysis<Analysis>([text = text.toStdString(), &catalogue = embeddedCatalogue(),
                            options = context_.processor.displayOptions(),
-                           setup = context_.processor.guitarSetup()]
+                           setup = labGuitarSetup(context_.processor)]
                           { return analyse(text, catalogue, options, setup); },
                           [this](const Analysis& analysis) { show(analysis); });
 }

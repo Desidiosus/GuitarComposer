@@ -142,7 +142,7 @@ void TransformTab::update()
                           .semitones = semitones()};
     runAnalysis<Analysis>(
         [request, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
-         setup = context_.processor.guitarSetup()] { return analyse(request, catalogue, options, setup); },
+         setup = labGuitarSetup(context_.processor)] { return analyse(request, catalogue, options, setup); },
         [this](Analysis analysis)
         {
             chordsToPlay_ = std::move(analysis.chords);

@@ -64,11 +64,9 @@ if(GUITARCOMPOSER_BUILD_LAB)
         lab/LabTab.cpp
         lab/ResultActions.cpp
         lab/NotesTab.cpp
-        lab/LabSettingsBar.cpp
         lab/ChordTab.cpp
         lab/NameNotesTab.cpp
         lab/KeyPicker.cpp
-        lab/DifficultyFilter.cpp
         lab/ScaleTab.cpp
         lab/ScaleList.cpp
         lab/ScaleFinderTab.cpp

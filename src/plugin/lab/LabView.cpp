@@ -41,19 +41,15 @@ LabView::LabView(GuitarComposerProcessor& owner)
     : processor_(owner), context_{.processor = owner,
                                   .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
                                   .worker = worker_},
-      labSettingsBar_([this](const ChordNameSettings& before, const ChordNameSettings& after)
-                      { processor_.setChordNames(before, after); }),
       labInstrumentBar_(
           embeddedTunings(),
           {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
            .capoChanged = [this](const int capo) { processor_.setCapo(capo); },
-           .handChanged = [this](const HandSettings& before, const HandSettings& after)
-           { processor_.setHand(before, after); },
-           .leftHandedChanged =
-               [this](const bool leftHanded)
+           .searchLimitsChanged =
+               [this](const int maxSpan, const int maxFingers)
            {
-               processor_.setLeftHanded(leftHanded);
-               tabs_.repaint();
+               storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
+               showLatestSettings();
            }})
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
@@ -69,9 +65,7 @@ LabView::LabView(GuitarComposerProcessor& owner)
     hostNotice_.setColour(juce::Label::backgroundColourId, juce::Colours::darkred);
 
     analysisSettings_ = currentAnalysisSettings();
-    labSettingsBar_.setNames(processor_.chordNames());
     labInstrumentBar_.setProfile(analysisSettings_.setup.profile);
-    labInstrumentBar_.setLeftHanded(processor_.leftHanded());
 
     const auto tabColour = juce::Colours::transparentBlack;
     tabs_.addTab("Notes", tabColour, new NotesTab(context_), true);
@@ -84,9 +78,8 @@ LabView::LabView(GuitarComposerProcessor& owner)
     tabs_.addTab("Transform", tabColour, new TransformTab(context_), true);
     tabs_.addTab("Detect", tabColour, new DetectTab(context_), true);
 
-    for (auto* component :
-         std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_, &labSettingsBar_,
-                                           &labInstrumentBar_, &hostNotice_, &tabs_})
+    for (auto* component : std::initializer_list<Component*>{&header_, &previewToggle_, &panicButton_,
+                                                             &labInstrumentBar_, &hostNotice_, &tabs_})
     {
         addAndMakeVisible(component);
     }
@@ -118,9 +111,7 @@ void LabView::resized()
     header_.setBounds(top);
 
     area.removeFromTop(4);
-    labSettingsBar_.setBounds(area.removeFromTop(26));
-    area.removeFromTop(4);
-    labInstrumentBar_.setBounds(area.removeFromTop(LabInstrumentBar::preferredHeight()));
+    labInstrumentBar_.setBounds(area.removeFromTop(LabInstrumentBar::kHeight));
 
     if (hostNotice_.isVisible())
     {
@@ -168,18 +159,21 @@ void LabView::showHostNotice(const bool visible)
 
 void LabView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
+    showLatestSettings();
+}
+
+void LabView::showLatestSettings()
+{
     auto latest = currentAnalysisSettings();
     previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
-    labSettingsBar_.setNames(processor_.chordNames());
     labInstrumentBar_.setProfile(latest.setup.profile);
-    labInstrumentBar_.setLeftHanded(processor_.leftHanded());
     refreshTabsIfChanged(std::move(latest));
     tabs_.repaint();
 }
 
 LabView::AnalysisSettings LabView::currentAnalysisSettings() const
 {
-    return {.display = processor_.displayOptions(), .setup = processor_.guitarSetup()};
+    return {.display = processor_.displayOptions(), .setup = labGuitarSetup(processor_)};
 }
 
 void LabView::refreshTabsIfChanged(AnalysisSettings latest)

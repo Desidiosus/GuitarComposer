@@ -243,22 +243,6 @@ void GuitarComposerProcessor::setCapo(const int capo)
     sendSynchronousChangeMessage();
 }
 
-void GuitarComposerProcessor::setHand(const HandSettings& before, const HandSettings& after) const
-{
-    userSettings_->update([before, after](UserSettings& settings)
-                          { applyChanges(settings.hand, before, after); });
-}
-
-bool GuitarComposerProcessor::leftHanded() const
-{
-    return userSettings_->read([](const UserSettings& settings) { return settings.leftHanded; });
-}
-
-void GuitarComposerProcessor::setLeftHanded(const bool leftHanded) const
-{
-    userSettings_->update([leftHanded](UserSettings& settings) { settings.leftHanded = leftHanded; });
-}
-
 guitar::Setup GuitarComposerProcessor::guitarSetup() const
 {
     auto [hand, known] = userSettings_->read([](const UserSettings& settings)
@@ -267,38 +251,10 @@ guitar::Setup GuitarComposerProcessor::guitarSetup() const
         .profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
 }
 
-void GuitarComposerProcessor::setShapeKnown(const guitar::ShapeKey& key, const bool known) const
-{
-    userSettings_->update(
-        [key, known](UserSettings& settings)
-        {
-            if (known)
-            {
-                settings.knownShapes.insert(key);
-            }
-            else
-            {
-                settings.knownShapes.erase(key);
-            }
-        });
-}
-
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 {
     return displayOptionsOf(
         userSettings_->read([](const UserSettings& settings) { return settings.chordNames; }));
-}
-
-ChordNameSettings GuitarComposerProcessor::chordNames() const
-{
-    return userSettings_->read([](const UserSettings& settings) { return settings.chordNames; });
-}
-
-void GuitarComposerProcessor::setChordNames(const ChordNameSettings& before,
-                                            const ChordNameSettings& after) const
-{
-    userSettings_->update([before, after](UserSettings& settings)
-                          { applyChanges(settings.chordNames, before, after); });
 }
 
 void GuitarComposerProcessor::userSettingsChanged()

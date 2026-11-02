@@ -70,15 +70,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
-    ChordNameSettings chordNames() const;
-    void setChordNames(const ChordNameSettings& before, const ChordNameSettings& after) const;
     void setTuning(const guitar::Tuning& tuning);
     void setCapo(int capo);
-    void setHand(const HandSettings& before, const HandSettings& after) const;
     guitar::Setup guitarSetup() const;
-    void setShapeKnown(const guitar::ShapeKey& key, bool known) const;
-    bool leftHanded() const;
-    void setLeftHanded(bool leftHanded) const;
     void userSettingsChanged() override;
 
   protected:

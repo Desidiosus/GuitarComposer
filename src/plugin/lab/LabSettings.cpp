@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/LabSettings.h"
 
+#include "engine/guitar/Profile.h"
 #include "engine/theory/Diatonic.h"
 
 #include <algorithm>
@@ -21,6 +22,8 @@ constexpr int kDefaultTransposeSemitones = 2;
 juce::ValueTree makeDefaultLabSettings()
 {
     juce::ValueTree lab(ids::kLabSettings);
+    lab.setProperty(ids::kShapeMaxSpan, guitar::Profile{}.maxSpan, nullptr);
+    lab.setProperty(ids::kShapeMaxFingers, guitar::Profile{}.maxFingers, nullptr);
     lab.setProperty(ids::kNotesInput, "C3 E3 G3", nullptr);
     lab.setProperty(ids::kChordInput, "Cmaj7", nullptr);
     lab.setProperty(ids::kNameNotesSelection, "", nullptr);

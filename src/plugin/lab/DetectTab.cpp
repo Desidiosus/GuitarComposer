@@ -172,7 +172,7 @@ DetectTab::Request DetectTab::currentRequest() const
     return {.contents = contents_,
             .track = chosenTrack(),
             .options = context_.processor.displayOptions(),
-            .setup = context_.processor.guitarSetup()};
+            .setup = labGuitarSetup(context_.processor)};
 }
 
 void DetectTab::detect(Request request, const ScaleList::Selection selection)

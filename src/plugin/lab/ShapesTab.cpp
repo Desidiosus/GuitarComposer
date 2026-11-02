@@ -6,10 +6,10 @@
 #include "engine/theory/ChordParser.h"
 #include "engine/theory/Interval.h"
 #include "engine/theory/Naming.h"
+#include "plugin/DifficultyLabels.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/ChordDiagram.h"
-#include "plugin/lab/DifficultyFilter.h"
 
 #include <algorithm>
 #include <ranges>
@@ -30,7 +30,7 @@ constexpr auto kColumnSeparator = " \xc2\xb7 ";
 
 std::string difficultyName(const guitar::Difficulty level)
 {
-    return juce::String(difficultyLabel(level)).toLowerCase().toStdString();
+    return choiceName(kDifficultyLabels, level).toLowerCase().toStdString();
 }
 
 const char* familiarityName(const guitar::Familiarity familiarity)
@@ -90,7 +90,8 @@ class ShapesTab::ShapeGrid final : public Component
         const auto clip = g.getClipBounds();
         const auto first = rowStart(clip.getY() / kCellHeight);
         const auto last = std::min(tab_.shapes_.size(), rowStart(clip.getBottom() / kCellHeight + 1));
-        const bool leftHanded = tab_.context_.processor.leftHanded();
+        const bool leftHanded = tab_.context_.processor.userSettings().read([](const UserSettings& settings)
+                                                                            { return settings.leftHanded; });
         for (auto index = first; index < last; ++index)
         {
             paintCell(g, index, cellBounds(index), leftHanded);
@@ -223,7 +224,7 @@ ShapesTab::ShapesTab(LabContext& labContext)
     progression_.onTextChange = [this]
     {
         storeLab({{ids::kCapoProgression, progression_.getText()}});
-        requestCapoRows(embeddedCatalogue(), context_.processor.guitarSetup(),
+        requestCapoRows(embeddedCatalogue(), labGuitarSetup(context_.processor),
                         context_.processor.displayOptions());
     };
     capoList_.setModel(capoModel_.get());
@@ -257,7 +258,7 @@ void ShapesTab::applyCapo(const int capo) const
 
 void ShapesTab::requestAnalysis()
 {
-    const auto guitarSetup = context_.processor.guitarSetup();
+    const auto guitarSetup = labGuitarSetup(context_.processor);
     const auto options = context_.processor.displayOptions();
     runAnalysis<Analysis>(
         [chordText = input_.getText().toStdString(), &catalogue = embeddedCatalogue(), options, guitarSetup]
@@ -444,8 +445,10 @@ void ShapesTab::toggleKnown() const
         return;
     }
     const auto& ranked = shapes_[*selected_];
-    context_.processor.setShapeKnown(guitar::ShapeKey::of(ranked.shape, setup_.profile.tuning),
-                                     ranked.facts.familiarity != guitar::Familiarity::Known);
+    context_.processor.userSettings().update(
+        [key = guitar::ShapeKey::of(ranked.shape, setup_.profile.tuning),
+         known = ranked.facts.familiarity != guitar::Familiarity::Known](UserSettings& settings)
+        { setShapeKnown(settings, key, known); });
 }
 
 std::optional<MidiClip> ShapesTab::currentClip() const

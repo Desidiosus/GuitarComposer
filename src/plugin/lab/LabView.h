@@ -4,7 +4,6 @@
 #include "plugin/EngineWorker.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/LabInstrumentBar.h"
-#include "plugin/lab/LabSettingsBar.h"
 #include "plugin/lab/LabTab.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -44,6 +43,7 @@ class LabView final : public juce::Component, juce::Timer, juce::ChangeListener
     void auditionRequested(const MidiClip& clip);
     void showHostNotice(bool visible);
     [[nodiscard]] AnalysisSettings currentAnalysisSettings() const;
+    void showLatestSettings();
     void refreshTabsIfChanged(AnalysisSettings latest);
     void refreshTabs() const;
 
@@ -54,7 +54,6 @@ class LabView final : public juce::Component, juce::Timer, juce::ChangeListener
     juce::Label header_;
     juce::ToggleButton previewToggle_{"Preview sound"};
     juce::TextButton panicButton_{"Panic"};
-    LabSettingsBar labSettingsBar_;
     LabInstrumentBar labInstrumentBar_;
     juce::Label hostNotice_;
     juce::TabbedComponent tabs_{juce::TabbedButtonBar::TabsAtTop};

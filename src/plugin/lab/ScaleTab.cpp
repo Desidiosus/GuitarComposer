@@ -125,7 +125,7 @@ void ScaleTab::update()
     const auto stackIndex = stackId == kScaleNotesStack ? std::nullopt : std::optional(stackId - 1);
     runAnalysis<Analysis>([key, stackIndex, degreeNumber = degree_.getSelectedId(),
                            &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
-                           setup = context_.processor.guitarSetup()]
+                           setup = labGuitarSetup(context_.processor)]
                           { return analyse(key, stackIndex, degreeNumber, catalogue, options, setup); },
                           [this](Analysis analysis)
                           {

@@ -24,6 +24,19 @@ void LabTab::visibilityChanged()
     }
 }
 
+guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor)
+{
+    auto setup = processor.guitarSetup();
+    processor.readLabSettings(
+        [&profile = setup.profile](const juce::ValueTree& lab)
+        {
+            profile.maxSpan = lab.getProperty(ids::kShapeMaxSpan);
+            profile.maxFingers = lab.getProperty(ids::kShapeMaxFingers);
+        });
+    setup.profile = setup.profile.clamped();
+    return setup;
+}
+
 void storeLab(const LabContext& context,
               std::initializer_list<std::pair<juce::Identifier, juce::var>> changes)
 {

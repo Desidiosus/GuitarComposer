@@ -53,8 +53,7 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     const auto settings = userSettingsFromJson(R"({
         "chordNames": {"symbolStyle": "jazz", "spelling": 3},
         "leftHanded": 1,
-        "hand": {"highestFret": "15", "maxSpan": 99, "maxFingers": 3, "shapeStyle": "barre",
-                 "difficulties": [], "region": {"low": 9, "high": 4}},
+        "hand": {"highestFret": "15", "shapeStyle": "barre", "difficulties": [], "region": {"low": 9, "high": 4}},
         "knownShapes": ["nonsense", 5]
     })");
     REQUIRE(settings.has_value());
@@ -63,8 +62,6 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->chordNames.spelling == defaults.chordNames.spelling);
     CHECK(settings->leftHanded == defaults.leftHanded);
     CHECK(settings->hand.highestFret == defaults.hand.highestFret);
-    CHECK(settings->hand.maxSpan == defaults.hand.maxSpan);
-    CHECK(settings->hand.maxFingers == 3);
     CHECK(settings->hand.preferences.style == guitar::ShapeStyle::Barre);
     CHECK(settings->hand.preferences.difficulties == defaults.hand.preferences.difficulties);
     CHECK(settings->hand.preferences.region ==
@@ -110,31 +107,4 @@ TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
     const auto profile = withHand(song, hand);
     CHECK(profile.highestFret == 5);
     CHECK(profile.capo == 4);
-    CHECK(handOf(profile) == hand);
-}
-
-TEST_CASE("a hand edit keeps limits that another instance changed", "[user-settings]")
-{
-    const HandSettings before;
-    auto edited = before;
-    edited.highestFret = 5;
-    auto stored = before;
-    stored.maxSpan = guitar::kMinSpan;
-
-    applyChanges(stored, before, edited);
-    CHECK(stored.highestFret == 5);
-    CHECK(stored.maxSpan == guitar::kMinSpan);
-}
-
-TEST_CASE("a chord name edit keeps options that another instance changed", "[user-settings]")
-{
-    constexpr ChordNameSettings kBefore;
-    auto edited = kBefore;
-    edited.symbolStyle = theory::SymbolStyle::Jazz;
-    auto stored = kBefore;
-    stored.secondaryNumerals = !kBefore.secondaryNumerals;
-
-    applyChanges(stored, kBefore, edited);
-    CHECK(stored.symbolStyle == theory::SymbolStyle::Jazz);
-    CHECK(stored.secondaryNumerals == !kBefore.secondaryNumerals);
 }

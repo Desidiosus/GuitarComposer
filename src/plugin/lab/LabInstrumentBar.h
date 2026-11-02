@@ -3,8 +3,6 @@
 
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/TuningCatalogue.h"
-#include "plugin/UserSettings.h"
-#include "plugin/lab/DifficultyFilter.h"
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -20,19 +18,16 @@ class LabInstrumentBar final : public juce::Component
     {
         std::function<void(const guitar::Tuning&)> tuningChanged;
         std::function<void(int)> capoChanged;
-        std::function<void(const HandSettings& before, const HandSettings& after)> handChanged;
-        std::function<void(bool)> leftHandedChanged;
+        std::function<void(int maxSpan, int maxFingers)> searchLimitsChanged;
     };
 
-    LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks changeCallbacks);
+    LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
 
     void setProfile(const guitar::Profile& profile);
-    void setLeftHanded(bool leftHanded);
     void resized() override;
     void lookAndFeelChanged() override;
 
-    static constexpr int kRowHeight = 26;
-    static int preferredHeight();
+    static constexpr int kHeight = 26;
 
   private:
     void showTuning(const guitar::Tuning& shown);
@@ -47,22 +42,14 @@ class LabInstrumentBar final : public juce::Component
     void showCustomTuningValidity();
 
     Callbacks callbacks_;
-    guitar::Profile current_;
+    guitar::Tuning currentTuning_;
     bool editingCustomTuning_ = false;
     std::vector<guitar::Tuning> choices_;
     juce::ComboBox tuning_;
     juce::TextEditor customTuning_;
     juce::ComboBox capo_;
-    juce::ToggleButton leftHanded_{"Left-handed"};
-    juce::ComboBox highestFret_;
     juce::ComboBox maxSpan_;
     juce::ComboBox maxFingers_;
-    juce::ComboBox style_;
-    DifficultyFilter difficulty_;
-    juce::ToggleButton partial_{"Partial shapes"};
-    juce::ToggleButton region_{"Fret region"};
-    juce::ComboBox regionLow_;
-    juce::ComboBox regionHigh_;
 };
 
 } // namespace guitarcomposer::plugin
