@@ -36,6 +36,7 @@ target_sources(GuitarComposer PRIVATE
     UserSettings.cpp
     UserSettingsFile.cpp
     SharedUserSettings.cpp
+    WindowSizing.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     lab/LabSettings.cpp
