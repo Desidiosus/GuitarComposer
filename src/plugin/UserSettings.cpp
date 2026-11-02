@@ -142,17 +142,17 @@ std::optional<WindowSize> windowSizeFrom(const Json& object)
     return WindowSize{.width = *width, .height = *height};
 }
 
-std::optional<int> scalePercentFrom(const Json& object)
+std::optional<int> fontPercentFrom(const Json& object)
 {
-    const auto percent = integerIn(object, "scalePercent", kScalePercents.front(), kScalePercents.back());
-    return percent && std::ranges::contains(kScalePercents, *percent) ? percent : std::nullopt;
+    const auto percent = integerIn(object, "fontPercent", kFontPercents.front(), kFontPercents.back());
+    return percent && std::ranges::contains(kFontPercents, *percent) ? percent : std::nullopt;
 }
 
 WindowSettings windowFrom(const Json& object)
 {
     WindowSettings window;
     window.size = windowSizeFrom(object).value_or(window.size);
-    window.scalePercent = scalePercentFrom(object).value_or(window.scalePercent);
+    window.fontPercent = fontPercentFrom(object).value_or(window.fontPercent);
     window.theme = choice(object, "theme", kColourThemes).value_or(window.theme);
     window.statusBar = boolean(object, "statusBar").value_or(window.statusBar);
     return window;
@@ -212,7 +212,7 @@ OrderedJson chordNamesJson(const ChordNameSettings& names)
 OrderedJson windowJson(const WindowSettings& window)
 {
     return {{"size", {{"width", window.size.width}, {"height", window.size.height}}},
-            {"scalePercent", window.scalePercent},
+            {"fontPercent", window.fontPercent},
             {"theme", nameOf(kColourThemes, window.theme)},
             {"statusBar", window.statusBar}};
 }

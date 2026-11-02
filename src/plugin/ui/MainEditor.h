@@ -5,6 +5,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/StatusBar.h"
 #include "plugin/ui/components/TopBar.h"
+#include "plugin/ui/settings/SettingsPopup.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <optional>
@@ -25,15 +26,18 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
 
     void paint(juce::Graphics& g) override;
     void resized() override;
-    [[nodiscard]] WindowSize screenSize() const;
     void userSettingsChanged() override;
     void timerCallback() override;
 
   private:
+    [[nodiscard]] WindowControls windowControls();
+    void chooseWindowSize(WindowSize size);
+    [[nodiscard]] WindowSize currentSize() const;
+    [[nodiscard]] WindowSize displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const;
+    [[nodiscard]] WindowSize screenSize() const;
+    [[nodiscard]] WindowSize displaySize() const;
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
     void showView(int index);
-    void applyResizeLimits(int percent);
-    void rescaleWindow(int fromPercent, int toPercent);
     void layoutContent();
     void trackSize();
     void finishOpening();
@@ -48,14 +52,14 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;
-    Component content_;
-    TopBar topBar_{{}, [this](const int index) { showView(index); }};
+    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const int index) { showView(index); }};
     Component sketchView_;
     Component chordLibraryView_;
 #if GUITARCOMPOSER_LAB
     LabView labView_{processor_};
 #endif
     std::vector<Component*> views_;
+    SettingsPopup settingsPopup_{processor_.userSettings(), windowControls()};
     StatusBar statusBar_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainEditor)

@@ -37,7 +37,7 @@ void StatusBar::paint(juce::Graphics& g)
     g.setColour(palette.outline);
     g.fillRect(getLocalBounds().removeFromTop(1));
 
-    const juce::Font font{juce::FontOptions(Metrics::kStatusFontHeight)};
+    const auto font = fontOfHeight(*this, Metrics::kStatusFontHeight);
     juce::AttributedString text;
     text.setJustification(juce::Justification::centredLeft);
     text.append(shown_.label, font.boldened(), palette.accent);

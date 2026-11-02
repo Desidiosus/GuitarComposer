@@ -44,6 +44,12 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
     }
     void update(const UserSettingsFile::Change& change);
 
+    template <typename FieldOf> auto setterFor(FieldOf fieldOf)
+    {
+        return [this, fieldOf](const auto value)
+        { update([fieldOf, value](UserSettings& settings) { fieldOf(settings) = value; }); };
+    }
+
     void addListener(Listener& listener);
     void removeListener(Listener& listener);
 

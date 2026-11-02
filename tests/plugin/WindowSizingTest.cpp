@@ -15,27 +15,37 @@ constexpr WindowSize kSmallLaptop{.width = 1366, .height = 768};
 
 } // namespace
 
-TEST_CASE("the minimum window grows with the scale", "[window-sizing]")
-{
-    CHECK(minimumWindowSize(100) == kMinimumWindowSize);
-    CHECK(minimumWindowSize(125) == WindowSize{1600, 1000});
-    CHECK(minimumWindowSize(90) == WindowSize{1152, 720});
-}
-
-TEST_CASE("only scales whose minimum fits the screen are offered", "[window-sizing]")
-{
-    CHECK(offeredScales(kFullHd) == std::vector{90, 100, 110, 125});
-}
-
-TEST_CASE("the smallest scale is offered even on a tiny screen", "[window-sizing]")
-{
-    CHECK(offeredScales({800, 600}) == std::vector{90});
-}
-
 TEST_CASE("window sizes larger than the screen are not offered", "[window-sizing]")
 {
     CHECK(offeredWindowSizes({1600, 1000}) ==
           std::vector<WindowSize>{{1280, 800}, {1440, 900}, {1600, 1000}});
+}
+
+TEST_CASE("a 4K screen offers 1440p and 2160p", "[window-sizing]")
+{
+    const auto offered = offeredWindowSizes({3840, 2160});
+    CHECK(offered.size() == kWindowSizePresets.size());
+    CHECK(offered.back() == WindowSize{3840, 2160});
+}
+
+TEST_CASE("a dragged window shows the nearest offered size", "[window-sizing]")
+{
+    CHECK(nearestWindowSize({1590, 980}, offeredWindowSizes(kFullHd)) == WindowSize{1600, 1000});
+}
+
+TEST_CASE("a window at a preset shows that preset", "[window-sizing]")
+{
+    CHECK(nearestWindowSize({1440, 900}, offeredWindowSizes(kFullHd)) == WindowSize{1440, 900});
+}
+
+TEST_CASE("a window larger than every offer shows the largest", "[window-sizing]")
+{
+    CHECK(nearestWindowSize({3000, 1800}, offeredWindowSizes(kFullHd)) == kFullHd);
+}
+
+TEST_CASE("no size is shown when none are offered", "[window-sizing]")
+{
+    CHECK_FALSE(nearestWindowSize(kFullHd, {}).has_value());
 }
 
 TEST_CASE("a small screen offers no window sizes", "[window-sizing]")
@@ -43,40 +53,19 @@ TEST_CASE("a small screen offers no window sizes", "[window-sizing]")
     CHECK(offeredWindowSizes(kSmallLaptop).empty());
 }
 
-TEST_CASE("a saved size below the scaled minimum opens at the minimum", "[window-sizing]")
+TEST_CASE("a size below the minimum opens at the minimum", "[window-sizing]")
 {
-    CHECK(fittedWindowSize(kMinimumWindowSize, 125, kFullHd) == WindowSize{1600, 1000});
+    CHECK(fittedWindowSize({1000, 600}, kFullHd) == kMinimumWindowSize);
 }
 
 TEST_CASE("a saved size larger than the screen opens at the screen size", "[window-sizing]")
 {
-    CHECK(fittedWindowSize({2560, 1440}, 100, kFullHd) == kFullHd);
+    CHECK(fittedWindowSize({2560, 1440}, kFullHd) == kFullHd);
 }
 
 TEST_CASE("a screen smaller than the minimum still opens at the minimum", "[window-sizing]")
 {
-    CHECK(fittedWindowSize(kMinimumWindowSize, 100, kSmallLaptop) == kMinimumWindowSize);
-}
-
-TEST_CASE("a new scale is applied to the current window size", "[window-sizing]")
-{
-    CHECK(rescaledWindowSize(kMinimumWindowSize, 100, 125, kFullHd) == WindowSize{1600, 1000});
-    CHECK(rescaledWindowSize({1440, 900}, 100, 110, kFullHd) == WindowSize{1584, 990});
-}
-
-TEST_CASE("going back to the old scale restores the window size", "[window-sizing]")
-{
-    CHECK(rescaledWindowSize({1600, 1000}, 125, 100, kFullHd) == kMinimumWindowSize);
-}
-
-TEST_CASE("a rescaled window stops at the screen size", "[window-sizing]")
-{
-    CHECK(rescaledWindowSize(kFullHd, 100, 125, kFullHd) == kFullHd);
-}
-
-TEST_CASE("a rescaled window never drops below the scaled minimum", "[window-sizing]")
-{
-    CHECK(rescaledWindowSize(kMinimumWindowSize, 100, 125, kSmallLaptop) == WindowSize{1600, 1000});
+    CHECK(fittedWindowSize(kMinimumWindowSize, kSmallLaptop) == kMinimumWindowSize);
 }
 
 TEST_CASE("a resized window is remembered once it settles", "[window-sizing]")
@@ -111,7 +100,7 @@ TEST_CASE("laying out again at the same size is not remembered", "[window-sizing
     CHECK_FALSE(tracker.settled(kResizeSettleMs).has_value());
 }
 
-TEST_CASE("growth forced by a new scale is not remembered", "[window-sizing]")
+TEST_CASE("a window size picked in settings is not remembered", "[window-sizing]")
 {
     WindowSizeTracker tracker(kMinimumWindowSize);
     tracker.resizedBySettings({1600, 1000}, 0);

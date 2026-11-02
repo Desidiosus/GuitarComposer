@@ -10,35 +10,19 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-int scaledUp(const int dimension, const int percent)
-{
-    return (dimension * percent + kWholePercent - 1) / kWholePercent;
-}
-
 bool fits(const WindowSize inner, const WindowSize outer)
 {
     return inner.width <= outer.width && inner.height <= outer.height;
 }
 
+long long squaredDistance(const WindowSize from, const WindowSize to)
+{
+    const long long width = to.width - from.width;
+    const long long height = to.height - from.height;
+    return width * width + height * height;
+}
+
 } // namespace
-
-WindowSize minimumWindowSize(const int scalePercent)
-{
-    return {.width = scaledUp(kMinimumWindowSize.width, scalePercent),
-            .height = scaledUp(kMinimumWindowSize.height, scalePercent)};
-}
-
-std::vector<int> offeredScales(const WindowSize screen)
-{
-    std::vector<int> scales;
-    std::ranges::copy_if(kScalePercents, std::back_inserter(scales),
-                         [screen](const int percent) { return fits(minimumWindowSize(percent), screen); });
-    if (scales.empty())
-    {
-        scales.push_back(kScalePercents.front());
-    }
-    return scales;
-}
 
 std::vector<WindowSize> offeredWindowSizes(const WindowSize screen)
 {
@@ -48,20 +32,20 @@ std::vector<WindowSize> offeredWindowSizes(const WindowSize screen)
     return sizes;
 }
 
-WindowSize fittedWindowSize(const WindowSize wanted, const int scalePercent, const WindowSize screen)
+std::optional<WindowSize> nearestWindowSize(const WindowSize size, const std::vector<WindowSize>& offered)
 {
-    const auto [minWidth, minHeight] = minimumWindowSize(scalePercent);
-    return {.width = std::max(std::min(wanted.width, screen.width), minWidth),
-            .height = std::max(std::min(wanted.height, screen.height), minHeight)};
+    if (offered.empty())
+    {
+        return std::nullopt;
+    }
+    return std::ranges::min(offered, {},
+                            [size](const WindowSize preset) { return squaredDistance(size, preset); });
 }
 
-WindowSize rescaledWindowSize(const WindowSize size, const int fromPercent, const int toPercent,
-                              const WindowSize screen)
+WindowSize fittedWindowSize(const WindowSize wanted, const WindowSize screen)
 {
-    const auto rescaled = [=](const int dimension)
-    { return (dimension * toPercent + fromPercent / 2) / fromPercent; };
-    return fittedWindowSize({.width = rescaled(size.width), .height = rescaled(size.height)}, toPercent,
-                            screen);
+    return {.width = std::max(std::min(wanted.width, screen.width), kMinimumWindowSize.width),
+            .height = std::max(std::min(wanted.height, screen.height), kMinimumWindowSize.height)};
 }
 
 std::string windowSizeLabel(const WindowSize size)

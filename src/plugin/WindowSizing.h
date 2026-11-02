@@ -19,23 +19,20 @@ struct WindowSize
 };
 
 inline constexpr WindowSize kMinimumWindowSize{.width = 1280, .height = 800};
-inline constexpr std::array<WindowSize, 4> kWindowSizePresets{{{.width = 1280, .height = 800},
+inline constexpr std::array<WindowSize, 6> kWindowSizePresets{{{.width = 1280, .height = 800},
                                                                {.width = 1440, .height = 900},
                                                                {.width = 1600, .height = 1000},
-                                                               {.width = 1920, .height = 1080}}};
-inline constexpr std::array kScalePercents{90, 100, 110, 125, 140, 160};
-inline constexpr int kWholePercent = 100;
-inline constexpr int kDefaultScalePercent = kWholePercent;
+                                                               {.width = 1920, .height = 1080},
+                                                               {.width = 2560, .height = 1440},
+                                                               {.width = 3840, .height = 2160}}};
 inline constexpr int kMaxWindowDimension = 16384;
 inline constexpr std::uint32_t kResizeSettleMs = 500;
 
-WindowSize minimumWindowSize(int scalePercent);
-
-std::vector<int> offeredScales(WindowSize screen);
 std::vector<WindowSize> offeredWindowSizes(WindowSize screen);
 
-WindowSize fittedWindowSize(WindowSize wanted, int scalePercent, WindowSize screen);
-WindowSize rescaledWindowSize(WindowSize size, int fromPercent, int toPercent, WindowSize screen);
+std::optional<WindowSize> nearestWindowSize(WindowSize size, const std::vector<WindowSize>& offered);
+
+WindowSize fittedWindowSize(WindowSize wanted, WindowSize screen);
 
 std::string windowSizeLabel(WindowSize size);
 

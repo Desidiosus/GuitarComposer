@@ -7,8 +7,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kTabUnderlineHeight = 2.0f;
-
 const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .panel = juce::Colour(0xff15171b),
                            .raised = juce::Colour(0xff2a2e35),
@@ -16,10 +14,12 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .text = juce::Colour(0xffd8dde3),
                            .dimText = juce::Colour(0xff8a94a3),
                            .accent = juce::Colour(0xffe0a33a),
+                           .focus = juce::Colour(0xff7d8796),
                            .selection = juce::Colour(0xff4b7bd1),
                            .onSelection = juce::Colours::white,
                            .control = juce::Colour(0xff3a404a),
                            .controlHover = juce::Colour(0xff4a525e),
+                           .dim = juce::Colours::black.withAlpha(0.55f),
                            .scaleNote = juce::Colour(0xff2f5a46),
                            .scaleRoot = juce::Colour(0xff3fa36f)};
 
@@ -30,10 +30,12 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .text = juce::Colour(0xff1f2329),
                             .dimText = juce::Colour(0xff5d6672),
                             .accent = juce::Colour(0xffc7841a),
+                            .focus = juce::Colour(0xff8c95a2),
                             .selection = juce::Colour(0xff3b6cc4),
                             .onSelection = juce::Colours::white,
                             .control = juce::Colour(0xffd5d9df),
                             .controlHover = juce::Colour(0xffc4c9d1),
+                            .dim = juce::Colours::black.withAlpha(0.35f),
                             .scaleNote = juce::Colour(0xffcfe9da),
                             .scaleRoot = juce::Colour(0xff3fa36f)};
 
@@ -48,6 +50,17 @@ const Palette& paletteFor(const ColourTheme theme)
     return theme == ColourTheme::Light ? kLightPalette : kDarkPalette;
 }
 
+const ThemedLookAndFeel* themedOf(const juce::Component& component)
+{
+    return dynamic_cast<const ThemedLookAndFeel*>(&component.getLookAndFeel());
+}
+
+float fontScaleOf(const juce::Component& component)
+{
+    const auto* themed = themedOf(component);
+    return themed != nullptr ? themed->fontScale() : 1.0f;
+}
+
 } // namespace
 
 ThemedLookAndFeel::ThemedLookAndFeel()
@@ -55,10 +68,87 @@ ThemedLookAndFeel::ThemedLookAndFeel()
     setTheme(ColourTheme::Dark);
 }
 
+void ThemedLookAndFeel::setLook(const WindowSettings& window)
+{
+    setTheme(window.theme);
+    fontScale_ = static_cast<float>(window.fontPercent) / kWholePercent;
+}
+
 void ThemedLookAndFeel::setTheme(const ColourTheme theme)
 {
     current_ = &paletteFor(theme);
     setColourScheme(schemeFor(*current_));
+    setColour(juce::Label::backgroundWhenEditingColourId, current_->background);
+    setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
+    setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
+}
+
+int ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
+{
+    return slider.isTwoValue() ? Metrics::kRangeThumbRadius : LookAndFeel_V4::getSliderThumbRadius(slider);
+}
+
+void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const int x, const int y, const int width,
+                                         const int height, const float sliderPos, const float minSliderPos,
+                                         const float maxSliderPos, const juce::Slider::SliderStyle style,
+                                         juce::Slider& slider)
+{
+    if (!slider.isTwoValue())
+    {
+        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minSliderPos, maxSliderPos, style,
+                                         slider);
+        return;
+    }
+    const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y),
+                                       static_cast<float>(width), static_cast<float>(height))
+                           .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
+    g.setColour(current_->control);
+    g.fillRoundedRectangle(track, Metrics::kRangeTrackHeight / 2);
+    g.setColour(current_->selection);
+    g.fillRect(track.withLeft(minSliderPos).withRight(maxSliderPos));
+    for (const float position : {minSliderPos, maxSliderPos})
+    {
+        const auto thumb =
+            juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
+                .withCentre({position, track.getCentreY()});
+        g.setColour(current_->onSelection);
+        g.fillEllipse(thumb);
+        g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
+        g.drawEllipse(thumb.reduced(0.5f), 1.0f);
+    }
+}
+
+juce::Font ThemedLookAndFeel::scaled(const juce::Font& font) const
+{
+    return font.withHeight(font.getHeight() * fontScale_);
+}
+
+juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
+{
+    auto* box = LookAndFeel_V4::createSliderTextBox(slider);
+    box->setFont(scaled(juce::FontOptions(Metrics::kFontHeight)));
+    return box;
+}
+
+juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox& box)
+{
+    return scaled(LookAndFeel_V4::getComboBoxFont(box));
+}
+
+juce::Font ThemedLookAndFeel::getPopupMenuFont()
+{
+    return scaled(LookAndFeel_V4::getPopupMenuFont());
+}
+
+juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton& button, const int buttonHeight)
+{
+    return scaled(LookAndFeel_V4::getTextButtonFont(button, buttonHeight));
+}
+
+int ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, const int tabDepth)
+{
+    return juce::roundToInt(static_cast<float>(LookAndFeel_V4::getTabButtonBestWidth(button, tabDepth)) *
+                            fontScale_);
 }
 
 void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver,
@@ -67,22 +157,47 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
     const auto area = button.getLocalBounds().toFloat();
     const bool front = button.isFrontTab();
     g.setColour(front || isMouseOver ? current_->text : current_->dimText);
-    g.setFont(textFont());
+    g.setFont(textFont(button));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     if (front)
     {
         g.setColour(current_->accent);
-        g.fillRect(area.withTop(area.getBottom() - kTabUnderlineHeight));
+        g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
     }
 }
 
 const Palette& paletteOf(const juce::Component& component)
 {
-    if (const auto* themed = dynamic_cast<const ThemedLookAndFeel*>(&component.getLookAndFeel()))
+    if (const auto* themed = themedOf(component))
     {
         return themed->palette();
     }
     return kDarkPalette;
+}
+
+juce::Font fontOfHeight(const juce::Component& component, const float height)
+{
+    return juce::FontOptions(height * fontScaleOf(component));
+}
+
+int textWidth(const juce::Font& font, const juce::String& text)
+{
+    return juce::GlyphArrangement::getStringWidthInt(font, text);
+}
+
+juce::Font textFont(const juce::Component& component)
+{
+    return fontOfHeight(component, Metrics::kFontHeight);
+}
+
+juce::Font smallFont(const juce::Component& component)
+{
+    return fontOfHeight(component, Metrics::kSmallFontHeight);
+}
+
+int widthForFont(const juce::Component& component, const int width)
+{
+    return juce::roundToInt(static_cast<float>(width) * fontScaleOf(component));
 }
 
 } // namespace guitarcomposer::plugin

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MainEditor.h"
 
-#include <algorithm>
-
 namespace guitarcomposer::plugin
 {
 
@@ -11,28 +9,35 @@ namespace
 
 constexpr int kUpkeepPerSecond = 10;
 
+WindowSize sizeOf(const juce::Rectangle<float> area)
+{
+    const auto whole = area.toNearestIntEdges();
+    return {.width = whole.getWidth(), .height = whole.getHeight()};
+}
+
 } // namespace
 
 MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(owner), processor_(owner)
 {
     applied_ = processor_.userSettings().windowSettings();
-    lookAndFeel_.setTheme(applied_.theme);
+    lookAndFeel_.setLook(applied_);
     setLookAndFeel(&lookAndFeel_);
 
-    content_.addAndMakeVisible(topBar_);
+    addAndMakeVisible(topBar_);
     addView(sketchView_, "Sketch", "Write a song's chords section by section.");
     addView(chordLibraryView_, "Chord library", "Mark the chord shapes you can play.");
 #if GUITARCOMPOSER_LAB
     addView(labView_, "Lab", "Developer tools for trying out the engine.");
 #endif
-    content_.addChildComponent(statusBar_);
+    addChildComponent(settingsPopup_);
+    addChildComponent(statusBar_);
     statusBar_.setVisible(applied_.statusBar);
-    addAndMakeVisible(content_);
 
     processor_.userSettings().addListener(*this);
     setResizable(true, true);
-    applyResizeLimits(applied_.scalePercent);
-    openingSize_ = fittedWindowSize(applied_.size, applied_.scalePercent, screenSize());
+    setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension,
+                    kMaxWindowDimension);
+    openingSize_ = fittedWindowSize(applied_.size, screenSize());
     setSize(openingSize_.width, openingSize_.height);
     startTimerHz(kUpkeepPerSecond);
 }
@@ -47,7 +52,7 @@ MainEditor::~MainEditor()
 void MainEditor::addView(Component& view, const juce::String& name, const juce::String& hintText)
 {
     views_.push_back(&view);
-    content_.addChildComponent(view);
+    addChildComponent(view);
     topBar_.addView(name, hintText);
 }
 
@@ -69,11 +74,12 @@ void MainEditor::resized()
 {
     layoutContent();
     trackSize();
+    settingsPopup_.windowResized();
 }
 
 void MainEditor::trackSize()
 {
-    const WindowSize size{.width = getWidth(), .height = getHeight()};
+    const auto size = currentSize();
     if (resizingForSettings_ || !shown_)
     {
         sizeTracker_.resizedBySettings(size, juce::Time::getMillisecondCounter());
@@ -87,9 +93,9 @@ void MainEditor::trackSize()
 void MainEditor::finishOpening()
 {
     shown_ = true;
-    if (WindowSize{.width = getWidth(), .height = getHeight()} == openingSize_)
+    if (currentSize() == openingSize_)
     {
-        resizeForSettings(fittedWindowSize(applied_.size, applied_.scalePercent, screenSize()));
+        resizeForSettings(fittedWindowSize(applied_.size, screenSize()));
     }
     sizeTracker_.expectSettling(juce::Time::getMillisecondCounter());
 }
@@ -100,33 +106,41 @@ void MainEditor::resizeForSettings(const WindowSize size)
     setSize(size.width, size.height);
 }
 
-void MainEditor::rescaleWindow(const int fromPercent, const int toPercent)
+WindowControls MainEditor::windowControls()
 {
-    const auto size = rescaledWindowSize({.width = getWidth(), .height = getHeight()}, fromPercent, toPercent,
-                                         screenSize());
-    applyResizeLimits(toPercent);
-    resizeForSettings(size);
-    rememberSize(size);
+    return {.chooseSize = [this](const WindowSize size) { chooseWindowSize(size); },
+            .displaySize = [this] { return displaySize(); },
+            .currentSize = [this] { return currentSize(); }};
 }
 
-void MainEditor::applyResizeLimits(const int percent)
+void MainEditor::chooseWindowSize(const WindowSize size)
 {
-    const juce::ScopedValueSetter forSettings(resizingForSettings_, true);
-    const auto [minWidth, minHeight] = minimumWindowSize(percent);
-    setResizeLimits(minWidth, minHeight, kMaxWindowDimension, kMaxWindowDimension);
+    const auto fitted = fittedWindowSize(size, screenSize());
+    resizeForSettings(fitted);
+    rememberSize(fitted);
 }
 
-WindowSize MainEditor::screenSize() const
+WindowSize MainEditor::currentSize() const
+{
+    return {.width = getWidth(), .height = getHeight()};
+}
+
+WindowSize MainEditor::displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const
 {
     const auto& displays = juce::Desktop::getInstance().getDisplays();
     const auto* display =
         isShowing() ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
-    if (display == nullptr)
-    {
-        return kMinimumWindowSize;
-    }
-    const auto area = display->userBounds.toNearestIntEdges();
-    return {.width = area.getWidth(), .height = area.getHeight()};
+    return display == nullptr ? kMinimumWindowSize : sizeOf(display->*area);
+}
+
+WindowSize MainEditor::screenSize() const
+{
+    return displayAreaSize(&juce::Displays::Display::userBounds);
+}
+
+WindowSize MainEditor::displaySize() const
+{
+    return displayAreaSize(&juce::Displays::Display::logicalBounds);
 }
 
 void MainEditor::rememberSize(const std::optional<WindowSize>& size) const
@@ -140,15 +154,12 @@ void MainEditor::rememberSize(const std::optional<WindowSize>& size) const
 
 void MainEditor::layoutContent()
 {
-    const float scale = static_cast<float>(applied_.scalePercent) / static_cast<float>(kWholePercent);
-    content_.setTransform(juce::AffineTransform::scale(scale));
-    content_.setBounds(0, 0, juce::roundToInt(static_cast<float>(getWidth()) / scale),
-                       juce::roundToInt(static_cast<float>(getHeight()) / scale));
-    auto area = content_.getLocalBounds();
+    auto area = getLocalBounds();
     if (statusBar_.isVisible())
     {
         statusBar_.setBounds(area.removeFromBottom(Metrics::kStatusBarHeight));
     }
+    settingsPopup_.setBounds(area);
     area.reduce(Metrics::kGutter, Metrics::kGutter);
     topBar_.setBounds(area.removeFromTop(Metrics::kTopBarHeight));
     area.removeFromTop(Metrics::kGutter);
@@ -164,19 +175,14 @@ void MainEditor::layoutContent()
 void MainEditor::userSettingsChanged()
 {
     const auto settings = processor_.userSettings().windowSettings();
-    if (settings.theme != applied_.theme)
+    if (settings.theme != applied_.theme || settings.fontPercent != applied_.fontPercent)
     {
-        lookAndFeel_.setTheme(settings.theme);
+        lookAndFeel_.setLook(settings);
         sendLookAndFeelChange();
         repaint();
     }
-    const int previousScale = applied_.scalePercent;
     applied_ = settings;
     statusBar_.setVisible(settings.statusBar);
-    if (settings.scalePercent != previousScale)
-    {
-        rescaleWindow(previousScale, settings.scalePercent);
-    }
     layoutContent();
 }
 

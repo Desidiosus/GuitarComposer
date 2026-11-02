@@ -44,6 +44,18 @@ target_sources(GuitarComposer PRIVATE
     ui/Hint.cpp
     ui/components/TopBar.cpp
     ui/components/StatusBar.cpp
+    ui/components/SegmentedChoice.cpp
+    ui/components/Switch.cpp
+    ui/components/NumberStepper.cpp
+    ui/components/FretRegionChoice.cpp
+    ui/components/DifficultyChips.cpp
+    ui/components/WindowSizeChoice.cpp
+    ui/settings/SettingRow.cpp
+    ui/settings/SettingsPage.cpp
+    ui/settings/GeneralSettingsPage.cpp
+    ui/settings/ChordNameSettingsPage.cpp
+    ui/settings/GuitarSettingsPage.cpp
+    ui/settings/SettingsPopup.cpp
     ui/MainEditor.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)

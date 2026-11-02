@@ -6,6 +6,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "plugin/WindowSizing.h"
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -40,10 +41,13 @@ enum class ColourTheme : std::uint8_t
     Light
 };
 
+inline constexpr std::array kFontPercents{90, 100, 110, 125, 150};
+inline constexpr int kWholePercent = 100;
+
 struct WindowSettings
 {
     WindowSize size = kMinimumWindowSize;
-    int scalePercent = kDefaultScalePercent;
+    int fontPercent = kWholePercent;
     ColourTheme theme = ColourTheme::Dark;
     bool statusBar = true;
 
