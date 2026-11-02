@@ -4,7 +4,9 @@
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/theory/DisplayOptions.h"
+#include "plugin/WindowSizing.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -32,11 +34,28 @@ struct HandSettings
     bool operator==(const HandSettings&) const = default;
 };
 
+enum class ColourTheme : std::uint8_t
+{
+    Dark,
+    Light
+};
+
+struct WindowSettings
+{
+    WindowSize size = kMinimumWindowSize;
+    int scalePercent = kDefaultScalePercent;
+    ColourTheme theme = ColourTheme::Dark;
+    bool statusBar = true;
+
+    bool operator==(const WindowSettings&) const = default;
+};
+
 struct UserSettings
 {
     ChordNameSettings chordNames;
     bool leftHanded = false;
     HandSettings hand;
+    WindowSettings window;
     guitar::KnownShapes knownShapes;
 
     bool operator==(const UserSettings&) const = default;

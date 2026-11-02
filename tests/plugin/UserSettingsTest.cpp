@@ -16,6 +16,10 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
+    settings.window = {.size = {.width = 1600, .height = 1000},
+                       .scalePercent = 125,
+                       .theme = ColourTheme::Light,
+                       .statusBar = false};
     settings.knownShapes.insert(
         guitar::ShapeKey::of(guitar::Shape{{-1, 3, 2, 0, 1, 0}}, guitar::standardTuning()));
     CHECK(userSettingsFromJson(toJson(settings)) == settings);
@@ -83,6 +87,18 @@ TEST_CASE("chord names always use unicode slash bass c4 and slash degrees", "[us
     CHECK(display.showSlashBass);
     CHECK(display.octaves == theory::OctaveConvention::MiddleC4);
     CHECK(display.inversionStyle == theory::InversionStyle::SlashDegree);
+}
+
+TEST_CASE("bad window settings fall back one field at a time", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({"window": {"size": {"width": 1440, "height": -1},
+                                                  "scalePercent": 115, "theme": "light", "statusBar": "no"}})");
+    REQUIRE(settings.has_value());
+    constexpr WindowSettings kDefaults;
+    CHECK(settings->window.size == kDefaults.size);
+    CHECK(settings->window.scalePercent == kDefaults.scalePercent);
+    CHECK(settings->window.theme == ColourTheme::Light);
+    CHECK(settings->window.statusBar == kDefaults.statusBar);
 }
 
 TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")

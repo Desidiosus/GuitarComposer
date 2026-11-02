@@ -33,6 +33,7 @@ constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Ea
                                                          {guitar::Difficulty::Medium, "medium"},
                                                          {guitar::Difficulty::Hard, "hard"},
                                                          {guitar::Difficulty::VeryHard, "very-hard"}}};
+constexpr Names<ColourTheme, 2> kColourThemes{{{ColourTheme::Dark, "dark"}, {ColourTheme::Light, "light"}}};
 
 const Json* member(const Json& object, const char* key)
 {
@@ -125,6 +126,38 @@ ChordNameSettings chordNamesFrom(const Json& object)
     return names;
 }
 
+std::optional<WindowSize> windowSizeFrom(const Json& object)
+{
+    const auto* value = member(object, "size");
+    if (value == nullptr)
+    {
+        return std::nullopt;
+    }
+    const auto width = integerIn(*value, "width", 1, kMaxWindowDimension);
+    const auto height = integerIn(*value, "height", 1, kMaxWindowDimension);
+    if (!width || !height)
+    {
+        return std::nullopt;
+    }
+    return WindowSize{.width = *width, .height = *height};
+}
+
+std::optional<int> scalePercentFrom(const Json& object)
+{
+    const auto percent = integerIn(object, "scalePercent", kScalePercents.front(), kScalePercents.back());
+    return percent && std::ranges::contains(kScalePercents, *percent) ? percent : std::nullopt;
+}
+
+WindowSettings windowFrom(const Json& object)
+{
+    WindowSettings window;
+    window.size = windowSizeFrom(object).value_or(window.size);
+    window.scalePercent = scalePercentFrom(object).value_or(window.scalePercent);
+    window.theme = choice(object, "theme", kColourThemes).value_or(window.theme);
+    window.statusBar = boolean(object, "statusBar").value_or(window.statusBar);
+    return window;
+}
+
 HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
@@ -176,6 +209,14 @@ OrderedJson chordNamesJson(const ChordNameSettings& names)
             {"secondaryNumerals", names.secondaryNumerals}};
 }
 
+OrderedJson windowJson(const WindowSettings& window)
+{
+    return {{"size", {{"width", window.size.width}, {"height", window.size.height}}},
+            {"scalePercent", window.scalePercent},
+            {"theme", nameOf(kColourThemes, window.theme)},
+            {"statusBar", window.statusBar}};
+}
+
 OrderedJson handJson(const HandSettings& hand)
 {
     const auto& [style, region, difficulties, partialShapes] = hand.preferences;
@@ -213,6 +254,7 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
     const OrderedJson current{{"chordNames", chordNamesJson(settings.chordNames)},
                               {"leftHanded", settings.leftHanded},
                               {"hand", handJson(settings.hand)},
+                              {"window", windowJson(settings.window)},
                               {"knownShapes", known}};
 
     auto document = OrderedJson::parse(previousText, nullptr, false);
@@ -246,6 +288,10 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     if (const auto* hand = member(document, "hand"))
     {
         settings.hand = handFrom(*hand);
+    }
+    if (const auto* window = member(document, "window"))
+    {
+        settings.window = windowFrom(*window);
     }
     settings.knownShapes = knownShapesFrom(document);
     return settings;
