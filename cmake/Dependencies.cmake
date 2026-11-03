@@ -19,12 +19,13 @@ if(GUITARCOMPOSER_BUILD_TESTS)
 endif()
 
 if(GUITARCOMPOSER_BUILD_PLUGIN)
-    # Fixes stale drop positions and frozen drop feedback when dragging files out of the plugin on Linux
     FetchContent_Declare(juce
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-        GIT_TAG 9.0.3
+        GIT_TAG 9.0.5
         GIT_SHALLOW TRUE
-        PATCH_COMMAND git apply ${PROJECT_SOURCE_DIR}/patches/juce-9.0.3-linux-external-drag.patch
+        PATCH_COMMAND git checkout -- .
+        COMMAND git apply ${PROJECT_SOURCE_DIR}/patches/juce-9.0.5-linux-external-drag.patch
+                ${PROJECT_SOURCE_DIR}/patches/juce-9.0.5-linux-xwayland-resize.patch
         UPDATE_DISCONNECTED TRUE)
 
     # No tagged release supports JUCE 9, so this pins a commit on main.

@@ -1,0 +1,23 @@
+diff --git a/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp b/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
+index 88b75111..be00b460 100644
+--- a/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
++++ b/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
+@@ -1635,6 +1635,9 @@ static int getAllEventsMask (bool ignoresMouseClicks)
+     XSetWindowAttributes swa;
+     swa.border_pixel = 0;
+     swa.background_pixmap = None;
++    // Keeps the old contents on screen until the next paint after a resize. Without it, Xwayland
++    // shows the whole window black in between.
++    swa.bit_gravity = NorthWestGravity;
+     swa.colormap = colormap;
+     swa.override_redirect = ((styleFlags & ComponentPeer::windowIsTemporary) != 0) ? True : False;
+     swa.event_mask = getAllEventsMask (styleFlags & ComponentPeer::windowIgnoresMouseClicks);
+@@ -1642,7 +1645,7 @@ static int getAllEventsMask (bool ignoresMouseClicks)
+     auto windowH = X11Symbols::getInstance()->xCreateWindow (display, parentToAddTo != 0 ? parentToAddTo : root,
+                                                              0, 0, 1, 1,
+                                                              0, visualAndDepth.depth, InputOutput, visualAndDepth.visual,
+-                                                             CWBorderPixel | CWColormap | CWBackPixmap | CWEventMask | CWOverrideRedirect,
++                                                             CWBorderPixel | CWColormap | CWBackPixmap | CWBitGravity | CWEventMask | CWOverrideRedirect,
+                                                              &swa);
+ 
+     // Set the window context to identify the window handle object
