@@ -15,6 +15,11 @@ WindowSize sizeOf(const juce::Rectangle<float> area)
     return {.width = whole.getWidth(), .height = whole.getHeight()};
 }
 
+bool drawsOwnResizeCorner(const juce::AudioProcessor& processor)
+{
+    return processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
+}
+
 } // namespace
 
 MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(owner), processor_(owner)
@@ -34,7 +39,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     statusBar_.setVisible(applied_.statusBar);
 
     processor_.userSettings().addListener(*this);
-    setResizable(true, true);
+    setResizable(true, drawsOwnResizeCorner(processor_));
     setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension,
                     kMaxWindowDimension);
     openingSize_ = fittedWindowSize(applied_.size, screenSize());
