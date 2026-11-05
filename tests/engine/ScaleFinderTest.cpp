@@ -172,8 +172,7 @@ TEST_CASE("name search matches names and aliases ignoring case", "[scale-finder]
 
 TEST_CASE("name search ignores spaces around the search text", "[scale-finder]")
 {
-    CHECK(typeNamesOf(find({.filters = {.nameSearch = " natural minor "}})) ==
-          std::set<std::string>{"Aeolian"});
+    CHECK(typeNamesOf(find({.filters = {.nameSearch = " natural minor "}})) == std::set<std::string>{"Aeolian"});
     CHECK(find({.filters = {.nameSearch = "  "}}).size() == kScaleTypeCount * kSemitonesPerOctave);
 }
 
@@ -215,8 +214,8 @@ TEST_CASE("rows count matched notes and chords with tonic and dominant evidence"
 
 TEST_CASE("the dominant is the perfect fifth and scales without one have none", "[scale-finder]")
 {
-    const auto pentatonic = rowNamed(
-        find({.material = {.notes = notesOf("C G"), .chords = chordsOf({"G5"})}}), "C Major pentatonic");
+    const auto pentatonic =
+        rowNamed(find({.material = {.notes = notesOf("C G"), .chords = chordsOf({"G5"})}}), "C Major pentatonic");
     CHECK(pentatonic.hasDominantNote);
     CHECK(pentatonic.dominantChords == 1);
 
@@ -233,8 +232,7 @@ TEST_CASE("C E G ranks C major first", "[scale-finder]")
 
 TEST_CASE("each step of the order decides a tie the earlier steps leave", "[scale-finder]")
 {
-    const auto byNotes = [](const std::string_view notes)
-    { return find({.material = {.notes = notesOf(notes)}}); };
+    const auto byNotes = [](const std::string_view notes) { return find({.material = {.notes = notesOf(notes)}}); };
     const auto byChords = [](std::initializer_list<std::string_view> symbols)
     { return find({.material = {.chords = chordsOf(symbols)}}); };
 
@@ -257,8 +255,8 @@ TEST_CASE("a single material note ranks the scales on that tonic first", "[scale
     CHECK(namesOf(rows).front() == "E Major");
     CHECK(namesOf(rows)[1] == "E Aeolian");
     CHECK(ranksAbove(rows, "C Major", "A Major"));
-    CHECK(std::ranges::is_partitioned(rows, [&](const ScaleMatch& row)
-                                      { return row.scale.tonic().pitchClass() == e; }));
+    CHECK(
+        std::ranges::is_partitioned(rows, [&](const ScaleMatch& row) { return row.scale.tonic().pitchClass() == e; }));
 }
 
 TEST_CASE("common progressions detect their key", "[key-detection]")

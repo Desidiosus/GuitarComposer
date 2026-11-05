@@ -42,11 +42,11 @@ TEST_CASE("major-scale triads and sevenths", "[diatonic]")
 {
     const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
     CHECK(chordsOf(diatonicChords(cMajor, Stack::Triads)) ==
-          std::vector<Chord>{chordOf("C"), chordOf("Dm"), chordOf("Em"), chordOf("F"), chordOf("G"),
-                             chordOf("Am"), chordOf("Bdim")});
+          std::vector<Chord>{chordOf("C"), chordOf("Dm"), chordOf("Em"), chordOf("F"), chordOf("G"), chordOf("Am"),
+                             chordOf("Bdim")});
     CHECK(chordsOf(diatonicChords(cMajor, Stack::Sevenths)) ==
-          std::vector<Chord>{chordOf("Cmaj7"), chordOf("Dm7"), chordOf("Em7"), chordOf("Fmaj7"),
-                             chordOf("G7"), chordOf("Am7"), chordOf("Bm7b5")});
+          std::vector<Chord>{chordOf("Cmaj7"), chordOf("Dm7"), chordOf("Em7"), chordOf("Fmaj7"), chordOf("G7"),
+                             chordOf("Am7"), chordOf("Bm7b5")});
 }
 
 TEST_CASE("extended stacks take scale tones by letter", "[diatonic]")
@@ -54,8 +54,8 @@ TEST_CASE("extended stacks take scale tones by letter", "[diatonic]")
     const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
     CHECK(diatonicChords(cMajor, Stack::Ninths)[2].chord == chordOf("Em7b9"));
     CHECK(diatonicChords(cMajor, Stack::Thirteenths)[0].chord ==
-          Chord(Note(Letter::C, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh,
-                                            kMajorNinth, kPerfectEleventh, kMajorThirteenth}));
+          Chord(Note(Letter::C, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh, kMajorNinth,
+                                            kPerfectEleventh, kMajorThirteenth}));
     CHECK(diatonicChords(cMajor, Stack::Elevenths)[3].chord == chordOf("Fmaj9#11"));
 }
 

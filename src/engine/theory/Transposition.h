@@ -34,8 +34,8 @@ Progression transpose(std::span<const Chord> chords, const Scale& key, int semit
 Progression changeKey(std::span<const Chord> chords, const Scale& from, const Scale& to, KeyChange change);
 std::vector<int> transposeNotes(std::span<const int> midiNotes, int semitones);
 
-std::expected<std::vector<int>, MappingError> mapNotesToScale(std::span<const int> midiNotes,
-                                                              const Scale& from, const Scale& to);
+std::expected<std::vector<int>, MappingError> mapNotesToScale(std::span<const int> midiNotes, const Scale& from,
+                                                              const Scale& to);
 std::expected<Progression, MappingError> mapChordsToScale(std::span<const Chord> chords, const Scale& from,
                                                           const Scale& to);
 

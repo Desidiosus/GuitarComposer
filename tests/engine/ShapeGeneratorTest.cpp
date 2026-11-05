@@ -178,8 +178,7 @@ TEST_CASE("only optional tones and the root of larger chords are left out", "[ge
 TEST_CASE("power chords may use two strings", "[generator]")
 {
     const auto shapes = shapesFor("C5");
-    CHECK(rankOf(shapes, Shape{{kMutedString, 3, 5, kMutedString, kMutedString, kMutedString}}) <
-          shapes.size());
+    CHECK(rankOf(shapes, Shape{{kMutedString, 3, 5, kMutedString, kMutedString, kMutedString}}) < shapes.size());
 }
 
 TEST_CASE("no shape is returned twice and every shape is fingered string by string", "[generator]")
@@ -225,8 +224,7 @@ TEST_CASE("the same chord always gives the same order", "[generator]")
 
 TEST_CASE("every shape in every kind of tuning is playable and complete", "[generator][tunings]")
 {
-    for (const auto* tuningId :
-         {"open-g", "dadgad", "all-fourths", "ukulele", "bass-4", "seven-string", "banjo"})
+    for (const auto* tuningId : {"open-g", "dadgad", "all-fourths", "ukulele", "bass-4", "seven-string", "banjo"})
     {
         for (const auto* symbol : {"C", "Am7", "D7", "Fmaj7", "Bbsus4", "E/G#"})
         {
@@ -250,8 +248,7 @@ TEST_CASE("every shape in every kind of tuning is playable and complete", "[gene
                 }
                 if (chord.bass())
                 {
-                    CHECK(lowestNote(ranked, profile) % theory::kSemitonesPerOctave ==
-                          chord.bassPitchClass());
+                    CHECK(lowestNote(ranked, profile) % theory::kSemitonesPerOctave == chord.bassPitchClass());
                 }
             }
         }
@@ -322,8 +319,7 @@ TEST_CASE("a known movable shape is known on every fret", "[generator][familiari
 TEST_CASE("library shapes are marked familiar", "[generator][familiarity]")
 {
     const auto shapes = shapesFor("C");
-    CHECK(shapes[rankOf(shapes, Shape{{kMutedString, 3, 2, 0, 1, 0}})].facts.familiarity ==
-          Familiarity::Familiar);
+    CHECK(shapes[rankOf(shapes, Shape{{kMutedString, 3, 2, 0, 1, 0}})].facts.familiarity == Familiarity::Familiar);
 }
 
 TEST_CASE("the difficulty filter drops shapes of unchosen difficulties", "[generator][preferences]")

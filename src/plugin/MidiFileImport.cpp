@@ -112,8 +112,7 @@ juce::String trackName(const juce::MidiMessageSequence& sequence, const int trac
     return "Track " + juce::String(trackIndex + 1);
 }
 
-std::vector<analysis::NoteEvent> trackEvents(const juce::MidiMessageSequence& sequence,
-                                             const double ticksPerBeat)
+std::vector<analysis::NoteEvent> trackEvents(const juce::MidiMessageSequence& sequence, const double ticksPerBeat)
 {
     NotePairing pairing(ticksPerBeat);
     double lastTick = 0.0;
@@ -166,8 +165,7 @@ MidiFileResult readMidiFile(juce::InputStream& stream)
     // Negative time formats count SMPTE frames, which have no beats to group chords on.
     if (file.getTimeFormat() <= 0)
     {
-        return std::unexpected(
-            "This MIDI file counts time in frames instead of beats, which isn't supported.");
+        return std::unexpected("This MIDI file counts time in frames instead of beats, which isn't supported.");
     }
 
     const double ticksPerBeat = file.getTimeFormat();

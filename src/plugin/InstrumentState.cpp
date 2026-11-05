@@ -12,14 +12,12 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument,
-                                           const guitar::TuningCatalogue& tunings)
+std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument, const guitar::TuningCatalogue& tunings)
 {
     const auto id = instrument.getProperty(ids::kTuningId).toString().toStdString();
     if (id == guitar::kCustomTuningId)
     {
-        auto custom =
-            guitar::parseTuning(instrument.getProperty(ids::kCustomTuning).toString().toStdString());
+        auto custom = guitar::parseTuning(instrument.getProperty(ids::kCustomTuning).toString().toStdString());
         return custom ? std::optional(*std::move(custom)) : std::nullopt;
     }
     if (const auto* tuning = tunings.find(id))
@@ -34,10 +32,8 @@ std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument,
 void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning)
 {
     const bool custom = tuning.category == guitar::TuningCategory::Custom;
-    instrument.setProperty(ids::kTuningId, juce::String(custom ? guitar::kCustomTuningId : tuning.id),
-                           nullptr);
-    instrument.setProperty(ids::kCustomTuning, custom ? juce::String(guitar::formatTuning(tuning)) : "",
-                           nullptr);
+    instrument.setProperty(ids::kTuningId, juce::String(custom ? guitar::kCustomTuningId : tuning.id), nullptr);
+    instrument.setProperty(ids::kCustomTuning, custom ? juce::String(guitar::formatTuning(tuning)) : "", nullptr);
 }
 
 void storeCapo(juce::ValueTree& instrument, const int capo)

@@ -33,8 +33,7 @@ class RaisedTabButton final : public juce::TabBarButton
         paintFace(g, palette, front);
         g.setColour(front || isMouseOver ? palette.text : palette.dimText);
         g.setFont(textFont(*this));
-        g.drawText(getButtonText(), getLocalBounds().withTrimmedTop(kInactiveTabDrop),
-                   juce::Justification::centred);
+        g.drawText(getButtonText(), getLocalBounds().withTrimmedTop(kInactiveTabDrop), juce::Justification::centred);
     }
 
   private:
@@ -105,9 +104,8 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
     g.setColour(palette.outline);
     g.drawRoundedRectangle(area.reduced(0.5f), Metrics::kCornerRadius + 2, 1.0f);
 
-    const auto box = getLocalArea(&tabs_, tabs_.getLocalBounds().withTrimmedTop(tabs_.getTabBarDepth()))
-                         .toFloat()
-                         .reduced(0.5f);
+    const auto box =
+        getLocalArea(&tabs_, tabs_.getLocalBounds().withTrimmedTop(tabs_.getTabBarDepth())).toFloat().reduced(0.5f);
     juce::Path page;
     page.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(), Metrics::kCornerRadius,
                              Metrics::kCornerRadius, false, false, true, true);
@@ -195,10 +193,9 @@ juce::Rectangle<int> SettingsPopup::dialogBounds() const
 {
     const int pageHeight =
         std::max({general_.preferredHeight(), chordNames_.preferredHeight(), guitar_.preferredHeight()});
-    const int height = Metrics::kDialogHeaderHeight + Metrics::kDialogTabBarHeight + pageHeight +
-                       4 * Metrics::kDialogPadding;
-    return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height)
-        .withCentre(getLocalBounds().getCentre());
+    const int height =
+        Metrics::kDialogHeaderHeight + Metrics::kDialogTabBarHeight + pageHeight + 4 * Metrics::kDialogPadding;
+    return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());
 }
 
 void SettingsPopup::lookAndFeelChanged()

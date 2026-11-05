@@ -143,9 +143,8 @@ class QualityParser
     [[nodiscard]] std::unexpected<ParseError> error(const std::size_t start, std::string message) const
     {
         const auto length = std::max<std::size_t>(position_ - start, 1);
-        return std::unexpected(ParseError{.position = start,
-                                          .token = std::string(text_.substr(start, length)),
-                                          .message = std::move(message)});
+        return std::unexpected(ParseError{
+            .position = start, .token = std::string(text_.substr(start, length)), .message = std::move(message)});
     }
 
     std::optional<int> readNumber()
@@ -235,8 +234,7 @@ class QualityParser
         }
         for (const std::string_view token : kShortMajorMarkers)
         {
-            if (rest().starts_with(token) && rest().size() > token.size() &&
-                text::isDigit(rest()[token.size()]))
+            if (rest().starts_with(token) && rest().size() > token.size() && text::isDigit(rest()[token.size()]))
             {
                 return consume(token);
             }
@@ -291,13 +289,12 @@ class QualityParser
 
     std::optional<int> consumeAlterationSign()
     {
-        static constexpr std::array<std::pair<std::string_view, int>, 6> kAlterationSigns{
-            {{kUnicodeFlat, kFlat},
-             {kUnicodeSharp, kSharp},
-             {kAsciiFlat, kFlat},
-             {kAsciiSharp, kSharp},
-             {"-", kFlat},
-             {"+", kSharp}}};
+        static constexpr std::array<std::pair<std::string_view, int>, 6> kAlterationSigns{{{kUnicodeFlat, kFlat},
+                                                                                           {kUnicodeSharp, kSharp},
+                                                                                           {kAsciiFlat, kFlat},
+                                                                                           {kAsciiSharp, kSharp},
+                                                                                           {"-", kFlat},
+                                                                                           {"+", kSharp}}};
         for (const auto& [token, alteration] : kAlterationSigns)
         {
             if (consume(token))
@@ -330,8 +327,7 @@ class QualityParser
         const auto [alteration, length] = detail::parseAccidentals(rest());
         position_ += length;
         const auto number = readNumber();
-        if (!number ||
-            (*number != 2 && *number != 4 && *number != 6 && *number != 9 && *number != 11 && *number != 13))
+        if (!number || (*number != 2 && *number != 4 && *number != 6 && *number != 9 && *number != 11 && *number != 13))
         {
             return error(start, "only 2, 4, 6, 9, 11 and 13 can be added");
         }
@@ -571,14 +567,13 @@ std::vector<Interval> tertianFormula(const QualitySpec& spec)
     return formula;
 }
 
-std::expected<std::vector<Interval>, ParseError>
-buildFormula(const QualitySpec& spec, const std::string_view text, const std::size_t qualityStart)
+std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec& spec, const std::string_view text,
+                                                              const std::size_t qualityStart)
 {
     const auto fail = [&](std::string message)
     {
-        return std::unexpected(ParseError{.position = qualityStart,
-                                          .token = std::string(text.substr(qualityStart)),
-                                          .message = std::move(message)});
+        return std::unexpected(ParseError{
+            .position = qualityStart, .token = std::string(text.substr(qualityStart)), .message = std::move(message)});
     };
 
     std::vector<Interval> formula;
@@ -588,8 +583,7 @@ buildFormula(const QualitySpec& spec, const std::string_view text, const std::si
         {
             return fail("alt only applies to a plain dominant seventh");
         }
-        formula = {kPerfectUnison, kMajorThird,     kMinorSeventh,
-                   kMinorNinth,    kAugmentedNinth, kMinorThirteenth};
+        formula = {kPerfectUnison, kMajorThird, kMinorSeventh, kMinorNinth, kAugmentedNinth, kMinorThirteenth};
     }
     else if (spec.base == Base::Power)
     {
@@ -630,10 +624,9 @@ std::expected<Note, ParseError> parseSlashBass(const std::string_view text, cons
     const auto bassPrefix = detail::parseNotePrefix(bassText);
     if (!bassPrefix)
     {
-        return std::unexpected(
-            ParseError{.position = position,
-                       .token = std::string(bassText.substr(0, codePointLength(bassText[0]))),
-                       .message = "expected a bass note"});
+        return std::unexpected(ParseError{.position = position,
+                                          .token = std::string(bassText.substr(0, codePointLength(bassText[0]))),
+                                          .message = "expected a bass note"});
     }
     if (auto error = detail::accidentalError(*bassPrefix, bassText, position))
     {
@@ -690,8 +683,7 @@ std::expected<Chord, ParseError> detail::parseQuality(const Note root, const std
 
 bool detail::isMajorMarker(const std::string_view text)
 {
-    return std::ranges::contains(kSymbolicMajorMarkers, text) ||
-           std::ranges::contains(kWordMajorMarkers, text) ||
+    return std::ranges::contains(kSymbolicMajorMarkers, text) || std::ranges::contains(kWordMajorMarkers, text) ||
            std::ranges::contains(kShortMajorMarkers, text) || text == kLetterMajorMarker;
 }
 
@@ -743,10 +735,9 @@ std::expected<std::vector<Chord>, ParseError> parseChordSequence(const std::stri
             {
                 return std::get<Chord>(*parsed);
             }
-            return std::unexpected(
-                ParseError{.position = position,
-                           .token = std::string(symbol),
-                           .message = parsed ? "expected a chord" : parsed.error().message});
+            return std::unexpected(ParseError{.position = position,
+                                              .token = std::string(symbol),
+                                              .message = parsed ? "expected a chord" : parsed.error().message});
         });
 }
 

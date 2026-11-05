@@ -112,13 +112,11 @@ int nearestWithPitchClass(const int midiNote, const int pitchClass)
 
 Progression transpose(const std::span<const Chord> chords, const Scale& key, const int semitones)
 {
-    const Scale movedKey(tonicSpelling(pitchClassOf(key.tonic().pitchClass() + semitones), key.type()),
-                         key.type());
+    const Scale movedKey(tonicSpelling(pitchClassOf(key.tonic().pitchClass() + semitones), key.type()), key.type());
     return changeKey(chords, key, movedKey, KeyChange::Transpose);
 }
 
-Progression changeKey(const std::span<const Chord> chords, const Scale& from, const Scale& to,
-                      const KeyChange change)
+Progression changeKey(const std::span<const Chord> chords, const Scale& from, const Scale& to, const KeyChange change)
 {
     Progression result{.key = to, .chords = {}};
     result.chords.reserve(chords.size());
@@ -140,8 +138,8 @@ std::vector<int> transposeNotes(const std::span<const int> midiNotes, const int 
     return result;
 }
 
-std::expected<std::vector<int>, MappingError> mapNotesToScale(const std::span<const int> midiNotes,
-                                                              const Scale& from, const Scale& to)
+std::expected<std::vector<int>, MappingError> mapNotesToScale(const std::span<const int> midiNotes, const Scale& from,
+                                                              const Scale& to)
 {
     if (from.size() != to.size())
     {
@@ -156,8 +154,8 @@ std::expected<std::vector<int>, MappingError> mapNotesToScale(const std::span<co
     return result;
 }
 
-std::expected<Progression, MappingError> mapChordsToScale(const std::span<const Chord> chords,
-                                                          const Scale& from, const Scale& to)
+std::expected<Progression, MappingError> mapChordsToScale(const std::span<const Chord> chords, const Scale& from,
+                                                          const Scale& to)
 {
     if (from.size() != to.size())
     {

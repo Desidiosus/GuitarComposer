@@ -79,8 +79,7 @@ void DragMidiSource::showStatus(const juce::String& text)
 }
 
 ResultActions::ResultActions(LabContext& labContext, std::function<std::optional<MidiClip>()> clipProvider)
-    : context_(labContext), provider_(std::move(clipProvider)),
-      dragSource_(provider_, [this] { return currentBpm(); })
+    : context_(labContext), provider_(std::move(clipProvider)), dragSource_(provider_, [this] { return currentBpm(); })
 {
     auditionButton_.onClick = [this]
     {
@@ -113,14 +112,12 @@ void ResultActions::exportMidi()
         return;
     }
 
-    chooser_ =
-        std::make_unique<juce::FileChooser>("Export MIDI",
-                                            juce::File::getSpecialLocation(juce::File::userHomeDirectory)
-                                                .getChildFile(safeFileName(clip->name) + ".mid"),
-                                            "*.mid");
+    chooser_ = std::make_unique<juce::FileChooser>(
+        "Export MIDI",
+        juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile(safeFileName(clip->name) + ".mid"),
+        "*.mid");
 
-    chooser_->launchAsync(juce::FileBrowserComponent::saveMode |
-                              juce::FileBrowserComponent::warnAboutOverwriting,
+    chooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::warnAboutOverwriting,
                           [this, clipToWrite = *clip](const juce::FileChooser& fileChooser)
                           { writeExport(clipToWrite, fileChooser.getResult()); });
 }
@@ -132,8 +129,7 @@ void ResultActions::writeExport(const MidiClip& clip, const juce::File& chosen) 
         return;
     }
     // The Linux file chooser returns the typed name without the filter's extension.
-    if (const auto destination = withMidiExtension(chosen);
-        !writeMidiFile(toMidiFile(clip, currentBpm()), destination))
+    if (const auto destination = withMidiExtension(chosen); !writeMidiFile(toMidiFile(clip, currentBpm()), destination))
     {
         juce::AlertWindow::showAsync(
             juce::MessageBoxOptions::makeOptionsOk(juce::MessageBoxIconType::WarningIcon, "Export failed",

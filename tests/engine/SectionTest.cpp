@@ -34,8 +34,7 @@ TEST_CASE("a new chord lasts one bar of the song meter", "[sketch]")
 
 TEST_CASE("a section's own meter sets the length of a new chord", "[sketch]")
 {
-    Section section{.meter =
-                        analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}}};
+    Section section{.meter = analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}}};
 
     insertChord(section, 0, sketchChord("Em"), kCommonTime);
 
@@ -181,8 +180,7 @@ TEST_CASE("triplet grid lines stay reachable after several chords", "[sketch]")
 
     resizeSlot(section, kTripletChords, 0.0, kEighthTriplet);
 
-    CHECK_THAT(section.slots.back().lengthBeats,
-               Catch::Matchers::WithinAbs(kEighthTriplet, analysis::kBeatTolerance));
+    CHECK_THAT(section.slots.back().lengthBeats, Catch::Matchers::WithinAbs(kEighthTriplet, analysis::kBeatTolerance));
 }
 
 TEST_CASE("slot edits at a missing index change nothing", "[sketch]")
@@ -345,22 +343,18 @@ TEST_CASE("moving a chord into the repeat grows it", "[sketch]")
 TEST_CASE("moving the only chord of an ending leaves a rest", "[sketch]")
 {
     const Repeat repeat{.endings = {ending(1, {1}), ending(1, {2})}};
-    Section section{.slots = {slot("C", 4.0), slot("G", 2.0), slot("D", 4.0), slot("B7", 4.0)},
-                    .repeat = repeat};
+    Section section{.slots = {slot("C", 4.0), slot("G", 2.0), slot("D", 4.0), slot("B7", 4.0)}, .repeat = repeat};
 
     moveSlot(section, 1, 4);
 
-    CHECK(section.slots ==
-          std::vector{slot("C", 4.0), noChord(2.0), slot("D", 4.0), slot("B7", 4.0), slot("G", 2.0)});
+    CHECK(section.slots == std::vector{slot("C", 4.0), noChord(2.0), slot("D", 4.0), slot("B7", 4.0), slot("G", 2.0)});
     CHECK(section.repeat == repeat);
 }
 
 TEST_CASE("dropping a chord on its own place keeps the repeat", "[sketch]")
 {
-    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)},
-                           .repeat = Repeat{.endings = {ending(1, {1})}}};
-    const Section twoChordBody{.slots = {slot("C", 4.0), slot("G", 4.0)},
-                               .repeat = Repeat{.bodySlotCount = 2}};
+    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.endings = {ending(1, {1})}}};
+    const Section twoChordBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.bodySlotCount = 2}};
     Section first = loneBody;
     Section second = twoChordBody;
 

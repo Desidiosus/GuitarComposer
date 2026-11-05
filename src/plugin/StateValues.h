@@ -50,8 +50,7 @@ template <typename Enum, std::size_t Size> juce::String choiceName(const Names<E
 }
 
 template <typename Enum, std::size_t Size>
-void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names,
-                 Enum value)
+void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<Enum, Size>& names, Enum value)
 {
     tree.setProperty(id, choiceName(names, value), nullptr);
 }

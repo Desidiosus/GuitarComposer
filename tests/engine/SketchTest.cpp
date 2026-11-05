@@ -30,8 +30,7 @@ std::vector<std::string> namesOf(const Sketch& sketch)
 
 TEST_CASE("a duplicate is a numbered copy right after the original", "[sketch]")
 {
-    const Section verse{
-        .name = "Verse", .role = SectionRole::Verse, .moods = {"dark"}, .slots = {slot("Em", 4.0)}};
+    const Section verse{.name = "Verse", .role = SectionRole::Verse, .moods = {"dark"}, .slots = {slot("Em", 4.0)}};
     auto sketch = sketchOf({{.name = "Intro"}, verse, {.name = "Chorus"}});
 
     const auto copyIndex = duplicateSection(sketch, 1);

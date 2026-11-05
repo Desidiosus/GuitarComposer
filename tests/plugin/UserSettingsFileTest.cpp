@@ -35,10 +35,8 @@ class ScratchFolder
     juce::File folder_ = juce::File::createTempFile("");
 };
 
-const guitar::ShapeKey kOpenC =
-    guitar::ShapeKey::of(guitar::Shape{{-1, 3, 2, 0, 1, 0}}, guitar::standardTuning());
-const guitar::ShapeKey kOpenG =
-    guitar::ShapeKey::of(guitar::Shape{{3, 2, 0, 0, 0, 3}}, guitar::standardTuning());
+const guitar::ShapeKey kOpenC = guitar::ShapeKey::of(guitar::Shape{{-1, 3, 2, 0, 1, 0}}, guitar::standardTuning());
+const guitar::ShapeKey kOpenG = guitar::ShapeKey::of(guitar::Shape{{3, 2, 0, 0, 0, 3}}, guitar::standardTuning());
 
 UserSettings currentOf(const UserSettingsFile& store)
 {
@@ -136,8 +134,7 @@ TEST_CASE("a change that cannot be saved is saved after the next reload", "[user
     CHECK(currentOf(store).leftHanded);
 
     REQUIRE(blocked.deleteFile());
-    UserSettingsFile(path).update([](UserSettings& settings)
-                                  { settings.hand.highestFret = guitar::kFretLimit; });
+    UserSettingsFile(path).update([](UserSettings& settings) { settings.hand.highestFret = guitar::kFretLimit; });
     CHECK(store.reload());
     CHECK(currentOf(store).leftHanded);
     CHECK(currentOf(store).hand.highestFret == guitar::kFretLimit);

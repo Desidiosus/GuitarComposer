@@ -70,8 +70,7 @@ std::optional<Interval> findTone(const Note root, const std::vector<Note>& notes
     return std::nullopt;
 }
 
-std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes,
-                             const std::vector<ToneRequest>& tones)
+std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes, const std::vector<ToneRequest>& tones)
 {
     std::vector formula{kPerfectUnison};
     for (const auto& request : tones)
@@ -122,8 +121,7 @@ std::optional<Chord> diatonicChord(const Scale& scale, const int degree, const S
     return stackOn(*root, scale.notes(), stackTones(stack));
 }
 
-std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree,
-                                                  const Catalogue& catalogue)
+std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree, const Catalogue& catalogue)
 {
     const auto note = noteAtDegree(scale, degree);
     if (!note)

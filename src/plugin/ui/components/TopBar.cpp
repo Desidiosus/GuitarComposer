@@ -18,8 +18,7 @@ constexpr float kIconSize = 0.7f;
 const juce::Path& settingsIcon()
 {
     static const auto kIcon =
-        juce::Drawable::createFromImageData(BinaryData::settings_svg, BinaryData::settings_svgSize)
-            ->getOutlineAsPath();
+        juce::Drawable::createFromImageData(BinaryData::settings_svg, BinaryData::settings_svgSize)->getOutlineAsPath();
     return kIcon;
 }
 
@@ -29,8 +28,7 @@ void TopBar::GearButton::paintButton(juce::Graphics& g, const bool isMouseOver, 
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat();
-    const auto face =
-        isButtonDown ? palette.selection : (isMouseOver ? palette.controlHover : palette.control);
+    const auto face = isButtonDown ? palette.selection : (isMouseOver ? palette.controlHover : palette.control);
     g.setColour(face);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius - 1);
 
@@ -45,8 +43,7 @@ void TopBar::ViewTabs::currentTabChanged(const int index, const juce::String&)
     onChosen_(index);
 }
 
-TopBar::TopBar(std::function<void()> onSettings, std::function<void(int)> onViewChosen)
-    : tabs_(std::move(onViewChosen))
+TopBar::TopBar(std::function<void()> onSettings, std::function<void(int)> onViewChosen) : tabs_(std::move(onViewChosen))
 {
     settings_.onClick = std::move(onSettings);
     setHint(settings_, {.label = "Settings", .text = "Window size, colours, chord names and your guitar."});

@@ -29,8 +29,7 @@ juce::String fileLockName(const juce::File& file)
 
 } // namespace
 
-UserSettingsFile::UserSettingsFile(juce::File file)
-    : file_(std::move(file)), fileLock_(fileLockName(file_))
+UserSettingsFile::UserSettingsFile(juce::File file) : file_(std::move(file)), fileLock_(fileLockName(file_))
 {
     readLatest();
 }

@@ -53,8 +53,7 @@ std::string chordMatchText(const theory::ScaleMatch& match)
 std::string rowText(const theory::ScaleMatch& match, const theory::DisplayOptions& options)
 {
     return padded(theory::formatKey(match.scale, options.accidentals), kNameWidth) + "notes " +
-           padded(noteMatchText(match), kFractionWidth) + "chords " +
-           padded(chordMatchText(match), kFractionWidth);
+           padded(noteMatchText(match), kFractionWidth) + "chords " + padded(chordMatchText(match), kFractionWidth);
 }
 
 std::string tonicChordsText(const theory::ScaleMatch& match)
@@ -119,8 +118,7 @@ class ScaleList::Model final : public juce::ListBoxModel
     {
         if (row >= 0 && row < getNumRows())
         {
-            paintTextRow(g, scaleList_.rows_[static_cast<std::size_t>(row)].text, width, height,
-                         rowIsSelected);
+            paintTextRow(g, scaleList_.rows_[static_cast<std::size_t>(row)].text, width, height, rowIsSelected);
         }
     }
 
@@ -157,8 +155,7 @@ ScaleList::~ScaleList()
 }
 
 std::vector<ScaleList::Row> ScaleList::rowsFor(const std::vector<theory::ScaleMatch>& matches,
-                                               const theory::DisplayOptions& options,
-                                               const bool markDetectedKey)
+                                               const theory::DisplayOptions& options, const bool markDetectedKey)
 {
     std::vector<Row> rows;
     rows.reserve(matches.size());
@@ -234,10 +231,10 @@ void ScaleList::showDetails()
 void ScaleList::audition(const std::size_t row) const
 {
     const auto& scale = rows_[row].match.scale;
-    context_.audition(MidiClip{
-        .name = juce::String(theory::formatKey(scale, context_.processor.displayOptions().accidentals)),
-        .chords = scaleRun(scale),
-        .beatsPerChord = kBeatsPerScaleNote});
+    context_.audition(
+        MidiClip{.name = juce::String(theory::formatKey(scale, context_.processor.displayOptions().accidentals)),
+                 .chords = scaleRun(scale),
+                 .beatsPerChord = kBeatsPerScaleNote});
 }
 
 void ScaleList::useSelectedScale() const

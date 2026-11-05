@@ -65,8 +65,7 @@ int risingZeroCrossings(const std::vector<float>& samples)
 
 float peak(const auto& samples)
 {
-    return std::ranges::max(samples |
-                            std::views::transform([](const float sample) { return std::abs(sample); }));
+    return std::ranges::max(samples | std::views::transform([](const float sample) { return std::abs(sample); }));
 }
 
 } // namespace

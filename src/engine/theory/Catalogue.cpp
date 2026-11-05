@@ -98,8 +98,7 @@ std::expected<std::vector<Interval>, LoadError> readOptionalTones(const Reader& 
     return tones;
 }
 
-std::expected<ChordSymbols, LoadError> readSymbols(const Reader& reader, const Json& entry,
-                                                   const std::string& path)
+std::expected<ChordSymbols, LoadError> readSymbols(const Reader& reader, const Json& entry, const std::string& path)
 {
     const auto symbolObject = reader.requiredObject(entry, "symbol", path);
     if (!symbolObject)
@@ -138,8 +137,8 @@ PitchClassSet requiredMaskOf(const PitchClassSet mask, const std::vector<Interva
     return (mask - pitchClassMask(optional)).with(0);
 }
 
-std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const Json& entry,
-                                                   const std::string& path, std::string id)
+std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const Json& entry, const std::string& path,
+                                                   std::string id)
 {
     ChordQuality quality;
     quality.id = std::move(id);
@@ -200,8 +199,7 @@ std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const J
 
 std::expected<std::vector<ChordQuality>, LoadError> loadQualities(const std::string_view text)
 {
-    return loadEntries<ChordQuality>(Reader("chords"), text, "guitarcomposer.chords", "qualities",
-                                     readQuality);
+    return loadEntries<ChordQuality>(Reader("chords"), text, "guitarcomposer.chords", "qualities", readQuality);
 }
 
 double brightnessOf(const std::vector<Interval>& formula)
@@ -218,8 +216,8 @@ double brightnessOf(const std::vector<Interval>& formula)
     return sum / static_cast<double>(formula.size()) / 3.0;
 }
 
-std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Json& entry,
-                                                  const std::string& path, std::string id)
+std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Json& entry, const std::string& path,
+                                                  std::string id)
 {
     ScaleType scale;
     scale.id = std::move(id);
@@ -280,8 +278,7 @@ std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Js
     }
     scale.description = std::move(*description);
 
-    const auto commonness =
-        reader.requiredInteger(entry, "commonness", path, kLowestCommonness, kHighestCommonness);
+    const auto commonness = reader.requiredInteger(entry, "commonness", path, kLowestCommonness, kHighestCommonness);
     if (!commonness)
     {
         return std::unexpected(commonness.error());
@@ -349,8 +346,7 @@ LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std
     catalogue.bestByMask_.assign(kPitchClassSetCount, nullptr);
     for (const auto& quality : catalogue.qualities_)
     {
-        if (auto& best = catalogue.bestByMask_[quality.mask.mask()];
-            best == nullptr || ranksBefore(quality, *best))
+        if (auto& best = catalogue.bestByMask_[quality.mask.mask()]; best == nullptr || ranksBefore(quality, *best))
         {
             best = &quality;
         }
@@ -381,8 +377,7 @@ const ChordQuality* Catalogue::quality(const std::string_view id) const
 
 const ScaleType* Catalogue::scale(const std::string_view idNameOrAlias) const
 {
-    const auto matches = [&](const std::string_view candidate)
-    { return equalsIgnoringCase(candidate, idNameOrAlias); };
+    const auto matches = [&](const std::string_view candidate) { return equalsIgnoringCase(candidate, idNameOrAlias); };
     const auto found = std::ranges::find_if(
         scales_, [&](const ScaleType& scale)
         { return matches(scale.id) || matches(scale.name) || std::ranges::any_of(scale.aliases, matches); });
@@ -423,8 +418,7 @@ std::vector<const ChordQuality*> Catalogue::qualitiesWithMask(const PitchClassSe
         }
     }
 
-    std::ranges::stable_sort(matches, [](const ChordQuality* a, const ChordQuality* b)
-                             { return ranksBefore(*a, *b); });
+    std::ranges::stable_sort(matches, [](const ChordQuality* a, const ChordQuality* b) { return ranksBefore(*a, *b); });
     return matches;
 }
 

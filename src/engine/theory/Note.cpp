@@ -18,8 +18,7 @@ namespace
 
 constexpr std::array kNaturalPitchClasses{0, 2, 4, 5, 7, 9, 11};
 constexpr std::array kLetterFifths{0, 2, 4, -1, 1, 3, 5};
-constexpr std::array kLettersByFifths{Letter::F, Letter::C, Letter::G, Letter::D,
-                                      Letter::A, Letter::E, Letter::B};
+constexpr std::array kLettersByFifths{Letter::F, Letter::C, Letter::G, Letter::D, Letter::A, Letter::E, Letter::B};
 constexpr std::string_view kLetterNames = "CDEFGAB";
 
 struct AccidentalSpelling
@@ -80,8 +79,8 @@ detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
     while (result.length < text.size())
     {
         const auto rest = text.substr(result.length);
-        const auto match = std::ranges::find_if(kAccidentalSpellings, [&](const AccidentalSpelling& s)
-                                                { return rest.starts_with(s.text); });
+        const auto match = std::ranges::find_if(kAccidentalSpellings,
+                                                [&](const AccidentalSpelling& s) { return rest.starts_with(s.text); });
         if (match == kAccidentalSpellings.end())
         {
             break;

@@ -38,19 +38,18 @@ void recolourText(const juce::Component& parent)
 } // namespace
 
 LabView::LabView(GuitarComposerProcessor& owner)
-    : processor_(owner), context_{.processor = owner,
-                                  .audition = [this](const MidiClip& clip) { auditionRequested(clip); },
-                                  .worker = worker_},
-      labInstrumentBar_(
-          embeddedTunings(),
-          {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
-           .capoChanged = [this](const int capo) { processor_.setCapo(capo); },
-           .searchLimitsChanged =
-               [this](const int maxSpan, const int maxFingers)
-           {
-               storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
-               showLatestSettings();
-           }})
+    : processor_(owner),
+      context_{
+          .processor = owner, .audition = [this](const MidiClip& clip) { auditionRequested(clip); }, .worker = worker_},
+      labInstrumentBar_(embeddedTunings(),
+                        {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
+                         .capoChanged = [this](const int capo) { processor_.setCapo(capo); },
+                         .searchLimitsChanged =
+                             [this](const int maxSpan, const int maxFingers)
+                         {
+                             storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
+                             showLatestSettings();
+                         }})
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),

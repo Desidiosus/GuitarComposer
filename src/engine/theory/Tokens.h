@@ -14,8 +14,8 @@ namespace guitarcomposer::theory
 {
 
 template <typename Value, typename Read>
-std::expected<std::vector<Value>, ParseError> readTokens(const std::string_view text,
-                                                         const std::string_view separators, const Read& read)
+std::expected<std::vector<Value>, ParseError> readTokens(const std::string_view text, const std::string_view separators,
+                                                         const Read& read)
 {
     std::vector<Value> values;
     std::size_t position = 0;
@@ -39,8 +39,8 @@ std::expected<std::vector<Value>, ParseError> readTokens(const std::string_view 
 }
 
 template <typename Value, typename Parse>
-std::expected<std::vector<Value>, ParseError>
-parseTokens(const std::string_view text, const std::string_view separators, const Parse& parse)
+std::expected<std::vector<Value>, ParseError> parseTokens(const std::string_view text,
+                                                          const std::string_view separators, const Parse& parse)
 {
     return readTokens<Value>(
         text, separators,

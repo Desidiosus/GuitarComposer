@@ -37,8 +37,7 @@ void DifficultyChips::setChosen(const guitar::DifficultySet chosen)
 {
     for (std::size_t index = 0; index < chips_.size(); ++index)
     {
-        chips_[index].setToggleState(chosen.contains(kDifficultyLabels[index].first),
-                                     juce::dontSendNotification);
+        chips_[index].setToggleState(chosen.contains(kDifficultyLabels[index].first), juce::dontSendNotification);
     }
 }
 

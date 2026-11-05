@@ -160,8 +160,7 @@ TEST_CASE("roman numerals parse into chords", "[roman]")
 
     const auto cDorian = key(Letter::C, 0, "dorian");
     CHECK(parseNumerals("VII", cDorian, {}).value().front() == chordOf("Bb"));
-    CHECK(parseNumerals("VII", cDorian, with(NumeralReference::MajorOfTonic)).value().front() ==
-          chordOf("B"));
+    CHECK(parseNumerals("VII", cDorian, with(NumeralReference::MajorOfTonic)).value().front() == chordOf("B"));
 }
 
 TEST_CASE("roman numeral parse errors point at the token", "[roman]")
@@ -231,16 +230,14 @@ TEST_CASE("two-note chords on every degree render numerals that parse back", "[r
     CHECK(numeral("Cno5", cMajor).text == "Ino5");
     CHECK(numeral("Dmno5", cMajor).text == "iino5");
 
-    const std::vector intervals{kMinorSecond,    kMajorSecond,      kMinorThird,      kMajorThird,
-                                kPerfectFourth,  kAugmentedFourth,  kDiminishedFifth, kPerfectFifth,
-                                kAugmentedFifth, kMinorSixth,       kMajorSixth,      kMinorSeventh,
-                                kMajorSeventh,   kDiminishedSeventh};
+    const std::vector intervals{kMinorSecond,     kMajorSecond,     kMinorThird,   kMajorThird,       kPerfectFourth,
+                                kAugmentedFourth, kDiminishedFifth, kPerfectFifth, kAugmentedFifth,   kMinorSixth,
+                                kMajorSixth,      kMinorSeventh,    kMajorSeventh, kDiminishedSeventh};
     for (const auto& root : cMajor.notes())
     {
         for (const auto& interval : intervals)
         {
-            for (const auto& chord :
-                 {Chord(root, {interval}), Chord(root, {interval}, transpose(root, interval))})
+            for (const auto& chord : {Chord(root, {interval}), Chord(root, {interval}, transpose(root, interval))})
             {
                 const auto text = romanNumeral(chord, cMajor, shippedCatalogue(), {}).text;
                 INFO(formatNote(root) << " + " << interval.token() << " rendered as " << text);
@@ -350,9 +347,9 @@ TEST_CASE("secondary numerals parse in the key of their target", "[roman]")
     CHECK(parseNumerals("ii7/V", cMajor, {}).value().front() == chordOf("Am7"));
     CHECK(parseNumerals("IV/IV", cMajor, {}).value().front() == chordOf("Bb"));
     CHECK(parseNumerals("V65/V", cMajor, {}).value().front() == chordOf("D7/F#"));
-    CHECK(parseNumerals("V7/bIII", key(Letter::C, 0, "aeolian"), with(NumeralReference::MajorOfTonic))
-              .value()
-              .front() == chordOf("Bb7"));
+    CHECK(
+        parseNumerals("V7/bIII", key(Letter::C, 0, "aeolian"), with(NumeralReference::MajorOfTonic)).value().front() ==
+        chordOf("Bb7"));
 }
 
 TEST_CASE("errors inside a secondary numeral report the whole token", "[roman]")

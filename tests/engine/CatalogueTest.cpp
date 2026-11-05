@@ -24,8 +24,7 @@ std::string chordsWith(const std::string& qualities)
 }
 
 constexpr std::string_view kNoScales = R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})";
-constexpr std::string_view kNoChords =
-    R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})";
+constexpr std::string_view kNoChords = R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})";
 
 LoadError chordError(const std::string& qualities)
 {
@@ -40,9 +39,8 @@ std::string loaderPath(const std::string& pointer)
     std::istringstream parts(pointer.substr(1));
     for (std::string part; std::getline(parts, part, '/');)
     {
-        path += std::isdigit(static_cast<unsigned char>(part.front())) != 0
-                    ? "[" + part + "]"
-                    : (path.empty() ? "" : ".") + part;
+        path += std::isdigit(static_cast<unsigned char>(part.front())) != 0 ? "[" + part + "]"
+                                                                            : (path.empty() ? "" : ".") + part;
     }
     return path;
 }
@@ -58,8 +56,7 @@ TEST_CASE("qualities load with formulas and masks and symbols", "[catalogue]")
     const auto* minorSeventh = catalogue.quality("m7");
     REQUIRE(minorSeventh != nullptr);
 
-    CHECK(minorSeventh->formula ==
-          std::vector<Interval>{kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh});
+    CHECK(minorSeventh->formula == std::vector<Interval>{kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh});
     CHECK(minorSeventh->mask == PitchClassSet::of({0, 3, 7, 10}));
     CHECK(minorSeventh->requiredMask == PitchClassSet::of({0, 3, 10}));
     CHECK(minorSeventh->minor);
@@ -134,8 +131,7 @@ TEST_CASE("brightness orders the diatonic modes from Lydian to Locrian", "[catal
                                                 "aeolian", "phrygian", "locrian"};
     for (std::size_t i = 1; i < brightToDark.size(); ++i)
     {
-        CHECK(catalogue.scale(brightToDark[i - 1])->brightness >
-              catalogue.scale(brightToDark[i])->brightness);
+        CHECK(catalogue.scale(brightToDark[i - 1])->brightness > catalogue.scale(brightToDark[i])->brightness);
     }
 }
 
@@ -155,31 +151,27 @@ TEST_CASE("load errors name the document and the JSON path", "[catalogue]")
     REQUIRE_FALSE(wrongFormat.has_value());
     CHECK(wrongFormat.error().path == "format");
 
-    const auto newerVersion =
-        Catalogue::fromJson(R"({"format": "guitarcomposer.chords", "version": 2})", kNoScales);
+    const auto newerVersion = Catalogue::fromJson(R"({"format": "guitarcomposer.chords", "version": 2})", kNoScales);
     REQUIRE_FALSE(newerVersion.has_value());
     CHECK(newerVersion.error().path == "version");
 
     CHECK(chordError(kValidQuality + "," + kValidQuality).path == "qualities[1].id");
-    CHECK(chordError(
-              R"({"id": "x", "formula": ["1","x3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1})")
+    CHECK(chordError(R"({"id": "x", "formula": ["1","x3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1})")
               .path == "qualities[0].formula[1]");
-    CHECK(chordError(
-              R"({"id": "x", "formula": ["3","5"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1})")
-              .path == "qualities[0].formula");
+    CHECK(
+        chordError(R"({"id": "x", "formula": ["3","5"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1})").path ==
+        "qualities[0].formula");
     CHECK(
         chordError(
             R"({"id": "x", "formula": ["1","3"], "optional": ["5"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1})")
             .path == "qualities[0].optional[0]");
-    CHECK(chordError(
-              R"({"id": "x", "formula": ["1","3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 11})")
+    CHECK(chordError(R"({"id": "x", "formula": ["1","3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 11})")
               .path == "qualities[0].complexity");
     CHECK(chordError(R"({"id": "x", "formula": ["1","3"], "symbol": {"long": "x"}, "complexity": 1})").path ==
           "qualities[0].symbol.pop");
 
     const auto badScale = Catalogue::fromJson(
-        kNoChords,
-        R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "formula": ["1"]}]})");
+        kNoChords, R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "formula": ["1"]}]})");
     REQUIRE_FALSE(badScale.has_value());
     CHECK(badScale.error().document == "scales");
     CHECK(badScale.error().path == "scales[0].name");

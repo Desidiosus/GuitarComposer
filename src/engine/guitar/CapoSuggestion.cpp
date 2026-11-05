@@ -17,8 +17,8 @@ int distanceFromC(const theory::Chord& chord)
     return std::abs(chord.root().fifths()) + (chord.bass() ? std::abs(chord.bass()->fifths()) : 0);
 }
 
-std::vector<std::optional<RankedShape>> bestShapes(const std::vector<theory::Chord>& chords,
-                                                   const Profile& profile, const ShapeSources& sources)
+std::vector<std::optional<RankedShape>> bestShapes(const std::vector<theory::Chord>& chords, const Profile& profile,
+                                                   const ShapeSources& sources)
 {
     std::vector<std::optional<RankedShape>> shapes;
     for (auto chord = chords.begin(); chord != chords.end(); ++chord)
@@ -46,8 +46,7 @@ theory::Chord chordUnderCapo(const theory::Chord& sounding, const int capo)
 
 bool CapoOption::playable() const
 {
-    return std::ranges::all_of(shapes,
-                               [](const std::optional<RankedShape>& shape) { return shape.has_value(); });
+    return std::ranges::all_of(shapes, [](const std::optional<RankedShape>& shape) { return shape.has_value(); });
 }
 
 std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, const Profile& profile,

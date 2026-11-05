@@ -83,8 +83,7 @@ struct NotePrefix
 };
 
 std::optional<NotePrefix> parseNotePrefix(std::string_view text);
-std::optional<ParseError> accidentalError(const NotePrefix& prefix, std::string_view note,
-                                          std::size_t offset = 0);
+std::optional<ParseError> accidentalError(const NotePrefix& prefix, std::string_view note, std::size_t offset = 0);
 
 } // namespace detail
 

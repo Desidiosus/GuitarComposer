@@ -33,8 +33,7 @@ juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, j
     return *restored;
 }
 
-juce::ValueTree
-restoredInstrument(const std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
+juce::ValueTree restoredInstrument(const std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
 {
     return restoredWith(values).getChildWithName(ids::kInstrument);
 }
@@ -120,8 +119,7 @@ TEST_CASE("restoring state replaces instrument values out of range", "[state][in
 
 TEST_CASE("restoring state keeps valid instrument values", "[state][instrument]")
 {
-    const auto instrument =
-        restoredInstrument({{ids::kTuningId, "open-g"}, {ids::kCapo, juce::String(kHighestCapo)}});
+    const auto instrument = restoredInstrument({{ids::kTuningId, "open-g"}, {ids::kCapo, juce::String(kHighestCapo)}});
     CHECK(instrument.getProperty(ids::kTuningId) == "open-g");
     CHECK(static_cast<int>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
 }

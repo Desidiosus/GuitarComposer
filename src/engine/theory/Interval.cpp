@@ -102,8 +102,7 @@ int Interval::simpleNumber() const
 
 int Interval::semitones() const
 {
-    return naturalAbove(number_).pitchClass() + kSemitonesPerOctave * ((number_ - 1) / kLettersPerOctave) +
-           alteration_;
+    return naturalAbove(number_).pitchClass() + kSemitonesPerOctave * ((number_ - 1) / kLettersPerOctave) + alteration_;
 }
 
 int Interval::pitchClassOffset() const
@@ -118,8 +117,7 @@ int Interval::fifths() const
 
 IntervalQuality Interval::quality() const
 {
-    return isPerfectClass(simpleNumber()) ? perfectClassQuality(alteration_)
-                                          : imperfectClassQuality(alteration_);
+    return isPerfectClass(simpleNumber()) ? perfectClassQuality(alteration_) : imperfectClassQuality(alteration_);
 }
 
 std::string Interval::token(const Accidentals accidentals) const
@@ -137,34 +135,34 @@ std::expected<Interval, ParseError> parseInterval(const std::string_view token)
     const auto [alteration, length] = detail::parseAccidentals(token);
     if (alteration < kMinAlteration || alteration > kMaxAlteration)
     {
-        return std::unexpected(ParseError{
-            .position = 0, .token = std::string(token), .message = "interval alteration out of range"});
+        return std::unexpected(
+            ParseError{.position = 0, .token = std::string(token), .message = "interval alteration out of range"});
     }
 
     const auto digits = token.substr(length);
     if (digits.empty())
     {
-        return std::unexpected(ParseError{
-            .position = length, .token = std::string(token), .message = "missing interval number"});
+        return std::unexpected(
+            ParseError{.position = length, .token = std::string(token), .message = "missing interval number"});
     }
 
     int number = 0;
     const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), number);
     if (error == std::errc::result_out_of_range)
     {
-        return std::unexpected(ParseError{
-            .position = length, .token = std::string(digits), .message = "interval number out of range"});
+        return std::unexpected(
+            ParseError{.position = length, .token = std::string(digits), .message = "interval number out of range"});
     }
     if (error != std::errc{} || number < 1)
     {
-        return std::unexpected(ParseError{
-            .position = length, .token = std::string(digits), .message = "invalid interval number"});
+        return std::unexpected(
+            ParseError{.position = length, .token = std::string(digits), .message = "invalid interval number"});
     }
 
     if (number > kMaxIntervalNumber)
     {
-        return std::unexpected(ParseError{
-            .position = length, .token = std::string(digits), .message = "interval number out of range"});
+        return std::unexpected(
+            ParseError{.position = length, .token = std::string(digits), .message = "interval number out of range"});
     }
 
     if (const auto consumed = static_cast<std::size_t>(end - digits.data()); consumed != digits.size())
@@ -193,8 +191,7 @@ Interval enharmonic(const Interval interval, const int steps)
 
 Interval intervalBetween(const Note from, const Note to)
 {
-    const int number =
-        positiveModulo(letterIndex(to.letter()) - letterIndex(from.letter()), kLettersPerOctave) + 1;
+    const int number = positiveModulo(letterIndex(to.letter()) - letterIndex(from.letter()), kLettersPerOctave) + 1;
     const int fifthsDifference = to.fifths() - from.fifths();
     const int alteration = (fifthsDifference - naturalAbove(number).fifths()) / kFifthsPerSharp;
     return Interval(number, alteration);

@@ -37,8 +37,7 @@ guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor)
     return setup;
 }
 
-void storeLab(const LabContext& context,
-              std::initializer_list<std::pair<juce::Identifier, juce::var>> changes)
+void storeLab(const LabContext& context, std::initializer_list<std::pair<juce::Identifier, juce::var>> changes)
 {
     context.processor.updateLabSettings(
         [&changes](juce::ValueTree& lab)

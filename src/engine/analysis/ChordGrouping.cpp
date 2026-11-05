@@ -48,8 +48,8 @@ std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
         changes.push_back(
             {.time = snapped(event.startBeats + event.durationBeats), .pressed = false, .note = event.note});
     }
-    std::ranges::sort(changes, {}, [](const NoteChange& change)
-                      { return std::tuple(change.time, change.pressed, change.note); });
+    std::ranges::sort(changes, {},
+                      [](const NoteChange& change) { return std::tuple(change.time, change.pressed, change.note); });
     return changes;
 }
 
@@ -97,10 +97,7 @@ class HeldNotes
 
     static bool isRelease(const NoteChange& change) { return !change.pressed; }
 
-    static bool sameTimeAs(const NoteChange& first, const NoteChange& second)
-    {
-        return first.time == second.time;
-    }
+    static bool sameTimeAs(const NoteChange& first, const NoteChange& second) { return first.time == second.time; }
 
     void press(const double time)
     {
@@ -184,13 +181,11 @@ theory::ChordName nameOf(const NoteGroup& group, const theory::Catalogue& catalo
     return *theory::nameNotes(theory::NoteInput::fromMidi(group.notes), catalogue, context, options);
 }
 
-theory::ScaleMaterial scaleMaterial(const std::span<const NoteEvent> events,
-                                    const std::span<const NoteGroup> groups,
+theory::ScaleMaterial scaleMaterial(const std::span<const NoteEvent> events, const std::span<const NoteGroup> groups,
                                     const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     theory::ScaleMaterial material;
-    material.notes =
-        pitchClassesOf(events | std::views::filter(&isSounding) | std::views::transform(&NoteEvent::note));
+    material.notes = pitchClassesOf(events | std::views::filter(&isSounding) | std::views::transform(&NoteEvent::note));
     for (const auto& group : groups)
     {
         material.chords.push_back(nameOf(group, catalogue, {}, options).chord);
@@ -209,10 +204,8 @@ Detection detectChords(const std::span<const NoteEvent> events, const theory::Ca
                        const theory::DisplayOptions& options)
 {
     const auto groups = groupNotes(events);
-    auto scales =
-        theory::findScales({.material = scaleMaterial(events, groups, catalogue, options)}, catalogue);
-    const theory::SpellingContext key{.key = scales.empty() ? std::nullopt
-                                                            : std::optional(scales.front().scale)};
+    auto scales = theory::findScales({.material = scaleMaterial(events, groups, catalogue, options)}, catalogue);
+    const theory::SpellingContext key{.key = scales.empty() ? std::nullopt : std::optional(scales.front().scale)};
     Detection detection{.chords = {}, .scales = std::move(scales)};
     for (const auto& group : groups)
     {

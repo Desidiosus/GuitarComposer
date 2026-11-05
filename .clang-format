@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 BasedOnStyle: LLVM
 IndentWidth: 4
-ColumnLimit: 110
+ColumnLimit: 120
 BreakBeforeBraces: Allman
 PointerAlignment: Left
 AllowShortFunctionsOnASingleLine: Inline

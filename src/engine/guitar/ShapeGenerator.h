@@ -38,7 +38,6 @@ struct Setup
 
 std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,
                                         const ShapeSources& sources);
-std::optional<RankedShape> bestShape(const theory::Chord& chord, const Profile& profile,
-                                     const ShapeSources& sources);
+std::optional<RankedShape> bestShape(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources);
 
 } // namespace guitarcomposer::guitar

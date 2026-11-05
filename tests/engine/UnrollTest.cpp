@@ -16,12 +16,11 @@ TEST_CASE("unrolled chords follow each other from the section start", "[unroll]"
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
-              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1},
-              {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2},
-          });
+    CHECK(unrolled.chords == std::vector<TimedChord>{
+                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
+                                 {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1},
+                                 {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2},
+                             });
     CHECK(unrolled.lengthBeats == 8.0);
 }
 
@@ -31,11 +30,10 @@ TEST_CASE("rests take time but play nothing", "[unroll]")
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
-              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("G"), .slotIndex = 2},
-          });
+    CHECK(unrolled.chords == std::vector<TimedChord>{
+                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
+                                 {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("G"), .slotIndex = 2},
+                             });
     CHECK(unrolled.lengthBeats == 14.0);
 }
 

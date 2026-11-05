@@ -18,17 +18,15 @@ using OrderedJson = nlohmann::ordered_json;
 
 constexpr int kJsonIndent = 2;
 
-constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{{{theory::SymbolStyle::Pop, "pop"},
-                                                       {theory::SymbolStyle::Jazz, "jazz"},
-                                                       {theory::SymbolStyle::Harte, "harte"}}};
+constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{
+    {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}, {theory::SymbolStyle::Harte, "harte"}}};
 constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingPolicy::ScaleAware, "scale"},
                                                               {theory::SpellingPolicy::Sharps, "sharps"},
                                                               {theory::SpellingPolicy::Flats, "flats"}}};
 constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
     {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
-constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{{{guitar::ShapeStyle::Either, "either"},
-                                                     {guitar::ShapeStyle::Open, "open"},
-                                                     {guitar::ShapeStyle::Barre, "barre"}}};
+constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{
+    {{guitar::ShapeStyle::Either, "either"}, {guitar::ShapeStyle::Open, "open"}, {guitar::ShapeStyle::Barre, "barre"}}};
 constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
                                                          {guitar::Difficulty::Medium, "medium"},
                                                          {guitar::Difficulty::Hard, "hard"},
@@ -120,8 +118,7 @@ ChordNameSettings chordNamesFrom(const Json& object)
     ChordNameSettings names;
     names.symbolStyle = choice(object, "symbolStyle", kSymbolStyles).value_or(names.symbolStyle);
     names.spelling = choice(object, "spelling", kSpellingPolicies).value_or(names.spelling);
-    names.numeralReference =
-        choice(object, "numeralReference", kNumeralReferences).value_or(names.numeralReference);
+    names.numeralReference = choice(object, "numeralReference", kNumeralReferences).value_or(names.numeralReference);
     names.secondaryNumerals = boolean(object, "secondaryNumerals").value_or(names.secondaryNumerals);
     return names;
 }
@@ -251,9 +248,8 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
         document = OrderedJson{{"version", kUserSettingsVersion}};
     }
     const auto& previousVersion = document["version"];
-    const int version = previousVersion.is_number_integer()
-                            ? std::max(previousVersion.get<int>(), kUserSettingsVersion)
-                            : kUserSettingsVersion;
+    const int version = previousVersion.is_number_integer() ? std::max(previousVersion.get<int>(), kUserSettingsVersion)
+                                                            : kUserSettingsVersion;
     document.merge_patch(current);
     document["version"] = version;
     return document.dump(kJsonIndent);

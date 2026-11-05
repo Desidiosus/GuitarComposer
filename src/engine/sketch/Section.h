@@ -103,8 +103,7 @@ double oneBarAt(const Section& section, std::size_t index, const analysis::Meter
 
 void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
-void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter,
-                   Joins joins = Joins::Next);
+void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
 void moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);

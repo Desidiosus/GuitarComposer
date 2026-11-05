@@ -10,7 +10,6 @@ namespace guitarcomposer::plugin
 {
 
 void drawChordDiagram(juce::Graphics& g, juce::Rectangle<float> bounds, const guitar::Shape& shape,
-                      const guitar::Fingering& fingering, bool mirrored, juce::Colour ink,
-                      juce::Colour background);
+                      const guitar::Fingering& fingering, bool mirrored, juce::Colour ink, juce::Colour background);
 
 } // namespace guitarcomposer::plugin

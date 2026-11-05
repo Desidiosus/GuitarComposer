@@ -42,8 +42,7 @@ juce::MidiMessageSequence notes(const int channel, const std::vector<int>& midiN
     return sequence;
 }
 
-MidiFileResult read(const std::vector<juce::MidiMessageSequence>& tracks,
-                    const int timeFormat = kTicksPerBeat)
+MidiFileResult read(const std::vector<juce::MidiMessageSequence>& tracks, const int timeFormat = kTicksPerBeat)
 {
     juce::MidiFile file;
     if (timeFormat > 0)
@@ -74,9 +73,8 @@ TEST_CASE("note-on and note-off pairs become note events in beats", "[midifile]"
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks.size() == 1);
     CHECK(contents->tracks[0].events ==
-          std::vector<analysis::NoteEvent>{
-              {.startBeats = 1.0, .durationBeats = 1.5, .note = 60, .velocity = 90},
-              {.startBeats = 1.0, .durationBeats = 1.5, .note = 64, .velocity = 90}});
+          std::vector<analysis::NoteEvent>{{.startBeats = 1.0, .durationBeats = 1.5, .note = 60, .velocity = 90},
+                                           {.startBeats = 1.0, .durationBeats = 1.5, .note = 64, .velocity = 90}});
 }
 
 TEST_CASE("a note-on with velocity 0 ends the note", "[midifile]")
@@ -100,10 +98,10 @@ TEST_CASE("notes still held at the end of a track end at its last event", "[midi
 
 TEST_CASE("notes pair up per channel", "[midifile]")
 {
-    const auto contents = read(
-        {track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{80}), 0.0),
-                at(juce::MidiMessage::noteOn(2, 60, juce::uint8{80}), 1.0),
-                at(juce::MidiMessage::noteOff(2, 60), 2.0), at(juce::MidiMessage::noteOff(1, 60), 4.0)})});
+    const auto contents =
+        read({track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{80}), 0.0),
+                     at(juce::MidiMessage::noteOn(2, 60, juce::uint8{80}), 1.0),
+                     at(juce::MidiMessage::noteOff(2, 60), 2.0), at(juce::MidiMessage::noteOff(1, 60), 4.0)})});
 
     REQUIRE(contents.has_value());
     const auto& events = contents->tracks[0].events;
@@ -129,8 +127,7 @@ TEST_CASE("only tracks with notes are listed with their names", "[midifile]")
     auto named = notes(1, {60}, 0.0, 1.0);
     named.addEvent(juce::MidiMessage::textMetaEvent(3, "Piano"));
 
-    const auto contents =
-        read({track({juce::MidiMessage::tempoMetaEvent(500000)}), named, notes(2, {48}, 0.0, 1.0)});
+    const auto contents = read({track({juce::MidiMessage::tempoMetaEvent(500000)}), named, notes(2, {48}, 0.0, 1.0)});
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks.size() == 2);
@@ -140,8 +137,7 @@ TEST_CASE("only tracks with notes are listed with their names", "[midifile]")
 
 TEST_CASE("the busiest track is the default and the first one wins a tie", "[midifile]")
 {
-    const auto contents =
-        read({notes(1, {60}, 0.0, 1.0), notes(1, {60, 64}, 0.0, 1.0), notes(1, {48, 52}, 0.0, 1.0)});
+    const auto contents = read({notes(1, {60}, 0.0, 1.0), notes(1, {60, 64}, 0.0, 1.0), notes(1, {48, 52}, 0.0, 1.0)});
 
     REQUIRE(contents.has_value());
     CHECK(busiestTrack(*contents) == 1);
@@ -165,17 +161,16 @@ TEST_CASE("time signatures from every track make up the meter", "[midifile]")
               track({at(juce::MidiMessage::timeSignatureMetaEvent(6, 8), 6.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK(contents->meter ==
-          analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4},
-                                      {.startBeats = 6.0, .numerator = 6, .denominator = 8}}});
+    CHECK(contents->meter == analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4},
+                                                         {.startBeats = 6.0, .numerator = 6, .denominator = 8}}});
 }
 
 TEST_CASE("a repeated note-on ends the held note of the same pitch", "[midifile]")
 {
-    const auto contents = read({track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 0.0),
-                                       at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 1.0),
-                                       at(juce::MidiMessage::noteOff(1, 60), 2.0),
-                                       at(juce::MidiMessage::controllerEvent(1, 7, 100), 8.0)})});
+    const auto contents = read(
+        {track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 0.0),
+                at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 1.0), at(juce::MidiMessage::noteOff(1, 60), 2.0),
+                at(juce::MidiMessage::controllerEvent(1, 7, 100), 8.0)})});
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks[0].events.size() == 2);
@@ -185,19 +180,16 @@ TEST_CASE("a repeated note-on ends the held note of the same pitch", "[midifile]
 
 TEST_CASE("notes without length are left out", "[midifile]")
 {
-    const auto contents = read({track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 0.0),
-                                       at(juce::MidiMessage::noteOff(1, 60), 0.0),
-                                       at(juce::MidiMessage::noteOn(1, 64, juce::uint8{90}), 1.0),
-                                       at(juce::MidiMessage::noteOff(1, 64), 2.0),
-                                       at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 3.0),
-                                       at(juce::MidiMessage::noteOff(1, 60), 4.0),
-                                       at(juce::MidiMessage::noteOn(1, 67, juce::uint8{90}), 4.0)})});
+    const auto contents = read(
+        {track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 0.0), at(juce::MidiMessage::noteOff(1, 60), 0.0),
+                at(juce::MidiMessage::noteOn(1, 64, juce::uint8{90}), 1.0), at(juce::MidiMessage::noteOff(1, 64), 2.0),
+                at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 3.0), at(juce::MidiMessage::noteOff(1, 60), 4.0),
+                at(juce::MidiMessage::noteOn(1, 67, juce::uint8{90}), 4.0)})});
 
     REQUIRE(contents.has_value());
     CHECK(contents->tracks[0].events ==
-          std::vector<analysis::NoteEvent>{
-              {.startBeats = 1.0, .durationBeats = 1.0, .note = 64, .velocity = 90},
-              {.startBeats = 3.0, .durationBeats = 1.0, .note = 60, .velocity = 90}});
+          std::vector<analysis::NoteEvent>{{.startBeats = 1.0, .durationBeats = 1.0, .note = 64, .velocity = 90},
+                                           {.startBeats = 3.0, .durationBeats = 1.0, .note = 60, .velocity = 90}});
 }
 
 TEST_CASE("a later time signature at the same time replaces an earlier one", "[midifile]")
@@ -207,8 +199,7 @@ TEST_CASE("a later time signature at the same time replaces an earlier one", "[m
               track({at(juce::MidiMessage::timeSignatureMetaEvent(6, 8), 0.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK(contents->meter ==
-          analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}});
+    CHECK(contents->meter == analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}});
 }
 
 TEST_CASE("a file without time signatures has an empty meter", "[midifile]")

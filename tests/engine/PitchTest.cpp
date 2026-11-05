@@ -30,8 +30,7 @@ TEST_CASE("pitch text uses the selected octave convention", "[pitch]")
     CHECK(parsePitch("F#2").value().midi() == 42);
 
     CHECK(formatPitch(Pitch(Note(Letter::C, kNatural), 4)) == "C4");
-    CHECK(formatPitch(Pitch(Note(Letter::C, kNatural), 4), Accidentals::Ascii, OctaveConvention::MiddleC3) ==
-          "C3");
+    CHECK(formatPitch(Pitch(Note(Letter::C, kNatural), 4), Accidentals::Ascii, OctaveConvention::MiddleC3) == "C3");
     CHECK(formatPitch(Pitch(Note(Letter::E, kFlat), 4), Accidentals::Unicode) == "E♭4");
 }
 

@@ -97,21 +97,18 @@ TEST_CASE("the shipped tunings cover every family", "[tuning][data]")
 
 TEST_CASE("the tuning loader reports the offending path", "[tuning]")
 {
-    const std::string valid =
-        R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3", "G3"]})";
+    const std::string valid = R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3", "G3"]})";
     CHECK(TuningCatalogue::fromJson(tuningsJson(valid)).has_value());
 
     CHECK(loadErrorOf(valid + "," + valid).path == "tunings[1].id");
-    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "weird", "strings": ["E2", "A2", "D3", "G3"]})")
-              .path == "tunings[0].category");
-    CHECK(
-        loadErrorOf(R"({"id": "a", "name": "A", "category": "custom", "strings": ["E2", "A2", "D3", "G3"]})")
-            .path == "tunings[0].category");
-    CHECK(
-        loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3"]})").path ==
-        "tunings[0].strings");
-    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "X3", "G3"]})")
-              .path == "tunings[0].strings[2]");
-    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3", "G11"]})")
-              .path == "tunings[0].strings[3]");
+    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "weird", "strings": ["E2", "A2", "D3", "G3"]})").path ==
+          "tunings[0].category");
+    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "custom", "strings": ["E2", "A2", "D3", "G3"]})").path ==
+          "tunings[0].category");
+    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3"]})").path ==
+          "tunings[0].strings");
+    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "X3", "G3"]})").path ==
+          "tunings[0].strings[2]");
+    CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3", "G11"]})").path ==
+          "tunings[0].strings[3]");
 }

@@ -31,8 +31,7 @@ std::optional<std::ranges::min_max_result<int>> frettedRange(const std::vector<i
     return std::ranges::minmax(fretted);
 }
 
-std::string joinedNumbers(const std::vector<int>& numbers, const std::string_view separator,
-                          const bool mutedAsX)
+std::string joinedNumbers(const std::vector<int>& numbers, const std::string_view separator, const bool mutedAsX)
 {
     std::string text;
     for (std::size_t index = 0; index < numbers.size(); ++index)
@@ -168,8 +167,7 @@ ShapeKey ShapeKey::of(const Shape& shape, std::vector<int> stringIntervals)
 std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
 {
     const auto firstBar = text.find(kFieldSeparator);
-    const auto secondBar =
-        firstBar == std::string_view::npos ? firstBar : text.find(kFieldSeparator, firstBar + 1);
+    const auto secondBar = firstBar == std::string_view::npos ? firstBar : text.find(kFieldSeparator, firstBar + 1);
     if (secondBar == std::string_view::npos)
     {
         return std::nullopt;
@@ -184,8 +182,7 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
     auto pattern = splitNumbers(text.substr(secondBar + 1), true);
     if (!intervals || !pattern || std::cmp_less(pattern->size(), kMinStrings) ||
         std::cmp_greater(pattern->size(), kMaxStrings) || intervals->size() + 1 != pattern->size() ||
-        std::ranges::any_of(*pattern,
-                            [](const int fret) { return fret < kMutedString || fret > kFretLimit; }))
+        std::ranges::any_of(*pattern, [](const int fret) { return fret < kMutedString || fret > kFretLimit; }))
     {
         return std::nullopt;
     }

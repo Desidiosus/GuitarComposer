@@ -33,15 +33,14 @@ Tuning standardTuning()
     return Tuning{.id = "standard",
                   .name = "Standard",
                   .category = TuningCategory::Standard,
-                  .strings = {Pitch(Note(Letter::E, 0), 2), Pitch(Note(Letter::A, 0), 2),
-                              Pitch(Note(Letter::D, 0), 3), Pitch(Note(Letter::G, 0), 3),
-                              Pitch(Note(Letter::B, 0), 3), Pitch(Note(Letter::E, 0), 4)}};
+                  .strings = {Pitch(Note(Letter::E, 0), 2), Pitch(Note(Letter::A, 0), 2), Pitch(Note(Letter::D, 0), 3),
+                              Pitch(Note(Letter::G, 0), 3), Pitch(Note(Letter::B, 0), 3),
+                              Pitch(Note(Letter::E, 0), 4)}};
 }
 
 std::string stringCountError()
 {
-    return "a tuning needs " + std::to_string(kMinStrings) + " to " + std::to_string(kMaxStrings) +
-           " strings";
+    return "a tuning needs " + std::to_string(kMinStrings) + " to " + std::to_string(kMaxStrings) + " strings";
 }
 
 std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view text)
@@ -53,10 +52,8 @@ std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view tex
         return std::unexpected(std::move(strings.error()));
     }
 
-    Tuning tuning{.id = kCustomTuningId,
-                  .name = "Custom",
-                  .category = TuningCategory::Custom,
-                  .strings = *std::move(strings)};
+    Tuning tuning{
+        .id = kCustomTuningId, .name = "Custom", .category = TuningCategory::Custom, .strings = *std::move(strings)};
     if (tuning.stringCount() < kMinStrings || tuning.stringCount() > kMaxStrings)
     {
         return std::unexpected(

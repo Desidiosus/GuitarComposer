@@ -73,9 +73,8 @@ template <> struct Catch::StringMaker<guitarcomposer::sketch::Repeat>
 {
     static std::string convert(const guitarcomposer::sketch::Repeat& repeat)
     {
-        return "body from " + std::to_string(repeat.startSlot) + " for " +
-               std::to_string(repeat.bodySlotCount) + " slots x" + std::to_string(repeat.passCount) +
-               " endings " +
+        return "body from " + std::to_string(repeat.startSlot) + " for " + std::to_string(repeat.bodySlotCount) +
+               " slots x" + std::to_string(repeat.passCount) + " endings " +
                Catch::StringMaker<std::vector<guitarcomposer::sketch::Ending>>::convert(repeat.endings);
     }
 };

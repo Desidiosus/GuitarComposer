@@ -56,19 +56,16 @@ class NameNotesTab::ToggleKeyboard final : public juce::MidiKeyboardComponent
 
     bool mouseDraggedToKey(int, const juce::MouseEvent&) override { return false; }
 
-    void drawWhiteNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area,
-                       const bool isDown, const bool isOver, const juce::Colour lineColour,
-                       const juce::Colour textColour) override
+    void drawWhiteNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
+                       const bool isOver, const juce::Colour lineColour, const juce::Colour textColour) override
     {
-        MidiKeyboardComponent::drawWhiteNote(note, g, area, isDown || tab_.isLit(note), isOver, lineColour,
-                                             textColour);
+        MidiKeyboardComponent::drawWhiteNote(note, g, area, isDown || tab_.isLit(note), isOver, lineColour, textColour);
     }
 
-    void drawBlackNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area,
-                       const bool isDown, const bool isOver, const juce::Colour noteFillColour) override
+    void drawBlackNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
+                       const bool isOver, const juce::Colour noteFillColour) override
     {
-        MidiKeyboardComponent::drawBlackNote(note, g, area, isDown || tab_.isLit(note), isOver,
-                                             noteFillColour);
+        MidiKeyboardComponent::drawBlackNote(note, g, area, isDown || tab_.isLit(note), isOver, noteFillColour);
     }
 
   private:
@@ -79,8 +76,7 @@ NameNotesTab::NameNotesTab(LabContext& labContext)
     : LabTab(labContext), keyboard_(std::make_unique<ToggleKeyboard>(keyboardState_, *this)),
       actions_(labContext, [this] { return currentClip(); })
 {
-    hint_.setText("Click keys to add or remove notes, or play them on a MIDI keyboard.",
-                  juce::dontSendNotification);
+    hint_.setText("Click keys to add or remove notes, or play them on a MIDI keyboard.", juce::dontSendNotification);
     clearButton_.onClick = [this]
     {
         selected_.clear();
@@ -189,14 +185,13 @@ void NameNotesTab::update()
         return;
     }
 
-    runAnalysis<Naming>(
-        [notes, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions()]
-        { return nameOf(notes, catalogue, options); },
-        [this](Naming naming)
-        {
-            name_ = std::move(naming.name);
-            result_.setText(juce::String(naming.text), false);
-        });
+    runAnalysis<Naming>([notes, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions()]
+                        { return nameOf(notes, catalogue, options); },
+                        [this](Naming naming)
+                        {
+                            name_ = std::move(naming.name);
+                            result_.setText(juce::String(naming.text), false);
+                        });
 }
 
 NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,
@@ -207,13 +202,11 @@ NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<int>& notes, const t
     const auto pitchText = [&](const int note)
     {
         const auto spelled = theory::spell(note % theory::kSemitonesPerOctave, {}, options.spelling);
-        return theory::formatPitch(theory::Pitch::fromMidi(note, spelled), options.accidentals,
-                                   options.octaves);
+        return theory::formatPitch(theory::Pitch::fromMidi(note, spelled), options.accidentals, options.octaves);
     };
     const auto pitches = joined(notes | std::views::transform(pitchText), " ");
 
-    return {.name = named->text,
-            .text = named->text + "\n\nRule:   " + ruleText(*named) + "\nNotes:  " + pitches};
+    return {.name = named->text, .text = named->text + "\n\nRule:   " + ruleText(*named) + "\nNotes:  " + pitches};
 }
 
 std::optional<MidiClip> NameNotesTab::currentClip() const

@@ -66,8 +66,8 @@ class Reader
         {
             return fail(kFormatKey, "expected format \"" + std::string(expectedFormat) + "\"");
         }
-        const auto version = requiredInteger(root, kVersionKey, "", std::numeric_limits<int>::min(),
-                                             std::numeric_limits<int>::max());
+        const auto version =
+            requiredInteger(root, kVersionKey, "", std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
         if (!version)
         {
             return std::unexpected(version.error());
@@ -119,9 +119,8 @@ class Reader
         return object[key].get<std::string>();
     }
 
-    std::expected<int, LoadError> requiredInteger(const Json& object, const std::string& key,
-                                                  const std::string& parent, const int min,
-                                                  const int max) const
+    std::expected<int, LoadError> requiredInteger(const Json& object, const std::string& key, const std::string& parent,
+                                                  const int min, const int max) const
     {
         if (!object.contains(key))
         {
@@ -201,8 +200,8 @@ class Reader
         return object[key].get<bool>();
     }
 
-    std::expected<int, LoadError> optionalInteger(const Json& object, const std::string& key,
-                                                  const std::string& parent, int defaultValue) const
+    std::expected<int, LoadError> optionalInteger(const Json& object, const std::string& key, const std::string& parent,
+                                                  int defaultValue) const
     {
         if (!object.contains(key))
         {
@@ -232,11 +231,10 @@ class Reader
     {
         const auto inRange = [&](const auto number)
         { return std::cmp_greater_equal(number, min) && std::cmp_less_equal(number, max); };
-        if (!value.is_number_integer() || !(value.is_number_unsigned() ? inRange(value.get<std::uint64_t>())
-                                                                       : inRange(value.get<std::int64_t>())))
+        if (!value.is_number_integer() ||
+            !(value.is_number_unsigned() ? inRange(value.get<std::uint64_t>()) : inRange(value.get<std::int64_t>())))
         {
-            return fail(path,
-                        "must be an integer from " + std::to_string(min) + " to " + std::to_string(max));
+            return fail(path, "must be an integer from " + std::to_string(min) + " to " + std::to_string(max));
         }
         return value.get<int>();
     }
@@ -267,9 +265,7 @@ std::expected<void, LoadError> forEachEntry(const Reader& reader, const std::str
         {
             return std::unexpected(object.error());
         }
-        if (const std::expected<void, LoadError> read =
-                readEntry(**object, Reader::itemPath(arrayKey, index));
-            !read)
+        if (const std::expected<void, LoadError> read = readEntry(**object, Reader::itemPath(arrayKey, index)); !read)
         {
             return read;
         }
@@ -278,34 +274,33 @@ std::expected<void, LoadError> forEachEntry(const Reader& reader, const std::str
 }
 
 template <typename Entry, typename ReadEntry>
-std::expected<std::vector<Entry>, LoadError>
-loadEntries(const Reader& reader, const std::string_view text, const std::string_view format,
-            const std::string& arrayKey, const ReadEntry& readEntry)
+std::expected<std::vector<Entry>, LoadError> loadEntries(const Reader& reader, const std::string_view text,
+                                                         const std::string_view format, const std::string& arrayKey,
+                                                         const ReadEntry& readEntry)
 {
     std::vector<Entry> result;
     std::set<std::string> ids;
-    const auto loaded =
-        forEachEntry(reader, text, format, arrayKey,
-                     [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
-                     {
-                         auto id = reader.requiredString(object, "id", path);
-                         if (!id)
-                         {
-                             return std::unexpected(id.error());
-                         }
-                         if (!ids.insert(*id).second)
-                         {
-                             return reader.fail(path + ".id", "duplicate id \"" + *id + "\"");
-                         }
+    const auto loaded = forEachEntry(reader, text, format, arrayKey,
+                                     [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
+                                     {
+                                         auto id = reader.requiredString(object, "id", path);
+                                         if (!id)
+                                         {
+                                             return std::unexpected(id.error());
+                                         }
+                                         if (!ids.insert(*id).second)
+                                         {
+                                             return reader.fail(path + ".id", "duplicate id \"" + *id + "\"");
+                                         }
 
-                         auto entry = readEntry(reader, object, path, *std::move(id));
-                         if (!entry)
-                         {
-                             return std::unexpected(entry.error());
-                         }
-                         result.push_back(*std::move(entry));
-                         return {};
-                     });
+                                         auto entry = readEntry(reader, object, path, *std::move(id));
+                                         if (!entry)
+                                         {
+                                             return std::unexpected(entry.error());
+                                         }
+                                         result.push_back(*std::move(entry));
+                                         return {};
+                                     });
     if (!loaded)
     {
         return std::unexpected(loaded.error());
@@ -318,8 +313,7 @@ inline std::expected<std::string, LoadError> readFile(const std::filesystem::pat
     std::ifstream stream(path, std::ios::binary);
     if (!stream)
     {
-        return std::unexpected(
-            LoadError{.document = path.string(), .path = "$", .message = "cannot read file"});
+        return std::unexpected(LoadError{.document = path.string(), .path = "$", .message = "cannot read file"});
     }
     std::ostringstream contents;
     contents << stream.rdbuf();

@@ -6,18 +6,16 @@ namespace guitarcomposer::plugin
 
 GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings) : settings_(settings)
 {
-    leftHanded_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.leftHanded; });
-    highestFret_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.highestFret; });
+    leftHanded_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.leftHanded; });
+    highestFret_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.highestFret; });
     shapeStyle_.onChange =
         settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.preferences.style; });
     fretRegion_.onChange =
         settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.preferences.region; });
-    difficulty_.onChange = settings_.setterFor([](UserSettings& stored) -> auto&
-                                               { return stored.hand.preferences.difficulties; });
-    partialShapes_.onChange = settings_.setterFor([](UserSettings& stored) -> auto&
-                                                  { return stored.hand.preferences.partialShapes; });
+    difficulty_.onChange =
+        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.preferences.difficulties; });
+    partialShapes_.onChange =
+        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.preferences.partialShapes; });
 
     addGroup("Hand");
     addRow(leftHandedRow_);

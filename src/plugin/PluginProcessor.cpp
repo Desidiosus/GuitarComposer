@@ -247,14 +247,12 @@ guitar::Setup GuitarComposerProcessor::guitarSetup() const
 {
     auto [hand, known] = userSettings_->read([](const UserSettings& settings)
                                              { return std::pair(settings.hand, settings.knownShapes); });
-    return guitar::Setup{
-        .profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
+    return guitar::Setup{.profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 {
-    return displayOptionsOf(
-        userSettings_->read([](const UserSettings& settings) { return settings.chordNames; }));
+    return displayOptionsOf(userSettings_->read([](const UserSettings& settings) { return settings.chordNames; }));
 }
 
 void GuitarComposerProcessor::userSettingsChanged()

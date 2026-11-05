@@ -22,15 +22,14 @@ using data::Reader;
 
 constexpr int kNoBarre = -1;
 
-std::expected<std::vector<int>, LoadError> integers(const Reader& reader, const Json& entry,
-                                                    const std::string& key, const std::string& path,
-                                                    const int strings, const int min, const int max)
+std::expected<std::vector<int>, LoadError> integers(const Reader& reader, const Json& entry, const std::string& key,
+                                                    const std::string& path, const int strings, const int min,
+                                                    const int max)
 {
     auto values = reader.integerList(entry, key, path, min, max);
     if (values && std::cmp_not_equal(values->size(), strings))
     {
-        return reader.fail(path + "." + key,
-                           "expected one value per string (" + std::to_string(strings) + ")");
+        return reader.fail(path + "." + key, "expected one value per string (" + std::to_string(strings) + ")");
     }
     return values;
 }
@@ -48,9 +47,7 @@ std::vector<Barre> barresFrom(const std::vector<int>& perString, const std::vect
         }
         const auto index = static_cast<int>(string);
         auto& barre =
-            byFret
-                .try_emplace(fret,
-                             Barre{.firstString = index, .lastString = index, .finger = fingers[string]})
+            byFret.try_emplace(fret, Barre{.firstString = index, .lastString = index, .finger = fingers[string]})
                 .first->second;
         barre.lastString = index;
     }
@@ -75,8 +72,7 @@ std::vector<std::size_t> addableOpenStrings(const LibraryShape& shape, const the
     const auto lowestSounding = std::ranges::find_if(frets, isSounding);
 
     std::vector<std::size_t> strings;
-    for (auto string = static_cast<std::size_t>(lowestSounding - frets.begin()) + 1; string < frets.size();
-         ++string)
+    for (auto string = static_cast<std::size_t>(lowestSounding - frets.begin()) + 1; string < frets.size(); ++string)
     {
         if (frets[string] == kMutedString && tones.contains(shape.tuning.openMidi(static_cast<int>(string))))
         {
@@ -105,8 +101,7 @@ void registerOpenStringExtensions(const LibraryShape& entry, const theory::Chord
 }
 
 std::optional<std::string> mutedStringError(const std::vector<int>& frets, const std::vector<int>& fingers,
-                                            const std::vector<int>& openFingers,
-                                            const std::vector<int>& barres)
+                                            const std::vector<int>& openFingers, const std::vector<int>& barres)
 {
     for (std::size_t string = 0; string < frets.size(); ++string)
     {
@@ -119,9 +114,8 @@ std::optional<std::string> mutedStringError(const std::vector<int>& frets, const
     return std::nullopt;
 }
 
-std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Json& entry,
-                                                 const std::string& path, const TuningCatalogue& tunings,
-                                                 const theory::Catalogue& chords)
+std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Json& entry, const std::string& path,
+                                                 const TuningCatalogue& tunings, const theory::Catalogue& chords)
 {
     LibraryShape shape;
     auto quality = reader.requiredString(entry, "quality", path);
@@ -192,8 +186,7 @@ std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Jso
     shape.movable = *movable;
 
     shape.shape = Shape{*frets};
-    shape.openFingering =
-        Fingering{.fingers = *openFingers, .barres = barresFrom(*barres, *openFingers, false)};
+    shape.openFingering = Fingering{.fingers = *openFingers, .barres = barresFrom(*barres, *openFingers, false)};
     shape.movedFingering = Fingering{.fingers = *fingers, .barres = barresFrom(*barres, *fingers, true)};
     return shape;
 }

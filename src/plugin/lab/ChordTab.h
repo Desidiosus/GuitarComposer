@@ -30,8 +30,8 @@ class ChordTab final : public LabTab
         int errorColumn = -1;
     };
 
-    static Analysis analyse(const std::string& text, const theory::Catalogue& catalogue,
-                            theory::DisplayOptions options, const guitar::Setup& setup);
+    static Analysis analyse(const std::string& text, const theory::Catalogue& catalogue, theory::DisplayOptions options,
+                            const guitar::Setup& setup);
     void requestAnalysis();
     void show(const Analysis& analysis);
     std::optional<MidiClip> currentClip() const;

@@ -34,8 +34,8 @@ class GeneralSettingsPage final : public SettingsPage
     WindowControls window_;
     WindowSizeChoice windowSize_;
     ValueChoice<int> fontSize_;
-    ValueChoice<ColourTheme> theme_{{{.value = ColourTheme::Dark, .option = {"Dark"}},
-                                     {.value = ColourTheme::Light, .option = {"Light"}}}};
+    ValueChoice<ColourTheme> theme_{
+        {{.value = ColourTheme::Dark, .option = {"Dark"}}, {.value = ColourTheme::Light, .option = {"Light"}}}};
     Switch statusBar_;
     SettingRow windowSizeRow_{"Window size", windowSize_,
                               "Resizes the plugin window. You can also drag the window's edge."};

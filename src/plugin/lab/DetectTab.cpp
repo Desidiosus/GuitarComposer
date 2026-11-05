@@ -31,8 +31,7 @@ constexpr double kHundredthsNudge = 1e-6;
 
 std::string positionText(const analysis::BarPosition position)
 {
-    const auto hundredths =
-        static_cast<long long>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
+    const auto hundredths = static_cast<long long>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
     return std::format("{}.{}.{:02}", position.bar, hundredths / kHundredths, hundredths % kHundredths);
 }
 
@@ -130,8 +129,7 @@ void DetectTab::chooseFile()
 void DetectTab::load(const juce::File& file)
 {
     runAnalysis<Loaded>(
-        loads_, [file]
-        { return Loaded{.fileName = file.getFileNameWithoutExtension(), .result = readMidiFile(file)}; },
+        loads_, [file] { return Loaded{.fileName = file.getFileNameWithoutExtension(), .result = readMidiFile(file)}; },
         [this](Loaded loaded) { showLoaded(std::move(loaded)); });
 }
 
@@ -155,8 +153,7 @@ void DetectTab::showLoaded(Loaded loaded)
     {
         trackBox_.addItem("All tracks", kAllTracksId);
     }
-    trackBox_.setSelectedId(kFirstTrackId + static_cast<int>(busiestTrack(*contents_)),
-                            juce::dontSendNotification);
+    trackBox_.setSelectedId(kFirstTrackId + static_cast<int>(busiestTrack(*contents_)), juce::dontSendNotification);
     trackBox_.setEnabled(true);
     detect(currentRequest(), ScaleList::Selection::Top);
 }
@@ -190,22 +187,20 @@ DetectTab::Analysis DetectTab::analyse(const Request& request, const theory::Cat
     const auto events = request.track ? contents.tracks[*request.track].events : allTrackEvents(contents);
     auto [chords, scales] = analysis::detectChords(events, catalogue, request.options);
 
-    auto [notes, unplaced] = guitar::voiceChords(
-        chords | std::views::transform(&analysis::DetectedChord::name) |
-            std::views::transform(&theory::ChordName::chord) | std::ranges::to<std::vector>(),
-        catalogue, request.setup);
-    return {.chordsText = chordLines(chords, contents.meter, unplaced),
-            .rows = ScaleList::rowsFor(scales, request.options, true),
-            .clip = {.name = {},
-                     .chords = std::move(notes),
-                     .spans = chords |
-                              std::views::transform(
-                                  [](const analysis::DetectedChord& chord)
-                                  {
-                                      return ClipSpan{.startBeats = chord.startBeats,
-                                                      .lengthBeats = chord.lengthBeats};
-                                  }) |
-                              std::ranges::to<std::vector>()}};
+    auto [notes, unplaced] =
+        guitar::voiceChords(chords | std::views::transform(&analysis::DetectedChord::name) |
+                                std::views::transform(&theory::ChordName::chord) | std::ranges::to<std::vector>(),
+                            catalogue, request.setup);
+    return {
+        .chordsText = chordLines(chords, contents.meter, unplaced),
+        .rows = ScaleList::rowsFor(scales, request.options, true),
+        .clip = {.name = {},
+                 .chords = std::move(notes),
+                 .spans = chords |
+                          std::views::transform(
+                              [](const analysis::DetectedChord& chord)
+                              { return ClipSpan{.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats}; }) |
+                          std::ranges::to<std::vector>()}};
 }
 
 void DetectTab::show(Analysis analysis, const ScaleList::Selection selection)

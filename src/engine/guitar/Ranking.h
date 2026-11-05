@@ -67,10 +67,10 @@ struct ShapeScore
     double score = 0.0;
 };
 
-ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
-                      const Profile& profile, const RankingWeights& weights);
-RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
-                      const Profile& profile, const RankingWeights& weights);
+ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                      const RankingWeights& weights);
+RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                      const RankingWeights& weights);
 Difficulty difficultyLevel(double difficulty, const RankingWeights& weights);
 
 } // namespace guitarcomposer::guitar

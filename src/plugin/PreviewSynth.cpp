@@ -25,8 +25,8 @@ class SineVoice final : public juce::SynthesiserVoice
 
     void startNote(const int note, const float velocity, juce::SynthesiserSound*, int) override
     {
-        const double increment = juce::MathConstants<double>::twoPi *
-                                 juce::MidiMessage::getMidiNoteInHertz(note) / getSampleRate();
+        const double increment =
+            juce::MathConstants<double>::twoPi * juce::MidiMessage::getMidiNoteInHertz(note) / getSampleRate();
         stepCos_ = std::cos(increment);
         stepSin_ = std::sin(increment);
         phaseCos_ = 1.0;

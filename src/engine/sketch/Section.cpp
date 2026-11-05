@@ -179,8 +179,7 @@ std::size_t Repeat::bodyEnd() const
 
 std::size_t Repeat::endingStart(const std::size_t ending) const
 {
-    return std::ranges::fold_left(endings | std::views::take(ending) |
-                                      std::views::transform(&Ending::slotCount),
+    return std::ranges::fold_left(endings | std::views::take(ending) | std::views::transform(&Ending::slotCount),
                                   bodyEnd(), std::plus{});
 }
 
@@ -212,8 +211,8 @@ double Section::lengthBeats() const
 
 double Section::startBeatsOf(const std::size_t index) const
 {
-    return std::ranges::fold_left(
-        slots | std::views::take(index) | std::views::transform(&ChordSlot::lengthBeats), 0.0, std::plus{});
+    return std::ranges::fold_left(slots | std::views::take(index) | std::views::transform(&ChordSlot::lengthBeats), 0.0,
+                                  std::plus{});
 }
 
 analysis::Meter sectionMeter(const Section& section, const analysis::Meter& songMeter)
@@ -227,18 +226,15 @@ double oneBarAt(const Section& section, const std::size_t index, const analysis:
     return analysis::barLengthBeats(analysis::signatureAt(meter, section.startBeatsOf(index)));
 }
 
-void insertChord(Section& section, const std::size_t index, SketchChord chord,
-                 const analysis::Meter& songMeter, const Joins joins)
+void insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
+                 const Joins joins)
 {
-    insertSlot(section, index,
-               {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
+    insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
 }
 
-void insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter,
-                   const Joins joins)
+void insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter, const Joins joins)
 {
-    insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)},
-               joins);
+    insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
 }
 
 void deleteSlot(Section& section, const std::size_t index)
@@ -256,8 +252,7 @@ void moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     {
         return;
     }
-    if (const std::size_t slotCountAfterTaking =
-            section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
+    if (const std::size_t slotCountAfterTaking = section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
         to > slotCountAfterTaking)
     {
         return;
@@ -269,8 +264,7 @@ void moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     insertSlot(section, to, takeSlot(section, from), joins);
 }
 
-void resizeSlot(Section& section, const std::size_t index, const double lengthBeats,
-                const double gridStepBeats)
+void resizeSlot(Section& section, const std::size_t index, const double lengthBeats, const double gridStepBeats)
 {
     if (index >= section.slots.size())
     {

@@ -12,8 +12,7 @@ namespace guitarcomposer::plugin
 class DragMidiSource final : public juce::Component
 {
   public:
-    DragMidiSource(std::function<std::optional<MidiClip>()> clipProvider,
-                   std::function<double()> bpmProvider);
+    DragMidiSource(std::function<std::optional<MidiClip>()> clipProvider, std::function<double()> bpmProvider);
 
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent&) override;

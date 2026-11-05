@@ -53,10 +53,8 @@ class ShapesTab final : public LabTab
 
     static Analysis analyse(const std::string& chordText, const theory::Catalogue& catalogue,
                             const theory::DisplayOptions& options, const guitar::Setup& setup);
-    static std::vector<CapoRow> capoRowsFor(const std::string& progressionText,
-                                            const theory::Catalogue& catalogue,
-                                            const theory::DisplayOptions& options,
-                                            const guitar::Setup& setup);
+    static std::vector<CapoRow> capoRowsFor(const std::string& progressionText, const theory::Catalogue& catalogue,
+                                            const theory::DisplayOptions& options, const guitar::Setup& setup);
     void requestAnalysis();
     void requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,
                          const theory::DisplayOptions& options);

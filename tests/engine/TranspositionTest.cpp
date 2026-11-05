@@ -65,8 +65,8 @@ TEST_CASE("transposing up and back down restores the progression", "[transpositi
 TEST_CASE("transposing keeps every chord's roman numeral", "[transposition]")
 {
     const auto cMajor = key(Letter::C, kNatural, "major");
-    const auto original = chordsOf(
-        {"C", "Dm", "Em", "F", "G7", "Am", "Bb", "Fm", "D7", "E7/G#", "A7", "F#dim7", "C#dim7", "Bdim"});
+    const auto original =
+        chordsOf({"C", "Dm", "Em", "F", "G7", "Am", "Bb", "Fm", "D7", "E7/G#", "A7", "F#dim7", "C#dim7", "Bdim"});
     for (int semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
     {
         const auto moved = transpose(original, cMajor, semitones);
@@ -158,9 +158,8 @@ TEST_CASE("mapped notes stay within half an octave of the original", "[transposi
 
 TEST_CASE("mapping chords renames them in the target scale", "[transposition]")
 {
-    const auto mapped =
-        mapChordsToScale(chordsOf({"C", "Am", "F", "G7", "G/B"}), key(Letter::C, kNatural, "major"),
-                         key(Letter::C, kNatural, "aeolian"));
+    const auto mapped = mapChordsToScale(chordsOf({"C", "Am", "F", "G7", "G/B"}), key(Letter::C, kNatural, "major"),
+                                         key(Letter::C, kNatural, "aeolian"));
     REQUIRE(mapped.has_value());
     CHECK(mapped->key.tonic() == Note(Letter::C, kNatural));
     CHECK(namesOf(mapped->chords) == std::vector<std::string>{"Cm", "Ab", "Fm", "Gm7", "Gm/Bb"});
@@ -173,14 +172,12 @@ TEST_CASE("mapping chords keeps their roots and extensions", "[transposition]")
     const auto mapped = mapChordsToScale(chordsOf({"C6", "C9"}), cMajor, cMinor);
     REQUIRE(mapped.has_value());
     CHECK(mapped->chords ==
-          std::vector{Chord(Note(Letter::C, kNatural), {kMinorThird, kPerfectFifth, kMinorSixth}),
-                      chordOf("Cm9")});
+          std::vector{Chord(Note(Letter::C, kNatural), {kMinorThird, kPerfectFifth, kMinorSixth}), chordOf("Cm9")});
 }
 
 TEST_CASE("mapping refuses to merge two notes of a chord", "[transposition]")
 {
-    CHECK(mapChordsToScale(chordsOf({"C7#9"}), key(Letter::C, kNatural, "major"),
-                           key(Letter::C, kNatural, "aeolian"))
+    CHECK(mapChordsToScale(chordsOf({"C7#9"}), key(Letter::C, kNatural, "major"), key(Letter::C, kNatural, "aeolian"))
               .error() == MappingError::ChordTonesMerge);
 }
 

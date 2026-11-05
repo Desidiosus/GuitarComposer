@@ -57,8 +57,7 @@ std::expected<std::vector<int>, juce::String> parseNotes(const juce::String& tex
 
 } // namespace
 
-NotesTab::NotesTab(LabContext& labContext)
-    : LabTab(labContext), actions_(labContext, [this] { return currentClip(); })
+NotesTab::NotesTab(LabContext& labContext) : LabTab(labContext), actions_(labContext, [this] { return currentClip(); })
 {
     hint_.setText("Type note names or MIDI numbers with spaces between them, like C3 E3 G3 or 48 52 55",
                   juce::dontSendNotification);

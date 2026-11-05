@@ -25,13 +25,10 @@ namespace
 constexpr std::string_view kDiminishedMark = "°";
 constexpr std::string_view kHalfDiminishedMark = "ø";
 constexpr std::string_view kAugmentedMark = "+";
-constexpr std::array<std::string_view, 5> kNumeralMarks{kDiminishedMark, "o", kHalfDiminishedMark, "Ø",
-                                                        kAugmentedMark};
+constexpr std::array<std::string_view, 5> kNumeralMarks{kDiminishedMark, "o", kHalfDiminishedMark, "Ø", kAugmentedMark};
 
-constexpr std::array<std::string_view, kLettersPerOctave> kUpperNumerals{"I", "II", "III", "IV",
-                                                                         "V", "VI", "VII"};
-constexpr std::array<std::string_view, kLettersPerOctave> kLowerNumerals{"i", "ii", "iii", "iv",
-                                                                         "v", "vi", "vii"};
+constexpr std::array<std::string_view, kLettersPerOctave> kUpperNumerals{"I", "II", "III", "IV", "V", "VI", "VII"};
+constexpr std::array<std::string_view, kLettersPerOctave> kLowerNumerals{"i", "ii", "iii", "iv", "v", "vi", "vii"};
 
 enum class Shape
 {
@@ -206,10 +203,7 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
     std::vector<Interval> missing;
     std::ranges::set_difference(quality.formula, chord.formula(), std::back_inserter(missing));
     const auto omissible = [&](const Interval interval)
-    {
-        return (interval.number() == 3 || interval.number() == 5) &&
-               lacksToneNumber(chord, interval.number());
-    };
+    { return (interval.number() == 3 || interval.number() == 5) && lacksToneNumber(chord, interval.number()); };
     if (missing.empty() || !std::ranges::all_of(missing, omissible))
     {
         return std::nullopt;
@@ -230,8 +224,7 @@ std::string omissionText(const std::vector<Interval>& omitted)
     return text;
 }
 
-std::optional<std::string> omissionSuffix(const Chord& chord, const Catalogue& catalogue,
-                                          const DisplayOptions& options)
+std::optional<std::string> omissionSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)
 {
     const ChordQuality* best = nullptr;
     std::vector<Interval> bestOmitted;
@@ -398,8 +391,7 @@ std::string chordSuffix(const Chord& chord, const Catalogue& catalogue, const Di
 DisplayOptions symbolOptionsFor(const DisplayOptions& options)
 {
     DisplayOptions symbolOptions = options;
-    symbolOptions.symbolStyle =
-        options.symbolStyle == SymbolStyle::Jazz ? SymbolStyle::Jazz : SymbolStyle::Pop;
+    symbolOptions.symbolStyle = options.symbolStyle == SymbolStyle::Jazz ? SymbolStyle::Jazz : SymbolStyle::Pop;
     return symbolOptions;
 }
 
@@ -448,9 +440,8 @@ std::string symbolSuffix(const Chord& chord, const bool upperCase, const Catalog
 
 std::string_view figureText(const int inversion, const bool seventh)
 {
-    const auto found =
-        std::ranges::find_if(kFigures, [&](const Figure& figure)
-                             { return figure.inversion == inversion && figure.seventh == seventh; });
+    const auto found = std::ranges::find_if(kFigures, [&](const Figure& figure)
+                                            { return figure.inversion == inversion && figure.seventh == seventh; });
     return found == kFigures.end() ? "" : found->text;
 }
 
@@ -509,8 +500,7 @@ std::string takeNumeralMark(std::string& body)
     return "";
 }
 
-std::string qualitySymbol(const std::string_view text, const bool upperCase,
-                          const std::optional<Figure>& figure)
+std::string qualitySymbol(const std::string_view text, const bool upperCase, const std::optional<Figure>& figure)
 {
     std::string body(text);
     std::string base = takeNumeralMark(body);
@@ -630,13 +620,12 @@ std::optional<SecondarySplit> splitSecondary(const std::string_view token)
         return SecondarySplit{.slash = slash, .target = std::nullopt};
     }
     return SecondarySplit{.slash = slash,
-                          .target = SecondaryTargetNumeral{.degree = numeral->degree,
-                                                           .alteration = alteration,
-                                                           .upperCase = numeral->upperCase}};
+                          .target = SecondaryTargetNumeral{
+                              .degree = numeral->degree, .alteration = alteration, .upperCase = numeral->upperCase}};
 }
 
-std::unexpected<ParseError> parseFailure(const std::string_view token, const std::size_t offset,
-                                         const std::size_t at, std::string message)
+std::unexpected<ParseError> parseFailure(const std::string_view token, const std::size_t offset, const std::size_t at,
+                                         std::string message)
 {
     return std::unexpected(
         ParseError{.position = offset + at, .token = std::string(token), .message = std::move(message)});
@@ -699,9 +688,8 @@ std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token,
     return *chord;
 }
 
-std::expected<Chord, ParseError> parseNumeral(const std::string_view token, const std::size_t offset,
-                                              const Scale& key, const Catalogue& catalogue,
-                                              const DisplayOptions& options)
+std::expected<Chord, ParseError> parseNumeral(const std::string_view token, const std::size_t offset, const Scale& key,
+                                              const Catalogue& catalogue, const DisplayOptions& options)
 {
     const auto secondary = splitSecondary(token);
     if (!secondary)
@@ -738,9 +726,9 @@ std::expected<Chord, ParseError> parseNumeral(const std::string_view token, cons
 
 FunctionName functionOf(const Interval fromTonic)
 {
-    constexpr std::array kFunctions{
-        FunctionName::Tonic,    FunctionName::Supertonic, FunctionName::Mediant,    FunctionName::Subdominant,
-        FunctionName::Dominant, FunctionName::Submediant, FunctionName::LeadingTone};
+    constexpr std::array kFunctions{FunctionName::Tonic,       FunctionName::Supertonic, FunctionName::Mediant,
+                                    FunctionName::Subdominant, FunctionName::Dominant,   FunctionName::Submediant,
+                                    FunctionName::LeadingTone};
     if (fromTonic.number() == 7 && fromTonic.pitchClassOffset() != kMajorSeventh.pitchClassOffset())
     {
         return FunctionName::Subtonic;
@@ -766,8 +754,8 @@ std::string figuredSuffix(const Shape shape, const int inversion, const SymbolSt
     return mark + std::string(figureText(inversion, isSeventh(shape)));
 }
 
-std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperCase,
-                        const Catalogue& catalogue, const DisplayOptions& options)
+std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperCase, const Catalogue& catalogue,
+                        const DisplayOptions& options)
 {
     std::string suffix;
     if (isTriad(shape))
@@ -808,8 +796,7 @@ RomanNumeral numeralFields(const Chord& chord, const Scale& key, const DisplayOp
 std::string plainNumeralText(const RomanNumeral& numeral, const Chord& chord, const Shape shape,
                              const Catalogue& catalogue, const DisplayOptions& options)
 {
-    const bool figured =
-        options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, numeral.inversion);
+    const bool figured = options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, numeral.inversion);
     return numeralText(numeral, options.accidentals) +
            (figured ? figuredSuffix(shape, numeral.inversion, options.symbolStyle)
                     : slashSuffix(chord, shape, numeral.upperCase, catalogue, options));
@@ -834,8 +821,7 @@ struct Secondary
 std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape, const Scale& key,
                                           const Catalogue& catalogue, const DisplayOptions& options)
 {
-    if (!options.secondaryNumerals || !key.isHeptatonic() ||
-        chord.pitchClasses().isSubsetOf(key.pitchClasses()))
+    if (!options.secondaryNumerals || !key.isHeptatonic() || chord.pitchClasses().isSubsetOf(key.pitchClasses()))
     {
         return std::nullopt;
     }
@@ -911,8 +897,7 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
 }
 
 std::expected<std::vector<Chord>, ParseError> parseRoman(const std::string_view text, const Scale& key,
-                                                         const Catalogue& catalogue,
-                                                         const DisplayOptions& options)
+                                                         const Catalogue& catalogue, const DisplayOptions& options)
 {
     auto chords = readTokens<Chord>(text, " ,", [&](const std::string_view token, const std::size_t position)
                                     { return parseNumeral(token, position, key, catalogue, options); });

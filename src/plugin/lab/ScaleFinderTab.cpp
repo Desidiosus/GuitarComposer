@@ -54,15 +54,13 @@ void fillRoots(juce::ComboBox& box, const theory::Accidentals accidentals)
 std::string chosenValue(const juce::ComboBox& box, const std::vector<std::string>& values)
 {
     const int index = box.getSelectedId() - kFirstValueId;
-    return index >= 0 && std::cmp_less(index, values.size()) ? values[static_cast<std::size_t>(index)]
-                                                             : std::string();
+    return index >= 0 && std::cmp_less(index, values.size()) ? values[static_cast<std::size_t>(index)] : std::string();
 }
 
 void selectValue(juce::ComboBox& box, const std::vector<std::string>& values, const std::string& value)
 {
     const auto found = std::ranges::find(values, value);
-    box.setSelectedId(found == values.end() ? kAnyChoiceId
-                                            : kFirstValueId + static_cast<int>(found - values.begin()),
+    box.setSelectedId(found == values.end() ? kAnyChoiceId : kFirstValueId + static_cast<int>(found - values.begin()),
                       juce::dontSendNotification);
 }
 
@@ -97,9 +95,9 @@ ScaleFinderTab::ScaleFinderTab(LabContext& labContext)
         box->onChange = [this] { inputsChanged(); };
     }
 
-    for (auto* component : std::initializer_list<Component*>{
-             &notesLabel_, &notesInput_, &chordsLabel_, &chordsInput_, &requireChords_, &rootBox_,
-             &familyBox_, &moodBox_, &searchInput_, &scaleList_})
+    for (auto* component :
+         std::initializer_list<Component*>{&notesLabel_, &notesInput_, &chordsLabel_, &chordsInput_, &requireChords_,
+                                           &rootBox_, &familyBox_, &moodBox_, &searchInput_, &scaleList_})
     {
         addAndMakeVisible(component);
     }
@@ -116,8 +114,7 @@ void ScaleFinderTab::refresh()
     selectValue(familyBox_, families_, labProperty(ids::kScaleFinderFamily).toString().toStdString());
     selectValue(moodBox_, moodTags_, labProperty(ids::kScaleFinderMoodTag).toString().toStdString());
     searchInput_.setText(labProperty(ids::kScaleFinderSearch).toString(), juce::dontSendNotification);
-    if (auto request = currentRequest();
-        request != lastRequest_ || context_.processor.displayOptions() != lastOptions_)
+    if (auto request = currentRequest(); request != lastRequest_ || context_.processor.displayOptions() != lastOptions_)
     {
         update(std::move(request), ScaleList::Selection::Keep);
     }
@@ -152,10 +149,10 @@ void ScaleFinderTab::update(Request request, const ScaleList::Selection selectio
 {
     lastRequest_ = request;
     lastOptions_ = context_.processor.displayOptions();
-    runAnalysis<Analysis>([request = std::move(request), &catalogue = embeddedCatalogue(),
-                           options = context_.processor.displayOptions()]
-                          { return analyse(request, catalogue, options); },
-                          [this, selection](Analysis analysis) { show(std::move(analysis), selection); });
+    runAnalysis<Analysis>(
+        [request = std::move(request), &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions()]
+        { return analyse(request, catalogue, options); },
+        [this, selection](Analysis analysis) { show(std::move(analysis), selection); });
 }
 
 ScaleFinderTab::Analysis ScaleFinderTab::analyse(const Request& request, const theory::Catalogue& catalogue,
@@ -164,8 +161,7 @@ ScaleFinderTab::Analysis ScaleFinderTab::analyse(const Request& request, const t
     const auto notes = theory::parseNoteSet(request.notesText);
     if (!notes)
     {
-        return {.error = wordErrorText(wordAt(request.notesText, notes.error().position), notes.error()),
-                .rows = {}};
+        return {.error = wordErrorText(wordAt(request.notesText, notes.error().position), notes.error()), .rows = {}};
     }
     const auto chords = theory::parseChordSequence(request.chordsText);
     if (!chords)
@@ -181,8 +177,8 @@ ScaleFinderTab::Analysis ScaleFinderTab::analyse(const Request& request, const t
     }
 
     return {.error = {},
-            .rows = ScaleList::rowsFor(theory::findScales(query, catalogue), options,
-                                       !notes->empty() || !chords->empty())};
+            .rows =
+                ScaleList::rowsFor(theory::findScales(query, catalogue), options, !notes->empty() || !chords->empty())};
 }
 
 void ScaleFinderTab::show(Analysis analysis, const ScaleList::Selection selection)

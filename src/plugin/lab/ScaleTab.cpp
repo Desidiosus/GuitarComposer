@@ -15,8 +15,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-const juce::StringArray kStackNames{"Triads",      "Sevenths", "Ninths", "Elevenths",
-                                    "Thirteenths", "Sus2",     "Sus4"};
+const juce::StringArray kStackNames{"Triads", "Sevenths", "Ninths", "Elevenths", "Thirteenths", "Sus2", "Sus4"};
 
 constexpr std::size_t kQualitiesShown = 60;
 constexpr auto kNoneYet = "(none yet)";
@@ -45,25 +44,23 @@ std::string stackedChordLine(const int degree, const std::string& name, const th
            (numeral.fellBack ? "  (relative to the major scale)" : "") + "\n";
 }
 
-std::string fittingQualities(const theory::Scale& key, const int degreeNumber,
-                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+std::string fittingQualities(const theory::Scale& key, const int degreeNumber, const theory::Catalogue& catalogue,
+                             const theory::DisplayOptions& options)
 {
     const auto fitting = theory::qualitiesFitting(key, degreeNumber, catalogue);
     const auto root = key.notes()[static_cast<std::size_t>(degreeNumber - 1)];
     const auto named = [&](const theory::ChordQuality* quality)
     { return theory::describeChord(theory::Chord(root, quality->formula), catalogue, options).text; };
-    const auto names =
-        joined(fitting | std::views::take(kQualitiesShown) | std::views::transform(named), ", ");
+    const auto names = joined(fitting | std::views::take(kQualitiesShown) | std::views::transform(named), ", ");
 
-    return "Chord types on degree " + std::to_string(degreeNumber) + " (" + std::to_string(fitting.size()) +
-           "):\n" + "  " + names + (fitting.size() > kQualitiesShown ? ", ..." : "") + "\n";
+    return "Chord types on degree " + std::to_string(degreeNumber) + " (" + std::to_string(fitting.size()) + "):\n" +
+           "  " + names + (fitting.size() > kQualitiesShown ? ", ..." : "") + "\n";
 }
 
 } // namespace
 
 ScaleTab::ScaleTab(LabContext& labContext)
-    : LabTab(labContext), keyPicker_(embeddedCatalogue()),
-      actions_(labContext, [this] { return currentClip(); })
+    : LabTab(labContext), keyPicker_(embeddedCatalogue()), actions_(labContext, [this] { return currentClip(); })
 {
     stack_.addItem("Scale notes", kScaleNotesStack);
     for (int index = 0; index < kStackNames.size(); ++index)
@@ -81,8 +78,7 @@ ScaleTab::ScaleTab(LabContext& labContext)
 
     makeReadout(details_);
 
-    for (auto* component :
-         std::initializer_list<Component*>{&keyPicker_, &stack_, &degree_, &actions_, &details_})
+    for (auto* component : std::initializer_list<Component*>{&keyPicker_, &stack_, &degree_, &actions_, &details_})
     {
         addAndMakeVisible(component);
     }
@@ -123,9 +119,8 @@ void ScaleTab::update()
     const auto key = keyPicker_.key();
     const int stackId = stack_.getSelectedId();
     const auto stackIndex = stackId == kScaleNotesStack ? std::nullopt : std::optional(stackId - 1);
-    runAnalysis<Analysis>([key, stackIndex, degreeNumber = degree_.getSelectedId(),
-                           &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
-                           setup = labGuitarSetup(context_.processor)]
+    runAnalysis<Analysis>([key, stackIndex, degreeNumber = degree_.getSelectedId(), &catalogue = embeddedCatalogue(),
+                           options = context_.processor.displayOptions(), setup = labGuitarSetup(context_.processor)]
                           { return analyse(key, stackIndex, degreeNumber, catalogue, options, setup); },
                           [this](Analysis analysis)
                           {
@@ -136,9 +131,9 @@ void ScaleTab::update()
                           });
 }
 
-ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int> stackIndex,
-                                     const int degreeNumber, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
+ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int> stackIndex, const int degreeNumber,
+                                     const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
+                                     const guitar::Setup& setup)
 {
     Analysis analysis;
     std::string text = scaleSummary(key, options);
@@ -148,8 +143,7 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
         text += kStackNames[*stackIndex].toStdString() + ":\n";
         std::vector<theory::Chord> chords;
         std::vector<std::string> names;
-        for (const auto& [degree, chord] :
-             theory::diatonicChords(key, static_cast<theory::Stack>(*stackIndex)))
+        for (const auto& [degree, chord] : theory::diatonicChords(key, static_cast<theory::Stack>(*stackIndex)))
         {
             names.push_back(theory::describeChord(chord, catalogue, options).text);
             text += stackedChordLine(degree, names.back(), chord, key, catalogue, options);
@@ -166,8 +160,8 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int
     }
 
     text += fittingQualities(key, degreeNumber, catalogue, options);
-    analysis.clipName = juce::String(theory::formatKey(key) + " " +
-                                     (stackIndex ? kStackNames[*stackIndex].toStdString() : "scale"));
+    analysis.clipName =
+        juce::String(theory::formatKey(key) + " " + (stackIndex ? kStackNames[*stackIndex].toStdString() : "scale"));
     analysis.text = text;
     return analysis;
 }

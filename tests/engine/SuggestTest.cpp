@@ -116,8 +116,7 @@ TEST_CASE("degrees and sources are reported", "[suggest]")
 TEST_CASE("chromatic after G in C major", "[suggest]")
 {
     const auto suggestions = suggest("G", key(Letter::C, kNatural, "major"), SuggestionPool::Chromatic);
-    CHECK(suggestedChords(suggestions) ==
-          chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
+    CHECK(suggestedChords(suggestions) == chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
     const auto borrowed = borrowedSuggestions(suggestions);
     CHECK(suggestedChords(borrowed) == chordsOf({"Eb", "Ab", "Bb", "Fm"}));
     CHECK(degreesOf(borrowed) == std::vector{kMediant, kSubmediant, kSubtonic, kSubdominant});
@@ -155,8 +154,7 @@ TEST_CASE("mixolydian skips a borrowed chord it already has", "[suggest]")
 
 TEST_CASE("a pentatonic scale gets no chromatic extras", "[suggest]")
 {
-    const auto suggestions =
-        suggest("Am", key(Letter::A, kNatural, "minor-pentatonic"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "minor-pentatonic"), SuggestionPool::Chromatic);
     CHECK(suggestedChords(suggestions) == chordsOf({"C"}));
 }
 

@@ -20,9 +20,8 @@ TEST_CASE("scales spell their notes from the tonic", "[scale]")
 
     const Scale ebDorian(Note(Letter::E, kFlat), *catalogue.scale("dorian"));
     CHECK(ebDorian.notes() == std::vector<Note>{Note(Letter::E, kFlat), Note(Letter::F, kNatural),
-                                                Note(Letter::G, kFlat), Note(Letter::A, kFlat),
-                                                Note(Letter::B, kFlat), Note(Letter::C, kNatural),
-                                                Note(Letter::D, kFlat)});
+                                                Note(Letter::G, kFlat), Note(Letter::A, kFlat), Note(Letter::B, kFlat),
+                                                Note(Letter::C, kNatural), Note(Letter::D, kFlat)});
 
     const Scale fSharpLydian(Note(Letter::F, kSharp), *catalogue.scale("lydian"));
     CHECK(fSharpLydian.noteOf(5) == Note(Letter::E, kSharp));

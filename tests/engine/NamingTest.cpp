@@ -21,17 +21,16 @@ namespace
 
 const Catalogue& majorOnlyCatalogue()
 {
-    static const Catalogue kCatalogue =
-        Catalogue::fromJson(
-            R"({"format": "guitarcomposer.chords", "version": 1, "qualities": [
+    static const Catalogue kCatalogue = Catalogue::fromJson(
+                                            R"({"format": "guitarcomposer.chords", "version": 1, "qualities": [
                 {"id": "maj", "formula": ["1","3","5"], "symbol": {"pop": "", "long": "major"}, "complexity": 1}]})",
-            R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})")
-            .value();
+                                            R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})")
+                                            .value();
     return kCatalogue;
 }
 
-ChordName named(std::vector<int> midi, const DisplayOptions& options = {},
-                const SpellingContext& context = {}, const Catalogue& catalogue = testCatalogue())
+ChordName named(std::vector<int> midi, const DisplayOptions& options = {}, const SpellingContext& context = {},
+                const Catalogue& catalogue = testCatalogue())
 {
     const auto name = nameNotes(NoteInput::fromMidi(midi), catalogue, context, options);
     REQUIRE(name.has_value());
@@ -183,8 +182,7 @@ TEST_CASE("two-note sets get the same name from notes and from a chord", "[namin
         {
             for (const auto& options : styles)
             {
-                const auto name =
-                    named({48 + lowest, 48 + lowest + semitones}, options, {}, shippedCatalogue());
+                const auto name = named({48 + lowest, 48 + lowest + semitones}, options, {}, shippedCatalogue());
                 INFO("named " << name.text);
                 const Note bass = name.chord.bass().value_or(name.chord.root());
                 const auto notes = name.chord.notes();
@@ -192,16 +190,13 @@ TEST_CASE("two-note sets get the same name from notes and from a chord", "[namin
                                                         { return note.pitchClass() != bass.pitchClass(); });
                 REQUIRE(other != notes.end());
 
-                CHECK(describeChord(Chord(bass, {intervalBetween(bass, *other)}), shippedCatalogue(), options)
+                CHECK(describeChord(Chord(bass, {intervalBetween(bass, *other)}), shippedCatalogue(), options).text ==
+                      name.text);
+                CHECK(describeChord(Chord(*other, {intervalBetween(*other, bass)}, bass), shippedCatalogue(), options)
                           .text == name.text);
-                CHECK(describeChord(Chord(*other, {intervalBetween(*other, bass)}, bass), shippedCatalogue(),
-                                    options)
-                          .text == name.text);
-                if (const auto parsed = parseChord(name.text);
-                    parsed && std::holds_alternative<Chord>(*parsed))
+                if (const auto parsed = parseChord(name.text); parsed && std::holds_alternative<Chord>(*parsed))
                 {
-                    CHECK(describeChord(std::get<Chord>(*parsed), shippedCatalogue(), options).text ==
-                          name.text);
+                    CHECK(describeChord(std::get<Chord>(*parsed), shippedCatalogue(), options).text == name.text);
                 }
             }
         }
@@ -280,16 +275,11 @@ TEST_CASE("dyads and extensions and chromatic spellings name each distance alike
         std::string_view extension;
     };
     const std::vector<Distance> distances{
-        {.semitones = 1, .interval = "b2", .extension = "b9"},
-        {.semitones = 2, .interval = "2", .extension = "9"},
-        {.semitones = 3, .interval = "b3", .extension = "#9"},
-        {.semitones = 4, .interval = "3", .extension = ""},
-        {.semitones = 5, .interval = "4", .extension = "11"},
-        {.semitones = 6, .interval = "#4", .extension = "#11"},
-        {.semitones = 7, .interval = "5", .extension = ""},
-        {.semitones = 8, .interval = "b6", .extension = "b13"},
-        {.semitones = 9, .interval = "6", .extension = "13"},
-        {.semitones = 10, .interval = "b7", .extension = "b7"},
+        {.semitones = 1, .interval = "b2", .extension = "b9"}, {.semitones = 2, .interval = "2", .extension = "9"},
+        {.semitones = 3, .interval = "b3", .extension = "#9"}, {.semitones = 4, .interval = "3", .extension = ""},
+        {.semitones = 5, .interval = "4", .extension = "11"},  {.semitones = 6, .interval = "#4", .extension = "#11"},
+        {.semitones = 7, .interval = "5", .extension = ""},    {.semitones = 8, .interval = "b6", .extension = "b13"},
+        {.semitones = 9, .interval = "6", .extension = "13"},  {.semitones = 10, .interval = "b7", .extension = "b7"},
         {.semitones = 11, .interval = "7", .extension = "7"},
     };
 

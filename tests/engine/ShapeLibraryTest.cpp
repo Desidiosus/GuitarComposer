@@ -33,10 +33,9 @@ struct Fields
 
 std::string entry(const Fields& fields)
 {
-    return R"({"quality": )" + fields.quality + R"(, "tuning": )" + fields.tuning + R"(, "frets": )" +
-           fields.frets + R"(, "fingers": )" + fields.fingers + R"(, "openFingers": )" + fields.openFingers +
-           R"(, "barres": )" + fields.barres + R"(, "rootString": )" + fields.rootString +
-           R"(, "movable": true})";
+    return R"({"quality": )" + fields.quality + R"(, "tuning": )" + fields.tuning + R"(, "frets": )" + fields.frets +
+           R"(, "fingers": )" + fields.fingers + R"(, "openFingers": )" + fields.openFingers + R"(, "barres": )" +
+           fields.barres + R"(, "rootString": )" + fields.rootString + R"(, "movable": true})";
 }
 
 data::LoadError loadErrorOf(const std::string& entries)
@@ -66,14 +65,12 @@ TEST_CASE("library shapes are familiar where they stand and up the neck if movab
 
 TEST_CASE("a familiar shape keeps its stored fingering", "[library]")
 {
-    const auto* openE =
-        shippedShapes().fingeringFor(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standardTuning()));
+    const auto* openE = shippedShapes().fingeringFor(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standardTuning()));
     REQUIRE(openE != nullptr);
     CHECK(openE->fingers == std::vector{0, 2, 3, 1, 0, 0});
     CHECK(openE->barres.empty());
 
-    const auto* eShape =
-        shippedShapes().fingeringFor(ShapeKey::of(Shape{{3, 5, 5, 4, 3, 3}}, standardTuning()));
+    const auto* eShape = shippedShapes().fingeringFor(ShapeKey::of(Shape{{3, 5, 5, 4, 3, 3}}, standardTuning()));
     REQUIRE(eShape != nullptr);
     CHECK(eShape->fingers == std::vector{1, 3, 4, 2, 1, 1});
     CHECK(eShape->barres == std::vector{Barre{.firstString = 0, .lastString = 5, .finger = 1}});
@@ -81,8 +78,7 @@ TEST_CASE("a familiar shape keeps its stored fingering", "[library]")
 
 TEST_CASE("a barre with a shorter barre nested inside it keeps its full width", "[library]")
 {
-    const auto* fingering =
-        shippedShapes().fingeringFor(ShapeKey::of(Shape{{4, 6, 5, 5, 4, 6}}, standardTuning()));
+    const auto* fingering = shippedShapes().fingeringFor(ShapeKey::of(Shape{{4, 6, 5, 5, 4, 6}}, standardTuning()));
     REQUIRE(fingering != nullptr);
     CHECK(fingering->barres == std::vector{Barre{.firstString = 0, .lastString = 4, .finger = 1},
                                            Barre{.firstString = 2, .lastString = 3, .finger = 2}});
@@ -101,17 +97,15 @@ TEST_CASE("an added open chord-tone string keeps a familiar shape familiar", "[l
 TEST_CASE("an added open string outside the chord does not make a shape familiar", "[library]")
 {
     const auto standard = standardTuning();
-    CHECK(shippedShapes().isFamiliar(
-        ShapeKey::of(Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}}, standard)));
-    CHECK_FALSE(
-        shippedShapes().isFamiliar(ShapeKey::of(Shape{{0, 2, 2, 0, kMutedString, kMutedString}}, standard)));
+    CHECK(
+        shippedShapes().isFamiliar(ShapeKey::of(Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}}, standard)));
+    CHECK_FALSE(shippedShapes().isFamiliar(ShapeKey::of(Shape{{0, 2, 2, 0, kMutedString, kMutedString}}, standard)));
 }
 
 TEST_CASE("an added open string below the lowest sounding one is not familiar", "[library]")
 {
     const auto standard = standardTuning();
-    CHECK(
-        shippedShapes().isFamiliar(ShapeKey::of(Shape{{kMutedString, kMutedString, 0, 2, 1, 2}}, standard)));
+    CHECK(shippedShapes().isFamiliar(ShapeKey::of(Shape{{kMutedString, kMutedString, 0, 2, 1, 2}}, standard)));
     CHECK_FALSE(shippedShapes().isFamiliar(ShapeKey::of(Shape{{kMutedString, 0, 0, 2, 1, 2}}, standard)));
 }
 
@@ -179,8 +173,7 @@ TEST_CASE("the shape loader reports the offending path", "[library]")
     CHECK(loadErrorOf(entry({.frets = "[0, 2, 2, 1, 0]"})).path == "shapes[0].frets");
     CHECK(loadErrorOf(entry({.frets = "[0, 2, 25, 1, 0, 0]"})).path == "shapes[0].frets[2]");
     CHECK(loadErrorOf(entry({.fingers = "[1, 3, 5, 2, 1, 1]"})).path == "shapes[0].fingers[2]");
-    CHECK(loadErrorOf(entry({.frets = "[0, 2, 18446744073709551615, 1, 0, 0]"})).path ==
-          "shapes[0].frets[2]");
+    CHECK(loadErrorOf(entry({.frets = "[0, 2, 18446744073709551615, 1, 0, 0]"})).path == "shapes[0].frets[2]");
     CHECK(loadErrorOf(entry({.frets = "[-1, 2, 2, 1, 0, 0]"})).path == "shapes[0]");
     CHECK(loadErrorOf(entry({.rootString = "6"})).path == "shapes[0].rootString");
 }

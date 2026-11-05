@@ -16,8 +16,7 @@ juce::ValueTree makeDefaultState()
     return state;
 }
 
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml,
-                                            const guitar::TuningCatalogue& tunings)
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {

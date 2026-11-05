@@ -21,8 +21,7 @@ class ChordNameSettingsPage final : public SettingsPage
     ValueChoice<theory::SymbolStyle> symbolStyle_{
         {{.value = theory::SymbolStyle::Pop, .option = {"Pop", juce::String::fromUTF8("Cmaj7 · Cm7♭5")}},
          {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", juce::String::fromUTF8("CΔ7 · Cø7")}},
-         {.value = theory::SymbolStyle::Harte,
-          .option = {"Harte", juce::String::fromUTF8("C:maj7 · C:hdim7")}}}};
+         {.value = theory::SymbolStyle::Harte, .option = {"Harte", juce::String::fromUTF8("C:maj7 · C:hdim7")}}}};
     ValueChoice<theory::SpellingPolicy> spelling_{
         {{.value = theory::SpellingPolicy::ScaleAware, .option = {"Follow the scale"}},
          {.value = theory::SpellingPolicy::Sharps, .option = {"Sharps"}},
@@ -33,10 +32,9 @@ class ChordNameSettingsPage final : public SettingsPage
     Switch secondaryNumerals_;
     SettingRow symbolStyleRow_{"Symbol style", symbolStyle_, "How chord names are written."};
     SettingRow spellingRow_{"Spelling", spelling_, "Whether notes are written with sharps or flats."};
-    SettingRow numeralsRow_{
-        "Count from",
-        numerals_,
-        {.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."}};
+    SettingRow numeralsRow_{"Count from",
+                            numerals_,
+                            {.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."}};
     SettingRow secondaryNumeralsRow_{
         "Secondary numerals (V7/V)",
         secondaryNumerals_,

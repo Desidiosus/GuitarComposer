@@ -24,10 +24,9 @@ class GuitarSettingsPage final : public SettingsPage
     SharedUserSettings& settings_;
     Switch leftHanded_;
     NumberStepper highestFret_{1, guitar::kFretLimit};
-    ValueChoice<guitar::ShapeStyle> shapeStyle_{
-        {{.value = guitar::ShapeStyle::Either, .option = {"No preference"}},
-         {.value = guitar::ShapeStyle::Open, .option = {"Open"}},
-         {.value = guitar::ShapeStyle::Barre, .option = {"Barre"}}}};
+    ValueChoice<guitar::ShapeStyle> shapeStyle_{{{.value = guitar::ShapeStyle::Either, .option = {"No preference"}},
+                                                 {.value = guitar::ShapeStyle::Open, .option = {"Open"}},
+                                                 {.value = guitar::ShapeStyle::Barre, .option = {"Barre"}}}};
     FretRegionChoice fretRegion_;
     DifficultyChips difficulty_;
     Switch partialShapes_;
@@ -37,8 +36,7 @@ class GuitarSettingsPage final : public SettingsPage
     SettingRow shapeStyleRow_{"Shape style", shapeStyle_, "Prefer open chords, barre chords, or either."};
     SettingRow fretRegionRow_{"Fret region", fretRegion_, "Prefer shapes between these frets."};
     SettingRow difficultyRow_{"Difficulty", difficulty_, "Which shape difficulties to suggest."};
-    SettingRow partialShapesRow_{"Partial shapes", partialShapes_,
-                                 "Allow shapes that sound on only three strings."};
+    SettingRow partialShapesRow_{"Partial shapes", partialShapes_, "Allow shapes that sound on only three strings."};
 };
 
 } // namespace guitarcomposer::plugin

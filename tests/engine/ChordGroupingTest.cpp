@@ -36,8 +36,7 @@ NoteEvent note(const double start, const double duration, const int midiNote)
     return {.startBeats = start, .durationBeats = duration, .note = midiNote};
 }
 
-std::vector<NoteEvent> block(const double start, const double duration,
-                             const std::initializer_list<int> notes)
+std::vector<NoteEvent> block(const double start, const double duration, const std::initializer_list<int> notes)
 {
     std::vector<NoteEvent> events;
     for (const int midiNote : notes)
@@ -67,8 +66,7 @@ std::vector<Grouped> summary(const std::vector<NoteEvent>& events)
     std::vector<Grouped> chords;
     for (const auto& chord : grouped(events))
     {
-        chords.push_back(
-            {.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats, .name = chord.name.text});
+        chords.push_back({.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats, .name = chord.name.text});
     }
     return chords;
 }
@@ -171,8 +169,7 @@ TEST_CASE("notes without length are skipped", "[chord-grouping]")
 
 TEST_CASE("notes shorter than the time grid are skipped", "[chord-grouping]")
 {
-    const auto events =
-        joined({{note(0.0, 1e-7, 60)}, block(1.0, 1.0, {48, 52, 55}), block(3.0, 1.0, {53, 57, 60})});
+    const auto events = joined({{note(0.0, 1e-7, 60)}, block(1.0, 1.0, {48, 52, 55}), block(3.0, 1.0, {53, 57, 60})});
 
     CHECK(summary(events) == std::vector<Grouped>{{1.0, 1.0, "C"}, {3.0, 1.0, "F"}});
 }

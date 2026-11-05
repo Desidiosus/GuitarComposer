@@ -56,11 +56,10 @@ enum class TransformOperation : std::uint8_t
     MapToScale
 };
 
-inline constexpr Names<TransformOperation, 4> kTransformOperations{
-    {{TransformOperation::Transpose, "transpose"},
-     {TransformOperation::ChangeKey, "change-key"},
-     {TransformOperation::RelabelKey, "relabel-key"},
-     {TransformOperation::MapToScale, "map-to-scale"}}};
+inline constexpr Names<TransformOperation, 4> kTransformOperations{{{TransformOperation::Transpose, "transpose"},
+                                                                    {TransformOperation::ChangeKey, "change-key"},
+                                                                    {TransformOperation::RelabelKey, "relabel-key"},
+                                                                    {TransformOperation::MapToScale, "map-to-scale"}}};
 inline constexpr int kMaxTransposeSemitones = theory::kSemitonesPerOctave - 1;
 
 juce::ValueTree makeDefaultLabSettings();

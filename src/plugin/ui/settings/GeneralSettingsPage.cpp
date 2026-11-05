@@ -27,11 +27,9 @@ GeneralSettingsPage::GeneralSettingsPage(SharedUserSettings& settings, WindowCon
     : settings_(settings), window_(std::move(window)), fontSize_(fontSizeEntries())
 {
     windowSize_.onChoose = [this](const WindowSize size) { window_.chooseSize(size); };
-    fontSize_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.fontPercent; });
+    fontSize_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.fontPercent; });
     theme_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.theme; });
-    statusBar_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.statusBar; });
+    statusBar_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.statusBar; });
 
     for (auto* row : {&windowSizeRow_, &fontSizeRow_, &themeRow_, &statusBarRow_})
     {

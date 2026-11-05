@@ -52,15 +52,14 @@ void NumberStepper::report()
 
 juce::Point<int> NumberStepper::preferredSize() const
 {
-    return {2 * widthForFont(*this, Metrics::kSmallButtonSize) +
-                widthForFont(*this, Metrics::kStepperValueWidth),
+    return {2 * widthForFont(*this, Metrics::kSmallButtonSize) + widthForFont(*this, Metrics::kStepperValueWidth),
             Metrics::kControlHeight};
 }
 
 void NumberStepper::resized()
 {
-    slider_.setTextBoxStyle(juce::Slider::TextBoxLeft, false,
-                            widthForFont(*this, Metrics::kStepperValueWidth), getHeight());
+    slider_.setTextBoxStyle(juce::Slider::TextBoxLeft, false, widthForFont(*this, Metrics::kStepperValueWidth),
+                            getHeight());
     slider_.setBounds(getLocalBounds());
 }
 

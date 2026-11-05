@@ -40,8 +40,7 @@ void WindowSizeChoice::setCurrent(const WindowSize current)
 void WindowSizeChoice::showNearest()
 {
     const auto nearest = nearestWindowSize(current_, offered_);
-    const int id =
-        nearest ? static_cast<int>(std::ranges::find(offered_, *nearest) - offered_.begin()) + 1 : 0;
+    const int id = nearest ? static_cast<int>(std::ranges::find(offered_, *nearest) - offered_.begin()) + 1 : 0;
     menu_.setSelectedId(id, juce::dontSendNotification);
 }
 

@@ -7,10 +7,9 @@
 namespace guitarcomposer::plugin
 {
 
-inline constexpr Names<guitar::Difficulty, 4> kDifficultyLabels{
-    {{guitar::Difficulty::Easy, "Easy"},
-     {guitar::Difficulty::Medium, "Medium"},
-     {guitar::Difficulty::Hard, "Hard"},
-     {guitar::Difficulty::VeryHard, "Very hard"}}};
+inline constexpr Names<guitar::Difficulty, 4> kDifficultyLabels{{{guitar::Difficulty::Easy, "Easy"},
+                                                                 {guitar::Difficulty::Medium, "Medium"},
+                                                                 {guitar::Difficulty::Hard, "Hard"},
+                                                                 {guitar::Difficulty::VeryHard, "Very hard"}}};
 
 } // namespace guitarcomposer::plugin

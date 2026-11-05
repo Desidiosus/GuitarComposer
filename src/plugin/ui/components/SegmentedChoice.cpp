@@ -104,12 +104,10 @@ juce::Point<int> SegmentedChoice::preferredSize() const
     {
         width += segment->preferredWidth();
     }
-    const bool hasExamples =
-        std::ranges::any_of(segments_, [](const auto& segment) { return segment->hasExamples(); });
+    const bool hasExamples = std::ranges::any_of(segments_, [](const auto& segment) { return segment->hasExamples(); });
     const int twoLineHeight = juce::roundToInt(textFont(*this).getHeight() + smallFont(*this).getHeight()) +
                               Metrics::kExamplesGap + 2 * Metrics::kTwoLineInset;
-    return {width,
-            hasExamples ? std::max(Metrics::kTwoLineControlHeight, twoLineHeight) : Metrics::kControlHeight};
+    return {width, hasExamples ? std::max(Metrics::kTwoLineControlHeight, twoLineHeight) : Metrics::kControlHeight};
 }
 
 void SegmentedChoice::resized()

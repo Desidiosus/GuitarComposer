@@ -15,7 +15,6 @@ struct SpellingContext
 };
 
 Note tonicSpelling(int pitchClass, const ScaleType& type);
-Note spell(int pitchClass, const SpellingContext& context,
-           SpellingPolicy policy = SpellingPolicy::ScaleAware);
+Note spell(int pitchClass, const SpellingContext& context, SpellingPolicy policy = SpellingPolicy::ScaleAware);
 
 } // namespace guitarcomposer::theory

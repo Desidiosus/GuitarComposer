@@ -16,8 +16,7 @@ namespace
 
 bool isMajorOrMinorTriad(const Chord& chord)
 {
-    return chord.hasInterval(kPerfectFifth) &&
-           (chord.hasInterval(kMajorThird) || chord.hasInterval(kMinorThird));
+    return chord.hasInterval(kPerfectFifth) && (chord.hasInterval(kMajorThird) || chord.hasInterval(kMinorThird));
 }
 
 bool hasDoubleAccidental(const Note note)
@@ -39,8 +38,8 @@ std::optional<TwoFive> twoFiveInto(const Note target, const Stack preDominantSta
 
 } // namespace
 
-std::optional<TwoFive> secondaryTwoFive(const Scale& scale, const int targetDegree,
-                                        const Stack preDominantStack, const Catalogue& catalogue)
+std::optional<TwoFive> secondaryTwoFive(const Scale& scale, const int targetDegree, const Stack preDominantStack,
+                                        const Catalogue& catalogue)
 {
     const auto* major = catalogue.scale("major");
     if (major == nullptr || !scale.isHeptatonic())
@@ -55,8 +54,7 @@ std::optional<TwoFive> secondaryTwoFive(const Scale& scale, const int targetDegr
 
     const Note target = targetTriad->root();
     auto twoFive = twoFiveInto(target, preDominantStack, *major);
-    if (twoFive &&
-        (hasDoubleAccidental(twoFive->preDominant.root()) || hasDoubleAccidental(twoFive->dominant.root())))
+    if (twoFive && (hasDoubleAccidental(twoFive->preDominant.root()) || hasDoubleAccidental(twoFive->dominant.root())))
     {
         return twoFiveInto(tonicSpelling(target.pitchClass(), *major), preDominantStack, *major);
     }

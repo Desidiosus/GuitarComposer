@@ -24,8 +24,7 @@ void play(const Section& section, const std::size_t first, const std::size_t end
     }
 }
 
-void playEndingOrRest(const Section& section, const int pass, const double restBeats,
-                      UnrolledSection& unrolled)
+void playEndingOrRest(const Section& section, const int pass, const double restBeats, UnrolledSection& unrolled)
 {
     const auto& repeat = *section.repeat;
     if (const auto ending = repeat.endingHolding(pass))

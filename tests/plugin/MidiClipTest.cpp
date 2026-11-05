@@ -14,8 +14,8 @@ namespace theory = guitarcomposer::theory;
 
 TEST_CASE("clips become one-track MIDI files at the given tempo", "[midiclip]")
 {
-    const auto file = toMidiFile(
-        MidiClip{.name = "test", .chords = {{60, 64, 67}, {62, 65, 69}}, .beatsPerChord = 2.0}, 100.0);
+    const auto file =
+        toMidiFile(MidiClip{.name = "test", .chords = {{60, 64, 67}, {62, 65, 69}}, .beatsPerChord = 2.0}, 100.0);
 
     REQUIRE(file.getNumTracks() == 1);
     const auto* track = file.getTrack(0);
@@ -60,15 +60,12 @@ TEST_CASE("exported notes outside the MIDI range move once to the nearest valid 
     {
         if (const auto& message = holder->message; message.isNoteOnOrOff())
         {
-            const auto beat =
-                static_cast<std::size_t>(juce::roundToInt(message.getTimeStamp()) / file.getTimeFormat());
+            const auto beat = static_cast<std::size_t>(juce::roundToInt(message.getTimeStamp()) / file.getTimeFormat());
             (message.isNoteOn() ? noteOns : noteOffs)[beat].push_back(message.getNoteNumber());
         }
     }
-    CHECK(noteOns ==
-          std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
-    CHECK(noteOffs ==
-          std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
+    CHECK(noteOns == std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
+    CHECK(noteOffs == std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
 TEST_CASE("clips with spans keep each chord's start and length", "[midiclip]")

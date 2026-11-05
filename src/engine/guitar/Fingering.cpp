@@ -155,8 +155,7 @@ Fingering unfingered(const Shape& shape)
     return Fingering{.fingers = std::vector(static_cast<std::size_t>(shape.stringCount()), 0), .barres = {}};
 }
 
-bool layIndexBarre(const Shape& shape, const PerString<FrettedString>& fretted, const int lowest,
-                   Fingering& fingering)
+bool layIndexBarre(const Shape& shape, const PerString<FrettedString>& fretted, const int lowest, Fingering& fingering)
 {
     const auto barre = indexBarre(shape, lowest);
     if (!barre)
@@ -190,11 +189,9 @@ PerString<FingerPress> pressesAbove(const PerString<FrettedString>& fretted, con
     return presses;
 }
 
-bool fitFingers(const Shape& shape, PerString<FingerPress>& presses, const int fingersLeft,
-                const bool allowSharing)
+bool fitFingers(const Shape& shape, PerString<FingerPress>& presses, const int fingersLeft, const bool allowSharing)
 {
-    return allowSharing ? shareFingers(shape, presses, fingersLeft)
-                        : std::cmp_less_equal(presses.size(), fingersLeft);
+    return allowSharing ? shareFingers(shape, presses, fingersLeft) : std::cmp_less_equal(presses.size(), fingersLeft);
 }
 
 void pressWith(const FingerPress& press, const int finger, Fingering& fingering)
@@ -209,13 +206,12 @@ void pressWith(const FingerPress& press, const int finger, Fingering& fingering)
     }
     if (std::popcount(strings) > 1)
     {
-        fingering.barres.push_back(
-            Barre{.firstString = firstString, .lastString = lastString, .finger = finger});
+        fingering.barres.push_back(Barre{.firstString = firstString, .lastString = lastString, .finger = finger});
     }
 }
 
-void assignFingers(const PerString<FingerPress>& presses, const int fingerLimit, const int lowest,
-                   int lastFinger, Fingering& fingering)
+void assignFingers(const PerString<FingerPress>& presses, const int fingerLimit, const int lowest, int lastFinger,
+                   Fingering& fingering)
 {
     for (std::size_t index = 0; index < presses.size(); ++index)
     {
@@ -258,14 +254,12 @@ struct Placement
     bool allowSharing = false;
 };
 
-constexpr std::array kSeparateFingersFirst{Placement{.useIndexBarre = false, .allowSharing = false},
-                                           Placement{.useIndexBarre = true, .allowSharing = false},
-                                           Placement{.useIndexBarre = false, .allowSharing = true},
-                                           Placement{.useIndexBarre = true, .allowSharing = true}};
-constexpr std::array kBarreFirst{Placement{.useIndexBarre = true, .allowSharing = false},
-                                 Placement{.useIndexBarre = false, .allowSharing = false},
-                                 Placement{.useIndexBarre = false, .allowSharing = true},
-                                 Placement{.useIndexBarre = true, .allowSharing = true}};
+constexpr std::array kSeparateFingersFirst{
+    Placement{.useIndexBarre = false, .allowSharing = false}, Placement{.useIndexBarre = true, .allowSharing = false},
+    Placement{.useIndexBarre = false, .allowSharing = true}, Placement{.useIndexBarre = true, .allowSharing = true}};
+constexpr std::array kBarreFirst{
+    Placement{.useIndexBarre = true, .allowSharing = false}, Placement{.useIndexBarre = false, .allowSharing = false},
+    Placement{.useIndexBarre = false, .allowSharing = true}, Placement{.useIndexBarre = true, .allowSharing = true}};
 
 } // namespace
 
@@ -298,8 +292,7 @@ std::optional<Fingering> fingerShape(const Shape& shape, const int maxFingers)
     { return fingering && fingering->fingerCount() <= maxFingers; };
 
     const auto lowest = shape.lowestFret();
-    for (const auto& attempts = lowest && reachesTopString(shape, *lowest) ? kBarreFirst
-                                                                           : kSeparateFingersFirst;
+    for (const auto& attempts = lowest && reachesTopString(shape, *lowest) ? kBarreFirst : kSeparateFingersFirst;
          const auto [useIndexBarre, allowSharing] : attempts)
     {
         if (auto fingering = place(shape, fingerLimit, useIndexBarre, allowSharing); accept(fingering))

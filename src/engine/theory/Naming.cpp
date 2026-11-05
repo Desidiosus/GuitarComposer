@@ -29,16 +29,8 @@ struct TriadShape
 constexpr std::array<TriadShape, 6> kTriadShapes{{
     {.pop = "", .jazz = "", .longName = "major", .third = kMajorThird, .fifth = kPerfectFifth},
     {.pop = "m", .jazz = "-", .longName = "minor", .third = kMinorThird, .fifth = kPerfectFifth},
-    {.pop = "sus4",
-     .jazz = "sus4",
-     .longName = "suspended fourth",
-     .third = kPerfectFourth,
-     .fifth = kPerfectFifth},
-    {.pop = "sus2",
-     .jazz = "sus2",
-     .longName = "suspended second",
-     .third = kMajorSecond,
-     .fifth = kPerfectFifth},
+    {.pop = "sus4", .jazz = "sus4", .longName = "suspended fourth", .third = kPerfectFourth, .fifth = kPerfectFifth},
+    {.pop = "sus2", .jazz = "sus2", .longName = "suspended second", .third = kMajorSecond, .fifth = kPerfectFifth},
     {.pop = "dim", .jazz = "°", .longName = "diminished", .third = kMinorThird, .fifth = kDiminishedFifth},
     {.pop = "aug", .jazz = "+", .longName = "augmented", .third = kMajorThird, .fifth = kAugmentedFifth},
 }};
@@ -52,8 +44,8 @@ bool isPlainTriad(const std::vector<Interval>& formula)
     return std::ranges::any_of(kTriadShapes,
                                [&](const TriadShape& shape)
                                {
-                                   return shape.pop != "sus4" && shape.pop != "sus2" &&
-                                          formula[1] == shape.third && formula[2] == shape.fifth;
+                                   return shape.pop != "sus4" && shape.pop != "sus2" && formula[1] == shape.third &&
+                                          formula[2] == shape.fifth;
                                });
 }
 
@@ -144,8 +136,7 @@ std::string_view triadSymbol(const TriadShape& shape, const SymbolStyle style)
 ChordName make(Chord chord, const ChordQuality* quality, const NameRule rule, const bool exact,
                const DisplayOptions& options)
 {
-    ChordName name{
-        .chord = std::move(chord), .quality = quality, .rule = rule, .text = "", .exactMatch = exact};
+    ChordName name{.chord = std::move(chord), .quality = quality, .rule = rule, .text = "", .exactMatch = exact};
     name.text = renderName(name, options);
     return name;
 }
@@ -258,18 +249,18 @@ std::vector<Interval> dyadIntervals(const int semitones)
     return {interval};
 }
 
-std::tuple<int, int, int, bool> dyadSpellingScore(const Note lower, const Note upper,
-                                                  const Note preferredLower, const Note preferredUpper)
+std::tuple<int, int, int, bool> dyadSpellingScore(const Note lower, const Note upper, const Note preferredLower,
+                                                  const Note preferredUpper)
 {
     const int lowerAlteration = std::abs(lower.alteration());
     const int upperAlteration = std::abs(upper.alteration());
     return {(lowerAlteration > 1 ? 1 : 0) + (upperAlteration > 1 ? 1 : 0),
-            (lower != preferredLower ? 1 : 0) + (upper != preferredUpper ? 1 : 0),
-            lowerAlteration + upperAlteration, lower != preferredLower};
+            (lower != preferredLower ? 1 : 0) + (upper != preferredUpper ? 1 : 0), lowerAlteration + upperAlteration,
+            lower != preferredLower};
 }
 
-std::pair<Note, Note> spellDyad(const int lowerPitchClass, const int upperPitchClass,
-                                const SpellingContext& context, const SpellingPolicy policy)
+std::pair<Note, Note> spellDyad(const int lowerPitchClass, const int upperPitchClass, const SpellingContext& context,
+                                const SpellingPolicy policy)
 {
     const Note preferredLower = spell(lowerPitchClass, context, policy);
     const Note preferredUpper = spell(upperPitchClass, context, policy);
@@ -294,8 +285,7 @@ std::pair<Note, Note> spellDyad(const int lowerPitchClass, const int upperPitchC
     return best;
 }
 
-ChordName singleNoteName(const NoteInput& input, const SpellingContext& context,
-                         const DisplayOptions& options)
+ChordName singleNoteName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
     return make(Chord(spell(input.bassPitchClass, context, options.spelling), {}), nullptr,
                 input.noteCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
@@ -306,11 +296,9 @@ int upperPitchClassOf(const NoteInput& input)
     return input.pitchClasses.without(input.bassPitchClass).pitchClasses().front();
 }
 
-ChordName fallbackDyadName(const NoteInput& input, const SpellingContext& context,
-                           const DisplayOptions& options)
+ChordName fallbackDyadName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
-    const auto [lower, upper] =
-        spellDyad(input.bassPitchClass, upperPitchClassOf(input), context, options.spelling);
+    const auto [lower, upper] = spellDyad(input.bassPitchClass, upperPitchClassOf(input), context, options.spelling);
     return dyadName(lower, upper, options);
 }
 
@@ -329,8 +317,7 @@ std::vector<int> rootsBassFirst(const NoteInput& input)
 
 bool containsTriad(const PitchClassSet relative, const TriadShape& shape)
 {
-    return relative.contains(shape.third.pitchClassOffset()) &&
-           relative.contains(shape.fifth.pitchClassOffset());
+    return relative.contains(shape.third.pitchClassOffset()) && relative.contains(shape.fifth.pitchClassOffset());
 }
 
 std::vector<Interval> triadPlusExtrasFormula(const PitchClassSet relative, const TriadShape& shape)
@@ -338,8 +325,7 @@ std::vector<Interval> triadPlusExtrasFormula(const PitchClassSet relative, const
     std::vector formula{kPerfectUnison, shape.third, shape.fifth};
     for (const int offset : relative.pitchClasses())
     {
-        if (offset != 0 && offset != shape.third.pitchClassOffset() &&
-            offset != shape.fifth.pitchClassOffset())
+        if (offset != 0 && offset != shape.third.pitchClassOffset() && offset != shape.fifth.pitchClassOffset())
         {
             formula.push_back(extensionFor(offset, shape.third == kMajorThird, shape.third == kMinorThird));
         }
@@ -377,8 +363,8 @@ ChordName unknownName(const NoteInput& input, const SpellingContext& context, co
         formula.push_back(extensionFor(offset, relative.contains(kMajorThird.pitchClassOffset()),
                                        relative.contains(kMinorThird.pitchClassOffset())));
     }
-    return make(Chord(spell(input.bassPitchClass, context, options.spelling), formula), nullptr,
-                NameRule::Unknown, true, options);
+    return make(Chord(spell(input.bassPitchClass, context, options.spelling), formula), nullptr, NameRule::Unknown,
+                true, options);
 }
 
 ChordName fallbackName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
@@ -405,19 +391,14 @@ ChordName describeDyad(const Chord& chord, const Catalogue& catalogue, const Dis
     {
         notes.push_back(*chord.bass());
     }
-    const auto spelled = [&](const int pitchClass)
-    { return *std::ranges::find(notes, pitchClass, &Note::pitchClass); };
+    const auto spelled = [&](const int pitchClass) { return *std::ranges::find(notes, pitchClass, &Note::pitchClass); };
     const auto keepsSpelling = [&](const Chord& named)
-    {
-        return std::ranges::all_of(named.notes(),
-                                   [&](const Note note) { return std::ranges::contains(notes, note); });
-    };
+    { return std::ranges::all_of(named.notes(), [&](const Note note) { return std::ranges::contains(notes, note); }); };
 
     const auto input = NoteInput::fromPitchClasses(chord.pitchClasses(), chord.bassPitchClass());
     if (const auto match = bestDictionaryMatch(input, catalogue))
     {
-        if (auto name = dictionaryName(*match, spelled(match->root), input, {}, options);
-            keepsSpelling(name.chord))
+        if (auto name = dictionaryName(*match, spelled(match->root), input, {}, options); keepsSpelling(name.chord))
         {
             return name;
         }
@@ -502,8 +483,8 @@ NoteInput NoteInput::fromPitchClasses(const PitchClassSet pitchClasses, const in
                      .noteCount = withBass.size()};
 }
 
-std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue,
-                                   const SpellingContext& context, const DisplayOptions& options)
+std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue, const SpellingContext& context,
+                                   const DisplayOptions& options)
 {
     if (input.pitchClasses.empty())
     {
@@ -529,8 +510,7 @@ ChordName describeChord(const Chord& chord, const Catalogue& catalogue, const Di
         return make(chord, exact, NameRule::Dictionary, true, options);
     }
 
-    if (const auto* partial = simplestFittingQuality(relative, catalogue);
-        partial != nullptr && relative.size() > 1)
+    if (const auto* partial = simplestFittingQuality(relative, catalogue); partial != nullptr && relative.size() > 1)
     {
         return make(chord, partial, NameRule::Dictionary, false, options);
     }
@@ -560,8 +540,7 @@ std::string renderName(const ChordName& name, const DisplayOptions& options)
     switch (name.rule)
     {
     case NameRule::Dictionary:
-        return root + (longStyle ? " " : "") + renderSymbol(*name.quality, options) +
-               bassText(chord, options);
+        return root + (longStyle ? " " : "") + renderSymbol(*name.quality, options) + bassText(chord, options);
     case NameRule::SingleNote:
         return root;
     case NameRule::Octave:

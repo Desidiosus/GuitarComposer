@@ -21,8 +21,7 @@ class EngineWorker
     EngineWorker& operator=(const EngineWorker&) = delete;
 
     template <typename Result>
-    void submit(std::function<Result()> job, std::function<void(Result)> onDone,
-                std::function<bool()> stillWanted)
+    void submit(std::function<Result()> job, std::function<void(Result)> onDone, std::function<bool()> stillWanted)
     {
         pool_.addJob(
             [job = std::move(job), onDone = std::move(onDone), stillWanted = std::move(stillWanted)]() mutable
@@ -32,14 +31,12 @@ class EngineWorker
                     return;
                 }
                 auto result = std::make_shared<Result>(job());
-                juce::MessageManager::callAsync([result, onDone = std::move(onDone)]
-                                                { onDone(std::move(*result)); });
+                juce::MessageManager::callAsync([result, onDone = std::move(onDone)] { onDone(std::move(*result)); });
             });
     }
 
   private:
-    juce::ThreadPool pool_{
-        juce::ThreadPoolOptions{}.withThreadName("GuitarComposer engine").withNumberOfThreads(1)};
+    juce::ThreadPool pool_{juce::ThreadPoolOptions{}.withThreadName("GuitarComposer engine").withNumberOfThreads(1)};
 };
 
 } // namespace guitarcomposer::plugin

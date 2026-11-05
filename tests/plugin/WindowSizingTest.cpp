@@ -17,8 +17,7 @@ constexpr WindowSize kSmallLaptop{.width = 1366, .height = 768};
 
 TEST_CASE("window sizes larger than the screen are not offered", "[window-sizing]")
 {
-    CHECK(offeredWindowSizes({1600, 1000}) ==
-          std::vector<WindowSize>{{1280, 800}, {1440, 900}, {1600, 1000}});
+    CHECK(offeredWindowSizes({1600, 1000}) == std::vector<WindowSize>{{1280, 800}, {1440, 900}, {1600, 1000}});
 }
 
 TEST_CASE("a 4K screen offers 1440p and 2160p", "[window-sizing]")

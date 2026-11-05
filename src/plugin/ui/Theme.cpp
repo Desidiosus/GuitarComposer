@@ -88,19 +88,17 @@ int ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
     return slider.isTwoValue() ? Metrics::kRangeThumbRadius : LookAndFeel_V4::getSliderThumbRadius(slider);
 }
 
-void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const int x, const int y, const int width,
-                                         const int height, const float sliderPos, const float minSliderPos,
-                                         const float maxSliderPos, const juce::Slider::SliderStyle style,
-                                         juce::Slider& slider)
+void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const int x, const int y, const int width, const int height,
+                                         const float sliderPos, const float minSliderPos, const float maxSliderPos,
+                                         const juce::Slider::SliderStyle style, juce::Slider& slider)
 {
     if (!slider.isTwoValue())
     {
-        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minSliderPos, maxSliderPos, style,
-                                         slider);
+        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minSliderPos, maxSliderPos, style, slider);
         return;
     }
-    const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y),
-                                       static_cast<float>(width), static_cast<float>(height))
+    const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+                                       static_cast<float>(height))
                            .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
     g.setColour(current_->control);
     g.fillRoundedRectangle(track, Metrics::kRangeTrackHeight / 2);
@@ -108,9 +106,8 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const int x, const i
     g.fillRect(track.withLeft(minSliderPos).withRight(maxSliderPos));
     for (const float position : {minSliderPos, maxSliderPos})
     {
-        const auto thumb =
-            juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
-                .withCentre({position, track.getCentreY()});
+        const auto thumb = juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
+                               .withCentre({position, track.getCentreY()});
         g.setColour(current_->onSelection);
         g.fillEllipse(thumb);
         g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
@@ -147,12 +144,10 @@ juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton& button, const 
 
 int ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, const int tabDepth)
 {
-    return juce::roundToInt(static_cast<float>(LookAndFeel_V4::getTabButtonBestWidth(button, tabDepth)) *
-                            fontScale_);
+    return juce::roundToInt(static_cast<float>(LookAndFeel_V4::getTabButtonBestWidth(button, tabDepth)) * fontScale_);
 }
 
-void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver,
-                                      bool)
+void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver, bool)
 {
     const auto area = button.getLocalBounds().toFloat();
     const bool front = button.isFrontTab();

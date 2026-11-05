@@ -40,8 +40,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
 
     processor_.userSettings().addListener(*this);
     setResizable(true, drawsOwnResizeCorner(processor_));
-    setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension,
-                    kMaxWindowDimension);
+    setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension, kMaxWindowDimension);
     openingSize_ = fittedWindowSize(applied_.size, screenSize());
     setSize(openingSize_.width, openingSize_.height);
     startTimerHz(kUpkeepPerSecond);
@@ -133,8 +132,7 @@ WindowSize MainEditor::currentSize() const
 WindowSize MainEditor::displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const
 {
     const auto& displays = juce::Desktop::getInstance().getDisplays();
-    const auto* display =
-        isShowing() ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
+    const auto* display = isShowing() ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
     return display == nullptr ? kMinimumWindowSize : sizeOf(display->*area);
 }
 
@@ -152,8 +150,7 @@ void MainEditor::rememberSize(const std::optional<WindowSize>& size) const
 {
     if (size)
     {
-        processor_.userSettings().update([saved = *size](UserSettings& settings)
-                                         { settings.window.size = saved; });
+        processor_.userSettings().update([saved = *size](UserSettings& settings) { settings.window.size = saved; });
     }
 }
 

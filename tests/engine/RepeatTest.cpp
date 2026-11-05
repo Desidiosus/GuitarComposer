@@ -51,13 +51,11 @@ TEST_CASE("the body's last chords can become an ending", "[repeat]")
 
 TEST_CASE("the chords after the repeat can become an ending", "[repeat]")
 {
-    Section section =
-        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1})}});
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1})}});
 
     markEnding(section, 3, 1, {4});
 
-    CHECK(section.repeat ==
-          Repeat{.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1}), ending(1, {4})}});
+    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1}), ending(1, {4})}});
 }
 
 TEST_CASE("an ending sits right after the body or the last ending", "[repeat]")
@@ -86,8 +84,8 @@ TEST_CASE("an ending's passes lie within the pass count", "[repeat]")
 
 TEST_CASE("ticking a pass another ending holds moves it", "[repeat]")
 {
-    Section section = withRepeat(
-        fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
+    Section section =
+        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
 
     setEndingPasses(section, 1, {2, 3});
 
@@ -96,9 +94,8 @@ TEST_CASE("ticking a pass another ending holds moves it", "[repeat]")
 
 TEST_CASE("an ending that loses its only pass becomes plain chords", "[repeat]")
 {
-    Section section{
-        .slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0), slot("D", 4.0), slot("B7", 4.0)},
-        .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3})}}};
+    Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0), slot("D", 4.0), slot("B7", 4.0)},
+                    .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3})}}};
 
     setEndingPasses(section, 2, {1, 3});
 
@@ -119,8 +116,7 @@ TEST_CASE("a removed ending's chords follow the other endings", "[repeat]")
 
 TEST_CASE("more passes move the final ending and fill the middle", "[repeat]")
 {
-    Section section =
-        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
+    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
 
     setPassCount(section, 6);
 
@@ -139,8 +135,7 @@ TEST_CASE("without a final ending added passes stay uncovered", "[repeat]")
 TEST_CASE("fewer passes keep only as many endings as passes", "[repeat]")
 {
     const Section original = withRepeat(
-        fourChords(),
-        {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3}), ending(1, {4})}});
+        fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3}), ending(1, {4})}});
     Section section = original;
 
     setPassCount(section, 2);
@@ -183,19 +178,18 @@ TEST_CASE("without a final ending fewer passes leave the last uncovered", "[repe
 
 TEST_CASE("an ending left without passes takes the lowest free pass", "[repeat]")
 {
-    Section section = withRepeat(
-        fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1}), ending(1, {4})}});
+    Section section =
+        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1}), ending(1, {4})}});
 
     setPassCount(section, 3);
 
-    CHECK(section.repeat ==
-          Repeat{.passCount = 3, .endings = {ending(1, {2}), ending(1, {1}), ending(1, {3})}});
+    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {2}), ending(1, {1}), ending(1, {3})}});
 }
 
 TEST_CASE("an ending with no free pass left becomes plain chords", "[repeat]")
 {
-    Section section = withRepeat(
-        fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1, 2}), ending(1, {4})}});
+    Section section =
+        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1, 2}), ending(1, {4})}});
 
     setPassCount(section, 3);
 
@@ -245,8 +239,7 @@ TEST_CASE("dragging the end sign moves chords in or out of the body", "[repeat]"
 
 TEST_CASE("dragging the end sign removes the endings", "[repeat]")
 {
-    Section section =
-        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1})}});
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1})}});
 
     moveRepeatEnd(section, 1);
 
@@ -270,8 +263,7 @@ TEST_CASE("the last ending's end grows into the chords after it", "[repeat]")
 
 TEST_CASE("an ending's end trades chords with the next ending", "[repeat]")
 {
-    const Section original =
-        withRepeat(fourChords(), {.passCount = 2, .endings = {ending(1, {1}), ending(2, {2})}});
+    const Section original = withRepeat(fourChords(), {.passCount = 2, .endings = {ending(1, {1}), ending(2, {2})}});
     Section traded = original;
     Section swallowed = original;
 

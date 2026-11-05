@@ -67,8 +67,8 @@ bool isRoot(const theory::Interval interval)
     return interval.pitchClassOffset() == 0;
 }
 
-ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
-                 const Profile& profile, const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
+ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                 const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
 {
     Tally tally(breakdown);
     tally.add("span", weights.spanFret * std::max(0, shape.span() - 1));
@@ -94,14 +94,14 @@ ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFact
 
 } // namespace
 
-ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
-                      const Profile& profile, const RankingWeights& weights)
+ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                      const RankingWeights& weights)
 {
     return score(shape, fingering, facts, profile, weights, nullptr);
 }
 
-RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts,
-                      const Profile& profile, const RankingWeights& weights)
+RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                      const RankingWeights& weights)
 {
     std::vector<ScoreTerm> breakdown;
     const auto [difficulty, scoreValue] = score(shape, fingering, facts, profile, weights, &breakdown);

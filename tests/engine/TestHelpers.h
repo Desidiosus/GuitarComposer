@@ -21,8 +21,7 @@ using Tokens = std::vector<std::string>;
 
 inline const guitarcomposer::theory::Catalogue& shippedCatalogue()
 {
-    static const auto kLoaded =
-        guitarcomposer::theory::Catalogue::fromDirectory(GUITARCOMPOSER_DATA_DIR).value();
+    static const auto kLoaded = guitarcomposer::theory::Catalogue::fromDirectory(GUITARCOMPOSER_DATA_DIR).value();
     return kLoaded;
 }
 
@@ -46,8 +45,7 @@ inline std::string nameOf(const guitarcomposer::theory::Chord& chord)
     return guitarcomposer::theory::describeChord(chord, shippedCatalogue(), {}).text;
 }
 
-inline std::vector<guitarcomposer::theory::Chord>
-chordsOf(const std::initializer_list<std::string_view> symbols)
+inline std::vector<guitarcomposer::theory::Chord> chordsOf(const std::initializer_list<std::string_view> symbols)
 {
     std::vector<guitarcomposer::theory::Chord> chords;
     for (const auto symbol : symbols)

@@ -28,11 +28,10 @@ std::string signedSemitones(const int semitones)
     return (semitones > 0 ? "+" : "") + std::to_string(semitones);
 }
 
-std::string mappingErrorText(const theory::MappingError error, const theory::Scale& key,
-                             const theory::Scale& targetKey, const theory::Accidentals accidentals)
+std::string mappingErrorText(const theory::MappingError error, const theory::Scale& key, const theory::Scale& targetKey,
+                             const theory::Accidentals accidentals)
 {
-    const auto keys =
-        theory::formatKey(key, accidentals) + " to " + theory::formatKey(targetKey, accidentals);
+    const auto keys = theory::formatKey(key, accidentals) + " to " + theory::formatKey(targetKey, accidentals);
     switch (error)
     {
     case theory::MappingError::ScaleSizesDiffer:
@@ -75,8 +74,8 @@ TransformTab::TransformTab(LabContext& labContext)
     makeReadout(output_);
 
     for (auto* component :
-         std::initializer_list<Component*>{&keyPicker_, &chordsLabel_, &chordsInput_, &operationBox_,
-                                           &semitonesBox_, &toLabel_, &targetPicker_, &actions_, &output_})
+         std::initializer_list<Component*>{&keyPicker_, &chordsLabel_, &chordsInput_, &operationBox_, &semitonesBox_,
+                                           &toLabel_, &targetPicker_, &actions_, &output_})
     {
         addAndMakeVisible(component);
     }
@@ -89,8 +88,7 @@ void TransformTab::refresh()
     {
         picker->showAccidentals(context_.processor.displayOptions().accidentals);
     }
-    keyPicker_.select(labProperty(ids::kTransformTonic),
-                      labProperty(ids::kTransformScale).toString().toStdString());
+    keyPicker_.select(labProperty(ids::kTransformTonic), labProperty(ids::kTransformScale).toString().toStdString());
     targetPicker_.select(labProperty(ids::kTransformTargetTonic),
                          labProperty(ids::kTransformTargetScale).toString().toStdString());
     chordsInput_.setText(labProperty(ids::kTransformChords).toString(), juce::dontSendNotification);
@@ -140,19 +138,18 @@ void TransformTab::update()
                           .chordsText = chordsInput_.getText().toStdString(),
                           .operation = operation(),
                           .semitones = semitones()};
-    runAnalysis<Analysis>(
-        [request, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
-         setup = labGuitarSetup(context_.processor)] { return analyse(request, catalogue, options, setup); },
-        [this](Analysis analysis)
-        {
-            chordsToPlay_ = std::move(analysis.chords);
-            output_.setText(juce::String(analysis.text), false);
-        });
+    runAnalysis<Analysis>([request, &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
+                           setup = labGuitarSetup(context_.processor)]
+                          { return analyse(request, catalogue, options, setup); },
+                          [this](Analysis analysis)
+                          {
+                              chordsToPlay_ = std::move(analysis.chords);
+                              output_.setText(juce::String(analysis.text), false);
+                          });
 }
 
 TransformTab::Analysis TransformTab::analyse(const Request& request, const theory::Catalogue& catalogue,
-                                             const theory::DisplayOptions& options,
-                                             const guitar::Setup& setup)
+                                             const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     const auto chords = theory::parseChordSequence(request.chordsText);
     if (!chords)
@@ -171,16 +168,16 @@ TransformTab::Analysis TransformTab::analyse(const Request& request, const theor
     for (const auto& chord : result->chords)
     {
         names.push_back(theory::describeChord(chord, catalogue, options).text);
-        text += "  " + padded(names.back(), 12) +
-                theory::romanNumeral(chord, result->key, catalogue, options).text + "\n";
+        text +=
+            "  " + padded(names.back(), 12) + theory::romanNumeral(chord, result->key, catalogue, options).text + "\n";
     }
     auto [notes, unplaced] = guitar::voiceChords(result->chords, catalogue, setup);
     return {.text = text + noPositionLine("  ", names, unplaced), .chords = std::move(notes)};
 }
 
-std::expected<theory::Progression, std::string>
-TransformTab::transformed(const std::vector<theory::Chord>& chords, const Request& request,
-                          const theory::Accidentals accidentals)
+std::expected<theory::Progression, std::string> TransformTab::transformed(const std::vector<theory::Chord>& chords,
+                                                                          const Request& request,
+                                                                          const theory::Accidentals accidentals)
 {
     switch (request.operation)
     {

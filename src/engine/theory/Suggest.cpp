@@ -86,8 +86,8 @@ double flowScore(const FunctionGroup from, const FunctionGroup to)
 
 Stack stackFor(const Chord& seed)
 {
-    const bool hasSeventh = std::ranges::any_of(seed.formula(), [](const Interval& interval)
-                                                { return interval.number() == kSeventh; });
+    const bool hasSeventh =
+        std::ranges::any_of(seed.formula(), [](const Interval& interval) { return interval.number() == kSeventh; });
     return hasSeventh ? Stack::Sevenths : Stack::Triads;
 }
 
@@ -165,9 +165,8 @@ std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& scale,
 {
     const Chord plainSeed = seed.withoutBass();
     const auto seedPitchClasses = plainSeed.pitchClasses();
-    const auto seedGroup =
-        inScaleDegree(plainSeed, scale)
-            .transform([&](const int degree) { return functionGroupOf(degree, plainSeed, scale); });
+    const auto seedGroup = inScaleDegree(plainSeed, scale)
+                               .transform([&](const int degree) { return functionGroupOf(degree, plainSeed, scale); });
     const Stack stack = stackFor(plainSeed);
 
     auto suggestions = suggestionsFrom(scale, stack, SuggestionSource::Diatonic);

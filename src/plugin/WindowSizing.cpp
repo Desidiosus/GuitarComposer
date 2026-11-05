@@ -38,8 +38,7 @@ std::optional<WindowSize> nearestWindowSize(const WindowSize size, const std::ve
     {
         return std::nullopt;
     }
-    return std::ranges::min(offered, {},
-                            [size](const WindowSize preset) { return squaredDistance(size, preset); });
+    return std::ranges::min(offered, {}, [size](const WindowSize preset) { return squaredDistance(size, preset); });
 }
 
 WindowSize fittedWindowSize(const WindowSize wanted, const WindowSize screen)

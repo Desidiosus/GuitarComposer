@@ -27,9 +27,9 @@ class RomanTab final : public LabTab
         std::vector<std::vector<int>> chords;
     };
 
-    static Analysis analyse(const theory::Scale& key, const std::string& numeralsText,
-                            const juce::String& chordsText, const theory::Catalogue& catalogue,
-                            const theory::DisplayOptions& options, const guitar::Setup& setup);
+    static Analysis analyse(const theory::Scale& key, const std::string& numeralsText, const juce::String& chordsText,
+                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
+                            const guitar::Setup& setup);
     void inputsChanged();
     void update();
     std::optional<MidiClip> currentClip() const;

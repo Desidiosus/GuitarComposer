@@ -123,8 +123,7 @@ TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
         majorOfTonic.numeralReference = NumeralReference::MajorOfTonic;
         const auto fromMajor = romanNumeral(chord, key, shippedCatalogue(), majorOfTonic);
         const Interval toTarget = intervalBetween(key.tonic(), noteOf(entry["targetRoot"]));
-        CHECK(fromMajor.secondary ==
-              SecondaryTarget{.degree = toTarget.number(), .alteration = toTarget.alteration()});
+        CHECK(fromMajor.secondary == SecondaryTarget{.degree = toTarget.number(), .alteration = toTarget.alteration()});
 
         const auto parsed = parseRoman(figure, key, shippedCatalogue(), {});
         REQUIRE(parsed.has_value());

@@ -15,16 +15,14 @@ TEST_CASE("chord formulas are normalised", "[chord]")
 
 TEST_CASE("chords spell their notes from the root", "[chord]")
 {
-    const Chord dSeventh(Note(Letter::D, kNatural),
-                         {kPerfectUnison, kMajorThird, kPerfectFifth, kMinorSeventh});
+    const Chord dSeventh(Note(Letter::D, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth, kMinorSeventh});
     CHECK(dSeventh.notes() == std::vector<Note>{Note(Letter::D, kNatural), Note(Letter::F, kSharp),
                                                 Note(Letter::A, kNatural), Note(Letter::C, kNatural)});
 }
 
 TEST_CASE("chords expose root-relative and absolute pitch classes", "[chord]")
 {
-    const Chord cMinorSeventh(Note(Letter::C, kNatural),
-                              {kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh});
+    const Chord cMinorSeventh(Note(Letter::C, kNatural), {kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh});
     CHECK(cMinorSeventh.rootRelativeMask() == PitchClassSet::of({0, 3, 7, 10}));
 
     const Chord dOverFSharp(Note(Letter::D, kNatural), {kPerfectUnison, kMajorThird, kPerfectFifth},

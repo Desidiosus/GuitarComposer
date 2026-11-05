@@ -24,8 +24,8 @@ std::string functionLabel(const theory::RomanNumeral& numeral)
     return numeral.secondary ? "secondary" : std::string(theory::functionNameText(numeral.function));
 }
 
-std::string numeralFor(const std::string& symbol, const theory::Scale& key,
-                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+std::string numeralFor(const std::string& symbol, const theory::Scale& key, const theory::Catalogue& catalogue,
+                       const theory::DisplayOptions& options)
 {
     const auto parsed = theory::parseChord(symbol);
     if (!parsed)
@@ -49,8 +49,8 @@ std::string chordsToNumerals(const juce::String& chordsText, const theory::Scale
     std::string text;
     for (const auto& symbol : symbols)
     {
-        text += "  " + symbol.toStdString() + "  ->  " +
-                numeralFor(symbol.toStdString(), key, catalogue, options) + '\n';
+        text +=
+            "  " + symbol.toStdString() + "  ->  " + numeralFor(symbol.toStdString(), key, catalogue, options) + '\n';
     }
     return text;
 }
@@ -58,8 +58,7 @@ std::string chordsToNumerals(const juce::String& chordsText, const theory::Scale
 } // namespace
 
 RomanTab::RomanTab(LabContext& labContext)
-    : LabTab(labContext), keyPicker_(embeddedCatalogue()),
-      actions_(labContext, [this] { return currentClip(); })
+    : LabTab(labContext), keyPicker_(embeddedCatalogue()), actions_(labContext, [this] { return currentClip(); })
 {
     numeralsLabel_.setText("Numerals to chords", juce::dontSendNotification);
     chordsLabel_.setText("Chords to numerals", juce::dontSendNotification);
@@ -72,9 +71,8 @@ RomanTab::RomanTab(LabContext& labContext)
 
     makeReadout(output_);
 
-    for (auto* component :
-         std::initializer_list<Component*>{&keyPicker_, &numeralsLabel_, &numeralsInput_, &chordsLabel_,
-                                           &chordsInput_, &actions_, &output_})
+    for (auto* component : std::initializer_list<Component*>{&keyPicker_, &numeralsLabel_, &numeralsInput_,
+                                                             &chordsLabel_, &chordsInput_, &actions_, &output_})
     {
         addAndMakeVisible(component);
     }
@@ -102,9 +100,8 @@ void RomanTab::inputsChanged()
 void RomanTab::update()
 {
     const auto key = keyPicker_.key();
-    runAnalysis<Analysis>([key, numerals = numeralsInput_.getText().toStdString(),
-                           chords = chordsInput_.getText(), &catalogue = embeddedCatalogue(),
-                           options = context_.processor.displayOptions(),
+    runAnalysis<Analysis>([key, numerals = numeralsInput_.getText().toStdString(), chords = chordsInput_.getText(),
+                           &catalogue = embeddedCatalogue(), options = context_.processor.displayOptions(),
                            setup = labGuitarSetup(context_.processor)]
                           { return analyse(key, numerals, chords, catalogue, options, setup); },
                           [this](Analysis analysis)

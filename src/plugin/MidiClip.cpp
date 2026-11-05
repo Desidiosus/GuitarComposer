@@ -21,8 +21,8 @@ std::vector<ClipSpan> evenSpans(const MidiClip& clip)
     std::vector<ClipSpan> spans;
     for (std::size_t index = 0; index < clip.chords.size(); ++index)
     {
-        spans.push_back({.startBeats = static_cast<double>(index) * clip.beatsPerChord,
-                         .lengthBeats = clip.beatsPerChord});
+        spans.push_back(
+            {.startBeats = static_cast<double>(index) * clip.beatsPerChord, .lengthBeats = clip.beatsPerChord});
     }
     return spans;
 }

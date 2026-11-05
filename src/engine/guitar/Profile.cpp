@@ -28,9 +28,8 @@ Profile Profile::clamped() const
 
 int Profile::minSoundingStrings() const
 {
-    return preferences.partialShapes
-               ? kMinSoundingStrings
-               : std::max(kMinSoundingStrings, tuning.stringCount() - kUnplayedStringsAllowed);
+    return preferences.partialShapes ? kMinSoundingStrings
+                                     : std::max(kMinSoundingStrings, tuning.stringCount() - kUnplayedStringsAllowed);
 }
 
 } // namespace guitarcomposer::guitar

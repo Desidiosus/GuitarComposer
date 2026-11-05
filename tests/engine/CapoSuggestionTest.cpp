@@ -52,8 +52,7 @@ TEST_CASE("a capo turns barre chords into open shapes", "[capo]")
 
 TEST_CASE("the total adds up each chord's best score and the capo's cost", "[capo]")
 {
-    for (const auto options = suggestionsFor({"G", "C", "D"});
-         const auto& [capo, total, chords, shapes] : options)
+    for (const auto options = suggestionsFor({"G", "C", "D"}); const auto& [capo, total, chords, shapes] : options)
     {
         double sum = RankingWeights{}.capoFret * capo;
         for (const auto& shape : shapes)
@@ -72,8 +71,7 @@ TEST_CASE("capo positions that leave a chord without a shape come last", "[capo]
     const auto firstUnplayable =
         std::ranges::find_if(options, [](const CapoOption& option) { return !option.playable(); });
     REQUIRE(firstUnplayable != options.end());
-    CHECK(std::all_of(firstUnplayable, options.end(),
-                      [](const CapoOption& option) { return !option.playable(); }));
+    CHECK(std::all_of(firstUnplayable, options.end(), [](const CapoOption& option) { return !option.playable(); }));
     CHECK(options.front().playable());
     CHECK_FALSE(options[positionOfCapo(options, 0)].playable());
 }

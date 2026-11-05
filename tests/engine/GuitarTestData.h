@@ -14,18 +14,18 @@ namespace testdata
 
 inline const guitarcomposer::guitar::TuningCatalogue& shippedTunings()
 {
-    static const auto kLoaded = guitarcomposer::guitar::TuningCatalogue::fromFile(
-                                    std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/tunings.json")
-                                    .value();
+    static const auto kLoaded =
+        guitarcomposer::guitar::TuningCatalogue::fromFile(std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/tunings.json")
+            .value();
     return kLoaded;
 }
 
 inline const guitarcomposer::guitar::ShapeLibrary& shippedShapes()
 {
-    static const auto kLoaded = guitarcomposer::guitar::ShapeLibrary::fromFile(
-                                    std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/shapes.json",
-                                    shippedTunings(), shippedCatalogue())
-                                    .value();
+    static const auto kLoaded =
+        guitarcomposer::guitar::ShapeLibrary::fromFile(std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/shapes.json",
+                                                       shippedTunings(), shippedCatalogue())
+            .value();
     return kLoaded;
 }
 
@@ -36,8 +36,7 @@ inline guitarcomposer::guitar::Tuning tuningNamed(const std::string& id)
     return *tuning;
 }
 
-inline guitarcomposer::guitar::ShapeSources
-shippedSources(const guitarcomposer::guitar::KnownShapes* known = nullptr)
+inline guitarcomposer::guitar::ShapeSources shippedSources(const guitarcomposer::guitar::KnownShapes* known = nullptr)
 {
     return {.catalogue = &shippedCatalogue(), .library = &shippedShapes(), .known = known, .weights = {}};
 }

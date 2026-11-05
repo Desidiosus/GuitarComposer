@@ -35,16 +35,14 @@ std::expected<int, ParseError> parseOctave(const std::string_view text, const st
     }
 
     int octave = 0;
-    const auto [end, error] =
-        std::from_chars(octaveText.data(), octaveText.data() + octaveText.size(), octave);
+    const auto [end, error] = std::from_chars(octaveText.data(), octaveText.data() + octaveText.size(), octave);
     if (error != std::errc{})
     {
         return std::unexpected(
             ParseError{.position = start, .token = std::string(octaveText), .message = "invalid octave"});
     }
 
-    if (const auto consumed = start + static_cast<std::size_t>(end - octaveText.data());
-        consumed != text.size())
+    if (const auto consumed = start + static_cast<std::size_t>(end - octaveText.data()); consumed != text.size())
     {
         return std::unexpected(ParseError{.position = consumed,
                                           .token = std::string(text.substr(consumed)),
@@ -53,8 +51,8 @@ std::expected<int, ParseError> parseOctave(const std::string_view text, const st
 
     if (!isOctaveSafeForArithmetic(octave))
     {
-        return std::unexpected(ParseError{
-            .position = start, .token = std::string(octaveText), .message = "octave out of range"});
+        return std::unexpected(
+            ParseError{.position = start, .token = std::string(octaveText), .message = "octave out of range"});
     }
     return octave;
 }
@@ -72,8 +70,7 @@ Pitch Pitch::fromMidi(const int midi, Note spelling)
 
 int Pitch::midi() const
 {
-    return kSemitonesPerOctave * (octave_ - kLowestMidiOctave) + naturalPitchClass(note_.letter()) +
-           note_.alteration();
+    return kSemitonesPerOctave * (octave_ - kLowestMidiOctave) + naturalPitchClass(note_.letter()) + note_.alteration();
 }
 
 std::expected<Pitch, ParseError> parsePitch(const std::string_view text, const OctaveConvention convention)

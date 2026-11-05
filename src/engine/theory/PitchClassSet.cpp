@@ -60,8 +60,7 @@ PitchClassSet PitchClassSet::transposed(const int semitones) const
 {
     const auto shift = static_cast<unsigned>(positiveModulo(semitones, kSemitonesPerOctave));
     const unsigned wide = mask_;
-    return fromMask(
-        static_cast<std::uint16_t>((wide << shift) | (wide >> (unsigned{kSemitonesPerOctave} - shift))));
+    return fromMask(static_cast<std::uint16_t>((wide << shift) | (wide >> (unsigned{kSemitonesPerOctave} - shift))));
 }
 
 bool PitchClassSet::isSubsetOf(const PitchClassSet other) const

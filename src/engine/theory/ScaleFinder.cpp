@@ -118,8 +118,8 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
     }
 }
 
-ScaleMatch matchAgainst(const Scale& scale, const PitchClassSet members,
-                        const std::vector<ChordTones>& chords, const PitchClassSet notes)
+ScaleMatch matchAgainst(const Scale& scale, const PitchClassSet members, const std::vector<ChordTones>& chords,
+                        const PitchClassSet notes)
 {
     const auto dominant = dominantOf(scale);
     const auto matched = notes & members;
@@ -145,8 +145,8 @@ bool isLongScale(const ScaleMatch& match)
 auto evidenceKey(const ScaleMatch& match, const bool hasMaterial)
 {
     return std::tuple(hasMaterial && isLongScale(match), -match.matchedNotes.size(), -match.fittingChords,
-                      !match.firstChordIsTonic, -match.tonicChords, -match.scale.type().commonness,
-                      !match.hasTonicNote, -match.dominantChords, !match.hasDominantNote);
+                      !match.firstChordIsTonic, -match.tonicChords, -match.scale.type().commonness, !match.hasTonicNote,
+                      -match.dominantChords, !match.hasDominantNote);
 }
 
 auto singleNoteKey(const ScaleMatch& match)
@@ -192,8 +192,7 @@ std::vector<ScaleMatch> findScales(const ScaleQuery& query, const Catalogue& cat
     }
     else
     {
-        std::ranges::stable_sort(rows, {},
-                                 [&](const ScaleMatch& match) { return evidenceKey(match, hasMaterial); });
+        std::ranges::stable_sort(rows, {}, [&](const ScaleMatch& match) { return evidenceKey(match, hasMaterial); });
     }
     return rows;
 }

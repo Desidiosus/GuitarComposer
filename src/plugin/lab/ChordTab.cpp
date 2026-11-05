@@ -26,8 +26,7 @@ constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 4> kStyles{{
 std::string chordFacts(const theory::Chord& chord, const guitar::VoicedChord& voiced,
                        const theory::DisplayOptions& options)
 {
-    const auto formatted = [&](const theory::Note& note)
-    { return theory::formatNote(note, options.accidentals); };
+    const auto formatted = [&](const theory::Note& note) { return theory::formatNote(note, options.accidentals); };
     const auto token = [](const theory::Interval& interval) { return interval.token(); };
     const auto notes = joined(chord.notes() | std::views::transform(formatted), " ");
     const auto formula = joined(chord.formula() | std::views::transform(token), " ");
@@ -60,18 +59,16 @@ std::string qualityLine(const theory::ChordName& name)
     {
         return "\nQuality:  not in the dictionary";
     }
-    return "\nQuality:  " + name.quality->id + " (complexity " + std::to_string(name.quality->complexity) +
-           ")";
+    return "\nQuality:  " + name.quality->id + " (complexity " + std::to_string(name.quality->complexity) + ")";
 }
 
 } // namespace
 
-ChordTab::ChordTab(LabContext& labContext)
-    : LabTab(labContext), actions_(labContext, [this] { return currentClip(); })
+ChordTab::ChordTab(LabContext& labContext) : LabTab(labContext), actions_(labContext, [this] { return currentClip(); })
 {
-    hint_.setText(juce::String::fromUTF8(
-                      "Type a chord in any style, like Cmaj7, C-7, CΔ9, F#7(b9,#11), Bb/D or C:min7/b3"),
-                  juce::dontSendNotification);
+    hint_.setText(
+        juce::String::fromUTF8("Type a chord in any style, like Cmaj7, C-7, CΔ9, F#7(b9,#11), Bb/D or C:min7/b3"),
+        juce::dontSendNotification);
     input_.setFont(monospaceFont());
     input_.onTextChange = [this] { requestAnalysis(); };
     caret_.setFont(monospaceFont());
@@ -98,8 +95,7 @@ void ChordTab::requestAnalysis()
     storeLab({{ids::kChordInput, text}});
 
     runAnalysis<Analysis>([text = text.toStdString(), &catalogue = embeddedCatalogue(),
-                           options = context_.processor.displayOptions(),
-                           setup = labGuitarSetup(context_.processor)]
+                           options = context_.processor.displayOptions(), setup = labGuitarSetup(context_.processor)]
                           { return analyse(text, catalogue, options, setup); },
                           [this](const Analysis& analysis) { show(analysis); });
 }
@@ -127,8 +123,8 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
     const auto voiced = guitar::voiceChord(parsedChord, catalogue, setup);
     analysis.notes = voiced.notes;
     analysis.name = described.text;
-    analysis.details = chordFacts(parsedChord, voiced, options) + nameInEveryStyle(described, options) +
-                       qualityLine(described);
+    analysis.details =
+        chordFacts(parsedChord, voiced, options) + nameInEveryStyle(described, options) + qualityLine(described);
     return analysis;
 }
 
@@ -141,8 +137,7 @@ void ChordTab::show(const Analysis& analysis)
     caret_.setVisible(failed);
     if (failed)
     {
-        caret_.setText(juce::String::repeatedString(" ", analysis.errorColumn) + "^",
-                       juce::dontSendNotification);
+        caret_.setText(juce::String::repeatedString(" ", analysis.errorColumn) + "^", juce::dontSendNotification);
         details_.setText(juce::String(analysis.error), false);
         return;
     }

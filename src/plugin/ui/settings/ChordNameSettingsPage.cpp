@@ -8,12 +8,11 @@ ChordNameSettingsPage::ChordNameSettingsPage(SharedUserSettings& settings) : set
 {
     symbolStyle_.onChange =
         settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.symbolStyle; });
-    spelling_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.spelling; });
+    spelling_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.spelling; });
     numerals_.onChange =
         settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.numeralReference; });
-    secondaryNumerals_.onChange = settings_.setterFor([](UserSettings& stored) -> auto&
-                                                      { return stored.chordNames.secondaryNumerals; });
+    secondaryNumerals_.onChange =
+        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.secondaryNumerals; });
 
     addGroup("Chords");
     addRow(symbolStyleRow_);

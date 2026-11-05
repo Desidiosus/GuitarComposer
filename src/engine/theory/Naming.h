@@ -43,8 +43,8 @@ struct ChordName
     bool exactMatch = false;
 };
 
-std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue,
-                                   const SpellingContext& context, const DisplayOptions& options);
+std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue, const SpellingContext& context,
+                                   const DisplayOptions& options);
 ChordName describeChord(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options);
 std::string renderName(const ChordName& name, const DisplayOptions& options);
 std::string renderSymbol(const ChordQuality& quality, const DisplayOptions& options);

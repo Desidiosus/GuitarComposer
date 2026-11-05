@@ -92,8 +92,8 @@ std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& en
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::string_view tuningsJson)
 {
-    auto tunings = data::loadEntries<Tuning>(Reader("tunings"), tuningsJson, "guitarcomposer.tunings",
-                                             "tunings", readTuning);
+    auto tunings =
+        data::loadEntries<Tuning>(Reader("tunings"), tuningsJson, "guitarcomposer.tunings", "tunings", readTuning);
     if (!tunings)
     {
         return std::unexpected(tunings.error());

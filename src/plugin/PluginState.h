@@ -20,7 +20,6 @@ inline const juce::Identifier kPreviewSound{"previewSound"};
 inline constexpr int kCurrentStateVersion = 3;
 
 juce::ValueTree makeDefaultState();
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml,
-                                            const guitar::TuningCatalogue& tunings);
+std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings);
 
 } // namespace guitarcomposer::plugin

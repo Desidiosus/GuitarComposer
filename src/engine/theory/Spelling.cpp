@@ -13,23 +13,20 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr std::array kSharpNames{
-    Note(Letter::C, kNatural), Note(Letter::C, kSharp),   Note(Letter::D, kNatural),
-    Note(Letter::D, kSharp),   Note(Letter::E, kNatural), Note(Letter::F, kNatural),
-    Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::G, kSharp),
-    Note(Letter::A, kNatural), Note(Letter::A, kSharp),   Note(Letter::B, kNatural)};
+constexpr std::array kSharpNames{Note(Letter::C, kNatural), Note(Letter::C, kSharp),   Note(Letter::D, kNatural),
+                                 Note(Letter::D, kSharp),   Note(Letter::E, kNatural), Note(Letter::F, kNatural),
+                                 Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::G, kSharp),
+                                 Note(Letter::A, kNatural), Note(Letter::A, kSharp),   Note(Letter::B, kNatural)};
 
-constexpr std::array kFlatNames{
-    Note(Letter::C, kNatural), Note(Letter::D, kFlat),    Note(Letter::D, kNatural),
-    Note(Letter::E, kFlat),    Note(Letter::E, kNatural), Note(Letter::F, kNatural),
-    Note(Letter::G, kFlat),    Note(Letter::G, kNatural), Note(Letter::A, kFlat),
-    Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
+constexpr std::array kFlatNames{Note(Letter::C, kNatural), Note(Letter::D, kFlat),    Note(Letter::D, kNatural),
+                                Note(Letter::E, kFlat),    Note(Letter::E, kNatural), Note(Letter::F, kNatural),
+                                Note(Letter::G, kFlat),    Note(Letter::G, kNatural), Note(Letter::A, kFlat),
+                                Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
 
-constexpr std::array kMixedNames{
-    Note(Letter::C, kNatural), Note(Letter::C, kSharp),   Note(Letter::D, kNatural),
-    Note(Letter::E, kFlat),    Note(Letter::E, kNatural), Note(Letter::F, kNatural),
-    Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::A, kFlat),
-    Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
+constexpr std::array kMixedNames{Note(Letter::C, kNatural), Note(Letter::C, kSharp),   Note(Letter::D, kNatural),
+                                 Note(Letter::E, kFlat),    Note(Letter::E, kNatural), Note(Letter::F, kNatural),
+                                 Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::A, kFlat),
+                                 Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
 
 std::size_t index(const int pitchClass)
 {

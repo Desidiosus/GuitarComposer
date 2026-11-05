@@ -70,12 +70,11 @@ const std::array<std::vector<Interval>, kShorthands.size()>& shorthandFormulas()
     return kFormulas;
 }
 
-std::unexpected<ParseError> fail(const std::string_view text, const std::size_t position,
-                                 const std::size_t length, std::string message)
+std::unexpected<ParseError> fail(const std::string_view text, const std::size_t position, const std::size_t length,
+                                 std::string message)
 {
-    return std::unexpected(ParseError{.position = position,
-                                      .token = std::string(text.substr(position, length)),
-                                      .message = std::move(message)});
+    return std::unexpected(ParseError{
+        .position = position, .token = std::string(text.substr(position, length)), .message = std::move(message)});
 }
 
 std::optional<std::vector<Interval>> shorthandFormula(const std::string_view name)
@@ -88,8 +87,8 @@ std::optional<std::vector<Interval>> shorthandFormula(const std::string_view nam
     return shorthandFormulas()[static_cast<std::size_t>(found - kShorthands.begin())];
 }
 
-std::expected<void, ParseError> applyDegree(const std::string_view text, const std::size_t start,
-                                            const std::size_t end, std::vector<Interval>& formula)
+std::expected<void, ParseError> applyDegree(const std::string_view text, const std::size_t start, const std::size_t end,
+                                            std::vector<Interval>& formula)
 {
     const auto item = text.substr(start, end - start);
     const bool omit = item.starts_with('*');

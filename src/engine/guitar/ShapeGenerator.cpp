@@ -43,9 +43,8 @@ PitchClassSet optionalTones(const theory::Chord& chord, const theory::Catalogue*
             return theory::pitchClassMask(quality->optional);
         }
     }
-    return chord.hasInterval(theory::kPerfectFifth)
-               ? PitchClassSet::of({theory::kPerfectFifth.pitchClassOffset()})
-               : PitchClassSet{};
+    return chord.hasInterval(theory::kPerfectFifth) ? PitchClassSet::of({theory::kPerfectFifth.pitchClassOffset()})
+                                                    : PitchClassSet{};
 }
 
 ChordTones tonesOf(const theory::Chord& chord, const theory::Catalogue* catalogue)
@@ -86,8 +85,7 @@ class Search
         : profile_(profile), sources_(sources), tones_(tonesOf(chord, sources.catalogue)),
           strings_(profile.tuning.stringCount()),
           minSounding_(tones_.allowed.size() <= kDyadTones ? kDyadTones : profile.minSoundingStrings()),
-          frets_(static_cast<std::size_t>(strings_), kMutedString),
-          stringIntervals_(profile.tuning.intervals())
+          frets_(static_cast<std::size_t>(strings_), kMutedString), stringIntervals_(profile.tuning.intervals())
     {
         for (int string = 0; string < strings_; ++string)
         {
@@ -131,10 +129,7 @@ class Search
 
     using Rank = std::tuple<double, int, const Shape&>;
 
-    static Rank rankOf(const Candidate& candidate)
-    {
-        return {candidate.score, candidate.lowestFret, candidate.shape};
-    }
+    static Rank rankOf(const Candidate& candidate) { return {candidate.score, candidate.lowestFret, candidate.shape}; }
 
     static bool rankedBefore(const Candidate& a, const Candidate& b) { return rankOf(a) < rankOf(b); }
 
@@ -334,15 +329,13 @@ ShapeSources Setup::sources(const theory::Catalogue& catalogue, const std::size_
     return {.catalogue = &catalogue, .library = library, .known = &known, .weights = {}, .limit = limit};
 }
 
-std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,
-                                        const ShapeSources& sources)
+std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources)
 {
     const auto usable = profile.clamped();
     return Search(chord, usable, sources).run();
 }
 
-std::optional<RankedShape> bestShape(const theory::Chord& chord, const Profile& profile,
-                                     const ShapeSources& sources)
+std::optional<RankedShape> bestShape(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources)
 {
     auto bestOnly = sources;
     bestOnly.limit = 1;

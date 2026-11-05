@@ -28,9 +28,8 @@ std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
     {
         if (const auto message = metadata.getMessage(); message.isNoteOnOrOff())
         {
-            events.push_back({.sample = metadata.samplePosition,
-                              .noteOn = message.isNoteOn(),
-                              .note = message.getNoteNumber()});
+            events.push_back(
+                {.sample = metadata.samplePosition, .noteOn = message.isNoteOn(), .note = message.getNoteNumber()});
         }
     }
     return events;
@@ -52,10 +51,10 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
 
 TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]")
 {
-    const auto [events] = makeAuditionSnapshot(MidiClip{
-        .name = "test",
-        .chords = {{60}, {62}},
-        .spans = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
+    const auto [events] = makeAuditionSnapshot(
+        MidiClip{.name = "test",
+                 .chords = {{60}, {62}},
+                 .spans = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
 
     std::vector<double> beats;
     // ReSharper disable once CppUseStructuredBinding
@@ -68,10 +67,10 @@ TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]
 
 TEST_CASE("chords without length are left out of auditions", "[audition]")
 {
-    const auto [events] = makeAuditionSnapshot(MidiClip{
-        .name = "test",
-        .chords = {{60}, {62}},
-        .spans = {{.startBeats = 0.0, .lengthBeats = 0.0}, {.startBeats = 1.0, .lengthBeats = 1.0}}});
+    const auto [events] = makeAuditionSnapshot(
+        MidiClip{.name = "test",
+                 .chords = {{60}, {62}},
+                 .spans = {{.startBeats = 0.0, .lengthBeats = 0.0}, {.startBeats = 1.0, .lengthBeats = 1.0}}});
 
     REQUIRE(events.size() == 2);
     CHECK(events[0].message.isNoteOn());
@@ -83,23 +82,20 @@ TEST_CASE("audition notes outside the MIDI range play once at the nearest valid 
 {
     constexpr int kLowest = std::numeric_limits<int>::min();
     constexpr int kHighest = std::numeric_limits<int>::max();
-    const auto [events] = makeAuditionSnapshot(
-        MidiClip{.name = "test",
-                 .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
-                            {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
-                 .beatsPerChord = 1.0});
+    const auto [events] =
+        makeAuditionSnapshot(MidiClip{.name = "test",
+                                      .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
+                                                 {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
+                                      .beatsPerChord = 1.0});
 
     std::vector<std::vector<int>> noteOns(3);
     std::vector<std::vector<int>> noteOffs(3);
     for (const auto& [beat, message] : events)
     {
-        (message.isNoteOn() ? noteOns : noteOffs)[static_cast<std::size_t>(beat)].push_back(
-            message.getNoteNumber());
+        (message.isNoteOn() ? noteOns : noteOffs)[static_cast<std::size_t>(beat)].push_back(message.getNoteNumber());
     }
-    CHECK(noteOns ==
-          std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
-    CHECK(noteOffs ==
-          std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
+    CHECK(noteOns == std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
+    CHECK(noteOffs == std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
@@ -138,8 +134,7 @@ TEST_CASE("stopping releases sounding notes immediately", "[audition]")
 {
     AuditionPlayer player;
     player.prepare(48000.0);
-    player.publish(
-        makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}}, .beatsPerChord = 4.0}));
+    player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}}, .beatsPerChord = 4.0}));
 
     juce::MidiBuffer block;
     player.process(block, 256, 120.0);

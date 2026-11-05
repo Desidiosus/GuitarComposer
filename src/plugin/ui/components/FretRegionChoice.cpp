@@ -31,12 +31,9 @@ FretRegionChoice::FretRegionChoice()
     addAndMakeVisible(range_);
     setUpField(lowField_, [this](const int fret)
                { range_.setMinValue(std::clamp(fret, 0, highestLowFret()), juce::dontSendNotification); });
-    setUpField(highField_,
-               [this](const int fret)
-               {
-                   range_.setMaxValue(std::clamp(fret, lowestHighFret(), guitar::kFretLimit),
-                                      juce::dontSendNotification);
-               });
+    setUpField(
+        highField_, [this](const int fret)
+        { range_.setMaxValue(std::clamp(fret, lowestHighFret(), guitar::kFretLimit), juce::dontSendNotification); });
     setRegion(std::nullopt);
     showFrets();
 }
@@ -54,8 +51,7 @@ void FretRegionChoice::setUpField(juce::Label& field, std::function<void(int)> c
             editor->setJustification(juce::Justification::centred);
         }
     };
-    field.onTextChange = [this, &field, commitFret = std::move(commitFret)]
-    { commitTyped(field, commitFret); };
+    field.onTextChange = [this, &field, commitFret = std::move(commitFret)] { commitTyped(field, commitFret); };
     addAndMakeVisible(field);
 }
 

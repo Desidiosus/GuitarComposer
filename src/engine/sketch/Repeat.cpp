@@ -133,11 +133,9 @@ void stepDown(Section& section, const int passCount)
 
 } // namespace
 
-void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount,
-                  const int passCount)
+void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount, const int passCount)
 {
-    if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size() ||
-        !validPassCount(passCount))
+    if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size() || !validPassCount(passCount))
     {
         return;
     }
@@ -165,8 +163,7 @@ void setPassCount(Section& section, const int passCount)
     }
 }
 
-void markEnding(Section& section, const std::size_t startSlot, const std::size_t slotCount,
-                std::set<int> passes)
+void markEnding(Section& section, const std::size_t startSlot, const std::size_t slotCount, std::set<int> passes)
 {
     if (!section.repeat || slotCount == 0 || !validPasses(*section.repeat, passes))
     {
@@ -238,8 +235,7 @@ void moveEndingEnd(Section& section, const std::size_t ending, const std::size_t
     auto& repeat = *section.repeat;
     const std::size_t start = repeat.endingStart(ending);
     const bool lastEnding = ending + 1 == repeat.endings.size();
-    if (const std::size_t lastBoundarySlot =
-            lastEnding ? section.slots.size() : repeat.endingEnd(ending + 1) - 1;
+    if (const std::size_t lastBoundarySlot = lastEnding ? section.slots.size() : repeat.endingEnd(ending + 1) - 1;
         boundarySlot <= start || boundarySlot > lastBoundarySlot)
     {
         return;

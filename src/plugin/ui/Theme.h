@@ -75,16 +75,14 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
     [[nodiscard]] const Palette& palette() const { return *current_; }
 
     int getSliderThumbRadius(juce::Slider& slider) override;
-    void drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height, float sliderPos,
-                          float minSliderPos, float maxSliderPos, juce::Slider::SliderStyle style,
-                          juce::Slider& slider) override;
+    void drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height, float sliderPos, float minSliderPos,
+                          float maxSliderPos, juce::Slider::SliderStyle style, juce::Slider& slider) override;
     juce::Label* createSliderTextBox(juce::Slider& slider) override;
     juce::Font getComboBoxFont(juce::ComboBox& box) override;
     juce::Font getPopupMenuFont() override;
     juce::Font getTextButtonFont(juce::TextButton& button, int buttonHeight) override;
     int getTabButtonBestWidth(juce::TabBarButton& button, int tabDepth) override;
-    void drawTabButton(juce::TabBarButton& button, juce::Graphics& g, bool isMouseOver,
-                       bool isMouseDown) override;
+    void drawTabButton(juce::TabBarButton& button, juce::Graphics& g, bool isMouseOver, bool isMouseDown) override;
     void drawTabbedButtonBarBackground(juce::TabbedButtonBar&, juce::Graphics&) override {}
     void drawTabAreaBehindFrontButton(juce::TabbedButtonBar&, juce::Graphics&, int, int) override {}
 

@@ -63,8 +63,7 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callb
         box->onChange = [this] { limitsEdited(); };
     }
 
-    for (auto* component :
-         std::initializer_list<Component*>{&tuning_, &customTuning_, &capo_, &maxSpan_, &maxFingers_})
+    for (auto* component : std::initializer_list<Component*>{&tuning_, &customTuning_, &capo_, &maxSpan_, &maxFingers_})
     {
         addAndMakeVisible(component);
     }

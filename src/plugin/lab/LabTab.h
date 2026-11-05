@@ -38,8 +38,7 @@ struct LabContext
 
 guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor);
 
-void storeLab(const LabContext& context,
-              std::initializer_list<std::pair<juce::Identifier, juce::var>> changes);
+void storeLab(const LabContext& context, std::initializer_list<std::pair<juce::Identifier, juce::var>> changes);
 
 class LabTab : public juce::Component
 {
@@ -125,8 +124,7 @@ inline std::optional<int> selectedIndex(const juce::ComboBox& box)
     return index < 0 ? std::nullopt : std::optional(index);
 }
 
-template <typename Enum, std::size_t Size>
-void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
+template <typename Enum, std::size_t Size> void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
 {
     for (std::size_t index = 0; index < Size; ++index)
     {
@@ -137,8 +135,7 @@ void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
 template <typename Enum, std::size_t Size>
 void showChoice(juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum value)
 {
-    const auto found =
-        std::ranges::find_if(labels, [value](const auto& label) { return label.first == value; });
+    const auto found = std::ranges::find_if(labels, [value](const auto& label) { return label.first == value; });
     box.setSelectedId(static_cast<int>(found - labels.begin()) + 1, juce::dontSendNotification);
 }
 
@@ -146,8 +143,7 @@ template <typename Enum, std::size_t Size>
 Enum chosen(const juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum fallback)
 {
     const int id = box.getSelectedId();
-    return id >= 1 && std::cmp_less_equal(id, Size) ? labels[static_cast<std::size_t>(id - 1)].first
-                                                    : fallback;
+    return id >= 1 && std::cmp_less_equal(id, Size) ? labels[static_cast<std::size_t>(id - 1)].first : fallback;
 }
 
 inline void makeReadout(juce::TextEditor& editor)
@@ -190,8 +186,7 @@ template <std::ranges::input_range Parts> std::string joined(Parts&& parts, cons
 
 inline std::string joinedNumbers(const std::vector<int>& numbers)
 {
-    return joined(numbers | std::views::transform([](const int number) { return std::to_string(number); }),
-                  " ");
+    return joined(numbers | std::views::transform([](const int number) { return std::to_string(number); }), " ");
 }
 
 inline std::string yesOrNo(const bool value)
