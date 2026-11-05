@@ -63,7 +63,8 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->hand.maxFingers == 3);
     CHECK(settings->hand.preferences.style == guitar::ShapeStyle::Barre);
     CHECK(settings->hand.preferences.difficulties == defaults.hand.preferences.difficulties);
-    CHECK(settings->hand.preferences.region == guitar::FretRegion{.low = 9, .high = 9});
+    CHECK(settings->hand.preferences.region ==
+          guitar::FretRegion{.low = 9, .high = 9 + guitar::kMinRegionFrets - 1});
     CHECK(settings->knownShapes.empty());
 }
 

@@ -6,6 +6,12 @@
 namespace guitarcomposer::guitar
 {
 
+FretRegion FretRegion::clamped() const
+{
+    const int clampedLow = std::clamp(low, 0, kFretLimit - kMinRegionFrets + 1);
+    return {.low = clampedLow, .high = std::clamp(high, clampedLow + kMinRegionFrets - 1, kFretLimit)};
+}
+
 Profile Profile::clamped() const
 {
     Profile result = *this;
@@ -15,8 +21,7 @@ Profile Profile::clamped() const
     result.maxFingers = std::clamp(maxFingers, 1, kHandFingers);
     if (auto& region = result.preferences.region)
     {
-        region->low = std::clamp(region->low, 0, kFretLimit);
-        region->high = std::clamp(region->high, region->low, kFretLimit);
+        region = region->clamped();
     }
     return result;
 }

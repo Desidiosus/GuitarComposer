@@ -12,6 +12,7 @@ namespace guitarcomposer::guitar
 
 inline constexpr int kMinSpan = 2;
 inline constexpr int kMaxSpan = 7;
+inline constexpr int kMinRegionFrets = 4;
 inline constexpr int kHandFingers = 4;
 inline constexpr int kDefaultHighestFret = 12;
 inline constexpr int kMinSoundingStrings = 3;
@@ -75,6 +76,8 @@ struct FretRegion
 {
     int low = 0;
     int high = kDefaultHighestFret;
+
+    [[nodiscard]] FretRegion clamped() const;
 
     bool operator==(const FretRegion&) const = default;
 };

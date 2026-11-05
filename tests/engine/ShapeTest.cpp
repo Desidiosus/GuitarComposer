@@ -94,7 +94,16 @@ TEST_CASE("a clamped profile is always usable", "[shape]")
     CHECK(clamped.capo == kFretLimit - 1);
     CHECK(clamped.maxSpan == kMinSpan);
     CHECK(clamped.maxFingers == kHandFingers);
-    CHECK(clamped.preferences.region == FretRegion{.low = 9, .high = 9});
+    CHECK(clamped.preferences.region == FretRegion{.low = 9, .high = 9 + kMinRegionFrets - 1});
+}
+
+TEST_CASE("a clamped region near the last fret keeps its minimum size", "[shape]")
+{
+    Profile profile;
+    profile.preferences.region = FretRegion{.low = kFretLimit, .high = kFretLimit};
+
+    CHECK(profile.clamped().preferences.region ==
+          FretRegion{.low = kFretLimit - kMinRegionFrets + 1, .high = kFretLimit});
 }
 
 TEST_CASE("partial shapes may leave more strings unplayed", "[shape]")

@@ -118,7 +118,7 @@ std::optional<guitar::FretRegion> regionFrom(const Json& object)
         return std::nullopt;
     }
     const int high = integerIn(*value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
-    return guitar::FretRegion{.low = *low, .high = std::max(high, *low)};
+    return guitar::FretRegion{.low = *low, .high = high}.clamped();
 }
 
 theory::DisplayOptions displayFrom(const Json& object)
