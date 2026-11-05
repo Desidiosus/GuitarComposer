@@ -182,7 +182,7 @@ TEST_CASE("the parser never crashes on arbitrary input", "[parser]")
 {
     const std::string alphabet = "ABCDEFGabcdefgmijMnosu#b+-^()/,0123456789 :*";
     std::uint32_t state = 12345;
-    for (int round = 0; round < 5000; ++round)
+    for (std::int32_t round = 0; round < 5000; ++round)
     {
         std::string text;
         state = state * 1664525u + 1013904223u;

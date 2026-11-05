@@ -3,6 +3,7 @@
 
 #include "plugin/UserSettings.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_core/juce_core.h>
 #include <utility>
@@ -36,7 +37,7 @@ class UserSettingsFile
 
   private:
     bool readLatest();
-    bool readLatestAndWriteUnsaved(int lockTimeoutMs);
+    bool readLatestAndWriteUnsaved(std::int32_t lockTimeoutMs);
     void writeUnsaved();
     void forgetChangesIfNoneUnsaved();
     [[nodiscard]] bool holdsUnreadableText() const;

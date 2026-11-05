@@ -4,6 +4,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/components/SettingControl.h"
 
+#include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace guitarcomposer::plugin
@@ -16,7 +17,7 @@ class SettingRow final : public juce::Component
     SettingRow(const juce::String& label, SettingControl& control, const Hint& hint);
     SettingRow(const juce::String& label, SettingControl& control, const juce::String& hintText);
 
-    [[nodiscard]] int preferredHeight() const;
+    [[nodiscard]] std::int32_t preferredHeight() const;
     void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;

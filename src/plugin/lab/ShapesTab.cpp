@@ -12,6 +12,7 @@
 #include "plugin/lab/ChordDiagram.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 #include <variant>
@@ -21,10 +22,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kCellWidth = 116;
-constexpr int kCellHeight = 178;
-constexpr int kCaptionHeight = 54;
-constexpr int kCaptionLineHeight = kCaptionHeight / 3;
+constexpr std::int32_t kCellWidth = 116;
+constexpr std::int32_t kCellHeight = 178;
+constexpr std::int32_t kCaptionHeight = 54;
+constexpr std::int32_t kCaptionLineHeight = kCaptionHeight / 3;
 constexpr float kCaptionFontHeight = 15.0f;
 constexpr auto kColumnSeparator = " \xc2\xb7 ";
 
@@ -47,7 +48,7 @@ const char* familiarityName(const guitar::Familiarity familiarity)
     return "";
 }
 
-std::string fixed(const double value, const int decimals)
+std::string fixed(const double value, const std::int32_t decimals)
 {
     return juce::String(value, decimals).toStdString();
 }
@@ -78,9 +79,10 @@ class ShapesTab::ShapeGrid final : public Component
   public:
     explicit ShapeGrid(ShapesTab& owner) : tab_(owner) {}
 
-    void layOut(const int width)
+    void layOut(const std::int32_t width)
     {
-        const int rows = (static_cast<int>(tab_.shapes_.size()) + columns(width) - 1) / columns(width);
+        const std::int32_t rows =
+            (static_cast<std::int32_t>(tab_.shapes_.size()) + columns(width) - 1) / columns(width);
         setSize(width, std::max(1, rows) * kCellHeight);
         repaint();
     }
@@ -98,16 +100,16 @@ class ShapesTab::ShapeGrid final : public Component
         }
     }
 
-    [[nodiscard]] juce::Rectangle<int> cellBounds(const std::size_t index) const
+    [[nodiscard]] juce::Rectangle<std::int32_t> cellBounds(const std::size_t index) const
     {
-        const int column = static_cast<int>(index) % columns(getWidth());
-        const int row = static_cast<int>(index) / columns(getWidth());
+        const std::int32_t column = static_cast<std::int32_t>(index) % columns(getWidth());
+        const std::int32_t row = static_cast<std::int32_t>(index) / columns(getWidth());
         return {column * kCellWidth, row * kCellHeight, kCellWidth, kCellHeight};
     }
 
     void mouseDown(const juce::MouseEvent& event) override
     {
-        const int column = event.x / kCellWidth;
+        const std::int32_t column = event.x / kCellWidth;
         if (column >= columns(getWidth()))
         {
             return;
@@ -120,14 +122,14 @@ class ShapesTab::ShapeGrid final : public Component
     }
 
   private:
-    static int columns(const int width) { return std::max(1, width / kCellWidth); }
+    static std::int32_t columns(const std::int32_t width) { return std::max(1, width / kCellWidth); }
 
-    [[nodiscard]] std::size_t rowStart(const int row) const
+    [[nodiscard]] std::size_t rowStart(const std::int32_t row) const
     {
         return static_cast<std::size_t>(row) * static_cast<std::size_t>(columns(getWidth()));
     }
 
-    void paintCell(juce::Graphics& g, const std::size_t index, const juce::Rectangle<int> bounds,
+    void paintCell(juce::Graphics& g, const std::size_t index, const juce::Rectangle<std::int32_t> bounds,
                    const bool leftHanded) const
     {
         if (tab_.selected_ == index)
@@ -173,10 +175,10 @@ class ShapesTab::CapoRows final : public juce::ListBoxModel
   public:
     explicit CapoRows(ShapesTab& owner) : tab_(owner) {}
 
-    int getNumRows() override { return static_cast<int>(tab_.capoRows_.size()); }
+    std::int32_t getNumRows() override { return static_cast<std::int32_t>(tab_.capoRows_.size()); }
 
-    void paintListBoxItem(const int row, juce::Graphics& g, const int width, const int height,
-                          const bool rowIsSelected) override
+    void paintListBoxItem(const std::int32_t row, juce::Graphics& g, const std::int32_t width,
+                          const std::int32_t height, const bool rowIsSelected) override
     {
         if (row >= 0 && row < getNumRows())
         {
@@ -185,7 +187,7 @@ class ShapesTab::CapoRows final : public juce::ListBoxModel
         }
     }
 
-    void listBoxItemClicked(const int row, const juce::MouseEvent&) override
+    void listBoxItemClicked(const std::int32_t row, const juce::MouseEvent&) override
     {
         if (row < 0 || row >= getNumRows())
         {
@@ -250,7 +252,7 @@ void ShapesTab::refresh()
     requestAnalysis();
 }
 
-void ShapesTab::applyCapo(const int capo) const
+void ShapesTab::applyCapo(const std::int32_t capo) const
 {
     context_.processor.setCapo(capo);
 }

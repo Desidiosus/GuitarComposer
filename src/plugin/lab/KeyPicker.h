@@ -4,6 +4,7 @@
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/Scale.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <string>
@@ -17,9 +18,9 @@ class KeyPicker final : public juce::Component
     explicit KeyPicker(const theory::Catalogue& scaleCatalogue);
 
     [[nodiscard]] theory::Scale key() const;
-    [[nodiscard]] int tonicPitchClass() const;
+    [[nodiscard]] std::int32_t tonicPitchClass() const;
     [[nodiscard]] std::string scaleId() const;
-    void select(int pitchClass, const std::string& scaleId);
+    void select(std::int32_t pitchClass, const std::string& scaleId);
     void showAccidentals(theory::Accidentals accidentals);
 
     void resized() override;

@@ -22,19 +22,19 @@ class Pitch
 {
   public:
     // The octave is scientific (middle C is C4) and belongs to the letter, so B#3 is MIDI 60.
-    Pitch(Note note, int octave);
+    Pitch(Note note, std::int32_t octave);
 
-    static Pitch fromMidi(int midi, Note spelling);
+    static Pitch fromMidi(std::int32_t midi, Note spelling);
 
     [[nodiscard]] Note note() const { return note_; }
-    [[nodiscard]] int octave() const { return octave_; }
-    [[nodiscard]] int midi() const;
+    [[nodiscard]] std::int32_t octave() const { return octave_; }
+    [[nodiscard]] std::int32_t midi() const;
 
     bool operator==(const Pitch&) const = default;
 
   private:
     Note note_;
-    int octave_ = 4;
+    std::int32_t octave_ = 4;
 };
 
 std::expected<Pitch, ParseError> parsePitch(std::string_view text,

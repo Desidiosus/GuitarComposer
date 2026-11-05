@@ -19,18 +19,18 @@ class PitchClassSet
     PitchClassSet() = default;
 
     static PitchClassSet fromMask(std::uint16_t mask);
-    static PitchClassSet of(std::initializer_list<int> pitchClasses);
+    static PitchClassSet of(std::initializer_list<std::int32_t> pitchClasses);
 
     [[nodiscard]] std::uint16_t mask() const { return mask_; }
     [[nodiscard]] bool empty() const { return mask_ == 0; }
-    [[nodiscard]] int size() const;
-    [[nodiscard]] bool contains(int pitchClass) const;
-    [[nodiscard]] PitchClassSet with(int pitchClass) const;
-    [[nodiscard]] PitchClassSet without(int pitchClass) const;
-    [[nodiscard]] PitchClassSet transposed(int semitones) const;
+    [[nodiscard]] std::int32_t size() const;
+    [[nodiscard]] bool contains(std::int32_t pitchClass) const;
+    [[nodiscard]] PitchClassSet with(std::int32_t pitchClass) const;
+    [[nodiscard]] PitchClassSet without(std::int32_t pitchClass) const;
+    [[nodiscard]] PitchClassSet transposed(std::int32_t semitones) const;
     [[nodiscard]] bool isSubsetOf(PitchClassSet other) const;
-    [[nodiscard]] int distance(PitchClassSet other) const;
-    [[nodiscard]] std::vector<int> pitchClasses() const;
+    [[nodiscard]] std::int32_t distance(PitchClassSet other) const;
+    [[nodiscard]] std::vector<std::int32_t> pitchClasses() const;
 
     PitchClassSet operator|(PitchClassSet other) const;
     PitchClassSet operator&(PitchClassSet other) const;

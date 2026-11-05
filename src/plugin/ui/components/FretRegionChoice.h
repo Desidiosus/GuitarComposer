@@ -4,6 +4,7 @@
 #include "engine/guitar/Profile.h"
 #include "plugin/ui/components/SettingControl.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
@@ -21,20 +22,20 @@ class FretRegionChoice final : public SettingControl
     std::function<void(std::optional<guitar::FretRegion>)> onChange;
     void setRegion(const std::optional<guitar::FretRegion>& region);
 
-    [[nodiscard]] juce::Point<int> preferredSize() const override;
+    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
     void lookAndFeelChanged() override;
 
   private:
-    void setUpField(juce::Label& field, std::function<void(int)> commitFret);
-    void commitTyped(const juce::Label& field, const std::function<void(int)>& commitFret);
+    void setUpField(juce::Label& field, std::function<void(std::int32_t)> commitFret);
+    void commitTyped(const juce::Label& field, const std::function<void(std::int32_t)>& commitFret);
     void keepMinimumSize();
     void showFrets();
     void edited() const;
-    [[nodiscard]] int lowFret() const;
-    [[nodiscard]] int highFret() const;
-    [[nodiscard]] int highestLowFret() const;
-    [[nodiscard]] int lowestHighFret() const;
+    [[nodiscard]] std::int32_t lowFret() const;
+    [[nodiscard]] std::int32_t highFret() const;
+    [[nodiscard]] std::int32_t highestLowFret() const;
+    [[nodiscard]] std::int32_t lowestHighFret() const;
     [[nodiscard]] bool isWholeRange() const;
 
     juce::Label lowField_;

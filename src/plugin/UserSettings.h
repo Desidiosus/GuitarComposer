@@ -27,7 +27,7 @@ struct ChordNameSettings
 
 struct HandSettings
 {
-    int highestFret = guitar::Profile{}.highestFret;
+    std::int32_t highestFret = guitar::Profile{}.highestFret;
     guitar::ShapePreferences preferences;
 
     bool operator==(const HandSettings&) const = default;
@@ -40,12 +40,12 @@ enum class ColourTheme : std::uint8_t
 };
 
 inline constexpr std::array kFontPercents{90, 100, 110, 125, 150};
-inline constexpr int kWholePercent = 100;
+inline constexpr std::int32_t kWholePercent = 100;
 
 struct WindowSettings
 {
     WindowSize size = kMinimumWindowSize;
-    int fontPercent = kWholePercent;
+    std::int32_t fontPercent = kWholePercent;
     ColourTheme theme = ColourTheme::Dark;
     bool statusBar = true;
 
@@ -63,7 +63,7 @@ struct UserSettings
     bool operator==(const UserSettings&) const = default;
 };
 
-inline constexpr int kUserSettingsVersion = 2;
+inline constexpr std::int32_t kUserSettingsVersion = 2;
 
 std::string toJson(const UserSettings& settings, std::string_view previousText = {});
 

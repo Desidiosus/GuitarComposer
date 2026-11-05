@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -20,11 +21,12 @@ using data::Json;
 using data::LoadError;
 using data::Reader;
 
-constexpr int kNoBarre = -1;
+constexpr std::int32_t kNoBarre = -1;
 
-std::expected<std::vector<int>, LoadError> integers(const Reader& reader, const Json& entry, const std::string& key,
-                                                    const std::string& path, const int strings, const int min,
-                                                    const int max)
+std::expected<std::vector<std::int32_t>, LoadError> integers(const Reader& reader, const Json& entry,
+                                                             const std::string& key, const std::string& path,
+                                                             const std::int32_t strings, const std::int32_t min,
+                                                             const std::int32_t max)
 {
     auto values = reader.integerList(entry, key, path, min, max);
     if (values && std::cmp_not_equal(values->size(), strings))
@@ -34,18 +36,18 @@ std::expected<std::vector<int>, LoadError> integers(const Reader& reader, const 
     return values;
 }
 
-std::vector<Barre> barresFrom(const std::vector<int>& perString, const std::vector<int>& fingers,
+std::vector<Barre> barresFrom(const std::vector<std::int32_t>& perString, const std::vector<std::int32_t>& fingers,
                               const bool includeNutBarres)
 {
-    std::map<int, Barre> byFret;
+    std::map<std::int32_t, Barre> byFret;
     for (std::size_t string = 0; string < perString.size(); ++string)
     {
-        const int fret = perString[string];
+        const std::int32_t fret = perString[string];
         if (fret == kNoBarre || (fret == 0 && !includeNutBarres))
         {
             continue;
         }
-        const auto index = static_cast<int>(string);
+        const auto index = static_cast<std::int32_t>(string);
         auto& barre =
             byFret.try_emplace(fret, Barre{.firstString = index, .lastString = index, .finger = fingers[string]})
                 .first->second;
@@ -74,7 +76,7 @@ std::vector<std::size_t> addableOpenStrings(const LibraryShape& shape, const the
     std::vector<std::size_t> strings;
     for (auto string = static_cast<std::size_t>(lowestSounding - frets.begin()) + 1; string < frets.size(); ++string)
     {
-        if (frets[string] == kMutedString && tones.contains(shape.tuning.openMidi(static_cast<int>(string))))
+        if (frets[string] == kMutedString && tones.contains(shape.tuning.openMidi(static_cast<std::int32_t>(string))))
         {
             strings.push_back(string);
         }
@@ -100,8 +102,10 @@ void registerOpenStringExtensions(const LibraryShape& entry, const theory::Chord
     }
 }
 
-std::optional<std::string> mutedStringError(const std::vector<int>& frets, const std::vector<int>& fingers,
-                                            const std::vector<int>& openFingers, const std::vector<int>& barres)
+std::optional<std::string> mutedStringError(const std::vector<std::int32_t>& frets,
+                                            const std::vector<std::int32_t>& fingers,
+                                            const std::vector<std::int32_t>& openFingers,
+                                            const std::vector<std::int32_t>& barres)
 {
     for (std::size_t string = 0; string < frets.size(); ++string)
     {
@@ -140,7 +144,7 @@ std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Jso
         return reader.fail(path + ".tuning", "unknown tuning \"" + *tuningId + "\"");
     }
     shape.tuning = *tuning;
-    const int strings = shape.tuning.stringCount();
+    const std::int32_t strings = shape.tuning.stringCount();
 
     const auto frets = integers(reader, entry, "frets", path, strings, kMutedString, kFretLimit);
     if (!frets)

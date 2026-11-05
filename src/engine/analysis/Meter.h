@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <vector>
 
 namespace guitarcomposer::analysis
 {
 
-inline constexpr int kCommonTimeBeats = 4;
-inline constexpr int kQuarterNoteValue = 4;
+inline constexpr std::int32_t kCommonTimeBeats = 4;
+inline constexpr std::int32_t kQuarterNoteValue = 4;
 
 struct TimeSignature
 {
     double startBeats = 0.0;
-    int numerator = kCommonTimeBeats;
-    int denominator = kQuarterNoteValue;
+    std::int32_t numerator = kCommonTimeBeats;
+    std::int32_t denominator = kQuarterNoteValue;
 
     bool operator==(const TimeSignature&) const = default;
 };
@@ -29,7 +30,7 @@ struct Meter
 // Counted from 1
 struct BarPosition
 {
-    int bar = 1;
+    std::int32_t bar = 1;
     // In the time signature's beat unit, such as eighths in 6/8
     double beatInBar = 1.0;
 

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
@@ -83,13 +85,14 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
 }
 
-int ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
+std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
 {
     return slider.isTwoValue() ? Metrics::kRangeThumbRadius : LookAndFeel_V4::getSliderThumbRadius(slider);
 }
 
-void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const int x, const int y, const int width, const int height,
-                                         const float sliderPos, const float minSliderPos, const float maxSliderPos,
+void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
+                                         const std::int32_t width, const std::int32_t height, const float sliderPos,
+                                         const float minSliderPos, const float maxSliderPos,
                                          const juce::Slider::SliderStyle style, juce::Slider& slider)
 {
     if (!slider.isTwoValue())
@@ -137,12 +140,12 @@ juce::Font ThemedLookAndFeel::getPopupMenuFont()
     return scaled(LookAndFeel_V4::getPopupMenuFont());
 }
 
-juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton& button, const int buttonHeight)
+juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton& button, const std::int32_t buttonHeight)
 {
     return scaled(LookAndFeel_V4::getTextButtonFont(button, buttonHeight));
 }
 
-int ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, const int tabDepth)
+std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, const std::int32_t tabDepth)
 {
     return juce::roundToInt(static_cast<float>(LookAndFeel_V4::getTabButtonBestWidth(button, tabDepth)) * fontScale_);
 }
@@ -175,7 +178,7 @@ juce::Font fontOfHeight(const juce::Component& component, const float height)
     return juce::FontOptions(height * fontScaleOf(component));
 }
 
-int textWidth(const juce::Font& font, const juce::String& text)
+std::int32_t textWidth(const juce::Font& font, const juce::String& text)
 {
     return juce::GlyphArrangement::getStringWidthInt(font, text);
 }
@@ -190,7 +193,7 @@ juce::Font smallFont(const juce::Component& component)
     return fontOfHeight(component, Metrics::kSmallFontHeight);
 }
 
-int widthForFont(const juce::Component& component, const int width)
+std::int32_t widthForFont(const juce::Component& component, const std::int32_t width)
 {
     return juce::roundToInt(static_cast<float>(width) * fontScaleOf(component));
 }

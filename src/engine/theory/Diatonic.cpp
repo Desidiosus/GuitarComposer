@@ -2,6 +2,7 @@
 #include "engine/theory/Diatonic.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -13,9 +14,9 @@ namespace
 
 struct ToneRequest
 {
-    int simpleNumber;
-    std::vector<int> preferredAlterations;
-    int chordNumber;
+    std::int32_t simpleNumber;
+    std::vector<std::int32_t> preferredAlterations;
+    std::int32_t chordNumber;
 };
 
 std::vector<ToneRequest> stackTones(const Stack stack)
@@ -56,7 +57,7 @@ std::vector<ToneRequest> stackTones(const Stack stack)
 
 std::optional<Interval> findTone(const Note root, const std::vector<Note>& notes, const ToneRequest& request)
 {
-    for (const int alteration : request.preferredAlterations)
+    for (const std::int32_t alteration : request.preferredAlterations)
     {
         for (const auto& note : notes)
         {
@@ -85,7 +86,7 @@ std::optional<Chord> stackOn(const Note root, const std::vector<Note>& notes, co
     return Chord(root, formula);
 }
 
-std::optional<Note> noteAtDegree(const Scale& scale, const int degree)
+std::optional<Note> noteAtDegree(const Scale& scale, const std::int32_t degree)
 {
     if (degree < 1 || std::cmp_greater(degree, scale.size()))
     {
@@ -105,13 +106,13 @@ std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
     {
         if (auto chord = stackOn(notes[index], notes, tones))
         {
-            result.push_back({.degree = static_cast<int>(index) + 1, .chord = *std::move(chord)});
+            result.push_back({.degree = static_cast<std::int32_t>(index) + 1, .chord = *std::move(chord)});
         }
     }
     return result;
 }
 
-std::optional<Chord> diatonicChord(const Scale& scale, const int degree, const Stack stack)
+std::optional<Chord> diatonicChord(const Scale& scale, const std::int32_t degree, const Stack stack)
 {
     const auto root = noteAtDegree(scale, degree);
     if (!root)
@@ -121,7 +122,8 @@ std::optional<Chord> diatonicChord(const Scale& scale, const int degree, const S
     return stackOn(*root, scale.notes(), stackTones(stack));
 }
 
-std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int degree, const Catalogue& catalogue)
+std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std::int32_t degree,
+                                                  const Catalogue& catalogue)
 {
     const auto note = noteAtDegree(scale, degree);
     if (!note)
@@ -129,7 +131,7 @@ std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const int 
         return {};
     }
 
-    const int root = note->pitchClass();
+    const std::int32_t root = note->pitchClass();
     const auto scalePitchClasses = scale.pitchClasses();
     std::vector<const ChordQuality*> result;
     for (const auto& quality : catalogue.qualities())

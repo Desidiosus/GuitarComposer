@@ -7,6 +7,7 @@
 #include "engine/theory/Naming.h"
 #include "engine/theory/ScaleFinder.h"
 
+#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -17,7 +18,7 @@ struct NoteGroup
 {
     double startBeats = 0.0;
     double lengthBeats = 0.0;
-    std::vector<int> notes;
+    std::vector<std::int32_t> notes;
 };
 
 struct DetectedChord

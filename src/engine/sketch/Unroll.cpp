@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Unroll.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::sketch
 {
 namespace
 {
 
-void play(const Section& section, const std::size_t first, const std::size_t end, const int pass,
+void play(const Section& section, const std::size_t first, const std::size_t end, const std::int32_t pass,
           UnrolledSection& unrolled)
 {
     for (std::size_t index = first; index < end; ++index)
@@ -24,7 +26,8 @@ void play(const Section& section, const std::size_t first, const std::size_t end
     }
 }
 
-void playEndingOrRest(const Section& section, const int pass, const double restBeats, UnrolledSection& unrolled)
+void playEndingOrRest(const Section& section, const std::int32_t pass, const double restBeats,
+                      UnrolledSection& unrolled)
 {
     const auto& repeat = *section.repeat;
     if (const auto ending = repeat.endingHolding(pass))
@@ -51,7 +54,7 @@ UnrolledSection unrollSection(const Section& section, const analysis::Meter& son
     const auto& repeat = *section.repeat;
     const double restBeats = oneBarAt(section, repeat.bodyEnd(), songMeter);
     play(section, 0, repeat.startSlot, 1, unrolled);
-    for (int pass = 1; pass <= repeat.passCount; ++pass)
+    for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {
         play(section, repeat.startSlot, repeat.bodyEnd(), pass, unrolled);
         playEndingOrRest(section, pass, restBeats, unrolled);

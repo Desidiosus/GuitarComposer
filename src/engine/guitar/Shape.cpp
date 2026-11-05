@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 
@@ -15,15 +16,15 @@ namespace
 {
 
 constexpr auto kMutedSymbol = "x";
-constexpr int kLargestSingleDigitFret = 9;
+constexpr std::int32_t kLargestSingleDigitFret = 9;
 constexpr char kFieldSeparator = '|';
 constexpr std::string_view kNumberSeparator = ",";
 constexpr std::string_view kMovableKind = "m";
 constexpr std::string_view kOpenKind = "o";
 
-std::optional<std::ranges::min_max_result<int>> frettedRange(const std::vector<int>& frets)
+std::optional<std::ranges::min_max_result<std::int32_t>> frettedRange(const std::vector<std::int32_t>& frets)
 {
-    auto fretted = frets | std::views::filter([](const int fret) { return fret > 0; });
+    auto fretted = frets | std::views::filter([](const std::int32_t fret) { return fret > 0; });
     if (std::ranges::empty(fretted))
     {
         return std::nullopt;
@@ -31,7 +32,8 @@ std::optional<std::ranges::min_max_result<int>> frettedRange(const std::vector<i
     return std::ranges::minmax(fretted);
 }
 
-std::string joinedNumbers(const std::vector<int>& numbers, const std::string_view separator, const bool mutedAsX)
+std::string joinedNumbers(const std::vector<std::int32_t>& numbers, const std::string_view separator,
+                          const bool mutedAsX)
 {
     std::string text;
     for (std::size_t index = 0; index < numbers.size(); ++index)
@@ -45,9 +47,9 @@ std::string joinedNumbers(const std::vector<int>& numbers, const std::string_vie
     return text;
 }
 
-std::optional<std::vector<int>> splitNumbers(const std::string_view text, const bool mutedAsX)
+std::optional<std::vector<std::int32_t>> splitNumbers(const std::string_view text, const bool mutedAsX)
 {
-    std::vector<int> numbers;
+    std::vector<std::int32_t> numbers;
     for (const auto part : text | std::views::split(kNumberSeparator))
     {
         const std::string_view token(part.begin(), part.end());
@@ -56,7 +58,7 @@ std::optional<std::vector<int>> splitNumbers(const std::string_view text, const 
             numbers.push_back(kMutedString);
             continue;
         }
-        int value = 0;
+        std::int32_t value = 0;
         if (const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
             error != std::errc{} || end != token.data() + token.size())
         {
@@ -69,14 +71,14 @@ std::optional<std::vector<int>> splitNumbers(const std::string_view text, const 
 
 } // namespace
 
-bool Shape::sounds(const int string) const
+bool Shape::sounds(const std::int32_t string) const
 {
     return isSounding(frets[static_cast<std::size_t>(string)]);
 }
 
-int Shape::soundingCount() const
+std::int32_t Shape::soundingCount() const
 {
-    return static_cast<int>(std::ranges::count_if(frets, isSounding));
+    return static_cast<std::int32_t>(std::ranges::count_if(frets, isSounding));
 }
 
 bool Shape::usesOpenStrings() const
@@ -84,23 +86,23 @@ bool Shape::usesOpenStrings() const
     return std::ranges::contains(frets, 0);
 }
 
-std::optional<int> Shape::lowestFret() const
+std::optional<std::int32_t> Shape::lowestFret() const
 {
     return frettedRange(frets).transform([](const auto range) { return range.min; });
 }
 
-std::optional<int> Shape::highestFret() const
+std::optional<std::int32_t> Shape::highestFret() const
 {
     return frettedRange(frets).transform([](const auto range) { return range.max; });
 }
 
-int Shape::span() const
+std::int32_t Shape::span() const
 {
     const auto range = frettedRange(frets);
     return range ? range->max - range->min + 1 : 0;
 }
 
-int Shape::innerMutedCount() const
+std::int32_t Shape::innerMutedCount() const
 {
     const auto first = std::ranges::find_if(frets, isSounding);
     const auto last = std::ranges::find_if(frets | std::views::reverse, isSounding);
@@ -108,13 +110,13 @@ int Shape::innerMutedCount() const
     {
         return 0;
     }
-    return static_cast<int>(std::count(first, last.base(), kMutedString));
+    return static_cast<std::int32_t>(std::count(first, last.base(), kMutedString));
 }
 
-std::vector<int> Shape::midiNotes(const Tuning& tuning, const int capo) const
+std::vector<std::int32_t> Shape::midiNotes(const Tuning& tuning, const std::int32_t capo) const
 {
-    std::vector<int> notes;
-    for (int string = 0; string < stringCount(); ++string)
+    std::vector<std::int32_t> notes;
+    for (std::int32_t string = 0; string < stringCount(); ++string)
     {
         if (sounds(string))
         {
@@ -124,12 +126,12 @@ std::vector<int> Shape::midiNotes(const Tuning& tuning, const int capo) const
     return notes;
 }
 
-std::vector<int> Shape::midiNotes(const Profile& profile) const
+std::vector<std::int32_t> Shape::midiNotes(const Profile& profile) const
 {
     return midiNotes(profile.tuning, profile.capo);
 }
 
-Shape Shape::movedBy(const int distance) const
+Shape Shape::movedBy(const std::int32_t distance) const
 {
     Shape moved = *this;
     for (auto& fret : moved.frets)
@@ -145,7 +147,7 @@ Shape Shape::movedBy(const int distance) const
 std::string formatShape(const Shape& shape)
 {
     const bool twoDigits =
-        std::ranges::any_of(shape.frets, [](const int fret) { return fret > kLargestSingleDigitFret; });
+        std::ranges::any_of(shape.frets, [](const std::int32_t fret) { return fret > kLargestSingleDigitFret; });
     return joinedNumbers(shape.frets, twoDigits ? "-" : "", true);
 }
 
@@ -154,7 +156,7 @@ ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
     return of(shape, tuning.intervals());
 }
 
-ShapeKey ShapeKey::of(const Shape& shape, std::vector<int> stringIntervals)
+ShapeKey ShapeKey::of(const Shape& shape, std::vector<std::int32_t> stringIntervals)
 {
     ShapeKey key;
     key.intervals_ = std::move(stringIntervals);
@@ -182,7 +184,7 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
     auto pattern = splitNumbers(text.substr(secondBar + 1), true);
     if (!intervals || !pattern || std::cmp_less(pattern->size(), kMinStrings) ||
         std::cmp_greater(pattern->size(), kMaxStrings) || intervals->size() + 1 != pattern->size() ||
-        std::ranges::any_of(*pattern, [](const int fret) { return fret < kMutedString || fret > kFretLimit; }))
+        std::ranges::any_of(*pattern, [](const std::int32_t fret) { return fret < kMutedString || fret > kFretLimit; }))
     {
         return std::nullopt;
     }

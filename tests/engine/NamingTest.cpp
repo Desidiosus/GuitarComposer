@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <variant>
@@ -29,7 +30,7 @@ const Catalogue& majorOnlyCatalogue()
     return kCatalogue;
 }
 
-ChordName named(std::vector<int> midi, const DisplayOptions& options = {}, const SpellingContext& context = {},
+ChordName named(std::vector<std::int32_t> midi, const DisplayOptions& options = {}, const SpellingContext& context = {},
                 const Catalogue& catalogue = testCatalogue())
 {
     const auto name = nameNotes(NoteInput::fromMidi(midi), catalogue, context, options);
@@ -143,7 +144,7 @@ TEST_CASE("dyads spell the upper note from the lower one", "[naming]")
 
 TEST_CASE("two-note sets are named from the catalogue before an interval fallback", "[naming]")
 {
-    const std::vector<std::pair<std::vector<int>, std::string>> expected{
+    const std::vector<std::pair<std::vector<std::int32_t>, std::string>> expected{
         {{60, 67}, "C5"},
         {{55, 60}, "C5/G"},
         {{43, 48, 55}, "C5/G"},
@@ -176,9 +177,9 @@ TEST_CASE("two-note sets get the same name from notes and from a chord", "[namin
 {
     const std::vector styles{style(SymbolStyle::Pop), style(SymbolStyle::Jazz), style(SymbolStyle::Long),
                              style(SymbolStyle::Harte), style(SymbolStyle::Pop, Accidentals::Unicode)};
-    for (int lowest = 0; lowest < kSemitonesPerOctave; ++lowest)
+    for (std::int32_t lowest = 0; lowest < kSemitonesPerOctave; ++lowest)
     {
-        for (int semitones = 1; semitones < kSemitonesPerOctave; ++semitones)
+        for (std::int32_t semitones = 1; semitones < kSemitonesPerOctave; ++semitones)
         {
             for (const auto& options : styles)
             {
@@ -248,7 +249,7 @@ TEST_CASE("names of every quality on every root parse back to the same notes", "
                 CHECK(reparsed.pitchClasses() == chord.pitchClasses());
             }
 
-            std::vector<int> midi;
+            std::vector<std::int32_t> midi;
             for (const auto& interval : quality.formula)
             {
                 midi.push_back(48 + root.pitchClass() + interval.semitones());
@@ -270,7 +271,7 @@ TEST_CASE("dyads and extensions and chromatic spellings name each distance alike
 {
     struct Distance
     {
-        int semitones;
+        std::int32_t semitones;
         std::string_view interval;
         std::string_view extension;
     };

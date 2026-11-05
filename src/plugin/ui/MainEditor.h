@@ -13,6 +13,8 @@
 
 #if GUITARCOMPOSER_LAB
 #include "plugin/lab/LabView.h"
+
+#include <cstdint>
 #endif
 
 namespace guitarcomposer::plugin
@@ -37,7 +39,7 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     [[nodiscard]] WindowSize screenSize() const;
     [[nodiscard]] WindowSize displaySize() const;
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
-    void showView(int index);
+    void showView(std::int32_t index);
     void layoutContent();
     void trackSize();
     void finishOpening();
@@ -52,7 +54,7 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;
-    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const int index) { showView(index); }};
+    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); }};
     Component sketchView_;
     Component chordLibraryView_;
 #if GUITARCOMPOSER_LAB

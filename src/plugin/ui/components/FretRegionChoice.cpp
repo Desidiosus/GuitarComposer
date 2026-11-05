@@ -5,6 +5,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <utility>
 
@@ -14,8 +15,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kFretDigits = 2;
-constexpr int kMinThumb = 1;
+constexpr std::int32_t kFretDigits = 2;
+constexpr std::int32_t kMinThumb = 1;
 
 } // namespace
 
@@ -29,16 +30,16 @@ FretRegionChoice::FretRegionChoice()
     };
     range_.onDragEnd = [this] { edited(); };
     addAndMakeVisible(range_);
-    setUpField(lowField_, [this](const int fret)
+    setUpField(lowField_, [this](const std::int32_t fret)
                { range_.setMinValue(std::clamp(fret, 0, highestLowFret()), juce::dontSendNotification); });
     setUpField(
-        highField_, [this](const int fret)
+        highField_, [this](const std::int32_t fret)
         { range_.setMaxValue(std::clamp(fret, lowestHighFret(), guitar::kFretLimit), juce::dontSendNotification); });
     setRegion(std::nullopt);
     showFrets();
 }
 
-void FretRegionChoice::setUpField(juce::Label& field, std::function<void(int)> commitFret)
+void FretRegionChoice::setUpField(juce::Label& field, std::function<void(std::int32_t)> commitFret)
 {
     field.setEditable(true, false, false);
     field.setJustificationType(juce::Justification::centred);
@@ -55,10 +56,10 @@ void FretRegionChoice::setUpField(juce::Label& field, std::function<void(int)> c
     addAndMakeVisible(field);
 }
 
-void FretRegionChoice::commitTyped(const juce::Label& field, const std::function<void(int)>& commitFret)
+void FretRegionChoice::commitTyped(const juce::Label& field, const std::function<void(std::int32_t)>& commitFret)
 {
-    const int low = lowFret();
-    const int high = highFret();
+    const std::int32_t low = lowFret();
+    const std::int32_t high = highFret();
     if (const auto text = field.getText(); text.isNotEmpty())
     {
         commitFret(text.getIntValue());
@@ -99,22 +100,22 @@ void FretRegionChoice::setRegion(const std::optional<guitar::FretRegion>& region
     showFrets();
 }
 
-int FretRegionChoice::lowFret() const
+std::int32_t FretRegionChoice::lowFret() const
 {
     return juce::roundToInt(range_.getMinValue());
 }
 
-int FretRegionChoice::highFret() const
+std::int32_t FretRegionChoice::highFret() const
 {
     return juce::roundToInt(range_.getMaxValue());
 }
 
-int FretRegionChoice::highestLowFret() const
+std::int32_t FretRegionChoice::highestLowFret() const
 {
     return highFret() - guitar::kMinRegionFrets + 1;
 }
 
-int FretRegionChoice::lowestHighFret() const
+std::int32_t FretRegionChoice::lowestHighFret() const
 {
     return lowFret() + guitar::kMinRegionFrets - 1;
 }
@@ -133,7 +134,7 @@ void FretRegionChoice::edited() const
     }
 }
 
-juce::Point<int> FretRegionChoice::preferredSize() const
+juce::Point<std::int32_t> FretRegionChoice::preferredSize() const
 {
     return {Metrics::kFretSliderWidth + 2 * (Metrics::kGap + widthForFont(*this, Metrics::kFretFieldWidth)),
             Metrics::kControlHeight};
@@ -142,7 +143,7 @@ juce::Point<int> FretRegionChoice::preferredSize() const
 void FretRegionChoice::resized()
 {
     auto area = getLocalBounds();
-    const int fieldWidth = widthForFont(*this, Metrics::kFretFieldWidth);
+    const std::int32_t fieldWidth = widthForFont(*this, Metrics::kFretFieldWidth);
     lowField_.setBounds(area.removeFromLeft(fieldWidth));
     highField_.setBounds(area.removeFromRight(fieldWidth));
     range_.setBounds(area.reduced(Metrics::kGap, 0));

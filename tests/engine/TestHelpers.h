@@ -8,6 +8,7 @@
 #include "engine/theory/Scale.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -25,7 +26,7 @@ inline const guitarcomposer::theory::Catalogue& shippedCatalogue()
     return kLoaded;
 }
 
-inline guitarcomposer::theory::Scale key(const guitarcomposer::theory::Letter letter, const int alteration,
+inline guitarcomposer::theory::Scale key(const guitarcomposer::theory::Letter letter, const std::int32_t alteration,
                                          const std::string_view scaleId)
 {
     return {guitarcomposer::theory::Note(letter, alteration), *shippedCatalogue().scale(scaleId)};

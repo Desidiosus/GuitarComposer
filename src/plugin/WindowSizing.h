@@ -12,8 +12,8 @@ namespace guitarcomposer::plugin
 
 struct WindowSize
 {
-    int width = 0;
-    int height = 0;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
 
     bool operator==(const WindowSize&) const = default;
 };
@@ -25,7 +25,7 @@ inline constexpr std::array<WindowSize, 6> kWindowSizePresets{{{.width = 1280, .
                                                                {.width = 1920, .height = 1080},
                                                                {.width = 2560, .height = 1440},
                                                                {.width = 3840, .height = 2160}}};
-inline constexpr int kMaxWindowDimension = 16384;
+inline constexpr std::int32_t kMaxWindowDimension = 16384;
 inline constexpr std::uint32_t kResizeSettleMs = 500;
 
 std::vector<WindowSize> offeredWindowSizes(WindowSize screen);

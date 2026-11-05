@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -14,10 +15,10 @@ using testdata::shippedTunings;
 namespace
 {
 
-std::vector<int> openMidiOf(const Tuning& tuning)
+std::vector<std::int32_t> openMidiOf(const Tuning& tuning)
 {
-    std::vector<int> midi;
-    for (int string = 0; string < tuning.stringCount(); ++string)
+    std::vector<std::int32_t> midi;
+    for (std::int32_t string = 0; string < tuning.stringCount(); ++string)
     {
         midi.push_back(tuning.openMidi(string));
     }

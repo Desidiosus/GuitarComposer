@@ -9,6 +9,7 @@
 #include "engine/theory/Roman.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -18,7 +19,7 @@ using namespace testdata;
 namespace
 {
 
-constexpr int kLargestTransposition = kSemitonesPerOctave - 1;
+constexpr std::int32_t kLargestTransposition = kSemitonesPerOctave - 1;
 
 std::vector<std::string> namesOf(const std::vector<Chord>& chords)
 {
@@ -52,7 +53,7 @@ TEST_CASE("transposing up and back down restores the progression", "[transpositi
 {
     const auto cMajor = key(Letter::C, kNatural, "major");
     const auto original = chordsOf({"C", "Em7/B", "F#dim7", "Bb", "G7sus4", "Fm/C"});
-    for (int semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
+    for (std::int32_t semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
     {
         INFO(semitones << " semitones");
         const auto there = transpose(original, cMajor, semitones);
@@ -67,7 +68,7 @@ TEST_CASE("transposing keeps every chord's roman numeral", "[transposition]")
     const auto cMajor = key(Letter::C, kNatural, "major");
     const auto original =
         chordsOf({"C", "Dm", "Em", "F", "G7", "Am", "Bb", "Fm", "D7", "E7/G#", "A7", "F#dim7", "C#dim7", "Bdim"});
-    for (int semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
+    for (std::int32_t semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
     {
         const auto moved = transpose(original, cMajor, semitones);
         for (std::size_t index = 0; index < original.size(); ++index)
@@ -142,8 +143,8 @@ TEST_CASE("mapped notes stay within half an octave of the original", "[transposi
 {
     const auto cMajor = key(Letter::C, kNatural, "major");
     const auto fSharpMajor = key(Letter::F, kSharp, "major");
-    std::vector<int> notes;
-    for (int note = 40; note < 90; ++note)
+    std::vector<std::int32_t> notes;
+    for (std::int32_t note = 40; note < 90; ++note)
     {
         notes.push_back(note);
     }

@@ -21,7 +21,7 @@ namespace guitarcomposer::data
 
 using Json = nlohmann::json;
 
-inline constexpr int kSupportedVersion = 1;
+inline constexpr std::int32_t kSupportedVersion = 1;
 inline constexpr auto kFormatKey = "format";
 inline constexpr auto kVersionKey = "version";
 
@@ -66,8 +66,8 @@ class Reader
         {
             return fail(kFormatKey, "expected format \"" + std::string(expectedFormat) + "\"");
         }
-        const auto version =
-            requiredInteger(root, kVersionKey, "", std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        const auto version = requiredInteger(root, kVersionKey, "", std::numeric_limits<std::int32_t>::min(),
+                                             std::numeric_limits<std::int32_t>::max());
         if (!version)
         {
             return std::unexpected(version.error());
@@ -119,8 +119,9 @@ class Reader
         return object[key].get<std::string>();
     }
 
-    std::expected<int, LoadError> requiredInteger(const Json& object, const std::string& key, const std::string& parent,
-                                                  const int min, const int max) const
+    std::expected<std::int32_t, LoadError> requiredInteger(const Json& object, const std::string& key,
+                                                           const std::string& parent, const std::int32_t min,
+                                                           const std::int32_t max) const
     {
         if (!object.contains(key))
         {
@@ -129,9 +130,9 @@ class Reader
         return integer(object[key], childPath(parent, key), min, max);
     }
 
-    std::expected<std::vector<int>, LoadError> integerList(const Json& object, const std::string& key,
-                                                           const std::string& parent, const int min,
-                                                           const int max) const
+    std::expected<std::vector<std::int32_t>, LoadError> integerList(const Json& object, const std::string& key,
+                                                                    const std::string& parent, const std::int32_t min,
+                                                                    const std::int32_t max) const
     {
         const auto array = requiredArray(object, key, parent);
         if (!array)
@@ -139,7 +140,7 @@ class Reader
             return std::unexpected(array.error());
         }
         const auto path = childPath(parent, key);
-        std::vector<int> result;
+        std::vector<std::int32_t> result;
         for (std::size_t i = 0; i < (*array)->size(); ++i)
         {
             const auto value = integer((**array)[i], itemPath(path, i), min, max);
@@ -200,15 +201,15 @@ class Reader
         return object[key].get<bool>();
     }
 
-    std::expected<int, LoadError> optionalInteger(const Json& object, const std::string& key, const std::string& parent,
-                                                  int defaultValue) const
+    std::expected<std::int32_t, LoadError> optionalInteger(const Json& object, const std::string& key,
+                                                           const std::string& parent, std::int32_t defaultValue) const
     {
         if (!object.contains(key))
         {
             return defaultValue;
         }
-        return integer(object[key], childPath(parent, key), std::numeric_limits<int>::min(),
-                       std::numeric_limits<int>::max());
+        return integer(object[key], childPath(parent, key), std::numeric_limits<std::int32_t>::min(),
+                       std::numeric_limits<std::int32_t>::max());
     }
 
     std::expected<std::string, LoadError> optionalString(const Json& object, const std::string& key,
@@ -226,8 +227,8 @@ class Reader
     }
 
   private:
-    std::expected<int, LoadError> integer(const Json& value, const std::string& path, const int min,
-                                          const int max) const
+    std::expected<std::int32_t, LoadError> integer(const Json& value, const std::string& path, const std::int32_t min,
+                                                   const std::int32_t max) const
     {
         const auto inRange = [&](const auto number)
         { return std::cmp_greater_equal(number, min) && std::cmp_less_equal(number, max); };
@@ -236,7 +237,7 @@ class Reader
         {
             return fail(path, "must be an integer from " + std::to_string(min) + " to " + std::to_string(max));
         }
-        return value.get<int>();
+        return value.get<std::int32_t>();
     }
 
     std::string document_;

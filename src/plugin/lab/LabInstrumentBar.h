@@ -4,6 +4,7 @@
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/TuningCatalogue.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <vector>
@@ -17,8 +18,8 @@ class LabInstrumentBar final : public juce::Component
     struct Callbacks
     {
         std::function<void(const guitar::Tuning&)> tuningChanged;
-        std::function<void(int)> capoChanged;
-        std::function<void(int maxSpan, int maxFingers)> searchLimitsChanged;
+        std::function<void(std::int32_t)> capoChanged;
+        std::function<void(std::int32_t maxSpan, std::int32_t maxFingers)> searchLimitsChanged;
     };
 
     LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
@@ -27,11 +28,11 @@ class LabInstrumentBar final : public juce::Component
     void resized() override;
     void lookAndFeelChanged() override;
 
-    static constexpr int kHeight = 26;
+    static constexpr std::int32_t kHeight = 26;
 
   private:
     void showTuning(const guitar::Tuning& shown);
-    void fillCapoChoices(int highestCapo);
+    void fillCapoChoices(std::int32_t highestCapo);
     void fillLimitChoices();
     void showLimits(const guitar::Profile& profile);
     void limitsEdited() const;

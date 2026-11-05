@@ -4,6 +4,7 @@
 #include "plugin/lab/LabTab.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -12,7 +13,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kCustomItemId = 1000;
+constexpr std::int32_t kCustomItemId = 1000;
 
 juce::String headingFor(const guitar::TuningCategory category)
 {
@@ -40,7 +41,7 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callb
             heading = choice.category;
         }
         tuning_.addItem(juce::String(choice.name + "  (" + guitar::formatTuning(choice) + ")"),
-                        static_cast<int>(index) + 1);
+                        static_cast<std::int32_t>(index) + 1);
     }
     tuning_.addSeparator();
     tuning_.addItem("Custom...", kCustomItemId);
@@ -86,11 +87,11 @@ void LabInstrumentBar::setProfile(const guitar::Profile& profile)
 
 void LabInstrumentBar::fillLimitChoices()
 {
-    for (int span = guitar::kMinSpan; span <= guitar::kMaxSpan; ++span)
+    for (std::int32_t span = guitar::kMinSpan; span <= guitar::kMaxSpan; ++span)
     {
         maxSpan_.addItem("Span " + juce::String(span), span);
     }
-    for (int fingers = 1; fingers <= guitar::kHandFingers; ++fingers)
+    for (std::int32_t fingers = 1; fingers <= guitar::kHandFingers; ++fingers)
     {
         maxFingers_.addItem(juce::String(fingers) + (fingers == 1 ? " finger" : " fingers"), fingers);
     }
@@ -113,7 +114,7 @@ void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
     const bool custom = shown.category == guitar::TuningCategory::Custom;
     const auto found = std::ranges::find(choices_, shown.id, &guitar::Tuning::id);
     tuning_.setSelectedId(custom || found == choices_.end() ? kCustomItemId
-                                                            : static_cast<int>(found - choices_.begin()) + 1,
+                                                            : static_cast<std::int32_t>(found - choices_.begin()) + 1,
                           juce::dontSendNotification);
     customTuning_.setVisible(custom);
     if (custom && !editorMatches(customTuning_, shown))
@@ -123,14 +124,14 @@ void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
     }
 }
 
-void LabInstrumentBar::fillCapoChoices(const int highestCapo)
+void LabInstrumentBar::fillCapoChoices(const std::int32_t highestCapo)
 {
     if (capo_.getNumItems() == highestCapo + 1)
     {
         return;
     }
     capo_.clear(juce::dontSendNotification);
-    for (int fret = 0; fret <= highestCapo; ++fret)
+    for (std::int32_t fret = 0; fret <= highestCapo; ++fret)
     {
         capo_.addItem(juce::String(capoName(fret)), fret + 1);
     }
@@ -138,7 +139,7 @@ void LabInstrumentBar::fillCapoChoices(const int highestCapo)
 
 void LabInstrumentBar::tuningChosen()
 {
-    const int id = tuning_.getSelectedId();
+    const std::int32_t id = tuning_.getSelectedId();
     if (id == kCustomItemId)
     {
         editingCustomTuning_ = true;
@@ -149,7 +150,7 @@ void LabInstrumentBar::tuningChosen()
         customTuning_.grabKeyboardFocus();
         return;
     }
-    if (id < 1 || id > static_cast<int>(choices_.size()))
+    if (id < 1 || id > static_cast<std::int32_t>(choices_.size()))
     {
         return;
     }
@@ -202,7 +203,7 @@ void LabInstrumentBar::showCustomTuningError(const juce::String& message)
 
 void LabInstrumentBar::resized()
 {
-    const auto place = [](juce::Rectangle<int>& row, Component& component, const int width)
+    const auto place = [](juce::Rectangle<std::int32_t>& row, Component& component, const std::int32_t width)
     {
         component.setBounds(row.removeFromLeft(width));
         row.removeFromLeft(6);

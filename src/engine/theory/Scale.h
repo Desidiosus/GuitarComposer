@@ -6,6 +6,7 @@
 #include "engine/theory/PitchClassSet.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -23,10 +24,10 @@ class Scale
 
     [[nodiscard]] std::vector<Note> notes() const;
     [[nodiscard]] PitchClassSet pitchClasses() const;
-    [[nodiscard]] bool contains(int pitchClass) const;
-    [[nodiscard]] std::optional<int> degreeOf(int pitchClass) const;
-    [[nodiscard]] std::optional<Note> noteOf(int pitchClass) const;
-    [[nodiscard]] Note noteAt(int degree) const;
+    [[nodiscard]] bool contains(std::int32_t pitchClass) const;
+    [[nodiscard]] std::optional<std::int32_t> degreeOf(std::int32_t pitchClass) const;
+    [[nodiscard]] std::optional<Note> noteOf(std::int32_t pitchClass) const;
+    [[nodiscard]] Note noteAt(std::int32_t degree) const;
     [[nodiscard]] bool isHeptatonic() const;
     [[nodiscard]] std::size_t size() const { return type_->formula.size(); }
 

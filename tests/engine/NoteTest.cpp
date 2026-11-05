@@ -4,6 +4,7 @@
 #include "engine/theory/Constants.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 using namespace guitarcomposer::theory;
 
@@ -19,7 +20,7 @@ TEST_CASE("notes know their pitch class including enharmonic spellings", "[note]
 
 TEST_CASE("line-of-fifths positions round-trip", "[note]")
 {
-    for (int fifths = -15; fifths <= 15; ++fifths)
+    for (std::int32_t fifths = -15; fifths <= 15; ++fifths)
     {
         CHECK(Note::fromFifths(fifths).fifths() == fifths);
     }

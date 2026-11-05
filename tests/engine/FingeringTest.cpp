@@ -4,6 +4,7 @@
 #include "engine/guitar/Profile.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::guitar;
@@ -11,7 +12,7 @@ using namespace guitarcomposer::guitar;
 namespace
 {
 
-Fingering fingered(const std::vector<int>& frets, const int maxFingers = kHandFingers)
+Fingering fingered(const std::vector<std::int32_t>& frets, const std::int32_t maxFingers = kHandFingers)
 {
     const auto fingering = fingerShape(Shape{frets}, maxFingers);
     REQUIRE(fingering.has_value());

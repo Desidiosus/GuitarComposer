@@ -193,7 +193,7 @@ std::size_t Repeat::end() const
     return endingStart(endings.size());
 }
 
-std::optional<std::size_t> Repeat::endingHolding(const int pass) const
+std::optional<std::size_t> Repeat::endingHolding(const std::int32_t pass) const
 {
     const auto found =
         std::ranges::find_if(endings, [pass](const Ending& ending) { return ending.passes.contains(pass); });

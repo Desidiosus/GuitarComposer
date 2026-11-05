@@ -2,13 +2,14 @@
 #include "engine/guitar/Profile.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace guitarcomposer::guitar
 {
 
 FretRegion FretRegion::clamped() const
 {
-    const int clampedLow = std::clamp(low, 0, kFretLimit - kMinRegionFrets + 1);
+    const std::int32_t clampedLow = std::clamp(low, 0, kFretLimit - kMinRegionFrets + 1);
     return {.low = clampedLow, .high = std::clamp(high, clampedLow + kMinRegionFrets - 1, kFretLimit)};
 }
 
@@ -26,7 +27,7 @@ Profile Profile::clamped() const
     return result;
 }
 
-int Profile::minSoundingStrings() const
+std::int32_t Profile::minSoundingStrings() const
 {
     return preferences.partialShapes ? kMinSoundingStrings
                                      : std::max(kMinSoundingStrings, tuning.stringCount() - kUnplayedStringsAllowed);

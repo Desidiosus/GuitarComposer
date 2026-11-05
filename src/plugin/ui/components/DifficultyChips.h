@@ -6,6 +6,7 @@
 #include "plugin/ui/components/SettingControl.h"
 
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -21,7 +22,7 @@ class DifficultyChips final : public SettingControl
     std::function<void(guitar::DifficultySet)> onChange;
     void setChosen(guitar::DifficultySet chosen);
 
-    [[nodiscard]] juce::Point<int> preferredSize() const override;
+    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
     void lookAndFeelChanged() override { resized(); }
 
@@ -33,7 +34,7 @@ class DifficultyChips final : public SettingControl
     };
 
     void toggled(Chip& chip) const;
-    [[nodiscard]] int chipWidth(const Chip& chip) const;
+    [[nodiscard]] std::int32_t chipWidth(const Chip& chip) const;
 
     std::array<Chip, kDifficultyLabels.size()> chips_;
 };

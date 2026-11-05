@@ -28,7 +28,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     GuitarComposerProcessor();
     ~GuitarComposerProcessor() override;
 
-    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void prepareToPlay(double sampleRate, std::int32_t samplesPerBlock) override;
     void releaseResources() override {}
     using AudioProcessor::processBlock;
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override;
@@ -41,14 +41,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram(int) override {}
-    const juce::String getProgramName(int) override { return {}; }
-    void changeProgramName(int, const juce::String&) override {}
+    std::int32_t getNumPrograms() override { return 1; }
+    std::int32_t getCurrentProgram() override { return 0; }
+    void setCurrentProgram(std::int32_t) override {}
+    const juce::String getProgramName(std::int32_t) override { return {}; }
+    void changeProgramName(std::int32_t, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destination) override;
-    void setStateInformation(const void* data, int size) override;
+    void setStateInformation(const void* data, std::int32_t size) override;
 
     void audition(const MidiClip& clip);
     void stopAudition();
@@ -71,7 +71,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
     void setTuning(const guitar::Tuning& tuning);
-    void setCapo(int capo);
+    void setCapo(std::int32_t capo);
     guitar::Setup guitarSetup() const;
     void userSettingsChanged() override;
 
@@ -79,7 +79,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
-    static constexpr int kNotesPerHeldWord = 64;
+    static constexpr std::int32_t kNotesPerHeldWord = 64;
 
     guitar::Profile profileWith(const HandSettings& hand) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);

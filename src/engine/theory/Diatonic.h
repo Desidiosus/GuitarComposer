@@ -25,12 +25,12 @@ enum class Stack : std::uint8_t
 
 struct DiatonicChord
 {
-    int degree = 0;
+    std::int32_t degree = 0;
     Chord chord;
 };
 
 std::vector<DiatonicChord> diatonicChords(const Scale& scale, Stack stack);
-std::optional<Chord> diatonicChord(const Scale& scale, int degree, Stack stack);
-std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, int degree, const Catalogue& catalogue);
+std::optional<Chord> diatonicChord(const Scale& scale, std::int32_t degree, Stack stack);
+std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, std::int32_t degree, const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/UserSettingsFile.h"
 
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -9,8 +10,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kNoWait = 0;
-constexpr int kFileLockTimeoutOnCloseMs = 500;
+constexpr std::int32_t kNoWait = 0;
+constexpr std::int32_t kFileLockTimeoutOnCloseMs = 500;
 
 juce::String textOf(const juce::File& file)
 {
@@ -90,7 +91,7 @@ bool UserSettingsFile::readLatest()
     return changed;
 }
 
-bool UserSettingsFile::readLatestAndWriteUnsaved(const int lockTimeoutMs)
+bool UserSettingsFile::readLatestAndWriteUnsaved(const std::int32_t lockTimeoutMs)
 {
     if (!fileLock_.enter(lockTimeoutMs))
     {

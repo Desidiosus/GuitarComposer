@@ -10,13 +10,13 @@
 namespace guitarcomposer::guitar
 {
 
-inline constexpr int kMinSpan = 2;
-inline constexpr int kMaxSpan = 7;
-inline constexpr int kMinRegionFrets = 4;
-inline constexpr int kHandFingers = 4;
-inline constexpr int kDefaultHighestFret = 12;
-inline constexpr int kMinSoundingStrings = 3;
-inline constexpr int kUnplayedStringsAllowed = 2;
+inline constexpr std::int32_t kMinSpan = 2;
+inline constexpr std::int32_t kMaxSpan = 7;
+inline constexpr std::int32_t kMinRegionFrets = 4;
+inline constexpr std::int32_t kHandFingers = 4;
+inline constexpr std::int32_t kDefaultHighestFret = 12;
+inline constexpr std::int32_t kMinSoundingStrings = 3;
+inline constexpr std::int32_t kUnplayedStringsAllowed = 2;
 
 enum class ShapeStyle : std::uint8_t
 {
@@ -66,7 +66,7 @@ class DifficultySet
 
     static constexpr std::uint8_t bit(const Difficulty level)
     {
-        return static_cast<std::uint8_t>(1U << static_cast<unsigned>(level));
+        return static_cast<std::uint8_t>(1U << static_cast<std::uint32_t>(level));
     }
 
     std::uint8_t mask_ = 0;
@@ -74,8 +74,8 @@ class DifficultySet
 
 struct FretRegion
 {
-    int low = 0;
-    int high = kDefaultHighestFret;
+    std::int32_t low = 0;
+    std::int32_t high = kDefaultHighestFret;
 
     [[nodiscard]] FretRegion clamped() const;
 
@@ -95,15 +95,15 @@ struct ShapePreferences
 struct Profile
 {
     Tuning tuning = standardTuning();
-    int capo = 0;
-    int highestFret = kDefaultHighestFret;
-    int maxSpan = 4;
-    int maxFingers = kHandFingers;
+    std::int32_t capo = 0;
+    std::int32_t highestFret = kDefaultHighestFret;
+    std::int32_t maxSpan = 4;
+    std::int32_t maxFingers = kHandFingers;
     ShapePreferences preferences;
 
     [[nodiscard]] Profile clamped() const;
-    [[nodiscard]] int fretsAboveCapo() const { return highestFret - capo; }
-    [[nodiscard]] int minSoundingStrings() const;
+    [[nodiscard]] std::int32_t fretsAboveCapo() const { return highestFret - capo; }
+    [[nodiscard]] std::int32_t minSoundingStrings() const;
 
     bool operator==(const Profile&) const = default;
 };

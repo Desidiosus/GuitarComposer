@@ -7,6 +7,7 @@
 #include "plugin/lab/Voicing.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -30,7 +31,7 @@ class ShapesTab final : public LabTab
 
     struct CapoRow
     {
-        std::optional<int> capo;
+        std::optional<std::int32_t> capo;
         std::string text;
     };
 
@@ -64,7 +65,7 @@ class ShapesTab final : public LabTab
     void scrollToSelected();
     void showDetails();
     void toggleKnown() const;
-    void applyCapo(int capo) const;
+    void applyCapo(std::int32_t capo) const;
     void layOutGrid() const;
     std::optional<MidiClip> currentClip() const;
 

@@ -14,6 +14,7 @@
 #include <atomic>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -59,14 +60,14 @@ class LabTab : public juce::Component
       public:
         [[nodiscard]] std::function<bool()> next()
         {
-            const int request = ++*latest_;
+            const std::int32_t request = ++*latest_;
             return [counter = latest_, request] { return *counter == request; };
         }
         // ReSharper disable once CppMemberFunctionMayBeConst
         void cancel() { ++*latest_; }
 
       private:
-        std::shared_ptr<std::atomic<int>> latest_ = std::make_shared<std::atomic<int>>(0);
+        std::shared_ptr<std::atomic<std::int32_t>> latest_ = std::make_shared<std::atomic<std::int32_t>>(0);
     };
 
     template <typename Result> void runAnalysis(std::function<Result()> job, std::function<void(Result)> show)
@@ -99,15 +100,15 @@ class LabTab : public juce::Component
     bool stale_ = false;
 };
 
-inline constexpr int kTextRowHeight = 22;
+inline constexpr std::int32_t kTextRowHeight = 22;
 
 inline juce::Font monospaceFont()
 {
     return {juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), 15.0f, juce::Font::plain)};
 }
 
-inline void paintTextRow(juce::Graphics& g, const juce::String& text, const int width, const int height,
-                         const bool selected)
+inline void paintTextRow(juce::Graphics& g, const juce::String& text, const std::int32_t width,
+                         const std::int32_t height, const bool selected)
 {
     if (selected)
     {
@@ -118,9 +119,9 @@ inline void paintTextRow(juce::Graphics& g, const juce::String& text, const int 
     g.drawText(text, 6, 0, width - 12, height, juce::Justification::centredLeft);
 }
 
-inline std::optional<int> selectedIndex(const juce::ComboBox& box)
+inline std::optional<std::int32_t> selectedIndex(const juce::ComboBox& box)
 {
-    const int index = box.getSelectedItemIndex();
+    const std::int32_t index = box.getSelectedItemIndex();
     return index < 0 ? std::nullopt : std::optional(index);
 }
 
@@ -128,7 +129,7 @@ template <typename Enum, std::size_t Size> void fillChoices(juce::ComboBox& box,
 {
     for (std::size_t index = 0; index < Size; ++index)
     {
-        box.addItem(labels[index].second, static_cast<int>(index) + 1);
+        box.addItem(labels[index].second, static_cast<std::int32_t>(index) + 1);
     }
 }
 
@@ -136,13 +137,13 @@ template <typename Enum, std::size_t Size>
 void showChoice(juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum value)
 {
     const auto found = std::ranges::find_if(labels, [value](const auto& label) { return label.first == value; });
-    box.setSelectedId(static_cast<int>(found - labels.begin()) + 1, juce::dontSendNotification);
+    box.setSelectedId(static_cast<std::int32_t>(found - labels.begin()) + 1, juce::dontSendNotification);
 }
 
 template <typename Enum, std::size_t Size>
 Enum chosen(const juce::ComboBox& box, const Names<Enum, Size>& labels, const Enum fallback)
 {
-    const int id = box.getSelectedId();
+    const std::int32_t id = box.getSelectedId();
     return id >= 1 && std::cmp_less_equal(id, Size) ? labels[static_cast<std::size_t>(id - 1)].first : fallback;
 }
 
@@ -184,9 +185,10 @@ template <std::ranges::input_range Parts> std::string joined(Parts&& parts, cons
     return result;
 }
 
-inline std::string joinedNumbers(const std::vector<int>& numbers)
+inline std::string joinedNumbers(const std::vector<std::int32_t>& numbers)
 {
-    return joined(numbers | std::views::transform([](const int number) { return std::to_string(number); }), " ");
+    return joined(numbers | std::views::transform([](const std::int32_t number) { return std::to_string(number); }),
+                  " ");
 }
 
 inline std::string yesOrNo(const bool value)
@@ -201,7 +203,7 @@ inline std::string scaleNoteNames(const theory::Scale& scale, const theory::Acci
                   " ");
 }
 
-inline std::string tonicName(const int pitchClass, const theory::Accidentals accidentals)
+inline std::string tonicName(const std::int32_t pitchClass, const theory::Accidentals accidentals)
 {
     const auto spelledWith = [&](const theory::SpellingPolicy policy)
     { return theory::formatNote(theory::spell(pitchClass, {}, policy), accidentals); };
@@ -211,12 +213,12 @@ inline std::string tonicName(const int pitchClass, const theory::Accidentals acc
     return usual == other ? usual : usual + "/" + other;
 }
 
-inline std::string capoName(const int capo)
+inline std::string capoName(const std::int32_t capo)
 {
     return capo == 0 ? "No capo" : "Capo " + std::to_string(capo);
 }
 
-inline std::string padded(const std::string& text, const int width)
+inline std::string padded(const std::string& text, const std::int32_t width)
 {
     return juce::String(text).paddedRight(' ', width).toStdString();
 }

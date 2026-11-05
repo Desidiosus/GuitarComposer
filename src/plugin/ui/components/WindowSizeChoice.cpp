@@ -4,13 +4,14 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace guitarcomposer::plugin
 {
 
 WindowSizeChoice::WindowSizeChoice()
 {
-    menu_.onPick = [this](const int id) { picked(id); };
+    menu_.onPick = [this](const std::int32_t id) { picked(id); };
     menu_.onChange = [this] { picked(menu_.getSelectedId()); };
     addAndMakeVisible(menu_);
 }
@@ -23,7 +24,7 @@ void WindowSizeChoice::setOffered(const std::vector<WindowSize>& offered)
     }
     offered_ = offered;
     menu_.clear(juce::dontSendNotification);
-    int id = 1;
+    std::int32_t id = 1;
     for (const auto size : offered_)
     {
         menu_.addItem(windowSizeLabel(size), id++);
@@ -40,11 +41,12 @@ void WindowSizeChoice::setCurrent(const WindowSize current)
 void WindowSizeChoice::showNearest()
 {
     const auto nearest = nearestWindowSize(current_, offered_);
-    const int id = nearest ? static_cast<int>(std::ranges::find(offered_, *nearest) - offered_.begin()) + 1 : 0;
+    const std::int32_t id =
+        nearest ? static_cast<std::int32_t>(std::ranges::find(offered_, *nearest) - offered_.begin()) + 1 : 0;
     menu_.setSelectedId(id, juce::dontSendNotification);
 }
 
-void WindowSizeChoice::picked(const int id) const
+void WindowSizeChoice::picked(const std::int32_t id) const
 {
     if (id != 0 && onChoose)
     {
@@ -68,7 +70,7 @@ void WindowSizeChoice::Menu::showPopup()
                            .withMinimumWidth(getWidth())
                            .withMaximumNumColumns(1)
                            .withStandardItemHeight(getHeight()),
-                       [box = SafePointer(this)](const int id)
+                       [box = SafePointer(this)](const std::int32_t id)
                        {
                            if (box == nullptr)
                            {
@@ -82,7 +84,7 @@ void WindowSizeChoice::Menu::showPopup()
                        });
 }
 
-juce::Point<int> WindowSizeChoice::preferredSize() const
+juce::Point<std::int32_t> WindowSizeChoice::preferredSize() const
 {
     return {widthForFont(*this, Metrics::kWideMenuWidth), Metrics::kControlHeight};
 }

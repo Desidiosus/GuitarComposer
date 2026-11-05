@@ -10,6 +10,7 @@
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/ScaleList.h"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,7 +28,7 @@ class DetectTab final : public LabTab, public juce::FileDragAndDropTarget
     void refresh() override;
 
     bool isInterestedInFileDrag(const juce::StringArray& files) override;
-    void filesDropped(const juce::StringArray& files, int x, int y) override;
+    void filesDropped(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
 
   private:
     struct Loaded

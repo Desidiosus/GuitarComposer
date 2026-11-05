@@ -23,7 +23,7 @@ struct NoteChange
 {
     double time = 0.0;
     bool pressed = false;
-    int note = 0;
+    std::int32_t note = 0;
 };
 
 constexpr double kTimeGridPerBeat = 1e6;
@@ -56,7 +56,7 @@ std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
 theory::PitchClassSet pitchClassesOf(std::ranges::input_range auto&& notes)
 {
     theory::PitchClassSet pitchClasses;
-    for (const int note : notes)
+    for (const std::int32_t note : notes)
     {
         pitchClasses = pitchClasses.with(note);
     }
@@ -124,33 +124,33 @@ class HeldNotes
         {
             --count;
         }
-        if (std::ranges::all_of(counts_, [](const int count) { return count == 0; }))
+        if (std::ranges::all_of(counts_, [](const std::int32_t count) { return count == 0; }))
         {
             closeCurrent(change.time);
         }
     }
 
-    [[nodiscard]] Action actionFor(const std::vector<int>& held) const
+    [[nodiscard]] Action actionFor(const std::vector<std::int32_t>& held) const
     {
         if (!groupOpen_)
         {
             return Action::Start;
         }
-        if (const auto stillHeld = [&](const int note) { return std::ranges::contains(held, note); };
+        if (const auto stillHeld = [&](const std::int32_t note) { return std::ranges::contains(held, note); };
             !std::ranges::all_of(previousHeld_, stillHeld))
         {
             const auto kept = pitchClassesOf(previousHeld_ | std::views::filter(stillHeld));
-            const auto isNewPitchClass = [&](const int note)
+            const auto isNewPitchClass = [&](const std::int32_t note)
             { return !std::ranges::contains(previousHeld_, note) && !kept.contains(note); };
             return std::ranges::any_of(held, isNewPitchClass) ? Action::Start : Action::Keep;
         }
         return previousHeld_.size() < held.size() ? Action::Grow : Action::Keep;
     }
 
-    [[nodiscard]] std::vector<int> heldNotes() const
+    [[nodiscard]] std::vector<std::int32_t> heldNotes() const
     {
-        std::vector<int> held;
-        for (int note = 0; note < theory::kMidiNoteCount; ++note)
+        std::vector<std::int32_t> held;
+        for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
         {
             if (counts_[static_cast<std::size_t>(note)] > 0)
             {
@@ -169,8 +169,8 @@ class HeldNotes
         groupOpen_ = false;
     }
 
-    std::array<int, theory::kMidiNoteCount> counts_{};
-    std::vector<int> previousHeld_;
+    std::array<std::int32_t, theory::kMidiNoteCount> counts_{};
+    std::vector<std::int32_t> previousHeld_;
     bool groupOpen_ = false;
     std::vector<NoteGroup> groups_;
 };

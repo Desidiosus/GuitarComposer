@@ -6,6 +6,7 @@
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/Voicing.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -24,7 +25,7 @@ class RomanTab final : public LabTab
     struct Analysis
     {
         std::string text;
-        std::vector<std::vector<int>> chords;
+        std::vector<std::vector<std::int32_t>> chords;
     };
 
     static Analysis analyse(const theory::Scale& key, const std::string& numeralsText, const juce::String& chordsText,
@@ -41,7 +42,7 @@ class RomanTab final : public LabTab
     juce::TextEditor chordsInput_;
     ResultActions actions_;
     juce::TextEditor output_;
-    std::vector<std::vector<int>> chordsToPlay_;
+    std::vector<std::vector<std::int32_t>> chordsToPlay_;
 };
 
 } // namespace guitarcomposer::plugin

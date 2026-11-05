@@ -5,6 +5,7 @@
 #include "plugin/PluginState.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -16,7 +17,7 @@ namespace
 {
 
 juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, juce::String>> values,
-                             const int version = kCurrentStateVersion)
+                             const std::int32_t version = kCurrentStateVersion)
 {
     juce::XmlElement saved("GuitarComposerState");
     saved.setAttribute("formatVersion", version);
@@ -48,7 +49,7 @@ guitar::Profile songProfile(const juce::ValueTree& instrument)
 TEST_CASE("a version 1 document gains the default instrument", "[state][instrument]")
 {
     const auto restored = restoredWith({}, 1);
-    CHECK(static_cast<int>(restored.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
+    CHECK(static_cast<std::int32_t>(restored.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
     CHECK(restored.getChildWithName(ids::kInstrument).isEquivalentTo(makeDefaultInstrument()));
     CHECK(songProfile(restored.getChildWithName(ids::kInstrument)) == guitar::Profile{});
 }
@@ -121,5 +122,5 @@ TEST_CASE("restoring state keeps valid instrument values", "[state][instrument]"
 {
     const auto instrument = restoredInstrument({{ids::kTuningId, "open-g"}, {ids::kCapo, juce::String(kHighestCapo)}});
     CHECK(instrument.getProperty(ids::kTuningId) == "open-g");
-    CHECK(static_cast<int>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
+    CHECK(static_cast<std::int32_t>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
 }

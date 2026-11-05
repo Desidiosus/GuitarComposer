@@ -32,7 +32,7 @@ struct LibraryShape
     std::string quality;
     Tuning tuning;
     Shape shape;
-    int rootString = 0;
+    std::int32_t rootString = 0;
     bool movable = false;
     Fingering openFingering;
     Fingering movedFingering;

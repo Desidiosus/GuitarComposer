@@ -2,18 +2,19 @@
 #include "plugin/PreviewSynth.h"
 
 #include <cmath>
+#include <cstdint>
 
 namespace guitarcomposer::plugin
 {
 namespace
 {
 
-constexpr int kVoiceCount = 16;
+constexpr std::int32_t kVoiceCount = 16;
 
 struct AnySound final : juce::SynthesiserSound
 {
-    bool appliesToNote(int) override { return true; }
-    bool appliesToChannel(int) override { return true; }
+    bool appliesToNote(std::int32_t) override { return true; }
+    bool appliesToChannel(std::int32_t) override { return true; }
 };
 
 class SineVoice final : public juce::SynthesiserVoice
@@ -23,7 +24,7 @@ class SineVoice final : public juce::SynthesiserVoice
 
     bool canPlaySound(juce::SynthesiserSound*) override { return true; }
 
-    void startNote(const int note, const float velocity, juce::SynthesiserSound*, int) override
+    void startNote(const std::int32_t note, const float velocity, juce::SynthesiserSound*, std::int32_t) override
     {
         const double increment =
             juce::MathConstants<double>::twoPi * juce::MidiMessage::getMidiNoteInHertz(note) / getSampleRate();
@@ -47,10 +48,10 @@ class SineVoice final : public juce::SynthesiserVoice
         }
     }
 
-    void pitchWheelMoved(int) override {}
-    void controllerMoved(int, int) override {}
+    void pitchWheelMoved(std::int32_t) override {}
+    void controllerMoved(std::int32_t, std::int32_t) override {}
 
-    void renderNextBlock(juce::AudioBuffer<float>& output, int start, int count) override
+    void renderNextBlock(juce::AudioBuffer<float>& output, std::int32_t start, std::int32_t count) override
     {
         if (!isVoiceActive())
         {
@@ -58,7 +59,7 @@ class SineVoice final : public juce::SynthesiserVoice
         }
 
         auto* const* channels = output.getArrayOfWritePointers();
-        const int numChannels = output.getNumChannels();
+        const std::int32_t numChannels = output.getNumChannels();
         for (; count > 0; --count)
         {
             addSample(channels, numChannels, start++);
@@ -77,10 +78,10 @@ class SineVoice final : public juce::SynthesiserVoice
     }
 
   private:
-    void addSample(float* const* channels, const int numChannels, const int index) const
+    void addSample(float* const* channels, const std::int32_t numChannels, const std::int32_t index) const
     {
         const auto sample = static_cast<float>(phaseSin_ * level_);
-        for (int channel = 0; channel < numChannels; ++channel)
+        for (std::int32_t channel = 0; channel < numChannels; ++channel)
         {
             channels[channel][index] += sample;
         }
@@ -122,7 +123,7 @@ class SineVoice final : public juce::SynthesiserVoice
 
 PreviewSynth::PreviewSynth()
 {
-    for (int voice = 0; voice < kVoiceCount; ++voice)
+    for (std::int32_t voice = 0; voice < kVoiceCount; ++voice)
     {
         synth_.addVoice(new SineVoice());
     }

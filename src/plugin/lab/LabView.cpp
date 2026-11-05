@@ -12,6 +12,7 @@
 #include "plugin/lab/ShapesTab.h"
 #include "plugin/lab/TransformTab.h"
 
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -21,7 +22,7 @@ namespace
 
 // Reaper does not process a new CLAP or LV2 instance until its transport has played once.
 constexpr juce::uint32 kHostSilenceTimeoutMs = 1000;
-constexpr int kAuditionChecksPerSecond = 10;
+constexpr std::int32_t kAuditionChecksPerSecond = 10;
 
 void recolourText(const juce::Component& parent)
 {
@@ -43,9 +44,9 @@ LabView::LabView(GuitarComposerProcessor& owner)
           .processor = owner, .audition = [this](const MidiClip& clip) { auditionRequested(clip); }, .worker = worker_},
       labInstrumentBar_(embeddedTunings(),
                         {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
-                         .capoChanged = [this](const int capo) { processor_.setCapo(capo); },
+                         .capoChanged = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                          .searchLimitsChanged =
-                             [this](const int maxSpan, const int maxFingers)
+                             [this](const std::int32_t maxSpan, const std::int32_t maxFingers)
                          {
                              storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
                              showLatestSettings();
@@ -187,7 +188,7 @@ void LabView::refreshTabsIfChanged(AnalysisSettings latest)
 
 void LabView::lookAndFeelChanged()
 {
-    for (int index = 0; index < tabs_.getNumTabs(); ++index)
+    for (std::int32_t index = 0; index < tabs_.getNumTabs(); ++index)
     {
         if (auto* tab = tabs_.getTabContentComponent(index))
         {
@@ -198,7 +199,7 @@ void LabView::lookAndFeelChanged()
 
 void LabView::refreshTabs() const
 {
-    for (int index = 0; index < tabs_.getNumTabs(); ++index)
+    for (std::int32_t index = 0; index < tabs_.getNumTabs(); ++index)
     {
         if (auto* tab = dynamic_cast<LabTab*>(tabs_.getTabContentComponent(index)))
         {

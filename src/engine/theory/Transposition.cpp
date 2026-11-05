@@ -5,6 +5,7 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <optional>
 #include <utility>
@@ -14,7 +15,7 @@ namespace guitarcomposer::theory
 namespace
 {
 
-int pitchClassOf(const int value)
+std::int32_t pitchClassOf(const std::int32_t value)
 {
     return positiveModulo(value, kSemitonesPerOctave);
 }
@@ -46,7 +47,7 @@ Chord movedChord(const Chord& chord, const Scale& from, const Scale& to, const K
     return {root, chord.formula(), bass};
 }
 
-int intoMidiRange(const int note)
+std::int32_t intoMidiRange(const std::int32_t note)
 {
     if (note < kLowestMidiNote)
     {
@@ -68,7 +69,7 @@ Note mappedNote(const Note note, const Scale& from, const Scale& to)
     return transpose(note, intervalBetween(from.tonic(), to.tonic()));
 }
 
-int mappedPitchClass(const int pitchClass, const Scale& from, const Scale& to)
+std::int32_t mappedPitchClass(const std::int32_t pitchClass, const Scale& from, const Scale& to)
 {
     return mappedNote(spell(pitchClass, SpellingContext{.key = from}), from, to).pitchClass();
 }
@@ -98,9 +99,9 @@ std::optional<Chord> mappedChord(const Chord& chord, const Scale& from, const Sc
     return mapped;
 }
 
-int nearestWithPitchClass(const int midiNote, const int pitchClass)
+std::int32_t nearestWithPitchClass(const std::int32_t midiNote, const std::int32_t pitchClass)
 {
-    int step = pitchClassOf(pitchClass - midiNote);
+    std::int32_t step = pitchClassOf(pitchClass - midiNote);
     if (step >= kSemitonesPerHalfOctave)
     {
         step -= kSemitonesPerOctave;
@@ -110,7 +111,7 @@ int nearestWithPitchClass(const int midiNote, const int pitchClass)
 
 } // namespace
 
-Progression transpose(const std::span<const Chord> chords, const Scale& key, const int semitones)
+Progression transpose(const std::span<const Chord> chords, const Scale& key, const std::int32_t semitones)
 {
     const Scale movedKey(tonicSpelling(pitchClassOf(key.tonic().pitchClass() + semitones), key.type()), key.type());
     return changeKey(chords, key, movedKey, KeyChange::Transpose);
@@ -127,27 +128,27 @@ Progression changeKey(const std::span<const Chord> chords, const Scale& from, co
     return result;
 }
 
-std::vector<int> transposeNotes(const std::span<const int> midiNotes, const int semitones)
+std::vector<std::int32_t> transposeNotes(const std::span<const std::int32_t> midiNotes, const std::int32_t semitones)
 {
-    std::vector<int> result;
+    std::vector<std::int32_t> result;
     result.reserve(midiNotes.size());
-    for (const int note : midiNotes)
+    for (const std::int32_t note : midiNotes)
     {
         result.push_back(intoMidiRange(note + semitones));
     }
     return result;
 }
 
-std::expected<std::vector<int>, MappingError> mapNotesToScale(const std::span<const int> midiNotes, const Scale& from,
-                                                              const Scale& to)
+std::expected<std::vector<std::int32_t>, MappingError> mapNotesToScale(const std::span<const std::int32_t> midiNotes,
+                                                                       const Scale& from, const Scale& to)
 {
     if (from.size() != to.size())
     {
         return std::unexpected(MappingError::ScaleSizesDiffer);
     }
-    std::vector<int> result;
+    std::vector<std::int32_t> result;
     result.reserve(midiNotes.size());
-    for (const int note : midiNotes)
+    for (const std::int32_t note : midiNotes)
     {
         result.push_back(nearestWithPitchClass(note, mappedPitchClass(pitchClassOf(note), from, to)));
     }

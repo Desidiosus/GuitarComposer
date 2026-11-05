@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
@@ -30,7 +31,7 @@ class SegmentedChoice : public SettingControl
         juce::String examples;
     };
 
-    [[nodiscard]] juce::Point<int> preferredSize() const override;
+    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
     void lookAndFeelChanged() override { resized(); }
     void paint(juce::Graphics& g) override;
@@ -39,8 +40,8 @@ class SegmentedChoice : public SettingControl
   protected:
     explicit SegmentedChoice(const std::vector<Option>& options);
 
-    void setSelectedIndex(int index);
-    virtual void selectionChanged(int index) = 0;
+    void setSelectedIndex(std::int32_t index);
+    virtual void selectionChanged(std::int32_t index) = 0;
 
   private:
     class Segment final : public juce::Button
@@ -48,7 +49,7 @@ class SegmentedChoice : public SettingControl
       public:
         Segment(const Option& option, bool hasDivider);
 
-        [[nodiscard]] int preferredWidth() const;
+        [[nodiscard]] std::int32_t preferredWidth() const;
         [[nodiscard]] bool hasExamples() const { return examples_.isNotEmpty(); }
 
       protected:
@@ -59,10 +60,10 @@ class SegmentedChoice : public SettingControl
         bool hasDivider_;
     };
 
-    void segmentClicked(int index);
+    void segmentClicked(std::int32_t index);
 
     std::vector<std::unique_ptr<Segment>> segments_;
-    int selected_ = 0;
+    std::int32_t selected_ = 0;
 };
 
 template <typename Value> class ValueChoice final : public SegmentedChoice
@@ -84,11 +85,11 @@ template <typename Value> class ValueChoice final : public SegmentedChoice
 
     void setSelected(const Value value)
     {
-        setSelectedIndex(static_cast<int>(std::ranges::find(values_, value) - values_.begin()));
+        setSelectedIndex(static_cast<std::int32_t>(std::ranges::find(values_, value) - values_.begin()));
     }
 
   protected:
-    void selectionChanged(const int index) override
+    void selectionChanged(const std::int32_t index) override
     {
         if (onChange)
         {

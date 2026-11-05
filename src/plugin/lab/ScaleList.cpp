@@ -6,6 +6,7 @@
 #include "plugin/lab/Voicing.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 
@@ -14,19 +15,19 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kNameWidth = 30;
-constexpr int kFractionWidth = 7;
-constexpr int kLabelWidth = 25;
-constexpr int kVeryCommon = 7;
-constexpr int kCommon = 5;
-constexpr int kLessCommon = 3;
+constexpr std::int32_t kNameWidth = 30;
+constexpr std::int32_t kFractionWidth = 7;
+constexpr std::int32_t kLabelWidth = 25;
+constexpr std::int32_t kVeryCommon = 7;
+constexpr std::int32_t kCommon = 5;
+constexpr std::int32_t kLessCommon = 3;
 constexpr auto kDetectedKeyMark = " most likely key";
 
 std::string spelledIn(const theory::Scale& scale, const theory::PitchClassSet notes,
                       const theory::DisplayOptions& options)
 {
-    const int tonic = scale.tonic().pitchClass();
-    const auto spelled = [&](const int interval)
+    const std::int32_t tonic = scale.tonic().pitchClass();
+    const auto spelled = [&](const std::int32_t interval)
     {
         return theory::formatNote(theory::spell(tonic + interval, {.key = scale}, options.spelling),
                                   options.accidentals);
@@ -35,7 +36,7 @@ std::string spelledIn(const theory::Scale& scale, const theory::PitchClassSet no
     return names.empty() ? "-" : names;
 }
 
-std::string fraction(const int part, const int whole)
+std::string fraction(const std::int32_t part, const std::int32_t whole)
 {
     return whole == 0 ? "-" : std::to_string(part) + "/" + std::to_string(whole);
 }
@@ -61,7 +62,7 @@ std::string tonicChordsText(const theory::ScaleMatch& match)
     return std::to_string(match.tonicChords) + (match.firstChordIsTonic ? ", including the first chord" : "");
 }
 
-std::string usageText(const int commonness)
+std::string usageText(const std::int32_t commonness)
 {
     if (commonness >= kVeryCommon)
     {
@@ -111,10 +112,10 @@ class ScaleList::Model final : public juce::ListBoxModel
   public:
     explicit Model(ScaleList& owner) : scaleList_(owner) {}
 
-    int getNumRows() override { return static_cast<int>(scaleList_.rows_.size()); }
+    std::int32_t getNumRows() override { return static_cast<std::int32_t>(scaleList_.rows_.size()); }
 
-    void paintListBoxItem(const int row, juce::Graphics& g, const int width, const int height,
-                          const bool rowIsSelected) override
+    void paintListBoxItem(const std::int32_t row, juce::Graphics& g, const std::int32_t width,
+                          const std::int32_t height, const bool rowIsSelected) override
     {
         if (row >= 0 && row < getNumRows())
         {
@@ -122,9 +123,9 @@ class ScaleList::Model final : public juce::ListBoxModel
         }
     }
 
-    void selectedRowsChanged(int) override { scaleList_.showDetails(); }
+    void selectedRowsChanged(std::int32_t) override { scaleList_.showDetails(); }
 
-    void listBoxItemClicked(const int row, const juce::MouseEvent&) override
+    void listBoxItemClicked(const std::int32_t row, const juce::MouseEvent&) override
     {
         if (row >= 0 && row < getNumRows())
         {
@@ -178,7 +179,7 @@ void ScaleList::show(std::vector<Row> newRows, const Selection selection, const 
     summary_.setText(summaryText, juce::dontSendNotification);
 
     const auto kept = previous.and_then([this](const theory::Scale& scale) { return rowOf(scale); });
-    const int row = rows_.empty() ? -1 : static_cast<int>(kept.value_or(0));
+    const std::int32_t row = rows_.empty() ? -1 : static_cast<std::int32_t>(kept.value_or(0));
     list_.repaint();
     if (row == list_.getSelectedRow())
     {
@@ -211,7 +212,7 @@ std::optional<theory::Scale> ScaleList::selectedScale() const
 
 std::optional<std::size_t> ScaleList::selectedRow() const
 {
-    const int row = list_.getSelectedRow();
+    const std::int32_t row = list_.getSelectedRow();
     if (row < 0 || static_cast<std::size_t>(row) >= rows_.size())
     {
         return std::nullopt;

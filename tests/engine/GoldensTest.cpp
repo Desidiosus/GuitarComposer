@@ -4,6 +4,7 @@
 #include "engine/theory/Roman.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <string>
@@ -69,8 +70,8 @@ TEST_CASE("chord symbols parse to the notes music21 gives them", "[golden]")
         const auto parsed = parseChord(symbol);
         REQUIRE(parsed.has_value());
         const auto& chord = std::get<Chord>(*parsed);
-        CHECK(chord.pitchClasses().pitchClasses() == entry["pitchClasses"].get<std::vector<int>>());
-        CHECK(chord.bassPitchClass() == entry["bass"].get<int>());
+        CHECK(chord.pitchClasses().pitchClasses() == entry["pitchClasses"].get<std::vector<std::int32_t>>());
+        CHECK(chord.bassPitchClass() == entry["bass"].get<std::int32_t>());
     }
 }
 
@@ -91,12 +92,12 @@ TEST_CASE("roman numerals agree with music21's analysis", "[golden]")
         options.numeralReference = major ? NumeralReference::MajorOfTonic : NumeralReference::CurrentScale;
         const auto numeral = romanNumeral(chord, key, shippedCatalogue(), options);
 
-        CHECK(numeral.degree == entry["degree"].get<int>());
-        CHECK(numeral.inversion == entry["inversion"].get<int>());
+        CHECK(numeral.degree == entry["degree"].get<std::int32_t>());
+        CHECK(numeral.inversion == entry["inversion"].get<std::int32_t>());
         CHECK(numeral.upperCase == entry["upperCase"].get<bool>());
         if (major)
         {
-            CHECK(numeral.alteration == entry["alteration"].get<int>());
+            CHECK(numeral.alteration == entry["alteration"].get<std::int32_t>());
         }
     }
 }
@@ -116,8 +117,8 @@ TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
         const auto numeral = romanNumeral(chord, key, shippedCatalogue(), {});
         CHECK(numeral.text == figure);
         REQUIRE(numeral.secondary.has_value());
-        CHECK(numeral.secondary->degree == entry["targetDegree"].get<int>());
-        CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<int>());
+        CHECK(numeral.secondary->degree == entry["targetDegree"].get<std::int32_t>());
+        CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<std::int32_t>());
 
         DisplayOptions majorOfTonic;
         majorOfTonic.numeralReference = NumeralReference::MajorOfTonic;
@@ -142,6 +143,6 @@ TEST_CASE("chromatic chords music21 reads as plain numerals stay plain", "[golde
 
         const auto numeral = romanNumeral(goldenChord(entry), goldenKey(entry), shippedCatalogue(), {});
         CHECK_FALSE(numeral.secondary.has_value());
-        CHECK(numeral.degree == entry["degree"].get<int>());
+        CHECK(numeral.degree == entry["degree"].get<std::int32_t>());
     }
 }

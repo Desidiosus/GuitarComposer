@@ -3,6 +3,7 @@
 
 #include "plugin/ui/settings/SettingRow.h"
 
+#include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
 #include <vector>
@@ -14,7 +15,7 @@ namespace guitarcomposer::plugin
 class SettingsPage : public juce::Component
 {
   public:
-    [[nodiscard]] int preferredHeight() const;
+    [[nodiscard]] std::int32_t preferredHeight() const;
     void resized() override;
     void lookAndFeelChanged() override;
 
@@ -29,7 +30,7 @@ class SettingsPage : public juce::Component
         SettingRow* row = nullptr;
     };
 
-    [[nodiscard]] static int heightOf(const Entry& entry);
+    [[nodiscard]] static std::int32_t heightOf(const Entry& entry);
 
     std::vector<std::unique_ptr<juce::Label>> headings_;
     std::vector<Entry> entries_;

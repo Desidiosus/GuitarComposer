@@ -10,6 +10,7 @@
 #include "plugin/lab/LabSettings.h"
 #endif
 
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -17,8 +18,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kMidiBufferBytes = 16384;
-constexpr int kMidiChannelCount = 16;
+constexpr std::int32_t kMidiBufferBytes = 16384;
+constexpr std::int32_t kMidiChannelCount = 16;
 
 } // namespace
 
@@ -37,7 +38,7 @@ GuitarComposerProcessor::~GuitarComposerProcessor()
     userSettings_->removeListener(*this);
 }
 
-void GuitarComposerProcessor::prepareToPlay(const double sampleRate, int)
+void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_t)
 {
     player_.prepare(sampleRate);
     synth_.prepare(sampleRate);
@@ -127,7 +128,7 @@ void GuitarComposerProcessor::trackInputNotes(const juce::MidiBuffer& midi)
             continue;
         }
 
-        const auto note = static_cast<unsigned>(message.getNoteNumber());
+        const auto note = static_cast<std::uint32_t>(message.getNoteNumber());
         const auto bit = std::uint64_t{1} << (note % kNotesPerHeldWord);
         auto& word = heldNotes_[note / kNotesPerHeldWord];
         if (message.isNoteOn())
@@ -151,7 +152,7 @@ void GuitarComposerProcessor::releaseHeldNotes()
 
 void GuitarComposerProcessor::emitPanic(juce::MidiBuffer& output)
 {
-    for (int channel = 1; channel <= kMidiChannelCount; ++channel)
+    for (std::int32_t channel = 1; channel <= kMidiChannelCount; ++channel)
     {
         output.addEvent(juce::MidiMessage::allNotesOff(channel), 0);
         output.addEvent(juce::MidiMessage::allSoundOff(channel), 0);
@@ -237,7 +238,7 @@ void GuitarComposerProcessor::setTuning(const guitar::Tuning& tuning)
     sendSynchronousChangeMessage();
 }
 
-void GuitarComposerProcessor::setCapo(const int capo)
+void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 {
     updateInstrument([capo](juce::ValueTree& instrument) { storeCapo(instrument, capo); });
     sendSynchronousChangeMessage();
@@ -269,7 +270,7 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
     }
 }
 
-void GuitarComposerProcessor::setStateInformation(const void* data, const int size)
+void GuitarComposerProcessor::setStateInformation(const void* data, const std::int32_t size)
 {
     const auto xml = getXmlFromBinary(data, size);
     if (xml == nullptr)

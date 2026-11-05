@@ -8,6 +8,7 @@
 #include "plugin/lab/Voicing.h"
 
 #include <array>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 
@@ -109,7 +110,7 @@ ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Cata
     {
         const auto& error = parsed.error();
         analysis.error = parseErrorText(error);
-        analysis.errorColumn = juce::String::fromUTF8(text.data(), static_cast<int>(error.position)).length();
+        analysis.errorColumn = juce::String::fromUTF8(text.data(), static_cast<std::int32_t>(error.position)).length();
         return analysis;
     }
     if (std::holds_alternative<theory::NoChord>(*parsed))

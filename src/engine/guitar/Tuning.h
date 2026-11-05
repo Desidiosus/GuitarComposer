@@ -13,9 +13,9 @@
 namespace guitarcomposer::guitar
 {
 
-inline constexpr int kMinStrings = 4;
-inline constexpr int kMaxStrings = 8;
-inline constexpr int kFretLimit = 24;
+inline constexpr std::int32_t kMinStrings = 4;
+inline constexpr std::int32_t kMaxStrings = 8;
+inline constexpr std::int32_t kFretLimit = 24;
 inline constexpr auto kCustomTuningId = "custom";
 
 enum class TuningCategory : std::uint8_t
@@ -38,9 +38,9 @@ struct Tuning
     TuningCategory category = TuningCategory::Other;
     std::vector<theory::Pitch> strings;
 
-    [[nodiscard]] int stringCount() const { return static_cast<int>(strings.size()); }
-    [[nodiscard]] int openMidi(int string) const;
-    [[nodiscard]] std::vector<int> intervals() const;
+    [[nodiscard]] std::int32_t stringCount() const { return static_cast<std::int32_t>(strings.size()); }
+    [[nodiscard]] std::int32_t openMidi(std::int32_t string) const;
+    [[nodiscard]] std::vector<std::int32_t> intervals() const;
 
     bool operator==(const Tuning&) const = default;
 };

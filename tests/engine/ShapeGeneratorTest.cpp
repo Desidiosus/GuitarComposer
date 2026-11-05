@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <cstdint>
 #include <fstream>
 #include <limits>
 #include <map>
@@ -43,7 +44,7 @@ Profile profileIn(const std::string& tuningId)
     return profile;
 }
 
-int lowestNote(const RankedShape& ranked, const Profile& profile)
+std::int32_t lowestNote(const RankedShape& ranked, const Profile& profile)
 {
     return std::ranges::min(ranked.shape.midiNotes(profile.tuning, profile.capo));
 }
@@ -94,7 +95,7 @@ TEST_CASE("the generator finds the chords-db shapes for their chords", "[generat
     std::ifstream stream(std::string(GUITARCOMPOSER_FIXTURES_DIR) + "/chords-db-guitar.json");
     REQUIRE(stream.good());
     const auto fixture = nlohmann::json::parse(stream);
-    const std::set<std::pair<std::string, std::vector<int>>> elevenChordsWithoutThird{
+    const std::set<std::pair<std::string, std::vector<std::int32_t>>> elevenChordsWithoutThird{
         {"D11", {kMutedString, kMutedString, kMutedString, 7, 8, 8}}};
 
     Profile upToFifteenthFret;
@@ -102,15 +103,15 @@ TEST_CASE("the generator finds the chords-db shapes for their chords", "[generat
     upToFifteenthFret.preferences.partialShapes = true;
 
     std::map<std::string, std::vector<RankedShape>> shapesBySymbol;
-    int checked = 0;
+    std::int32_t checked = 0;
     for (const auto& entry : fixture["shapes"])
     {
         const auto symbol = entry["symbol"].get<std::string>();
-        const Shape shape{entry["frets"].get<std::vector<int>>()};
+        const Shape shape{entry["frets"].get<std::vector<std::int32_t>>()};
         const auto chord = chordOf(symbol);
         const auto chordTones = chord.pitchClasses();
         const auto notes = shape.midiNotes(standardTuning(), 0);
-        if (!std::ranges::all_of(notes, [&](const int note) { return chordTones.contains(note); }) ||
+        if (!std::ranges::all_of(notes, [&](const std::int32_t note) { return chordTones.contains(note); }) ||
             !fingerShape(shape, kHandFingers) || elevenChordsWithoutThird.contains({symbol, shape.frets}))
         {
             continue;
@@ -242,7 +243,7 @@ TEST_CASE("every shape in every kind of tuning is playable and complete", "[gene
                 CHECK(shape.highestFret().value_or(0) <= profile.highestFret);
                 CHECK(shape.soundingCount() >= 3);
                 CHECK(ranked.fingering.fingerCount() <= profile.maxFingers);
-                for (const int note : ranked.shape.midiNotes(profile.tuning, profile.capo))
+                for (const std::int32_t note : ranked.shape.midiNotes(profile.tuning, profile.capo))
                 {
                     CHECK(chord.pitchClasses().contains(note));
                 }

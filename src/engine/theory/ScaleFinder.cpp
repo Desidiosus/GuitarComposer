@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 #include <string_view>
 #include <tuple>
@@ -18,7 +19,7 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr int kFewestEvaluatedChordTones = 2;
+constexpr std::int32_t kFewestEvaluatedChordTones = 2;
 
 bool containsIgnoringCase(const std::string_view text, const std::string_view search)
 {
@@ -55,7 +56,7 @@ bool typePasses(const ScaleType& type, const ScaleFilters& filters)
 struct ChordTones
 {
     PitchClassSet tones;
-    int root = 0;
+    std::int32_t root = 0;
 };
 
 std::vector<ChordTones> tonesOf(const std::vector<Chord>& chords)
@@ -77,7 +78,7 @@ PitchClassSet materialNotes(const PitchClassSet notes, const std::vector<ChordTo
     return all;
 }
 
-std::optional<int> dominantOf(const Scale& scale)
+std::optional<std::int32_t> dominantOf(const Scale& scale)
 {
     if (!std::ranges::contains(scale.type().formula, kPerfectFifth))
     {
@@ -87,9 +88,9 @@ std::optional<int> dominantOf(const Scale& scale)
 }
 
 void countChords(ScaleMatch& match, const PitchClassSet members, const std::vector<ChordTones>& chords,
-                 const std::optional<int> dominant)
+                 const std::optional<std::int32_t> dominant)
 {
-    const int tonic = match.scale.tonic().pitchClass();
+    const std::int32_t tonic = match.scale.tonic().pitchClass();
     for (std::size_t index = 0; index < chords.size(); ++index)
     {
         const auto& [tones, root] = chords[index];
@@ -170,7 +171,7 @@ std::vector<ScaleMatch> findScales(const ScaleQuery& query, const Catalogue& cat
         {
             continue;
         }
-        for (int root = 0; root < kSemitonesPerOctave; ++root)
+        for (std::int32_t root = 0; root < kSemitonesPerOctave; ++root)
         {
             if (filters.root && *filters.root != root)
             {

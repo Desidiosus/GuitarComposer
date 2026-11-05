@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace guitarcomposer::plugin
 {
@@ -23,7 +24,7 @@ SettingRow::SettingRow(const juce::String& label, SettingControl& control, const
 {
 }
 
-int SettingRow::preferredHeight() const
+std::int32_t SettingRow::preferredHeight() const
 {
     return std::max(control_.preferredSize().y, Metrics::kControlHeight) + 2 * Metrics::kRowPadding;
 }
@@ -36,7 +37,7 @@ void SettingRow::paint(juce::Graphics& g)
 
 void SettingRow::resized()
 {
-    const int labelWidth = widthForFont(*this, Metrics::kLabelColumnWidth);
+    const std::int32_t labelWidth = widthForFont(*this, Metrics::kLabelColumnWidth);
     label_.setBounds(getLocalBounds().withWidth(labelWidth));
     const auto [width, height] = control_.preferredSize();
     control_.setBounds(labelWidth, (getHeight() - height) / 2, width, height);

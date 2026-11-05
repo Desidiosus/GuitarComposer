@@ -4,6 +4,7 @@
 #include "engine/guitar/Tuning.h"
 
 #include <compare>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -14,10 +15,10 @@ namespace guitarcomposer::guitar
 
 struct Profile;
 
-inline constexpr int kMutedString = -1;
-inline constexpr int kFirstFret = 1;
+inline constexpr std::int32_t kMutedString = -1;
+inline constexpr std::int32_t kFirstFret = 1;
 
-constexpr bool isSounding(const int fret)
+constexpr bool isSounding(const std::int32_t fret)
 {
     return fret != kMutedString;
 }
@@ -25,19 +26,19 @@ constexpr bool isSounding(const int fret)
 struct Shape
 {
     // One entry per string, thickest first.
-    std::vector<int> frets;
+    std::vector<std::int32_t> frets;
 
-    [[nodiscard]] int stringCount() const { return static_cast<int>(frets.size()); }
-    [[nodiscard]] bool sounds(int string) const;
-    [[nodiscard]] int soundingCount() const;
+    [[nodiscard]] std::int32_t stringCount() const { return static_cast<std::int32_t>(frets.size()); }
+    [[nodiscard]] bool sounds(std::int32_t string) const;
+    [[nodiscard]] std::int32_t soundingCount() const;
     [[nodiscard]] bool usesOpenStrings() const;
-    [[nodiscard]] std::optional<int> lowestFret() const;
-    [[nodiscard]] std::optional<int> highestFret() const;
-    [[nodiscard]] int span() const;
-    [[nodiscard]] int innerMutedCount() const;
-    [[nodiscard]] std::vector<int> midiNotes(const Tuning& tuning, int capo) const;
-    [[nodiscard]] std::vector<int> midiNotes(const Profile& profile) const;
-    [[nodiscard]] Shape movedBy(int distance) const;
+    [[nodiscard]] std::optional<std::int32_t> lowestFret() const;
+    [[nodiscard]] std::optional<std::int32_t> highestFret() const;
+    [[nodiscard]] std::int32_t span() const;
+    [[nodiscard]] std::int32_t innerMutedCount() const;
+    [[nodiscard]] std::vector<std::int32_t> midiNotes(const Tuning& tuning, std::int32_t capo) const;
+    [[nodiscard]] std::vector<std::int32_t> midiNotes(const Profile& profile) const;
+    [[nodiscard]] Shape movedBy(std::int32_t distance) const;
 
     bool operator==(const Shape&) const = default;
     auto operator<=>(const Shape&) const = default;
@@ -50,7 +51,7 @@ class ShapeKey
 {
   public:
     static ShapeKey of(const Shape& shape, const Tuning& tuning);
-    static ShapeKey of(const Shape& shape, std::vector<int> stringIntervals);
+    static ShapeKey of(const Shape& shape, std::vector<std::int32_t> stringIntervals);
     static std::optional<ShapeKey> parse(std::string_view text);
 
     [[nodiscard]] std::string toString() const;
@@ -62,9 +63,9 @@ class ShapeKey
   private:
     ShapeKey() = default;
 
-    std::vector<int> intervals_;
+    std::vector<std::int32_t> intervals_;
     bool movable_ = false;
-    std::vector<int> pattern_;
+    std::vector<std::int32_t> pattern_;
 };
 
 } // namespace guitarcomposer::guitar

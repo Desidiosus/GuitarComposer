@@ -4,6 +4,7 @@
 #include "engine/analysis/Beats.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <span>
 
 namespace guitarcomposer::analysis
@@ -16,10 +17,10 @@ double beatLength(const TimeSignature& signature)
     return static_cast<double>(kQuarterNoteValue) / signature.denominator;
 }
 
-int barsUntil(const TimeSignature& signature, const double end)
+std::int32_t barsUntil(const TimeSignature& signature, const double end)
 {
     // A change in the middle of a bar starts a new bar.
-    return static_cast<int>(ceilSteps(end - signature.startBeats, barLengthBeats(signature)));
+    return static_cast<std::int32_t>(ceilSteps(end - signature.startBeats, barLengthBeats(signature)));
 }
 
 std::span<const TimeSignature> changesUpTo(const Meter& meter, const double beat)
@@ -34,7 +35,7 @@ std::span<const TimeSignature> changesUpTo(const Meter& meter, const double beat
 BarPosition barPosition(const Meter& meter, const double beat)
 {
     TimeSignature current;
-    int bar = 1;
+    std::int32_t bar = 1;
     for (const auto& change : changesUpTo(meter, beat))
     {
         bar += barsUntil(current, change.startBeats);
@@ -42,7 +43,7 @@ BarPosition barPosition(const Meter& meter, const double beat)
     }
 
     const double sinceChange = beat - current.startBeats;
-    const int fullBars = static_cast<int>(floorSteps(sinceChange, barLengthBeats(current)));
+    const std::int32_t fullBars = static_cast<std::int32_t>(floorSteps(sinceChange, barLengthBeats(current)));
     const double intoBar = sinceChange - fullBars * barLengthBeats(current);
     return {.bar = bar + fullBars, .beatInBar = 1.0 + intoBar / beatLength(current)};
 }

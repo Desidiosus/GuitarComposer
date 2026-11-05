@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MainEditor.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
 
-constexpr int kUpkeepPerSecond = 10;
+constexpr std::int32_t kUpkeepPerSecond = 10;
 
 WindowSize sizeOf(const juce::Rectangle<float> area)
 {
@@ -60,11 +62,11 @@ void MainEditor::addView(Component& view, const juce::String& name, const juce::
     topBar_.addView(name, hintText);
 }
 
-void MainEditor::showView(const int index)
+void MainEditor::showView(const std::int32_t index)
 {
     for (std::size_t view = 0; view < views_.size(); ++view)
     {
-        views_[view]->setVisible(static_cast<int>(view) == index);
+        views_[view]->setVisible(static_cast<std::int32_t>(view) == index);
     }
     layoutContent();
 }

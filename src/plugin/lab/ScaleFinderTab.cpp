@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <utility>
 
@@ -17,13 +18,13 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kAnyChoiceId = 1;
-constexpr int kFirstValueId = kAnyChoiceId + 1;
+constexpr std::int32_t kAnyChoiceId = 1;
+constexpr std::int32_t kFirstValueId = kAnyChoiceId + 1;
 
 void fillAnyOrValues(juce::ComboBox& box, const juce::String& anyText, const std::vector<std::string>& values)
 {
     box.addItem(anyText, kAnyChoiceId);
-    int id = kFirstValueId;
+    std::int32_t id = kFirstValueId;
     for (const auto& value : values)
     {
         box.addItem(juce::String(readableName(value)), id++);
@@ -31,12 +32,12 @@ void fillAnyOrValues(juce::ComboBox& box, const juce::String& anyText, const std
     box.setEnabled(!values.empty());
 }
 
-int rootId(const int root)
+std::int32_t rootId(const std::int32_t root)
 {
     return root == kAnyScaleRoot ? kAnyChoiceId : root + kFirstValueId;
 }
 
-std::optional<int> rootFrom(const int id)
+std::optional<std::int32_t> rootFrom(const std::int32_t id)
 {
     return id >= kFirstValueId ? std::optional(id - kFirstValueId) : std::nullopt;
 }
@@ -45,7 +46,7 @@ void fillRoots(juce::ComboBox& box, const theory::Accidentals accidentals)
 {
     box.clear(juce::dontSendNotification);
     box.addItem("Any root", kAnyChoiceId);
-    for (int pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
+    for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
         box.addItem(tonicName(pitchClass, accidentals), rootId(pitchClass));
     }
@@ -53,14 +54,15 @@ void fillRoots(juce::ComboBox& box, const theory::Accidentals accidentals)
 
 std::string chosenValue(const juce::ComboBox& box, const std::vector<std::string>& values)
 {
-    const int index = box.getSelectedId() - kFirstValueId;
+    const std::int32_t index = box.getSelectedId() - kFirstValueId;
     return index >= 0 && std::cmp_less(index, values.size()) ? values[static_cast<std::size_t>(index)] : std::string();
 }
 
 void selectValue(juce::ComboBox& box, const std::vector<std::string>& values, const std::string& value)
 {
     const auto found = std::ranges::find(values, value);
-    box.setSelectedId(found == values.end() ? kAnyChoiceId : kFirstValueId + static_cast<int>(found - values.begin()),
+    box.setSelectedId(found == values.end() ? kAnyChoiceId
+                                            : kFirstValueId + static_cast<std::int32_t>(found - values.begin()),
                       juce::dontSendNotification);
 }
 

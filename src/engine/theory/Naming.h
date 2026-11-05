@@ -27,11 +27,11 @@ enum class NameRule : std::uint8_t
 struct NoteInput
 {
     PitchClassSet pitchClasses;
-    int bassPitchClass = 0;
-    int noteCount = 0;
+    std::int32_t bassPitchClass = 0;
+    std::int32_t noteCount = 0;
 
-    static NoteInput fromMidi(std::span<const int> midiNotes);
-    static NoteInput fromPitchClasses(PitchClassSet pitchClasses, int bassPitchClass);
+    static NoteInput fromMidi(std::span<const std::int32_t> midiNotes);
+    static NoteInput fromPitchClasses(PitchClassSet pitchClasses, std::int32_t bassPitchClass);
 };
 
 struct ChordName

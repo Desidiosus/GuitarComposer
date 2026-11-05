@@ -4,6 +4,7 @@
 #include "plugin/StateValues.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -36,7 +37,7 @@ void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning)
     instrument.setProperty(ids::kCustomTuning, custom ? juce::String(guitar::formatTuning(tuning)) : "", nullptr);
 }
 
-void storeCapo(juce::ValueTree& instrument, const int capo)
+void storeCapo(juce::ValueTree& instrument, const std::int32_t capo)
 {
     instrument.setProperty(ids::kCapo, std::clamp(capo, 0, kHighestCapo), nullptr);
 }

@@ -7,6 +7,7 @@
 #include "plugin/ui/components/WindowSizeChoice.h"
 #include "plugin/ui/settings/SettingsPage.h"
 
+#include <cstdint>
 #include <functional>
 
 namespace guitarcomposer::plugin
@@ -33,7 +34,7 @@ class GeneralSettingsPage final : public SettingsPage
     SharedUserSettings& settings_;
     WindowControls window_;
     WindowSizeChoice windowSize_;
-    ValueChoice<int> fontSize_;
+    ValueChoice<std::int32_t> fontSize_;
     ValueChoice<ColourTheme> theme_{
         {{.value = ColourTheme::Dark, .option = {"Dark"}}, {.value = ColourTheme::Light, .option = {"Light"}}}};
     Switch statusBar_;

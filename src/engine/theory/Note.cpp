@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 
@@ -24,7 +25,7 @@ constexpr std::string_view kLetterNames = "CDEFGAB";
 struct AccidentalSpelling
 {
     std::string_view text;
-    int alteration;
+    std::int32_t alteration;
 };
 
 constexpr std::array<AccidentalSpelling, 9> kAccidentalSpellings{{
@@ -41,34 +42,34 @@ constexpr std::array<AccidentalSpelling, 9> kAccidentalSpellings{{
 
 } // namespace
 
-int letterIndex(Letter letter)
+std::int32_t letterIndex(Letter letter)
 {
-    return static_cast<int>(letter);
+    return static_cast<std::int32_t>(letter);
 }
 
-int naturalPitchClass(const Letter letter)
+std::int32_t naturalPitchClass(const Letter letter)
 {
     return kNaturalPitchClasses[static_cast<std::size_t>(letterIndex(letter))];
 }
 
-Letter letterFromIndex(const int index)
+Letter letterFromIndex(const std::int32_t index)
 {
     return static_cast<Letter>(positiveModulo(index, kLettersPerOctave));
 }
 
-Note Note::fromFifths(const int fifths)
+Note Note::fromFifths(const std::int32_t fifths)
 {
-    const int shifted = fifths + 1;
+    const std::int32_t shifted = fifths + 1;
     return {kLettersByFifths[static_cast<std::size_t>(positiveModulo(shifted, kFifthsPerSharp))],
             floorDivide(shifted, kFifthsPerSharp)};
 }
 
-int Note::pitchClass() const
+std::int32_t Note::pitchClass() const
 {
     return positiveModulo(naturalPitchClass(letter_) + alteration_, kSemitonesPerOctave);
 }
 
-int Note::fifths() const
+std::int32_t Note::fifths() const
 {
     return kLetterFifths[static_cast<std::size_t>(letterIndex(letter_))] + kFifthsPerSharp * alteration_;
 }
@@ -105,7 +106,7 @@ std::optional<detail::NotePrefix> detail::parseNotePrefix(const std::string_view
     }
 
     const auto [alteration, length] = parseAccidentals(text.substr(1));
-    return NotePrefix{.note = Note(letterFromIndex(static_cast<int>(letterPosition)), alteration),
+    return NotePrefix{.note = Note(letterFromIndex(static_cast<std::int32_t>(letterPosition)), alteration),
                       .length = 1 + length};
 }
 
@@ -165,7 +166,7 @@ std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view tex
     return pitchClasses;
 }
 
-std::string formatAlteration(const int alteration, const Accidentals accidentals)
+std::string formatAlteration(const std::int32_t alteration, const Accidentals accidentals)
 {
     if (accidentals == Accidentals::Unicode)
     {
@@ -182,7 +183,7 @@ std::string formatAlteration(const int alteration, const Accidentals accidentals
     std::string result;
     const std::string_view sharp = accidentals == Accidentals::Unicode ? kUnicodeSharp : kAsciiSharp;
     const std::string_view flat = accidentals == Accidentals::Unicode ? kUnicodeFlat : kAsciiFlat;
-    for (int i = 0; i < std::abs(alteration); ++i)
+    for (std::int32_t i = 0; i < std::abs(alteration); ++i)
     {
         result += alteration > 0 ? sharp : flat;
     }

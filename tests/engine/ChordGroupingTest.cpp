@@ -6,6 +6,7 @@
 #include "engine/theory/ScaleFinder.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -31,15 +32,15 @@ std::ostream& operator<<(std::ostream& stream, const Grouped& chord)
     return stream << chord.name << " at " << chord.startBeats << " for " << chord.lengthBeats;
 }
 
-NoteEvent note(const double start, const double duration, const int midiNote)
+NoteEvent note(const double start, const double duration, const std::int32_t midiNote)
 {
     return {.startBeats = start, .durationBeats = duration, .note = midiNote};
 }
 
-std::vector<NoteEvent> block(const double start, const double duration, const std::initializer_list<int> notes)
+std::vector<NoteEvent> block(const double start, const double duration, const std::initializer_list<std::int32_t> notes)
 {
     std::vector<NoteEvent> events;
-    for (const int midiNote : notes)
+    for (const std::int32_t midiNote : notes)
     {
         events.push_back(note(start, duration, midiNote));
     }

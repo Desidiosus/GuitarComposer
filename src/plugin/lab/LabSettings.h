@@ -45,8 +45,8 @@ inline const juce::Identifier kScaleFinderMoodTag{"scaleFinderMoodTag"};
 inline const juce::Identifier kScaleFinderSearch{"scaleFinderSearch"};
 } // namespace ids
 
-inline constexpr int kScaleNotesStack = 100;
-inline constexpr int kAnyScaleRoot = -1;
+inline constexpr std::int32_t kScaleNotesStack = 100;
+inline constexpr std::int32_t kAnyScaleRoot = -1;
 
 enum class TransformOperation : std::uint8_t
 {
@@ -60,9 +60,9 @@ inline constexpr Names<TransformOperation, 4> kTransformOperations{{{TransformOp
                                                                     {TransformOperation::ChangeKey, "change-key"},
                                                                     {TransformOperation::RelabelKey, "relabel-key"},
                                                                     {TransformOperation::MapToScale, "map-to-scale"}}};
-inline constexpr int kMaxTransposeSemitones = theory::kSemitonesPerOctave - 1;
+inline constexpr std::int32_t kMaxTransposeSemitones = theory::kSemitonesPerOctave - 1;
 
 juce::ValueTree makeDefaultLabSettings();
-int scaleDegreeWithin(std::size_t scaleSize, int degree);
+std::int32_t scaleDegreeWithin(std::size_t scaleSize, std::int32_t degree);
 
 } // namespace guitarcomposer::plugin

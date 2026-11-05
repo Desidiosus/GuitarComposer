@@ -41,28 +41,28 @@ inline constexpr std::string_view kUnicodeNatural = "♮";
 inline constexpr std::string_view kUnicodeDoubleSharp = "𝄪";
 inline constexpr std::string_view kUnicodeDoubleFlat = "𝄫";
 
-int letterIndex(Letter letter);
-int naturalPitchClass(Letter letter);
-Letter letterFromIndex(int index);
+std::int32_t letterIndex(Letter letter);
+std::int32_t naturalPitchClass(Letter letter);
+Letter letterFromIndex(std::int32_t index);
 
 class Note
 {
   public:
     constexpr Note() = default;
-    constexpr Note(const Letter letter, const int alteration) : letter_(letter), alteration_(alteration) {}
+    constexpr Note(const Letter letter, const std::int32_t alteration) : letter_(letter), alteration_(alteration) {}
 
-    static Note fromFifths(int fifths);
+    static Note fromFifths(std::int32_t fifths);
 
     [[nodiscard]] Letter letter() const { return letter_; }
-    [[nodiscard]] int alteration() const { return alteration_; }
-    [[nodiscard]] int pitchClass() const;
-    [[nodiscard]] int fifths() const;
+    [[nodiscard]] std::int32_t alteration() const { return alteration_; }
+    [[nodiscard]] std::int32_t pitchClass() const;
+    [[nodiscard]] std::int32_t fifths() const;
 
     bool operator==(const Note&) const = default;
 
   private:
     Letter letter_ = Letter::C;
-    int alteration_ = 0;
+    std::int32_t alteration_ = 0;
 };
 
 namespace detail
@@ -70,7 +70,7 @@ namespace detail
 
 struct AccidentalPrefix
 {
-    int alteration = 0;
+    std::int32_t alteration = 0;
     std::size_t length = 0;
 };
 
@@ -91,7 +91,7 @@ std::expected<Note, ParseError> parseNote(std::string_view text);
 // Accepts space-separated note names
 std::expected<PitchClassSet, ParseError> parseNoteSet(std::string_view text);
 
-std::string formatAlteration(int alteration, Accidentals accidentals);
+std::string formatAlteration(std::int32_t alteration, Accidentals accidentals);
 std::string formatNote(Note note, Accidentals accidentals = Accidentals::Ascii);
 
 } // namespace guitarcomposer::theory

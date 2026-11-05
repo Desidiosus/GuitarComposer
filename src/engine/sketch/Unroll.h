@@ -5,6 +5,7 @@
 #include "engine/sketch/Section.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace guitarcomposer::sketch
@@ -18,7 +19,7 @@ struct TimedChord
     SketchChord chord;
     std::size_t slotIndex = 0;
     // Counted from 1.
-    int pass = 1;
+    std::int32_t pass = 1;
 
     bool operator==(const TimedChord&) const = default;
 };

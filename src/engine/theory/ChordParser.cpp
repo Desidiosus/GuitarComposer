@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -32,14 +33,14 @@ struct QualitySpec
 {
     Base base = Base::None;
     bool majorSeventh = false;
-    int level = 0;
+    std::int32_t level = 0;
     bool sixNine = false;
     bool sus2 = false;
     bool sus4 = false;
     bool altered = false;
     std::vector<Interval> alterations;
     std::vector<Interval> additions;
-    std::vector<int> omissions;
+    std::vector<std::int32_t> omissions;
 };
 
 bool isSeparator(const char c)
@@ -147,7 +148,7 @@ class QualityParser
             .position = start, .token = std::string(text_.substr(start, length)), .message = std::move(message)});
     }
 
-    std::optional<int> readNumber()
+    std::optional<std::int32_t> readNumber()
     {
         const auto begin = position_;
         while (position_ < text_.size() && text::isDigit(text_[position_]))
@@ -158,7 +159,7 @@ class QualityParser
         {
             return std::nullopt;
         }
-        int value = 0;
+        std::int32_t value = 0;
         std::from_chars(text_.data() + begin, text_.data() + position_, value);
         return value;
     }
@@ -177,7 +178,7 @@ class QualityParser
         return {};
     }
 
-    std::expected<void, ParseError> setLevel(const int level, const std::size_t start)
+    std::expected<void, ParseError> setLevel(const std::int32_t level, const std::size_t start)
     {
         if (spec_.level != 0)
         {
@@ -287,14 +288,15 @@ class QualityParser
         return setLevel(*number, start);
     }
 
-    std::optional<int> consumeAlterationSign()
+    std::optional<std::int32_t> consumeAlterationSign()
     {
-        static constexpr std::array<std::pair<std::string_view, int>, 6> kAlterationSigns{{{kUnicodeFlat, kFlat},
-                                                                                           {kUnicodeSharp, kSharp},
-                                                                                           {kAsciiFlat, kFlat},
-                                                                                           {kAsciiSharp, kSharp},
-                                                                                           {"-", kFlat},
-                                                                                           {"+", kSharp}}};
+        static constexpr std::array<std::pair<std::string_view, std::int32_t>, 6> kAlterationSigns{
+            {{kUnicodeFlat, kFlat},
+             {kUnicodeSharp, kSharp},
+             {kAsciiFlat, kFlat},
+             {kAsciiSharp, kSharp},
+             {"-", kFlat},
+             {"+", kSharp}}};
         for (const auto& [token, alteration] : kAlterationSigns)
         {
             if (consume(token))
@@ -305,7 +307,7 @@ class QualityParser
         return std::nullopt;
     }
 
-    std::expected<void, ParseError> parseAlteration(const std::size_t start, const int alteration)
+    std::expected<void, ParseError> parseAlteration(const std::size_t start, const std::int32_t alteration)
     {
         const auto number = readNumber();
         if (!number || (*number != 5 && *number != 9 && *number != 11 && *number != 13))
@@ -445,7 +447,7 @@ class QualityParser
     bool majorMarker_ = false;
 };
 
-void removeNumber(std::vector<Interval>& formula, int number)
+void removeNumber(std::vector<Interval>& formula, std::int32_t number)
 {
     std::erase_if(formula, [number](const Interval& interval) { return interval.number() == number; });
 }
@@ -508,14 +510,14 @@ Interval seventhOf(const QualitySpec& spec)
     return kMinorSeventh;
 }
 
-int extensionLevel(const QualitySpec& spec)
+std::int32_t extensionLevel(const QualitySpec& spec)
 {
     return spec.base == Base::HalfDiminished && spec.level == 0 ? 7 : spec.level;
 }
 
 void addExtensions(std::vector<Interval>& formula, const QualitySpec& spec)
 {
-    const int level = extensionLevel(spec);
+    const std::int32_t level = extensionLevel(spec);
     if (level == 6)
     {
         formula.emplace_back(6);
@@ -606,7 +608,7 @@ std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec&
         }
     }
 
-    for (const int omitted : spec.omissions)
+    for (const std::int32_t omitted : spec.omissions)
     {
         removeNumber(formula, omitted);
     }

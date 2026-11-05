@@ -3,6 +3,7 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
 #include <memory>
 
 namespace guitarcomposer::plugin
@@ -23,7 +24,7 @@ void SettingsPage::addRow(SettingRow& row)
     addAndMakeVisible(row);
 }
 
-int SettingsPage::heightOf(const Entry& entry)
+std::int32_t SettingsPage::heightOf(const Entry& entry)
 {
     if (entry.row == nullptr)
     {
@@ -32,9 +33,9 @@ int SettingsPage::heightOf(const Entry& entry)
     return entry.row->isVisible() ? entry.row->preferredHeight() : 0;
 }
 
-int SettingsPage::preferredHeight() const
+std::int32_t SettingsPage::preferredHeight() const
 {
-    int height = 0;
+    std::int32_t height = 0;
     for (const auto& entry : entries_)
     {
         height += heightOf(entry);

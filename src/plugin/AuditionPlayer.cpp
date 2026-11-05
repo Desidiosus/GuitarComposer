@@ -2,6 +2,7 @@
 #include "plugin/AuditionPlayer.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 
@@ -32,7 +33,7 @@ AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
     for (const auto& [notes, span] : chords)
     {
         const double start = span.startBeats - firstStart;
-        for (const int note : notes)
+        for (const std::int32_t note : notes)
         {
             snapshot.events.push_back(
                 {.beat = start, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
@@ -74,7 +75,7 @@ void AuditionPlayer::prepare(const double newSampleRate)
     sampleRate_ = newSampleRate;
 }
 
-void AuditionPlayer::process(juce::MidiBuffer& output, const int numSamples, const double bpm)
+void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamples, const double bpm)
 {
     if (auto* incoming = pending_.exchange(nullptr))
     {
@@ -131,7 +132,7 @@ void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuf
         }
 
         const auto& message = events[nextEvent_].message;
-        output.addEvent(message, static_cast<int>(std::max<std::int64_t>(0, eventSample - position_)));
+        output.addEvent(message, static_cast<std::int32_t>(std::max<std::int64_t>(0, eventSample - position_)));
         trackSounding(message);
     }
 }
@@ -168,7 +169,7 @@ void AuditionPlayer::releaseSoundingNotes(juce::MidiBuffer& output)
     {
         for (; sounding_[note] > 0; --sounding_[note])
         {
-            output.addEvent(juce::MidiMessage::noteOff(kClipChannel, static_cast<int>(note)), 0);
+            output.addEvent(juce::MidiMessage::noteOff(kClipChannel, static_cast<std::int32_t>(note)), 0);
         }
     }
 }

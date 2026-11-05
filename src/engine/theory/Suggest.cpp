@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <optional>
 #include <span>
@@ -28,7 +29,7 @@ enum class FunctionGroup : std::uint8_t
     Pull
 };
 
-constexpr int kSeventh = 7;
+constexpr std::int32_t kSeventh = 7;
 constexpr double kResolvesHomeScore = 1.0;
 constexpr double kBorrowedScore = -1.0;
 
@@ -38,7 +39,7 @@ constexpr std::array kDegreesBorrowedFromMajor{kSupertonic, kSubdominant, kDomin
 struct ParallelScale
 {
     std::string_view id;
-    std::span<const int> borrowedDegrees;
+    std::span<const std::int32_t> borrowedDegrees;
 };
 
 constexpr ParallelScale kParallelMinor{.id = "aeolian", .borrowedDegrees = kDegreesBorrowedFromMinor};
@@ -64,7 +65,7 @@ bool hasLeadingTone(const Chord& chord, const Scale& scale)
         positiveModulo(scale.tonic().pitchClass() - kMinorSecond.semitones(), kSemitonesPerOctave));
 }
 
-FunctionGroup functionGroupOf(const int degree, const Chord& chord, const Scale& scale)
+FunctionGroup functionGroupOf(const std::int32_t degree, const Chord& chord, const Scale& scale)
 {
     switch (degree)
     {
@@ -91,7 +92,7 @@ Stack stackFor(const Chord& seed)
     return hasSeventh ? Stack::Sevenths : Stack::Triads;
 }
 
-std::optional<int> inScaleDegree(const Chord& seed, const Scale& scale)
+std::optional<std::int32_t> inScaleDegree(const Chord& seed, const Scale& scale)
 {
     if (!scale.isHeptatonic() || !seed.pitchClasses().isSubsetOf(scale.pitchClasses()))
     {
@@ -103,7 +104,7 @@ std::optional<int> inScaleDegree(const Chord& seed, const Scale& scale)
 double scoreOf(const Suggestion& candidate, const Chord& seed, const std::optional<FunctionGroup> seedGroup,
                const Scale& scale)
 {
-    const int rootMotion =
+    const std::int32_t rootMotion =
         positiveModulo(candidate.chord.root().pitchClass() - seed.root().pitchClass(), kSemitonesPerOctave);
     double score = kRootMotionScores[static_cast<std::size_t>(rootMotion)];
     if (seedGroup)
@@ -165,8 +166,9 @@ std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& scale,
 {
     const Chord plainSeed = seed.withoutBass();
     const auto seedPitchClasses = plainSeed.pitchClasses();
-    const auto seedGroup = inScaleDegree(plainSeed, scale)
-                               .transform([&](const int degree) { return functionGroupOf(degree, plainSeed, scale); });
+    const auto seedGroup =
+        inScaleDegree(plainSeed, scale)
+            .transform([&](const std::int32_t degree) { return functionGroupOf(degree, plainSeed, scale); });
     const Stack stack = stackFor(plainSeed);
 
     auto suggestions = suggestionsFrom(scale, stack, SuggestionSource::Diatonic);

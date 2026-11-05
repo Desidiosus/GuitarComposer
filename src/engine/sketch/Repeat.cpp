@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -11,7 +12,7 @@ namespace guitarcomposer::sketch
 namespace
 {
 
-bool validPassCount(const int passCount)
+bool validPassCount(const std::int32_t passCount)
 {
     return passCount >= kMinPassCount && passCount <= kMaxPassCount;
 }
@@ -21,7 +22,7 @@ bool hasEnding(const Section& section, const std::size_t ending)
     return section.repeat && ending < section.repeat->endings.size();
 }
 
-bool validPasses(const Repeat& repeat, const std::set<int>& passes)
+bool validPasses(const Repeat& repeat, const std::set<std::int32_t>& passes)
 {
     return !passes.empty() && *passes.begin() >= 1 && *passes.rbegin() <= repeat.passCount;
 }
@@ -55,7 +56,7 @@ void claimPasses(Section& section, const std::size_t claimer)
     {
         if (ending != claimer)
         {
-            for (const int pass : endings[claimer].passes)
+            for (const std::int32_t pass : endings[claimer].passes)
             {
                 endings[ending].passes.erase(pass);
             }
@@ -64,9 +65,9 @@ void claimPasses(Section& section, const std::size_t claimer)
     releaseEmptyEndings(section);
 }
 
-std::optional<int> lowestFreePass(const Repeat& repeat)
+std::optional<std::int32_t> lowestFreePass(const Repeat& repeat)
 {
-    for (int pass = 1; pass <= repeat.passCount; ++pass)
+    for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {
         if (!repeat.endingHolding(pass))
         {
@@ -76,9 +77,9 @@ std::optional<int> lowestFreePass(const Repeat& repeat)
     return std::nullopt;
 }
 
-void stepUp(Repeat& repeat, const int passCount)
+void stepUp(Repeat& repeat, const std::int32_t passCount)
 {
-    const int oldFinal = repeat.passCount;
+    const std::int32_t oldFinal = repeat.passCount;
     const auto finalEnding = repeat.endingHolding(oldFinal);
     const auto middleEnding = repeat.endingHolding(oldFinal - 1);
     repeat.passCount = passCount;
@@ -90,14 +91,14 @@ void stepUp(Repeat& repeat, const int passCount)
     repeat.endings[*finalEnding].passes.insert(passCount);
     if (middleEnding)
     {
-        for (int pass = oldFinal; pass < passCount; ++pass)
+        for (std::int32_t pass = oldFinal; pass < passCount; ++pass)
         {
             repeat.endings[*middleEnding].passes.insert(pass);
         }
     }
 }
 
-void stepDown(Section& section, const int passCount)
+void stepDown(Section& section, const std::int32_t passCount)
 {
     auto& repeat = *section.repeat;
     const bool finalHadEnding = repeat.endingHolding(repeat.passCount).has_value();
@@ -108,7 +109,7 @@ void stepDown(Section& section, const int passCount)
     }
     for (auto& ending : repeat.endings)
     {
-        std::erase_if(ending.passes, [passCount](const int pass) { return pass > passCount; });
+        std::erase_if(ending.passes, [passCount](const std::int32_t pass) { return pass > passCount; });
     }
     if (finalHadEnding)
     {
@@ -133,7 +134,8 @@ void stepDown(Section& section, const int passCount)
 
 } // namespace
 
-void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount, const int passCount)
+void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount,
+                  const std::int32_t passCount)
 {
     if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size() || !validPassCount(passCount))
     {
@@ -147,7 +149,7 @@ void removeRepeat(Section& section)
     section.repeat.reset();
 }
 
-void setPassCount(Section& section, const int passCount)
+void setPassCount(Section& section, const std::int32_t passCount)
 {
     if (!section.repeat || !validPassCount(passCount))
     {
@@ -163,7 +165,8 @@ void setPassCount(Section& section, const int passCount)
     }
 }
 
-void markEnding(Section& section, const std::size_t startSlot, const std::size_t slotCount, std::set<int> passes)
+void markEnding(Section& section, const std::size_t startSlot, const std::size_t slotCount,
+                std::set<std::int32_t> passes)
 {
     if (!section.repeat || slotCount == 0 || !validPasses(*section.repeat, passes))
     {
@@ -184,7 +187,7 @@ void markEnding(Section& section, const std::size_t startSlot, const std::size_t
     }
 }
 
-void setEndingPasses(Section& section, const std::size_t ending, std::set<int> passes)
+void setEndingPasses(Section& section, const std::size_t ending, std::set<std::int32_t> passes)
 {
     if (!hasEnding(section, ending) || !validPasses(*section.repeat, passes))
     {

@@ -26,7 +26,7 @@ enum class SuggestionSource : std::uint8_t
 struct Suggestion
 {
     Chord chord;
-    int degree = 1;
+    std::int32_t degree = 1;
     SuggestionSource source = SuggestionSource::Diatonic;
 };
 

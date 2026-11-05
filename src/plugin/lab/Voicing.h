@@ -6,6 +6,7 @@
 #include "engine/theory/Scale.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -31,10 +32,10 @@ inline std::string noPositionLine(const std::string_view indent, const std::vect
     return line + "\n";
 }
 
-inline std::vector<std::vector<int>> scaleRun(const theory::Scale& scale)
+inline std::vector<std::vector<std::int32_t>> scaleRun(const theory::Scale& scale)
 {
-    const int tonic = theory::kMiddleC + scale.tonic().pitchClass();
-    std::vector<std::vector<int>> run;
+    const std::int32_t tonic = theory::kMiddleC + scale.tonic().pitchClass();
+    std::vector<std::vector<std::int32_t>> run;
     for (const auto& interval : scale.type().formula)
     {
         run.push_back({tonic + interval.semitones()});

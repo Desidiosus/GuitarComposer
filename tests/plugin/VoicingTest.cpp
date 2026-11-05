@@ -5,6 +5,7 @@
 #include "plugin/AuditionPlayer.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
@@ -27,12 +28,12 @@ TEST_CASE("a scale run climbs one octave from the tonic", "[voicing]")
         scaleType({theory::kPerfectUnison, theory::kMajorSecond, theory::kMajorThird, theory::kPerfectFourth,
                    theory::kPerfectFifth, theory::kMajorSixth, theory::kMajorSeventh});
     CHECK(scaleRun(theory::Scale(theory::Note(theory::Letter::C, theory::kNatural), major)) ==
-          std::vector<std::vector<int>>{{60}, {62}, {64}, {65}, {67}, {69}, {71}, {72}});
+          std::vector<std::vector<std::int32_t>>{{60}, {62}, {64}, {65}, {67}, {69}, {71}, {72}});
 
     const auto minorPentatonic = scaleType({theory::kPerfectUnison, theory::kMinorThird, theory::kPerfectFourth,
                                             theory::kPerfectFifth, theory::kMinorSeventh});
     CHECK(scaleRun(theory::Scale(theory::Note(theory::Letter::A, theory::kNatural), minorPentatonic)) ==
-          std::vector<std::vector<int>>{{69}, {72}, {74}, {76}, {79}, {81}});
+          std::vector<std::vector<std::int32_t>>{{69}, {72}, {74}, {76}, {79}, {81}});
 }
 
 TEST_CASE("a chord tone above the MIDI range plays as the top note", "[voicing]")
@@ -43,7 +44,7 @@ TEST_CASE("a chord tone above the MIDI range plays as the top note", "[voicing]"
     const auto [events] =
         makeAuditionSnapshot(MidiClip{.name = "test", .chords = {guitar::blockVoicing(chord)}, .beatsPerChord = 1.0});
 
-    std::vector<int> noteOns;
+    std::vector<std::int32_t> noteOns;
     for (const auto& [beat, message] : events)
     {
         if (message.isNoteOn())
@@ -51,5 +52,5 @@ TEST_CASE("a chord tone above the MIDI range plays as the top note", "[voicing]"
             noteOns.push_back(message.getNoteNumber());
         }
     }
-    CHECK(noteOns == std::vector<int>{48, 52, 55, theory::kHighestMidiNote});
+    CHECK(noteOns == std::vector<std::int32_t>{48, 52, 55, theory::kHighestMidiNote});
 }

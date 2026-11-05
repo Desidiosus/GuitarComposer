@@ -43,7 +43,7 @@ class AuditionPlayer
     void collectGarbage();
 
     void prepare(double newSampleRate);
-    void process(juce::MidiBuffer& output, int numSamples, double bpm);
+    void process(juce::MidiBuffer& output, std::int32_t numSamples, double bpm);
     [[nodiscard]] bool isPlaying() const { return playing_.load(); }
 
   private:

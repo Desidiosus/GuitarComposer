@@ -3,6 +3,7 @@
 
 #include "plugin/WindowSizing.h"
 
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -11,10 +12,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-std::vector<ValueChoice<int>::Entry> fontSizeEntries()
+std::vector<ValueChoice<std::int32_t>::Entry> fontSizeEntries()
 {
-    std::vector<ValueChoice<int>::Entry> entries;
-    for (const int percent : kFontPercents)
+    std::vector<ValueChoice<std::int32_t>::Entry> entries;
+    for (const std::int32_t percent : kFontPercents)
     {
         entries.push_back({.value = percent, .option = {juce::String(percent) + "%"}});
     }

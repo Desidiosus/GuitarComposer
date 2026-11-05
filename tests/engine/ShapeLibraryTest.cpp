@@ -5,6 +5,7 @@
 #include "engine/guitar/Profile.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -142,8 +143,8 @@ TEST_CASE("a moved movable shape with an open string added is not familiar", "[l
 
 TEST_CASE("every reference shape can be fingered and three in four match it exactly", "[library][fingering]")
 {
-    int compared = 0;
-    int matched = 0;
+    std::int32_t compared = 0;
+    std::int32_t matched = 0;
     for (const auto& shape : shippedShapes().shapes())
     {
         const auto compare = [&](const Shape& placed, const Fingering& stored)

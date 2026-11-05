@@ -3,6 +3,7 @@
 
 #include "engine/guitar/Shape.h"
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -11,24 +12,24 @@ namespace guitarcomposer::guitar
 
 struct Barre
 {
-    int firstString = 0;
-    int lastString = 0;
-    int finger = 1;
+    std::int32_t firstString = 0;
+    std::int32_t lastString = 0;
+    std::int32_t finger = 1;
 
     bool operator==(const Barre&) const = default;
 };
 
 struct Fingering
 {
-    std::vector<int> fingers;
+    std::vector<std::int32_t> fingers;
     std::vector<Barre> barres;
 
-    [[nodiscard]] int fingerCount() const;
+    [[nodiscard]] std::int32_t fingerCount() const;
     [[nodiscard]] bool hasIndexBarre() const;
 
     bool operator==(const Fingering&) const = default;
 };
 
-std::optional<Fingering> fingerShape(const Shape& shape, int maxFingers);
+std::optional<Fingering> fingerShape(const Shape& shape, std::int32_t maxFingers);
 
 } // namespace guitarcomposer::guitar

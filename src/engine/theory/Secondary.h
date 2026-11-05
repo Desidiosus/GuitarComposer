@@ -6,6 +6,7 @@
 #include "engine/theory/Diatonic.h"
 #include "engine/theory/Scale.h"
 
+#include <cstdint>
 #include <optional>
 
 namespace guitarcomposer::theory
@@ -17,7 +18,7 @@ struct TwoFive
     Chord dominant;
 };
 
-std::optional<TwoFive> secondaryTwoFive(const Scale& scale, int targetDegree, Stack preDominantStack,
+std::optional<TwoFive> secondaryTwoFive(const Scale& scale, std::int32_t targetDegree, Stack preDominantStack,
                                         const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

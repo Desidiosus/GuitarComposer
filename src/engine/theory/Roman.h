@@ -33,8 +33,8 @@ std::string_view functionNameText(FunctionName name);
 
 struct SecondaryTarget
 {
-    int degree = 1;
-    int alteration = 0;
+    std::int32_t degree = 1;
+    std::int32_t alteration = 0;
 
     bool operator==(const SecondaryTarget&) const = default;
 };
@@ -42,9 +42,9 @@ struct SecondaryTarget
 struct RomanNumeral
 {
     std::string text;
-    int degree = 1;
-    int alteration = 0;
-    int inversion = 0;
+    std::int32_t degree = 1;
+    std::int32_t alteration = 0;
+    std::int32_t inversion = 0;
     bool upperCase = true;
     FunctionName function = FunctionName::Tonic;
     bool fellBack = false;

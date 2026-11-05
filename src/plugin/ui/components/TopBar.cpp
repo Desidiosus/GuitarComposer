@@ -6,6 +6,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace guitarcomposer::plugin
 {
@@ -38,12 +39,13 @@ void TopBar::GearButton::paintButton(juce::Graphics& g, const bool isMouseOver, 
     g.fillPath(icon, icon.getTransformToScaleToFit(area.withSizeKeepingCentre(iconSize, iconSize), true));
 }
 
-void TopBar::ViewTabs::currentTabChanged(const int index, const juce::String&)
+void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::String&)
 {
     onChosen_(index);
 }
 
-TopBar::TopBar(std::function<void()> onSettings, std::function<void(int)> onViewChosen) : tabs_(std::move(onViewChosen))
+TopBar::TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen)
+    : tabs_(std::move(onViewChosen))
 {
     settings_.onClick = std::move(onSettings);
     setHint(settings_, {.label = "Settings", .text = "Window size, colours, chord names and your guitar."});

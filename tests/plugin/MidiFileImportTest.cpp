@@ -3,6 +3,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <vector>
 
@@ -12,7 +13,7 @@ namespace analysis = guitarcomposer::analysis;
 namespace
 {
 
-constexpr int kTicksPerBeat = 480;
+constexpr std::int32_t kTicksPerBeat = 480;
 
 juce::MidiMessage at(juce::MidiMessage message, const double beat)
 {
@@ -30,11 +31,11 @@ juce::MidiMessageSequence track(const std::vector<juce::MidiMessage>& messages)
     return sequence;
 }
 
-juce::MidiMessageSequence notes(const int channel, const std::vector<int>& midiNotes, const double start,
-                                const double end)
+juce::MidiMessageSequence notes(const std::int32_t channel, const std::vector<std::int32_t>& midiNotes,
+                                const double start, const double end)
 {
     juce::MidiMessageSequence sequence;
-    for (const int note : midiNotes)
+    for (const std::int32_t note : midiNotes)
     {
         sequence.addEvent(at(juce::MidiMessage::noteOn(channel, note, juce::uint8{90}), start));
         sequence.addEvent(at(juce::MidiMessage::noteOff(channel, note), end));
@@ -42,7 +43,7 @@ juce::MidiMessageSequence notes(const int channel, const std::vector<int>& midiN
     return sequence;
 }
 
-MidiFileResult read(const std::vector<juce::MidiMessageSequence>& tracks, const int timeFormat = kTicksPerBeat)
+MidiFileResult read(const std::vector<juce::MidiMessageSequence>& tracks, const std::int32_t timeFormat = kTicksPerBeat)
 {
     juce::MidiFile file;
     if (timeFormat > 0)

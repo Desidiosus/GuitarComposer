@@ -6,6 +6,7 @@
 #include "plugin/StateValues.h"
 
 #include <charconv>
+#include <cstdint>
 #include <expected>
 #include <limits>
 #include <optional>
@@ -17,11 +18,11 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-std::optional<int> midiNumber(const juce::String& token)
+std::optional<std::int32_t> midiNumber(const juce::String& token)
 {
     const auto text = token.toStdString();
     const char* const end = text.data() + text.size();
-    int number = 0;
+    std::int32_t number = 0;
     const auto [stop, error] = std::from_chars(text.data(), end, number);
     if (stop != end || error == std::errc::invalid_argument)
     {
@@ -29,15 +30,16 @@ std::optional<int> midiNumber(const juce::String& token)
     }
     if (error == std::errc::result_out_of_range)
     {
-        return text.starts_with('-') ? std::numeric_limits<int>::min() : std::numeric_limits<int>::max();
+        return text.starts_with('-') ? std::numeric_limits<std::int32_t>::min()
+                                     : std::numeric_limits<std::int32_t>::max();
     }
     return number;
 }
 
-std::expected<std::vector<int>, juce::String> parseNotes(const juce::String& text,
-                                                         const theory::OctaveConvention octaves)
+std::expected<std::vector<std::int32_t>, juce::String> parseNotes(const juce::String& text,
+                                                                  const theory::OctaveConvention octaves)
 {
-    std::vector<int> notes;
+    std::vector<std::int32_t> notes;
     for (const auto& token : spaceSeparated(text))
     {
         if (const auto number = midiNumber(token))
@@ -92,7 +94,7 @@ void NotesTab::update()
     midiNotes_ = *std::move(notes);
 
     juce::StringArray shown;
-    for (const int midi : playableNotes(midiNotes_))
+    for (const std::int32_t midi : playableNotes(midiNotes_))
     {
         shown.add(juce::String(midi));
     }

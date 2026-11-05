@@ -9,6 +9,7 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
 
+#include <cstdint>
 #include <expected>
 
 namespace guitarcomposer::plugin
@@ -16,14 +17,14 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kSemitoneIdOffset = kMaxTransposeSemitones + 1;
+constexpr std::int32_t kSemitoneIdOffset = kMaxTransposeSemitones + 1;
 
 constexpr Names<TransformOperation, 4> kOperationLabels{{{TransformOperation::Transpose, "Transpose"},
                                                          {TransformOperation::ChangeKey, "Change key"},
                                                          {TransformOperation::RelabelKey, "Relabel key"},
                                                          {TransformOperation::MapToScale, "Map to scale"}}};
 
-std::string signedSemitones(const int semitones)
+std::string signedSemitones(const std::int32_t semitones)
 {
     return (semitones > 0 ? "+" : "") + std::to_string(semitones);
 }
@@ -53,7 +54,7 @@ TransformTab::TransformTab(LabContext& labContext)
     chordsInput_.onTextChange = [this] { inputsChanged(); };
 
     fillChoices(operationBox_, kOperationLabels);
-    for (int value = -kMaxTransposeSemitones; value <= kMaxTransposeSemitones; ++value)
+    for (std::int32_t value = -kMaxTransposeSemitones; value <= kMaxTransposeSemitones; ++value)
     {
         semitonesBox_.addItem(signedSemitones(value) + " st", value + kSemitoneIdOffset);
     }
@@ -95,7 +96,7 @@ void TransformTab::refresh()
     showChoice(operationBox_, kOperationLabels,
                findChoice(labProperty(ids::kTransformOperation), kTransformOperations)
                    .value_or(TransformOperation::Transpose));
-    semitonesBox_.setSelectedId(static_cast<int>(labProperty(ids::kTransformSemitones)) + kSemitoneIdOffset,
+    semitonesBox_.setSelectedId(static_cast<std::int32_t>(labProperty(ids::kTransformSemitones)) + kSemitoneIdOffset,
                                 juce::dontSendNotification);
     showRelevantControls();
     update();
@@ -106,7 +107,7 @@ TransformOperation TransformTab::operation() const
     return chosen(operationBox_, kOperationLabels, TransformOperation::Transpose);
 }
 
-int TransformTab::semitones() const
+std::int32_t TransformTab::semitones() const
 {
     return semitonesBox_.getSelectedId() - kSemitoneIdOffset;
 }

@@ -4,6 +4,7 @@
 #include "plugin/WindowSizing.h"
 #include "plugin/ui/components/SettingControl.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <vector>
@@ -21,18 +22,18 @@ class WindowSizeChoice final : public SettingControl
     void setOffered(const std::vector<WindowSize>& offered);
     void setCurrent(WindowSize current);
 
-    [[nodiscard]] juce::Point<int> preferredSize() const override;
+    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
 
   private:
     class Menu final : public juce::ComboBox
     {
       public:
-        std::function<void(int)> onPick;
+        std::function<void(std::int32_t)> onPick;
         void showPopup() override;
     };
 
-    void picked(int id) const;
+    void picked(std::int32_t id) const;
     void showNearest();
 
     Menu menu_;

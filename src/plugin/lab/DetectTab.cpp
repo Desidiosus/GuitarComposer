@@ -9,6 +9,7 @@
 #include "plugin/lab/Voicing.h"
 
 #include <cmath>
+#include <cstdint>
 #include <format>
 #include <ranges>
 #include <utility>
@@ -21,17 +22,17 @@ namespace
 constexpr auto kMidiExtensions = "mid;midi";
 constexpr auto kMidiPatterns = "*.mid;*.midi";
 constexpr auto kEmptyText = "Open a MIDI file or drop one here.";
-constexpr int kAllTracksId = 1;
-constexpr int kFirstTrackId = kAllTracksId + 1;
-constexpr int kHundredths = 100;
-constexpr int kPositionWidth = 11;
-constexpr int kLengthWidth = 9;
+constexpr std::int32_t kAllTracksId = 1;
+constexpr std::int32_t kFirstTrackId = kAllTracksId + 1;
+constexpr std::int32_t kHundredths = 100;
+constexpr std::int32_t kPositionWidth = 11;
+constexpr std::int32_t kLengthWidth = 9;
 // Rounding would print a beat just short of the next one as that beat's start, such as 1.5.00 in 4/4.
 constexpr double kHundredthsNudge = 1e-6;
 
 std::string positionText(const analysis::BarPosition position)
 {
-    const auto hundredths = static_cast<long long>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
+    const auto hundredths = static_cast<std::int64_t>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
     return std::format("{}.{}.{:02}", position.bar, hundredths / kHundredths, hundredths % kHundredths);
 }
 
@@ -100,7 +101,7 @@ bool DetectTab::isInterestedInFileDrag(const juce::StringArray&)
     return true;
 }
 
-void DetectTab::filesDropped(const juce::StringArray& files, int, int)
+void DetectTab::filesDropped(const juce::StringArray& files, std::int32_t, std::int32_t)
 {
     if (const juce::File file(files[0]); files.size() == 1 && file.hasFileExtension(kMidiExtensions))
     {
@@ -147,20 +148,21 @@ void DetectTab::showLoaded(Loaded loaded)
     trackBox_.clear(juce::dontSendNotification);
     for (std::size_t index = 0; index < contents_->tracks.size(); ++index)
     {
-        trackBox_.addItem(trackLabel(contents_->tracks[index]), kFirstTrackId + static_cast<int>(index));
+        trackBox_.addItem(trackLabel(contents_->tracks[index]), kFirstTrackId + static_cast<std::int32_t>(index));
     }
     if (contents_->tracks.size() > 1)
     {
         trackBox_.addItem("All tracks", kAllTracksId);
     }
-    trackBox_.setSelectedId(kFirstTrackId + static_cast<int>(busiestTrack(*contents_)), juce::dontSendNotification);
+    trackBox_.setSelectedId(kFirstTrackId + static_cast<std::int32_t>(busiestTrack(*contents_)),
+                            juce::dontSendNotification);
     trackBox_.setEnabled(true);
     detect(currentRequest(), ScaleList::Selection::Top);
 }
 
 std::optional<std::size_t> DetectTab::chosenTrack() const
 {
-    const int id = trackBox_.getSelectedId();
+    const std::int32_t id = trackBox_.getSelectedId();
     return id >= kFirstTrackId ? std::optional(static_cast<std::size_t>(id - kFirstTrackId)) : std::nullopt;
 }
 

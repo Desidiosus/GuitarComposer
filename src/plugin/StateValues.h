@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
 #include <string_view>
@@ -55,7 +56,7 @@ void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<
     tree.setProperty(id, choiceName(names, value), nullptr);
 }
 
-inline std::optional<int> integerFrom(const juce::var& value)
+inline std::optional<std::int32_t> integerFrom(const juce::var& value)
 {
     const auto text = value.toString();
     if (const auto digits = text.startsWithChar('-') ? text.substring(1) : text;
@@ -66,7 +67,7 @@ inline std::optional<int> integerFrom(const juce::var& value)
     return text.getIntValue();
 }
 
-inline bool isIntegerIn(const juce::var& value, const int min, const int max)
+inline bool isIntegerIn(const juce::var& value, const std::int32_t min, const std::int32_t max)
 {
     const auto number = integerFrom(value);
     return number && *number >= min && *number <= max;

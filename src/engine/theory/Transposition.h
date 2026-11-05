@@ -30,12 +30,12 @@ enum class MappingError : std::uint8_t
     ChordTonesMerge
 };
 
-Progression transpose(std::span<const Chord> chords, const Scale& key, int semitones);
+Progression transpose(std::span<const Chord> chords, const Scale& key, std::int32_t semitones);
 Progression changeKey(std::span<const Chord> chords, const Scale& from, const Scale& to, KeyChange change);
-std::vector<int> transposeNotes(std::span<const int> midiNotes, int semitones);
+std::vector<std::int32_t> transposeNotes(std::span<const std::int32_t> midiNotes, std::int32_t semitones);
 
-std::expected<std::vector<int>, MappingError> mapNotesToScale(std::span<const int> midiNotes, const Scale& from,
-                                                              const Scale& to);
+std::expected<std::vector<std::int32_t>, MappingError> mapNotesToScale(std::span<const std::int32_t> midiNotes,
+                                                                       const Scale& from, const Scale& to);
 std::expected<Progression, MappingError> mapChordsToScale(std::span<const Chord> chords, const Scale& from,
                                                           const Scale& to);
 

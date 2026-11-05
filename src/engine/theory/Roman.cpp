@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -110,36 +111,36 @@ std::string seventhMark(const Shape shape, const SymbolStyle style, const bool i
     }
 }
 
-std::optional<Interval> toneWithNumber(const std::vector<Interval>& formula, const int simpleNumber)
+std::optional<Interval> toneWithNumber(const std::vector<Interval>& formula, const std::int32_t simpleNumber)
 {
     const auto found = std::ranges::find(formula, simpleNumber, &Interval::simpleNumber);
     return found == formula.end() ? std::nullopt : std::optional(*found);
 }
 
-int scaleAlteration(const Scale& key, const int degree)
+std::int32_t scaleAlteration(const Scale& key, const std::int32_t degree)
 {
     const auto tone = toneWithNumber(key.type().formula, degree);
     return tone ? tone->alteration() : kNatural;
 }
 
-int chordToneNumber(const int inversion)
+std::int32_t chordToneNumber(const std::int32_t inversion)
 {
     return 2 * inversion + 1;
 }
 
-int inversionOf(const Chord& chord)
+std::int32_t inversionOf(const Chord& chord)
 {
     if (!chord.bass())
     {
         return 0;
     }
-    const int offset = intervalBetween(chord.root(), *chord.bass()).pitchClassOffset();
+    const std::int32_t offset = intervalBetween(chord.root(), *chord.bass()).pitchClassOffset();
     const auto found = std::ranges::find(chord.formula(), offset, &Interval::pitchClassOffset);
     if (found == chord.formula().end())
     {
         return -1;
     }
-    const int number = found->simpleNumber();
+    const std::int32_t number = found->simpleNumber();
     return number == 3 || number == 5 || number == 7 ? (number - 1) / 2 : -1;
 }
 
@@ -165,7 +166,7 @@ std::string intervalSuffix(const Interval interval, const Accidentals accidental
 struct Figure
 {
     std::string_view text;
-    int inversion;
+    std::int32_t inversion;
     bool seventh;
 };
 
@@ -189,7 +190,7 @@ const ChordQuality* qualityWithFormula(const Chord& chord, const Catalogue& cata
     return nullptr;
 }
 
-bool lacksToneNumber(const Chord& chord, const int number)
+bool lacksToneNumber(const Chord& chord, const std::int32_t number)
 {
     return !std::ranges::contains(chord.formula(), number, &Interval::number);
 }
@@ -214,7 +215,7 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
 std::string omissionText(const std::vector<Interval>& omitted)
 {
     std::string text;
-    for (const int number : {3, 5})
+    for (const std::int32_t number : {3, 5})
     {
         if (std::ranges::contains(omitted, number, &Interval::number))
         {
@@ -438,7 +439,7 @@ std::string symbolSuffix(const Chord& chord, const bool upperCase, const Catalog
     return mark + suffix;
 }
 
-std::string_view figureText(const int inversion, const bool seventh)
+std::string_view figureText(const std::int32_t inversion, const bool seventh)
 {
     const auto found = std::ranges::find_if(kFigures, [&](const Figure& figure)
                                             { return figure.inversion == inversion && figure.seventh == seventh; });
@@ -452,14 +453,14 @@ bool measuresFromScale(const Scale& key, const DisplayOptions& options)
 
 struct NumeralDegree
 {
-    int degree;
+    std::int32_t degree;
     bool upperCase;
     std::size_t length;
 };
 
 std::optional<NumeralDegree> parseDegree(const std::string_view text)
 {
-    for (int index = kLettersPerOctave - 1; index >= 0; --index)
+    for (std::int32_t index = kLettersPerOctave - 1; index >= 0; --index)
     {
         const auto i = static_cast<std::size_t>(index);
         if (text.starts_with(kUpperNumerals[i]))
@@ -515,13 +516,14 @@ std::string qualitySymbol(const std::string_view text, const bool upperCase, con
     return base + body;
 }
 
-Note numeralRoot(const Scale& key, const int degree, const int alteration, const DisplayOptions& options)
+Note numeralRoot(const Scale& key, const std::int32_t degree, const std::int32_t alteration,
+                 const DisplayOptions& options)
 {
-    const int scaleOffset = measuresFromScale(key, options) ? scaleAlteration(key, degree) : 0;
+    const std::int32_t scaleOffset = measuresFromScale(key, options) ? scaleAlteration(key, degree) : 0;
     return transpose(key.tonic(), Interval(degree, alteration + scaleOffset));
 }
 
-std::optional<Chord> withInversion(const Chord& chord, const int inversion)
+std::optional<Chord> withInversion(const Chord& chord, const std::int32_t inversion)
 {
     const auto tone = toneWithNumber(chord.formula(), chordToneNumber(inversion));
     if (!tone)
@@ -590,8 +592,8 @@ std::optional<TonicisableTriad> tonicisableTriad(const Scale& key, const Note ro
 
 struct SecondaryTargetNumeral
 {
-    int degree;
-    int alteration;
+    std::int32_t degree;
+    std::int32_t alteration;
     bool upperCase;
 };
 
@@ -743,12 +745,12 @@ std::string numeralText(const RomanNumeral& numeral, const Accidentals accidenta
            std::string(numerals[static_cast<std::size_t>(numeral.degree - 1)]);
 }
 
-bool hasFigure(const Shape shape, const int inversion)
+bool hasFigure(const Shape shape, const std::int32_t inversion)
 {
     return (isTriad(shape) && inversion >= 0 && inversion <= 2) || (isSeventh(shape) && inversion >= 0);
 }
 
-std::string figuredSuffix(const Shape shape, const int inversion, const SymbolStyle style)
+std::string figuredSuffix(const Shape shape, const std::int32_t inversion, const SymbolStyle style)
 {
     const auto mark = isTriad(shape) ? triadMark(shape) : seventhMark(shape, style, inversion != 0);
     return mark + std::string(figureText(inversion, isSeventh(shape)));

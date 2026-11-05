@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <optional>
 
@@ -13,13 +14,13 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kDrumChannel = 10;
-constexpr int kMidiChannels = 16;
+constexpr std::int32_t kDrumChannel = 10;
+constexpr std::int32_t kMidiChannels = 16;
 
 struct HeldNote
 {
     double tick = 0.0;
-    int velocity = 0;
+    std::int32_t velocity = 0;
 };
 
 struct Key
@@ -50,9 +51,9 @@ class NotePairing
 
     std::vector<analysis::NoteEvent> finishAt(const double lastTick)
     {
-        for (int channel = 0; channel < kMidiChannels; ++channel)
+        for (std::int32_t channel = 0; channel < kMidiChannels; ++channel)
         {
-            for (int note = 0; note < theory::kMidiNoteCount; ++note)
+            for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
             {
                 if (const auto& start = keys_[index(channel, note)].held)
                 {
@@ -65,7 +66,7 @@ class NotePairing
     }
 
   private:
-    static std::size_t index(const int channel, const int note)
+    static std::size_t index(const std::int32_t channel, const std::int32_t note)
     {
         return static_cast<std::size_t>(channel) * theory::kMidiNoteCount + static_cast<std::size_t>(note);
     }
@@ -80,7 +81,7 @@ class NotePairing
         return key.unmatchedOffTick && juce::exactlyEqual(*key.unmatchedOffTick, tick);
     }
 
-    void finish(const int note, const HeldNote& start, const double endTick)
+    void finish(const std::int32_t note, const HeldNote& start, const double endTick)
     {
         if (endTick <= start.tick)
         {
@@ -97,7 +98,7 @@ class NotePairing
     std::vector<analysis::NoteEvent> events_;
 };
 
-juce::String trackName(const juce::MidiMessageSequence& sequence, const int trackIndex)
+juce::String trackName(const juce::MidiMessageSequence& sequence, const std::int32_t trackIndex)
 {
     for (const auto* holder : sequence)
     {
@@ -136,8 +137,8 @@ analysis::Meter meterOf(const juce::MidiFile& file, const double ticksPerBeat)
     analysis::Meter meter;
     for (const auto* holder : signatures)
     {
-        int numerator = 0;
-        int denominator = 0;
+        std::int32_t numerator = 0;
+        std::int32_t denominator = 0;
         holder->message.getTimeSignatureInfo(numerator, denominator);
         if (numerator < 1 || denominator < 1)
         {
@@ -170,7 +171,7 @@ MidiFileResult readMidiFile(juce::InputStream& stream)
 
     const double ticksPerBeat = file.getTimeFormat();
     MidiFileContents contents{.tracks = {}, .meter = meterOf(file, ticksPerBeat)};
-    for (int index = 0; index < file.getNumTracks(); ++index)
+    for (std::int32_t index = 0; index < file.getNumTracks(); ++index)
     {
         const auto& sequence = *file.getTrack(index);
         if (auto events = trackEvents(sequence, ticksPerBeat); !events.empty())

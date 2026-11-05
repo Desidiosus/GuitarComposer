@@ -4,6 +4,8 @@
 #include "plugin/InstrumentState.h"
 #include "plugin/StateValues.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
@@ -23,7 +25,7 @@ std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const g
         return std::nullopt;
     }
 
-    if (const int version = xml.getIntAttribute(ids::kFormatVersion.toString(), 0);
+    if (const std::int32_t version = xml.getIntAttribute(ids::kFormatVersion.toString(), 0);
         version < 1 || version > kCurrentStateVersion)
     {
         return std::nullopt;

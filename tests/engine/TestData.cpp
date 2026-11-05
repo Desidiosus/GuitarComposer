@@ -60,8 +60,8 @@ TEST_CASE("every stored symbol and alias parses back to its formula", "[data]")
 
 TEST_CASE("qualities sharing a mask mark exactly one as preferred", "[data]")
 {
-    std::map<std::uint16_t, int> counts;
-    std::map<std::uint16_t, int> preferred;
+    std::map<std::uint16_t, std::int32_t> counts;
+    std::map<std::uint16_t, std::int32_t> preferred;
     for (const auto& quality : shippedCatalogue().qualities())
     {
         ++counts[quality.mask.mask()];
@@ -152,9 +152,9 @@ TEST_CASE("every scale the product spec lists is present", "[data]")
 
 TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese scales", "[data]")
 {
-    constexpr int kExoticTier = 6;
+    constexpr std::int32_t kExoticTier = 6;
     constexpr std::size_t kTierCount = 8;
-    const std::map<std::string, int> namedTiers{
+    const std::map<std::string, std::int32_t> namedTiers{
         {"major", 0},
         {"aeolian", 0},
         {"harmonic-minor", 1},
@@ -184,7 +184,7 @@ TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese 
         {"miyako-bushi", 7},
         {"ryukyu", 7},
     };
-    std::map<int, std::set<int>> valuesByTier;
+    std::map<std::int32_t, std::set<std::int32_t>> valuesByTier;
     for (const auto& scale : shippedCatalogue().scales())
     {
         const auto named = namedTiers.find(scale.id);
@@ -192,7 +192,7 @@ TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese 
     }
 
     REQUIRE(valuesByTier.size() == kTierCount);
-    std::optional<int> higher;
+    std::optional<std::int32_t> higher;
     for (const auto& [tier, values] : valuesByTier)
     {
         INFO("tier " << tier);

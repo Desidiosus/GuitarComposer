@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <ranges>
 #include <string_view>
 #include <vector>
@@ -53,7 +54,7 @@ std::vector<Chord> borrowedOf(const std::vector<Suggestion>& suggestions)
     return suggestedChords(borrowed);
 }
 
-std::vector<int> degreesOf(const std::vector<Suggestion>& suggestions)
+std::vector<std::int32_t> degreesOf(const std::vector<Suggestion>& suggestions)
 {
     return suggestions | std::views::transform(&Suggestion::degree) | std::ranges::to<std::vector>();
 }

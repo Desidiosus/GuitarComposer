@@ -6,6 +6,7 @@
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/Voicing.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,15 +26,15 @@ class ScaleTab final : public LabTab
     struct Analysis
     {
         std::string text;
-        std::vector<std::vector<int>> chords;
+        std::vector<std::vector<std::int32_t>> chords;
         double beatsPerChord = 2.0;
         juce::String clipName;
     };
 
-    static Analysis analyse(const theory::Scale& key, std::optional<int> stackIndex, int degreeNumber,
+    static Analysis analyse(const theory::Scale& key, std::optional<std::int32_t> stackIndex, std::int32_t degreeNumber,
                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
                             const guitar::Setup& setup);
-    void showDegrees(int wanted);
+    void showDegrees(std::int32_t wanted);
     void selectionChanged();
     void update();
     std::optional<MidiClip> currentClip() const;
@@ -43,7 +44,7 @@ class ScaleTab final : public LabTab
     juce::ComboBox degree_;
     ResultActions actions_;
     juce::TextEditor details_;
-    std::vector<std::vector<int>> chordsToPlay_;
+    std::vector<std::vector<std::int32_t>> chordsToPlay_;
     double beatsPerChord_ = 2.0;
     juce::String clipName_;
 };

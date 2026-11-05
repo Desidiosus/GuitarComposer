@@ -44,14 +44,14 @@ struct ChordSlot
     bool operator==(const ChordSlot&) const = default;
 };
 
-inline constexpr int kMinPassCount = 2;
-inline constexpr int kMaxPassCount = 16;
+inline constexpr std::int32_t kMinPassCount = 2;
+inline constexpr std::int32_t kMaxPassCount = 16;
 
 struct Ending
 {
     std::size_t slotCount = 1;
     // Counted from 1
-    std::set<int> passes{};
+    std::set<std::int32_t> passes{};
 
     bool operator==(const Ending&) const = default;
 };
@@ -60,7 +60,7 @@ struct Repeat
 {
     std::size_t startSlot = 0;
     std::size_t bodySlotCount = 1;
-    int passCount = kMinPassCount;
+    std::int32_t passCount = kMinPassCount;
     std::vector<Ending> endings{};
 
     [[nodiscard]] std::size_t bodyEnd() const;
@@ -68,7 +68,7 @@ struct Repeat
     [[nodiscard]] std::size_t endingEnd(std::size_t ending) const;
     // Past the last ending
     [[nodiscard]] std::size_t end() const;
-    [[nodiscard]] std::optional<std::size_t> endingHolding(int pass) const;
+    [[nodiscard]] std::optional<std::size_t> endingHolding(std::int32_t pass) const;
 
     bool operator==(const Repeat&) const = default;
 };

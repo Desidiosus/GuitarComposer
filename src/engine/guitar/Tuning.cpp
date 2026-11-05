@@ -5,20 +5,21 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace guitarcomposer::guitar
 {
 
-int Tuning::openMidi(const int string) const
+std::int32_t Tuning::openMidi(const std::int32_t string) const
 {
     return strings[static_cast<std::size_t>(string)].midi();
 }
 
-std::vector<int> Tuning::intervals() const
+std::vector<std::int32_t> Tuning::intervals() const
 {
-    std::vector<int> result;
-    for (int string = 1; string < stringCount(); ++string)
+    std::vector<std::int32_t> result;
+    for (std::int32_t string = 1; string < stringCount(); ++string)
     {
         result.push_back(openMidi(string) - openMidi(string - 1));
     }

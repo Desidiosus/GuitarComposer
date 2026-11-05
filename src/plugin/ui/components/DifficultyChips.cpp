@@ -3,6 +3,8 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
@@ -18,14 +20,14 @@ DifficultyChips::DifficultyChips()
     setChosen(guitar::DifficultySet::all());
 }
 
-int DifficultyChips::chipWidth(const Chip& chip) const
+std::int32_t DifficultyChips::chipWidth(const Chip& chip) const
 {
     return textWidth(textFont(*this), chip.getButtonText()) + 2 * Metrics::kChipPadding;
 }
 
 void DifficultyChips::resized()
 {
-    int x = 0;
+    std::int32_t x = 0;
     for (auto& chip : chips_)
     {
         chip.setBounds(x, 0, chipWidth(chip), Metrics::kControlHeight);
@@ -41,9 +43,9 @@ void DifficultyChips::setChosen(const guitar::DifficultySet chosen)
     }
 }
 
-juce::Point<int> DifficultyChips::preferredSize() const
+juce::Point<std::int32_t> DifficultyChips::preferredSize() const
 {
-    int width = -Metrics::kChipGap;
+    std::int32_t width = -Metrics::kChipGap;
     for (const auto& chip : chips_)
     {
         width += chipWidth(chip) + Metrics::kChipGap;

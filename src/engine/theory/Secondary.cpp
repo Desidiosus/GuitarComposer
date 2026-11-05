@@ -6,6 +6,7 @@
 #include "engine/theory/Interval.h"
 #include "engine/theory/Spelling.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 
@@ -38,8 +39,8 @@ std::optional<TwoFive> twoFiveInto(const Note target, const Stack preDominantSta
 
 } // namespace
 
-std::optional<TwoFive> secondaryTwoFive(const Scale& scale, const int targetDegree, const Stack preDominantStack,
-                                        const Catalogue& catalogue)
+std::optional<TwoFive> secondaryTwoFive(const Scale& scale, const std::int32_t targetDegree,
+                                        const Stack preDominantStack, const Catalogue& catalogue)
 {
     const auto* major = catalogue.scale("major");
     if (major == nullptr || !scale.isHeptatonic())

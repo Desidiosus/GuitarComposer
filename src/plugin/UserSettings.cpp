@@ -5,6 +5,7 @@
 #include "plugin/StateValues.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <nlohmann/json.hpp>
 
 namespace guitarcomposer::plugin
@@ -16,7 +17,7 @@ namespace
 using Json = nlohmann::json;
 using OrderedJson = nlohmann::ordered_json;
 
-constexpr int kJsonIndent = 2;
+constexpr std::int32_t kJsonIndent = 2;
 
 constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{
     {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}, {theory::SymbolStyle::Harte, "harte"}}};
@@ -43,15 +44,16 @@ const Json* member(const Json& object, const char* key)
     return found == object.end() ? nullptr : &*found;
 }
 
-std::optional<int> integerIn(const Json& object, const char* key, const int min, const int max)
+std::optional<std::int32_t> integerIn(const Json& object, const char* key, const std::int32_t min,
+                                      const std::int32_t max)
 {
     const auto* value = member(object, key);
     if (value == nullptr || !value->is_number_integer())
     {
         return std::nullopt;
     }
-    const auto number = value->get<long long>();
-    return number >= min && number <= max ? std::optional(static_cast<int>(number)) : std::nullopt;
+    const auto number = value->get<std::int64_t>();
+    return number >= min && number <= max ? std::optional(static_cast<std::int32_t>(number)) : std::nullopt;
 }
 
 std::optional<bool> boolean(const Json& object, const char* key)
@@ -109,7 +111,7 @@ std::optional<guitar::FretRegion> regionFrom(const Json& object)
     {
         return std::nullopt;
     }
-    const int high = integerIn(*value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
+    const std::int32_t high = integerIn(*value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
     return guitar::FretRegion{.low = *low, .high = high}.clamped();
 }
 
@@ -139,7 +141,7 @@ std::optional<WindowSize> windowSizeFrom(const Json& object)
     return WindowSize{.width = *width, .height = *height};
 }
 
-std::optional<int> fontPercentFrom(const Json& object)
+std::optional<std::int32_t> fontPercentFrom(const Json& object)
 {
     const auto percent = integerIn(object, "fontPercent", kFontPercents.front(), kFontPercents.back());
     return percent && std::ranges::contains(kFontPercents, *percent) ? percent : std::nullopt;
@@ -248,8 +250,9 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
         document = OrderedJson{{"version", kUserSettingsVersion}};
     }
     const auto& previousVersion = document["version"];
-    const int version = previousVersion.is_number_integer() ? std::max(previousVersion.get<int>(), kUserSettingsVersion)
-                                                            : kUserSettingsVersion;
+    const std::int32_t version = previousVersion.is_number_integer()
+                                     ? std::max(previousVersion.get<std::int32_t>(), kUserSettingsVersion)
+                                     : kUserSettingsVersion;
     document.merge_patch(current);
     document["version"] = version;
     return document.dump(kJsonIndent);

@@ -31,18 +31,18 @@ enum class IntervalQuality : std::uint8_t
 class Interval
 {
   public:
-    constexpr explicit Interval(const int number, const int alteration = kNatural)
+    constexpr explicit Interval(const std::int32_t number, const std::int32_t alteration = kNatural)
         : number_(number), alteration_(alteration)
     {
         assert(number >= 1);
     }
 
-    [[nodiscard]] int number() const { return number_; }
-    [[nodiscard]] int alteration() const { return alteration_; }
-    [[nodiscard]] int simpleNumber() const;
-    [[nodiscard]] int semitones() const;
-    [[nodiscard]] int pitchClassOffset() const;
-    [[nodiscard]] int fifths() const;
+    [[nodiscard]] std::int32_t number() const { return number_; }
+    [[nodiscard]] std::int32_t alteration() const { return alteration_; }
+    [[nodiscard]] std::int32_t simpleNumber() const;
+    [[nodiscard]] std::int32_t semitones() const;
+    [[nodiscard]] std::int32_t pitchClassOffset() const;
+    [[nodiscard]] std::int32_t fifths() const;
     [[nodiscard]] IntervalQuality quality() const;
     [[nodiscard]] std::string token(Accidentals accidentals = Accidentals::Ascii) const;
     [[nodiscard]] std::string longName() const;
@@ -50,8 +50,8 @@ class Interval
     auto operator<=>(const Interval&) const = default;
 
   private:
-    int number_ = 1;
-    int alteration_ = 0;
+    std::int32_t number_ = 1;
+    std::int32_t alteration_ = 0;
 };
 
 inline constexpr Interval kPerfectUnison{1};
@@ -80,8 +80,8 @@ inline constexpr Interval kMinorThirteenth{13, kFlat};
 inline constexpr Interval kMajorThirteenth{13};
 
 std::expected<Interval, ParseError> parseInterval(std::string_view token);
-Interval intervalForSemitones(int semitones);
-Interval enharmonic(Interval interval, int steps);
+Interval intervalForSemitones(std::int32_t semitones);
+Interval enharmonic(Interval interval, std::int32_t steps);
 Interval intervalBetween(Note from, Note to);
 Note transpose(Note note, Interval interval);
 PitchClassSet pitchClassMask(std::span<const Interval> intervals);

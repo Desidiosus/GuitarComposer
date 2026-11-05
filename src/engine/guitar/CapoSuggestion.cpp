@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <utility>
 
@@ -12,7 +13,7 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-int distanceFromC(const theory::Chord& chord)
+std::int32_t distanceFromC(const theory::Chord& chord)
 {
     return std::abs(chord.root().fifths()) + (chord.bass() ? std::abs(chord.bass()->fifths()) : 0);
 }
@@ -32,7 +33,7 @@ std::vector<std::optional<RankedShape>> bestShapes(const std::vector<theory::Cho
 
 } // namespace
 
-theory::Chord chordUnderCapo(const theory::Chord& sounding, const int capo)
+theory::Chord chordUnderCapo(const theory::Chord& sounding, const std::int32_t capo)
 {
     if (capo == 0)
     {
@@ -50,12 +51,12 @@ bool CapoOption::playable() const
 }
 
 std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, const Profile& profile,
-                                    const ShapeSources& sources, const int highestCapo)
+                                    const ShapeSources& sources, const std::int32_t highestCapo)
 {
     const auto usable = profile.clamped();
 
     std::vector<CapoOption> options;
-    for (int capo = 0; capo <= std::min(highestCapo, usable.highestFret - 1); ++capo)
+    for (std::int32_t capo = 0; capo <= std::min(highestCapo, usable.highestFret - 1); ++capo)
     {
         auto atCapo = usable;
         atCapo.capo = capo;

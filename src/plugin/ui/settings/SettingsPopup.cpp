@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -14,14 +15,14 @@ namespace
 
 constexpr float kCrossInset = 7.0f;
 constexpr float kCrossThickness = 1.6f;
-constexpr int kInactiveTabDrop = 3;
+constexpr std::int32_t kInactiveTabDrop = 3;
 
 class RaisedTabButton final : public juce::TabBarButton
 {
   public:
     using TabBarButton::TabBarButton;
 
-    int getBestTabLength(const int depth) override
+    std::int32_t getBestTabLength(const std::int32_t depth) override
     {
         return TabBarButton::getBestTabLength(depth) + 2 * Metrics::kChipPadding;
     }
@@ -82,12 +83,12 @@ void SettingsPopup::CloseButton::paintButton(juce::Graphics& g, const bool isMou
     g.drawLine({cross.getTopRight(), cross.getBottomLeft()}, kCrossThickness);
 }
 
-juce::TabBarButton* SettingsPopup::PageTabs::createTabButton(const juce::String& name, int)
+juce::TabBarButton* SettingsPopup::PageTabs::createTabButton(const juce::String& name, std::int32_t)
 {
     return new RaisedTabButton(name, getTabbedButtonBar());
 }
 
-void SettingsPopup::PageTabs::currentTabChanged(int, const juce::String&)
+void SettingsPopup::PageTabs::currentTabChanged(std::int32_t, const juce::String&)
 {
     if (auto* parent = getParentComponent())
     {
@@ -189,11 +190,11 @@ void SettingsPopup::paint(juce::Graphics& g)
     g.fillAll(paletteOf(*this).dim);
 }
 
-juce::Rectangle<int> SettingsPopup::dialogBounds() const
+juce::Rectangle<std::int32_t> SettingsPopup::dialogBounds() const
 {
-    const int pageHeight =
+    const std::int32_t pageHeight =
         std::max({general_.preferredHeight(), chordNames_.preferredHeight(), guitar_.preferredHeight()});
-    const int height =
+    const std::int32_t height =
         Metrics::kDialogHeaderHeight + Metrics::kDialogTabBarHeight + pageHeight + 4 * Metrics::kDialogPadding;
     return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());
 }

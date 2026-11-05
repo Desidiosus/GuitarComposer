@@ -6,6 +6,7 @@
 #include "plugin/lab/ResultActions.h"
 
 #include <array>
+#include <cstdint>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <memory>
 #include <set>
@@ -36,19 +37,19 @@ class NameNotesTab final : public LabTab, juce::Timer
         std::string text;
     };
 
-    static Naming nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,
+    static Naming nameOf(const std::vector<std::int32_t>& notes, const theory::Catalogue& catalogue,
                          const theory::DisplayOptions& options);
 
-    void toggle(int note);
-    bool isLit(int note) const;
-    std::vector<int> currentNotes() const;
+    void toggle(std::int32_t note);
+    bool isLit(std::int32_t note) const;
+    std::vector<std::int32_t> currentNotes() const;
     void storeSelection() const;
     void update();
     std::optional<MidiClip> currentClip() const;
 
     juce::MidiKeyboardState keyboardState_;
     std::unique_ptr<ToggleKeyboard> keyboard_;
-    std::set<int> selected_;
+    std::set<std::int32_t> selected_;
     std::array<bool, theory::kMidiNoteCount> heldInput_{};
     juce::Label hint_;
     juce::TextButton clearButton_{"Clear"};

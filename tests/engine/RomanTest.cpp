@@ -9,6 +9,7 @@
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -445,7 +446,7 @@ TEST_CASE("applied chords on chromatic roots render numerals that parse back", "
 {
     constexpr std::array kRoots{"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
     constexpr std::array kQualities{"", "7", "9", "dim", "dim7", "m7b5"};
-    int secondaryCount = 0;
+    std::int32_t secondaryCount = 0;
 
     for (const auto& scale : {key(Letter::C, 0, "major"), key(Letter::A, 0, "aeolian")})
     {

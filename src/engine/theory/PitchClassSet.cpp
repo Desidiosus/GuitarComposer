@@ -4,6 +4,7 @@
 #include "engine/theory/Arithmetic.h"
 
 #include <bit>
+#include <cstdint>
 
 namespace guitarcomposer::theory
 {
@@ -12,7 +13,7 @@ namespace
 
 constexpr auto kFullMask = static_cast<std::uint16_t>(kPitchClassSetCount - 1);
 
-std::uint16_t bitFor(const int pitchClass)
+std::uint16_t bitFor(const std::int32_t pitchClass)
 {
     return static_cast<std::uint16_t>(1u << positiveModulo(pitchClass, kSemitonesPerOctave));
 }
@@ -26,41 +27,42 @@ PitchClassSet PitchClassSet::fromMask(const std::uint16_t mask)
     return set;
 }
 
-PitchClassSet PitchClassSet::of(const std::initializer_list<int> pitchClasses)
+PitchClassSet PitchClassSet::of(const std::initializer_list<std::int32_t> pitchClasses)
 {
     PitchClassSet set;
-    for (const int pitchClass : pitchClasses)
+    for (const std::int32_t pitchClass : pitchClasses)
     {
         set.mask_ |= bitFor(pitchClass);
     }
     return set;
 }
 
-int PitchClassSet::size() const
+std::int32_t PitchClassSet::size() const
 {
     return std::popcount(mask_);
 }
 
-bool PitchClassSet::contains(const int pitchClass) const
+bool PitchClassSet::contains(const std::int32_t pitchClass) const
 {
     return (mask_ & bitFor(pitchClass)) != 0;
 }
 
-PitchClassSet PitchClassSet::with(const int pitchClass) const
+PitchClassSet PitchClassSet::with(const std::int32_t pitchClass) const
 {
     return fromMask(static_cast<std::uint16_t>(mask_ | bitFor(pitchClass)));
 }
 
-PitchClassSet PitchClassSet::without(const int pitchClass) const
+PitchClassSet PitchClassSet::without(const std::int32_t pitchClass) const
 {
     return fromMask(static_cast<std::uint16_t>(mask_ & ~bitFor(pitchClass)));
 }
 
-PitchClassSet PitchClassSet::transposed(const int semitones) const
+PitchClassSet PitchClassSet::transposed(const std::int32_t semitones) const
 {
-    const auto shift = static_cast<unsigned>(positiveModulo(semitones, kSemitonesPerOctave));
-    const unsigned wide = mask_;
-    return fromMask(static_cast<std::uint16_t>((wide << shift) | (wide >> (unsigned{kSemitonesPerOctave} - shift))));
+    const auto shift = static_cast<std::uint32_t>(positiveModulo(semitones, kSemitonesPerOctave));
+    const std::uint32_t wide = mask_;
+    return fromMask(
+        static_cast<std::uint16_t>((wide << shift) | (wide >> (std::uint32_t{kSemitonesPerOctave} - shift))));
 }
 
 bool PitchClassSet::isSubsetOf(const PitchClassSet other) const
@@ -68,15 +70,15 @@ bool PitchClassSet::isSubsetOf(const PitchClassSet other) const
     return (mask_ & other.mask_) == mask_;
 }
 
-int PitchClassSet::distance(const PitchClassSet other) const
+std::int32_t PitchClassSet::distance(const PitchClassSet other) const
 {
     return std::popcount(static_cast<std::uint16_t>(mask_ ^ other.mask_));
 }
 
-std::vector<int> PitchClassSet::pitchClasses() const
+std::vector<std::int32_t> PitchClassSet::pitchClasses() const
 {
-    std::vector<int> result;
-    for (int pitchClass = 0; pitchClass < kSemitonesPerOctave; ++pitchClass)
+    std::vector<std::int32_t> result;
+    for (std::int32_t pitchClass = 0; pitchClass < kSemitonesPerOctave; ++pitchClass)
     {
         if (contains(pitchClass))
         {

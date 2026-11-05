@@ -7,6 +7,7 @@
 #include "engine/theory/Degrees.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 using namespace guitarcomposer::theory;
 using namespace testdata;
@@ -14,7 +15,7 @@ using namespace testdata;
 namespace
 {
 
-std::optional<TwoFive> twoFiveOf(const Scale& scale, const int targetDegree, const Stack stack)
+std::optional<TwoFive> twoFiveOf(const Scale& scale, const std::int32_t targetDegree, const Stack stack)
 {
     return secondaryTwoFive(scale, targetDegree, stack, shippedCatalogue());
 }

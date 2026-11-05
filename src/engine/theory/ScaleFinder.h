@@ -6,6 +6,7 @@
 #include "engine/theory/PitchClassSet.h"
 #include "engine/theory/Scale.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -17,7 +18,7 @@ struct ScaleFilters
 {
     PitchClassSet requiredNotes{};
     std::vector<Chord> requiredChords{};
-    std::optional<int> root{};
+    std::optional<std::int32_t> root{};
     std::string family{};
     std::string moodTag{};
     std::string nameSearch{};
@@ -42,10 +43,10 @@ struct ScaleMatch
     Scale scale;
     PitchClassSet matchedNotes{};
     PitchClassSet otherNotes{};
-    int fittingChords = 0;
-    int evaluatedChords = 0;
-    int tonicChords = 0;
-    int dominantChords = 0;
+    std::int32_t fittingChords = 0;
+    std::int32_t evaluatedChords = 0;
+    std::int32_t tonicChords = 0;
+    std::int32_t dominantChords = 0;
     bool firstChordIsTonic = false;
     bool hasTonicNote = false;
     bool hasDominantNote = false;

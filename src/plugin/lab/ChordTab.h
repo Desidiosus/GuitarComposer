@@ -5,6 +5,7 @@
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/Voicing.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -23,11 +24,11 @@ class ChordTab final : public LabTab
   private:
     struct Analysis
     {
-        std::vector<int> notes;
+        std::vector<std::int32_t> notes;
         std::string name;
         std::string details;
         std::string error;
-        int errorColumn = -1;
+        std::int32_t errorColumn = -1;
     };
 
     static Analysis analyse(const std::string& text, const theory::Catalogue& catalogue, theory::DisplayOptions options,
@@ -41,7 +42,7 @@ class ChordTab final : public LabTab
     juce::Label caret_;
     juce::TextEditor details_;
     ResultActions actions_;
-    std::vector<int> notes_;
+    std::vector<std::int32_t> notes_;
     std::string chordName_;
 };
 

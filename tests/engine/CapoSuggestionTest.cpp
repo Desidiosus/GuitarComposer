@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <initializer_list>
 #include <string_view>
 #include <vector>
@@ -22,7 +23,7 @@ std::vector<CapoOption> suggestionsFor(const std::initializer_list<std::string_v
     return suggestCapo(chordsOf(symbols), profile, shippedSources());
 }
 
-std::size_t positionOfCapo(const std::vector<CapoOption>& options, const int capo)
+std::size_t positionOfCapo(const std::vector<CapoOption>& options, const std::int32_t capo)
 {
     return static_cast<std::size_t>(std::ranges::find(options, capo, &CapoOption::capo) - options.begin());
 }

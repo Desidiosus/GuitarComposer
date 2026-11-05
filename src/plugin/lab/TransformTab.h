@@ -11,6 +11,7 @@
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
 
+#include <cstdint>
 #include <expected>
 #include <string>
 #include <vector>
@@ -33,13 +34,13 @@ class TransformTab final : public LabTab
         theory::Scale targetKey;
         std::string chordsText;
         TransformOperation operation;
-        int semitones;
+        std::int32_t semitones;
     };
 
     struct Analysis
     {
         std::string text;
-        std::vector<std::vector<int>> chords;
+        std::vector<std::vector<std::int32_t>> chords;
     };
 
     static Analysis analyse(const Request& request, const theory::Catalogue& catalogue,
@@ -47,7 +48,7 @@ class TransformTab final : public LabTab
     static std::expected<theory::Progression, std::string>
     transformed(const std::vector<theory::Chord>& chords, const Request& request, theory::Accidentals accidentals);
     [[nodiscard]] TransformOperation operation() const;
-    [[nodiscard]] int semitones() const;
+    [[nodiscard]] std::int32_t semitones() const;
     void inputsChanged();
     void showRelevantControls();
     void update();
@@ -62,7 +63,7 @@ class TransformTab final : public LabTab
     KeyPicker targetPicker_;
     ResultActions actions_;
     juce::TextEditor output_;
-    std::vector<std::vector<int>> chordsToPlay_;
+    std::vector<std::vector<std::int32_t>> chordsToPlay_;
 };
 
 } // namespace guitarcomposer::plugin

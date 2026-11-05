@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::theory;
@@ -111,7 +112,7 @@ TEST_CASE("intervals sort by number then by alteration", "[interval]")
 
 TEST_CASE("each semitone distance has one canonical interval that can be respelled", "[interval]")
 {
-    for (int semitones = 0; semitones < kSemitonesPerOctave; ++semitones)
+    for (std::int32_t semitones = 0; semitones < kSemitonesPerOctave; ++semitones)
     {
         CHECK(intervalForSemitones(semitones).semitones() == semitones);
     }

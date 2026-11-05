@@ -8,6 +8,7 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
 
+#include <cstdint>
 #include <ranges>
 
 namespace guitarcomposer::plugin
@@ -34,7 +35,7 @@ std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions&
     return text;
 }
 
-std::string stackedChordLine(const int degree, const std::string& name, const theory::Chord& chord,
+std::string stackedChordLine(const std::int32_t degree, const std::string& name, const theory::Chord& chord,
                              const theory::Scale& key, const theory::Catalogue& catalogue,
                              const theory::DisplayOptions& options)
 {
@@ -44,8 +45,8 @@ std::string stackedChordLine(const int degree, const std::string& name, const th
            (numeral.fellBack ? "  (relative to the major scale)" : "") + "\n";
 }
 
-std::string fittingQualities(const theory::Scale& key, const int degreeNumber, const theory::Catalogue& catalogue,
-                             const theory::DisplayOptions& options)
+std::string fittingQualities(const theory::Scale& key, const std::int32_t degreeNumber,
+                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     const auto fitting = theory::qualitiesFitting(key, degreeNumber, catalogue);
     const auto root = key.notes()[static_cast<std::size_t>(degreeNumber - 1)];
@@ -63,7 +64,7 @@ ScaleTab::ScaleTab(LabContext& labContext)
     : LabTab(labContext), keyPicker_(embeddedCatalogue()), actions_(labContext, [this] { return currentClip(); })
 {
     stack_.addItem("Scale notes", kScaleNotesStack);
-    for (int index = 0; index < kStackNames.size(); ++index)
+    for (std::int32_t index = 0; index < kStackNames.size(); ++index)
     {
         stack_.addItem(kStackNames[index], index + 1);
     }
@@ -94,11 +95,11 @@ void ScaleTab::refresh()
     update();
 }
 
-void ScaleTab::showDegrees(const int wanted)
+void ScaleTab::showDegrees(const std::int32_t wanted)
 {
     degree_.clear(juce::dontSendNotification);
     const auto key = keyPicker_.key();
-    for (int number = 1; number <= static_cast<int>(key.size()); ++number)
+    for (std::int32_t number = 1; number <= static_cast<std::int32_t>(key.size()); ++number)
     {
         degree_.addItem("Chord types on degree " + juce::String(number), number);
     }
@@ -117,7 +118,7 @@ void ScaleTab::selectionChanged()
 void ScaleTab::update()
 {
     const auto key = keyPicker_.key();
-    const int stackId = stack_.getSelectedId();
+    const std::int32_t stackId = stack_.getSelectedId();
     const auto stackIndex = stackId == kScaleNotesStack ? std::nullopt : std::optional(stackId - 1);
     runAnalysis<Analysis>([key, stackIndex, degreeNumber = degree_.getSelectedId(), &catalogue = embeddedCatalogue(),
                            options = context_.processor.displayOptions(), setup = labGuitarSetup(context_.processor)]
@@ -131,9 +132,9 @@ void ScaleTab::update()
                           });
 }
 
-ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<int> stackIndex, const int degreeNumber,
-                                     const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
-                                     const guitar::Setup& setup)
+ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<std::int32_t> stackIndex,
+                                     const std::int32_t degreeNumber, const theory::Catalogue& catalogue,
+                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
     Analysis analysis;
     std::string text = scaleSummary(key, options);

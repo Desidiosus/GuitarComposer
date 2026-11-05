@@ -22,16 +22,16 @@ using theory::kSemitonesPerOctave;
 using theory::PitchClassSet;
 using theory::positiveModulo;
 
-constexpr int kDyadTones = 2;
+constexpr std::int32_t kDyadTones = 2;
 constexpr std::size_t kMinTonesForOptionalRoot = 4;
 
 struct ChordTones
 {
     PitchClassSet allowed;
     PitchClassSet required;
-    int root = 0;
-    std::optional<int> bass;
-    std::vector<std::pair<int, Interval>> intervals;
+    std::int32_t root = 0;
+    std::optional<std::int32_t> bass;
+    std::vector<std::pair<std::int32_t, Interval>> intervals;
 };
 
 PitchClassSet optionalTones(const theory::Chord& chord, const theory::Catalogue* catalogue)
@@ -64,7 +64,7 @@ ChordTones tonesOf(const theory::Chord& chord, const theory::Catalogue* catalogu
     }
     for (const auto& interval : chord.formula())
     {
-        const int relative = interval.pitchClassOffset();
+        const std::int32_t relative = interval.pitchClassOffset();
         tones.intervals.emplace_back(relative, interval);
         if (!optional.contains(relative))
         {
@@ -87,7 +87,7 @@ class Search
           minSounding_(tones_.allowed.size() <= kDyadTones ? kDyadTones : profile.minSoundingStrings()),
           frets_(static_cast<std::size_t>(strings_), kMutedString), stringIntervals_(profile.tuning.intervals())
     {
-        for (int string = 0; string < strings_; ++string)
+        for (std::int32_t string = 0; string < strings_; ++string)
         {
             notesAtCapo_.push_back(profile.tuning.openMidi(string) + profile.capo);
         }
@@ -106,13 +106,13 @@ class Search
   private:
     struct State
     {
-        int sounding = 0;
+        std::int32_t sounding = 0;
         PitchClassSet covered;
         std::uint32_t fretsUsed = 0;
-        int lowestNote = theory::kMidiNoteCount;
+        std::int32_t lowestNote = theory::kMidiNoteCount;
     };
 
-    [[nodiscard]] bool canStartThisWindow(const State& state, const int string) const
+    [[nodiscard]] bool canStartThisWindow(const State& state, const std::int32_t string) const
     {
         const bool frettedAtWindow = ((state.fretsUsed >> window_) & 1u) != 0;
         return frettedAtWindow || string <= lastStringAtWindowFret_ || (window_ == 1 && state.fretsUsed == 0);
@@ -124,10 +124,10 @@ class Search
         Fingering fingering;
         ShapeFacts facts;
         double score = 0.0;
-        int lowestFret = 0;
+        std::int32_t lowestFret = 0;
     };
 
-    using Rank = std::tuple<double, int, const Shape&>;
+    using Rank = std::tuple<double, std::int32_t, const Shape&>;
 
     static Rank rankOf(const Candidate& candidate) { return {candidate.score, candidate.lowestFret, candidate.shape}; }
 
@@ -165,29 +165,29 @@ class Search
         return best;
     }
 
-    [[nodiscard]] int noteAt(const int string, const int fret) const
+    [[nodiscard]] std::int32_t noteAt(const std::int32_t string, const std::int32_t fret) const
     {
         return notesAtCapo_[static_cast<std::size_t>(string)] + fret;
     }
 
-    [[nodiscard]] int pitchClassAt(const int string, const int fret) const
+    [[nodiscard]] std::int32_t pitchClassAt(const std::int32_t string, const std::int32_t fret) const
     {
         return positiveModulo(noteAt(string, fret), kSemitonesPerOctave);
     }
 
     void collectCandidates()
     {
-        const int top = std::min(window_ + profile_.maxSpan - 1, profile_.fretsAboveCapo());
+        const std::int32_t top = std::min(window_ + profile_.maxSpan - 1, profile_.fretsAboveCapo());
         stringOptions_.assign(static_cast<std::size_t>(strings_), {kMutedString});
         reach_.assign(static_cast<std::size_t>(strings_) + 1, PitchClassSet{});
         lastStringAtWindowFret_ = -1;
-        for (int string = strings_ - 1; string >= 0; --string)
+        for (std::int32_t string = strings_ - 1; string >= 0; --string)
         {
             auto& options = stringOptions_[static_cast<std::size_t>(string)];
             auto reachable = reach_[static_cast<std::size_t>(string) + 1];
-            for (int fret = 0; fret <= top; fret = fret == 0 ? window_ : fret + 1)
+            for (std::int32_t fret = 0; fret <= top; fret = fret == 0 ? window_ : fret + 1)
             {
-                if (const int pitchClass = pitchClassAt(string, fret); tones_.allowed.contains(pitchClass))
+                if (const std::int32_t pitchClass = pitchClassAt(string, fret); tones_.allowed.contains(pitchClass))
                 {
                     options.push_back(fret);
                     reachable = reachable.with(pitchClass);
@@ -201,7 +201,7 @@ class Search
         }
     }
 
-    void visit(const int string, const State& state)
+    void visit(const std::int32_t string, const State& state)
     {
         if (state.sounding + (strings_ - string) < minSounding_)
         {
@@ -221,7 +221,7 @@ class Search
             return;
         }
 
-        for (const int fret : stringOptions_[static_cast<std::size_t>(string)])
+        for (const std::int32_t fret : stringOptions_[static_cast<std::size_t>(string)])
         {
             frets_[static_cast<std::size_t>(string)] = fret;
             State next = state;
@@ -242,7 +242,7 @@ class Search
 
     void finish(const State& state)
     {
-        const int bass = positiveModulo(state.lowestNote, kSemitonesPerOctave);
+        const std::int32_t bass = positiveModulo(state.lowestNote, kSemitonesPerOctave);
         if (tones_.bass && bass != *tones_.bass)
         {
             return;
@@ -263,7 +263,7 @@ class Search
         {
             return;
         }
-        const int lowestFret = shape.lowestFret().value_or(0);
+        const std::int32_t lowestFret = shape.lowestFret().value_or(0);
         Candidate candidate{.shape = std::move(shape),
                             .fingering = *std::move(fingering),
                             .facts = std::move(facts),
@@ -284,7 +284,7 @@ class Search
         return fingerShape(shape, profile_.maxFingers);
     }
 
-    [[nodiscard]] ShapeFacts factsFor(const State& state, const int bass, const ShapeKey& key,
+    [[nodiscard]] ShapeFacts factsFor(const State& state, const std::int32_t bass, const ShapeKey& key,
                                       const bool inLibrary) const
     {
         ShapeFacts facts;
@@ -310,15 +310,15 @@ class Search
     const Profile& profile_;
     const ShapeSources& sources_;
     ChordTones tones_;
-    int strings_ = 0;
-    int minSounding_ = 0;
-    int window_ = 1;
-    std::vector<int> frets_;
-    std::vector<int> stringIntervals_;
-    std::vector<int> notesAtCapo_;
-    std::vector<std::vector<int>> stringOptions_;
+    std::int32_t strings_ = 0;
+    std::int32_t minSounding_ = 0;
+    std::int32_t window_ = 1;
+    std::vector<std::int32_t> frets_;
+    std::vector<std::int32_t> stringIntervals_;
+    std::vector<std::int32_t> notesAtCapo_;
+    std::vector<std::vector<std::int32_t>> stringOptions_;
     std::vector<PitchClassSet> reach_;
-    int lastStringAtWindowFret_ = -1;
+    std::int32_t lastStringAtWindowFret_ = -1;
     std::vector<Candidate> candidates_;
 };
 

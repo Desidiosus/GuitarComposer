@@ -2,6 +2,7 @@
 #include "engine/theory/Chord.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -46,7 +47,7 @@ PitchClassSet Chord::pitchClasses() const
     return set;
 }
 
-int Chord::bassPitchClass() const
+std::int32_t Chord::bassPitchClass() const
 {
     return bass_ ? bass_->pitchClass() : root_.pitchClass();
 }

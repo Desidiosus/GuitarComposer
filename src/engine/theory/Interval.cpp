@@ -6,6 +6,7 @@
 
 #include <array>
 #include <charconv>
+#include <cstdint>
 #include <string_view>
 
 namespace guitarcomposer::theory
@@ -13,29 +14,29 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr int kMaxIntervalNumber = 15;
-constexpr int kMinAlteration = kTripleFlat;
-constexpr int kMaxAlteration = kDoubleSharp;
+constexpr std::int32_t kMaxIntervalNumber = 15;
+constexpr std::int32_t kMinAlteration = kTripleFlat;
+constexpr std::int32_t kMaxAlteration = kDoubleSharp;
 
 constexpr std::array<std::string_view, kLettersPerOctave> kOrdinals{"unison", "second", "third",  "fourth",
                                                                     "fifth",  "sixth",  "seventh"};
 
-std::size_t simpleIndex(const int number)
+std::size_t simpleIndex(const std::int32_t number)
 {
     return static_cast<std::size_t>((number - 1) % kLettersPerOctave);
 }
 
-Note naturalAbove(const int number)
+Note naturalAbove(const std::int32_t number)
 {
     return {letterFromIndex(number - 1), kNatural};
 }
 
-bool isPerfectClass(const int simpleNumber)
+bool isPerfectClass(const std::int32_t simpleNumber)
 {
     return simpleNumber == 1 || simpleNumber == 4 || simpleNumber == 5;
 }
 
-IntervalQuality perfectClassQuality(const int alteration)
+IntervalQuality perfectClassQuality(const std::int32_t alteration)
 {
     switch (alteration)
     {
@@ -52,7 +53,7 @@ IntervalQuality perfectClassQuality(const int alteration)
     }
 }
 
-IntervalQuality imperfectClassQuality(const int alteration)
+IntervalQuality imperfectClassQuality(const std::int32_t alteration)
 {
     switch (alteration)
     {
@@ -95,22 +96,22 @@ std::string_view qualityWord(const IntervalQuality quality)
 
 } // namespace
 
-int Interval::simpleNumber() const
+std::int32_t Interval::simpleNumber() const
 {
-    return static_cast<int>(simpleIndex(number_)) + 1;
+    return static_cast<std::int32_t>(simpleIndex(number_)) + 1;
 }
 
-int Interval::semitones() const
+std::int32_t Interval::semitones() const
 {
     return naturalAbove(number_).pitchClass() + kSemitonesPerOctave * ((number_ - 1) / kLettersPerOctave) + alteration_;
 }
 
-int Interval::pitchClassOffset() const
+std::int32_t Interval::pitchClassOffset() const
 {
     return positiveModulo(semitones(), kSemitonesPerOctave);
 }
 
-int Interval::fifths() const
+std::int32_t Interval::fifths() const
 {
     return naturalAbove(number_).fifths() + kFifthsPerSharp * alteration_;
 }
@@ -146,7 +147,7 @@ std::expected<Interval, ParseError> parseInterval(const std::string_view token)
             ParseError{.position = length, .token = std::string(token), .message = "missing interval number"});
     }
 
-    int number = 0;
+    std::int32_t number = 0;
     const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), number);
     if (error == std::errc::result_out_of_range)
     {
@@ -175,7 +176,7 @@ std::expected<Interval, ParseError> parseInterval(const std::string_view token)
     return Interval(number, alteration);
 }
 
-Interval intervalForSemitones(const int semitones)
+Interval intervalForSemitones(const std::int32_t semitones)
 {
     static constexpr std::array kIntervals{kPerfectUnison, kMinorSecond,   kMajorSecond,     kMinorThird,
                                            kMajorThird,    kPerfectFourth, kAugmentedFourth, kPerfectFifth,
@@ -183,17 +184,18 @@ Interval intervalForSemitones(const int semitones)
     return kIntervals[static_cast<std::size_t>(positiveModulo(semitones, kSemitonesPerOctave))];
 }
 
-Interval enharmonic(const Interval interval, const int steps)
+Interval enharmonic(const Interval interval, const std::int32_t steps)
 {
-    const int number = interval.number() + steps;
+    const std::int32_t number = interval.number() + steps;
     return Interval(number, interval.semitones() - Interval(number).semitones());
 }
 
 Interval intervalBetween(const Note from, const Note to)
 {
-    const int number = positiveModulo(letterIndex(to.letter()) - letterIndex(from.letter()), kLettersPerOctave) + 1;
-    const int fifthsDifference = to.fifths() - from.fifths();
-    const int alteration = (fifthsDifference - naturalAbove(number).fifths()) / kFifthsPerSharp;
+    const std::int32_t number =
+        positiveModulo(letterIndex(to.letter()) - letterIndex(from.letter()), kLettersPerOctave) + 1;
+    const std::int32_t fifthsDifference = to.fifths() - from.fifths();
+    const std::int32_t alteration = (fifthsDifference - naturalAbove(number).fifths()) / kFifthsPerSharp;
     return Interval(number, alteration);
 }
 

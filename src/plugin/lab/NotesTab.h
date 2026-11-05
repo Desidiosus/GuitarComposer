@@ -4,6 +4,7 @@
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
 
+#include <cstdint>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -25,7 +26,7 @@ class NotesTab final : public LabTab
     juce::TextEditor input_;
     juce::Label result_;
     ResultActions actions_;
-    std::vector<int> midiNotes_;
+    std::vector<std::int32_t> midiNotes_;
 };
 
 } // namespace guitarcomposer::plugin

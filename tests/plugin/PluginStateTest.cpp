@@ -6,13 +6,14 @@
 #include "plugin/lab/LabSettings.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 
 using namespace guitarcomposer::plugin;
 
 namespace
 {
 
-constexpr int kVersionBeforeUserSettings = 2;
+constexpr std::int32_t kVersionBeforeUserSettings = 2;
 
 } // namespace
 
@@ -20,7 +21,7 @@ TEST_CASE("the default state is versioned and never empty", "[state]")
 {
     const auto state = makeDefaultState();
     CHECK(state.hasType(ids::kState));
-    CHECK(static_cast<int>(state.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
+    CHECK(static_cast<std::int32_t>(state.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
 
     const auto xml = state.createXml();
     REQUIRE(xml != nullptr);
@@ -82,7 +83,7 @@ TEST_CASE("restoring an older state keeps only what belongs to the song", "[stat
     CHECK_FALSE(static_cast<bool>(restored->getProperty("previewSound")));
     CHECK(restored->getNumChildren() == 1);
     const auto restoredInstrument = restored->getChildWithName(ids::kInstrument);
-    CHECK(static_cast<int>(restoredInstrument.getProperty(ids::kCapo)) == 3);
+    CHECK(static_cast<std::int32_t>(restoredInstrument.getProperty(ids::kCapo)) == 3);
     CHECK_FALSE(restoredInstrument.hasProperty("leftHanded"));
     CHECK_FALSE(restoredInstrument.hasProperty("maxSpan"));
 }

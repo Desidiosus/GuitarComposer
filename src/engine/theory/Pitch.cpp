@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <charconv>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -13,20 +14,20 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr int kLowestSafeOctave = -2;
-constexpr int kHighestSafeOctave = 11;
+constexpr std::int32_t kLowestSafeOctave = -2;
+constexpr std::int32_t kHighestSafeOctave = 11;
 
-int displayOffset(const OctaveConvention convention)
+std::int32_t displayOffset(const OctaveConvention convention)
 {
     return convention == OctaveConvention::MiddleC3 ? 1 : 0;
 }
 
-bool isOctaveSafeForArithmetic(const int octave)
+bool isOctaveSafeForArithmetic(const std::int32_t octave)
 {
     return octave >= kLowestSafeOctave && octave <= kHighestSafeOctave;
 }
 
-std::expected<int, ParseError> parseOctave(const std::string_view text, const std::size_t start)
+std::expected<std::int32_t, ParseError> parseOctave(const std::string_view text, const std::size_t start)
 {
     const auto octaveText = text.substr(start);
     if (octaveText.empty())
@@ -34,7 +35,7 @@ std::expected<int, ParseError> parseOctave(const std::string_view text, const st
         return std::unexpected(ParseError{.position = start, .token = "", .message = "missing octave"});
     }
 
-    int octave = 0;
+    std::int32_t octave = 0;
     const auto [end, error] = std::from_chars(octaveText.data(), octaveText.data() + octaveText.size(), octave);
     if (error != std::errc{})
     {
@@ -59,16 +60,16 @@ std::expected<int, ParseError> parseOctave(const std::string_view text, const st
 
 } // namespace
 
-Pitch::Pitch(const Note note, const int octave) : note_(note), octave_(octave) {}
+Pitch::Pitch(const Note note, const std::int32_t octave) : note_(note), octave_(octave) {}
 
-Pitch Pitch::fromMidi(const int midi, Note spelling)
+Pitch Pitch::fromMidi(const std::int32_t midi, Note spelling)
 {
     assert(spelling.pitchClass() == positiveModulo(midi, kSemitonesPerOctave));
-    const int letterBase = naturalPitchClass(spelling.letter()) + spelling.alteration();
+    const std::int32_t letterBase = naturalPitchClass(spelling.letter()) + spelling.alteration();
     return {spelling, (midi - letterBase) / kSemitonesPerOctave + kLowestMidiOctave};
 }
 
-int Pitch::midi() const
+std::int32_t Pitch::midi() const
 {
     return kSemitonesPerOctave * (octave_ - kLowestMidiOctave) + naturalPitchClass(note_.letter()) + note_.alteration();
 }

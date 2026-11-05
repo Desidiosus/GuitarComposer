@@ -2,6 +2,7 @@
 #include "plugin/WindowSizing.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <iterator>
 
 namespace guitarcomposer::plugin
@@ -15,10 +16,10 @@ bool fits(const WindowSize inner, const WindowSize outer)
     return inner.width <= outer.width && inner.height <= outer.height;
 }
 
-long long squaredDistance(const WindowSize from, const WindowSize to)
+std::int64_t squaredDistance(const WindowSize from, const WindowSize to)
 {
-    const long long width = to.width - from.width;
-    const long long height = to.height - from.height;
+    const std::int64_t width = to.width - from.width;
+    const std::int64_t height = to.height - from.height;
     return width * width + height * height;
 }
 

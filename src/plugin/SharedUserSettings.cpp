@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/SharedUserSettings.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
 
-constexpr int kReloadIntervalMs = 1000;
+constexpr std::int32_t kReloadIntervalMs = 1000;
 
 } // namespace
 

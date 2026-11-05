@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <utility>
@@ -11,7 +12,7 @@ namespace guitarcomposer::plugin
 class TopBar final : public juce::Component
 {
   public:
-    TopBar(std::function<void()> onSettings, std::function<void(int)> onViewChosen);
+    TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen);
 
     void addView(const juce::String& name, const juce::String& hintText);
 
@@ -31,14 +32,14 @@ class TopBar final : public juce::Component
     class ViewTabs final : public juce::TabbedButtonBar
     {
       public:
-        explicit ViewTabs(std::function<void(int)> onChosen)
+        explicit ViewTabs(std::function<void(std::int32_t)> onChosen)
             : TabbedButtonBar(TabsAtTop), onChosen_(std::move(onChosen))
         {
         }
-        void currentTabChanged(int index, const juce::String&) override;
+        void currentTabChanged(std::int32_t index, const juce::String&) override;
 
       private:
-        std::function<void(int)> onChosen_;
+        std::function<void(std::int32_t)> onChosen_;
     };
 
     GearButton settings_;

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <initializer_list>
 #include <set>
 #include <string>
@@ -137,7 +138,7 @@ TEST_CASE("scales containing chords hold every tone of every chord", "[scale-fin
 
 TEST_CASE("a pinned root keeps the scales on that tonic", "[scale-finder]")
 {
-    const int d = Note(Letter::D, kNatural).pitchClass();
+    const std::int32_t d = Note(Letter::D, kNatural).pitchClass();
     const auto onD = find({.filters = {.root = d}});
     CHECK(onD.size() == kScaleTypeCount);
     for (const auto& row : onD)
@@ -145,7 +146,7 @@ TEST_CASE("a pinned root keeps the scales on that tonic", "[scale-finder]")
         CHECK(row.scale.tonic().pitchClass() == d);
     }
 
-    const int dFlat = Note(Letter::D, kFlat).pitchClass();
+    const std::int32_t dFlat = Note(Letter::D, kFlat).pitchClass();
     CHECK(listed(find({.filters = {.root = dFlat}}), "Db Major"));
 }
 
@@ -251,7 +252,7 @@ TEST_CASE("each step of the order decides a tie the earlier steps leave", "[scal
 TEST_CASE("a single material note ranks the scales on that tonic first", "[scale-finder]")
 {
     const auto rows = find({.material = {.notes = notesOf("E")}});
-    const int e = Note(Letter::E, kNatural).pitchClass();
+    const std::int32_t e = Note(Letter::E, kNatural).pitchClass();
     CHECK(namesOf(rows).front() == "E Major");
     CHECK(namesOf(rows)[1] == "E Aeolian");
     CHECK(ranksAbove(rows, "C Major", "A Major"));

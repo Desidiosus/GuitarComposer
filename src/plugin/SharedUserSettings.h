@@ -3,6 +3,7 @@
 
 #include "plugin/UserSettingsFile.h"
 
+#include <cstdint>
 #include <juce_events/juce_events.h>
 
 namespace guitarcomposer::plugin
@@ -63,7 +64,7 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
     void stopReloadingIfIdle();
 
     UserSettingsFile file_;
-    int openEditors_ = 0;
+    std::int32_t openEditors_ = 0;
     juce::ListenerList<Listener, juce::Array<Listener*, juce::CriticalSection>> listeners_;
 };
 

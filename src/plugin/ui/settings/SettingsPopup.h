@@ -5,6 +5,7 @@
 #include "plugin/ui/settings/GeneralSettingsPage.h"
 #include "plugin/ui/settings/GuitarSettingsPage.h"
 
+#include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace guitarcomposer::plugin
@@ -40,10 +41,10 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
     {
       public:
         PageTabs() : TabbedComponent(juce::TabbedButtonBar::TabsAtTop) {}
-        void currentTabChanged(int, const juce::String&) override;
+        void currentTabChanged(std::int32_t, const juce::String&) override;
 
       protected:
-        juce::TabBarButton* createTabButton(const juce::String& name, int) override;
+        juce::TabBarButton* createTabButton(const juce::String& name, std::int32_t) override;
     };
 
     class Dialog final : public Component
@@ -58,7 +59,7 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
 
     void close();
     void refresh();
-    [[nodiscard]] juce::Rectangle<int> dialogBounds() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> dialogBounds() const;
 
     SharedUserSettings& settings_;
     GeneralSettingsPage general_;

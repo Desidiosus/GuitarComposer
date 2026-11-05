@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -12,7 +13,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kSegmentRadioGroup = 1;
+constexpr std::int32_t kSegmentRadioGroup = 1;
 
 } // namespace
 
@@ -24,7 +25,7 @@ SegmentedChoice::Segment::Segment(const Option& option, const bool hasDivider)
     setClickingTogglesState(true);
 }
 
-int SegmentedChoice::Segment::preferredWidth() const
+std::int32_t SegmentedChoice::Segment::preferredWidth() const
 {
     return std::max(textWidth(textFont(*this), getButtonText()), textWidth(smallFont(*this), examples_)) +
            2 * Metrics::kSegmentPadding;
@@ -73,13 +74,13 @@ SegmentedChoice::SegmentedChoice(const std::vector<Option>& options)
     for (std::size_t index = 0; index < options.size(); ++index)
     {
         auto& segment = *segments_.emplace_back(std::make_unique<Segment>(options[index], index > 0));
-        segment.onClick = [this, index = static_cast<int>(index)] { segmentClicked(index); };
+        segment.onClick = [this, index = static_cast<std::int32_t>(index)] { segmentClicked(index); };
         addAndMakeVisible(segment);
     }
     setSelectedIndex(0);
 }
 
-void SegmentedChoice::setSelectedIndex(const int index)
+void SegmentedChoice::setSelectedIndex(const std::int32_t index)
 {
     selected_ = index;
     for (std::size_t segment = 0; segment < segments_.size(); ++segment)
@@ -88,7 +89,7 @@ void SegmentedChoice::setSelectedIndex(const int index)
     }
 }
 
-void SegmentedChoice::segmentClicked(const int index)
+void SegmentedChoice::segmentClicked(const std::int32_t index)
 {
     if (index != selected_)
     {
@@ -97,22 +98,22 @@ void SegmentedChoice::segmentClicked(const int index)
     }
 }
 
-juce::Point<int> SegmentedChoice::preferredSize() const
+juce::Point<std::int32_t> SegmentedChoice::preferredSize() const
 {
-    int width = 0;
+    std::int32_t width = 0;
     for (const auto& segment : segments_)
     {
         width += segment->preferredWidth();
     }
     const bool hasExamples = std::ranges::any_of(segments_, [](const auto& segment) { return segment->hasExamples(); });
-    const int twoLineHeight = juce::roundToInt(textFont(*this).getHeight() + smallFont(*this).getHeight()) +
-                              Metrics::kExamplesGap + 2 * Metrics::kTwoLineInset;
+    const std::int32_t twoLineHeight = juce::roundToInt(textFont(*this).getHeight() + smallFont(*this).getHeight()) +
+                                       Metrics::kExamplesGap + 2 * Metrics::kTwoLineInset;
     return {width, hasExamples ? std::max(Metrics::kTwoLineControlHeight, twoLineHeight) : Metrics::kControlHeight};
 }
 
 void SegmentedChoice::resized()
 {
-    int x = 0;
+    std::int32_t x = 0;
     for (const auto& segment : segments_)
     {
         segment->setBounds(x, 0, segment->preferredWidth(), getHeight());

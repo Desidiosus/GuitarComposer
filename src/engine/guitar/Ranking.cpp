@@ -2,6 +2,7 @@
 #include "engine/guitar/Ranking.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <iterator>
 #include <ranges>
 
@@ -30,9 +31,9 @@ class Tally
     std::vector<ScoreTerm>* terms_;
 };
 
-int sharedFingerCount(const Fingering& fingering)
+std::int32_t sharedFingerCount(const Fingering& fingering)
 {
-    return static_cast<int>(
+    return static_cast<std::int32_t>(
         std::ranges::count_if(fingering.barres, [](const Barre& barre) { return barre.finger != 1; }));
 }
 
@@ -50,15 +51,15 @@ bool againstStyle(const Shape& shape, const ShapeStyle style)
     return false;
 }
 
-int fretsOutside(const Shape& shape, const Profile& profile)
+std::int32_t fretsOutside(const Shape& shape, const Profile& profile)
 {
     const auto& region = profile.preferences.region;
     if (!region)
     {
         return 0;
     }
-    const int low = profile.capo + shape.lowestFret().value_or(0);
-    const int high = profile.capo + shape.highestFret().value_or(0);
+    const std::int32_t low = profile.capo + shape.lowestFret().value_or(0);
+    const std::int32_t high = profile.capo + shape.highestFret().value_or(0);
     return std::max(0, region->low - low) + std::max(0, high - region->high);
 }
 

@@ -3,17 +3,19 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
 
-constexpr int kStepReportDelayMs = 400;
+constexpr std::int32_t kStepReportDelayMs = 400;
 
 } // namespace
 
-NumberStepper::NumberStepper(const int minimum, const int maximum)
+NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maximum)
 {
     slider_.setRange(minimum, maximum, 1);
     slider_.onValueChange = [this] { startTimer(kStepReportDelayMs); };
@@ -28,7 +30,7 @@ NumberStepper::~NumberStepper()
     }
 }
 
-void NumberStepper::setValue(const int value)
+void NumberStepper::setValue(const std::int32_t value)
 {
     if (!isTimerRunning())
     {
@@ -50,7 +52,7 @@ void NumberStepper::report()
     }
 }
 
-juce::Point<int> NumberStepper::preferredSize() const
+juce::Point<std::int32_t> NumberStepper::preferredSize() const
 {
     return {2 * widthForFont(*this, Metrics::kSmallButtonSize) + widthForFont(*this, Metrics::kStepperValueWidth),
             Metrics::kControlHeight};

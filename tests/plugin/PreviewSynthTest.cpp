@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <cmath>
+#include <cstdint>
 #include <ranges>
 #include <span>
 #include <vector>
@@ -17,22 +18,22 @@ namespace
 {
 
 constexpr double kSampleRate = 48000.0;
-constexpr int kBlockSize = 512;
+constexpr std::int32_t kBlockSize = 512;
 constexpr float kVelocity = 100.0f / guitarcomposer::theory::kHighestMidiVelocity;
 constexpr double kPeakLevel = kVelocity * kFullVelocityLevel;
 
-int blocksLasting(const double seconds)
+std::int32_t blocksLasting(const double seconds)
 {
-    return static_cast<int>(std::ceil(seconds * kSampleRate / kBlockSize));
+    return static_cast<std::int32_t>(std::ceil(seconds * kSampleRate / kBlockSize));
 }
 
-std::vector<float> render(const int note, const int heldBlocks, const int releaseBlocks)
+std::vector<float> render(const std::int32_t note, const std::int32_t heldBlocks, const std::int32_t releaseBlocks)
 {
     PreviewSynth synth;
     synth.prepare(kSampleRate);
     juce::AudioBuffer<float> buffer(1, kBlockSize);
     std::vector<float> output;
-    for (int block = 0; block < heldBlocks + releaseBlocks; ++block)
+    for (std::int32_t block = 0; block < heldBlocks + releaseBlocks; ++block)
     {
         juce::MidiBuffer midi;
         if (block == 0)
@@ -50,9 +51,9 @@ std::vector<float> render(const int note, const int heldBlocks, const int releas
     return output;
 }
 
-int risingZeroCrossings(const std::vector<float>& samples)
+std::int32_t risingZeroCrossings(const std::vector<float>& samples)
 {
-    int crossings = 0;
+    std::int32_t crossings = 0;
     for (std::size_t index = 1; index < samples.size(); ++index)
     {
         if (samples[index - 1] < 0.0f && samples[index] >= 0.0f)
@@ -72,8 +73,8 @@ float peak(const auto& samples)
 
 TEST_CASE("the preview synth plays each note at its pitch", "[synth]")
 {
-    const int note = GENERATE(21, 57, 69, 108);
-    const int blocks = blocksLasting(10.0);
+    const std::int32_t note = GENERATE(21, 57, 69, 108);
+    const std::int32_t blocks = blocksLasting(10.0);
     const auto samples = render(note, blocks, 0);
 
     const double seconds = blocks * kBlockSize / kSampleRate;
@@ -95,7 +96,7 @@ TEST_CASE("a held note keeps a steady level over a long render", "[synth]")
 
 TEST_CASE("the preview synth starts and releases without clicks", "[synth]")
 {
-    const int note = 81;
+    const std::int32_t note = 81;
     const auto samples = render(note, 20, 40);
 
     const double phaseStep =

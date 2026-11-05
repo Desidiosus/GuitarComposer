@@ -6,15 +6,17 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/StateValues.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 namespace
 {
 
-constexpr int kLowestKey = theory::kMiddleC - 2 * theory::kSemitonesPerOctave;
-constexpr int kHighestKey = theory::kMiddleC + 3 * theory::kSemitonesPerOctave;
-constexpr int kMiddleCOctave = 4;
-constexpr int kHeldNoteChecksPerSecond = 10;
+constexpr std::int32_t kLowestKey = theory::kMiddleC - 2 * theory::kSemitonesPerOctave;
+constexpr std::int32_t kHighestKey = theory::kMiddleC + 3 * theory::kSemitonesPerOctave;
+constexpr std::int32_t kMiddleCOctave = 4;
+constexpr std::int32_t kHeldNoteChecksPerSecond = 10;
 
 std::string ruleText(const theory::ChordName& name)
 {
@@ -48,21 +50,21 @@ class NameNotesTab::ToggleKeyboard final : public juce::MidiKeyboardComponent
         setAvailableRange(kLowestKey, kHighestKey);
     }
 
-    bool mouseDownOnKey(const int note, const juce::MouseEvent&) override
+    bool mouseDownOnKey(const std::int32_t note, const juce::MouseEvent&) override
     {
         tab_.toggle(note);
         return false;
     }
 
-    bool mouseDraggedToKey(int, const juce::MouseEvent&) override { return false; }
+    bool mouseDraggedToKey(std::int32_t, const juce::MouseEvent&) override { return false; }
 
-    void drawWhiteNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
+    void drawWhiteNote(const std::int32_t note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
                        const bool isOver, const juce::Colour lineColour, const juce::Colour textColour) override
     {
         MidiKeyboardComponent::drawWhiteNote(note, g, area, isDown || tab_.isLit(note), isOver, lineColour, textColour);
     }
 
-    void drawBlackNote(const int note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
+    void drawBlackNote(const std::int32_t note, juce::Graphics& g, const juce::Rectangle<float> area, const bool isDown,
                        const bool isOver, const juce::Colour noteFillColour) override
     {
         MidiKeyboardComponent::drawBlackNote(note, g, area, isDown || tab_.isLit(note), isOver, noteFillColour);
@@ -135,7 +137,7 @@ void NameNotesTab::timerCallback()
     update();
 }
 
-void NameNotesTab::toggle(const int note)
+void NameNotesTab::toggle(const std::int32_t note)
 {
     if (!selected_.erase(note))
     {
@@ -145,15 +147,15 @@ void NameNotesTab::toggle(const int note)
     update();
 }
 
-bool NameNotesTab::isLit(const int note) const
+bool NameNotesTab::isLit(const std::int32_t note) const
 {
     return selected_.contains(note) || heldInput_[static_cast<std::size_t>(note)];
 }
 
-std::vector<int> NameNotesTab::currentNotes() const
+std::vector<std::int32_t> NameNotesTab::currentNotes() const
 {
-    std::vector<int> notes;
-    for (int note = 0; note < theory::kMidiNoteCount; ++note)
+    std::vector<std::int32_t> notes;
+    for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
     {
         if (isLit(note))
         {
@@ -166,7 +168,7 @@ std::vector<int> NameNotesTab::currentNotes() const
 void NameNotesTab::storeSelection() const
 {
     juce::StringArray tokens;
-    for (const int note : selected_)
+    for (const std::int32_t note : selected_)
     {
         tokens.add(juce::String(note));
     }
@@ -194,12 +196,12 @@ void NameNotesTab::update()
                         });
 }
 
-NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<int>& notes, const theory::Catalogue& catalogue,
+NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<std::int32_t>& notes, const theory::Catalogue& catalogue,
                                           const theory::DisplayOptions& options)
 {
     const auto named = theory::nameNotes(theory::NoteInput::fromMidi(notes), catalogue, {}, options);
 
-    const auto pitchText = [&](const int note)
+    const auto pitchText = [&](const std::int32_t note)
     {
         const auto spelled = theory::spell(note % theory::kSemitonesPerOctave, {}, options.spelling);
         return theory::formatPitch(theory::Pitch::fromMidi(note, spelled), options.accidentals, options.octaves);

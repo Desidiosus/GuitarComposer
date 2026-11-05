@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstdint>
 #include <limits>
 #include <vector>
 
@@ -16,9 +17,9 @@ namespace
 
 struct Event
 {
-    int sample;
+    std::int32_t sample;
     bool noteOn;
-    int note;
+    std::int32_t note;
 };
 
 std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
@@ -80,31 +81,33 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
 
 TEST_CASE("audition notes outside the MIDI range play once at the nearest valid note", "[audition]")
 {
-    constexpr int kLowest = std::numeric_limits<int>::min();
-    constexpr int kHighest = std::numeric_limits<int>::max();
+    constexpr std::int32_t kLowest = std::numeric_limits<std::int32_t>::min();
+    constexpr std::int32_t kHighest = std::numeric_limits<std::int32_t>::max();
     const auto [events] =
         makeAuditionSnapshot(MidiClip{.name = "test",
                                       .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
                                                  {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
                                       .beatsPerChord = 1.0});
 
-    std::vector<std::vector<int>> noteOns(3);
-    std::vector<std::vector<int>> noteOffs(3);
+    std::vector<std::vector<std::int32_t>> noteOns(3);
+    std::vector<std::vector<std::int32_t>> noteOffs(3);
     for (const auto& [beat, message] : events)
     {
         (message.isNoteOn() ? noteOns : noteOffs)[static_cast<std::size_t>(beat)].push_back(message.getNoteNumber());
     }
-    CHECK(noteOns == std::vector<std::vector<int>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
-    CHECK(noteOffs == std::vector<std::vector<int>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
+    CHECK(noteOns ==
+          std::vector<std::vector<std::int32_t>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
+    CHECK(noteOffs ==
+          std::vector<std::vector<std::int32_t>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
 {
     constexpr double kSampleRate = 48000.0;
-    constexpr int kBlockSize = 512;
+    constexpr std::int32_t kBlockSize = 512;
     constexpr double kBpm = 120.0;
     constexpr double kSecondsPerMinute = 60.0;
-    constexpr int kNoteOffSample = static_cast<int>(kSampleRate * kSecondsPerMinute / kBpm);
+    constexpr std::int32_t kNoteOffSample = static_cast<std::int32_t>(kSampleRate * kSecondsPerMinute / kBpm);
 
     AuditionPlayer player;
     player.prepare(kSampleRate);
@@ -116,7 +119,7 @@ TEST_CASE("the player emits events at sample offsets inside each block", "[audit
     CHECK(eventsIn(block)[0].noteOn);
     CHECK(eventsIn(block)[0].sample == 0);
 
-    for (int blockIndex = 1; blockIndex < kNoteOffSample / kBlockSize; ++blockIndex)
+    for (std::int32_t blockIndex = 1; blockIndex < kNoteOffSample / kBlockSize; ++blockIndex)
     {
         block.clear();
         player.process(block, kBlockSize, kBpm);

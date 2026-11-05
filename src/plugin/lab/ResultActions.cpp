@@ -4,6 +4,8 @@
 #include "plugin/ClipExport.h"
 #include "plugin/PluginProcessor.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 DragMidiSource::DragMidiSource(std::function<std::optional<MidiClip>()> clipProvider,
@@ -134,7 +136,7 @@ void ResultActions::writeExport(const MidiClip& clip, const juce::File& chosen) 
         juce::AlertWindow::showAsync(
             juce::MessageBoxOptions::makeOptionsOk(juce::MessageBoxIconType::WarningIcon, "Export failed",
                                                    "Couldn't write " + destination.getFullPathName()),
-            [](int) {});
+            [](std::int32_t) {});
     }
 }
 

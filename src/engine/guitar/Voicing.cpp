@@ -2,19 +2,20 @@
 #include "engine/guitar/Voicing.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::guitar
 {
 
-std::vector<int> blockVoicing(const theory::Chord& chord)
+std::vector<std::int32_t> blockVoicing(const theory::Chord& chord)
 {
-    std::vector<int> notes;
+    std::vector<std::int32_t> notes;
     if (const auto bass = chord.bass())
     {
         notes.push_back(kBassRegister + bass->pitchClass());
     }
-    const int root = kChordRegister + chord.root().pitchClass();
+    const std::int32_t root = kChordRegister + chord.root().pitchClass();
     for (const auto& interval : chord.formula())
     {
         notes.push_back(root + interval.semitones());

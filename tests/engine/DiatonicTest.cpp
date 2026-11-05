@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::theory;
@@ -26,9 +27,9 @@ std::vector<Chord> chordsOf(const std::vector<DiatonicChord>& diatonic)
     return chords;
 }
 
-std::vector<int> degreesOf(const std::vector<DiatonicChord>& diatonic)
+std::vector<std::int32_t> degreesOf(const std::vector<DiatonicChord>& diatonic)
 {
-    std::vector<int> degrees;
+    std::vector<std::int32_t> degrees;
     for (const auto& [degree, chord] : diatonic)
     {
         degrees.push_back(degree);
@@ -72,17 +73,17 @@ TEST_CASE("degrees whose stack does not fit are omitted", "[diatonic]")
 {
     const Scale cPentatonic(Note(Letter::C, kNatural), *testCatalogue().scale("major-pentatonic"));
     const auto triads = diatonicChords(cPentatonic, Stack::Triads);
-    CHECK(degreesOf(triads) == std::vector<int>{1, 5});
+    CHECK(degreesOf(triads) == std::vector<std::int32_t>{1, 5});
     CHECK(chordsOf(triads) == std::vector<Chord>{chordOf("C"), chordOf("Am")});
     CHECK(chordsOf(diatonicChords(cPentatonic, Stack::Sevenths)) == std::vector<Chord>{chordOf("Am7")});
-    CHECK(degreesOf(diatonicChords(cPentatonic, Stack::Sus2)) == std::vector<int>{1, 2, 4});
+    CHECK(degreesOf(diatonicChords(cPentatonic, Stack::Sus2)) == std::vector<std::int32_t>{1, 2, 4});
 }
 
 TEST_CASE("sus stacks replace the third", "[diatonic]")
 {
     const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
-    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus2)) == std::vector<int>{1, 2, 4, 5, 6});
-    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus4)) == std::vector<int>{1, 2, 3, 5, 6, 7});
+    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus2)) == std::vector<std::int32_t>{1, 2, 4, 5, 6});
+    CHECK(degreesOf(diatonicChords(cMajor, Stack::Sus4)) == std::vector<std::int32_t>{1, 2, 3, 5, 6, 7});
     CHECK(diatonicChords(cMajor, Stack::Sus4)[0].chord == chordOf("Csus4"));
 }
 

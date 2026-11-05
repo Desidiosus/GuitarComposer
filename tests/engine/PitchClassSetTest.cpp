@@ -4,6 +4,7 @@
 #include "engine/theory/Constants.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::theory;
@@ -40,5 +41,5 @@ TEST_CASE("pitch-class sets support subset and union and intersection and distan
     CHECK(major.distance(minor) == 2);
     CHECK(major.with(11) == majorSeventh);
     CHECK(majorSeventh.without(11) == major);
-    CHECK(majorSeventh.pitchClasses() == std::vector<int>{0, 4, 7, 11});
+    CHECK(majorSeventh.pitchClasses() == std::vector<std::int32_t>{0, 4, 7, 11});
 }

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -19,8 +20,8 @@ using data::Reader;
 using data::readFile;
 
 constexpr auto kFormulaKey = "formula";
-constexpr int kLowestCommonness = 1;
-constexpr int kHighestCommonness = 8;
+constexpr std::int32_t kLowestCommonness = 1;
+constexpr std::int32_t kHighestCommonness = 8;
 
 bool equalsIgnoringCase(std::string_view a, std::string_view b)
 {

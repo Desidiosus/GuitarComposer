@@ -21,12 +21,12 @@ constexpr std::int64_t kFirstDuplicateNumber = 2;
 struct NumberedName
 {
     std::string_view base;
-    std::optional<int> number{};
+    std::optional<std::int32_t> number{};
 };
 
-std::optional<int> numberFrom(const std::string_view digits)
+std::optional<std::int32_t> numberFrom(const std::string_view digits)
 {
-    int number = 0;
+    std::int32_t number = 0;
     if (!std::ranges::all_of(digits, text::isDigit) ||
         std::from_chars(digits.data(), digits.data() + digits.size(), number).ec != std::errc{})
     {

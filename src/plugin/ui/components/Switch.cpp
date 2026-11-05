@@ -3,13 +3,15 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
 
-constexpr int kKnobInset = 2;
+constexpr std::int32_t kKnobInset = 2;
 
 } // namespace
 
@@ -30,7 +32,7 @@ void Switch::setOn(const bool on)
     track_.setToggleState(on, juce::dontSendNotification);
 }
 
-juce::Point<int> Switch::preferredSize() const
+juce::Point<std::int32_t> Switch::preferredSize() const
 {
     return {Metrics::kSwitchWidth, Metrics::kSwitchHeight};
 }

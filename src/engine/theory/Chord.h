@@ -5,6 +5,7 @@
 #include "engine/theory/Note.h"
 #include "engine/theory/PitchClassSet.h"
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -23,7 +24,7 @@ class Chord
     [[nodiscard]] std::vector<Note> notes() const;
     [[nodiscard]] PitchClassSet rootRelativeMask() const;
     [[nodiscard]] PitchClassSet pitchClasses() const;
-    [[nodiscard]] int bassPitchClass() const;
+    [[nodiscard]] std::int32_t bassPitchClass() const;
     [[nodiscard]] bool hasInterval(Interval interval) const;
 
     [[nodiscard]] Chord withBass(std::optional<Note> bass) const;

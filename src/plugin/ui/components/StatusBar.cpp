@@ -3,13 +3,15 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
+
 namespace guitarcomposer::plugin
 {
 
 namespace
 {
 
-constexpr int kHintChecksPerSecond = 10;
+constexpr std::int32_t kHintChecksPerSecond = 10;
 
 } // namespace
 

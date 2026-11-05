@@ -6,6 +6,7 @@
 
 #include <catch2/catch_tostring.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <set>
 #include <string>
 #include <string_view>
@@ -32,7 +33,7 @@ inline guitarcomposer::sketch::ChordSlot noChord(const double length)
     return {.lengthBeats = length};
 }
 
-inline guitarcomposer::sketch::Ending ending(const std::size_t slotCount, std::set<int> passes)
+inline guitarcomposer::sketch::Ending ending(const std::size_t slotCount, std::set<std::int32_t> passes)
 {
     return {.slotCount = slotCount, .passes = std::move(passes)};
 }
@@ -65,7 +66,7 @@ template <> struct Catch::StringMaker<guitarcomposer::sketch::Ending>
     static std::string convert(const guitarcomposer::sketch::Ending& ending)
     {
         return std::to_string(ending.slotCount) + " slots on passes " +
-               Catch::StringMaker<std::set<int>>::convert(ending.passes);
+               Catch::StringMaker<std::set<std::int32_t>>::convert(ending.passes);
     }
 };
 

@@ -3,17 +3,18 @@
 
 #include "engine/guitar/ShapeGenerator.h"
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
 namespace guitarcomposer::guitar
 {
 
-inline constexpr int kDefaultHighestCapo = 7;
+inline constexpr std::int32_t kDefaultHighestCapo = 7;
 
 struct CapoOption
 {
-    int capo = 0;
+    std::int32_t capo = 0;
     double total = 0.0;
     // Each chord as fingered under the capo, with its best shape when one fits.
     std::vector<theory::Chord> chords;
@@ -22,10 +23,10 @@ struct CapoOption
     [[nodiscard]] bool playable() const;
 };
 
-theory::Chord chordUnderCapo(const theory::Chord& sounding, int capo);
+theory::Chord chordUnderCapo(const theory::Chord& sounding, std::int32_t capo);
 
 // Tries every capo up to `highestCapo` in place of the profile's own, best option first.
 std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, const Profile& profile,
-                                    const ShapeSources& sources, int highestCapo = kDefaultHighestCapo);
+                                    const ShapeSources& sources, std::int32_t highestCapo = kDefaultHighestCapo);
 
 } // namespace guitarcomposer::guitar

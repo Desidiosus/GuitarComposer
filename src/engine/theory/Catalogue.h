@@ -6,6 +6,7 @@
 #include "engine/theory/Interval.h"
 #include "engine/theory/PitchClassSet.h"
 
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <string>
@@ -29,7 +30,7 @@ struct ChordQuality
     std::vector<Interval> optional;
     ChordSymbols symbols;
     std::vector<std::string> aliases;
-    int complexity = 1;
+    std::int32_t complexity = 1;
     bool minor = false;
     bool preferred = false;
     PitchClassSet mask;
@@ -46,8 +47,8 @@ struct ScaleType
     std::vector<std::string> aliases;
     std::string family;
     std::string parent;
-    int mode = 1;
-    int commonness = 0;
+    std::int32_t mode = 1;
+    std::int32_t commonness = 0;
     std::vector<Interval> formula;
     std::vector<std::string> tags;
     std::string description;

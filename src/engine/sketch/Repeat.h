@@ -4,17 +4,18 @@
 #include "engine/sketch/Section.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <set>
 
 namespace guitarcomposer::sketch
 {
 
-void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, int passCount);
+void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(Section& section);
-void setPassCount(Section& section, int passCount);
+void setPassCount(Section& section, std::int32_t passCount);
 
-void markEnding(Section& section, std::size_t startSlot, std::size_t slotCount, std::set<int> passes);
-void setEndingPasses(Section& section, std::size_t ending, std::set<int> passes);
+void markEnding(Section& section, std::size_t startSlot, std::size_t slotCount, std::set<std::int32_t> passes);
+void setEndingPasses(Section& section, std::size_t ending, std::set<std::int32_t> passes);
 void removeEnding(Section& section, std::size_t ending);
 
 void moveRepeatStart(Section& section, std::size_t boundarySlot);

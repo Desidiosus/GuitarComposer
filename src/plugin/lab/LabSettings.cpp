@@ -5,6 +5,7 @@
 #include "engine/theory/Diatonic.h"
 
 #include <algorithm>
+#include <cstdint>
 
 namespace guitarcomposer::plugin
 {
@@ -12,10 +13,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kDefaultScaleDegree = 5;
+constexpr std::int32_t kDefaultScaleDegree = 5;
 constexpr auto kDefaultScaleId = "major";
 constexpr auto kDefaultTargetScaleId = "aeolian";
-constexpr int kDefaultTransposeSemitones = 2;
+constexpr std::int32_t kDefaultTransposeSemitones = 2;
 
 } // namespace
 
@@ -29,7 +30,7 @@ juce::ValueTree makeDefaultLabSettings()
     lab.setProperty(ids::kNameNotesSelection, "", nullptr);
     lab.setProperty(ids::kScaleTonic, 0, nullptr);
     lab.setProperty(ids::kScaleId, kDefaultScaleId, nullptr);
-    lab.setProperty(ids::kScaleStack, static_cast<int>(theory::Stack::Sevenths) + 1, nullptr);
+    lab.setProperty(ids::kScaleStack, static_cast<std::int32_t>(theory::Stack::Sevenths) + 1, nullptr);
     lab.setProperty(ids::kScaleDegree, kDefaultScaleDegree, nullptr);
     lab.setProperty(ids::kRomanTonic, 0, nullptr);
     lab.setProperty(ids::kRomanScale, kDefaultScaleId, nullptr);
@@ -54,9 +55,9 @@ juce::ValueTree makeDefaultLabSettings()
     return lab;
 }
 
-int scaleDegreeWithin(const std::size_t scaleSize, const int degree)
+std::int32_t scaleDegreeWithin(const std::size_t scaleSize, const std::int32_t degree)
 {
-    const int degrees = static_cast<int>(scaleSize);
+    const std::int32_t degrees = static_cast<std::int32_t>(scaleSize);
     return degree >= 1 && degree <= degrees ? degree : std::min(kDefaultScaleDegree, degrees);
 }
 

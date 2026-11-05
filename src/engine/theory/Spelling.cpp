@@ -5,6 +5,7 @@
 #include "engine/theory/Constants.h"
 
 #include <array>
+#include <cstdint>
 #include <cstdlib>
 #include <tuple>
 
@@ -28,31 +29,31 @@ constexpr std::array kMixedNames{Note(Letter::C, kNatural), Note(Letter::C, kSha
                                  Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::A, kFlat),
                                  Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
 
-std::size_t index(const int pitchClass)
+std::size_t index(const std::int32_t pitchClass)
 {
     return static_cast<std::size_t>(positiveModulo(pitchClass, kSemitonesPerOctave));
 }
 
-int alterationReaching(const int pitchClass, const Letter letter)
+std::int32_t alterationReaching(const std::int32_t pitchClass, const Letter letter)
 {
-    const int alteration = positiveModulo(pitchClass - naturalPitchClass(letter), kSemitonesPerOctave);
+    const std::int32_t alteration = positiveModulo(pitchClass - naturalPitchClass(letter), kSemitonesPerOctave);
     return alteration > kSemitonesPerHalfOctave ? alteration - kSemitonesPerOctave : alteration;
 }
 
-std::tuple<int, int, int> tonicScore(const Note tonic, const ScaleType& type)
+std::tuple<std::int32_t, std::int32_t, std::int32_t> tonicScore(const Note tonic, const ScaleType& type)
 {
-    int doubles = 0;
-    int total = 0;
+    std::int32_t doubles = 0;
+    std::int32_t total = 0;
     for (const auto& interval : type.formula)
     {
-        const int noteAlteration = std::abs(transpose(tonic, interval).alteration());
+        const std::int32_t noteAlteration = std::abs(transpose(tonic, interval).alteration());
         doubles += noteAlteration >= kDoubleSharp ? 1 : 0;
         total += noteAlteration;
     }
     return {doubles, total, tonic.alteration() > 0 ? 1 : 0};
 }
 
-Note spellOutsideScale(const int pitchClass, const Scale& key)
+Note spellOutsideScale(const std::int32_t pitchClass, const Scale& key)
 {
     const auto tonic = key.tonic();
     const auto interval = intervalForSemitones(pitchClass - tonic.pitchClass());
@@ -63,15 +64,15 @@ Note spellOutsideScale(const int pitchClass, const Scale& key)
 
 } // namespace
 
-Note tonicSpelling(const int pitchClass, const ScaleType& type)
+Note tonicSpelling(const std::int32_t pitchClass, const ScaleType& type)
 {
     std::optional<Note> best;
-    std::tuple<int, int, int> bestScore{};
+    std::tuple<std::int32_t, std::int32_t, std::int32_t> bestScore{};
 
-    for (int index = 0; index < kLettersPerOctave; ++index)
+    for (std::int32_t index = 0; index < kLettersPerOctave; ++index)
     {
         const auto letter = letterFromIndex(index);
-        const int alteration = alterationReaching(pitchClass, letter);
+        const std::int32_t alteration = alterationReaching(pitchClass, letter);
         if (std::abs(alteration) > kSharp)
         {
             continue;
@@ -87,7 +88,7 @@ Note tonicSpelling(const int pitchClass, const ScaleType& type)
     return *best;
 }
 
-Note spell(const int pitchClass, const SpellingContext& context, const SpellingPolicy policy)
+Note spell(const std::int32_t pitchClass, const SpellingContext& context, const SpellingPolicy policy)
 {
     switch (policy)
     {

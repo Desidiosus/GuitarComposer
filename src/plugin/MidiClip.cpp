@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 
 namespace guitarcomposer::plugin
@@ -12,9 +13,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr int kTicksPerQuarter = 960;
+constexpr std::int32_t kTicksPerQuarter = 960;
 constexpr double kMicrosecondsPerMinute = 60'000'000.0;
-constexpr int kTrackNameMetaEvent = 3;
+constexpr std::int32_t kTrackNameMetaEvent = 3;
 
 std::vector<ClipSpan> evenSpans(const MidiClip& clip)
 {
@@ -29,12 +30,12 @@ std::vector<ClipSpan> evenSpans(const MidiClip& clip)
 
 } // namespace
 
-std::vector<int> playableNotes(const std::vector<int>& notes)
+std::vector<std::int32_t> playableNotes(const std::vector<std::int32_t>& notes)
 {
-    std::vector<int> playable;
-    for (const int note : notes)
+    std::vector<std::int32_t> playable;
+    for (const std::int32_t note : notes)
     {
-        if (const int valid = std::clamp(note, theory::kLowestMidiNote, theory::kHighestMidiNote);
+        if (const std::int32_t valid = std::clamp(note, theory::kLowestMidiNote, theory::kHighestMidiNote);
             !std::ranges::contains(playable, valid))
         {
             playable.push_back(valid);
@@ -71,7 +72,7 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
     {
         const double on = span.startBeats * kTicksPerQuarter;
         const double off = on + span.lengthBeats * kTicksPerQuarter;
-        for (const int note : notes)
+        for (const std::int32_t note : notes)
         {
             track.addEvent(juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity), on);
             track.addEvent(juce::MidiMessage::noteOff(kClipChannel, note), off);

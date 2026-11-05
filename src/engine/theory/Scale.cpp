@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cassert>
+#include <cstdint>
 
 namespace guitarcomposer::theory
 {
@@ -27,25 +28,25 @@ PitchClassSet Scale::pitchClasses() const
     return type_->mask.transposed(tonic_.pitchClass());
 }
 
-bool Scale::contains(const int pitchClass) const
+bool Scale::contains(const std::int32_t pitchClass) const
 {
     return pitchClasses().contains(pitchClass);
 }
 
-std::optional<int> Scale::degreeOf(const int pitchClass) const
+std::optional<std::int32_t> Scale::degreeOf(const std::int32_t pitchClass) const
 {
-    const int offset = positiveModulo(pitchClass - tonic_.pitchClass(), kSemitonesPerOctave);
+    const std::int32_t offset = positiveModulo(pitchClass - tonic_.pitchClass(), kSemitonesPerOctave);
     for (std::size_t index = 0; index < type_->formula.size(); ++index)
     {
         if (type_->formula[index].pitchClassOffset() == offset)
         {
-            return static_cast<int>(index) + 1;
+            return static_cast<std::int32_t>(index) + 1;
         }
     }
     return std::nullopt;
 }
 
-std::optional<Note> Scale::noteOf(const int pitchClass) const
+std::optional<Note> Scale::noteOf(const std::int32_t pitchClass) const
 {
     const auto degree = degreeOf(pitchClass);
     if (!degree)
@@ -55,7 +56,7 @@ std::optional<Note> Scale::noteOf(const int pitchClass) const
     return noteAt(*degree);
 }
 
-Note Scale::noteAt(const int degree) const
+Note Scale::noteAt(const std::int32_t degree) const
 {
     assert(degree >= 1 && static_cast<std::size_t>(degree) <= size());
     return transpose(tonic_, type_->formula[static_cast<std::size_t>(degree - 1)]);

@@ -3,6 +3,7 @@
 
 #include "plugin/ui/components/SettingControl.h"
 
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -17,7 +18,7 @@ class Switch final : public SettingControl
     std::function<void(bool)> onChange;
     void setOn(bool on);
 
-    [[nodiscard]] juce::Point<int> preferredSize() const override;
+    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override { track_.setBounds(getLocalBounds()); }
 
   private:
