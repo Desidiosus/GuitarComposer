@@ -103,7 +103,7 @@ void LabInstrumentBar::showLimits(const guitar::Profile& profile)
     maxFingers_.setSelectedId(profile.maxFingers, juce::dontSendNotification);
 }
 
-void LabInstrumentBar::limitsEdited()
+void LabInstrumentBar::limitsEdited() const
 {
     callbacks_.searchLimitsChanged(maxSpan_.getSelectedId(), maxFingers_.getSelectedId());
 }

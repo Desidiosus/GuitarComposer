@@ -34,7 +34,7 @@ std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml,
     auto state = makeDefaultState();
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
-        state.setProperty(ids::kPreviewSound, static_cast<bool>(previewSound), nullptr);
+        state.setProperty(ids::kPreviewSound, previewSound, nullptr);
     }
 
     state.getChildWithName(ids::kInstrument)

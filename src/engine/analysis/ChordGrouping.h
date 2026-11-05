@@ -6,7 +6,6 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Naming.h"
 #include "engine/theory/ScaleFinder.h"
-#include "engine/theory/Spelling.h"
 
 #include <span>
 #include <vector>

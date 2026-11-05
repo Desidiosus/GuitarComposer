@@ -116,8 +116,8 @@ void ScaleFinderTab::refresh()
     selectValue(familyBox_, families_, labProperty(ids::kScaleFinderFamily).toString().toStdString());
     selectValue(moodBox_, moodTags_, labProperty(ids::kScaleFinderMoodTag).toString().toStdString());
     searchInput_.setText(labProperty(ids::kScaleFinderSearch).toString(), juce::dontSendNotification);
-    auto request = currentRequest();
-    if (request != lastRequest_ || context_.processor.displayOptions() != lastOptions_)
+    if (auto request = currentRequest();
+        request != lastRequest_ || context_.processor.displayOptions() != lastOptions_)
     {
         update(std::move(request), ScaleList::Selection::Keep);
     }

@@ -34,7 +34,7 @@ class LabInstrumentBar final : public juce::Component
     void fillCapoChoices(int highestCapo);
     void fillLimitChoices();
     void showLimits(const guitar::Profile& profile);
-    void limitsEdited();
+    void limitsEdited() const;
     void tuningChosen();
     void customTuningEdited();
     void commitCustomTuning();

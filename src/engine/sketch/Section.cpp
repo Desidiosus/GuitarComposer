@@ -256,8 +256,9 @@ void moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     {
         return;
     }
-    const std::size_t slotCountAfterTaking = section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
-    if (to > slotCountAfterTaking)
+    if (const std::size_t slotCountAfterTaking =
+            section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
+        to > slotCountAfterTaking)
     {
         return;
     }
