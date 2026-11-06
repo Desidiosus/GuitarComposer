@@ -4,6 +4,7 @@ add_executable(guitarcomposer_engine_tests
         IntervalTest.cpp
         PitchTest.cpp
         PitchClassSetTest.cpp
+        ChordTonesTest.cpp
         CatalogueTest.cpp
         ScaleTest.cpp
         ChordTest.cpp
@@ -22,6 +23,7 @@ add_executable(guitarcomposer_engine_tests
         RepeatTest.cpp
         SectionTest.cpp
         SketchTest.cpp
+        SketchChordTest.cpp
         UnrollTest.cpp
         NamingTest.cpp
         GoldensTest.cpp

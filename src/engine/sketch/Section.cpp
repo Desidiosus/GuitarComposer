@@ -229,6 +229,10 @@ double oneBarAt(const Section& section, const std::size_t index, const analysis:
 void insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  const Joins joins)
 {
+    if (!hasPlayableNotes(chord))
+    {
+        return;
+    }
     insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
 }
 

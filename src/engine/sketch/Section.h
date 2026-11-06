@@ -2,8 +2,7 @@
 #pragma once
 
 #include "engine/analysis/Meter.h"
-#include "engine/guitar/Shape.h"
-#include "engine/theory/Chord.h"
+#include "engine/sketch/SketchChord.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,14 +25,6 @@ enum class SectionRole : std::uint8_t
     Solo,
     Interlude,
     Outro
-};
-
-struct SketchChord
-{
-    theory::Chord identity;
-    std::optional<guitar::Shape> shape{};
-
-    bool operator==(const SketchChord&) const = default;
 };
 
 struct ChordSlot

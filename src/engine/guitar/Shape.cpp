@@ -144,6 +144,18 @@ Shape Shape::movedBy(const std::int32_t distance) const
     return moved;
 }
 
+bool playsExactly(const Shape& shape, const std::span<const std::int32_t> midiNotes, const Tuning& tuning,
+                  const std::int32_t capo)
+{
+    if (shape.stringCount() != tuning.stringCount())
+    {
+        return false;
+    }
+    auto sounded = shape.midiNotes(tuning, capo);
+    std::ranges::sort(sounded);
+    return std::ranges::equal(sounded, midiNotes);
+}
+
 std::string formatShape(const Shape& shape)
 {
     const bool twoDigits =

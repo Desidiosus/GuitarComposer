@@ -2,6 +2,7 @@
 #include "engine/theory/Spelling.h"
 
 #include "TestCatalogueJson.h"
+#include "TestHelpers.h"
 #include "engine/theory/Constants.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -55,12 +56,12 @@ TEST_CASE("out-of-scale pitch classes use the chromatic table", "[spelling]")
 
 TEST_CASE("without a key scale-aware spelling uses the common mixed table", "[spelling]")
 {
-    const SpellingContext none{};
-    CHECK(spell(1, none) == Note(Letter::C, kSharp));
-    CHECK(spell(3, none) == Note(Letter::E, kFlat));
-    CHECK(spell(6, none) == Note(Letter::F, kSharp));
-    CHECK(spell(8, none) == Note(Letter::A, kFlat));
-    CHECK(spell(10, none) == Note(Letter::B, kFlat));
+    constexpr SpellingContext kNone{};
+    CHECK(spell(1, kNone) == Note(Letter::C, kSharp));
+    CHECK(spell(3, kNone) == Note(Letter::E, kFlat));
+    CHECK(spell(6, kNone) == Note(Letter::F, kSharp));
+    CHECK(spell(8, kNone) == Note(Letter::A, kFlat));
+    CHECK(spell(10, kNone) == Note(Letter::B, kFlat));
 }
 
 TEST_CASE("sharp and flat policies override the key", "[spelling]")
@@ -70,4 +71,24 @@ TEST_CASE("sharp and flat policies override the key", "[spelling]")
     CHECK(spell(3, eFlatMajor, SpellingPolicy::Sharps) == Note(Letter::D, kSharp));
     CHECK(spell(1, eFlatMajor, SpellingPolicy::Flats) == Note(Letter::D, kFlat));
     CHECK(spell(4, eFlatMajor, SpellingPolicy::Flats) == Note(Letter::E, kNatural));
+}
+
+TEST_CASE("a chord respelled in a key takes the key's root spelling", "[spelling]")
+{
+    const SpellingContext abMajor{testdata::key(Letter::A, kFlat, "major")};
+
+    CHECK(respell(testdata::chordOf("G#m"), abMajor) == testdata::chordOf("Abm"));
+    CHECK(respell(testdata::chordOf("C/E"), abMajor) == testdata::chordOf("C/E"));
+}
+
+TEST_CASE("a respelled slash bass keeps its spelling as a chord tone", "[spelling]")
+{
+    const SpellingContext cMajor{testdata::key(Letter::C, kNatural, "major")};
+
+    CHECK(respell(testdata::chordOf("E/G#"), cMajor) == testdata::chordOf("E/G#"));
+}
+
+TEST_CASE("a chord respelled with flats takes a flat root", "[spelling]")
+{
+    CHECK(respell(testdata::chordOf("C#/F"), {}, SpellingPolicy::Flats) == testdata::chordOf("Db/F"));
 }

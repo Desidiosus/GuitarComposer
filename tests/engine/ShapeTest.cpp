@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/Shape.h"
 
+#include "MidiPitches.h"
 #include "engine/guitar/Profile.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::guitar;
+using namespace testdata;
 
 namespace
 {
@@ -15,6 +18,8 @@ Tuning tuningOf(const char* text)
 {
     return parseTuning(text).value();
 }
+
+constexpr std::int32_t kCapoTwo = 2;
 
 } // namespace
 
@@ -115,4 +120,14 @@ TEST_CASE("partial shapes may leave more strings unplayed", "[shape]")
     profile.tuning = tuningOf("G4 C4 E4 A4");
     profile.preferences.partialShapes = false;
     CHECK(profile.minSoundingStrings() == 3);
+}
+
+TEST_CASE("a shape plays exactly the notes its frets sound", "[shape]")
+{
+    const Shape em{{0, 2, 2, 0, 0, 0}};
+    const std::vector emNotes{kE2, kB2, kE3, kG3, kB3, kE4};
+
+    CHECK(playsExactly(em, emNotes, standardTuning(), 0));
+    CHECK_FALSE(playsExactly(em, emNotes, standardTuning(), kCapoTwo));
+    CHECK_FALSE(playsExactly(Shape{{0, 2, 2, 0, 0, 0, 0}}, emNotes, standardTuning(), 0));
 }

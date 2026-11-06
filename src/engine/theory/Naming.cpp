@@ -142,19 +142,6 @@ ChordName make(Chord chord, const ChordQuality* quality, const NameRule rule, co
     return name;
 }
 
-Note spellBass(const Note root, const std::vector<Interval>& formula, const std::int32_t bassPitchClass,
-               const SpellingContext& context, const SpellingPolicy policy)
-{
-    for (const auto& interval : formula)
-    {
-        if (const Note note = transpose(root, interval); note.pitchClass() == bassPitchClass)
-        {
-            return note;
-        }
-    }
-    return spell(bassPitchClass, context, policy);
-}
-
 std::optional<Note> slashBass(const Note root, const std::vector<Interval>& formula, const std::int32_t bassPitchClass,
                               const SpellingContext& context, const SpellingPolicy policy)
 {

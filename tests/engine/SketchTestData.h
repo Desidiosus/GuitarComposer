@@ -2,6 +2,7 @@
 #pragma once
 
 #include "TestHelpers.h"
+#include "engine/guitar/Voicing.h"
 #include "engine/sketch/Section.h"
 
 #include <catch2/catch_tostring.hpp>
@@ -20,7 +21,8 @@ inline const guitarcomposer::analysis::Meter kCommonTime;
 
 inline guitarcomposer::sketch::SketchChord sketchChord(const std::string_view symbol)
 {
-    return {.identity = chordOf(symbol)};
+    const auto chord = chordOf(symbol);
+    return {.midiNotes = guitarcomposer::guitar::blockVoicing(chord), .name = chord};
 }
 
 inline guitarcomposer::sketch::ChordSlot slot(const std::string_view symbol, const double length)
@@ -54,10 +56,22 @@ inline guitarcomposer::sketch::Section withRepeat(guitarcomposer::sketch::Sectio
 
 template <> struct Catch::StringMaker<guitarcomposer::sketch::ChordSlot>
 {
+    static std::string chordText(const guitarcomposer::sketch::ChordSlot& slot)
+    {
+        if (!slot.chord)
+        {
+            return "N.C.";
+        }
+        if (slot.chord->name)
+        {
+            return testdata::nameOf(*slot.chord->name);
+        }
+        return Catch::StringMaker<std::vector<std::int32_t>>::convert(slot.chord->midiNotes);
+    }
+
     static std::string convert(const guitarcomposer::sketch::ChordSlot& slot)
     {
-        const auto name = slot.chord ? testdata::nameOf(slot.chord->identity) : std::string("N.C.");
-        return name + " for " + Catch::StringMaker<double>::convert(slot.lengthBeats);
+        return chordText(slot) + " for " + Catch::StringMaker<double>::convert(slot.lengthBeats);
     }
 };
 

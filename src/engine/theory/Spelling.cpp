@@ -5,9 +5,10 @@
 #include "engine/theory/Constants.h"
 
 #include <array>
-#include <cstdint>
 #include <cstdlib>
+#include <optional>
 #include <tuple>
+#include <vector>
 
 namespace guitarcomposer::theory
 {
@@ -109,6 +110,31 @@ Note spell(const std::int32_t pitchClass, const SpellingContext& context, const 
         return *inScale;
     }
     return spellOutsideScale(pitchClass, *context.key);
+}
+
+Note spellBass(const Note root, const std::vector<Interval>& formula, const std::int32_t bassPitchClass,
+               const SpellingContext& context, const SpellingPolicy policy)
+{
+    for (const auto& interval : formula)
+    {
+        if (const Note note = transpose(root, interval); note.pitchClass() == bassPitchClass)
+        {
+            return note;
+        }
+    }
+    return spell(bassPitchClass, context, policy);
+}
+
+Chord respell(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
+{
+    if (policy == SpellingPolicy::ScaleAware && !context.key)
+    {
+        return chord;
+    }
+    const Note root = spell(chord.root().pitchClass(), context, policy);
+    const auto bass = chord.bass();
+    return {root, chord.formula(),
+            bass ? std::optional(spellBass(root, chord.formula(), bass->pitchClass(), context, policy)) : std::nullopt};
 }
 
 } // namespace guitarcomposer::theory

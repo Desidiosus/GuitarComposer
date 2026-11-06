@@ -389,3 +389,12 @@ TEST_CASE("dropping a chord past the end sign moves it out of the body", "[sketc
     CHECK(section.slots == std::vector{slot("C", 4.0), slot("G", 4.0)});
     CHECK(section.repeat == Repeat{.bodySlotCount = 1});
 }
+
+TEST_CASE("a chord without notes is not inserted", "[sketch]")
+{
+    auto section = fourChords();
+
+    insertChord(section, 0, SketchChord{}, kCommonTime);
+
+    CHECK(section == fourChords());
+}

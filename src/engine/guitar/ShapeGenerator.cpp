@@ -2,6 +2,7 @@
 #include "engine/guitar/ShapeGenerator.h"
 
 #include "engine/theory/Arithmetic.h"
+#include "engine/theory/ChordTones.h"
 #include "engine/theory/Constants.h"
 
 #include <algorithm>
@@ -17,72 +18,17 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using theory::Interval;
 using theory::kSemitonesPerOctave;
 using theory::PitchClassSet;
 using theory::positiveModulo;
 
 constexpr std::int32_t kDyadTones = 2;
-constexpr std::size_t kMinTonesForOptionalRoot = 4;
-
-struct ChordTones
-{
-    PitchClassSet allowed;
-    PitchClassSet required;
-    std::int32_t root = 0;
-    std::optional<std::int32_t> bass;
-    std::vector<std::pair<std::int32_t, Interval>> intervals;
-};
-
-PitchClassSet optionalTones(const theory::Chord& chord, const theory::Catalogue* catalogue)
-{
-    if (catalogue != nullptr)
-    {
-        if (const auto* quality = catalogue->bestQualityWithMask(chord.rootRelativeMask()))
-        {
-            return theory::pitchClassMask(quality->optional);
-        }
-    }
-    return chord.hasInterval(theory::kPerfectFifth) ? PitchClassSet::of({theory::kPerfectFifth.pitchClassOffset()})
-                                                    : PitchClassSet{};
-}
-
-ChordTones tonesOf(const theory::Chord& chord, const theory::Catalogue* catalogue)
-{
-    ChordTones tones;
-    tones.root = chord.root().pitchClass();
-    tones.allowed = chord.pitchClasses();
-    if (const auto bass = chord.bass())
-    {
-        tones.bass = bass->pitchClass();
-    }
-
-    auto optional = optionalTones(chord, catalogue);
-    if (chord.formula().size() >= kMinTonesForOptionalRoot)
-    {
-        optional = optional.with(theory::kPerfectUnison.pitchClassOffset());
-    }
-    for (const auto& interval : chord.formula())
-    {
-        const std::int32_t relative = interval.pitchClassOffset();
-        tones.intervals.emplace_back(relative, interval);
-        if (!optional.contains(relative))
-        {
-            tones.required = tones.required.with(tones.root + relative);
-        }
-    }
-    if (tones.bass)
-    {
-        tones.required = tones.required.with(*tones.bass);
-    }
-    return tones;
-}
 
 class Search
 {
   public:
     Search(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources)
-        : profile_(profile), sources_(sources), tones_(tonesOf(chord, sources.catalogue)),
+        : profile_(profile), sources_(sources), tones_(theory::chordTones(chord, sources.catalogue)),
           strings_(profile.tuning.stringCount()),
           minSounding_(tones_.allowed.size() <= kDyadTones ? kDyadTones : profile.minSoundingStrings()),
           frets_(static_cast<std::size_t>(strings_), kMutedString), stringIntervals_(profile.tuning.intervals())
@@ -309,7 +255,7 @@ class Search
 
     const Profile& profile_;
     const ShapeSources& sources_;
-    ChordTones tones_;
+    theory::ChordTones tones_;
     std::int32_t strings_ = 0;
     std::int32_t minSounding_ = 0;
     std::int32_t window_ = 1;

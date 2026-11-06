@@ -5,6 +5,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Pitch.cpp
         theory/PitchClassSet.cpp
         theory/Catalogue.cpp
+        theory/ChordTones.cpp
         theory/Scale.cpp
         theory/Chord.cpp
         theory/Spelling.cpp
@@ -21,6 +22,7 @@ add_library(guitarcomposer_engine STATIC
         analysis/ChordGrouping.cpp
         sketch/Repeat.cpp
         sketch/Section.cpp
+        sketch/SketchChord.cpp
         sketch/Sketch.cpp
         sketch/Unroll.cpp
         guitar/Tuning.cpp
