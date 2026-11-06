@@ -95,6 +95,7 @@ analysis::Meter sectionMeter(const Section& section, const analysis::Meter& song
 double oneBarAt(const Section& section, std::size_t index, const analysis::Meter& songMeter);
 
 bool isValidSlotLength(double lengthBeats);
+bool isValidSectionMeter(const analysis::Meter& meter);
 bool isFull(const Section& section);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,

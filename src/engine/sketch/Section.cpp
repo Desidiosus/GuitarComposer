@@ -237,6 +237,13 @@ bool isValidSlotLength(const double lengthBeats)
     return lengthBeats > 0.0 && lengthBeats <= kMaxSlotBeats;
 }
 
+bool isValidSectionMeter(const analysis::Meter& meter)
+{
+    constexpr double kLongestSectionBeats = static_cast<double>(kMaxSlotsPerSection) * kMaxSlotBeats;
+    return analysis::isValid(meter) && std::ranges::all_of(meter.changes, [](const analysis::TimeSignature& change)
+                                                           { return change.startBeats < kLongestSectionBeats; });
+}
+
 bool isFull(const Section& section)
 {
     return section.slots.size() >= kMaxSlotsPerSection;

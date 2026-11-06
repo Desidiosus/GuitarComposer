@@ -18,7 +18,7 @@ inline const juce::Identifier kPreviewSound{"previewSound"};
 } // namespace ids
 
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().
-inline constexpr std::int32_t kCurrentStateVersion = 3;
+inline constexpr std::int32_t kCurrentStateVersion = 4;
 
 juce::ValueTree makeDefaultState();
 std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings);

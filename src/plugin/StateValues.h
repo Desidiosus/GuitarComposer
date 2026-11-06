@@ -6,8 +6,10 @@
 #include <cstdint>
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -79,6 +81,44 @@ inline juce::StringArray spaceSeparated(const juce::String& text)
     tokens.addTokens(text, " ", "");
     tokens.removeEmptyStrings();
     return tokens;
+}
+
+juce::String spaceJoined(const std::ranges::input_range auto& values)
+{
+    juce::StringArray tokens;
+    for (const auto& value : values)
+    {
+        tokens.add(juce::String(value));
+    }
+    return tokens.joinIntoString(" ");
+}
+
+inline std::optional<std::vector<std::int32_t>> integersFrom(const juce::var& value)
+{
+    std::vector<std::int32_t> numbers;
+    for (const auto& token : spaceSeparated(value.toString()))
+    {
+        const auto number = integerFrom(token);
+        if (!number)
+        {
+            return std::nullopt;
+        }
+        numbers.push_back(*number);
+    }
+    return numbers;
+}
+
+inline std::vector<juce::ValueTree> childrenOfType(const juce::ValueTree& tree, const juce::Identifier& type)
+{
+    std::vector<juce::ValueTree> children;
+    for (const auto& child : tree)
+    {
+        if (child.hasType(type))
+        {
+            children.push_back(child);
+        }
+    }
+    return children;
 }
 
 inline bool isBoolean(const juce::var& value)

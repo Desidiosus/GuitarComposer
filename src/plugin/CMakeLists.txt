@@ -33,6 +33,7 @@ target_sources(GuitarComposer PRIVATE
     PreviewSynth.cpp
     AuditionPlayer.cpp
     PluginState.cpp
+    SketchState.cpp
     InstrumentState.cpp
     UserSettings.cpp
     UserSettingsFile.cpp

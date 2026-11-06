@@ -7,6 +7,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         MidiClipTest.cpp
         MidiFileImportTest.cpp
         PluginStateTest.cpp
+        SketchStateTest.cpp
         PreviewSynthTest.cpp
         InstrumentStateTest.cpp
         UserSettingsTest.cpp
@@ -17,6 +18,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiFileImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/SketchState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/UserSettings.cpp

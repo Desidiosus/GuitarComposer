@@ -118,9 +118,9 @@ NameNotesTab::~NameNotesTab()
 void NameNotesTab::refresh()
 {
     selected_.clear();
-    for (const auto& token : spaceSeparated(labProperty(ids::kNameNotesSelection).toString()))
+    if (const auto notes = integersFrom(labProperty(ids::kNameNotesSelection)))
     {
-        selected_.insert(token.getIntValue());
+        selected_.insert(notes->begin(), notes->end());
     }
 
     update();
@@ -167,12 +167,7 @@ std::vector<std::int32_t> NameNotesTab::currentNotes() const
 
 void NameNotesTab::storeSelection() const
 {
-    juce::StringArray tokens;
-    for (const std::int32_t note : selected_)
-    {
-        tokens.add(juce::String(note));
-    }
-    storeLab({{ids::kNameNotesSelection, tokens.joinIntoString(" ")}});
+    storeLab({{ids::kNameNotesSelection, spaceJoined(selected_)}});
 }
 
 void NameNotesTab::update()
