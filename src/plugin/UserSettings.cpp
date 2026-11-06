@@ -33,6 +33,9 @@ constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Ea
                                                          {guitar::Difficulty::Hard, "hard"},
                                                          {guitar::Difficulty::VeryHard, "very-hard"}}};
 constexpr Names<ColourTheme, 2> kColourThemes{{{ColourTheme::Dark, "dark"}, {ColourTheme::Light, "light"}}};
+constexpr Names<FretSpacing, 3> kFretSpacings{
+    {{FretSpacing::Realistic, "realistic"}, {FretSpacing::Gentle, "gentle"}, {FretSpacing::Even, "even"}}};
+constexpr Names<CapoLook, 2> kCapoLooks{{{CapoLook::Nut, "nut"}, {CapoLook::Bar, "bar"}}};
 
 const Json* member(const Json& object, const char* key)
 {
@@ -157,6 +160,14 @@ WindowSettings windowFrom(const Json& object)
     return window;
 }
 
+FretboardSettings fretboardFrom(const Json& object)
+{
+    FretboardSettings fretboard;
+    fretboard.spacing = choice(object, "spacing", kFretSpacings).value_or(fretboard.spacing);
+    fretboard.capo = choice(object, "capo", kCapoLooks).value_or(fretboard.capo);
+    return fretboard;
+}
+
 HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
@@ -206,6 +217,11 @@ OrderedJson windowJson(const WindowSettings& window)
             {"statusBar", window.statusBar}};
 }
 
+OrderedJson fretboardJson(const FretboardSettings& fretboard)
+{
+    return {{"spacing", nameOf(kFretSpacings, fretboard.spacing)}, {"capo", nameOf(kCapoLooks, fretboard.capo)}};
+}
+
 OrderedJson handJson(const HandSettings& hand)
 {
     const auto& [style, region, difficulties, partialShapes] = hand.preferences;
@@ -240,6 +256,7 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
     }
     const OrderedJson current{{"chordNames", chordNamesJson(settings.chordNames)},
                               {"leftHanded", settings.leftHanded},
+                              {"fretboard", fretboardJson(settings.fretboard)},
                               {"hand", handJson(settings.hand)},
                               {"window", windowJson(settings.window)},
                               {"knownShapes", known}};
@@ -272,6 +289,10 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
         settings.chordNames = chordNamesFrom(*names);
     }
     settings.leftHanded = boolean(document, "leftHanded").value_or(settings.leftHanded);
+    if (const auto* fretboard = member(document, "fretboard"))
+    {
+        settings.fretboard = fretboardFrom(*fretboard);
+    }
     if (const auto* hand = member(document, "hand"))
     {
         settings.hand = handFrom(*hand);

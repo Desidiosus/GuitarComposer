@@ -33,6 +33,27 @@ struct HandSettings
     bool operator==(const HandSettings&) const = default;
 };
 
+enum class FretSpacing : std::uint8_t
+{
+    Realistic,
+    Gentle,
+    Even
+};
+
+enum class CapoLook : std::uint8_t
+{
+    Nut,
+    Bar
+};
+
+struct FretboardSettings
+{
+    FretSpacing spacing = FretSpacing::Gentle;
+    CapoLook capo = CapoLook::Nut;
+
+    bool operator==(const FretboardSettings&) const = default;
+};
+
 enum class ColourTheme : std::uint8_t
 {
     Dark,
@@ -56,6 +77,7 @@ struct UserSettings
 {
     ChordNameSettings chordNames;
     bool leftHanded = false;
+    FretboardSettings fretboard;
     HandSettings hand;
     WindowSettings window;
     guitar::KnownShapes knownShapes;

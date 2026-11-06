@@ -24,6 +24,11 @@ class GuitarSettingsPage final : public SettingsPage
     SharedUserSettings& settings_;
     Switch leftHanded_;
     NumberStepper highestFret_{1, guitar::kFretLimit};
+    ValueChoice<FretSpacing> fretSpacing_{{{.value = FretSpacing::Realistic, .option = {"Realistic"}},
+                                           {.value = FretSpacing::Gentle, .option = {"Gentle"}},
+                                           {.value = FretSpacing::Even, .option = {"Even"}}}};
+    ValueChoice<CapoLook> capoLook_{
+        {{.value = CapoLook::Nut, .option = {"Nut"}}, {.value = CapoLook::Bar, .option = {"Bar on the neck"}}}};
     ValueChoice<guitar::ShapeStyle> shapeStyle_{{{.value = guitar::ShapeStyle::Either, .option = {"No preference"}},
                                                  {.value = guitar::ShapeStyle::Open, .option = {"Open"}},
                                                  {.value = guitar::ShapeStyle::Barre, .option = {"Barre"}}}};
@@ -33,6 +38,9 @@ class GuitarSettingsPage final : public SettingsPage
     SettingRow leftHandedRow_{"Left-handed", leftHanded_,
                               "Flip fretboard and chord diagrams for a left-handed guitar."};
     SettingRow highestFretRow_{"Highest fret", highestFret_, "Shapes never go above this fret."};
+    SettingRow fretSpacingRow_{"Fret spacing", fretSpacing_,
+                               "How fret widths shrink up the neck, like a real guitar or all the same."};
+    SettingRow capoLookRow_{"Capo shown as", capoLook_, "Show the capo as the nut, or as a bar on the full neck."};
     SettingRow shapeStyleRow_{"Shape style", shapeStyle_, "Prefer open chords, barre chords, or either."};
     SettingRow fretRegionRow_{"Fret region", fretRegion_, "Prefer shapes between these frets."};
     SettingRow difficultyRow_{"Difficulty", difficulty_, "Which shape difficulties to suggest."};

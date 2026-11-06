@@ -13,6 +13,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.chordNames.symbolStyle = theory::SymbolStyle::Jazz;
     settings.chordNames.secondaryNumerals = false;
     settings.leftHanded = true;
+    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar};
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
@@ -102,4 +103,27 @@ TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
     const auto profile = withHand(song, hand);
     CHECK(profile.highestFret == 5);
     CHECK(profile.capo == 4);
+}
+
+TEST_CASE("fretboard settings default to gentle spacing and capo as nut", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson("{}");
+    REQUIRE(settings.has_value());
+    CHECK(settings->fretboard == FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut});
+}
+
+TEST_CASE("bad fretboard settings fall back one field at a time", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({"fretboard": {"spacing": "realistic", "capo": "clamp"}})");
+    REQUIRE(settings.has_value());
+    CHECK(settings->fretboard.spacing == FretSpacing::Realistic);
+    CHECK(settings->fretboard.capo == CapoLook::Nut);
+}
+
+TEST_CASE("fretboard settings are written by name", "[user-settings]")
+{
+    UserSettings settings;
+    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar};
+    const auto document = nlohmann::json::parse(toJson(settings));
+    CHECK(document["fretboard"] == nlohmann::json{{"spacing", "even"}, {"capo", "bar"}});
 }
