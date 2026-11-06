@@ -2,7 +2,6 @@
 #include "plugin/FretboardNotes.h"
 
 #include "engine/theory/Arithmetic.h"
-#include "engine/theory/Constants.h"
 #include "engine/theory/Degrees.h"
 #include "engine/theory/Pitch.h"
 #include "engine/theory/Spelling.h"
@@ -15,11 +14,6 @@ namespace guitarcomposer::plugin
 
 namespace
 {
-
-std::int32_t pitchClassOf(const std::int32_t midi)
-{
-    return theory::positiveModulo(midi, theory::kSemitonesPerOctave);
-}
 
 theory::Note spelled(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
@@ -36,7 +30,7 @@ std::string stringName(const guitar::Tuning& tuning, const std::int32_t string,
                        const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
 {
     const auto nameOf = [&](const std::int32_t index)
-    { return noteLabel(pitchClassOf(tuning.openMidi(index)), scale, display); };
+    { return noteLabel(theory::pitchClassOf(tuning.openMidi(index)), scale, display); };
     const auto name = nameOf(string);
     const auto sharesName = [&](const std::int32_t index) { return nameOf(index) == name; };
     const auto lower = std::ranges::count_if(std::views::iota(0, string), sharesName);
@@ -89,7 +83,7 @@ std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, co
                      const std::int32_t midi, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
 {
-    const auto pitch = theory::Pitch::fromMidi(midi, spelled(pitchClassOf(midi), scale, display));
+    const auto pitch = theory::Pitch::fromMidi(midi, spelled(theory::pitchClassOf(midi), scale, display));
     const auto fret = boardFret == 0 ? std::string("open") : "fret " + std::to_string(boardFret);
     return theory::formatPitch(pitch, display.accidentals, display.octaves) + ", " +
            stringName(tuning, string, scale, display) + ", " + fret;

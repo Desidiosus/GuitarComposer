@@ -3,6 +3,7 @@
 
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/TuningCatalogue.h"
+#include "plugin/ui/components/CapoMenu.h"
 
 #include <cstdint>
 #include <functional>
@@ -32,7 +33,6 @@ class LabInstrumentBar final : public juce::Component
 
   private:
     void showTuning(const guitar::Tuning& shown);
-    void fillCapoChoices(std::int32_t highestCapo);
     void fillLimitChoices();
     void showLimits(const guitar::Profile& profile);
     void limitsEdited() const;
@@ -48,7 +48,7 @@ class LabInstrumentBar final : public juce::Component
     std::vector<guitar::Tuning> choices_;
     juce::ComboBox tuning_;
     juce::TextEditor customTuning_;
-    juce::ComboBox capo_;
+    CapoMenu capo_;
     juce::ComboBox maxSpan_;
     juce::ComboBox maxFingers_;
 };

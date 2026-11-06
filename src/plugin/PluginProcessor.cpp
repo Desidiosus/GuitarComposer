@@ -253,6 +253,11 @@ guitar::Setup GuitarComposerProcessor::guitarSetup() const
     return guitar::Setup{.profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
 }
 
+guitar::Profile GuitarComposerProcessor::guitarProfile() const
+{
+    return profileWith(userSettings_->read([](const UserSettings& settings) { return settings.hand; }));
+}
+
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 {
     return displayOptionsOf(userSettings_->read([](const UserSettings& settings) { return settings.chordNames; }));

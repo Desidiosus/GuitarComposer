@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/theory/Constants.h"
+
 #include <cassert>
 #include <cstdint>
 
@@ -18,6 +20,11 @@ constexpr std::int32_t floorDivide(const std::int32_t value, const std::int32_t 
 {
     assert(divisor > 0);
     return (value - positiveModulo(value, divisor)) / divisor;
+}
+
+constexpr std::int32_t pitchClassOf(const std::int32_t midi)
+{
+    return positiveModulo(midi, kSemitonesPerOctave);
 }
 
 } // namespace guitarcomposer::theory

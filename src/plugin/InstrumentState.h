@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <juce_data_structures/juce_data_structures.h>
+#include <string>
 
 namespace guitarcomposer::plugin
 {
@@ -20,6 +21,11 @@ inline const juce::Identifier kCapo{"capo"};
 } // namespace ids
 
 inline constexpr std::int32_t kHighestCapo = guitar::kFretLimit - 1;
+
+inline std::string capoName(const std::int32_t capo)
+{
+    return capo == 0 ? "No capo" : "Capo " + std::to_string(capo);
+}
 
 juce::ValueTree makeDefaultInstrument();
 juce::ValueTree restoreInstrument(const juce::ValueTree& saved, const guitar::TuningCatalogue& tunings);

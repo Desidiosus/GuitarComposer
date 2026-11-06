@@ -56,7 +56,7 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callb
     customTuning_.onFocusLost = [this] { commitCustomTuning(); };
 
     capo_.setTooltip("Capo");
-    capo_.onChange = [this] { callbacks_.capoChanged(capo_.getSelectedId() - 1); };
+    capo_.onCapoChosen = callbacks_.capoChanged;
 
     fillLimitChoices();
     for (auto* box : {&maxSpan_, &maxFingers_})
@@ -79,8 +79,7 @@ void LabInstrumentBar::setProfile(const guitar::Profile& profile)
     {
         showTuning(profile.tuning);
     }
-    fillCapoChoices(profile.highestFret - 1);
-    capo_.setSelectedId(profile.capo + 1, juce::dontSendNotification);
+    capo_.show(profile.capo, profile.highestFret - 1);
     showLimits(profile);
     resized();
 }
@@ -121,19 +120,6 @@ void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
     {
         customTuning_.setText(guitar::formatTuning(shown), juce::dontSendNotification);
         showCustomTuningError({});
-    }
-}
-
-void LabInstrumentBar::fillCapoChoices(const std::int32_t highestCapo)
-{
-    if (capo_.getNumItems() == highestCapo + 1)
-    {
-        return;
-    }
-    capo_.clear(juce::dontSendNotification);
-    for (std::int32_t fret = 0; fret <= highestCapo; ++fret)
-    {
-        capo_.addItem(juce::String(capoName(fret)), fret + 1);
     }
 }
 

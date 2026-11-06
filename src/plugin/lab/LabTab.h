@@ -6,6 +6,7 @@
 #include "engine/theory/Scale.h"
 #include "engine/theory/Spelling.h"
 #include "plugin/EngineWorker.h"
+#include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"
 #include "plugin/StateValues.h"
 #include "plugin/lab/LabSettings.h"
@@ -211,11 +212,6 @@ inline std::string tonicName(const std::int32_t pitchClass, const theory::Accide
     const auto sharp = spelledWith(theory::SpellingPolicy::Sharps);
     const auto other = usual == sharp ? spelledWith(theory::SpellingPolicy::Flats) : sharp;
     return usual == other ? usual : usual + "/" + other;
-}
-
-inline std::string capoName(const std::int32_t capo)
-{
-    return capo == 0 ? "No capo" : "Capo " + std::to_string(capo);
 }
 
 inline std::string padded(const std::string& text, const std::int32_t width)

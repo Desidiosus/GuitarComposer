@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/FretboardLayout.h"
 
+#include "plugin/InstrumentState.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -59,7 +61,7 @@ bool isPlayable(const NeckSetup& neck, const std::int32_t fret)
 FretColumn nutColumn(const NeckSetup& neck, const float nutWidth)
 {
     const std::int32_t fret = capoIsNut(neck) ? neck.capo : 0;
-    std::string label = capoIsNut(neck) && neck.capo > 0 ? "Capo " + std::to_string(neck.capo) : "";
+    std::string label = capoIsNut(neck) && neck.capo > 0 ? capoName(neck.capo) : "";
     return {
         .fret = fret, .width = nutWidth, .label = std::move(label), .playable = isPlayable(neck, fret), .isNut = true};
 }

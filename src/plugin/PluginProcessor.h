@@ -83,6 +83,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setTuning(const guitar::Tuning& tuning);
     void setCapo(std::int32_t capo);
     guitar::Setup guitarSetup() const;
+    guitar::Profile guitarProfile() const;
+    guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
 
   protected:
@@ -91,7 +93,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
   private:
     static constexpr std::int32_t kNotesPerHeldWord = 64;
 
-    guitar::Profile profileWith(const HandSettings& hand) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     void updateInstrument(const std::function<void(juce::ValueTree&)>& change);

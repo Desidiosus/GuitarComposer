@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/PluginProcessor.h"
+#include "plugin/ui/SketchView.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/StatusBar.h"
 #include "plugin/ui/components/TopBar.h"
@@ -61,7 +62,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     bool shown_ = false;
     TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); },
                    [this] { processor_.undo(); }, [this] { processor_.redo(); }};
-    Component sketchView_;
+    SketchView sketchView_{processor_};
     Component chordLibraryView_;
 #if GUITARCOMPOSER_LAB
     LabView labView_{processor_};

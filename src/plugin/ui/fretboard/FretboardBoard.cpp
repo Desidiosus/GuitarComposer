@@ -2,13 +2,11 @@
 #include "plugin/ui/fretboard/FretboardBoard.h"
 
 #include "engine/theory/Arithmetic.h"
-#include "engine/theory/Constants.h"
 #include "plugin/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
-#include <cmath>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -68,6 +66,7 @@ void FretboardBoard::setModel(FretboardModel model)
     }
     model_ = std::move(model);
     hovered_.reset();
+    showHint(std::nullopt);
     relayout();
 }
 
@@ -93,7 +92,7 @@ void FretboardBoard::relayout()
     const auto minFretWidth = noteChipWidth_ + static_cast<float>(Metrics::kFretMinPadding);
     noteNames_ = buildNoteNames();
     layout_ = layoutFretboard(model_.neck, static_cast<float>(availableWidth_), nutWidth, minFretWidth);
-    setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
+    setSize(juce::roundToInt(layout_.width), preferredHeight());
     repaint();
 }
 
@@ -284,7 +283,7 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
         return;
     }
     const Cell cell{.string = string, .fret = column.fret};
-    const auto pitchClass = theory::positiveModulo(midiAt(cell), theory::kSemitonesPerOctave);
+    const auto pitchClass = theory::pitchClassOf(midiAt(cell));
     const bool inChord = isChordNote(cell);
     const auto look = lookOf(noteRole(pitchClass, model_.scale, inChord), palette);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;

@@ -15,11 +15,6 @@ namespace guitarcomposer::theory
 namespace
 {
 
-std::int32_t pitchClassOf(const std::int32_t value)
-{
-    return positiveModulo(value, kSemitonesPerOctave);
-}
-
 Note spelledForKey(const Note note, const Scale& key)
 {
     if (key.contains(note.pitchClass()) || std::abs(note.alteration()) >= kDoubleSharp)

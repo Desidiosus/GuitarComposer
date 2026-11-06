@@ -105,6 +105,7 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColour(juce::Label::backgroundWhenEditingColourId, current_->background);
     setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
     setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
+    setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
 }
 
 std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
