@@ -3,6 +3,7 @@
 
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/ShapeGenerator.h"
+#include "engine/sketch/History.h"
 #include "engine/theory/Constants.h"
 #include "plugin/AuditionPlayer.h"
 #include "plugin/MidiClip.h"
@@ -15,6 +16,7 @@
 #include <cstdint>
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <string_view>
 
 namespace guitarcomposer::plugin
 {
@@ -68,6 +70,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
+    sketch::Sketch sketch() const;
+    void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
+    void beginSketchGesture(std::string_view stepName);
+    void endSketchGesture();
+    void undo();
+    void redo();
+    sketch::StepNames stepNames() const;
+
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
     void setTuning(const guitar::Tuning& tuning);
@@ -83,6 +93,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     guitar::Profile profileWith(const HandSettings& hand) const;
     void updateState(const std::function<void(juce::ValueTree&)>& change);
+    void changeHistory(const std::function<bool(sketch::History&)>& change);
     void updateInstrument(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();
     void trackInputNotes(const juce::MidiBuffer& midi);
@@ -106,6 +117,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     juce::ValueTree state_;
+    sketch::History history_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif

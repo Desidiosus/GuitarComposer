@@ -4,6 +4,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/InstrumentState.h"
 #include "plugin/PluginState.h"
+#include "plugin/SketchState.h"
 #include "plugin/ui/MainEditor.h"
 
 #if GUITARCOMPOSER_LAB
@@ -11,6 +12,7 @@
 #endif
 
 #include <cstdint>
+#include <memory>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -261,11 +263,70 @@ void GuitarComposerProcessor::userSettingsChanged()
     sendChangeMessage();
 }
 
-void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
+sketch::Sketch GuitarComposerProcessor::sketch() const
 {
     const juce::ScopedLock lock(stateLock_);
-    if (const auto xml = state_.createXml())
+    return history_.sketch();
+}
+
+void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::History&)>& change)
+{
+    bool changed = false;
     {
+        const juce::ScopedLock lock(stateLock_);
+        changed = change(history_);
+    }
+    if (changed)
+    {
+        sendChangeMessage();
+    }
+}
+
+void GuitarComposerProcessor::editSketch(const std::string_view stepName,
+                                         const std::function<void(sketch::Sketch&)>& change)
+{
+    changeHistory([stepName, &change](sketch::History& history) { return history.edit(stepName, change); });
+}
+
+void GuitarComposerProcessor::beginSketchGesture(const std::string_view stepName)
+{
+    const juce::ScopedLock lock(stateLock_);
+    history_.beginGesture(stepName);
+}
+
+void GuitarComposerProcessor::endSketchGesture()
+{
+    changeHistory([](sketch::History& history) { return history.endGesture(); });
+}
+
+void GuitarComposerProcessor::undo()
+{
+    changeHistory([](sketch::History& history) { return history.undo(); });
+}
+
+void GuitarComposerProcessor::redo()
+{
+    changeHistory([](sketch::History& history) { return history.redo(); });
+}
+
+sketch::StepNames GuitarComposerProcessor::stepNames() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return history_.stepNames();
+}
+
+void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
+{
+    std::unique_ptr<juce::XmlElement> xml;
+    sketch::Sketch sketch;
+    {
+        const juce::ScopedLock lock(stateLock_);
+        xml = state_.createXml();
+        sketch = history_.sketch();
+    }
+    if (xml != nullptr)
+    {
+        xml->addChildElement(sketchTree(sketch).createXml().release());
         copyXmlToBinary(*xml, destination);
     }
 }
@@ -285,8 +346,12 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
     }
 
     {
+        const auto* savedSketch = xml->getChildByName(ids::sketch::kSketch.toString());
+        auto restoredSketch = restoreSketch(
+            savedSketch != nullptr ? juce::ValueTree::fromXml(*savedSketch) : juce::ValueTree{}, embeddedCatalogue());
         const juce::ScopedLock lock(stateLock_);
         state_ = *restored;
+        history_.reset(std::move(restoredSketch));
         previewSound_.store(state_.getProperty(ids::kPreviewSound, true));
     }
     sendChangeMessage();
