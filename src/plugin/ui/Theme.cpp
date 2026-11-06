@@ -23,7 +23,18 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .controlHover = juce::Colour(0xff4a525e),
                            .dim = juce::Colours::black.withAlpha(0.55f),
                            .scaleNote = juce::Colour(0xff2f5a46),
-                           .scaleRoot = juce::Colour(0xff3fa36f)};
+                           .scaleRoot = juce::Colour(0xff3fa36f),
+                           .onScaleNote = juce::Colour(0xffd6f5e3),
+                           .onScaleRoot = juce::Colour(0xff08150e),
+                           .outsideNote = juce::Colour(0xff4a525e),
+                           .chordRing = juce::Colour(0xffffd48a),
+                           .onChordNote = juce::Colour(0xff111111),
+                           .fretWire = juce::Colour(0xff6b5a45),
+                           .nut = juce::Colour(0xffdddddd),
+                           .capoBar = juce::Colour(0xff8b929c),
+                           .blockedFret = juce::Colour(0xff17191d),
+                           .inlay = juce::Colour(0xff5d6672),
+                           .hoverCell = juce::Colour(0xff2c3a4d)};
 
 const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .panel = juce::Colour(0xffe6e8ec),
@@ -39,7 +50,18 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .controlHover = juce::Colour(0xffc4c9d1),
                             .dim = juce::Colours::black.withAlpha(0.35f),
                             .scaleNote = juce::Colour(0xffcfe9da),
-                            .scaleRoot = juce::Colour(0xff3fa36f)};
+                            .scaleRoot = juce::Colour(0xff3fa36f),
+                            .onScaleNote = juce::Colour(0xff1f3d2e),
+                            .onScaleRoot = juce::Colour(0xff08150e),
+                            .outsideNote = juce::Colour(0xffa3abb6),
+                            .chordRing = juce::Colour(0xffe9b660),
+                            .onChordNote = juce::Colour(0xff111111),
+                            .fretWire = juce::Colour(0xffb89f80),
+                            .nut = juce::Colour(0xff8a8f98),
+                            .capoBar = juce::Colour(0xff6b7280),
+                            .blockedFret = juce::Colour(0xffd5d9df),
+                            .inlay = juce::Colour(0xffa3abb6),
+                            .hoverCell = juce::Colour(0xffd6e2f3)};
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {

@@ -55,6 +55,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/FretRegionChoice.cpp
     ui/components/DifficultyChips.cpp
     ui/components/WindowSizeChoice.cpp
+    ui/fretboard/FretboardBoard.cpp
     ui/settings/SettingRow.cpp
     ui/settings/SettingsPage.cpp
     ui/settings/GeneralSettingsPage.cpp

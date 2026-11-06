@@ -18,6 +18,8 @@ struct NeckSetup
     FretSpacing spacing = FretSpacing::Gentle;
     CapoLook capoLook = CapoLook::Nut;
     bool leftHanded = false;
+
+    bool operator==(const NeckSetup&) const = default;
 };
 
 struct FretColumn

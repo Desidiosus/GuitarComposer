@@ -26,6 +26,17 @@ struct Palette
     juce::Colour dim;
     juce::Colour scaleNote;
     juce::Colour scaleRoot;
+    juce::Colour onScaleNote;
+    juce::Colour onScaleRoot;
+    juce::Colour outsideNote;
+    juce::Colour chordRing;
+    juce::Colour onChordNote;
+    juce::Colour fretWire;
+    juce::Colour nut;
+    juce::Colour capoBar;
+    juce::Colour blockedFret;
+    juce::Colour inlay;
+    juce::Colour hoverCell;
 };
 
 struct Metrics
@@ -64,6 +75,22 @@ struct Metrics
     static constexpr std::int32_t kDialogHeaderHeight = 40;
     static constexpr std::int32_t kDialogTabBarHeight = 32;
     static constexpr std::int32_t kDialogPadding = 16;
+    static constexpr std::int32_t kFretRowHeight = 26;
+    static constexpr std::int32_t kNutColumnWidth = 34;
+    static constexpr std::int32_t kNoteChipWidth = 26;
+    static constexpr std::int32_t kNoteChipInset = 3;
+    static constexpr std::int32_t kFretMinPadding = 4;
+    static constexpr float kNoteFontHeight = 12.0f;
+    static constexpr float kAccidentalScale = 1.35f;
+    static constexpr float kFretWireWidth = 2.0f;
+    static constexpr float kNutWidth = 5.0f;
+    static constexpr float kChordRingWidth = 2.0f;
+    static constexpr std::int32_t kCapoBarWidth = 12;
+    static constexpr std::int32_t kInlayRowHeight = 12;
+    static constexpr float kInlayDotSize = 6.0f;
+    static constexpr float kInlayDotGap = 4.0f;
+    static constexpr float kBlockedNoteAlpha = 0.35f;
+    static constexpr float kHoverChipBrightness = 0.3f;
 };
 
 class ThemedLookAndFeel final : public juce::LookAndFeel_V4
