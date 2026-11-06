@@ -20,7 +20,7 @@ inline const juce::Identifier kCustomTuning{"customTuning"};
 inline const juce::Identifier kCapo{"capo"};
 } // namespace ids
 
-inline constexpr std::int32_t kHighestCapo = guitar::kFretLimit - 1;
+inline constexpr std::int32_t kHighestCapo = 12;
 
 inline std::string capoName(const std::int32_t capo)
 {

@@ -124,3 +124,16 @@ TEST_CASE("restoring state keeps valid instrument values", "[state][instrument]"
     CHECK(instrument.getProperty(ids::kTuningId) == "open-g");
     CHECK(static_cast<std::int32_t>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
 }
+
+TEST_CASE("the capo goes no higher than the 12th fret", "[state][instrument]")
+{
+    auto instrument = makeDefaultInstrument();
+    storeCapo(instrument, 15);
+    CHECK(static_cast<std::int32_t>(instrument.getProperty(ids::kCapo)) == 12);
+}
+
+TEST_CASE("a saved capo above the 12th fret comes back as the 12th", "[state][instrument]")
+{
+    const auto instrument = restoredInstrument({{ids::kCapo, "20"}});
+    CHECK(static_cast<std::int32_t>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
+}

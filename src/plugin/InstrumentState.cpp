@@ -58,7 +58,7 @@ juce::ValueTree restoreInstrument(const juce::ValueTree& saved, const guitar::Tu
     {
         storeTuning(instrument, *tuning);
     }
-    if (const auto& capo = saved.getProperty(ids::kCapo); isIntegerIn(capo, 0, kHighestCapo))
+    if (const auto& capo = saved.getProperty(ids::kCapo); isIntegerIn(capo, 0, guitar::kFretLimit - 1))
     {
         storeCapo(instrument, capo);
     }
