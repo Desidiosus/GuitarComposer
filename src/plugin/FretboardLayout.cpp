@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/FretboardLayout.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <numeric>
+#include <ranges>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr std::array kSingleInlayFrets{3, 5, 7, 9, 15, 17, 19, 21};
+constexpr std::array kDoubleInlayFrets{12, 24};
+constexpr float kSemitonesPerOctave = 12.0f;
+
+float taperOf(const FretSpacing spacing)
+{
+    switch (spacing)
+    {
+    case FretSpacing::Realistic:
+        return 1.0f;
+    case FretSpacing::Gentle:
+        return 0.5f;
+    case FretSpacing::Even:
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+// A fret's width relative to the others. The 12th fret of a real guitar is half as wide as the first.
+float fretWeight(const std::int32_t fret, const float taper)
+{
+    return std::pow(2.0f, -taper * static_cast<float>(fret) / kSemitonesPerOctave);
+}
+
+std::int32_t inlayDotsAt(const std::int32_t fret)
+{
+    if (std::ranges::contains(kDoubleInlayFrets, fret))
+    {
+        return 2;
+    }
+    return std::ranges::contains(kSingleInlayFrets, fret) ? 1 : 0;
+}
+
+bool capoIsNut(const NeckSetup& neck)
+{
+    return neck.capoLook == CapoLook::Nut;
+}
+
+bool isPlayable(const NeckSetup& neck, const std::int32_t fret)
+{
+    return capoIsNut(neck) || fret >= neck.capo;
+}
+
+FretColumn nutColumn(const NeckSetup& neck, const float nutWidth)
+{
+    const std::int32_t fret = capoIsNut(neck) ? neck.capo : 0;
+    std::string label = capoIsNut(neck) && neck.capo > 0 ? "Capo " + std::to_string(neck.capo) : "";
+    return {
+        .fret = fret, .width = nutWidth, .label = std::move(label), .playable = isPlayable(neck, fret), .isNut = true};
+}
+
+void mirror(FretboardLayout& layout)
+{
+    for (auto& column : layout.columns)
+    {
+        column.left = layout.width - column.left - column.width;
+    }
+    std::ranges::reverse(layout.columns);
+    if (layout.capoBarX)
+    {
+        layout.capoBarX = layout.width - *layout.capoBarX;
+    }
+}
+
+} // namespace
+
+std::int32_t boardFret(const NeckSetup& neck, const std::int32_t fret)
+{
+    return capoIsNut(neck) ? fret - neck.capo : fret;
+}
+
+FretboardLayout layoutFretboard(const NeckSetup& neck, const float availableWidth, const float nutWidth,
+                                const float minFretWidth)
+{
+    const float taper = taperOf(neck.spacing);
+    const std::int32_t firstFret = capoIsNut(neck) ? neck.capo + 1 : 1;
+    const auto frets = std::views::iota(firstFret, neck.highestFret + 1);
+    const auto weights =
+        frets | std::views::transform([taper](const std::int32_t fret) { return fretWeight(fret, taper); });
+    const float totalWeight = std::accumulate(weights.begin(), weights.end(), 0.0f);
+    const float narrowestWeight = fretWeight(neck.highestFret, taper);
+    const float fretSpace = std::max(availableWidth - nutWidth, 0.0f);
+    const float scale = totalWeight > 0.0f ? std::max(fretSpace / totalWeight, minFretWidth / narrowestWeight) : 0.0f;
+
+    FretboardLayout layout;
+    layout.columns.push_back(nutColumn(neck, nutWidth));
+    float left = nutWidth;
+    for (const std::int32_t fret : frets)
+    {
+        const float width = fretWeight(fret, taper) * scale;
+        layout.columns.push_back({.fret = fret,
+                                  .left = left,
+                                  .width = width,
+                                  .label = std::to_string(boardFret(neck, fret)),
+                                  .inlayDots = inlayDotsAt(fret),
+                                  .playable = isPlayable(neck, fret)});
+        if (!capoIsNut(neck) && fret == neck.capo)
+        {
+            layout.capoBarX = left + width;
+        }
+        left += width;
+    }
+    layout.width = left;
+
+    if (neck.leftHanded)
+    {
+        mirror(layout);
+    }
+    return layout;
+}
+
+std::optional<std::int32_t> fretAt(const FretboardLayout& layout, const float xPos)
+{
+    const auto hit = std::ranges::find_if(layout.columns, [xPos](const FretColumn& column)
+                                          { return xPos >= column.left && xPos < column.left + column.width; });
+    if (hit == layout.columns.end() || !hit->playable)
+    {
+        return std::nullopt;
+    }
+    return hit->fret;
+}
+
+} // namespace guitarcomposer::plugin

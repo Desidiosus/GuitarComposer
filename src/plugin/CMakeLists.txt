@@ -41,6 +41,7 @@ target_sources(GuitarComposer PRIVATE
     UserSettingsFile.cpp
     SharedUserSettings.cpp
     WindowSizing.cpp
+    FretboardLayout.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp

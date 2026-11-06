@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/FretboardLayout.h"
+
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+using namespace guitarcomposer::plugin;
+using Catch::Matchers::WithinRel;
+
+namespace
+{
+
+constexpr float kAvailable = 1220.0f;
+constexpr float kNut = 34.0f;
+constexpr float kMinFret = 30.0f;
+constexpr std::int32_t kFullNeck = 24;
+constexpr std::int32_t kCapo = 3;
+
+FretboardLayout layoutOf(const NeckSetup& neck, const float available = kAvailable)
+{
+    return layoutFretboard(neck, available, kNut, kMinFret);
+}
+
+const FretColumn& columnOf(const FretboardLayout& layout, const std::int32_t fret)
+{
+    const auto found = std::ranges::find(layout.columns, fret, &FretColumn::fret);
+    REQUIRE(found != layout.columns.end());
+    return *found;
+}
+
+float centreOf(const FretColumn& column)
+{
+    return column.left + column.width / 2.0f;
+}
+
+float fretWidthSum(const FretboardLayout& layout)
+{
+    float sum = 0.0f;
+    for (const auto& column : layout.columns)
+    {
+        if (!column.isNut)
+        {
+            sum += column.width;
+        }
+    }
+    return sum;
+}
+
+} // namespace
+
+TEST_CASE("realistic frets narrow by the real ratio up the neck", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Realistic});
+    CHECK_THAT(columnOf(layout, 1).width / columnOf(layout, kFullNeck).width,
+               WithinRel(std::pow(2.0f, 23.0f / 12.0f), 0.001f));
+}
+
+TEST_CASE("gentle frets narrow by half the real taper", "[fretboard-layout]")
+{
+    CHECK(NeckSetup{}.spacing == FretSpacing::Gentle);
+    const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Gentle});
+    CHECK_THAT(columnOf(layout, 1).width / columnOf(layout, kFullNeck).width,
+               WithinRel(std::pow(2.0f, 23.0f / 24.0f), 0.001f));
+}
+
+TEST_CASE("even frets all have the same width", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Even});
+    for (std::int32_t fret = 1; fret <= kFullNeck; ++fret)
+    {
+        CHECK_THAT(columnOf(layout, fret).width, WithinRel((kAvailable - kNut) / kFullNeck, 0.001f));
+    }
+}
+
+TEST_CASE("frets fill the width after the nut column", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.highestFret = kFullNeck});
+    CHECK_THAT(fretWidthSum(layout), WithinRel(kAvailable - kNut, 0.001f));
+    CHECK_THAT(layout.width, WithinRel(kAvailable, 0.001f));
+    CHECK_THAT(columnOf(layout, 0).width, WithinRel(kNut, 0.001f));
+}
+
+TEST_CASE("capo as nut hides the frets behind the capo", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Nut});
+    REQUIRE(layout.columns.size() == 20);
+    CHECK(layout.columns.front().fret == kCapo);
+    CHECK(layout.columns.front().isNut);
+    CHECK(layout.columns.front().label == "Capo 3");
+    CHECK(layout.columns[1].fret == 4);
+    CHECK(layout.columns[1].label == "1");
+    CHECK(layout.columns.back().fret == 22);
+    CHECK(layout.columns.back().label == "19");
+    CHECK_FALSE(layout.capoBarX.has_value());
+}
+
+TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Nut});
+    CHECK(columnOf(layout, 5).label == "2");
+    CHECK(columnOf(layout, 5).inlayDots == 1);
+    CHECK(columnOf(layout, 12).label == "9");
+    CHECK(columnOf(layout, 12).inlayDots == 2);
+    CHECK(layout.columns.front().inlayDots == 0);
+}
+
+TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Bar});
+    REQUIRE(layout.columns.size() == 23);
+    CHECK(layout.columns.front().label.empty());
+    for (std::int32_t fret = 1; fret <= 22; ++fret)
+    {
+        CHECK(columnOf(layout, fret).label == std::to_string(fret));
+    }
+    for (std::int32_t fret = 0; fret < kCapo; ++fret)
+    {
+        CHECK_FALSE(columnOf(layout, fret).playable);
+    }
+    const auto& capoFret = columnOf(layout, kCapo);
+    CHECK(capoFret.playable);
+    REQUIRE(layout.capoBarX.has_value());
+    CHECK_THAT(*layout.capoBarX, WithinRel(capoFret.left + capoFret.width, 0.001f));
+}
+
+TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layout]")
+{
+    const auto nut = layoutOf({.capoLook = CapoLook::Nut});
+    const auto bar = layoutOf({.capoLook = CapoLook::Bar});
+    REQUIRE(nut.columns.size() == bar.columns.size());
+    for (std::size_t index = 0; index < nut.columns.size(); ++index)
+    {
+        CHECK(nut.columns[index].fret == bar.columns[index].fret);
+        CHECK(nut.columns[index].label == bar.columns[index].label);
+        CHECK(nut.columns[index].playable == bar.columns[index].playable);
+    }
+    CHECK(nut.columns.front().label.empty());
+    CHECK_FALSE(bar.capoBarX.has_value());
+}
+
+TEST_CASE("a capo one below the highest fret leaves one fret", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = 21, .highestFret = 22, .capoLook = CapoLook::Nut});
+    REQUIRE(layout.columns.size() == 2);
+    CHECK_THAT(layout.columns.back().width, WithinRel(kAvailable - kNut, 0.001f));
+}
+
+TEST_CASE("frets narrower than the minimum make the board scroll", "[fretboard-layout]")
+{
+    constexpr float kNarrow = 500.0f;
+    const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Realistic}, kNarrow);
+    CHECK_THAT(columnOf(layout, kFullNeck).width, WithinRel(kMinFret, 0.001f));
+    CHECK(layout.width > kNarrow);
+}
+
+TEST_CASE("left-handed mirrors frets and the capo bar", "[fretboard-layout]")
+{
+    constexpr NeckSetup kRightHanded{.capo = kCapo, .capoLook = CapoLook::Bar};
+    auto leftHandedNeck = kRightHanded;
+    leftHandedNeck.leftHanded = true;
+    const auto right = layoutOf(kRightHanded);
+    const auto left = layoutOf(leftHandedNeck);
+    CHECK(left.columns.back().isNut);
+    CHECK(columnOf(left, 1).left > columnOf(left, 2).left);
+    REQUIRE(left.capoBarX.has_value());
+    CHECK_THAT(*left.capoBarX, WithinRel(left.width - *right.capoBarX, 0.001f));
+}
+
+TEST_CASE("clicks find the fret under the mouse", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({});
+    CHECK(fretAt(layout, centreOf(columnOf(layout, 5))) == 5);
+    CHECK(fretAt(layout, centreOf(columnOf(layout, 0))) == 0);
+}
+
+TEST_CASE("clicks behind a capo bar find no fret", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .capoLook = CapoLook::Bar});
+    CHECK(fretAt(layout, centreOf(columnOf(layout, 1))) == std::nullopt);
+    CHECK(fretAt(layout, centreOf(columnOf(layout, kCapo))) == kCapo);
+    CHECK(fretAt(layout, -1.0f) == std::nullopt);
+}

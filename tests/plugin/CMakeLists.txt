@@ -4,6 +4,7 @@ juce_add_console_app(guitarcomposer_plugin_tests PRODUCT_NAME "GuitarComposer Pl
 target_sources(guitarcomposer_plugin_tests PRIVATE
         AuditionPlayerTest.cpp
         ClipExportTest.cpp
+        FretboardLayoutTest.cpp
         MidiClipTest.cpp
         MidiFileImportTest.cpp
         PluginStateTest.cpp
@@ -15,6 +16,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         WindowSizingTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/FretboardLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiFileImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
