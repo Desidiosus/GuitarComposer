@@ -7,20 +7,22 @@
 #include "plugin/ui/components/TopBar.h"
 #include "plugin/ui/settings/SettingsPopup.h"
 
+#include <cstdint>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <optional>
 #include <vector>
 
 #if GUITARCOMPOSER_LAB
 #include "plugin/lab/LabView.h"
-
-#include <cstdint>
 #endif
 
 namespace guitarcomposer::plugin
 {
 
-class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::Listener, juce::Timer
+class MainEditor final : public juce::AudioProcessorEditor,
+                         SharedUserSettings::Listener,
+                         juce::ChangeListener,
+                         juce::Timer
 {
   public:
     explicit MainEditor(GuitarComposerProcessor& owner);
@@ -30,6 +32,8 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     void resized() override;
     void userSettingsChanged() override;
     void timerCallback() override;
+    void changeListenerCallback(juce::ChangeBroadcaster* source) override;
+    bool keyPressed(const juce::KeyPress& key) override;
 
   private:
     [[nodiscard]] WindowControls windowControls();
@@ -38,6 +42,7 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     [[nodiscard]] WindowSize displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const;
     [[nodiscard]] WindowSize screenSize() const;
     [[nodiscard]] WindowSize displaySize() const;
+    void showHistory();
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
     void showView(std::int32_t index);
     void layoutContent();
@@ -54,7 +59,8 @@ class MainEditor final : public juce::AudioProcessorEditor, SharedUserSettings::
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;
-    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); }};
+    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); },
+                   [this] { processor_.undo(); }, [this] { processor_.redo(); }};
     Component sketchView_;
     Component chordLibraryView_;
 #if GUITARCOMPOSER_LAB

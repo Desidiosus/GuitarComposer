@@ -41,6 +41,9 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     statusBar_.setVisible(applied_.statusBar);
 
     processor_.userSettings().addListener(*this);
+    processor_.addChangeListener(this);
+    showHistory();
+    setWantsKeyboardFocus(true);
     setResizable(true, drawsOwnResizeCorner(processor_));
     setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension, kMaxWindowDimension);
     openingSize_ = fittedWindowSize(applied_.size, screenSize());
@@ -51,8 +54,38 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
 MainEditor::~MainEditor()
 {
     rememberSize(sizeTracker_.pending());
+    processor_.removeChangeListener(this);
     processor_.userSettings().removeListener(*this);
+    processor_.endSketchGesture();
     setLookAndFeel(nullptr);
+}
+
+void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
+{
+    showHistory();
+}
+
+void MainEditor::showHistory()
+{
+    topBar_.showHistory(processor_.stepNames());
+}
+
+bool MainEditor::keyPressed(const juce::KeyPress& key)
+{
+    const auto modifiers = key.getModifiers();
+    const bool command = modifiers.isCommandDown() && !modifiers.isAltDown();
+    const auto keyCode = juce::CharacterFunctions::toUpperCase(static_cast<juce::juce_wchar>(key.getKeyCode()));
+    if (command && keyCode == 'Z')
+    {
+        modifiers.isShiftDown() ? processor_.redo() : processor_.undo();
+        return true;
+    }
+    if (command && !modifiers.isShiftDown() && keyCode == 'Y')
+    {
+        processor_.redo();
+        return true;
+    }
+    return false;
 }
 
 void MainEditor::addView(Component& view, const juce::String& name, const juce::String& hintText)
