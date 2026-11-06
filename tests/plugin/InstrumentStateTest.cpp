@@ -137,3 +137,13 @@ TEST_CASE("a saved capo above the 12th fret comes back as the 12th", "[state][in
     const auto instrument = restoredInstrument({{ids::kCapo, "20"}});
     CHECK(static_cast<std::int32_t>(instrument.getProperty(ids::kCapo)) == kHighestCapo);
 }
+
+TEST_CASE("the capo menu stops one below the highest shape fret", "[state][instrument]")
+{
+    CHECK(highestCapoBelow(10) == 9);
+}
+
+TEST_CASE("the capo menu stops at the 12th fret", "[state][instrument]")
+{
+    CHECK(highestCapoBelow(guitar::kFretLimit) == kHighestCapo);
+}

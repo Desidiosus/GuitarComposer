@@ -2,7 +2,6 @@
 #include "plugin/ui/fretboard/FretboardView.h"
 
 #include "plugin/FretboardNotes.h"
-#include "plugin/InstrumentState.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 
@@ -95,7 +94,7 @@ void FretboardView::showTuning(const guitar::Tuning& tuning)
 void FretboardView::setModel(const FretboardModel& model)
 {
     showTuning(model.tuning);
-    capo_.show(model.neck.capo, std::min(kHighestCapo, model.neck.highestFret - 1));
+    capo_.show(model.neck.capo, model.highestCapo);
     const bool flipped = model.neck.leftHanded != leftHanded_;
     const auto distance = flipped ? 0 : scrolledFromNut();
     leftHanded_ = model.neck.leftHanded;

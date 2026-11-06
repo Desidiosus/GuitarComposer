@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/FretboardLayout.h"
 
+#include "engine/theory/Constants.h"
 #include "plugin/InstrumentState.h"
 
 #include <algorithm>
@@ -17,7 +18,6 @@ namespace
 
 constexpr std::array kSingleInlayFrets{3, 5, 7, 9, 15, 17, 19, 21};
 constexpr std::array kDoubleInlayFrets{12, 24};
-constexpr float kSemitonesPerOctave = 12.0f;
 
 float taperOf(const FretSpacing spacing)
 {
@@ -36,7 +36,7 @@ float taperOf(const FretSpacing spacing)
 // A fret's width relative to the others. The 12th fret of a real guitar is half as wide as the first.
 float fretWeight(const std::int32_t fret, const float taper)
 {
-    return std::pow(2.0f, -taper * static_cast<float>(fret) / kSemitonesPerOctave);
+    return std::pow(2.0f, -taper * static_cast<float>(fret) / static_cast<float>(theory::kSemitonesPerOctave));
 }
 
 std::int32_t inlayDotsAt(const std::int32_t fret)

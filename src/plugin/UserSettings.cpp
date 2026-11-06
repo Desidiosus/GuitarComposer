@@ -165,6 +165,7 @@ FretboardSettings fretboardFrom(const Json& object)
     FretboardSettings fretboard;
     fretboard.spacing = choice(object, "spacing", kFretSpacings).value_or(fretboard.spacing);
     fretboard.capo = choice(object, "capo", kCapoLooks).value_or(fretboard.capo);
+    fretboard.frets = integerIn(object, "frets", kMinNeckFrets, guitar::kFretLimit).value_or(fretboard.frets);
     return fretboard;
 }
 
@@ -219,7 +220,9 @@ OrderedJson windowJson(const WindowSettings& window)
 
 OrderedJson fretboardJson(const FretboardSettings& fretboard)
 {
-    return {{"spacing", nameOf(kFretSpacings, fretboard.spacing)}, {"capo", nameOf(kCapoLooks, fretboard.capo)}};
+    return {{"spacing", nameOf(kFretSpacings, fretboard.spacing)},
+            {"capo", nameOf(kCapoLooks, fretboard.capo)},
+            {"frets", fretboard.frets}};
 }
 
 OrderedJson handJson(const HandSettings& hand)

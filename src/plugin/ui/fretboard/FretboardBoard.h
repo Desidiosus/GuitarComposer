@@ -7,6 +7,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Scale.h"
 #include "plugin/FretboardLayout.h"
+#include "plugin/InstrumentState.h"
 
 #include <array>
 #include <cstdint>
@@ -23,6 +24,7 @@ struct FretboardModel
 {
     guitar::Tuning tuning = guitar::standardTuning();
     NeckSetup neck;
+    std::int32_t highestCapo = kHighestCapo;
     std::optional<theory::Scale> scale;
     guitar::Shape chord;
     theory::DisplayOptions display;

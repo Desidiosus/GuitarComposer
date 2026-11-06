@@ -2,6 +2,7 @@
 #include "plugin/ui/SketchView.h"
 
 #include "plugin/EmbeddedData.h"
+#include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"
 
 #include <optional>
@@ -58,10 +59,11 @@ void SketchView::refresh()
     const auto& look = settings.fretboard;
     fretboard_.setModel({.tuning = profile.tuning,
                          .neck = {.capo = profile.capo,
-                                  .highestFret = profile.highestFret,
+                                  .highestFret = look.frets,
                                   .spacing = look.spacing,
                                   .capoLook = look.capo,
                                   .leftHanded = settings.leftHanded},
+                         .highestCapo = highestCapoBelow(profile.highestFret),
                          .scale = std::nullopt,
                          .chord = {},
                          .display = displayOptionsOf(settings.chordNames)});

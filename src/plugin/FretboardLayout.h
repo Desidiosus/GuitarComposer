@@ -14,7 +14,7 @@ namespace guitarcomposer::plugin
 struct NeckSetup
 {
     std::int32_t capo = 0;
-    std::int32_t highestFret = guitar::kDefaultHighestFret;
+    std::int32_t highestFret = kDefaultNeckFrets;
     FretSpacing spacing = FretSpacing::Gentle;
     CapoLook capoLook = CapoLook::Nut;
     bool leftHanded = false;

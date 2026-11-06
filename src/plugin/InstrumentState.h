@@ -21,6 +21,7 @@ inline const juce::Identifier kCapo{"capo"};
 } // namespace ids
 
 inline constexpr std::int32_t kHighestCapo = 12;
+static_assert(kHighestCapo < kMinNeckFrets);
 
 inline std::string capoName(const std::int32_t capo)
 {
@@ -32,6 +33,8 @@ juce::ValueTree restoreInstrument(const juce::ValueTree& saved, const guitar::Tu
 
 guitar::Profile profileFrom(const juce::ValueTree& instrument, const HandSettings& hand,
                             const guitar::TuningCatalogue& tunings);
+
+std::int32_t highestCapoBelow(std::int32_t highestFret);
 
 void storeTuning(juce::ValueTree& instrument, const guitar::Tuning& tuning);
 void storeCapo(juce::ValueTree& instrument, std::int32_t capo);

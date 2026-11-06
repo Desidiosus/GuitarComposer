@@ -79,7 +79,7 @@ void LabInstrumentBar::setProfile(const guitar::Profile& profile)
     {
         showTuning(profile.tuning);
     }
-    capo_.show(profile.capo, profile.highestFret - 1);
+    capo_.show(profile.capo, highestCapoBelow(profile.highestFret));
     showLimits(profile);
     resized();
 }

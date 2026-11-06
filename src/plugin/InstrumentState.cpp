@@ -74,4 +74,9 @@ guitar::Profile profileFrom(const juce::ValueTree& instrument, const HandSetting
     return withHand(profile, hand);
 }
 
+std::int32_t highestCapoBelow(const std::int32_t highestFret)
+{
+    return std::min(kHighestCapo, highestFret - 1);
+}
+
 } // namespace guitarcomposer::plugin

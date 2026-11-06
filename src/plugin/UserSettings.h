@@ -46,10 +46,14 @@ enum class CapoLook : std::uint8_t
     Bar
 };
 
+inline constexpr std::int32_t kMinNeckFrets = 18;
+inline constexpr std::int32_t kDefaultNeckFrets = 22;
+
 struct FretboardSettings
 {
     FretSpacing spacing = FretSpacing::Gentle;
     CapoLook capo = CapoLook::Nut;
+    std::int32_t frets = kDefaultNeckFrets;
 
     bool operator==(const FretboardSettings&) const = default;
 };

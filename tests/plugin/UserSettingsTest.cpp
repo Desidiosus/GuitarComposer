@@ -13,7 +13,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.chordNames.symbolStyle = theory::SymbolStyle::Jazz;
     settings.chordNames.secondaryNumerals = false;
     settings.leftHanded = true;
-    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar};
+    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21};
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
@@ -109,21 +109,33 @@ TEST_CASE("fretboard settings default to gentle spacing and capo as nut", "[user
 {
     const auto settings = userSettingsFromJson("{}");
     REQUIRE(settings.has_value());
-    CHECK(settings->fretboard == FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut});
+    CHECK(settings->fretboard ==
+          FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut, .frets = kDefaultNeckFrets});
+    CHECK(kDefaultNeckFrets == 22);
 }
 
 TEST_CASE("bad fretboard settings fall back one field at a time", "[user-settings]")
 {
-    const auto settings = userSettingsFromJson(R"({"fretboard": {"spacing": "realistic", "capo": "clamp"}})");
+    const auto settings =
+        userSettingsFromJson(R"({"fretboard": {"spacing": "realistic", "capo": "clamp", "frets": 30}})");
     REQUIRE(settings.has_value());
     CHECK(settings->fretboard.spacing == FretSpacing::Realistic);
     CHECK(settings->fretboard.capo == CapoLook::Nut);
+    CHECK(settings->fretboard.frets == kDefaultNeckFrets);
 }
 
 TEST_CASE("fretboard settings are written by name", "[user-settings]")
 {
     UserSettings settings;
-    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar};
+    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 24};
     const auto document = nlohmann::json::parse(toJson(settings));
-    CHECK(document["fretboard"] == nlohmann::json{{"spacing", "even"}, {"capo", "bar"}});
+    CHECK(document["fretboard"] == nlohmann::json{{"spacing", "even"}, {"capo", "bar"}, {"frets", 24}});
+}
+
+TEST_CASE("a neck shorter than the minimum falls back to the default", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({"fretboard": {"frets": 17}})");
+    REQUIRE(settings.has_value());
+    CHECK(kMinNeckFrets == 18);
+    CHECK(settings->fretboard.frets == kDefaultNeckFrets);
 }

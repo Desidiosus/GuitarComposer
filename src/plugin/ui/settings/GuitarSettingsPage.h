@@ -24,6 +24,7 @@ class GuitarSettingsPage final : public SettingsPage
     SharedUserSettings& settings_;
     Switch leftHanded_;
     NumberStepper highestFret_{1, guitar::kFretLimit};
+    NumberStepper neckFrets_{kMinNeckFrets, guitar::kFretLimit};
     ValueChoice<FretSpacing> fretSpacing_{{{.value = FretSpacing::Realistic, .option = {"Realistic"}},
                                            {.value = FretSpacing::Gentle, .option = {"Gentle"}},
                                            {.value = FretSpacing::Even, .option = {"Even"}}}};
@@ -38,6 +39,7 @@ class GuitarSettingsPage final : public SettingsPage
     SettingRow leftHandedRow_{"Left-handed", leftHanded_,
                               "Flip fretboard and chord diagrams for a left-handed guitar."};
     SettingRow highestFretRow_{"Highest fret", highestFret_, "Shapes never go above this fret."};
+    SettingRow neckFretsRow_{"Frets on the neck", neckFrets_, "How many frets the fretboard shows."};
     SettingRow fretSpacingRow_{"Fret spacing", fretSpacing_,
                                "How fret widths shrink up the neck, like a real guitar or all the same."};
     SettingRow capoLookRow_{"Capo shown as", capoLook_, "Show the capo as the nut, or as a bar on the full neck."};

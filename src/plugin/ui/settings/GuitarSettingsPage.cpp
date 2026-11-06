@@ -10,6 +10,7 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings) : settings_
 {
     leftHanded_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.leftHanded; });
     highestFret_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.hand.highestFret; });
+    neckFrets_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.fretboard.frets; });
     fretSpacing_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.fretboard.spacing; });
     capoLook_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.fretboard.capo; });
     shapeStyle_.onChange =
@@ -24,6 +25,7 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings) : settings_
     addGroup("Hand");
     addRow(leftHandedRow_);
     addRow(highestFretRow_);
+    addRow(neckFretsRow_);
     addRow(fretSpacingRow_);
     addRow(capoLookRow_);
     addGroup("Shapes");
@@ -39,6 +41,7 @@ void GuitarSettingsPage::refresh()
         [](const UserSettings& stored) { return std::tuple(stored.hand, stored.leftHanded, stored.fretboard); });
     leftHanded_.setOn(leftHanded);
     highestFret_.setValue(hand.highestFret);
+    neckFrets_.setValue(fretboard.frets);
     fretSpacing_.setSelected(fretboard.spacing);
     capoLook_.setSelected(fretboard.capo);
     const auto& [style, region, difficulties, partial] = hand.preferences;
