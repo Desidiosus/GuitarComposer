@@ -42,6 +42,7 @@ target_sources(GuitarComposer PRIVATE
     SharedUserSettings.cpp
     WindowSizing.cpp
     FretboardLayout.cpp
+    FretboardNotes.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp

@@ -5,6 +5,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         AuditionPlayerTest.cpp
         ClipExportTest.cpp
         FretboardLayoutTest.cpp
+        FretboardNotesTest.cpp
         MidiClipTest.cpp
         MidiFileImportTest.cpp
         PluginStateTest.cpp
@@ -17,6 +18,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/FretboardLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/FretboardNotes.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/MidiFileImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
