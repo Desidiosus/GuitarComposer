@@ -35,6 +35,8 @@ struct ChordSlot
     bool operator==(const ChordSlot&) const = default;
 };
 
+inline constexpr std::size_t kMaxSlotsPerSection = 64;
+inline constexpr double kMaxSlotBeats = 256.0;
 inline constexpr std::int32_t kMinPassCount = 2;
 inline constexpr std::int32_t kMaxPassCount = 16;
 
@@ -92,9 +94,12 @@ analysis::Meter sectionMeter(const Section& section, const analysis::Meter& song
 // `songMeter` counts from the section's start.
 double oneBarAt(const Section& section, std::size_t index, const analysis::Meter& songMeter);
 
-void insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
+bool isValidSlotLength(double lengthBeats);
+bool isFull(const Section& section);
+
+bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
-void insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
+bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
 void moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);

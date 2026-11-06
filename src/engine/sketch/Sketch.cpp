@@ -70,9 +70,14 @@ std::string duplicateName(const std::vector<Section>& sections, const std::strin
 
 } // namespace
 
+bool isFull(const Sketch& sketch)
+{
+    return sketch.sections.size() >= kMaxSections;
+}
+
 std::optional<std::size_t> duplicateSection(Sketch& sketch, const std::size_t index)
 {
-    if (index >= sketch.sections.size())
+    if (index >= sketch.sections.size() || isFull(sketch))
     {
         return std::nullopt;
     }

@@ -80,3 +80,22 @@ TEST_CASE("duplicating a missing section changes nothing", "[sketch]")
     CHECK_FALSE(duplicateSection(sketch, 1).has_value());
     CHECK(sketch == original);
 }
+
+TEST_CASE("a new sketch has no scale and one unlabelled empty section", "[sketch]")
+{
+    const Sketch sketch;
+
+    CHECK_FALSE(sketch.scale.has_value());
+    REQUIRE(sketch.sections.size() == 1);
+    CHECK(sketch.sections.front() == Section{});
+}
+
+TEST_CASE("duplicating in a full sketch changes nothing", "[sketch]")
+{
+    auto sketch = sketchOf(std::vector(kMaxSections, Section{.name = "Verse"}));
+    const auto original = sketch;
+
+    CHECK(isFull(sketch));
+    CHECK_FALSE(duplicateSection(sketch, 0).has_value());
+    CHECK(sketch == original);
+}

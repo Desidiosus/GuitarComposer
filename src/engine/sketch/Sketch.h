@@ -11,14 +11,17 @@
 namespace guitarcomposer::sketch
 {
 
+inline constexpr std::size_t kMaxSections = 64;
+
 struct Sketch
 {
-    theory::Scale scale;
-    std::vector<Section> sections{};
+    std::optional<theory::Scale> scale{};
+    std::vector<Section> sections{Section{}};
 
     bool operator==(const Sketch&) const = default;
 };
 
+bool isFull(const Sketch& sketch);
 std::optional<std::size_t> duplicateSection(Sketch& sketch, std::size_t index);
 
 } // namespace guitarcomposer::sketch

@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <vector>
 
@@ -17,7 +18,6 @@ using namespace testdata;
 namespace
 {
 
-constexpr double kCommonTimeBar = 4.0;
 constexpr double kQuarterNote = 1.0;
 constexpr double kEighthNote = 0.5;
 
@@ -390,11 +390,82 @@ TEST_CASE("dropping a chord past the end sign moves it out of the body", "[sketc
     CHECK(section.repeat == Repeat{.bodySlotCount = 1});
 }
 
+TEST_CASE("inserting into a full section changes nothing", "[sketch]")
+{
+    Section section{.slots = std::vector(kMaxSlotsPerSection, slot("Em", kCommonTimeBar))};
+    const auto original = section;
+
+    CHECK(isFull(section));
+    CHECK_FALSE(insertChord(section, 0, sketchChord("C"), kCommonTime));
+    CHECK_FALSE(insertNoChord(section, 0, kCommonTime));
+    CHECK(section == original);
+}
+
+TEST_CASE("an insert reports that it added a slot", "[sketch]")
+{
+    Section section;
+
+    CHECK(insertChord(section, 0, sketchChord("Em"), kCommonTime));
+    CHECK(insertNoChord(section, 1, kCommonTime));
+    CHECK(section.slots.size() == 2);
+}
+
+TEST_CASE("a move that would leave a rest in a full section changes nothing", "[sketch]")
+{
+    Section section{.slots = std::vector(kMaxSlotsPerSection, noChord(kCommonTimeBar))};
+    section.slots[1] = slot("Em", kCommonTimeBar);
+    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}};
+    const auto original = section;
+
+    moveSlot(section, 1, 3);
+
+    CHECK(section == original);
+}
+
+TEST_CASE("a resized chord is at most 256 beats long", "[sketch]")
+{
+    auto section = fourChords();
+
+    resizeSlot(section, 1, kMaxSlotBeats + kCommonTimeBar, kQuarterNote);
+
+    CHECK(section.slots[1].lengthBeats == kMaxSlotBeats);
+    CHECK(section.slots[2] == fourChords().slots[2]);
+}
+
+TEST_CASE("a chord at the length limit still ends on the grid", "[sketch]")
+{
+    constexpr double kThreeFourBar = 3.0;
+    constexpr double kEightyFiveBars = 85 * kThreeFourBar;
+    Section section{.slots = {slot("Em", kThreeFourBar)}};
+
+    resizeSlot(section, 0, kMaxSlotBeats + kThreeFourBar, kThreeFourBar);
+
+    CHECK(section.slots.front().lengthBeats == kEightyFiveBars);
+}
+
+TEST_CASE("a new chord is at most 256 beats long", "[sketch]")
+{
+    constexpr std::int32_t kLongBarNumerator = 65;
+    const analysis::Meter longBars{.changes = {{.numerator = kLongBarNumerator, .denominator = 1}}};
+    Section section;
+
+    CHECK(insertChord(section, 0, sketchChord("Em"), longBars));
+    CHECK(section.slots.front().lengthBeats == kMaxSlotBeats);
+}
+
+TEST_CASE("a new chord is not inserted for a bar without length", "[sketch]")
+{
+    const analysis::Meter emptyBars{.changes = {{.numerator = 0}}};
+    Section section;
+
+    CHECK_FALSE(insertNoChord(section, 0, emptyBars));
+    CHECK(section.slots.empty());
+}
+
 TEST_CASE("a chord without notes is not inserted", "[sketch]")
 {
     auto section = fourChords();
 
-    insertChord(section, 0, SketchChord{}, kCommonTime);
-
+    CHECK_FALSE(insertChord(section, 0, SketchChord{}, kCommonTime));
     CHECK(section == fourChords());
 }

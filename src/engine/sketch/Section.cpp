@@ -80,11 +80,11 @@ std::size_t* slotCountOf(Repeat& repeat, const Place place)
     return nullptr;
 }
 
-void insertSlot(Section& section, const std::size_t index, ChordSlot slot, const Joins joins)
+bool insertSlot(Section& section, const std::size_t index, ChordSlot slot, const Joins joins)
 {
     if (index > section.slots.size())
     {
-        return;
+        return false;
     }
     if (section.repeat)
     {
@@ -94,6 +94,7 @@ void insertSlot(Section& section, const std::size_t index, ChordSlot slot, const
         }
     }
     section.slots.insert(section.slots.begin() + static_cast<std::ptrdiff_t>(index), std::move(slot));
+    return true;
 }
 
 ChordSlot eraseSlot(Section& section, const std::size_t index)
@@ -170,6 +171,11 @@ double nearestGridLine(const double beat, const double gridStep)
     return analysis::roundSteps(beat, gridStep) * gridStep;
 }
 
+double lastGridLineUpTo(const double beat, const double gridStep)
+{
+    return analysis::floorSteps(beat, gridStep) * gridStep;
+}
+
 } // namespace
 
 std::size_t Repeat::bodyEnd() const
@@ -226,19 +232,41 @@ double oneBarAt(const Section& section, const std::size_t index, const analysis:
     return analysis::barLengthBeats(analysis::signatureAt(meter, section.startBeatsOf(index)));
 }
 
-void insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
-                 const Joins joins)
+bool isValidSlotLength(const double lengthBeats)
 {
-    if (!hasPlayableNotes(chord))
-    {
-        return;
-    }
-    insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
+    return lengthBeats > 0.0 && lengthBeats <= kMaxSlotBeats;
 }
 
-void insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter, const Joins joins)
+bool isFull(const Section& section)
 {
-    insertSlot(section, index, {.chord = std::nullopt, .lengthBeats = oneBarAt(section, index, songMeter)}, joins);
+    return section.slots.size() >= kMaxSlotsPerSection;
+}
+
+namespace
+{
+
+bool insertOneBar(Section& section, const std::size_t index, std::optional<SketchChord> chord,
+                  const analysis::Meter& songMeter, const Joins joins)
+{
+    const double lengthBeats = std::min(oneBarAt(section, index, songMeter), kMaxSlotBeats);
+    if (isFull(section) || !isValidSlotLength(lengthBeats))
+    {
+        return false;
+    }
+    return insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = lengthBeats}, joins);
+}
+
+} // namespace
+
+bool insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
+                 const Joins joins)
+{
+    return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, joins);
+}
+
+bool insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter, const Joins joins)
+{
+    return insertOneBar(section, index, std::nullopt, songMeter, joins);
 }
 
 void deleteSlot(Section& section, const std::size_t index)
@@ -256,8 +284,12 @@ void moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     {
         return;
     }
-    if (const std::size_t slotCountAfterTaking = section.slots.size() - (takingLeavesRest(section, from) ? 0 : 1);
-        to > slotCountAfterTaking)
+    const bool leavesRest = takingLeavesRest(section, from);
+    if (leavesRest && isFull(section))
+    {
+        return;
+    }
+    if (const std::size_t slotCountAfterTaking = section.slots.size() - (leavesRest ? 0 : 1); to > slotCountAfterTaking)
     {
         return;
     }
@@ -279,8 +311,14 @@ void resizeSlot(Section& section, const std::size_t index, const double lengthBe
         return;
     }
     const double startBeats = section.startBeatsOf(index);
-    const double endBeats = std::max(nearestGridLine(startBeats + lengthBeats, gridStepBeats),
-                                     firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats));
+    const double earliestEnd = firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
+    const double latestEnd = lastGridLineUpTo(startBeats + kMaxSlotBeats, gridStepBeats);
+    if (earliestEnd > latestEnd)
+    {
+        return;
+    }
+    const double endBeats =
+        std::clamp(nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
     section.slots[index].lengthBeats = endBeats - startBeats;
 }
 
