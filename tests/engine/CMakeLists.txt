@@ -23,6 +23,7 @@ add_executable(guitarcomposer_engine_tests
         RepeatTest.cpp
         SectionTest.cpp
         SketchTest.cpp
+        HistoryTest.cpp
         SketchChordTest.cpp
         UnrollTest.cpp
         NamingTest.cpp

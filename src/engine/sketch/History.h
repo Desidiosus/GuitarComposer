@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/sketch/Sketch.h"
+
+#include <cstddef>
+#include <deque>
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace guitarcomposer::sketch
+{
+
+inline constexpr std::size_t kMaxUndoSteps = 100;
+
+struct StepNames
+{
+    std::optional<std::string> undo;
+    std::optional<std::string> redo;
+
+    bool operator==(const StepNames&) const = default;
+};
+
+class History
+{
+  public:
+    explicit History(Sketch sketch = {});
+
+    [[nodiscard]] const Sketch& sketch() const;
+    bool edit(std::string_view stepName, const std::function<void(Sketch&)>& change);
+    void beginGesture(std::string_view stepName);
+    bool endGesture();
+    [[nodiscard]] bool inGesture() const;
+    bool undo();
+    bool redo();
+    [[nodiscard]] StepNames stepNames() const;
+    void reset(Sketch sketch);
+
+  private:
+    struct Step
+    {
+        std::string name;
+        Sketch sketch;
+    };
+
+    void push(Step step);
+    bool travel(std::deque<Step>& from, std::deque<Step>& to);
+
+    Sketch sketch_;
+    std::deque<Step> undo_;
+    std::deque<Step> redo_;
+    std::optional<Step> gesture_;
+    bool gestureCancelled_ = false;
+};
+
+} // namespace guitarcomposer::sketch

@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/sketch/History.h"
+
+#include "SketchTestData.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <functional>
+#include <string_view>
+
+using namespace guitarcomposer;
+using namespace guitarcomposer::sketch;
+using namespace testdata;
+
+namespace
+{
+
+std::function<void(Sketch&)> withChord(const std::string_view symbol)
+{
+    return [symbol](Sketch& sketch) { sketch.sections.front().slots.push_back(slot(symbol, kCommonTimeBar)); };
+}
+
+Sketch sketchWith(const std::string_view symbol)
+{
+    Sketch sketch;
+    withChord(symbol)(sketch);
+    return sketch;
+}
+
+} // namespace
+
+TEST_CASE("an edit can be undone and redone", "[history]")
+{
+    History history;
+
+    history.edit("Insert chord", withChord("Em"));
+
+    REQUIRE(history.undo());
+    CHECK(history.sketch() == Sketch{});
+    REQUIRE(history.redo());
+    CHECK(history.sketch() == sketchWith("Em"));
+}
+
+TEST_CASE("undo and redo name the step they take back", "[history]")
+{
+    History history;
+
+    history.edit("Insert chord", withChord("Em"));
+
+    CHECK(history.stepNames().undo == "Insert chord");
+    CHECK_FALSE(history.stepNames().redo.has_value());
+    history.undo();
+    CHECK_FALSE(history.stepNames().undo.has_value());
+    CHECK(history.stepNames().redo == "Insert chord");
+}
+
+TEST_CASE("an edit that changes nothing adds no step", "[history]")
+{
+    History history;
+
+    history.edit("Nothing", [](Sketch&) {});
+
+    CHECK_FALSE(history.stepNames().undo.has_value());
+}
+
+TEST_CASE("the song scale can be undone", "[history]")
+{
+    History history;
+
+    history.edit("Set scale",
+                 [](Sketch& sketch) { sketch.scale = key(theory::Letter::E, theory::kNatural, "aeolian"); });
+    history.undo();
+
+    CHECK_FALSE(history.sketch().scale.has_value());
+}
+
+TEST_CASE("a new edit drops the steps that could be redone", "[history]")
+{
+    History history;
+
+    history.edit("Insert chord", withChord("Em"));
+    history.undo();
+    history.edit("Insert chord", withChord("C"));
+
+    CHECK_FALSE(history.stepNames().redo.has_value());
+    CHECK_FALSE(history.redo());
+    CHECK(history.sketch() == sketchWith("C"));
+}
+
+TEST_CASE("history keeps only the last hundred steps", "[history]")
+{
+    History history;
+
+    for (std::size_t step = 0; step <= kMaxUndoSteps; ++step)
+    {
+        history.edit("Insert chord", withChord("Em"));
+    }
+    for (std::size_t step = 0; step < kMaxUndoSteps; ++step)
+    {
+        REQUIRE(history.undo());
+    }
+
+    CHECK_FALSE(history.undo());
+    CHECK(history.sketch() == sketchWith("Em"));
+}
+
+TEST_CASE("a gesture becomes one step however many edits it holds", "[history]")
+{
+    History history;
+
+    history.beginGesture("Resize chord");
+    history.edit("Insert chord", withChord("Em"));
+    history.edit("Insert chord", withChord("C"));
+    history.edit("Insert chord", withChord("G"));
+    history.endGesture();
+
+    CHECK(history.stepNames().undo == "Resize chord");
+    REQUIRE(history.undo());
+    CHECK(history.sketch() == Sketch{});
+    CHECK_FALSE(history.stepNames().undo.has_value());
+}
+
+TEST_CASE("a gesture that ends unchanged adds no step", "[history]")
+{
+    History history;
+
+    history.beginGesture("Resize chord");
+    history.endGesture();
+
+    CHECK_FALSE(history.stepNames().undo.has_value());
+    CHECK_FALSE(history.inGesture());
+}
+
+TEST_CASE("undo and redo during a gesture are ignored", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    history.undo();
+    history.beginGesture("Move chord");
+    history.edit("Insert chord", withChord("C"));
+
+    CHECK_FALSE(history.undo());
+    CHECK_FALSE(history.redo());
+    CHECK(history.inGesture());
+    CHECK(history.sketch() == sketchWith("C"));
+    history.endGesture();
+    CHECK(history.stepNames().undo == "Move chord");
+}
+
+TEST_CASE("resetting the sketch clears both undo and redo", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    history.edit("Insert chord", withChord("C"));
+    history.undo();
+
+    history.reset(sketchWith("G"));
+
+    CHECK(history.sketch() == sketchWith("G"));
+    CHECK_FALSE(history.stepNames().undo.has_value());
+    CHECK_FALSE(history.stepNames().redo.has_value());
+}
+
+TEST_CASE("a load during a drag drops the rest of the drag", "[history]")
+{
+    History history;
+    history.beginGesture("Resize chord");
+    history.edit("Resize chord", withChord("Em"));
+
+    history.reset(sketchWith("G"));
+    CHECK_FALSE(history.edit("Resize chord", withChord("C")));
+    CHECK(history.inGesture());
+    CHECK_FALSE(history.endGesture());
+
+    CHECK(history.sketch() == sketchWith("G"));
+    CHECK_FALSE(history.stepNames().undo.has_value());
+    CHECK_FALSE(history.inGesture());
+}
+
+TEST_CASE("edits report whether listeners should refresh", "[history]")
+{
+    History history;
+
+    CHECK(history.edit("Insert chord", withChord("Em")));
+    CHECK_FALSE(history.edit("Insert chord", [](Sketch&) {}));
+    history.beginGesture("Resize chord");
+    CHECK(history.edit("Resize chord", [](Sketch&) {}));
+    CHECK_FALSE(history.endGesture());
+    CHECK_FALSE(history.endGesture());
+}
+
+TEST_CASE("undo and redo with nothing to take back change nothing", "[history]")
+{
+    History history{sketchWith("Em")};
+
+    CHECK_FALSE(history.undo());
+    CHECK_FALSE(history.redo());
+    CHECK(history.sketch() == sketchWith("Em"));
+}

@@ -24,6 +24,7 @@ add_library(guitarcomposer_engine STATIC
         sketch/Section.cpp
         sketch/SketchChord.cpp
         sketch/Sketch.cpp
+        sketch/History.cpp
         sketch/Unroll.cpp
         guitar/Tuning.cpp
         guitar/TuningCatalogue.cpp
