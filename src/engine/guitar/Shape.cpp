@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
+#include <string_view>
 #include <utility>
 
 namespace guitarcomposer::guitar
@@ -17,6 +18,7 @@ namespace
 
 constexpr auto kMutedSymbol = "x";
 constexpr std::int32_t kLargestSingleDigitFret = 9;
+constexpr std::string_view kTwoDigitSeparator = "-";
 constexpr char kFieldSeparator = '|';
 constexpr std::string_view kNumberSeparator = ",";
 constexpr std::string_view kMovableKind = "m";
@@ -47,26 +49,41 @@ std::string joinedNumbers(const std::vector<std::int32_t>& numbers, const std::s
     return text;
 }
 
+std::optional<std::int32_t> numberFrom(const std::string_view token, const bool mutedAsX)
+{
+    if (mutedAsX && token == kMutedSymbol)
+    {
+        return kMutedString;
+    }
+    std::int32_t value = 0;
+    if (const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
+        error != std::errc{} || end != token.data() + token.size())
+    {
+        return std::nullopt;
+    }
+    return value;
+}
+
 std::optional<std::vector<std::int32_t>> splitNumbers(const std::string_view text, const bool mutedAsX)
 {
     std::vector<std::int32_t> numbers;
     for (const auto part : text | std::views::split(kNumberSeparator))
     {
-        const std::string_view token(part.begin(), part.end());
-        if (mutedAsX && token == kMutedSymbol)
-        {
-            numbers.push_back(kMutedString);
-            continue;
-        }
-        std::int32_t value = 0;
-        if (const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
-            error != std::errc{} || end != token.data() + token.size())
+        const auto number = numberFrom(std::string_view(part.begin(), part.end()), mutedAsX);
+        if (!number)
         {
             return std::nullopt;
         }
-        numbers.push_back(value);
+        numbers.push_back(*number);
     }
     return numbers;
+}
+
+bool isValidFretPattern(const std::vector<std::int32_t>& frets)
+{
+    return std::cmp_greater_equal(frets.size(), kMinStrings) && std::cmp_less_equal(frets.size(), kMaxStrings) &&
+           std::ranges::all_of(frets,
+                               [](const std::int32_t fret) { return fret >= kMutedString && fret <= kFretLimit; });
 }
 
 } // namespace
@@ -144,6 +161,43 @@ Shape Shape::movedBy(const std::int32_t distance) const
     return moved;
 }
 
+namespace
+{
+
+std::vector<std::string_view> fretTokens(const std::string_view text)
+{
+    if (text.contains(kTwoDigitSeparator))
+    {
+        return text | std::views::split(kTwoDigitSeparator) |
+               std::views::transform([](const auto part) { return std::string_view(part.begin(), part.end()); }) |
+               std::ranges::to<std::vector>();
+    }
+    return std::views::iota(std::size_t{0}, text.size()) |
+           std::views::transform([text](const std::size_t index) { return text.substr(index, 1); }) |
+           std::ranges::to<std::vector>();
+}
+
+} // namespace
+
+std::optional<Shape> parseShape(const std::string_view text)
+{
+    Shape shape;
+    for (const auto token : fretTokens(text))
+    {
+        const auto fret = numberFrom(token, true);
+        if (!fret)
+        {
+            return std::nullopt;
+        }
+        shape.frets.push_back(*fret);
+    }
+    if (!isValidFretPattern(shape.frets))
+    {
+        return std::nullopt;
+    }
+    return shape;
+}
+
 bool playsExactly(const Shape& shape, const std::span<const std::int32_t> midiNotes, const Tuning& tuning,
                   const std::int32_t capo)
 {
@@ -160,7 +214,7 @@ std::string formatShape(const Shape& shape)
 {
     const bool twoDigits =
         std::ranges::any_of(shape.frets, [](const std::int32_t fret) { return fret > kLargestSingleDigitFret; });
-    return joinedNumbers(shape.frets, twoDigits ? "-" : "", true);
+    return joinedNumbers(shape.frets, twoDigits ? kTwoDigitSeparator : "", true);
 }
 
 ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
@@ -194,9 +248,7 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
     }
     auto intervals = splitNumbers(text.substr(0, firstBar), false);
     auto pattern = splitNumbers(text.substr(secondBar + 1), true);
-    if (!intervals || !pattern || std::cmp_less(pattern->size(), kMinStrings) ||
-        std::cmp_greater(pattern->size(), kMaxStrings) || intervals->size() + 1 != pattern->size() ||
-        std::ranges::any_of(*pattern, [](const std::int32_t fret) { return fret < kMutedString || fret > kFretLimit; }))
+    if (!intervals || !pattern || !isValidFretPattern(*pattern) || intervals->size() + 1 != pattern->size())
     {
         return std::nullopt;
     }

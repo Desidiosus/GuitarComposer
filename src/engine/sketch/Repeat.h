@@ -10,6 +10,8 @@
 namespace guitarcomposer::sketch
 {
 
+bool fitsSection(const Repeat& repeat, std::size_t slotCount);
+
 void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(Section& section);
 void setPassCount(Section& section, std::int32_t passCount);

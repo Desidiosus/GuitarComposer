@@ -2,6 +2,9 @@
 #include "engine/analysis/Meter.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
+#include <limits>
+#include <utility>
 
 using namespace guitarcomposer::analysis;
 
@@ -41,12 +44,12 @@ TEST_CASE("a time signature change in mid-bar starts a new bar", "[meter]")
 
 TEST_CASE("the time signature at a beat is the last change before it", "[meter]")
 {
-    const TimeSignature threeFour{.startBeats = 8.0, .numerator = 3, .denominator = 4};
-    const Meter meter{.changes = {threeFour}};
+    constexpr TimeSignature kThreeFour{.startBeats = 8.0, .numerator = 3, .denominator = 4};
+    const Meter meter{.changes = {kThreeFour}};
 
     CHECK(signatureAt(meter, 7.0) == TimeSignature{});
-    CHECK(signatureAt(meter, 8.0) == threeFour);
-    CHECK(signatureAt(meter, 20.0) == threeFour);
+    CHECK(signatureAt(meter, 8.0) == kThreeFour);
+    CHECK(signatureAt(meter, 20.0) == kThreeFour);
 }
 
 TEST_CASE("a bar lasts its beats counted in quarter notes", "[meter]")
@@ -55,4 +58,28 @@ TEST_CASE("a bar lasts its beats counted in quarter notes", "[meter]")
     CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 6, .denominator = 8}) == 3.0);
     CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 7, .denominator = 8}) == 3.5);
     CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 2, .denominator = 2}) == 4.0);
+}
+
+TEST_CASE("a meter is valid only with ascending positive signatures", "[meter]")
+{
+    CHECK(isValid(Meter{}));
+    CHECK(isValid(Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}, {.startBeats = 6.0}}}));
+    CHECK_FALSE(isValid(Meter{.changes = {{.startBeats = 4.0}, {.startBeats = 4.0}}}));
+    CHECK_FALSE(isValid(Meter{.changes = {{.startBeats = -1.0}}}));
+    CHECK_FALSE(isValid(Meter{.changes = {{.startBeats = 0.0, .numerator = 0}}}));
+    CHECK_FALSE(isValid(Meter{.changes = {{.startBeats = 0.0, .denominator = -4}}}));
+    CHECK_FALSE(isValid(Meter{.changes = {{.startBeats = std::numeric_limits<double>::infinity()}}}));
+}
+
+TEST_CASE("a meter is invalid with an oversized or odd time signature", "[meter]")
+{
+    for (constexpr std::int32_t kOddNoteValue = 6;
+         const auto& [numerator, denominator] :
+         {std::pair{kMaxNumerator + 1, kQuarterNoteValue}, std::pair{kQuarterNoteValue, kMaxDenominator * 2},
+          std::pair{kQuarterNoteValue, kOddNoteValue}})
+    {
+        CHECK_FALSE(
+            isValid(Meter{.changes = {{.startBeats = 0.0, .numerator = numerator, .denominator = denominator}}}));
+    }
+    CHECK(isValid(Meter{.changes = {{.startBeats = 0.0, .numerator = kMaxNumerator, .denominator = kMaxDenominator}}}));
 }

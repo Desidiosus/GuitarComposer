@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 using namespace guitarcomposer::guitar;
@@ -120,6 +121,32 @@ TEST_CASE("partial shapes may leave more strings unplayed", "[shape]")
     profile.tuning = tuningOf("G4 C4 E4 A4");
     profile.preferences.partialShapes = false;
     CHECK(profile.minSoundingStrings() == 3);
+}
+
+TEST_CASE("a formatted shape parses back to the same shape", "[shape]")
+{
+    for (const Shape& shape :
+         {Shape{{kMutedString, 3, 2, 0, 1, 0}}, Shape{{kMutedString, 10, 12, 12, kMutedString, 10}}})
+    {
+        CHECK(parseShape(formatShape(shape)) == shape);
+    }
+}
+
+TEST_CASE("a broken fret string does not parse", "[shape]")
+{
+    for (const std::string_view text : {"", "x3201?", "x--3", "x-99-1", "x-3-"})
+    {
+        CHECK_FALSE(parseShape(text).has_value());
+    }
+}
+
+TEST_CASE("a shape string needs four to eight strings", "[shape]")
+{
+    for (const std::string_view text : {"12", "000", "000000000"})
+    {
+        CHECK_FALSE(parseShape(text).has_value());
+    }
+    CHECK(parseShape("0000") == Shape{{0, 0, 0, 0}});
 }
 
 TEST_CASE("a shape plays exactly the notes its frets sound", "[shape]")

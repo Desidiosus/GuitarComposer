@@ -47,7 +47,7 @@ struct Shape
 
 // "x32010", or dash-separated ("x-10-12-12-x") when a fret has two digits.
 std::string formatShape(const Shape& shape);
-
+std::optional<Shape> parseShape(std::string_view text);
 bool playsExactly(const Shape& shape, std::span<const std::int32_t> midiNotes, const Tuning& tuning, std::int32_t capo);
 
 class ShapeKey

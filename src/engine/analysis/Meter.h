@@ -9,6 +9,8 @@ namespace guitarcomposer::analysis
 
 inline constexpr std::int32_t kCommonTimeBeats = 4;
 inline constexpr std::int32_t kQuarterNoteValue = 4;
+inline constexpr std::int32_t kMaxNumerator = 32;
+inline constexpr std::int32_t kMaxDenominator = 32;
 
 struct TimeSignature
 {
@@ -37,6 +39,7 @@ struct BarPosition
     bool operator==(const BarPosition&) const = default;
 };
 
+bool isValid(const Meter& meter);
 BarPosition barPosition(const Meter& meter, double beat);
 TimeSignature signatureAt(const Meter& meter, double beat);
 double barLengthBeats(const TimeSignature& signature);

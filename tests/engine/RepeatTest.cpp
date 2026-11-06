@@ -273,3 +273,34 @@ TEST_CASE("an ending's end trades chords with the next ending", "[repeat]")
     CHECK(traded.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
     CHECK(swallowed == original);
 }
+
+TEST_CASE("a repeat fits only when it stays inside its section", "[repeat]")
+{
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2, .endings = {ending(1, {1})}};
+
+    CHECK(fitsSection(repeat, 4));
+    CHECK_FALSE(fitsSection(repeat, 3));
+}
+
+TEST_CASE("a repeat with broken passes or counts does not fit", "[repeat]")
+{
+    const Repeat good{.startSlot = 0, .bodySlotCount = 1, .passCount = 3, .endings = {ending(1, {1}), ending(1, {2})}};
+    auto shared = good;
+    shared.endings[1].passes = {1};
+    auto outOfRange = good;
+    outOfRange.endings[0].passes = {4};
+    auto noPasses = good;
+    noPasses.endings[0].passes = {};
+    auto emptyEnding = good;
+    emptyEnding.endings[0].slotCount = 0;
+    auto emptyBody = good;
+    emptyBody.bodySlotCount = 0;
+    auto tooManyPasses = good;
+    tooManyPasses.passCount = kMaxPassCount + 1;
+
+    CHECK(fitsSection(good, 8));
+    for (const auto& broken : {shared, outOfRange, noPasses, emptyEnding, emptyBody, tooManyPasses})
+    {
+        CHECK_FALSE(fitsSection(broken, 8));
+    }
+}

@@ -4,7 +4,10 @@
 #include "engine/analysis/Beats.h"
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
 #include <cstdint>
+#include <functional>
 #include <span>
 
 namespace guitarcomposer::analysis
@@ -30,7 +33,22 @@ std::span<const TimeSignature> changesUpTo(const Meter& meter, const double beat
     return {meter.changes.begin(), next};
 }
 
+bool isValidSignature(const TimeSignature& signature)
+{
+    return std::isfinite(signature.startBeats) && signature.startBeats >= 0.0 && signature.numerator > 0 &&
+           signature.numerator <= kMaxNumerator && signature.denominator > 0 &&
+           signature.denominator <= kMaxDenominator &&
+           std::has_single_bit(static_cast<std::uint32_t>(signature.denominator));
+}
+
 } // namespace
+
+bool isValid(const Meter& meter)
+{
+    return std::ranges::all_of(meter.changes, isValidSignature) &&
+           std::ranges::adjacent_find(meter.changes, std::greater_equal{}, &TimeSignature::startBeats) ==
+               meter.changes.end();
+}
 
 BarPosition barPosition(const Meter& meter, const double beat)
 {

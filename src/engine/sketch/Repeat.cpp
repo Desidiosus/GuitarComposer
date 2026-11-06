@@ -132,7 +132,31 @@ void stepDown(Section& section, const std::int32_t passCount)
     releaseEmptyEndings(section);
 }
 
+bool passesAreDisjoint(const Repeat& repeat)
+{
+    std::set<std::int32_t> seen;
+    for (const auto& ending : repeat.endings)
+    {
+        for (const std::int32_t pass : ending.passes)
+        {
+            if (!seen.insert(pass).second)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
+
+bool fitsSection(const Repeat& repeat, const std::size_t slotCount)
+{
+    const auto validEnding = [&repeat](const Ending& ending)
+    { return ending.slotCount >= 1 && validPasses(repeat, ending.passes); };
+    return validPassCount(repeat.passCount) && repeat.bodySlotCount >= 1 &&
+           std::ranges::all_of(repeat.endings, validEnding) && passesAreDisjoint(repeat) && repeat.end() <= slotCount;
+}
 
 void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size_t slotCount,
                   const std::int32_t passCount)
