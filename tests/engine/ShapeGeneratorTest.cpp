@@ -110,8 +110,8 @@ TEST_CASE("the generator finds the chords-db shapes for their chords", "[generat
         const Shape shape{entry["frets"].get<std::vector<std::int32_t>>()};
         const auto chord = chordOf(symbol);
         const auto chordTones = chord.pitchClasses();
-        const auto notes = shape.midiNotes(standardTuning(), 0);
-        if (!std::ranges::all_of(notes, [&](const std::int32_t note) { return chordTones.contains(note); }) ||
+        if (const auto notes = shape.midiNotes(standardTuning(), 0);
+            !std::ranges::all_of(notes, [&](const std::int32_t note) { return chordTones.contains(note); }) ||
             !fingerShape(shape, kHandFingers) || elevenChordsWithoutThird.contains({symbol, shape.frets}))
         {
             continue;
@@ -135,12 +135,12 @@ TEST_CASE("a slash chord always has its bass note lowest", "[generator]")
 {
     for (const auto& [symbol, bass] : {std::pair{"C/E", 4}, {"G/B", 11}, {"Am/G", 7}, {"D/F#", 6}})
     {
-        const Profile profile;
         INFO(symbol);
         const auto shapes = shapesFor(symbol);
         REQUIRE_FALSE(shapes.empty());
         for (const auto& ranked : shapes)
         {
+            const Profile profile;
             CHECK(lowestNote(ranked, profile) % theory::kSemitonesPerOctave == bass);
         }
     }
@@ -315,6 +315,16 @@ TEST_CASE("a known movable shape is known on every fret", "[generator][familiari
     const auto shapes = shapesFor("D", {}, &known);
     CHECK(shapes[rankOf(shapes, dAtFifthFret)].facts.familiarity == Familiarity::Known);
     CHECK(rankOf(shapes, dAtFifthFret) < rankOf(shapesFor("D"), dAtFifthFret));
+}
+
+TEST_CASE("a known D grip from standard ranks as known in drop D", "[generator][familiarity]")
+{
+    const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
+    const KnownShapes known{ShapeKey::of(dChord, standardTuning())};
+    Profile dropD;
+    dropD.tuning = parseTuning("D2 A2 D3 G3 B3 E4").value();
+    const auto shapes = shapesFor("D", dropD, &known);
+    CHECK(shapes[rankOf(shapes, dChord)].facts.familiarity == Familiarity::Known);
 }
 
 TEST_CASE("library shapes are marked familiar", "[generator][familiarity]")

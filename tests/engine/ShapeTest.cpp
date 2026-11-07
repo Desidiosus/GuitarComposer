@@ -73,6 +73,51 @@ TEST_CASE("shape keys follow string intervals and not pitches", "[shape]")
     CHECK(standard != ShapeKey::of(openG, tuningOf("D2 A2 D3 G3 B3 E4")));
 }
 
+TEST_CASE("a grip that skips the low string matches in drop D", "[shape]")
+{
+    const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
+    CHECK(ShapeKey::of(dChord, standardTuning()) == ShapeKey::of(dChord, tuningOf("D2 A2 D3 G3 B3 E4")));
+}
+
+TEST_CASE("a grip that uses the low string differs in drop D", "[shape]")
+{
+    const Shape openE{{0, 2, 2, 1, 0, 0}};
+    CHECK(ShapeKey::of(openE, standardTuning()) != ShapeKey::of(openE, tuningOf("D2 A2 D3 G3 B3 E4")));
+}
+
+TEST_CASE("shape keys keep string positions", "[shape]")
+{
+    const auto lowStrings = ShapeKey::of(Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}}, standardTuning());
+    const auto higherStrings =
+        ShapeKey::of(Shape{{kMutedString, 0, 2, 2, kMutedString, kMutedString}}, standardTuning());
+    CHECK(lowStrings != higherStrings);
+}
+
+TEST_CASE("trimmed keys are written as text", "[shape]")
+{
+    const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
+    CHECK(ShapeKey::of(dChord, standardTuning()).toString() == "5,4,5|o|x,x,0,2,3,2");
+    CHECK(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standardTuning()).toString() == "5,5,5,4,5|o|0,2,2,1,0,0");
+}
+
+TEST_CASE("a key fits tunings with the same gaps on its strings", "[shape]")
+{
+    const auto key = ShapeKey::of(Shape{{kMutedString, kMutedString, 0, 2, 3, 2}}, standardTuning());
+    CHECK(key.fits(standardTuning()));
+    CHECK(key.fits(tuningOf("D2 A2 D3 G3 B3 E4")));
+    CHECK_FALSE(key.fits(tuningOf("D2 A2 D3 G3 A3 D4")));
+    CHECK_FALSE(key.fits(tuningOf("G4 C4 E4 A4")));
+}
+
+TEST_CASE("a key for a shape with other strings than the tuning fits nothing", "[shape]")
+{
+    const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
+    const auto ukulele = tuningOf("G4 C4 E4 A4");
+    const auto key = ShapeKey::of(dChord, ukulele);
+    CHECK_FALSE(key.fits(ukulele));
+    CHECK_FALSE(key.fits(standardTuning()));
+}
+
 TEST_CASE("shape keys round-trip through text", "[shape]")
 {
     const auto key = ShapeKey::of(Shape{{kMutedString, 3, 2, 0, 1, 0}}, standardTuning());

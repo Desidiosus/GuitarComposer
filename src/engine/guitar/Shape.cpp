@@ -86,6 +86,32 @@ bool isValidFretPattern(const std::vector<std::int32_t>& frets)
                                [](const std::int32_t fret) { return fret >= kMutedString && fret <= kFretLimit; });
 }
 
+struct StringRange
+{
+    std::size_t first = 0;
+    std::size_t last = 0;
+
+    [[nodiscard]] std::size_t gapCount() const { return last - first; }
+};
+
+std::optional<StringRange> soundingRange(const std::vector<std::int32_t>& frets)
+{
+    const auto first = std::ranges::find_if(frets, isSounding);
+    if (first == frets.end())
+    {
+        return std::nullopt;
+    }
+    const auto last = std::ranges::find_if(frets | std::views::reverse, isSounding);
+    return StringRange{.first = static_cast<std::size_t>(first - frets.begin()),
+                       .last = static_cast<std::size_t>(last.base() - frets.begin()) - 1};
+}
+
+std::vector<std::int32_t> gapsBetween(const std::vector<std::int32_t>& intervals, const StringRange range)
+{
+    return {intervals.begin() + static_cast<std::ptrdiff_t>(range.first),
+            intervals.begin() + static_cast<std::ptrdiff_t>(range.last)};
+}
+
 } // namespace
 
 bool Shape::sounds(const std::int32_t string) const
@@ -121,13 +147,14 @@ std::int32_t Shape::span() const
 
 std::int32_t Shape::innerMutedCount() const
 {
-    const auto first = std::ranges::find_if(frets, isSounding);
-    const auto last = std::ranges::find_if(frets | std::views::reverse, isSounding);
-    if (first == frets.end())
+    const auto range = soundingRange(frets);
+    if (!range)
     {
         return 0;
     }
-    return static_cast<std::int32_t>(std::count(first, last.base(), kMutedString));
+    return static_cast<std::int32_t>(std::count(frets.begin() + static_cast<std::ptrdiff_t>(range->first),
+                                                frets.begin() + static_cast<std::ptrdiff_t>(range->last + 1),
+                                                kMutedString));
 }
 
 std::vector<std::int32_t> Shape::midiNotes(const Tuning& tuning, const std::int32_t capo) const
@@ -225,10 +252,17 @@ ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
 ShapeKey ShapeKey::of(const Shape& shape, std::vector<std::int32_t> stringIntervals)
 {
     ShapeKey key;
-    key.intervals_ = std::move(stringIntervals);
     key.movable_ = !shape.usesOpenStrings();
     const auto lowest = shape.lowestFret();
     key.pattern_ = key.movable_ && lowest ? shape.movedBy(-*lowest).frets : shape.frets;
+    if (stringIntervals.size() + 1 != key.pattern_.size())
+    {
+        key.intervals_ = std::move(stringIntervals);
+    }
+    else if (const auto range = soundingRange(key.pattern_))
+    {
+        key.intervals_ = gapsBetween(stringIntervals, *range);
+    }
     return key;
 }
 
@@ -248,7 +282,12 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
     }
     auto intervals = splitNumbers(text.substr(0, firstBar), false);
     auto pattern = splitNumbers(text.substr(secondBar + 1), true);
-    if (!intervals || !pattern || !isValidFretPattern(*pattern) || intervals->size() + 1 != pattern->size())
+    if (!intervals || !pattern || !isValidFretPattern(*pattern))
+    {
+        return std::nullopt;
+    }
+
+    if (const auto range = soundingRange(*pattern); intervals->size() != (range ? range->gapCount() : 0))
     {
         return std::nullopt;
     }
@@ -258,6 +297,16 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
     key.movable_ = kind == kMovableKind;
     key.pattern_ = std::move(*pattern);
     return key;
+}
+
+bool ShapeKey::fits(const Tuning& tuning) const
+{
+    if (std::cmp_not_equal(tuning.stringCount(), pattern_.size()))
+    {
+        return false;
+    }
+    const auto range = soundingRange(pattern_);
+    return !range || gapsBetween(tuning.intervals(), *range) == intervals_;
 }
 
 std::string ShapeKey::toString() const
