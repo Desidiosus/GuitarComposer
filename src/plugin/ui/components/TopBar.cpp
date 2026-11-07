@@ -6,7 +6,6 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -19,11 +18,6 @@ namespace
 
 constexpr float kIconSize = 0.7f;
 constexpr std::int32_t kHistoryButtonCount = 2;
-
-juce::Path iconFrom(const char* data, const std::int32_t size)
-{
-    return juce::Drawable::createFromImageData(data, static_cast<std::size_t>(size))->getOutlineAsPath();
-}
 
 Hint historyHint(const juce::String& label, const juce::String& verb, const std::optional<std::string>& stepName)
 {
@@ -65,9 +59,9 @@ void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::S
 
 TopBar::TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen,
                std::function<void()> onUndo, std::function<void()> onRedo)
-    : settings_("Settings", iconFrom(BinaryData::settings_svg, BinaryData::settings_svgSize)),
-      tabs_(std::move(onViewChosen)), undo_("Undo", iconFrom(BinaryData::undo_svg, BinaryData::undo_svgSize)),
-      redo_("Redo", iconFrom(BinaryData::redo_svg, BinaryData::redo_svgSize))
+    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize)),
+      tabs_(std::move(onViewChosen)), undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize)),
+      redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize))
 {
     settings_.onClick = std::move(onSettings);
     undo_.onClick = std::move(onUndo);

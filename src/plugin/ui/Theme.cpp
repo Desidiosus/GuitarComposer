@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace guitarcomposer::plugin
@@ -206,6 +207,11 @@ juce::Font fontOfHeight(const juce::Component& component, const float height)
 std::int32_t textWidth(const juce::Font& font, const juce::String& text)
 {
     return juce::GlyphArrangement::getStringWidthInt(font, text);
+}
+
+juce::Path iconPath(const char* svgData, const std::int32_t size)
+{
+    return juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size))->getOutlineAsPath();
 }
 
 juce::Font textFont(const juce::Component& component)

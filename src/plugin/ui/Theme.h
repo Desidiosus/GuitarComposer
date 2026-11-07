@@ -130,6 +130,7 @@ juce::Font textFont(const juce::Component& component);
 juce::Font smallFont(const juce::Component& component);
 juce::Font fontOfHeight(const juce::Component& component, float height);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
+juce::Path iconPath(const char* svgData, std::int32_t size);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
 
