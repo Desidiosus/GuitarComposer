@@ -6,6 +6,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/StatusBar.h"
 #include "plugin/ui/components/TopBar.h"
+#include "plugin/ui/library/ChordLibraryView.h"
 #include "plugin/ui/settings/SettingsPopup.h"
 
 #include <cstdint>
@@ -63,7 +64,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); },
                    [this] { processor_.undo(); }, [this] { processor_.redo(); }};
     SketchView sketchView_{processor_};
-    Component chordLibraryView_;
+    ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB
     LabView labView_{processor_};
 #endif

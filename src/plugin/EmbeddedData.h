@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/CommonShapes.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
 #include "engine/theory/Catalogue.h"
@@ -13,6 +14,7 @@ struct EmbeddedData
     theory::Catalogue catalogue;
     guitar::TuningCatalogue tunings;
     guitar::ShapeLibrary shapes;
+    guitar::CommonShapes commonShapes;
 };
 
 // The data compiled into the plugin, loaded on first use. The tests load the same files, so a load

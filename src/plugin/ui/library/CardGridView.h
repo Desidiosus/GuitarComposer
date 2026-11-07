@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/guitar/ChordLibrary.h"
+#include "plugin/ui/library/CardGridLayout.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class CardGridView final : public juce::Component
+{
+  public:
+    struct Callbacks
+    {
+        std::function<void(const guitar::LibraryCard&)> play;
+        std::function<void(const guitar::LibraryCard&)> toggleKnown;
+    };
+
+    explicit CardGridView(Callbacks callbacks);
+
+    void setCards(std::vector<guitar::LibraryCard> cards, bool withHeadings, bool mirrored);
+    void layOut(std::int32_t width);
+
+    void paint(juce::Graphics& g) override;
+    void mouseMove(const juce::MouseEvent& event) override;
+    void mouseExit(const juce::MouseEvent& event) override;
+    void mouseDown(const juce::MouseEvent& event) override;
+
+  private:
+    struct Target
+    {
+        std::size_t card = 0;
+        bool star = false;
+    };
+
+    [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
+    void showHintFor(const std::optional<Target>& target);
+    void paintHeading(juce::Graphics& g, const GridItem& item) const;
+    void paintCard(juce::Graphics& g, const GridItem& item) const;
+
+    Callbacks callbacks_;
+    std::vector<guitar::LibraryCard> cards_;
+    std::vector<std::size_t> sectionSizes_;
+    std::vector<juce::String> headings_;
+    bool withHeadings_ = false;
+    bool mirrored_ = false;
+    CardGrid grid_;
+};
+
+} // namespace guitarcomposer::plugin

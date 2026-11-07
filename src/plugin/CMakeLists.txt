@@ -24,6 +24,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/theory/scales.json
         ${PROJECT_SOURCE_DIR}/data/guitar/tunings.json
         ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json
+        ${PROJECT_SOURCE_DIR}/data/guitar/common-shapes.json
         ${PROJECT_SOURCE_DIR}/data/icons/close.svg
         ${PROJECT_SOURCE_DIR}/data/icons/settings.svg
         ${PROJECT_SOURCE_DIR}/data/icons/undo.svg
@@ -64,8 +65,10 @@ target_sources(GuitarComposer PRIVATE
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/FretboardView.cpp
     ui/SketchView.cpp
+    ui/library/CardGridView.cpp
     ui/library/LibraryFilters.cpp
     ui/library/ChordGroupMenu.cpp
+    ui/library/ChordLibraryView.cpp
     ui/settings/SettingRow.cpp
     ui/settings/SettingsPage.cpp
     ui/settings/GeneralSettingsPage.cpp

@@ -22,7 +22,13 @@ EmbeddedData load()
     auto shapes = guitar::ShapeLibrary::fromJson(std::string_view(BinaryData::shapes_json, BinaryData::shapes_jsonSize),
                                                  tunings, catalogue)
                       .value();
-    return EmbeddedData{.catalogue = std::move(catalogue), .tunings = std::move(tunings), .shapes = std::move(shapes)};
+    auto commonShapes = guitar::CommonShapes::fromJson(
+                            std::string_view(BinaryData::commonshapes_json, BinaryData::commonshapes_jsonSize), tunings)
+                            .value();
+    return EmbeddedData{.catalogue = std::move(catalogue),
+                        .tunings = std::move(tunings),
+                        .shapes = std::move(shapes),
+                        .commonShapes = std::move(commonShapes)};
 }
 
 } // namespace
