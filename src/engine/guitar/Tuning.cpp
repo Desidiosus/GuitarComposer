@@ -50,6 +50,11 @@ bool isSupportedTuning(const Tuning& tuning)
            tuning.category != TuningCategory::Other;
 }
 
+bool sameStringGaps(const Tuning& first, const Tuning& second)
+{
+    return first.intervals() == second.intervals();
+}
+
 std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view text)
 {
     auto strings = theory::parseTokens<theory::Pitch>(text, " ", [](const std::string_view token)

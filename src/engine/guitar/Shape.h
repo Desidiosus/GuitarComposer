@@ -39,6 +39,10 @@ struct Shape
     [[nodiscard]] std::int32_t innerMutedCount() const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Tuning& tuning, std::int32_t capo) const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Profile& profile) const;
+    // The pitch class of the lowest sounding note, or nothing when every string is muted.
+    [[nodiscard]] std::optional<std::int32_t> bassPitchClass(const Profile& profile) const;
+    // The sounding strings that play `pitchClass`, thickest first.
+    [[nodiscard]] std::vector<std::int32_t> stringsPlaying(std::int32_t pitchClass, const Profile& profile) const;
     [[nodiscard]] Shape movedBy(std::int32_t distance) const;
 
     bool operator==(const Shape&) const = default;

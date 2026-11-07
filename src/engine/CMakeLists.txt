@@ -32,6 +32,7 @@ add_library(guitarcomposer_engine STATIC
         guitar/Shape.cpp
         guitar/Fingering.cpp
         guitar/ShapeLibrary.cpp
+        guitar/CommonShapes.cpp
         guitar/Ranking.cpp
         guitar/ShapeGenerator.cpp
         guitar/CapoSuggestion.cpp

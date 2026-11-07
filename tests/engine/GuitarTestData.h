@@ -2,6 +2,7 @@
 #pragma once
 
 #include "TestHelpers.h"
+#include "engine/guitar/CommonShapes.h"
 #include "engine/guitar/ShapeGenerator.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
@@ -25,6 +26,15 @@ inline const guitarcomposer::guitar::ShapeLibrary& shippedShapes()
     static const auto kLoaded =
         guitarcomposer::guitar::ShapeLibrary::fromFile(std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/shapes.json",
                                                        shippedTunings(), shippedCatalogue())
+            .value();
+    return kLoaded;
+}
+
+inline const guitarcomposer::guitar::CommonShapes& shippedCommonShapes()
+{
+    static const auto kLoaded =
+        guitarcomposer::guitar::CommonShapes::fromFile(
+            std::string(GUITARCOMPOSER_GUITAR_DATA_DIR) + "/common-shapes.json", shippedTunings())
             .value();
     return kLoaded;
 }

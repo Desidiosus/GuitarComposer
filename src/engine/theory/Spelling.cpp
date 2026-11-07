@@ -134,17 +134,22 @@ Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const Spel
     return withoutDoubleAccidental(*chordTone, context, policy);
 }
 
+Chord spelledChord(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
+{
+    const Note root = spell(chord.root().pitchClass(), context, policy);
+    const auto bass = chord.bass();
+    return {root, chord.formula(),
+            bass ? std::optional(spellBass(Chord(root, chord.formula()), bass->pitchClass(), context, policy))
+                 : std::nullopt};
+}
+
 Chord respell(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
 {
     if (policy == SpellingPolicy::ScaleAware && !context.key)
     {
         return chord;
     }
-    const Note root = spell(chord.root().pitchClass(), context, policy);
-    const auto bass = chord.bass();
-    return {root, chord.formula(),
-            bass ? std::optional(spellBass(Chord(root, chord.formula()), bass->pitchClass(), context, policy))
-                 : std::nullopt};
+    return spelledChord(chord, context, policy);
 }
 
 } // namespace guitarcomposer::theory

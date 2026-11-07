@@ -2,6 +2,7 @@
 #include "engine/guitar/Shape.h"
 
 #include "engine/guitar/Profile.h"
+#include "engine/theory/Arithmetic.h"
 
 #include <algorithm>
 #include <charconv>
@@ -173,6 +174,30 @@ std::vector<std::int32_t> Shape::midiNotes(const Tuning& tuning, const std::int3
 std::vector<std::int32_t> Shape::midiNotes(const Profile& profile) const
 {
     return midiNotes(profile.tuning, profile.capo);
+}
+
+std::optional<std::int32_t> Shape::bassPitchClass(const Profile& profile) const
+{
+    const auto notes = midiNotes(profile);
+    if (notes.empty())
+    {
+        return std::nullopt;
+    }
+    return theory::pitchClassOf(std::ranges::min(notes));
+}
+
+std::vector<std::int32_t> Shape::stringsPlaying(const std::int32_t pitchClass, const Profile& profile) const
+{
+    std::vector<std::int32_t> strings;
+    for (std::int32_t string = 0; string < stringCount(); ++string)
+    {
+        if (sounds(string) && theory::pitchClassOf(profile.tuning.openMidi(string) + profile.capo +
+                                                   frets[static_cast<std::size_t>(string)]) == pitchClass)
+        {
+            strings.push_back(string);
+        }
+    }
+    return strings;
 }
 
 Shape Shape::movedBy(const std::int32_t distance) const

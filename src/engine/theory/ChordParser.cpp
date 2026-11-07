@@ -726,6 +726,16 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
     return parseSymbol(text, *root);
 }
 
+std::optional<Chord> parsePlayableChord(const std::string_view text)
+{
+    const auto parsed = parseChord(text);
+    if (!parsed || !std::holds_alternative<Chord>(*parsed))
+    {
+        return std::nullopt;
+    }
+    return std::get<Chord>(*parsed);
+}
+
 std::expected<std::vector<Chord>, ParseError> parseChordSequence(const std::string_view text)
 {
     return readTokens<Chord>(
