@@ -89,16 +89,4 @@ std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, co
            stringName(tuning, string, scale, display) + ", " + fret;
 }
 
-std::vector<const guitar::Tuning*> menuTunings(const guitar::TuningCatalogue& catalogue)
-{
-    const auto guitarStrings = guitar::standardTuning().stringCount();
-    const auto isGuitarTuning = [guitarStrings](const guitar::Tuning& tuning)
-    {
-        return tuning.stringCount() == guitarStrings && tuning.category != guitar::TuningCategory::Bass &&
-               tuning.category != guitar::TuningCategory::Other;
-    };
-    return catalogue.tunings() | std::views::filter(isGuitarTuning) |
-           std::views::transform([](const guitar::Tuning& tuning) { return &tuning; }) | std::ranges::to<std::vector>();
-}
-
 } // namespace guitarcomposer::plugin

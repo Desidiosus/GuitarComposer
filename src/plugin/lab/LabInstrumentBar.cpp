@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <expected>
 #include <string>
 #include <utility>
 
@@ -14,10 +15,25 @@ namespace
 {
 
 constexpr std::int32_t kCustomItemId = 1000;
+constexpr auto kUnsupportedTuningError = "Use a tuning with six strings.";
 
 juce::String headingFor(const guitar::TuningCategory category)
 {
     return juce::String(std::string(guitar::categoryName(category))).toUpperCase();
+}
+
+std::expected<guitar::Tuning, juce::String> customTuning(const juce::TextEditor& editor)
+{
+    auto parsed = guitar::parseTuning(editor.getText().toStdString());
+    if (!parsed)
+    {
+        return std::unexpected(juce::String(parseErrorText(parsed.error())));
+    }
+    if (!guitar::isSupportedTuning(*parsed))
+    {
+        return std::unexpected(juce::String(kUnsupportedTuningError));
+    }
+    return *std::move(parsed);
 }
 
 bool editorMatches(const juce::TextEditor& editor, const guitar::Tuning& tuning)
@@ -29,7 +45,7 @@ bool editorMatches(const juce::TextEditor& editor, const guitar::Tuning& tuning)
 } // namespace
 
 LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), choices_(tunings.tunings())
+    : callbacks_(std::move(callbacks)), choices_(tunings.supportedTunings())
 {
     std::optional<guitar::TuningCategory> heading;
     for (std::size_t index = 0; index < choices_.size(); ++index)
@@ -160,8 +176,8 @@ void LabInstrumentBar::lookAndFeelChanged()
 
 void LabInstrumentBar::showCustomTuningValidity()
 {
-    const auto parsed = guitar::parseTuning(customTuning_.getText().toStdString());
-    showCustomTuningError(parsed ? juce::String() : juce::String(parseErrorText(parsed.error())));
+    const auto tuning = customTuning(customTuning_);
+    showCustomTuningError(tuning ? juce::String() : tuning.error());
 }
 
 void LabInstrumentBar::commitCustomTuning()
@@ -170,13 +186,13 @@ void LabInstrumentBar::commitCustomTuning()
     {
         return;
     }
-    const auto parsed = guitar::parseTuning(customTuning_.getText().toStdString());
-    if (!parsed)
+    auto tuning = customTuning(customTuning_);
+    if (!tuning)
     {
         return;
     }
     editingCustomTuning_ = false;
-    currentTuning_ = *parsed;
+    currentTuning_ = *std::move(tuning);
     callbacks_.tuningChanged(currentTuning_);
 }
 

@@ -37,7 +37,7 @@ class FretboardView final : public juce::Component
     [[nodiscard]] std::int32_t scrolledFromNut() const;
     void scrollFromNut(std::int32_t distance);
 
-    std::vector<const guitar::Tuning*> listed_;
+    std::vector<guitar::Tuning> listed_;
     bool leftHanded_ = false;
     std::int32_t viewWidth_ = -1;
     juce::ComboBox tuning_;

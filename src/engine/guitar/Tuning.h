@@ -15,6 +15,7 @@ namespace guitarcomposer::guitar
 
 inline constexpr std::int32_t kMinStrings = 4;
 inline constexpr std::int32_t kMaxStrings = 8;
+inline constexpr std::int32_t kSupportedStringCount = 6;
 inline constexpr std::int32_t kFretLimit = 24;
 inline constexpr auto kCustomTuningId = "custom";
 
@@ -47,6 +48,7 @@ struct Tuning
 
 Tuning standardTuning();
 std::string stringCountError();
+bool isSupportedTuning(const Tuning& tuning);
 
 // Reads space-separated pitches such as "D2 A2 D3 G3 A3 D4", thickest string first.
 std::expected<Tuning, theory::ParseError> parseTuning(std::string_view text);

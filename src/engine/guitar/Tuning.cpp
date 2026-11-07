@@ -44,6 +44,12 @@ std::string stringCountError()
     return "a tuning needs " + std::to_string(kMinStrings) + " to " + std::to_string(kMaxStrings) + " strings";
 }
 
+bool isSupportedTuning(const Tuning& tuning)
+{
+    return tuning.stringCount() == kSupportedStringCount && tuning.category != TuningCategory::Bass &&
+           tuning.category != TuningCategory::Other;
+}
+
 std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view text)
 {
     auto strings = theory::parseTokens<theory::Pitch>(text, " ", [](const std::string_view token)

@@ -11,6 +11,7 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::guitar;
 using testdata::shippedTunings;
+using testdata::tuningNamed;
 
 namespace
 {
@@ -112,4 +113,27 @@ TEST_CASE("the tuning loader reports the offending path", "[tuning]")
           "tunings[0].strings[2]");
     CHECK(loadErrorOf(R"({"id": "a", "name": "A", "category": "open", "strings": ["E2", "A2", "D3", "G11"]})").path ==
           "tunings[0].strings[3]");
+}
+
+TEST_CASE("only six string guitar tunings are supported", "[tuning]")
+{
+    for (const auto* id : {"standard", "drop-d", "dadgad", "baritone-b"})
+    {
+        INFO(id);
+        CHECK(isSupportedTuning(tuningNamed(id)));
+    }
+    for (const auto* id : {"bass-4", "bass-6", "seven-string", "ukulele"})
+    {
+        INFO(id);
+        CHECK_FALSE(isSupportedTuning(tuningNamed(id)));
+    }
+    auto otherInstrument = standardTuning();
+    otherInstrument.category = TuningCategory::Other;
+    CHECK_FALSE(isSupportedTuning(otherInstrument));
+
+    const auto supported = shippedTunings().supportedTunings();
+    REQUIRE_FALSE(supported.empty());
+    CHECK(supported.front().id == "standard");
+    CHECK(std::ranges::all_of(supported, isSupportedTuning));
+    CHECK(std::ranges::none_of(supported, [](const Tuning& tuning) { return tuning.id == "bass-6"; }));
 }

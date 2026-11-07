@@ -19,13 +19,10 @@ std::optional<guitar::Tuning> storedTuning(const juce::ValueTree& instrument, co
     if (id == guitar::kCustomTuningId)
     {
         auto custom = guitar::parseTuning(instrument.getProperty(ids::kCustomTuning).toString().toStdString());
-        return custom ? std::optional(*std::move(custom)) : std::nullopt;
+        return custom && guitar::isSupportedTuning(*custom) ? std::optional(*std::move(custom)) : std::nullopt;
     }
-    if (const auto* tuning = tunings.find(id))
-    {
-        return *tuning;
-    }
-    return std::nullopt;
+    const auto* tuning = tunings.find(id);
+    return tuning != nullptr && guitar::isSupportedTuning(*tuning) ? std::optional(*tuning) : std::nullopt;
 }
 
 } // namespace

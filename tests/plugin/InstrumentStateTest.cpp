@@ -147,3 +147,14 @@ TEST_CASE("the capo menu stops at the 12th fret", "[state][instrument]")
 {
     CHECK(highestCapoBelow(guitar::kFretLimit) == kHighestCapo);
 }
+
+TEST_CASE("a saved four string tuning loads as standard tuning", "[state][instrument]")
+{
+    CHECK(restoredInstrument({{ids::kTuningId, "bass-4"}}).isEquivalentTo(makeDefaultInstrument()));
+}
+
+TEST_CASE("a saved custom ukulele tuning loads as standard tuning", "[state][instrument]")
+{
+    CHECK(restoredInstrument({{ids::kTuningId, guitar::kCustomTuningId}, {ids::kCustomTuning, "G4 C4 E4 A4"}})
+              .isEquivalentTo(makeDefaultInstrument()));
+}

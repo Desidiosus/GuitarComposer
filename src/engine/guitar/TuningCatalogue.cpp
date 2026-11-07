@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -111,6 +112,13 @@ std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromFile(const std::f
         return std::unexpected(text.error());
     }
     return fromJson(*text);
+}
+
+std::vector<Tuning> TuningCatalogue::supportedTunings() const
+{
+    std::vector<Tuning> supported;
+    std::ranges::copy_if(tunings_, std::back_inserter(supported), isSupportedTuning);
+    return supported;
 }
 
 const Tuning* TuningCatalogue::find(const std::string_view id) const

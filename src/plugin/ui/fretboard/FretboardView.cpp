@@ -36,7 +36,7 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings)
         if (const auto index = tuning_.getSelectedId() - kFirstItemId;
             index >= 0 && index < static_cast<std::int32_t>(listed_.size()) && onTuningChosen)
         {
-            onTuningChosen(*listed_[static_cast<std::size_t>(index)]);
+            onTuningChosen(listed_[static_cast<std::size_t>(index)]);
         }
     };
     capo_.onCapoChosen = [this](const std::int32_t capo)
@@ -63,11 +63,11 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings)
 
 void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
 {
-    listed_ = menuTunings(tunings);
+    listed_ = tunings.supportedTunings();
     std::optional<guitar::TuningCategory> category;
     for (std::size_t index = 0; index < listed_.size(); ++index)
     {
-        const auto& tuning = *listed_[index];
+        const auto& tuning = listed_[index];
         if (tuning.category != category)
         {
             category = tuning.category;
@@ -79,9 +79,7 @@ void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
 
 void FretboardView::showTuning(const guitar::Tuning& tuning)
 {
-    const auto found =
-        std::ranges::find_if(listed_, [&tuning](const guitar::Tuning* listed) { return *listed == tuning; });
-    if (found != listed_.end())
+    if (const auto found = std::ranges::find(listed_, tuning); found != listed_.end())
     {
         tuning_.setSelectedId(static_cast<std::int32_t>(found - listed_.begin()) + kFirstItemId,
                               juce::dontSendNotification);

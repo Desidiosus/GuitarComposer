@@ -5,11 +5,9 @@
 #include "TestCatalogueJson.h"
 #include "engine/theory/Constants.h"
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <optional>
 #include <string>
-#include <vector>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
@@ -26,16 +24,6 @@ std::optional<theory::Scale> gMinor()
 theory::DisplayOptions spelledWith(const theory::SpellingPolicy spelling)
 {
     return {.accidentals = theory::Accidentals::Unicode, .spelling = spelling};
-}
-
-std::vector<std::string> menuTuningIds()
-{
-    std::vector<std::string> ids;
-    for (const auto* tuning : menuTunings(testdata::shippedTunings()))
-    {
-        ids.push_back(tuning->id);
-    }
-    return ids;
 }
 
 } // namespace
@@ -100,19 +88,4 @@ TEST_CASE("hints number a string when four strings share its letter", "[fretboar
     REQUIRE(tuning.has_value());
     CHECK(noteHint(*tuning, 3, 0, 60, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
           "C4, string 3 (C), open");
-}
-
-TEST_CASE("the tuning menu lists six-string guitar tunings only", "[fretboard-notes]")
-{
-    const auto ids = menuTuningIds();
-    REQUIRE_FALSE(ids.empty());
-    CHECK(ids.front() == "standard");
-    for (const auto* listed : {"drop-d", "baritone-b"})
-    {
-        CHECK(std::ranges::contains(ids, listed));
-    }
-    for (const auto* left : {"bass-6", "seven-string", "ukulele", "banjo"})
-    {
-        CHECK_FALSE(std::ranges::contains(ids, left));
-    }
 }

@@ -19,6 +19,7 @@ class TuningCatalogue
     static std::expected<TuningCatalogue, data::LoadError> fromFile(const std::filesystem::path& path);
 
     [[nodiscard]] const std::vector<Tuning>& tunings() const { return tunings_; }
+    [[nodiscard]] std::vector<Tuning> supportedTunings() const;
     [[nodiscard]] const Tuning* find(std::string_view id) const;
 
   private:
