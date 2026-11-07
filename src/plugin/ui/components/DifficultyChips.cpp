@@ -2,6 +2,7 @@
 #include "plugin/ui/components/DifficultyChips.h"
 
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/Chip.h"
 
 #include <cstdint>
 
@@ -20,17 +21,12 @@ DifficultyChips::DifficultyChips()
     setChosen(guitar::DifficultySet::all());
 }
 
-std::int32_t DifficultyChips::chipWidth(const Chip& chip) const
-{
-    return textWidth(textFont(*this), chip.getButtonText()) + 2 * Metrics::kChipPadding;
-}
-
 void DifficultyChips::resized()
 {
     std::int32_t x = 0;
     for (auto& chip : chips_)
     {
-        chip.setBounds(x, 0, chipWidth(chip), Metrics::kControlHeight);
+        chip.setBounds(x, 0, chipWidth(*this, chip.getButtonText()), Metrics::kControlHeight);
         x += chip.getWidth() + Metrics::kChipGap;
     }
 }
@@ -48,7 +44,7 @@ juce::Point<std::int32_t> DifficultyChips::preferredSize() const
     std::int32_t width = -Metrics::kChipGap;
     for (const auto& chip : chips_)
     {
-        width += chipWidth(chip) + Metrics::kChipGap;
+        width += chipWidth(*this, chip.getButtonText()) + Metrics::kChipGap;
     }
     return {width, Metrics::kControlHeight};
 }
@@ -77,15 +73,11 @@ void DifficultyChips::toggled(Chip& chip) const
 void DifficultyChips::Chip::paintButton(juce::Graphics& g, bool, bool)
 {
     const auto& palette = paletteOf(*this);
-    const auto chip = getLocalBounds().toFloat().reduced(0.5f);
     const bool on = getToggleState();
-    g.setColour(on ? palette.scaleNote : palette.raised);
-    g.fillRoundedRectangle(chip, Metrics::kCornerRadius - 2);
-    g.setColour(hasKeyboardFocus(false) ? palette.focus : on ? palette.scaleRoot : palette.outline);
-    g.drawRoundedRectangle(chip, Metrics::kCornerRadius - 2, 1.0f);
-    g.setColour(on ? palette.text : palette.dimText);
-    g.setFont(textFont(*this));
-    g.drawText(getButtonText(), chip, juce::Justification::centred);
+    paintChip(g, *this,
+              {.fill = on ? palette.scaleNote : palette.raised,
+               .outline = on ? palette.scaleRoot : palette.outline,
+               .text = on ? palette.text : palette.dimText});
 }
 
 } // namespace guitarcomposer::plugin

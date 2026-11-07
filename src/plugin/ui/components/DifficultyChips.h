@@ -34,7 +34,6 @@ class DifficultyChips final : public SettingControl
     };
 
     void toggled(Chip& chip) const;
-    [[nodiscard]] std::int32_t chipWidth(const Chip& chip) const;
 
     std::array<Chip, kDifficultyLabels.size()> chips_;
 };
