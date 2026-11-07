@@ -37,6 +37,7 @@ struct Palette
     juce::Colour blockedFret;
     juce::Colour inlay;
     juce::Colour hoverCell;
+    juce::Colour known;
 };
 
 struct Metrics

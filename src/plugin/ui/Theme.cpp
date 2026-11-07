@@ -34,7 +34,8 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .capoBar = juce::Colour(0xff8b929c),
                            .blockedFret = juce::Colour(0xff17191d),
                            .inlay = juce::Colour(0xff5d6672),
-                           .hoverCell = juce::Colour(0xff2c3a4d)};
+                           .hoverCell = juce::Colour(0xff2c3a4d),
+                           .known = juce::Colour(0xff9bd17f)};
 
 const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .panel = juce::Colour(0xffe6e8ec),
@@ -61,7 +62,8 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .capoBar = juce::Colour(0xff6b7280),
                             .blockedFret = juce::Colour(0xffd5d9df),
                             .inlay = juce::Colour(0xffa3abb6),
-                            .hoverCell = juce::Colour(0xffd6e2f3)};
+                            .hoverCell = juce::Colour(0xffd6e2f3),
+                            .known = juce::Colour(0xff3f8f4a)};
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {

@@ -12,6 +12,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         SketchStateTest.cpp
         PreviewSynthTest.cpp
         InstrumentStateTest.cpp
+        CardGridLayoutTest.cpp
         DiagramLayoutTest.cpp
         UserSettingsTest.cpp
         UserSettingsFileTest.cpp

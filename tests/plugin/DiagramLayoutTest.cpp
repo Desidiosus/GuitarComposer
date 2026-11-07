@@ -10,8 +10,8 @@ TEST_CASE("shapes near the nut are drawn from the first fret", "[diagram]")
 {
     const auto [baseFret, rows] = diagramLayout(guitar::Shape{{guitar::kMutedString, 3, 2, 0, 1, 0}});
     CHECK(baseFret == 1);
-    CHECK(rows == 4);
-    CHECK(diagramLayout(guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 1, 3, 4, 4}}).baseFret == 1);
+    CHECK(rows == 5);
+    CHECK(diagramLayout(guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 1, 3, 5, 5}}).baseFret == 1);
     CHECK(diagramLayout(guitar::Shape{{0, 0, 0, 0}}).baseFret == 1);
 }
 
@@ -19,13 +19,20 @@ TEST_CASE("shapes up the neck start at their lowest fret", "[diagram]")
 {
     const auto [baseFret, rows] = diagramLayout(guitar::Shape{{8, 10, 10, 9, 8, 8}});
     CHECK(baseFret == 8);
-    CHECK(rows == 4);
-    CHECK(diagramLayout(guitar::Shape{{guitar::kMutedString, 3, 5, 5, 5, guitar::kMutedString}}).baseFret == 3);
+    CHECK(rows == 5);
+    CHECK(diagramLayout(guitar::Shape{{guitar::kMutedString, 4, 6, 6, 6, guitar::kMutedString}}).baseFret == 4);
 }
 
 TEST_CASE("wide shapes get more rows", "[diagram]")
 {
-    const auto [baseFret, rows] = diagramLayout(guitar::Shape{{0, 7, 6, 4, 8, 0}});
+    const auto [baseFret, rows] = diagramLayout(guitar::Shape{{0, 7, 6, 4, 9, 0}});
     CHECK(baseFret == 4);
-    CHECK(rows == 5);
+    CHECK(rows == 6);
+}
+
+TEST_CASE("a movable layout starts at the lowest fret", "[diagram]")
+{
+    const guitar::Shape shape{{guitar::kMutedString, 2, 4, 4, 4, 2}};
+    CHECK(diagramLayout(shape, false).baseFret == 2);
+    CHECK(diagramLayout(shape).baseFret == 1);
 }

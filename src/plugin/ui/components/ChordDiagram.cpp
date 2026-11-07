@@ -23,6 +23,9 @@ constexpr float kDotScale = 0.7f;
 constexpr float kFingerFontScale = 0.8f;
 constexpr float kMarkerInset = 3.0f;
 constexpr float kOpenMarkerThickness = 1.2f;
+constexpr float kOpenRootMarkerThickness = 2.0f;
+constexpr float kFretToStringGap = 1.2f;
+constexpr float kShortestFretToStringGap = 0.75f;
 
 struct DiagramGrid
 {
@@ -33,6 +36,7 @@ struct DiagramGrid
     std::int32_t baseFret = guitar::kFirstFret;
     std::int32_t rows = kMinimumDiagramRows;
     bool mirrored = false;
+    bool showPosition = true;
 
     [[nodiscard]] float stringGap() const { return area.getWidth() / static_cast<float>(strings - 1); }
     [[nodiscard]] float rowHeight() const { return area.getHeight() / static_cast<float>(rows); }
@@ -61,20 +65,27 @@ struct DiagramGrid
     }
 };
 
-DiagramGrid gridFor(const juce::Rectangle<float> bounds, const guitar::Shape& shape, const bool mirrored)
+DiagramGrid gridFor(const juce::Rectangle<float> bounds, const guitar::Shape& shape, const DiagramStyle& style)
 {
-    const auto [baseFret, rows] = diagramLayout(shape);
-    auto area = bounds.reduced(kPadding);
+    const auto [baseFret, rows] = diagramLayout(shape, style.showPosition);
+    auto room = bounds.reduced(kPadding);
+    const auto fretNumbers = room.removeFromLeft(kFretNumberWidth);
+    room.removeFromRight(kFretNumberWidth / 2.0f);
+    const auto gaps = static_cast<float>(shape.stringCount() - 1);
+    const auto fretRows = static_cast<float>(rows);
+    const auto widestGap = room.getWidth() / gaps;
+    const auto rowHeight = std::min(widestGap * kFretToStringGap, (room.getHeight() - kMarkerHeight) / fretRows);
+    const auto stringGap = std::min(widestGap, rowHeight / kShortestFretToStringGap);
+    auto area = room.withSizeKeepingCentre(stringGap * gaps, kMarkerHeight + rowHeight * fretRows);
     const auto markers = area.removeFromTop(kMarkerHeight);
-    const auto fretNumbers = area.removeFromLeft(kFretNumberWidth);
-    area.removeFromRight(kFretNumberWidth / 2.0f);
     return DiagramGrid{.area = area,
                        .markers = markers,
                        .fretNumbers = fretNumbers,
                        .strings = shape.stringCount(),
                        .baseFret = baseFret,
                        .rows = rows,
-                       .mirrored = mirrored};
+                       .mirrored = style.mirrored,
+                       .showPosition = style.showPosition};
 }
 
 std::int32_t fretOn(const guitar::Shape& shape, const std::int32_t string)
@@ -92,14 +103,14 @@ void drawGrid(const juce::Graphics& g, const DiagramGrid& grid)
     for (std::int32_t row = 0; row <= grid.rows; ++row)
     {
         const float y = area.getY() + grid.rowHeight() * static_cast<float>(row);
-        const bool isNut = row == 0 && grid.baseFret == guitar::kFirstFret;
+        const bool isNut = row == 0 && grid.showPosition && grid.baseFret == guitar::kFirstFret;
         g.drawLine(area.getX(), y, area.getRight(), y, isNut ? kNutThickness : kFretThickness);
     }
 }
 
 void drawBaseFret(juce::Graphics& g, const DiagramGrid& grid)
 {
-    if (grid.baseFret == guitar::kFirstFret)
+    if (!grid.showPosition || grid.baseFret == guitar::kFirstFret)
     {
         return;
     }
@@ -128,22 +139,31 @@ void drawMutedMarker(const juce::Graphics& g, const juce::Rectangle<float> marke
     g.drawLine(cross.getRight(), cross.getY(), cross.getX(), cross.getBottom());
 }
 
-void drawOpenMarker(const juce::Graphics& g, const juce::Rectangle<float> marker)
+void drawOpenMarker(const juce::Graphics& g, const juce::Rectangle<float> marker, const bool root)
 {
-    g.drawEllipse(marker.reduced(kMarkerInset), kOpenMarkerThickness);
+    g.drawEllipse(marker.reduced(kMarkerInset), root ? kOpenRootMarkerThickness : kOpenMarkerThickness);
 }
 
-void drawStringMarkers(const juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape)
+bool isRoot(const RootMarks& roots, const std::int32_t string)
 {
+    return std::ranges::contains(roots.strings, string);
+}
+
+void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape,
+                       const DiagramStyle& style)
+{
+    const auto& roots = style.roots;
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
         if (const std::int32_t fret = fretOn(shape, string); fret == guitar::kMutedString)
         {
+            g.setColour(style.ink);
             drawMutedMarker(g, grid.markerAbove(string));
         }
         else if (fret == 0)
         {
-            drawOpenMarker(g, grid.markerAbove(string));
+            g.setColour(isRoot(roots, string) ? roots.ink : style.ink);
+            drawOpenMarker(g, grid.markerAbove(string), isRoot(roots, string));
         }
     }
 }
@@ -155,8 +175,9 @@ std::int32_t fingerOn(const guitar::Fingering& fingering, const std::int32_t str
 }
 
 void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape,
-                    const guitar::Fingering& fingering, const juce::Colour ink, const juce::Colour background)
+                    const guitar::Fingering& fingering, const DiagramStyle& style)
 {
+    const auto& roots = style.roots;
     g.setFont(juce::FontOptions(grid.dotSize() * kFingerFontScale, juce::Font::bold));
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
@@ -167,11 +188,12 @@ void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Sh
         }
 
         const auto dot = grid.dotAt(string, fret);
-        g.setColour(ink);
+        const auto root = isRoot(roots, string);
+        g.setColour(root ? roots.ink : style.ink);
         g.fillEllipse(dot);
         if (const std::int32_t finger = fingerOn(fingering, string); finger > 0)
         {
-            g.setColour(background);
+            g.setColour(root ? roots.text : style.background);
             g.drawText(juce::String(finger), dot, juce::Justification::centred);
         }
     }
@@ -180,21 +202,20 @@ void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Sh
 } // namespace
 
 void drawChordDiagram(juce::Graphics& g, const juce::Rectangle<float> bounds, const guitar::Shape& shape,
-                      const guitar::Fingering& fingering, const bool mirrored, const juce::Colour ink,
-                      const juce::Colour background)
+                      const guitar::Fingering& fingering, const DiagramStyle& style)
 {
     if (shape.stringCount() < 2)
     {
         return;
     }
 
-    const auto grid = gridFor(bounds, shape, mirrored);
-    g.setColour(ink);
+    const auto grid = gridFor(bounds, shape, style);
+    g.setColour(style.ink);
     drawGrid(g, grid);
     drawBaseFret(g, grid);
     drawBarres(g, grid, shape, fingering);
-    drawStringMarkers(g, grid, shape);
-    drawFingerings(g, grid, shape, fingering, ink, background);
+    drawStringMarkers(g, grid, shape, style);
+    drawFingerings(g, grid, shape, fingering, style);
 }
 
 } // namespace guitarcomposer::plugin
