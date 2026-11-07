@@ -86,7 +86,7 @@ class ShapesTab final : public LabTab
     std::vector<guitar::RankedShape> shapes_;
     std::optional<std::size_t> selected_;
     std::vector<CapoRow> capoRows_;
-    Requests capoRequests_;
+    LatestRequest capoRequests_;
     std::optional<CapoInput> requestedCapoInput_;
     std::string name_;
 };

@@ -73,8 +73,8 @@ class DetectTab final : public LabTab, public juce::FileDragAndDropTarget
     juce::TextEditor chordsOutput_;
     ScaleList scaleList_;
     std::unique_ptr<juce::FileChooser> chooser_;
-    Requests loads_;
-    Requests detections_;
+    LatestRequest loads_;
+    LatestRequest detections_;
     juce::String fileName_;
     std::shared_ptr<const MidiFileContents> contents_;
     std::optional<Request> lastRequest_;

@@ -12,14 +12,12 @@
 #include "plugin/lab/LabSettings.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -56,40 +54,15 @@ class LabTab : public juce::Component
     void storeLab(std::initializer_list<std::pair<juce::Identifier, juce::var>> changes) const;
     [[nodiscard]] juce::var labProperty(const juce::Identifier& id) const;
 
-    class Requests
-    {
-      public:
-        [[nodiscard]] std::function<bool()> next()
-        {
-            const std::int32_t request = ++*latest_;
-            return [counter = latest_, request] { return *counter == request; };
-        }
-        // ReSharper disable once CppMemberFunctionMayBeConst
-        void cancel() { ++*latest_; }
-
-      private:
-        std::shared_ptr<std::atomic<std::int32_t>> latest_ = std::make_shared<std::atomic<std::int32_t>>(0);
-    };
-
     template <typename Result> void runAnalysis(std::function<Result()> job, std::function<void(Result)> show)
     {
         runAnalysis(requests_, std::move(job), std::move(show));
     }
 
     template <typename Result>
-    void runAnalysis(Requests& kind, std::function<Result()> job, std::function<void(Result)> show)
+    void runAnalysis(LatestRequest& kind, std::function<Result()> job, std::function<void(Result)> show)
     {
-        auto isCurrent = kind.next();
-        context_.worker.submit<Result>(
-            std::move(job),
-            [safe = SafePointer(this), isCurrent, show = std::move(show)](Result result)
-            {
-                if (safe != nullptr && isCurrent())
-                {
-                    show(std::move(result));
-                }
-            },
-            isCurrent);
+        context_.worker.submitLatest<Result>(kind, *this, std::move(job), std::move(show));
     }
 
     void cancelAnalysis() { requests_.cancel(); }
@@ -97,7 +70,7 @@ class LabTab : public juce::Component
     LabContext& context_;
 
   private:
-    Requests requests_;
+    LatestRequest requests_;
     bool stale_ = false;
 };
 
