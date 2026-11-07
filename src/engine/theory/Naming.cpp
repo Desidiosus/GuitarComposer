@@ -149,7 +149,7 @@ std::optional<Note> slashBass(const Note root, const std::vector<Interval>& form
     {
         return std::nullopt;
     }
-    return spellBass(root, formula, bassPitchClass, context, policy);
+    return spellBass(Chord(root, formula), bassPitchClass, context, policy);
 }
 
 struct DictionaryMatch

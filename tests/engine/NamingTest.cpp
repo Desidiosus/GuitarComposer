@@ -113,6 +113,14 @@ TEST_CASE("the spelling context decides enharmonic roots", "[naming]")
     CHECK(named({63, 67, 70}, sharps).text == "D#");
 }
 
+TEST_CASE("a slash bass that needs a double accidental takes the simpler name", "[naming]")
+{
+    DisplayOptions sharps;
+    sharps.spelling = SpellingPolicy::Sharps;
+
+    CHECK(named({55, 63, 70, 73}, sharps, {}, shippedCatalogue()).text == "D#7/G");
+}
+
 TEST_CASE("single notes and octaves and dyads without a match have fallback names", "[naming]")
 {
     const auto& catalogue = majorOnlyCatalogue();

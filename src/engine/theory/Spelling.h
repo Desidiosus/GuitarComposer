@@ -9,7 +9,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <vector>
 
 namespace guitarcomposer::theory
 {
@@ -21,8 +20,8 @@ struct SpellingContext
 
 Note tonicSpelling(std::int32_t pitchClass, const ScaleType& type);
 Note spell(std::int32_t pitchClass, const SpellingContext& context, SpellingPolicy policy = SpellingPolicy::ScaleAware);
-Note spellBass(Note root, const std::vector<Interval>& formula, std::int32_t bassPitchClass,
-               const SpellingContext& context, SpellingPolicy policy);
+Note withoutDoubleAccidental(Note note, const SpellingContext& context, SpellingPolicy policy);
+Note spellBass(const Chord& chord, std::int32_t bassPitchClass, const SpellingContext& context, SpellingPolicy policy);
 Chord respell(const Chord& chord, const SpellingContext& context, SpellingPolicy policy = SpellingPolicy::ScaleAware);
 
 } // namespace guitarcomposer::theory

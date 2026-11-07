@@ -4,6 +4,7 @@
 #include "engine/theory/Arithmetic.h"
 #include "engine/theory/Constants.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdlib>
 #include <optional>
@@ -112,17 +113,25 @@ Note spell(const std::int32_t pitchClass, const SpellingContext& context, const 
     return spellOutsideScale(pitchClass, *context.key);
 }
 
-Note spellBass(const Note root, const std::vector<Interval>& formula, const std::int32_t bassPitchClass,
-               const SpellingContext& context, const SpellingPolicy policy)
+Note withoutDoubleAccidental(const Note note, const SpellingContext& context, const SpellingPolicy policy)
 {
-    for (const auto& interval : formula)
+    if (std::abs(note.alteration()) >= kDoubleSharp)
     {
-        if (const Note note = transpose(root, interval); note.pitchClass() == bassPitchClass)
-        {
-            return note;
-        }
+        return spell(note.pitchClass(), context, policy);
     }
-    return spell(bassPitchClass, context, policy);
+    return note;
+}
+
+Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const SpellingContext& context,
+               const SpellingPolicy policy)
+{
+    const auto notes = chord.notes();
+    const auto chordTone = std::ranges::find(notes, bassPitchClass, &Note::pitchClass);
+    if (chordTone == notes.end())
+    {
+        return spell(bassPitchClass, context, policy);
+    }
+    return withoutDoubleAccidental(*chordTone, context, policy);
 }
 
 Chord respell(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
@@ -134,7 +143,8 @@ Chord respell(const Chord& chord, const SpellingContext& context, const Spelling
     const Note root = spell(chord.root().pitchClass(), context, policy);
     const auto bass = chord.bass();
     return {root, chord.formula(),
-            bass ? std::optional(spellBass(root, chord.formula(), bass->pitchClass(), context, policy)) : std::nullopt};
+            bass ? std::optional(spellBass(Chord(root, chord.formula()), bass->pitchClass(), context, policy))
+                 : std::nullopt};
 }
 
 } // namespace guitarcomposer::theory
