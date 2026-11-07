@@ -34,6 +34,7 @@ add_executable(guitarcomposer_engine_tests
         FingeringTest.cpp
         ShapeLibraryTest.cpp
         CommonShapesTest.cpp
+        ChordLibraryTest.cpp
         ShapeGeneratorTest.cpp
         CapoSuggestionTest.cpp
         VoicingTest.cpp)
