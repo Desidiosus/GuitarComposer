@@ -12,6 +12,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr float kPopupShadowAlpha = 0.5f;
+constexpr std::int32_t kPopupShadowRadius = 8;
+constexpr std::int32_t kPopupShadowOffset = 2;
+
 const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .panel = juce::Colour(0xff15171b),
                            .raised = juce::Colour(0xff2a2e35),
@@ -161,6 +165,24 @@ juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
 juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox& box)
 {
     return scaled(LookAndFeel_V4::getComboBoxFont(box));
+}
+
+void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
+                                                 juce::Image& cachedImage)
+{
+    if (cachedImage.isNull())
+    {
+        cachedImage = juce::Image(juce::Image::ARGB, box.getWidth(), box.getHeight(), true);
+        juce::Graphics shadow(cachedImage);
+        juce::DropShadow(juce::Colours::black.withAlpha(kPopupShadowAlpha), kPopupShadowRadius, {0, kPopupShadowOffset})
+            .drawForPath(shadow, path);
+    }
+    g.setOpacity(1.0f);
+    g.drawImageAt(cachedImage, 0, 0);
+    g.setColour(current_->raised);
+    g.fillPath(path);
+    g.setColour(current_->outline);
+    g.strokePath(path, juce::PathStrokeType(1.0f));
 }
 
 juce::Font ThemedLookAndFeel::getPopupMenuFont()

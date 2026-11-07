@@ -64,6 +64,7 @@ target_sources(GuitarComposer PRIVATE
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/FretboardView.cpp
     ui/SketchView.cpp
+    ui/library/ChordGroupMenu.cpp
     ui/settings/SettingRow.cpp
     ui/settings/SettingsPage.cpp
     ui/settings/GeneralSettingsPage.cpp
