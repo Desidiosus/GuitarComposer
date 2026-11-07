@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/ScaleFinder.h"
 
+#include "engine/text/Search.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Interval.h"
 #include "engine/theory/Spelling.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -21,36 +21,17 @@ namespace
 
 constexpr std::int32_t kFewestEvaluatedChordTones = 2;
 
-bool containsIgnoringCase(const std::string_view text, const std::string_view search)
-{
-    return !std::ranges::search(text, search, [](const unsigned char a, const unsigned char b)
-                                { return std::tolower(a) == std::tolower(b); })
-                .empty();
-}
-
 bool nameContains(const ScaleType& type, const std::string_view search)
 {
-    const auto contains = [&](const std::string& name) { return containsIgnoringCase(name, search); };
+    const auto contains = [&](const std::string& name) { return text::containsIgnoringCase(name, search); };
     return contains(type.name) || std::ranges::any_of(type.aliases, contains);
-}
-
-std::string_view trimmed(const std::string_view text)
-{
-    constexpr std::string_view kSpaces = " \t";
-    const auto first = text.find_first_not_of(kSpaces);
-    if (first == std::string_view::npos)
-    {
-        return {};
-    }
-    return text.substr(first, text.find_last_not_of(kSpaces) - first + 1);
 }
 
 bool typePasses(const ScaleType& type, const ScaleFilters& filters)
 {
-    const auto search = trimmed(filters.nameSearch);
+    const auto search = text::trimmed(filters.nameSearch);
     return (filters.family.empty() || type.family == filters.family) &&
-           (filters.moodTag.empty() || std::ranges::contains(type.tags, filters.moodTag)) &&
-           (search.empty() || nameContains(type, search));
+           (filters.moodTag.empty() || std::ranges::contains(type.tags, filters.moodTag)) && nameContains(type, search);
 }
 
 struct ChordTones
