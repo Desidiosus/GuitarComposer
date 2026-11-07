@@ -56,6 +56,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/DifficultyChips.cpp
     ui/components/WindowSizeChoice.cpp
     ui/components/CapoMenu.cpp
+    ui/components/ChordDiagram.cpp
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/FretboardView.cpp
     ui/SketchView.cpp
@@ -82,7 +83,6 @@ if(GUITARCOMPOSER_BUILD_LAB)
         lab/RomanTab.cpp
         lab/TransformTab.cpp
         lab/DetectTab.cpp
-        lab/ChordDiagram.cpp
         lab/LabInstrumentBar.cpp
         lab/ShapesTab.cpp
         lab/LabView.cpp)

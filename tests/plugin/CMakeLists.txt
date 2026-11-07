@@ -12,6 +12,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         SketchStateTest.cpp
         PreviewSynthTest.cpp
         InstrumentStateTest.cpp
+        DiagramLayoutTest.cpp
         UserSettingsTest.cpp
         UserSettingsFileTest.cpp
         WindowSizingTest.cpp
@@ -32,7 +33,6 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE
             VoicingTest.cpp
-            DiagramLayoutTest.cpp
             LabSettingsTest.cpp
             ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
 endif()

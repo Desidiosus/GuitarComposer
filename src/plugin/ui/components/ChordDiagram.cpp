@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/lab/ChordDiagram.h"
+#include "plugin/ui/components/ChordDiagram.h"
 
-#include "plugin/lab/DiagramLayout.h"
+#include "plugin/ui/components/DiagramLayout.h"
 
 #include <algorithm>
 #include <cstddef>

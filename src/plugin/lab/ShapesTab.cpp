@@ -9,7 +9,7 @@
 #include "plugin/DifficultyLabels.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/lab/ChordDiagram.h"
+#include "plugin/ui/components/ChordDiagram.h"
 
 #include <algorithm>
 #include <cstdint>
