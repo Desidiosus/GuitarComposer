@@ -10,6 +10,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Chord.cpp
         theory/Spelling.cpp
         theory/ChordParser.cpp
+        theory/ChordGroups.cpp
         theory/Harte.cpp
         theory/Naming.cpp
         theory/Roman.cpp

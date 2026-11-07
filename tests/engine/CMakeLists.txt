@@ -6,6 +6,7 @@ add_executable(guitarcomposer_engine_tests
         PitchClassSetTest.cpp
         ChordTonesTest.cpp
         CatalogueTest.cpp
+        ChordGroupsTest.cpp
         ScaleTest.cpp
         ChordTest.cpp
         SpellingTest.cpp
