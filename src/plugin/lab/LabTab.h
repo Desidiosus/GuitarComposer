@@ -10,6 +10,7 @@
 #include "plugin/MidiClip.h"
 #include "plugin/StateValues.h"
 #include "plugin/lab/LabSettings.h"
+#include "plugin/ui/Text.h"
 
 #include <algorithm>
 #include <cctype>
@@ -190,11 +191,6 @@ inline std::string tonicName(const std::int32_t pitchClass, const theory::Accide
 inline std::string padded(const std::string& text, const std::int32_t width)
 {
     return juce::String(text).paddedRight(' ', width).toStdString();
-}
-
-inline juce::String countText(const std::size_t count, const juce::String& noun)
-{
-    return juce::String(count) + " " + noun + (count == 1 ? "" : "s");
 }
 
 inline std::string readableName(const std::string& id)
