@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include "BinaryData.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -212,6 +214,12 @@ std::int32_t textWidth(const juce::Font& font, const juce::String& text)
 juce::Path iconPath(const char* svgData, const std::int32_t size)
 {
     return juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size))->getOutlineAsPath();
+}
+
+void drawCloseIcon(juce::Graphics& g, const juce::Rectangle<float> area)
+{
+    static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
+    g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));
 }
 
 juce::Font textFont(const juce::Component& component)

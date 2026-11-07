@@ -14,7 +14,6 @@ namespace
 {
 
 constexpr float kCrossInset = 7.0f;
-constexpr float kCrossThickness = 1.6f;
 constexpr std::int32_t kInactiveTabDrop = 3;
 
 class RaisedTabButton final : public juce::TabBarButton
@@ -77,10 +76,8 @@ void SettingsPopup::CloseButton::paintButton(juce::Graphics& g, const bool isMou
     const auto area = getLocalBounds().toFloat();
     g.setColour(isMouseOver ? palette.controlHover : palette.control);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
-    const auto cross = area.reduced(kCrossInset);
     g.setColour(palette.text);
-    g.drawLine({cross.getTopLeft(), cross.getBottomRight()}, kCrossThickness);
-    g.drawLine({cross.getTopRight(), cross.getBottomLeft()}, kCrossThickness);
+    drawCloseIcon(g, area.reduced(kCrossInset));
 }
 
 juce::TabBarButton* SettingsPopup::PageTabs::createTabButton(const juce::String& name, std::int32_t)

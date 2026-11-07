@@ -24,6 +24,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/theory/scales.json
         ${PROJECT_SOURCE_DIR}/data/guitar/tunings.json
         ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json
+        ${PROJECT_SOURCE_DIR}/data/icons/close.svg
         ${PROJECT_SOURCE_DIR}/data/icons/settings.svg
         ${PROJECT_SOURCE_DIR}/data/icons/undo.svg
         ${PROJECT_SOURCE_DIR}/data/icons/redo.svg
