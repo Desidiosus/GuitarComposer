@@ -250,8 +250,7 @@ bool namesRoot(const std::string& name, const std::string& root)
 
 std::int32_t notesRoot(const Shape& shape)
 {
-    const auto named = theory::nameNotes(theory::NoteInput::fromMidi(shape.midiNotes(standardTuning(), 0)),
-                                         shippedCatalogue(), {}, {});
+    const auto named = notesName(shape, standardTuning());
     REQUIRE(named.has_value());
     return named->chord.root().pitchClass();
 }

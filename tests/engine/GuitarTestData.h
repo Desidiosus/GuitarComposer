@@ -6,8 +6,11 @@
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/guitar/shapes/ShapeLibrary.h"
+#include "engine/theory/chords/Naming.h"
 
 #include <catch2/catch_tostring.hpp>
+#include <cstdint>
+#include <optional>
 #include <string>
 
 namespace testdata
@@ -49,6 +52,14 @@ inline guitarcomposer::guitar::Tuning tuningNamed(const std::string& id)
 inline guitarcomposer::guitar::ShapeSources shippedSources(const guitarcomposer::guitar::KnownShapes* known = nullptr)
 {
     return {.catalogue = &shippedCatalogue(), .library = &shippedShapes(), .known = known, .weights = {}};
+}
+
+inline std::optional<guitarcomposer::theory::ChordName> notesName(const guitarcomposer::guitar::Shape& shape,
+                                                                  const guitarcomposer::guitar::Tuning& tuning,
+                                                                  const std::int32_t capo = 0)
+{
+    return guitarcomposer::theory::nameNotes(guitarcomposer::theory::NoteInput::fromMidi(shape.midiNotes(tuning, capo)),
+                                             shippedCatalogue(), {}, {});
 }
 
 } // namespace testdata

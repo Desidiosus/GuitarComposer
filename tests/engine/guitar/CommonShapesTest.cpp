@@ -84,11 +84,6 @@ bool repeatsAChord(const CommonShapeList& list)
         { return !chords.insert({shape.chord.pitchClasses().mask(), shape.chord.bassPitchClass()}).second; });
 }
 
-std::optional<theory::ChordName> notesName(const CommonShape& shape, const Tuning& tuning)
-{
-    return theory::nameNotes(theory::NoteInput::fromMidi(shape.shape.midiNotes(tuning, 0)), shippedCatalogue(), {}, {});
-}
-
 std::string listJson(const std::string& lists)
 {
     return R"({"format": "guitarcomposer.commonShapes", "version": 1, "lists": [)" + lists + "]}";
@@ -134,8 +129,7 @@ TEST_CASE("common names follow the sharps spelling setting", "[common-shapes]")
 TEST_CASE("common names are spelled like the notes they play", "[common-shapes]")
 {
     const auto& grip = shippedCommonShapes().standard().shapes[kOpenAmIndex];
-    const auto notes = theory::nameNotes(theory::NoteInput::fromMidi(grip.shape.midiNotes(standardTuning(), kCapoFour)),
-                                         shippedCatalogue(), {}, {});
+    const auto notes = notesName(grip.shape, standardTuning(), kCapoFour);
 
     REQUIRE(notes.has_value());
     CHECK(nameOf(grip, "standard", kCapoFour) == notes->text);
@@ -367,7 +361,7 @@ TEST_CASE("generated slash names only where the notes name no root chord", "[com
         for (const auto& grip : generatedFor(tuning.id).shapes | std::views::filter(std::not_fn(isStandardGrip)))
         {
             INFO(tuning.id << " " << grip.name << " " << formatShape(grip.shape));
-            const auto named = notesName(grip, tuning);
+            const auto named = notesName(grip.shape, tuning);
             REQUIRE(named.has_value());
             const bool notesNameARootChord = named->quality != nullptr && !named->chord.bass();
             CHECK_FALSE((grip.chord.bass().has_value() && notesNameARootChord));
