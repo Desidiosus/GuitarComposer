@@ -122,10 +122,11 @@ ShapeLibrary libraryHolding(const Shape& shape, const std::string& tuningId)
     {
         frets += (frets.empty() ? "" : ", ") + std::to_string(fret);
     }
-    const auto json = R"({"format": "guitarcomposer.shapes", "version": 1, "shapes": [{"quality": "maj", "tuning": ")" +
-                      tuningId + R"(", "frets": [)" + frets +
-                      R"(], "fingers": [0, 0, 0, 0, 0, 0], "openFingers": [0, 0, 0, 0, 0, 0], )" +
-                      R"("barres": [-1, -1, -1, -1, -1, -1], "rootString": 0, "movable": true}]})";
+    const auto json = shapesJson(shapeEntry({.tuning = '"' + tuningId + '"',
+                                             .frets = "[" + frets + "]",
+                                             .fingers = "[0, 0, 0, 0, 0, 0]",
+                                             .openFingers = "[0, 0, 0, 0, 0, 0]",
+                                             .barres = "[-1, -1, -1, -1, -1, -1]"}));
     return ShapeLibrary::fromJson(json, shippedTunings(), shippedCatalogue()).value();
 }
 

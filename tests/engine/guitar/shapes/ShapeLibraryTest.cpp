@@ -16,29 +16,6 @@ using namespace testdata;
 namespace
 {
 
-std::string shapesJson(const std::string& entries)
-{
-    return R"({"format": "guitarcomposer.shapes", "version": 1, "shapes": [)" + entries + "]}";
-}
-
-struct Fields
-{
-    std::string quality = R"("maj")";
-    std::string tuning = R"("standard")";
-    std::string frets = "[0, 2, 2, 1, 0, 0]";
-    std::string fingers = "[1, 3, 4, 2, 1, 1]";
-    std::string openFingers = "[0, 2, 3, 1, 0, 0]";
-    std::string barres = "[0, 0, 0, 0, 0, 0]";
-    std::string rootString = "0";
-};
-
-std::string entry(const Fields& fields)
-{
-    return R"({"quality": )" + fields.quality + R"(, "tuning": )" + fields.tuning + R"(, "frets": )" + fields.frets +
-           R"(, "fingers": )" + fields.fingers + R"(, "openFingers": )" + fields.openFingers + R"(, "barres": )" +
-           fields.barres + R"(, "rootString": )" + fields.rootString + R"(, "movable": true})";
-}
-
 data::LoadError loadErrorOf(const std::string& entries)
 {
     const auto loaded = ShapeLibrary::fromJson(shapesJson(entries), shippedTunings(), shippedCatalogue());
@@ -113,11 +90,11 @@ TEST_CASE("an added open string below the lowest sounding one is not familiar", 
 TEST_CASE("an open-string extension never replaces the fingering of a real entry", "[library]")
 {
     const std::string noBarres = "[-1, -1, -1, -1, -1, -1]";
-    const auto extendable = entry({.frets = "[0, 2, 2, 1, -1, -1]",
-                                   .fingers = "[0, 2, 3, 1, 0, 0]",
-                                   .openFingers = "[0, 2, 3, 1, 0, 0]",
-                                   .barres = noBarres});
-    const auto real = entry({.openFingers = "[0, 3, 2, 1, 0, 0]", .barres = noBarres});
+    const auto extendable = shapeEntry({.frets = "[0, 2, 2, 1, -1, -1]",
+                                        .fingers = "[0, 2, 3, 1, 0, 0]",
+                                        .openFingers = "[0, 2, 3, 1, 0, 0]",
+                                        .barres = noBarres});
+    const auto real = shapeEntry({.openFingers = "[0, 3, 2, 1, 0, 0]", .barres = noBarres});
     const auto library =
         ShapeLibrary::fromJson(shapesJson(extendable + "," + real), shippedTunings(), shippedCatalogue());
     REQUIRE(library.has_value());
@@ -129,10 +106,10 @@ TEST_CASE("an open-string extension never replaces the fingering of a real entry
 
 TEST_CASE("a moved movable shape with an open string added is not familiar", "[library]")
 {
-    const auto library = ShapeLibrary::fromJson(shapesJson(entry({.frets = "[0, -1, 2, 1, 0, 0]",
-                                                                  .fingers = "[1, 0, 4, 2, 1, 1]",
-                                                                  .openFingers = "[0, 0, 2, 1, 0, 0]",
-                                                                  .barres = "[-1, -1, -1, -1, -1, -1]"})),
+    const auto library = ShapeLibrary::fromJson(shapesJson(shapeEntry({.frets = "[0, -1, 2, 1, 0, 0]",
+                                                                       .fingers = "[1, 0, 4, 2, 1, 1]",
+                                                                       .openFingers = "[0, 0, 2, 1, 0, 0]",
+                                                                       .barres = "[-1, -1, -1, -1, -1, -1]"})),
                                                 shippedTunings(), shippedCatalogue());
     REQUIRE(library.has_value());
 
@@ -167,14 +144,14 @@ TEST_CASE("every reference shape can be fingered and three in four match it exac
 
 TEST_CASE("the shape loader reports the offending path", "[library]")
 {
-    CHECK(ShapeLibrary::fromJson(shapesJson(entry({})), shippedTunings(), shippedCatalogue()).has_value());
+    CHECK(ShapeLibrary::fromJson(shapesJson(shapeEntry({})), shippedTunings(), shippedCatalogue()).has_value());
 
-    CHECK(loadErrorOf(entry({.quality = R"("nope")"})).path == "shapes[0].quality");
-    CHECK(loadErrorOf(entry({.tuning = R"("nope")"})).path == "shapes[0].tuning");
-    CHECK(loadErrorOf(entry({.frets = "[0, 2, 2, 1, 0]"})).path == "shapes[0].frets");
-    CHECK(loadErrorOf(entry({.frets = "[0, 2, 25, 1, 0, 0]"})).path == "shapes[0].frets[2]");
-    CHECK(loadErrorOf(entry({.fingers = "[1, 3, 5, 2, 1, 1]"})).path == "shapes[0].fingers[2]");
-    CHECK(loadErrorOf(entry({.frets = "[0, 2, 18446744073709551615, 1, 0, 0]"})).path == "shapes[0].frets[2]");
-    CHECK(loadErrorOf(entry({.frets = "[-1, 2, 2, 1, 0, 0]"})).path == "shapes[0]");
-    CHECK(loadErrorOf(entry({.rootString = "6"})).path == "shapes[0].rootString");
+    CHECK(loadErrorOf(shapeEntry({.quality = R"("nope")"})).path == "shapes[0].quality");
+    CHECK(loadErrorOf(shapeEntry({.tuning = R"("nope")"})).path == "shapes[0].tuning");
+    CHECK(loadErrorOf(shapeEntry({.frets = "[0, 2, 2, 1, 0]"})).path == "shapes[0].frets");
+    CHECK(loadErrorOf(shapeEntry({.frets = "[0, 2, 25, 1, 0, 0]"})).path == "shapes[0].frets[2]");
+    CHECK(loadErrorOf(shapeEntry({.fingers = "[1, 3, 5, 2, 1, 1]"})).path == "shapes[0].fingers[2]");
+    CHECK(loadErrorOf(shapeEntry({.frets = "[0, 2, 18446744073709551615, 1, 0, 0]"})).path == "shapes[0].frets[2]");
+    CHECK(loadErrorOf(shapeEntry({.frets = "[-1, 2, 2, 1, 0, 0]"})).path == "shapes[0]");
+    CHECK(loadErrorOf(shapeEntry({.rootString = "6"})).path == "shapes[0].rootString");
 }

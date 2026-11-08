@@ -62,6 +62,29 @@ inline std::optional<guitarcomposer::theory::ChordName> notesName(const guitarco
                                              shippedCatalogue(), {}, {});
 }
 
+inline std::string shapesJson(const std::string& entries)
+{
+    return R"({"format": "guitarcomposer.shapes", "version": 1, "shapes": [)" + entries + "]}";
+}
+
+struct ShapeFields
+{
+    std::string quality = R"("maj")";
+    std::string tuning = R"("standard")";
+    std::string frets = "[0, 2, 2, 1, 0, 0]";
+    std::string fingers = "[1, 3, 4, 2, 1, 1]";
+    std::string openFingers = "[0, 2, 3, 1, 0, 0]";
+    std::string barres = "[0, 0, 0, 0, 0, 0]";
+    std::string rootString = "0";
+};
+
+inline std::string shapeEntry(const ShapeFields& fields)
+{
+    return R"({"quality": )" + fields.quality + R"(, "tuning": )" + fields.tuning + R"(, "frets": )" + fields.frets +
+           R"(, "fingers": )" + fields.fingers + R"(, "openFingers": )" + fields.openFingers + R"(, "barres": )" +
+           fields.barres + R"(, "rootString": )" + fields.rootString + R"(, "movable": true})";
+}
+
 } // namespace testdata
 
 template <> struct Catch::StringMaker<guitarcomposer::guitar::Shape>
