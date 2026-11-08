@@ -320,9 +320,14 @@ std::optional<Interval> appliedResolution(const Chord& chord, const Shape shape)
     return std::nullopt;
 }
 
-const ScaleType* tonicisedScale(const Catalogue& catalogue, const bool major)
+std::optional<Scale> tonicisedKey(const Catalogue& catalogue, const Note tonic, const bool major)
 {
-    return catalogue.scale(major ? "major" : "harmonic-minor");
+    const ScaleType* type = catalogue.scale(major ? "major" : "harmonic-minor");
+    if (!type)
+    {
+        return std::nullopt;
+    }
+    return Scale(tonic, *type);
 }
 
 DisplayOptions appliedOptions(const DisplayOptions& options)
@@ -478,15 +483,13 @@ std::expected<Chord, ParseError> parseNumeral(const std::string_view token, cons
         return parseFailure(token, offset, inner->slash + 1, "a secondary numeral has one slash level");
     }
 
-    const ScaleType* type = tonicisedScale(catalogue, target->upperCase);
-    if (!type)
+    const Note targetRoot = numeralRoot(key, target->degree, target->alteration, options);
+    const auto tonicised = tonicisedKey(catalogue, targetRoot, target->upperCase);
+    if (!tonicised)
     {
         return parseFailure(token, offset, secondary->slash + 1, "the catalogue has no scale to tonicise");
     }
-
-    const Note targetRoot = numeralRoot(key, target->degree, target->alteration, options);
-    const Scale tonicised(targetRoot, *type);
-    auto chord = parsePlainNumeral(applied, offset, tonicised, appliedOptions(options));
+    auto chord = parsePlainNumeral(applied, offset, *tonicised, appliedOptions(options));
     if (!chord)
     {
         chord.error().token = std::string(token);
@@ -610,14 +613,13 @@ std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape,
         return std::nullopt;
     }
 
-    const ScaleType* type = tonicisedScale(catalogue, target->major);
-    if (!type)
+    const auto tonicised = tonicisedKey(catalogue, target->triad.root(), target->major);
+    if (!tonicised)
     {
         return std::nullopt;
     }
-    const Scale tonicised(target->triad.root(), *type);
     const auto applied = appliedOptions(options);
-    const auto appliedNumeral = numeralFields(chord, tonicised, applied);
+    const auto appliedNumeral = numeralFields(chord, *tonicised, applied);
 
     const auto targetNumeral = numeralFields(target->triad, key, options);
     return Secondary{.text = plainNumeralText(appliedNumeral, chord, shape, catalogue, applied) + "/" +
