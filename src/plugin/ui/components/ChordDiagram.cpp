@@ -88,11 +88,6 @@ DiagramGrid gridFor(const juce::Rectangle<float> bounds, const guitar::Shape& sh
                        .showPosition = style.showPosition};
 }
 
-std::int32_t fretOn(const guitar::Shape& shape, const std::int32_t string)
-{
-    return shape.frets[static_cast<std::size_t>(string)];
-}
-
 void drawGrid(const juce::Graphics& g, const DiagramGrid& grid)
 {
     const auto& area = grid.area;
@@ -126,8 +121,8 @@ void drawBarres(const juce::Graphics& g, const DiagramGrid& grid, const guitar::
 {
     for (const auto& barre : fingering.barres)
     {
-        const auto first = grid.dotAt(barre.firstString, fretOn(shape, barre.firstString));
-        const auto last = grid.dotAt(barre.lastString, fretOn(shape, barre.firstString));
+        const auto first = grid.dotAt(barre.firstString, shape.fretOn(barre.firstString));
+        const auto last = grid.dotAt(barre.lastString, shape.fretOn(barre.firstString));
         g.fillRoundedRectangle(first.getUnion(last), grid.dotSize() / 2.0f);
     }
 }
@@ -155,7 +150,7 @@ void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar:
     const auto& roots = style.roots;
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
-        if (const std::int32_t fret = fretOn(shape, string); fret == guitar::kMutedString)
+        if (const std::int32_t fret = shape.fretOn(string); fret == guitar::kMutedString)
         {
             g.setColour(style.ink);
             drawMutedMarker(g, grid.markerAbove(string));
@@ -181,7 +176,7 @@ void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Sh
     g.setFont(juce::FontOptions(grid.dotSize() * kFingerFontScale, juce::Font::bold));
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
-        const std::int32_t fret = fretOn(shape, string);
+        const std::int32_t fret = shape.fretOn(string);
         if (fret == guitar::kMutedString || fret == 0)
         {
             continue;

@@ -117,7 +117,12 @@ std::vector<std::int32_t> gapsBetween(const std::vector<std::int32_t>& intervals
 
 bool Shape::sounds(const std::int32_t string) const
 {
-    return isSounding(frets[static_cast<std::size_t>(string)]);
+    return isSounding(fretOn(string));
+}
+
+std::int32_t Shape::midiOn(const std::int32_t string, const Tuning& tuning, const std::int32_t capo) const
+{
+    return tuning.openMidi(string) + capo + fretOn(string);
 }
 
 std::int32_t Shape::soundingCount() const
@@ -165,7 +170,7 @@ std::vector<std::int32_t> Shape::midiNotes(const Tuning& tuning, const std::int3
     {
         if (sounds(string))
         {
-            notes.push_back(tuning.openMidi(string) + capo + frets[static_cast<std::size_t>(string)]);
+            notes.push_back(midiOn(string, tuning, capo));
         }
     }
     return notes;
@@ -191,8 +196,7 @@ std::vector<std::int32_t> Shape::stringsPlaying(const std::int32_t pitchClass, c
     std::vector<std::int32_t> strings;
     for (std::int32_t string = 0; string < stringCount(); ++string)
     {
-        if (sounds(string) && theory::pitchClassOf(profile.tuning.openMidi(string) + profile.capo +
-                                                   frets[static_cast<std::size_t>(string)]) == pitchClass)
+        if (sounds(string) && theory::pitchClassOf(midiOn(string, profile.tuning, profile.capo)) == pitchClass)
         {
             strings.push_back(string);
         }

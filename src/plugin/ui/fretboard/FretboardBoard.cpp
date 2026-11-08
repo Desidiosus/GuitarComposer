@@ -141,7 +141,7 @@ bool FretboardBoard::isChordNote(const Cell& cell) const
 {
     const auto& chord = model_.chord;
     return cell.string < chord.stringCount() && chord.sounds(cell.string) &&
-           chord.frets[static_cast<std::size_t>(cell.string)] == cell.fret - model_.neck.capo;
+           chord.fretOn(cell.string) == cell.fret - model_.neck.capo;
 }
 
 void FretboardBoard::showHint(const std::optional<Cell>& cell)

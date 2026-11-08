@@ -59,7 +59,7 @@ PerString<FrettedString> frettedInPlayingOrder(const Shape& shape)
     PerString<FrettedString> fretted;
     for (std::int32_t string = 0; string < shape.stringCount(); ++string)
     {
-        if (const std::int32_t fret = shape.frets[static_cast<std::size_t>(string)]; fret > 0)
+        if (const std::int32_t fret = shape.fretOn(string); fret > 0)
         {
             const FrettedString pressed{.fret = fret, .string = string};
             fretted.insert(std::ranges::upper_bound(fretted, pressed), pressed);
@@ -73,8 +73,7 @@ bool canLieAcross(const Shape& shape, const std::int32_t fret, const std::int32_
 {
     for (std::int32_t string = firstString + 1; string < lastString; ++string)
     {
-        if (const std::int32_t between = shape.frets[static_cast<std::size_t>(string)];
-            between != kMutedString && between < fret)
+        if (const std::int32_t between = shape.fretOn(string); between != kMutedString && between < fret)
         {
             return false;
         }
@@ -88,7 +87,7 @@ std::optional<Barre> indexBarre(const Shape& shape, const std::int32_t lowest)
     std::int32_t last = -1;
     for (std::int32_t string = 0; string < shape.stringCount(); ++string)
     {
-        if (shape.frets[static_cast<std::size_t>(string)] == lowest)
+        if (shape.fretOn(string) == lowest)
         {
             first = first < 0 ? string : first;
             last = string;

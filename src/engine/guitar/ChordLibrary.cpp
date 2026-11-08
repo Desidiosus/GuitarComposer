@@ -564,7 +564,7 @@ std::optional<std::int32_t> shiftBetween(const Shape& first, const Shape& second
     {
         if (first.sounds(string) && second.sounds(string))
         {
-            return first.frets[static_cast<std::size_t>(string)] - second.frets[static_cast<std::size_t>(string)];
+            return first.fretOn(string) - second.fretOn(string);
         }
     }
     return std::nullopt;
@@ -575,12 +575,11 @@ bool oneStringApart(const Shape& first, const Shape& second, const std::int32_t 
     std::int32_t differentStrings = 0;
     for (std::int32_t string = 0; string < first.stringCount(); ++string)
     {
-        const auto index = static_cast<std::size_t>(string);
         if (first.sounds(string) != second.sounds(string))
         {
             ++differentStrings;
         }
-        else if (first.sounds(string) && first.frets[index] != second.frets[index] + shift)
+        else if (first.sounds(string) && first.fretOn(string) != second.fretOn(string) + shift)
         {
             return false;
         }
@@ -700,7 +699,7 @@ std::optional<char> cagedFamily(const Shape& grip, const std::int32_t rootString
     {
         return std::nullopt;
     }
-    const auto rootAboveGrip = grip.frets[static_cast<std::size_t>(rootString)] - *lowest;
+    const auto rootAboveGrip = grip.fretOn(rootString) - *lowest;
     const auto position = std::ranges::find_if(kCagedPositions,
                                                [&](const CagedPosition& candidate)
                                                {

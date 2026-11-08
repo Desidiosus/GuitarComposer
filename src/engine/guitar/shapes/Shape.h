@@ -4,6 +4,7 @@
 #include "engine/guitar/instrument/Tuning.h"
 
 #include <compare>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -30,6 +31,11 @@ struct Shape
     std::vector<std::int32_t> frets;
 
     [[nodiscard]] std::int32_t stringCount() const { return static_cast<std::int32_t>(frets.size()); }
+    [[nodiscard]] std::int32_t fretOn(const std::int32_t string) const
+    {
+        return frets[static_cast<std::size_t>(string)];
+    }
+    [[nodiscard]] std::int32_t midiOn(std::int32_t string, const Tuning& tuning, std::int32_t capo) const;
     [[nodiscard]] bool sounds(std::int32_t string) const;
     [[nodiscard]] std::int32_t soundingCount() const;
     [[nodiscard]] bool usesOpenStrings() const;
