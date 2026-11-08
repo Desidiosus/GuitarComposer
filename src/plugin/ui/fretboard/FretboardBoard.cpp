@@ -156,6 +156,12 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
     setHint(*this, {.label = "Note", .text = juce::String::fromUTF8(text.c_str())});
 }
 
+juce::Rectangle<float> FretboardBoard::cellArea(const FretColumn& column, const std::int32_t string) const
+{
+    return {column.left, static_cast<float>(rowOf(string) * rowHeight()), column.width,
+            static_cast<float>(rowHeight())};
+}
+
 juce::Rectangle<std::int32_t> FretboardBoard::cellBounds(const Cell& cell) const
 {
     const auto column = std::ranges::find(layout_.columns, cell.fret, &FretColumn::fret);
@@ -163,9 +169,7 @@ juce::Rectangle<std::int32_t> FretboardBoard::cellBounds(const Cell& cell) const
     {
         return {};
     }
-    return juce::Rectangle(column->left, static_cast<float>(rowOf(cell.string) * rowHeight()), column->width,
-                           static_cast<float>(rowHeight()))
-        .getSmallestIntegerContainer();
+    return cellArea(*column, cell.string).getSmallestIntegerContainer();
 }
 
 void FretboardBoard::setHovered(const std::optional<Cell>& cell)
@@ -276,8 +280,7 @@ void FretboardBoard::paintNotes(juce::Graphics& g) const
 void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, const std::int32_t string,
                                const Palette& palette) const
 {
-    const juce::Rectangle area(column.left, static_cast<float>(rowOf(string) * rowHeight()), column.width,
-                               static_cast<float>(rowHeight()));
+    const auto area = cellArea(column, string);
     if (!g.clipRegionIntersects(area.getSmallestIntegerContainer()))
     {
         return;

@@ -75,6 +75,7 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] std::int32_t midiAt(const Cell& cell) const;
     [[nodiscard]] bool isChordNote(const Cell& cell) const;
     void showHint(const std::optional<Cell>& cell);
+    [[nodiscard]] juce::Rectangle<float> cellArea(const FretColumn& column, std::int32_t string) const;
     [[nodiscard]] juce::Rectangle<std::int32_t> cellBounds(const Cell& cell) const;
     void setHovered(const std::optional<Cell>& cell);
 
