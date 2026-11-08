@@ -180,6 +180,37 @@ bool frettedEnoughToBeOpen(const Shape& shape)
     return std::ranges::count_if(shape.frets, [](const std::int32_t fret) { return fret > 0; }) >= kMinOpenFrettedNotes;
 }
 
+bool fitsLibrary(const LibraryShape& entry, const ShapeKey& key, const Profile& profile)
+{
+    return key.fits(entry.tuning) && withinReach(entry.shape, profile) && !tooThinToMove(key, entry.shape);
+}
+
+std::optional<CardSection> librarySection(const ShapeKey& key, const Shape& shape)
+{
+    if (key.movable())
+    {
+        return CardSection::Movable;
+    }
+    if (!frettedEnoughToBeOpen(shape))
+    {
+        return std::nullopt;
+    }
+    return CardSection::Open;
+}
+
+void appendCommonGrips(std::vector<Grip>& grips, std::set<ShapeKey>& listed, const CommonShapeList& common,
+                       const LibraryContext& context)
+{
+    for (const auto& shape : common.shapes)
+    {
+        if (withinReach(shape.shape, context.profile) &&
+            listed.insert(ShapeKey::of(shape.shape, context.profile.tuning)).second)
+        {
+            grips.push_back(commonGrip(shape, common.tuning, context));
+        }
+    }
+}
+
 auto easiestFirst(const Grip& grip)
 {
     return std::tie(grip.difficulty, grip.shape);
@@ -623,31 +654,23 @@ std::vector<Grip> libraryGrips(const LibraryContext& context, const CommonShapeL
 {
     std::set<ShapeKey> listed;
     std::vector<Grip> grips;
-    for (const auto& shape : common.shapes)
-    {
-        if (withinReach(shape.shape, context.profile) &&
-            listed.insert(ShapeKey::of(shape.shape, context.profile.tuning)).second)
-        {
-            grips.push_back(commonGrip(shape, common.tuning, context));
-        }
-    }
+    appendCommonGrips(grips, listed, common, context);
 
     std::vector<Grip> open;
     std::vector<Grip> movable;
     for (const auto& entry : context.library->shapes())
     {
         const auto key = ShapeKey::of(entry.shape, context.profile.tuning);
-        if (!key.fits(entry.tuning) || !withinReach(entry.shape, context.profile) || tooThinToMove(key, entry.shape) ||
-            !listed.insert(key).second)
+        if (!fitsLibrary(entry, key, context.profile) || !listed.insert(key).second)
         {
             continue;
         }
-        if (!key.movable() && !frettedEnoughToBeOpen(entry.shape))
+        const auto section = librarySection(key, entry.shape);
+        if (!section)
         {
             continue;
         }
-        const auto section = key.movable() ? CardSection::Movable : CardSection::Open;
-        auto grip = unnamedGrip(entry.shape, key, section, context);
+        auto grip = unnamedGrip(entry.shape, key, *section, context);
         nameFromNotes(grip, context);
         (key.movable() ? movable : open).push_back(std::move(grip));
     }
