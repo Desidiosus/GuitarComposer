@@ -2,7 +2,7 @@
 #include "engine/analysis/ChordGrouping.h"
 
 #include "engine/theory/Constants.h"
-#include "engine/theory/PitchClassSet.h"
+#include "engine/theory/pitch/PitchClassSet.h"
 
 #include <algorithm>
 #include <array>

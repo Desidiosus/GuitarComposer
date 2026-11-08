@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/fretboard/FretboardBoard.h"
 
-#include "engine/theory/Arithmetic.h"
+#include "engine/theory/pitch/Arithmetic.h"
 #include "plugin/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"

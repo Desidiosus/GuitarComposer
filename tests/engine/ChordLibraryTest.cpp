@@ -2,10 +2,10 @@
 #include "engine/guitar/ChordLibrary.h"
 
 #include "GuitarTestData.h"
-#include "engine/theory/ChordGroups.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Note.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/chords/ChordGroups.h"
+#include "engine/theory/pitch/Note.h"
 
 #include <algorithm>
 #include <array>

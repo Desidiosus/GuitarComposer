@@ -2,7 +2,7 @@
 #include "engine/guitar/ShapeGenerator.h"
 
 #include "GuitarTestData.h"
-#include "engine/theory/ChordParser.h"
+#include "engine/theory/chords/ChordParser.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>

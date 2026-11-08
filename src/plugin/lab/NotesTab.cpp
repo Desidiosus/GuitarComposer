@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/NotesTab.h"
 
-#include "engine/theory/Pitch.h"
+#include "engine/theory/pitch/Pitch.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/StateValues.h"
 

@@ -7,9 +7,9 @@
 #include "engine/guitar/Shape.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Chord.h"
-#include "engine/theory/ChordGroups.h"
 #include "engine/theory/DisplayOptions.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/chords/ChordGroups.h"
 
 #include <cstdint>
 #include <optional>

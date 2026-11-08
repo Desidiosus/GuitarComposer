@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/FretboardNotes.h"
 
-#include "engine/theory/Arithmetic.h"
-#include "engine/theory/Degrees.h"
-#include "engine/theory/Pitch.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/pitch/Arithmetic.h"
+#include "engine/theory/pitch/Pitch.h"
+#include "engine/theory/scales/Degrees.h"
 
 #include <algorithm>
 #include <ranges>

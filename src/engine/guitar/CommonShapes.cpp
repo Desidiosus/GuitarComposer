@@ -3,11 +3,11 @@
 
 #include "engine/data/JsonReader.h"
 #include "engine/guitar/ShapeGenerator.h"
-#include "engine/theory/ChordParser.h"
-#include "engine/theory/Interval.h"
-#include "engine/theory/Naming.h"
-#include "engine/theory/Note.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Interval.h"
+#include "engine/theory/pitch/Note.h"
 
 #include <algorithm>
 #include <array>

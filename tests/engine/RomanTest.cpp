@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/Roman.h"
+#include "engine/theory/harmony/Roman.h"
 
 #include "TestCatalogueJson.h"
 #include "TestHelpers.h"
-#include "engine/theory/ChordParser.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Diatonic.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/harmony/Diatonic.h"
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>

@@ -3,7 +3,7 @@
 
 #include "engine/guitar/Tuning.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstdint>
 #include <optional>

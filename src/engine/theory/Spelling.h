@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Chord.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Interval.h"
-#include "engine/theory/Note.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/pitch/Interval.h"
+#include "engine/theory/pitch/Note.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstdint>
 #include <optional>

@@ -2,8 +2,8 @@
 #pragma once
 
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Scale.h"
-#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/scales/Scale.h"
+#include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/lab/LabTab.h"
 
 #include <cstddef>

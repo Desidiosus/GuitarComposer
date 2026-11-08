@@ -6,8 +6,8 @@
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/guitar/TuningCatalogue.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Chord.h"
 #include "engine/theory/DisplayOptions.h"
+#include "engine/theory/chords/Chord.h"
 
 #include <array>
 #include <cstddef>

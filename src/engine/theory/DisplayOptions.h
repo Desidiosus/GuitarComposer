@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Note.h"
-#include "engine/theory/Pitch.h"
+#include "engine/theory/pitch/Note.h"
+#include "engine/theory/pitch/Pitch.h"
 
 #include <cstdint>
 

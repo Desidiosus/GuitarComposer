@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/Diatonic.h"
+#include "engine/theory/harmony/Diatonic.h"
 
 #include "TestCatalogueJson.h"
 #include "TestHelpers.h"
-#include "engine/theory/ChordParser.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/chords/ChordParser.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>

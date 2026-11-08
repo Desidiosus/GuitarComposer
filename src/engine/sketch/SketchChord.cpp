@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/SketchChord.h"
 
-#include "engine/theory/ChordTones.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Naming.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/chords/ChordTones.h"
+#include "engine/theory/chords/Naming.h"
 
 #include <algorithm>
 

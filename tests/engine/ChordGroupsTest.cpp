@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/ChordGroups.h"
+#include "engine/theory/chords/ChordGroups.h"
 
 #include "TestHelpers.h"
 

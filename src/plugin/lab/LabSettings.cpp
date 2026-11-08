@@ -2,7 +2,7 @@
 #include "plugin/lab/LabSettings.h"
 
 #include "engine/guitar/Profile.h"
-#include "engine/theory/Diatonic.h"
+#include "engine/theory/harmony/Diatonic.h"
 
 #include <algorithm>
 #include <cstdint>

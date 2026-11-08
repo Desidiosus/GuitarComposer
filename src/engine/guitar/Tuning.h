@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/theory/Errors.h"
-#include "engine/theory/Pitch.h"
+#include "engine/theory/pitch/Pitch.h"
 
 #include <cstdint>
 #include <expected>

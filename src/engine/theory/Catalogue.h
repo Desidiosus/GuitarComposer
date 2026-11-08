@@ -3,8 +3,8 @@
 
 #include "engine/data/LoadError.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Interval.h"
-#include "engine/theory/PitchClassSet.h"
+#include "engine/theory/pitch/Interval.h"
+#include "engine/theory/pitch/PitchClassSet.h"
 
 #include <cstdint>
 #include <expected>

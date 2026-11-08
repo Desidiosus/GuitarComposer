@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/PitchClassSet.h"
+#include "engine/theory/pitch/PitchClassSet.h"
 
 #include "engine/theory/Constants.h"
 

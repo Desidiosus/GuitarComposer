@@ -3,8 +3,8 @@
 
 #include "engine/guitar/ShapeGenerator.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Chord.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/chords/Chord.h"
 
 #include <cstddef>
 #include <cstdint>

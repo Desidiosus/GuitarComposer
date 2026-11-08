@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/Suggest.h"
+#include "engine/theory/harmony/Suggest.h"
 
 #include "TestCatalogueJson.h"
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Degrees.h"
+#include "engine/theory/scales/Degrees.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>

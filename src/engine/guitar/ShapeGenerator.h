@@ -5,7 +5,7 @@
 #include "engine/guitar/Ranking.h"
 #include "engine/guitar/ShapeLibrary.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Chord.h"
+#include "engine/theory/chords/Chord.h"
 
 #include <cstddef>
 #include <optional>

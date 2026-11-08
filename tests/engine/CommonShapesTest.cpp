@@ -2,8 +2,8 @@
 #include "engine/guitar/CommonShapes.h"
 
 #include "GuitarTestData.h"
-#include "engine/theory/Arithmetic.h"
-#include "engine/theory/Naming.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>

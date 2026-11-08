@@ -4,13 +4,13 @@
 #include "engine/guitar/Ranking.h"
 #include "engine/guitar/ShapeGenerator.h"
 #include "engine/text/Search.h"
-#include "engine/theory/Arithmetic.h"
-#include "engine/theory/ChordParser.h"
-#include "engine/theory/ChordTones.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Interval.h"
-#include "engine/theory/Naming.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/ChordTones.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Arithmetic.h"
+#include "engine/theory/pitch/Interval.h"
 
 #include <algorithm>
 #include <array>

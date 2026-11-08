@@ -4,9 +4,9 @@
 
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/Naming.h"
-#include "engine/theory/Note.h"
-#include "engine/theory/Roman.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/harmony/Roman.h"
+#include "engine/theory/pitch/Note.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

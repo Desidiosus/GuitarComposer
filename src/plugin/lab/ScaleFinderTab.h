@@ -3,7 +3,7 @@
 
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ScaleList.h"
 

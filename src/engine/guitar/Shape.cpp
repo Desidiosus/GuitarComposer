@@ -2,7 +2,7 @@
 #include "engine/guitar/Shape.h"
 
 #include "engine/guitar/Profile.h"
-#include "engine/theory/Arithmetic.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
 #include <charconv>

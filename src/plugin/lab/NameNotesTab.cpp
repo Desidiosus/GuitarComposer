@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/NameNotesTab.h"
 
-#include "engine/theory/Naming.h"
+#include "engine/theory/chords/Naming.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/StateValues.h"

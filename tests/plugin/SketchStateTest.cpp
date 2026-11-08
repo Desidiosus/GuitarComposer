@@ -4,7 +4,7 @@
 #include "SketchTestData.h"
 #include "engine/guitar/Shape.h"
 #include "engine/guitar/Voicing.h"
-#include "engine/theory/Interval.h"
+#include "engine/theory/pitch/Interval.h"
 #include "plugin/StateValues.h"
 
 #include <catch2/catch_test_macros.hpp>

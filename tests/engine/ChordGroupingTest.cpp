@@ -2,8 +2,8 @@
 #include "engine/analysis/ChordGrouping.h"
 
 #include "TestHelpers.h"
-#include "engine/theory/Naming.h"
-#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/scales/ScaleFinder.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

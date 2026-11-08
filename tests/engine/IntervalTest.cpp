@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/Interval.h"
+#include "engine/theory/pitch/Interval.h"
 
 #include "engine/theory/Constants.h"
 

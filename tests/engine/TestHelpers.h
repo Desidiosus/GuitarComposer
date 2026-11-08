@@ -2,10 +2,10 @@
 #pragma once
 
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/ChordParser.h"
-#include "engine/theory/Naming.h"
-#include "engine/theory/Note.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Note.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

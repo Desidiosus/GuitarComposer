@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstdint>
 #include <functional>

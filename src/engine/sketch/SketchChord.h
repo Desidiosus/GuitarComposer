@@ -4,9 +4,9 @@
 #include "engine/guitar/Shape.h"
 #include "engine/guitar/Tuning.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/Chord.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstddef>
 #include <cstdint>

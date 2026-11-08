@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/ChordParser.h"
+#include "engine/theory/chords/ChordParser.h"
 
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"

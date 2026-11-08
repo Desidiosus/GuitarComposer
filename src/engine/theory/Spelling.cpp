@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/Spelling.h"
 
-#include "engine/theory/Arithmetic.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
 #include <array>

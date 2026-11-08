@@ -3,8 +3,8 @@
 
 #include "engine/guitar/ShapeGenerator.h"
 #include "engine/theory/Errors.h"
-#include "engine/theory/Scale.h"
 #include "engine/theory/Spelling.h"
+#include "engine/theory/scales/Scale.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/InstrumentState.h"
 #include "plugin/MidiClip.h"

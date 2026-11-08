@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/Scale.h"
+#include "engine/theory/scales/Scale.h"
 
 #include "TestCatalogueJson.h"
 #include "engine/theory/Constants.h"

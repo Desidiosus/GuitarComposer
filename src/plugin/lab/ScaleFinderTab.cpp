@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/ScaleFinderTab.h"
 
-#include "engine/theory/ChordParser.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 

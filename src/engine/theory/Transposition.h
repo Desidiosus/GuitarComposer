@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Chord.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstdint>
 #include <expected>

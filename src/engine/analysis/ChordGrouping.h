@@ -4,8 +4,8 @@
 #include "engine/analysis/NoteEvent.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
-#include "engine/theory/Naming.h"
-#include "engine/theory/ScaleFinder.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/scales/ScaleFinder.h"
 
 #include <cstdint>
 #include <span>

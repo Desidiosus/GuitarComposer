@@ -5,7 +5,7 @@
 #include "engine/guitar/Profile.h"
 #include "engine/guitar/Shape.h"
 #include "engine/guitar/ShapeLibrary.h"
-#include "engine/theory/Interval.h"
+#include "engine/theory/pitch/Interval.h"
 
 #include <string_view>
 #include <vector>

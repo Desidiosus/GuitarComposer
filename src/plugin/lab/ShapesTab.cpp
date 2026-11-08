@@ -3,9 +3,9 @@
 
 #include "engine/guitar/CapoSuggestion.h"
 #include "engine/guitar/ShapeGenerator.h"
-#include "engine/theory/ChordParser.h"
-#include "engine/theory/Interval.h"
-#include "engine/theory/Naming.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Interval.h"
 #include "plugin/DifficultyLabels.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"

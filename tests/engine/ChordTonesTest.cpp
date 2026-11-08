@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/theory/ChordTones.h"
+#include "engine/theory/chords/ChordTones.h"
 
 #include "MidiPitches.h"
 #include "TestHelpers.h"

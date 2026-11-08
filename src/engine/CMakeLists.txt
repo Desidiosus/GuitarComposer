@@ -1,24 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 add_library(guitarcomposer_engine STATIC
-        theory/Note.cpp
-        theory/Interval.cpp
-        theory/Pitch.cpp
-        theory/PitchClassSet.cpp
+        theory/pitch/Note.cpp
+        theory/pitch/Interval.cpp
+        theory/pitch/Pitch.cpp
+        theory/pitch/PitchClassSet.cpp
         theory/Catalogue.cpp
-        theory/ChordTones.cpp
-        theory/Scale.cpp
-        theory/Chord.cpp
+        theory/chords/ChordTones.cpp
+        theory/scales/Scale.cpp
+        theory/chords/Chord.cpp
         theory/Spelling.cpp
-        theory/ChordParser.cpp
-        theory/ChordGroups.cpp
-        theory/Harte.cpp
-        theory/Naming.cpp
-        theory/Roman.cpp
-        theory/Diatonic.cpp
-        theory/Secondary.cpp
-        theory/Suggest.cpp
+        theory/chords/ChordParser.cpp
+        theory/chords/ChordGroups.cpp
+        theory/chords/Harte.cpp
+        theory/chords/Naming.cpp
+        theory/harmony/Roman.cpp
+        theory/harmony/Diatonic.cpp
+        theory/harmony/Secondary.cpp
+        theory/harmony/Suggest.cpp
         theory/Transposition.cpp
-        theory/ScaleFinder.cpp
+        theory/scales/ScaleFinder.cpp
         analysis/Meter.cpp
         analysis/ChordGrouping.cpp
         sketch/Repeat.cpp

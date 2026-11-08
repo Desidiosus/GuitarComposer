@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/ChordTab.h"
 
-#include "engine/theory/ChordParser.h"
-#include "engine/theory/Naming.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/Naming.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"

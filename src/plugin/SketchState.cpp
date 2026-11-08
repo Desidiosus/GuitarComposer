@@ -4,9 +4,9 @@
 #include "engine/guitar/Shape.h"
 #include "engine/sketch/Repeat.h"
 #include "engine/sketch/SketchChord.h"
-#include "engine/theory/ChordTones.h"
-#include "engine/theory/Interval.h"
 #include "engine/theory/Tokens.h"
+#include "engine/theory/chords/ChordTones.h"
+#include "engine/theory/pitch/Interval.h"
 #include "plugin/StateValues.h"
 
 #include <algorithm>

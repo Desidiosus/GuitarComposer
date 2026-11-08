@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/sketch/Section.h"
-#include "engine/theory/Scale.h"
+#include "engine/theory/scales/Scale.h"
 
 #include <cstddef>
 #include <optional>

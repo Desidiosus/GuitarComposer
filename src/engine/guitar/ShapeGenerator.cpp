@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/ShapeGenerator.h"
 
-#include "engine/theory/Arithmetic.h"
-#include "engine/theory/ChordTones.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/chords/ChordTones.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
 #include <bit>
