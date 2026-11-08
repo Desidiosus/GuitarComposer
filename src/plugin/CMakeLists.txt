@@ -64,6 +64,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/CapoMenu.cpp
     ui/components/ChordDiagram.cpp
     ui/fretboard/FretboardBoard.cpp
+    ui/fretboard/NoteNameGlyphs.cpp
     ui/fretboard/FretboardView.cpp
     ui/SketchView.cpp
     ui/library/CardGridView.cpp

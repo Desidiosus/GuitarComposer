@@ -90,7 +90,7 @@ void FretboardBoard::relayout()
     const auto nutWidth = static_cast<float>(widthForFont(*this, Metrics::kNutColumnWidth));
     noteChipWidth_ = static_cast<float>(widthForFont(*this, Metrics::kNoteChipWidth));
     const auto minFretWidth = noteChipWidth_ + static_cast<float>(Metrics::kFretMinPadding);
-    noteNames_ = buildNoteNames();
+    noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display);
     layout_ = layoutFretboard(model_.neck, static_cast<float>(availableWidth_), nutWidth, minFretWidth);
     setSize(juce::roundToInt(layout_.width), preferredHeight());
     repaint();
@@ -246,25 +246,6 @@ void FretboardBoard::paintRowLines(juce::Graphics& g) const
     }
 }
 
-FretboardBoard::NoteNames FretboardBoard::buildNoteNames() const
-{
-    NoteNames names{.letterFont = fontOfHeight(*this, Metrics::kNoteFontHeight),
-                    .accidentalFont = fontOfHeight(*this, Metrics::kNoteFontHeight * Metrics::kAccidentalScale),
-                    .byPitchClass = {}};
-    for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
-    {
-        const auto label = noteLabel(pitchClass, model_.scale, model_.display);
-        // ReSharper disable once CppUseStructuredBinding
-        auto& name = names.byPitchClass[static_cast<std::size_t>(pitchClass)];
-        name.letter = juce::String::fromUTF8(label.data(), 1);
-        name.accidental = juce::String::fromUTF8(label.data() + 1, static_cast<std::int32_t>(label.size()) - 1);
-        name.letterWidth = static_cast<float>(textWidth(names.letterFont, name.letter));
-        name.accidentalWidth =
-            name.accidental.isEmpty() ? 0.0f : static_cast<float>(textWidth(names.accidentalFont, name.accidental));
-    }
-    return names;
-}
-
 void FretboardBoard::paintNotes(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
@@ -303,13 +284,7 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
         g.drawRoundedRectangle(chip, chip.getHeight() / 2.0f, Metrics::kChordRingWidth);
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
-    // ReSharper disable once CppUseStructuredBinding
-    const auto& name = noteNames_.byPitchClass[static_cast<std::size_t>(pitchClass)];
-    auto text = area.withSizeKeepingCentre(name.letterWidth + name.accidentalWidth, area.getHeight());
-    g.setFont(noteNames_.letterFont);
-    g.drawText(name.letter, text.removeFromLeft(name.letterWidth), juce::Justification::centred, false);
-    g.setFont(noteNames_.accidentalFont);
-    g.drawText(name.accidental, text, juce::Justification::centred, false);
+    noteNames_.draw(g, pitchClass, area);
 }
 
 void FretboardBoard::paintCapoBar(juce::Graphics& g) const

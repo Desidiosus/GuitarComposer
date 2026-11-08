@@ -3,13 +3,12 @@
 
 #include "engine/guitar/instrument/Tuning.h"
 #include "engine/guitar/shapes/Shape.h"
-#include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/guitar/FretboardLayout.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/ui/fretboard/NoteNameGlyphs.h"
 
-#include <array>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -81,21 +80,6 @@ class FretboardBoard final : public juce::Component
 
     void paintColumns(juce::Graphics& g) const;
     void paintRowLines(juce::Graphics& g) const;
-    struct NoteName
-    {
-        juce::String letter;
-        juce::String accidental;
-        float letterWidth = 0.0f;
-        float accidentalWidth = 0.0f;
-    };
-    struct NoteNames
-    {
-        juce::Font letterFont{juce::FontOptions{}};
-        juce::Font accidentalFont{juce::FontOptions{}};
-        std::array<NoteName, theory::kSemitonesPerOctave> byPitchClass;
-    };
-
-    [[nodiscard]] NoteNames buildNoteNames() const;
     void paintNotes(juce::Graphics& g) const;
     void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const Palette& palette) const;
     void paintCapoBar(juce::Graphics& g) const;
@@ -104,7 +88,7 @@ class FretboardBoard final : public juce::Component
 
     FretboardModel model_;
     FretboardLayout layout_;
-    NoteNames noteNames_;
+    NoteNameGlyphs noteNames_;
     float noteChipWidth_ = 0.0f;
     std::int32_t availableWidth_ = 0;
     std::optional<Cell> hovered_;
