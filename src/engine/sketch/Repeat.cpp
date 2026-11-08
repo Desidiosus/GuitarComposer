@@ -4,10 +4,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace guitarcomposer::sketch
 {
@@ -35,11 +33,7 @@ void releaseEnding(Section& section, const std::size_t ending)
     const auto slots = section.slots.begin();
     const auto start = static_cast<std::ptrdiff_t>(repeat.endingStart(ending));
     const auto count = static_cast<std::ptrdiff_t>(repeat.endings[ending].slotCount);
-    auto released = std::vector(std::make_move_iterator(slots + start), std::make_move_iterator(slots + start + count));
-    section.slots.erase(slots + start, slots + start + count);
-    const auto releasedStart = section.slots.begin() + static_cast<std::ptrdiff_t>(repeat.end()) - count;
-    section.slots.insert(releasedStart, std::make_move_iterator(released.begin()),
-                         std::make_move_iterator(released.end()));
+    std::ranges::rotate(slots + start, slots + start + count, slots + static_cast<std::ptrdiff_t>(repeat.end()));
     repeat.endings.erase(repeat.endings.begin() + static_cast<std::ptrdiff_t>(ending));
 }
 
