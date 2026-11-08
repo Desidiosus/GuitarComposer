@@ -19,6 +19,7 @@
 #include <ranges>
 #include <set>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -161,6 +162,18 @@ std::optional<sketch::SketchChord> restoreChord(const juce::ValueTree& saved, co
     return chord;
 }
 
+template <typename Restore, typename... Context>
+std::invoke_result_t<Restore, const juce::ValueTree&, const Context&...>
+restoreChild(const juce::ValueTree& parent, const juce::Identifier& type, Restore restore, const Context&... context)
+{
+    const auto child = parent.getChildWithName(type);
+    if (!child.isValid())
+    {
+        return std::nullopt;
+    }
+    return restore(child, context...);
+}
+
 juce::ValueTree slotTree(const sketch::ChordSlot& slot)
 {
     juce::ValueTree tree(sketchIds::kSlot);
@@ -179,8 +192,7 @@ std::optional<sketch::ChordSlot> restoreSlot(const juce::ValueTree& saved, const
     {
         return std::nullopt;
     }
-    const auto chord = saved.getChildWithName(sketchIds::kChord);
-    return sketch::ChordSlot{.chord = chord.isValid() ? restoreChord(chord, catalogue) : std::nullopt,
+    return sketch::ChordSlot{.chord = restoreChild(saved, sketchIds::kChord, restoreChord, catalogue),
                              .lengthBeats = *length};
 }
 
@@ -333,16 +345,11 @@ sketch::Section restoreSection(const juce::ValueTree& saved, const theory::Catal
     sketch::Section section{.name = saved.getProperty(sketchIds::kName).toString().toStdString(),
                             .role = findChoice(saved.getProperty(sketchIds::kRole), kRoleNames),
                             .moods = restoreMoods(saved)};
-    if (const auto meter = saved.getChildWithName(sketchIds::kMeter); meter.isValid())
+    section.meter = restoreChild(saved, sketchIds::kMeter, restoreMeter);
+    if (auto repeat = restoreChild(saved, sketchIds::kRepeat, restoreRepeat);
+        repeat && keepsItsChords(*repeat, restored))
     {
-        section.meter = restoreMeter(meter);
-    }
-    if (const auto repeatTree = saved.getChildWithName(sketchIds::kRepeat); repeatTree.isValid())
-    {
-        if (auto repeat = restoreRepeat(repeatTree); repeat && keepsItsChords(*repeat, restored))
-        {
-            section.repeat = *std::move(repeat);
-        }
+        section.repeat = *std::move(repeat);
     }
     section.slots = std::move(restored.slots);
     return section;
@@ -382,10 +389,7 @@ juce::ValueTree sketchTree(const sketch::Sketch& sketch)
 sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
 {
     sketch::Sketch sketch{.sections = {}};
-    if (const auto scale = saved.getChildWithName(sketchIds::kScale); scale.isValid())
-    {
-        sketch.scale = restoreScale(scale, catalogue);
-    }
+    sketch.scale = restoreChild(saved, sketchIds::kScale, restoreScale, catalogue);
     for (const auto& section : childrenOfType(saved, sketchIds::kSection) | std::views::take(sketch::kMaxSections))
     {
         sketch.sections.push_back(restoreSection(section, catalogue));
