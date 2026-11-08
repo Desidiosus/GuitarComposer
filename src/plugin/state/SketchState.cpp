@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/SketchState.h"
+#include "plugin/state/SketchState.h"
 
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/sketch/Repeat.h"
@@ -7,7 +7,7 @@
 #include "engine/theory/Tokens.h"
 #include "engine/theory/chords/ChordTones.h"
 #include "engine/theory/pitch/Interval.h"
-#include "plugin/StateValues.h"
+#include "plugin/state/StateValues.h"
 
 #include <algorithm>
 #include <array>

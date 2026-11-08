@@ -2,7 +2,7 @@
 #include "plugin/lab/Voicing.h"
 
 #include "engine/theory/Constants.h"
-#include "plugin/AuditionPlayer.h"
+#include "plugin/audio/AuditionPlayer.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

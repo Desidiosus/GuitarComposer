@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/SharedUserSettings.h"
+#include "plugin/settings/SharedUserSettings.h"
 
 #include <cstdint>
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/MidiClip.h"
+#include "plugin/midi/MidiClip.h"
 
 #include "engine/theory/Constants.h"
 

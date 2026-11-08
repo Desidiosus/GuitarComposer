@@ -6,8 +6,8 @@
 #include "engine/theory/harmony/Roman.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/StateValues.h"
 #include "plugin/lab/Voicing.h"
+#include "plugin/state/StateValues.h"
 
 namespace guitarcomposer::plugin
 {

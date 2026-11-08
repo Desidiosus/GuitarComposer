@@ -5,10 +5,10 @@
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/sketch/History.h"
 #include "engine/theory/Constants.h"
-#include "plugin/AuditionPlayer.h"
-#include "plugin/MidiClip.h"
-#include "plugin/PreviewSynth.h"
-#include "plugin/SharedUserSettings.h"
+#include "plugin/audio/AuditionPlayer.h"
+#include "plugin/audio/PreviewSynth.h"
+#include "plugin/midi/MidiClip.h"
+#include "plugin/settings/SharedUserSettings.h"
 
 #include <array>
 #include <atomic>

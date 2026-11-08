@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/CapoMenu.h"
 
-#include "plugin/InstrumentState.h"
+#include "plugin/state/InstrumentState.h"
 
 namespace guitarcomposer::plugin
 {

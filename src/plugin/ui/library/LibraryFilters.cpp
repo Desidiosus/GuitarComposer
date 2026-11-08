@@ -2,7 +2,7 @@
 #include "plugin/ui/library/LibraryFilters.h"
 
 #include "engine/theory/Constants.h"
-#include "plugin/FretboardNotes.h"
+#include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"

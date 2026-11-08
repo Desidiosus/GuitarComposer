@@ -2,8 +2,8 @@
 #include "plugin/ui/SketchView.h"
 
 #include "plugin/EmbeddedData.h"
-#include "plugin/InstrumentState.h"
-#include "plugin/MidiClip.h"
+#include "plugin/midi/MidiClip.h"
+#include "plugin/state/InstrumentState.h"
 
 #include <optional>
 

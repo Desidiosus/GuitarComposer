@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/PluginState.h"
+#include "plugin/state/PluginState.h"
 
 #include "GuitarTestData.h"
-#include "plugin/InstrumentState.h"
 #include "plugin/lab/LabSettings.h"
+#include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

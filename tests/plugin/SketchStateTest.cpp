@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/SketchState.h"
+#include "plugin/state/SketchState.h"
 
 #include "SketchTestData.h"
 #include "engine/guitar/Voicing.h"
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/theory/pitch/Interval.h"
-#include "plugin/StateValues.h"
+#include "plugin/state/StateValues.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>

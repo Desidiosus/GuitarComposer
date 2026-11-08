@@ -33,20 +33,20 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/star_filled.svg)
 
 target_sources(GuitarComposer PRIVATE
-    ClipExport.cpp
-    MidiClip.cpp
-    MidiFileImport.cpp
-    PreviewSynth.cpp
-    AuditionPlayer.cpp
-    PluginState.cpp
-    SketchState.cpp
-    InstrumentState.cpp
-    UserSettings.cpp
-    UserSettingsFile.cpp
-    SharedUserSettings.cpp
-    WindowSizing.cpp
-    FretboardLayout.cpp
-    FretboardNotes.cpp
+    midi/ClipExport.cpp
+    midi/MidiClip.cpp
+    midi/MidiFileImport.cpp
+    audio/PreviewSynth.cpp
+    audio/AuditionPlayer.cpp
+    state/PluginState.cpp
+    state/SketchState.cpp
+    state/InstrumentState.cpp
+    settings/UserSettings.cpp
+    settings/UserSettingsFile.cpp
+    settings/SharedUserSettings.cpp
+    settings/WindowSizing.cpp
+    guitar/FretboardLayout.cpp
+    guitar/FretboardNotes.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp

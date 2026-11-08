@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/theory/Constants.h"
-#include "plugin/MidiClip.h"
+#include "plugin/midi/MidiClip.h"
 
 #include <array>
 #include <atomic>

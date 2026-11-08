@@ -4,7 +4,7 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/theory/DisplayOptions.h"
-#include "plugin/WindowSizing.h"
+#include "plugin/settings/WindowSizing.h"
 
 #include <array>
 #include <cstdint>

@@ -2,7 +2,7 @@
 #include "plugin/ui/library/ChordLibraryView.h"
 
 #include "plugin/EmbeddedData.h"
-#include "plugin/MidiClip.h"
+#include "plugin/midi/MidiClip.h"
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>

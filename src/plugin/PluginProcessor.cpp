@@ -2,9 +2,9 @@
 #include "plugin/PluginProcessor.h"
 
 #include "plugin/EmbeddedData.h"
-#include "plugin/InstrumentState.h"
-#include "plugin/PluginState.h"
-#include "plugin/SketchState.h"
+#include "plugin/state/InstrumentState.h"
+#include "plugin/state/PluginState.h"
+#include "plugin/state/SketchState.h"
 #include "plugin/ui/MainEditor.h"
 
 #if GUITARCOMPOSER_LAB

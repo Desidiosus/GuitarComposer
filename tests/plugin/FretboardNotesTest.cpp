@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/FretboardNotes.h"
+#include "plugin/guitar/FretboardNotes.h"
 
 #include "GuitarTestData.h"
 #include "TestCatalogueJson.h"

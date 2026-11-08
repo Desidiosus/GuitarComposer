@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/UserSettingsFile.h"
+#include "plugin/settings/UserSettingsFile.h"
 
 #include <cstdint>
 #include <juce_events/juce_events.h>

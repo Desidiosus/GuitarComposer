@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/FretboardLayout.h"
+#include "plugin/guitar/FretboardLayout.h"
 
 #include "engine/theory/Constants.h"
-#include "plugin/InstrumentState.h"
+#include "plugin/state/InstrumentState.h"
 
 #include <algorithm>
 #include <array>

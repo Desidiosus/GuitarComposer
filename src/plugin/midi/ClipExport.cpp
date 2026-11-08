@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/ClipExport.h"
+#include "plugin/midi/ClipExport.h"
 
 namespace guitarcomposer::plugin
 {

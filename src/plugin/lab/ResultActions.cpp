@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/ResultActions.h"
 
-#include "plugin/ClipExport.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/midi/ClipExport.h"
 
 #include <cstdint>
 

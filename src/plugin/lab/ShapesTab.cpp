@@ -6,9 +6,9 @@
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/pitch/Interval.h"
-#include "plugin/DifficultyLabels.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/guitar/DifficultyLabels.h"
 #include "plugin/ui/components/ChordDiagram.h"
 
 #include <algorithm>

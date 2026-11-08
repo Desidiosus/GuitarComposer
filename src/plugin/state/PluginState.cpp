@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/PluginState.h"
+#include "plugin/state/PluginState.h"
 
-#include "plugin/InstrumentState.h"
-#include "plugin/StateValues.h"
+#include "plugin/state/InstrumentState.h"
+#include "plugin/state/StateValues.h"
 
 #include <cstdint>
 

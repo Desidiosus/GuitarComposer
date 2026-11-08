@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/PreviewSynth.h"
+#include "plugin/audio/PreviewSynth.h"
 
 #include "engine/theory/Constants.h"
 

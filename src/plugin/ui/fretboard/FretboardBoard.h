@@ -6,8 +6,8 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
-#include "plugin/FretboardLayout.h"
-#include "plugin/InstrumentState.h"
+#include "plugin/guitar/FretboardLayout.h"
+#include "plugin/state/InstrumentState.h"
 
 #include <array>
 #include <cstdint>

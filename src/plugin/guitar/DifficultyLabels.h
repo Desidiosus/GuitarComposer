@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
-#include "plugin/StateValues.h"
+#include "plugin/state/StateValues.h"
 
 namespace guitarcomposer::plugin
 {

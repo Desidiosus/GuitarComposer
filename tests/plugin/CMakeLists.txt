@@ -17,19 +17,19 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         UserSettingsTest.cpp
         UserSettingsFileTest.cpp
         WindowSizingTest.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/AuditionPlayer.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/ClipExport.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/FretboardLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/FretboardNotes.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/MidiClip.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/MidiFileImport.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/PluginState.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/SketchState.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/InstrumentState.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/PreviewSynth.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/UserSettings.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/UserSettingsFile.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/WindowSizing.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardNotes.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiClip.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiFileImport.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/PluginState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/SketchState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/InstrumentState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/audio/PreviewSynth.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettings.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettingsFile.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/settings/WindowSizing.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE

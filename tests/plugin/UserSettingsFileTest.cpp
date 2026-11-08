@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/UserSettingsFile.h"
+#include "plugin/settings/UserSettingsFile.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <tuple>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/WindowSizing.h"
+#include "plugin/settings/WindowSizing.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

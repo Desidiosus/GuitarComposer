@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/SharedUserSettings.h"
+#include "plugin/settings/SharedUserSettings.h"
 #include "plugin/ui/components/SegmentedChoice.h"
 #include "plugin/ui/components/Switch.h"
 #include "plugin/ui/components/WindowSizeChoice.h"

@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
-#include "plugin/DifficultyLabels.h"
+#include "plugin/guitar/DifficultyLabels.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <array>

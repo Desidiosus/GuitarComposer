@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/WindowSizing.h"
+#include "plugin/settings/WindowSizing.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <cstdint>

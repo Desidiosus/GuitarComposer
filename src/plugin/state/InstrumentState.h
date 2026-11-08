@@ -3,7 +3,7 @@
 
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/instrument/TuningCatalogue.h"
-#include "plugin/UserSettings.h"
+#include "plugin/settings/UserSettings.h"
 
 #include <cstdint>
 #include <juce_data_structures/juce_data_structures.h>

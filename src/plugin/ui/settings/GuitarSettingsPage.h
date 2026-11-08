@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Tuning.h"
-#include "plugin/SharedUserSettings.h"
+#include "plugin/settings/SharedUserSettings.h"
 #include "plugin/ui/components/DifficultyChips.h"
 #include "plugin/ui/components/FretRegionChoice.h"
 #include "plugin/ui/components/NumberStepper.h"

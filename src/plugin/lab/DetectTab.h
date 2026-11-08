@@ -4,11 +4,11 @@
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
-#include "plugin/MidiClip.h"
-#include "plugin/MidiFileImport.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/ScaleList.h"
+#include "plugin/midi/MidiClip.h"
+#include "plugin/midi/MidiFileImport.h"
 
 #include <cstdint>
 #include <memory>

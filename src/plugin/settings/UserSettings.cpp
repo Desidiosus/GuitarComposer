@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/UserSettings.h"
+#include "plugin/settings/UserSettings.h"
 
 #include "engine/guitar/instrument/Tuning.h"
-#include "plugin/StateValues.h"
+#include "plugin/state/StateValues.h"
 
 #include <algorithm>
 #include <cstdint>

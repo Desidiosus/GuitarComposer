@@ -6,10 +6,10 @@
 #include "engine/theory/Spelling.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/EngineWorker.h"
-#include "plugin/InstrumentState.h"
-#include "plugin/MidiClip.h"
-#include "plugin/StateValues.h"
 #include "plugin/lab/LabSettings.h"
+#include "plugin/midi/MidiClip.h"
+#include "plugin/state/InstrumentState.h"
+#include "plugin/state/StateValues.h"
 #include "plugin/ui/Text.h"
 
 #include <algorithm>

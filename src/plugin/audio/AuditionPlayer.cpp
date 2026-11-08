@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/AuditionPlayer.h"
+#include "plugin/audio/AuditionPlayer.h"
 
 #include <algorithm>
 #include <cstdint>
