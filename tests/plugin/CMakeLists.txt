@@ -2,21 +2,21 @@
 juce_add_console_app(guitarcomposer_plugin_tests PRODUCT_NAME "GuitarComposer Plugin Tests")
 
 target_sources(guitarcomposer_plugin_tests PRIVATE
-        AuditionPlayerTest.cpp
-        ClipExportTest.cpp
-        FretboardLayoutTest.cpp
-        FretboardNotesTest.cpp
-        MidiClipTest.cpp
-        MidiFileImportTest.cpp
-        PluginStateTest.cpp
-        SketchStateTest.cpp
-        PreviewSynthTest.cpp
-        InstrumentStateTest.cpp
-        CardGridLayoutTest.cpp
-        DiagramLayoutTest.cpp
-        UserSettingsTest.cpp
-        UserSettingsFileTest.cpp
-        WindowSizingTest.cpp
+        audio/AuditionPlayerTest.cpp
+        midi/ClipExportTest.cpp
+        guitar/FretboardLayoutTest.cpp
+        guitar/FretboardNotesTest.cpp
+        midi/MidiClipTest.cpp
+        midi/MidiFileImportTest.cpp
+        state/PluginStateTest.cpp
+        state/SketchStateTest.cpp
+        audio/PreviewSynthTest.cpp
+        state/InstrumentStateTest.cpp
+        ui/library/CardGridLayoutTest.cpp
+        ui/components/DiagramLayoutTest.cpp
+        settings/UserSettingsTest.cpp
+        settings/UserSettingsFileTest.cpp
+        settings/WindowSizingTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardLayout.cpp
@@ -33,8 +33,8 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE
-            VoicingTest.cpp
-            LabSettingsTest.cpp
+            lab/VoicingTest.cpp
+            lab/LabSettingsTest.cpp
             ${PROJECT_SOURCE_DIR}/src/plugin/lab/LabSettings.cpp)
 endif()
 

@@ -1,44 +1,45 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 add_executable(guitarcomposer_engine_tests
-        NoteTest.cpp
-        IntervalTest.cpp
-        PitchTest.cpp
-        PitchClassSetTest.cpp
-        ChordTonesTest.cpp
-        CatalogueTest.cpp
-        ChordGroupsTest.cpp
-        ScaleTest.cpp
-        ChordTest.cpp
-        SpellingTest.cpp
-        ChordParserTest.cpp
-        HarteTest.cpp
+        theory/pitch/NoteTest.cpp
+        theory/pitch/IntervalTest.cpp
+        theory/pitch/PitchTest.cpp
+        theory/pitch/PitchClassSetTest.cpp
+        theory/chords/ChordTonesTest.cpp
+        theory/CatalogueTest.cpp
+        theory/chords/ChordGroupsTest.cpp
+        theory/scales/ScaleTest.cpp
+        theory/chords/ChordTest.cpp
+        theory/SpellingTest.cpp
+        theory/chords/ChordParserTest.cpp
+        theory/chords/HarteTest.cpp
         TestData.cpp
-        RomanTest.cpp
-        DiatonicTest.cpp
-        SecondaryTest.cpp
-        SuggestTest.cpp
-        TranspositionTest.cpp
-        ScaleFinderTest.cpp
-        MeterTest.cpp
-        ChordGroupingTest.cpp
-        RepeatTest.cpp
-        SectionTest.cpp
-        SketchTest.cpp
-        HistoryTest.cpp
-        SketchChordTest.cpp
-        UnrollTest.cpp
-        NamingTest.cpp
-        GoldensTest.cpp
-        TuningTest.cpp
-        ShapeTest.cpp
-        FingeringTest.cpp
-        ShapeLibraryTest.cpp
-        CommonShapesTest.cpp
-        ChordLibraryTest.cpp
-        ShapeGeneratorTest.cpp
-        CapoSuggestionTest.cpp
-        VoicingTest.cpp)
+        theory/harmony/RomanTest.cpp
+        theory/harmony/DiatonicTest.cpp
+        theory/harmony/SecondaryTest.cpp
+        theory/harmony/SuggestTest.cpp
+        theory/TranspositionTest.cpp
+        theory/scales/ScaleFinderTest.cpp
+        analysis/MeterTest.cpp
+        analysis/ChordGroupingTest.cpp
+        sketch/RepeatTest.cpp
+        sketch/SectionTest.cpp
+        sketch/SketchTest.cpp
+        sketch/HistoryTest.cpp
+        sketch/SketchChordTest.cpp
+        sketch/UnrollTest.cpp
+        theory/chords/NamingTest.cpp
+        theory/GoldensTest.cpp
+        guitar/instrument/TuningTest.cpp
+        guitar/shapes/ShapeTest.cpp
+        guitar/shapes/FingeringTest.cpp
+        guitar/shapes/ShapeLibraryTest.cpp
+        guitar/CommonShapesTest.cpp
+        guitar/ChordLibraryTest.cpp
+        guitar/shapes/ShapeGeneratorTest.cpp
+        guitar/CapoSuggestionTest.cpp
+        guitar/VoicingTest.cpp)
 
+target_include_directories(guitarcomposer_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(guitarcomposer_engine_tests PRIVATE
         guitarcomposer_engine
         nlohmann_json::nlohmann_json
