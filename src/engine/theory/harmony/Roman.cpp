@@ -4,17 +4,15 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/Tokens.h"
 #include "engine/theory/chords/ChordParserDetail.h"
-#include "engine/theory/chords/Naming.h"
+#include "engine/theory/chords/SymbolSuffix.h"
 #include "engine/theory/harmony/Diatonic.h"
 #include "engine/theory/pitch/Interval.h"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <iterator>
 #include <optional>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -144,25 +142,6 @@ std::int32_t inversionOf(const Chord& chord)
     return number == 3 || number == 5 || number == 7 ? (number - 1) / 2 : -1;
 }
 
-std::string intervalSuffix(const Interval interval, const Accidentals accidentals)
-{
-    switch (interval.number())
-    {
-    case 3:
-        return interval.alteration() < 0 ? "mno5" : "no5";
-    case 5:
-        return interval.alteration() == kNatural ? "5" : interval.token(accidentals) + "no3";
-    case 7:
-        if (interval.alteration() == kNatural)
-        {
-            return "maj7no3no5";
-        }
-        return interval.alteration() <= kDoubleFlat ? "dim7no3no5" : "7no3no5";
-    default:
-        return "add" + interval.token(accidentals) + "no3no5";
-    }
-}
-
 struct Figure
 {
     std::string_view text;
@@ -177,217 +156,6 @@ constexpr std::array<Figure, 5> kFigures{{
     {.text = "64", .inversion = 2, .seventh = false},
     {.text = "6", .inversion = 1, .seventh = false},
 }};
-
-const ChordQuality* qualityWithFormula(const Chord& chord, const Catalogue& catalogue)
-{
-    for (const auto* quality : catalogue.qualitiesWithMask(chord.rootRelativeMask()))
-    {
-        if (quality->formula == chord.formula())
-        {
-            return quality;
-        }
-    }
-    return nullptr;
-}
-
-bool lacksToneNumber(const Chord& chord, const std::int32_t number)
-{
-    return !std::ranges::contains(chord.formula(), number, &Interval::number);
-}
-
-std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, const Chord& chord)
-{
-    if (!std::ranges::includes(quality.formula, chord.formula()))
-    {
-        return std::nullopt;
-    }
-    std::vector<Interval> missing;
-    std::ranges::set_difference(quality.formula, chord.formula(), std::back_inserter(missing));
-    const auto omissible = [&](const Interval interval)
-    { return (interval.number() == 3 || interval.number() == 5) && lacksToneNumber(chord, interval.number()); };
-    if (missing.empty() || !std::ranges::all_of(missing, omissible))
-    {
-        return std::nullopt;
-    }
-    return missing;
-}
-
-std::string omissionText(const std::vector<Interval>& omitted)
-{
-    std::string text;
-    for (const std::int32_t number : {3, 5})
-    {
-        if (std::ranges::contains(omitted, number, &Interval::number))
-        {
-            text += "no" + std::to_string(number);
-        }
-    }
-    return text;
-}
-
-std::optional<std::string> omissionSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)
-{
-    const ChordQuality* best = nullptr;
-    std::vector<Interval> bestOmitted;
-    for (const auto& quality : catalogue.qualities())
-    {
-        auto omitted = omittedTones(quality, chord);
-        if (!omitted)
-        {
-            continue;
-        }
-        if (best != nullptr && std::tuple{bestOmitted.size(), best->complexity, !best->preferred} <=
-                                   std::tuple{omitted->size(), quality.complexity, !quality.preferred})
-        {
-            continue;
-        }
-        best = &quality;
-        bestOmitted = *std::move(omitted);
-    }
-    if (best == nullptr)
-    {
-        return std::nullopt;
-    }
-    return renderSymbol(*best, options) + omissionText(bestOmitted);
-}
-
-class FormulaSuffixWriter
-{
-  public:
-    FormulaSuffixWriter(const Chord& chord, const DisplayOptions& options)
-        : rest_(chord.formula().begin() + 1, chord.formula().end()), options_(options)
-    {
-    }
-
-    std::string write()
-    {
-        if (take(kDiminishedSeventh))
-        {
-            writeDiminishedSeventh();
-        }
-        else
-        {
-            writeSeventh();
-            writeThird();
-            writeFifth();
-        }
-        writeAdditions();
-        return suffix_ + omissions_;
-    }
-
-  private:
-    bool take(const Interval interval) { return std::erase(rest_, interval) > 0; }
-
-    void writeDiminishedSeventh()
-    {
-        suffix_ += "dim7";
-        if (!take(kMinorThird))
-        {
-            omissions_ += "no3";
-        }
-        if (!take(kDiminishedFifth))
-        {
-            omissions_ += "no5";
-        }
-        if (take(kAugmentedFifth))
-        {
-            suffix_ += kAugmentedFifth.token(options_.accidentals);
-        }
-    }
-
-    void writeSeventh()
-    {
-        if (take(kMinorSeventh))
-        {
-            suffix_ += '7';
-        }
-        else if (take(kMajorSeventh))
-        {
-            suffix_ += options_.symbolStyle == SymbolStyle::Jazz ? "Δ7" : "maj7";
-        }
-    }
-
-    void writeThird()
-    {
-        if (take(kMajorThird) || take(kMinorThird))
-        {
-            return;
-        }
-        if (take(kPerfectFourth))
-        {
-            suffix_ += "sus4";
-        }
-        else if (take(kMajorSecond))
-        {
-            suffix_ += "sus2";
-        }
-        else
-        {
-            omissions_ += "no3";
-        }
-    }
-
-    void writeFifth()
-    {
-        if (take(kPerfectFifth))
-        {
-            return;
-        }
-        bool altered = false;
-        for (const Interval fifth : {kDiminishedFifth, kAugmentedFifth})
-        {
-            if (take(fifth))
-            {
-                suffix_ += fifth.token(options_.accidentals);
-                altered = true;
-            }
-        }
-        if (!altered)
-        {
-            omissions_ += "no5";
-        }
-    }
-
-    void writeAdditions()
-    {
-        for (const auto& interval : rest_)
-        {
-            suffix_ += "add" + interval.token(options_.accidentals);
-        }
-    }
-
-    std::vector<Interval> rest_;
-    const DisplayOptions& options_;
-    std::string suffix_;
-    std::string omissions_;
-};
-
-bool isMinor(const std::vector<Interval>& formula)
-{
-    return std::ranges::contains(formula, kMinorThird) && !std::ranges::contains(formula, kMajorThird);
-}
-
-std::string chordSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)
-{
-    if (const auto* quality = qualityWithFormula(chord, catalogue))
-    {
-        return renderSymbol(*quality, options);
-    }
-    if (chord.rootRelativeMask().size() == 2)
-    {
-        return intervalSuffix(chord.formula().back(), options.accidentals);
-    }
-    if (auto suffix = omissionSuffix(chord, catalogue, options))
-    {
-        return *std::move(suffix);
-    }
-    if (const auto* sameNotes = catalogue.bestQualityWithMask(chord.rootRelativeMask());
-        sameNotes != nullptr && isMinor(sameNotes->formula) == isMinor(chord.formula()))
-    {
-        return renderSymbol(*sameNotes, options);
-    }
-    return FormulaSuffixWriter(chord, options).write();
-}
 
 DisplayOptions symbolOptionsFor(const DisplayOptions& options)
 {

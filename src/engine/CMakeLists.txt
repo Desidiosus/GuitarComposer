@@ -13,6 +13,7 @@ add_library(guitarcomposer_engine STATIC
         theory/chords/ChordGroups.cpp
         theory/chords/Harte.cpp
         theory/chords/Naming.cpp
+        theory/chords/SymbolSuffix.cpp
         theory/harmony/Roman.cpp
         theory/harmony/Diatonic.cpp
         theory/harmony/Secondary.cpp
