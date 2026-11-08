@@ -736,9 +736,8 @@ TEST_CASE("root c sharp with flats spelling names cards d flat", "[chord-library
 
 TEST_CASE("root c sharp with sharps spelling names cards c sharp", "[chord-library]")
 {
-    auto context = standardContext();
-    context.options.spelling = theory::SpellingPolicy::Sharps;
-    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), {}, context);
+    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), {},
+                                contextSpelling(theory::SpellingPolicy::Sharps));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards)
@@ -750,9 +749,7 @@ TEST_CASE("root c sharp with sharps spelling names cards c sharp", "[chord-libra
 
 TEST_CASE("root alone names placed grips with the spelling setting", "[chord-library]")
 {
-    auto context = standardContext();
-    context.options.spelling = theory::SpellingPolicy::Sharps;
-    const auto cards = cardsFor(rootFilter(kPitchClassBFlat), {}, context);
+    const auto cards = cardsFor(rootFilter(kPitchClassBFlat), {}, contextSpelling(theory::SpellingPolicy::Sharps));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards | std::views::filter(&LibraryCard::placed))
