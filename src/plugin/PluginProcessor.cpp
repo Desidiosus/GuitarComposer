@@ -61,14 +61,14 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     processCalls_.fetch_add(1, std::memory_order_relaxed);
 
     updateTempoFromHost();
-    trackInputNotes(midi);
+    heldNotes_.track(midi);
 
     generated_.clear();
     const bool panicNow = panicRequested_.exchange(false);
     if (panicNow)
     {
         player_.requestStop();
-        releaseHeldNotes();
+        heldNotes_.releaseAll();
     }
 
     player_.process(generated_, buffer.getNumSamples(), currentBpm_.load());
@@ -115,43 +115,6 @@ void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, co
     synth_.render(buffer, synthInput_);
 }
 
-void GuitarComposerProcessor::trackInputNotes(const juce::MidiBuffer& midi)
-{
-    for (const auto metadata : midi)
-    {
-        const auto message = metadata.getMessage();
-        if (message.isAllNotesOff() || message.isAllSoundOff())
-        {
-            releaseHeldNotes();
-            continue;
-        }
-        if (!message.isNoteOnOrOff())
-        {
-            continue;
-        }
-
-        const auto note = static_cast<std::uint32_t>(message.getNoteNumber());
-        const auto bit = std::uint64_t{1} << (note % kNotesPerHeldWord);
-        auto& word = heldNotes_[note / kNotesPerHeldWord];
-        if (message.isNoteOn())
-        {
-            word.fetch_or(bit);
-        }
-        else
-        {
-            word.fetch_and(~bit);
-        }
-    }
-}
-
-void GuitarComposerProcessor::releaseHeldNotes()
-{
-    for (auto& word : heldNotes_)
-    {
-        word.store(0);
-    }
-}
-
 void GuitarComposerProcessor::emitPanic(juce::MidiBuffer& output)
 {
     for (std::int32_t channel = 1; channel <= kMidiChannelCount; ++channel)
@@ -160,16 +123,6 @@ void GuitarComposerProcessor::emitPanic(juce::MidiBuffer& output)
         output.addEvent(juce::MidiMessage::allSoundOff(channel), 0);
     }
     synth_.allNotesOff();
-}
-
-std::array<bool, theory::kMidiNoteCount> GuitarComposerProcessor::heldInputNotes() const
-{
-    std::array<bool, theory::kMidiNoteCount> result{};
-    for (std::size_t note = 0; note < result.size(); ++note)
-    {
-        result[note] = (heldNotes_[note / kNotesPerHeldWord].load() >> (note % kNotesPerHeldWord)) & 1u;
-    }
-    return result;
 }
 
 void GuitarComposerProcessor::audition(const MidiClip& clip)

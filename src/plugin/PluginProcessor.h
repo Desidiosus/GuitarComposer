@@ -7,6 +7,7 @@
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/PreviewSynth.h"
+#include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
 
@@ -59,7 +60,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     double hostBpm() const { return currentBpm_.load(); }
-    std::array<bool, theory::kMidiNoteCount> heldInputNotes() const;
+    std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
 
 #if GUITARCOMPOSER_LAB
     void readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const;
@@ -91,15 +92,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
-    static constexpr std::int32_t kNotesPerHeldWord = 64;
-
     void updateState(const std::function<void(juce::ValueTree&)>& change);
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     void updateInstrument(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();
-    void trackInputNotes(const juce::MidiBuffer& midi);
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
-    void releaseHeldNotes();
     void emitPanic(juce::MidiBuffer& output);
     juce::AudioProcessorEditor* createEditor() override;
 
@@ -113,7 +110,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
     bool previewWasOn_ = true;
-    std::array<std::atomic<std::uint64_t>, theory::kMidiNoteCount / kNotesPerHeldWord> heldNotes_{};
+    HeldNotes heldNotes_;
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
