@@ -8,6 +8,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -161,7 +162,8 @@ class FormulaSuffixWriter
         }
         else if (take(kMajorSeventh))
         {
-            suffix_ += options_.symbolStyle == SymbolStyle::Jazz ? "Δ7" : "maj7";
+            suffix_ += majorSeventhMark(options_.symbolStyle);
+            suffix_ += '7';
         }
     }
 
@@ -225,6 +227,11 @@ class FormulaSuffixWriter
 bool isMinor(const std::vector<Interval>& formula)
 {
     return std::ranges::contains(formula, kMinorThird) && !std::ranges::contains(formula, kMajorThird);
+}
+
+std::string_view majorSeventhMark(const SymbolStyle style)
+{
+    return style == SymbolStyle::Jazz ? "Δ" : "maj";
 }
 
 std::string chordSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)

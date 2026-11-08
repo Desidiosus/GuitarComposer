@@ -7,12 +7,14 @@
 #include "engine/theory/pitch/Interval.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace guitarcomposer::theory
 {
 
 bool isMinor(const std::vector<Interval>& formula);
+std::string_view majorSeventhMark(SymbolStyle style);
 
 std::string chordSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options);
 

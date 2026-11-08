@@ -98,7 +98,7 @@ std::string seventhMark(const Shape shape, const SymbolStyle style, const bool i
     {
     case Shape::Major7:
     case Shape::MinorMajor7:
-        return (style == SymbolStyle::Jazz ? "Δ" : "maj") + seven;
+        return std::string(majorSeventhMark(style)) + seven;
     case Shape::HalfDiminished7:
         return std::string(kHalfDiminishedMark) + seven;
     case Shape::Diminished7:
