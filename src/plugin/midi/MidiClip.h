@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -34,7 +35,14 @@ struct TimedChord
     ClipSpan span;
 };
 
+struct TimedMidiEvent
+{
+    double beat = 0.0;
+    juce::MidiMessage message;
+};
+
 std::vector<TimedChord> timedChords(const MidiClip& clip);
+std::vector<TimedMidiEvent> noteEvents(std::span<const TimedChord> chords);
 
 std::vector<std::int32_t> playableNotes(const std::vector<std::int32_t>& notes);
 

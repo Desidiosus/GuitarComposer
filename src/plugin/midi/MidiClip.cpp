@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
+#include <span>
 
 namespace guitarcomposer::plugin
 {
@@ -26,6 +27,16 @@ std::vector<ClipSpan> evenSpans(const MidiClip& clip)
             {.startBeats = static_cast<double>(index) * clip.beatsPerChord, .lengthBeats = clip.beatsPerChord});
     }
     return spans;
+}
+
+double endBeat(const std::span<const TimedChord> chords)
+{
+    double end = 0.0;
+    for (const auto& chord : chords)
+    {
+        end = std::max(end, chord.span.startBeats + chord.span.lengthBeats);
+    }
+    return end;
 }
 
 } // namespace
@@ -60,6 +71,22 @@ std::vector<TimedChord> timedChords(const MidiClip& clip)
     return chords;
 }
 
+std::vector<TimedMidiEvent> noteEvents(const std::span<const TimedChord> chords)
+{
+    std::vector<TimedMidiEvent> events;
+    for (const auto& [notes, span] : chords)
+    {
+        for (const std::int32_t note : notes)
+        {
+            events.push_back(
+                {.beat = span.startBeats, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
+            events.push_back({.beat = span.startBeats + span.lengthBeats,
+                              .message = juce::MidiMessage::noteOff(kClipChannel, note)});
+        }
+    }
+    return events;
+}
+
 juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
 {
     juce::MidiMessageSequence track;
@@ -67,20 +94,13 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
     track.addEvent(juce::MidiMessage::tempoMetaEvent(juce::roundToInt(kMicrosecondsPerMinute / bpm)), 0);
     track.addEvent(juce::MidiMessage::timeSignatureMetaEvent(4, 4), 0);
 
-    double end = 0.0;
-    for (const auto& [notes, span] : timedChords(clip))
+    const auto chords = timedChords(clip);
+    for (const auto& [beat, message] : noteEvents(chords))
     {
-        const double on = span.startBeats * kTicksPerQuarter;
-        const double off = on + span.lengthBeats * kTicksPerQuarter;
-        for (const std::int32_t note : notes)
-        {
-            track.addEvent(juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity), on);
-            track.addEvent(juce::MidiMessage::noteOff(kClipChannel, note), off);
-        }
-        end = std::max(end, off);
+        track.addEvent(message, beat * kTicksPerQuarter);
     }
 
-    track.addEvent(juce::MidiMessage::endOfTrack(), end);
+    track.addEvent(juce::MidiMessage::endOfTrack(), endBeat(chords) * kTicksPerQuarter);
     track.updateMatchedPairs();
 
     juce::MidiFile file;

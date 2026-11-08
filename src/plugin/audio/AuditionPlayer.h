@@ -13,12 +13,6 @@
 namespace guitarcomposer::plugin
 {
 
-struct TimedMidiEvent
-{
-    double beat = 0.0;
-    juce::MidiMessage message;
-};
-
 struct AuditionSnapshot
 {
     std::vector<TimedMidiEvent> events;

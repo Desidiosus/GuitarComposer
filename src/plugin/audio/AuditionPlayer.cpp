@@ -26,20 +26,13 @@ bool playsBefore(const TimedMidiEvent& a, const TimedMidiEvent& b)
 
 AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
 {
-    AuditionSnapshot snapshot;
     const auto chords = timedChords(clip);
     const auto starts = chords | std::views::transform([](const TimedChord& chord) { return chord.span.startBeats; });
     const double firstStart = chords.empty() ? 0.0 : std::ranges::min(starts);
-    for (const auto& [notes, span] : chords)
+    AuditionSnapshot snapshot{.events = noteEvents(chords)};
+    for (auto& event : snapshot.events)
     {
-        const double start = span.startBeats - firstStart;
-        for (const std::int32_t note : notes)
-        {
-            snapshot.events.push_back(
-                {.beat = start, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
-            snapshot.events.push_back(
-                {.beat = start + span.lengthBeats, .message = juce::MidiMessage::noteOff(kClipChannel, note)});
-        }
+        event.beat -= firstStart;
     }
     std::ranges::stable_sort(snapshot.events, playsBefore);
     return snapshot;
