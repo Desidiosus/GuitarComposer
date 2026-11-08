@@ -9,26 +9,10 @@
 #include <optional>
 #include <set>
 #include <string>
-#include <variant>
 #include <vector>
 
 using namespace guitarcomposer::theory;
 using namespace testdata;
-
-namespace
-{
-
-std::optional<std::vector<Interval>> parsedFormula(const std::string& symbol)
-{
-    const auto parsed = parseChord("C" + symbol);
-    if (!parsed || !std::holds_alternative<Chord>(*parsed))
-    {
-        return std::nullopt;
-    }
-    return std::get<Chord>(*parsed).formula();
-}
-
-} // namespace
 
 TEST_CASE("the shipped catalogues load and are large enough", "[data]")
 {
@@ -50,9 +34,9 @@ TEST_CASE("every stored symbol and alias parses back to its formula", "[data]")
         for (const auto& symbol : symbols)
         {
             INFO(quality.id << ": C" << symbol);
-            const auto formula = parsedFormula(symbol);
-            REQUIRE(formula.has_value());
-            CHECK(*formula == quality.formula);
+            const auto chord = parsePlayableChord("C" + symbol);
+            REQUIRE(chord.has_value());
+            CHECK(chord->formula() == quality.formula);
         }
         CHECK_FALSE(quality.symbols.longName.empty());
     }
