@@ -459,7 +459,7 @@ NoteInput NoteInput::fromMidi(std::span<const std::int32_t> midiNotes)
     {
         input.pitchClasses = input.pitchClasses.with(note);
     }
-    input.bassPitchClass = positiveModulo(*std::ranges::min_element(midiNotes), kSemitonesPerOctave);
+    input.bassPitchClass = pitchClassOf(*std::ranges::min_element(midiNotes));
     input.noteCount = static_cast<std::int32_t>(midiNotes.size());
     return input;
 }
@@ -467,9 +467,8 @@ NoteInput NoteInput::fromMidi(std::span<const std::int32_t> midiNotes)
 NoteInput NoteInput::fromPitchClasses(const PitchClassSet pitchClasses, const std::int32_t bassPitchClass)
 {
     const auto withBass = pitchClasses.with(bassPitchClass);
-    return NoteInput{.pitchClasses = withBass,
-                     .bassPitchClass = positiveModulo(bassPitchClass, kSemitonesPerOctave),
-                     .noteCount = withBass.size()};
+    return NoteInput{
+        .pitchClasses = withBass, .bassPitchClass = pitchClassOf(bassPitchClass), .noteCount = withBass.size()};
 }
 
 std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue, const SpellingContext& context,

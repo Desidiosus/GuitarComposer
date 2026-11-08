@@ -601,8 +601,7 @@ bool isVariationOf(const ListedCard& card, const ListedCard& listed)
         return false;
     }
     const auto rootMove = listed.chord->rootPitchClass - card.chord->rootPitchClass - *shift;
-    return theory::positiveModulo(rootMove, theory::kSemitonesPerOctave) == 0 &&
-           oneStringApart(listed.card.shape, card.card.shape, *shift);
+    return theory::pitchClassOf(rootMove) == 0 && oneStringApart(listed.card.shape, card.card.shape, *shift);
 }
 
 using VariationGroup = std::tuple<std::uint16_t, bool, std::int32_t>;

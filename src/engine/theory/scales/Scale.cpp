@@ -35,7 +35,7 @@ bool Scale::contains(const std::int32_t pitchClass) const
 
 std::optional<std::int32_t> Scale::degreeOf(const std::int32_t pitchClass) const
 {
-    const std::int32_t offset = positiveModulo(pitchClass - tonic_.pitchClass(), kSemitonesPerOctave);
+    const std::int32_t offset = pitchClassOf(pitchClass - tonic_.pitchClass());
     for (std::size_t index = 0; index < type_->formula.size(); ++index)
     {
         if (type_->formula[index].pitchClassOffset() == offset)

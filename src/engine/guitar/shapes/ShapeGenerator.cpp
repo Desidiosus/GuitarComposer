@@ -18,9 +18,8 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using theory::kSemitonesPerOctave;
+using theory::pitchClassOf;
 using theory::PitchClassSet;
-using theory::positiveModulo;
 
 constexpr std::int32_t kDyadTones = 2;
 
@@ -118,7 +117,7 @@ class Search
 
     [[nodiscard]] std::int32_t pitchClassAt(const std::int32_t string, const std::int32_t fret) const
     {
-        return positiveModulo(noteAt(string, fret), kSemitonesPerOctave);
+        return pitchClassOf(noteAt(string, fret));
     }
 
     void collectCandidates()
@@ -188,7 +187,7 @@ class Search
 
     void finish(const State& state)
     {
-        const std::int32_t bass = positiveModulo(state.lowestNote, kSemitonesPerOctave);
+        const std::int32_t bass = pitchClassOf(state.lowestNote);
         if (tones_.bass && bass != *tones_.bass)
         {
             return;

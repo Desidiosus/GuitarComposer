@@ -66,7 +66,7 @@ Note Note::fromFifths(const std::int32_t fifths)
 
 std::int32_t Note::pitchClass() const
 {
-    return positiveModulo(naturalPitchClass(letter_) + alteration_, kSemitonesPerOctave);
+    return pitchClassOf(naturalPitchClass(letter_) + alteration_);
 }
 
 std::int32_t Note::fifths() const

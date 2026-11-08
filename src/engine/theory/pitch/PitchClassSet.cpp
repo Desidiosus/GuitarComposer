@@ -15,7 +15,7 @@ constexpr auto kFullMask = static_cast<std::uint16_t>(kPitchClassSetCount - 1);
 
 std::uint16_t bitFor(const std::int32_t pitchClass)
 {
-    return static_cast<std::uint16_t>(1u << positiveModulo(pitchClass, kSemitonesPerOctave));
+    return static_cast<std::uint16_t>(1u << pitchClassOf(pitchClass));
 }
 
 } // namespace

@@ -64,7 +64,7 @@ Pitch::Pitch(const Note note, const std::int32_t octave) : note_(note), octave_(
 
 Pitch Pitch::fromMidi(const std::int32_t midi, Note spelling)
 {
-    assert(spelling.pitchClass() == positiveModulo(midi, kSemitonesPerOctave));
+    assert(spelling.pitchClass() == pitchClassOf(midi));
     const std::int32_t letterBase = naturalPitchClass(spelling.letter()) + spelling.alteration();
     return {spelling, (midi - letterBase) / kSemitonesPerOctave + kLowestMidiOctave};
 }

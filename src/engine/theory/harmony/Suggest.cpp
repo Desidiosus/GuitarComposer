@@ -61,8 +61,7 @@ struct Candidate
 
 bool hasLeadingTone(const Chord& chord, const Scale& scale)
 {
-    return chord.pitchClasses().contains(
-        positiveModulo(scale.tonic().pitchClass() - kMinorSecond.semitones(), kSemitonesPerOctave));
+    return chord.pitchClasses().contains(pitchClassOf(scale.tonic().pitchClass() - kMinorSecond.semitones()));
 }
 
 FunctionGroup functionGroupOf(const std::int32_t degree, const Chord& chord, const Scale& scale)
@@ -104,8 +103,7 @@ std::optional<std::int32_t> inScaleDegree(const Chord& seed, const Scale& scale)
 double scoreOf(const Suggestion& candidate, const Chord& seed, const std::optional<FunctionGroup> seedGroup,
                const Scale& scale)
 {
-    const std::int32_t rootMotion =
-        positiveModulo(candidate.chord.root().pitchClass() - seed.root().pitchClass(), kSemitonesPerOctave);
+    const std::int32_t rootMotion = pitchClassOf(candidate.chord.root().pitchClass() - seed.root().pitchClass());
     double score = kRootMotionScores[static_cast<std::size_t>(rootMotion)];
     if (seedGroup)
     {

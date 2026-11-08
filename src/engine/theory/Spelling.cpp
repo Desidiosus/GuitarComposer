@@ -33,7 +33,7 @@ constexpr std::array kMixedNames{Note(Letter::C, kNatural), Note(Letter::C, kSha
 
 std::size_t index(const std::int32_t pitchClass)
 {
-    return static_cast<std::size_t>(positiveModulo(pitchClass, kSemitonesPerOctave));
+    return static_cast<std::size_t>(pitchClassOf(pitchClass));
 }
 
 std::int32_t alterationReaching(const std::int32_t pitchClass, const Letter letter)
