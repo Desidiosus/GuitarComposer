@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/ChordLibrary.h"
 
-#include "engine/guitar/Ranking.h"
-#include "engine/guitar/ShapeGenerator.h"
+#include "engine/guitar/shapes/Ranking.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/text/Search.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"

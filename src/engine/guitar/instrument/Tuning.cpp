@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/Tuning.h"
+#include "engine/guitar/instrument/Tuning.h"
 
 #include "engine/theory/Tokens.h"
 

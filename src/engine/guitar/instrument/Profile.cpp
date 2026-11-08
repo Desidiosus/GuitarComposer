@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 
 #include <algorithm>
 #include <cstdint>

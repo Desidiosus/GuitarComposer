@@ -2,8 +2,8 @@
 #pragma once
 
 #include "engine/guitar/CommonShapes.h"
-#include "engine/guitar/ShapeLibrary.h"
-#include "engine/guitar/TuningCatalogue.h"
+#include "engine/guitar/instrument/TuningCatalogue.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/theory/Catalogue.h"
 
 namespace guitarcomposer::plugin

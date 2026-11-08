@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 #include "plugin/StateValues.h"
 
 namespace guitarcomposer::plugin

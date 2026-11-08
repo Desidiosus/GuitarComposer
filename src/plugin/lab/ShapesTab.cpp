@@ -2,7 +2,7 @@
 #include "plugin/lab/ShapesTab.h"
 
 #include "engine/guitar/CapoSuggestion.h"
-#include "engine/guitar/ShapeGenerator.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/pitch/Interval.h"

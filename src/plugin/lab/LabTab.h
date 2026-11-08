@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/ShapeGenerator.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/Errors.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/scales/Scale.h"

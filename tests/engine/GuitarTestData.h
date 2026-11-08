@@ -3,9 +3,9 @@
 
 #include "TestHelpers.h"
 #include "engine/guitar/CommonShapes.h"
-#include "engine/guitar/ShapeGenerator.h"
-#include "engine/guitar/ShapeLibrary.h"
-#include "engine/guitar/TuningCatalogue.h"
+#include "engine/guitar/instrument/TuningCatalogue.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 
 #include <catch2/catch_tostring.hpp>
 #include <string>

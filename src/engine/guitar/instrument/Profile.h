@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/Tuning.h"
+#include "engine/guitar/instrument/Tuning.h"
 
 #include <cstdint>
 #include <initializer_list>

@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/data/LoadError.h"
-#include "engine/guitar/Tuning.h"
+#include "engine/guitar/instrument/Tuning.h"
 
 #include <expected>
 #include <filesystem>

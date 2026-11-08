@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/ShapeLibrary.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 
 #include "engine/data/JsonReader.h"
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 
 #include <algorithm>
 #include <cstddef>

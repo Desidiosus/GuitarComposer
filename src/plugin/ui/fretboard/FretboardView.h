@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/TuningCatalogue.h"
+#include "engine/guitar/instrument/TuningCatalogue.h"
 #include "plugin/ui/components/CapoMenu.h"
 #include "plugin/ui/fretboard/FretboardBoard.h"
 

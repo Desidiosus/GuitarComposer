@@ -2,9 +2,9 @@
 #pragma once
 
 #include "engine/data/LoadError.h"
-#include "engine/guitar/Shape.h"
-#include "engine/guitar/ShapeLibrary.h"
-#include "engine/guitar/TuningCatalogue.h"
+#include "engine/guitar/instrument/TuningCatalogue.h"
+#include "engine/guitar/shapes/Shape.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/chords/Chord.h"

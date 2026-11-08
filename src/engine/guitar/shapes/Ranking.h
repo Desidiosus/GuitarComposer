@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/Fingering.h"
-#include "engine/guitar/Profile.h"
-#include "engine/guitar/Shape.h"
-#include "engine/guitar/ShapeLibrary.h"
+#include "engine/guitar/instrument/Profile.h"
+#include "engine/guitar/shapes/Fingering.h"
+#include "engine/guitar/shapes/Shape.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/theory/pitch/Interval.h"
 
 #include <string_view>

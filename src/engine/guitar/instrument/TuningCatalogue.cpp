@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/TuningCatalogue.h"
+#include "engine/guitar/instrument/TuningCatalogue.h"
 
 #include "engine/data/JsonReader.h"
 

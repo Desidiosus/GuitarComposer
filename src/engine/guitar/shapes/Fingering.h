@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/Shape.h"
+#include "engine/guitar/shapes/Shape.h"
 
 #include <cstdint>
 #include <optional>

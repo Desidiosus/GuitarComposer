@@ -2,8 +2,8 @@
 #include "plugin/SketchState.h"
 
 #include "SketchTestData.h"
-#include "engine/guitar/Shape.h"
 #include "engine/guitar/Voicing.h"
+#include "engine/guitar/shapes/Shape.h"
 #include "engine/theory/pitch/Interval.h"
 #include "plugin/StateValues.h"
 

@@ -2,7 +2,7 @@
 #include "engine/guitar/CommonShapes.h"
 
 #include "engine/data/JsonReader.h"
-#include "engine/guitar/ShapeGenerator.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"

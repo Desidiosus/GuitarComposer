@@ -27,16 +27,16 @@ add_library(guitarcomposer_engine STATIC
         sketch/Sketch.cpp
         sketch/History.cpp
         sketch/Unroll.cpp
-        guitar/Tuning.cpp
-        guitar/TuningCatalogue.cpp
-        guitar/Profile.cpp
-        guitar/Shape.cpp
-        guitar/Fingering.cpp
-        guitar/ShapeLibrary.cpp
+        guitar/instrument/Tuning.cpp
+        guitar/instrument/TuningCatalogue.cpp
+        guitar/instrument/Profile.cpp
+        guitar/shapes/Shape.cpp
+        guitar/shapes/Fingering.cpp
+        guitar/shapes/ShapeLibrary.cpp
         guitar/CommonShapes.cpp
         guitar/ChordLibrary.cpp
-        guitar/Ranking.cpp
-        guitar/ShapeGenerator.cpp
+        guitar/shapes/Ranking.cpp
+        guitar/shapes/ShapeGenerator.cpp
         guitar/CapoSuggestion.cpp
         guitar/Voicing.cpp)
 

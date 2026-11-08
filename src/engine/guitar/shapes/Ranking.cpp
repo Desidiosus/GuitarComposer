@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/Ranking.h"
+#include "engine/guitar/shapes/Ranking.h"
 
 #include <algorithm>
 #include <cstdint>

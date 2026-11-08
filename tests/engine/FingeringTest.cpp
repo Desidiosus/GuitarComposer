@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/Fingering.h"
+#include "engine/guitar/shapes/Fingering.h"
 
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>

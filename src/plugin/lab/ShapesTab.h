@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/Ranking.h"
+#include "engine/guitar/shapes/Ranking.h"
 #include "plugin/lab/LabTab.h"
 #include "plugin/lab/ResultActions.h"
 #include "plugin/lab/Voicing.h"

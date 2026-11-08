@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/lab/LabSettings.h"
 
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 #include "engine/theory/harmony/Diatonic.h"
 
 #include <algorithm>

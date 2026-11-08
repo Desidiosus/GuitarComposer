@@ -3,7 +3,7 @@
 
 #include "MidiPitches.h"
 #include "TestHelpers.h"
-#include "engine/guitar/Tuning.h"
+#include "engine/guitar/instrument/Tuning.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 

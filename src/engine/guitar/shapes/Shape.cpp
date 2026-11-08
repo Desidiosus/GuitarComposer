@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/guitar/Shape.h"
+#include "engine/guitar/shapes/Shape.h"
 
-#include "engine/guitar/Profile.h"
+#include "engine/guitar/instrument/Profile.h"
 #include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
