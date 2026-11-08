@@ -46,18 +46,17 @@ enum class Shape
 
 Shape shapeOf(const Chord& chord)
 {
-    using I = Interval;
     static const std::array<std::pair<Shape, std::vector<Interval>>, 10> kShapes{{
-        {Shape::MajorTriad, {I(1), I(3), I(5)}},
-        {Shape::MinorTriad, {I(1), I(3, -1), I(5)}},
-        {Shape::DiminishedTriad, {I(1), I(3, -1), I(5, -1)}},
-        {Shape::AugmentedTriad, {I(1), I(3), I(5, 1)}},
-        {Shape::Dominant7, {I(1), I(3), I(5), I(7, -1)}},
-        {Shape::Major7, {I(1), I(3), I(5), I(7)}},
-        {Shape::Minor7, {I(1), I(3, -1), I(5), I(7, -1)}},
-        {Shape::HalfDiminished7, {I(1), I(3, -1), I(5, -1), I(7, -1)}},
-        {Shape::Diminished7, {I(1), I(3, -1), I(5, -1), I(7, -2)}},
-        {Shape::MinorMajor7, {I(1), I(3, -1), I(5), I(7)}},
+        {Shape::MajorTriad, {kPerfectUnison, kMajorThird, kPerfectFifth}},
+        {Shape::MinorTriad, {kPerfectUnison, kMinorThird, kPerfectFifth}},
+        {Shape::DiminishedTriad, {kPerfectUnison, kMinorThird, kDiminishedFifth}},
+        {Shape::AugmentedTriad, {kPerfectUnison, kMajorThird, kAugmentedFifth}},
+        {Shape::Dominant7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMinorSeventh}},
+        {Shape::Major7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh}},
+        {Shape::Minor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh}},
+        {Shape::HalfDiminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kMinorSeventh}},
+        {Shape::Diminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kDiminishedSeventh}},
+        {Shape::MinorMajor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMajorSeventh}},
     }};
     for (const auto& [shape, formula] : kShapes)
     {
