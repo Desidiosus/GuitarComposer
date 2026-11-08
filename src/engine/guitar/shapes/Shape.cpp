@@ -82,7 +82,7 @@ std::optional<std::vector<std::int32_t>> splitNumbers(const std::string_view tex
 
 bool isValidFretPattern(const std::vector<std::int32_t>& frets)
 {
-    return std::cmp_greater_equal(frets.size(), kMinStrings) && std::cmp_less_equal(frets.size(), kMaxStrings) &&
+    return isValidStringCount(frets.size()) &&
            std::ranges::all_of(frets,
                                [](const std::int32_t fret) { return fret >= kMutedString && fret <= kFretLimit; });
 }

@@ -4,6 +4,7 @@
 #include "engine/theory/Errors.h"
 #include "engine/theory/pitch/Pitch.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <string>
@@ -47,6 +48,7 @@ struct Tuning
 };
 
 Tuning standardTuning();
+bool isValidStringCount(std::size_t count);
 std::string stringCountError();
 bool isSupportedTuning(const Tuning& tuning);
 bool sameStringGaps(const Tuning& first, const Tuning& second);

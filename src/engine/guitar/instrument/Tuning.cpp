@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 namespace guitarcomposer::guitar
 {
@@ -39,6 +40,11 @@ Tuning standardTuning()
                               Pitch(Note(Letter::E, 0), 4)}};
 }
 
+bool isValidStringCount(const std::size_t count)
+{
+    return std::cmp_greater_equal(count, kMinStrings) && std::cmp_less_equal(count, kMaxStrings);
+}
+
 std::string stringCountError()
 {
     return "a tuning needs " + std::to_string(kMinStrings) + " to " + std::to_string(kMaxStrings) + " strings";
@@ -66,7 +72,7 @@ std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view tex
 
     Tuning tuning{
         .id = kCustomTuningId, .name = "Custom", .category = TuningCategory::Custom, .strings = *std::move(strings)};
-    if (tuning.stringCount() < kMinStrings || tuning.stringCount() > kMaxStrings)
+    if (!isValidStringCount(tuning.strings.size()))
     {
         return std::unexpected(
             theory::ParseError{.position = 0, .token = std::string(text), .message = stringCountError()});

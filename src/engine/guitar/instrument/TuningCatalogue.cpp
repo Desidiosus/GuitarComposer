@@ -72,7 +72,7 @@ std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& en
     {
         return std::unexpected(strings.error());
     }
-    if (std::cmp_less(strings->size(), kMinStrings) || std::cmp_greater(strings->size(), kMaxStrings))
+    if (!isValidStringCount(strings->size()))
     {
         return reader.fail(path + ".strings", stringCountError());
     }
