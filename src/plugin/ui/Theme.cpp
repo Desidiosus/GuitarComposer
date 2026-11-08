@@ -238,7 +238,7 @@ juce::Path iconPath(const char* svgData, const std::int32_t size)
     return juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size))->getOutlineAsPath();
 }
 
-void drawCloseIcon(juce::Graphics& g, const juce::Rectangle<float> area)
+void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
     g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));

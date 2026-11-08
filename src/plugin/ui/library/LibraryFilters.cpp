@@ -301,7 +301,7 @@ void LibraryFilters::resized()
 
     const auto width = area.getWidth();
     headings_.clear();
-    const auto placeUnderHeading = [&](const juce::String& heading, juce::Component& control, const std::int32_t height)
+    const auto placeUnderHeading = [&](const juce::String& heading, Component& control, const std::int32_t height)
     {
         area.removeFromTop(Metrics::kGutter);
         headings_.emplace_back(heading, area.removeFromTop(headingHeight()));

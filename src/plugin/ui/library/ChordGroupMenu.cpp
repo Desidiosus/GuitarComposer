@@ -166,7 +166,7 @@ void ChordGroupMenu::showPopup()
             }
         });
     auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>();
-    auto* window = editor != nullptr ? static_cast<juce::Component*>(editor) : getTopLevelComponent();
+    auto* window = editor != nullptr ? static_cast<Component*>(editor) : getTopLevelComponent();
     juce::CallOutBox::launchAsynchronously(std::move(list), window->getLocalArea(this, getLocalBounds()), window);
 }
 
