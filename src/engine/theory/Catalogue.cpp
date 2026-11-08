@@ -2,9 +2,9 @@
 #include "engine/theory/Catalogue.h"
 
 #include "engine/data/JsonReader.h"
+#include "engine/text/Search.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <utility>
 
@@ -22,12 +22,6 @@ using data::readFile;
 constexpr auto kFormulaKey = "formula";
 constexpr std::int32_t kLowestCommonness = 1;
 constexpr std::int32_t kHighestCommonness = 8;
-
-bool equalsIgnoringCase(std::string_view a, std::string_view b)
-{
-    return std::ranges::equal(a, b, [](const unsigned char x, const unsigned char y)
-                              { return std::tolower(x) == std::tolower(y); });
-}
 
 void addDistinct(std::vector<std::string>& values, const std::string& value)
 {
@@ -378,7 +372,8 @@ const ChordQuality* Catalogue::quality(const std::string_view id) const
 
 const ScaleType* Catalogue::scale(const std::string_view idNameOrAlias) const
 {
-    const auto matches = [&](const std::string_view candidate) { return equalsIgnoringCase(candidate, idNameOrAlias); };
+    const auto matches = [&](const std::string_view candidate)
+    { return text::equalsIgnoringCase(candidate, idNameOrAlias); };
     const auto found = std::ranges::find_if(
         scales_, [&](const ScaleType& scale)
         { return matches(scale.id) || matches(scale.name) || std::ranges::any_of(scale.aliases, matches); });
