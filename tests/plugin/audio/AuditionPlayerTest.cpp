@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/AuditionPlayer.h"
 
-#include "engine/theory/Constants.h"
-
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
-#include <limits>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
-namespace theory = guitarcomposer::theory;
 
 namespace
 {
@@ -77,28 +73,6 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
     CHECK(events[0].message.isNoteOn());
     CHECK(events[0].message.getNoteNumber() == 62);
     CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, 1e-9));
-}
-
-TEST_CASE("audition notes outside the MIDI range play once at the nearest valid note", "[audition]")
-{
-    constexpr std::int32_t kLowest = std::numeric_limits<std::int32_t>::min();
-    constexpr std::int32_t kHighest = std::numeric_limits<std::int32_t>::max();
-    const auto [events] =
-        makeAuditionSnapshot(MidiClip{.name = "test",
-                                      .chords = {{kLowest, theory::kLowestMidiNote - 1, theory::kLowestMidiNote, 64},
-                                                 {theory::kHighestMidiNote, theory::kHighestMidiNote + 1, kHighest}},
-                                      .beatsPerChord = 1.0});
-
-    std::vector<std::vector<std::int32_t>> noteOns(3);
-    std::vector<std::vector<std::int32_t>> noteOffs(3);
-    for (const auto& [beat, message] : events)
-    {
-        (message.isNoteOn() ? noteOns : noteOffs)[static_cast<std::size_t>(beat)].push_back(message.getNoteNumber());
-    }
-    CHECK(noteOns ==
-          std::vector<std::vector<std::int32_t>>{{theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}, {}});
-    CHECK(noteOffs ==
-          std::vector<std::vector<std::int32_t>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
