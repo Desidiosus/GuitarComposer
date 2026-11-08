@@ -2,6 +2,7 @@
 #include "engine/theory/chords/Naming.h"
 
 #include "engine/text/Characters.h"
+#include "engine/text/Join.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/chords/Harte.h"
 #include "engine/theory/pitch/Arithmetic.h"
@@ -10,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <ranges>
 #include <tuple>
 #include <utility>
 
@@ -412,16 +414,12 @@ const ChordQuality* simplestFittingQuality(const PitchClassSet relative, const C
 
 std::string extrasText(const Chord& chord, const TriadShape& shape, const Accidentals accidentals)
 {
-    std::string extras;
-    for (const auto& interval : chord.formula())
-    {
-        if (interval == kPerfectUnison || interval == shape.third || interval == shape.fifth)
-        {
-            continue;
-        }
-        extras += (extras.empty() ? "" : ", ") + interval.token(accidentals);
-    }
-    return extras;
+    const auto isExtra = [&](const Interval& interval)
+    { return interval != kPerfectUnison && interval != shape.third && interval != shape.fifth; };
+    const auto token = [&](const Interval& interval) { return interval.token(accidentals); };
+    const auto extras =
+        chord.formula() | std::views::filter(isExtra) | std::views::transform(token) | std::ranges::to<std::vector>();
+    return text::joined(extras, ", ");
 }
 
 std::string triadPlusExtrasText(const Chord& chord, const std::string& root, const DisplayOptions& options)
@@ -438,12 +436,8 @@ std::string triadPlusExtrasText(const Chord& chord, const std::string& root, con
 
 std::string noteListText(const Chord& chord, const Accidentals accidentals)
 {
-    std::string notes;
-    for (const auto& note : chord.notes())
-    {
-        notes += (notes.empty() ? "" : " ") + formatNote(note, accidentals);
-    }
-    return notes;
+    const auto format = [&](const Note note) { return formatNote(note, accidentals); };
+    return text::joined(chord.notes() | std::views::transform(format) | std::ranges::to<std::vector>(), " ");
 }
 
 } // namespace

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/chords/Harte.h"
 
+#include "engine/text/Join.h"
+
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::theory::detail
@@ -153,16 +156,11 @@ std::expected<std::optional<Note>, ParseError> parseBass(const std::string_view 
 
 std::string degreeList(const std::vector<Interval>& formula)
 {
-    std::string list;
-    for (const auto& interval : formula)
-    {
-        if (interval == kPerfectUnison)
-        {
-            continue;
-        }
-        list += (list.empty() ? "" : ",") + interval.token();
-    }
-    return "(" + list + ")";
+    const auto degrees = formula |
+                         std::views::filter([](const Interval& interval) { return interval != kPerfectUnison; }) |
+                         std::views::transform([](const Interval& interval) { return interval.token(); }) |
+                         std::ranges::to<std::vector>();
+    return "(" + text::joined(degrees, ",") + ")";
 }
 
 std::string harteQuality(const std::vector<Interval>& formula)

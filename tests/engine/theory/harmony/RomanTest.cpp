@@ -3,6 +3,7 @@
 
 #include "TestCatalogueJson.h"
 #include "TestHelpers.h"
+#include "engine/text/Join.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/harmony/Diatonic.h"
@@ -20,16 +21,6 @@ using namespace testdata;
 
 namespace
 {
-
-std::string joined(const Tokens& tokens)
-{
-    std::string text;
-    for (const auto& token : tokens)
-    {
-        text += (text.empty() ? "" : " ") + token;
-    }
-    return text;
-}
 
 RomanNumeral numeral(const std::string_view chord, const Scale& scale, const DisplayOptions& options = {})
 {
@@ -268,8 +259,8 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
                 {
                     const Chord chord(root, formula);
                     const auto text = romanNumeral(chord, scale, shippedCatalogue(), options).text;
-                    INFO(quality.id << " as " << joined(tokensOf(chord)) << " on " << formatNote(root)
-                                    << " rendered as " << text);
+                    INFO(quality.id << " as " << guitarcomposer::text::joined(tokensOf(chord), " ") << " on "
+                                    << formatNote(root) << " rendered as " << text);
                     const auto parsed = parseNumerals(text, scale, options);
                     REQUIRE(parsed.has_value());
                     CHECK(parsed->front() == chord);
