@@ -65,6 +65,8 @@ class Note
     std::int32_t alteration_ = 0;
 };
 
+bool hasDoubleAccidental(Note note);
+
 namespace detail
 {
 

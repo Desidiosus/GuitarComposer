@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/harmony/Secondary.h"
 
-#include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/pitch/Interval.h"
 #include "engine/theory/scales/Degrees.h"
 
 #include <cstdint>
-#include <cstdlib>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -18,11 +16,6 @@ namespace
 bool isMajorOrMinorTriad(const Chord& chord)
 {
     return chord.hasInterval(kPerfectFifth) && (chord.hasInterval(kMajorThird) || chord.hasInterval(kMinorThird));
-}
-
-bool hasDoubleAccidental(const Note note)
-{
-    return std::abs(note.alteration()) >= kDoubleSharp;
 }
 
 std::optional<TwoFive> twoFiveInto(const Note target, const Stack preDominantStack, const ScaleType& major)

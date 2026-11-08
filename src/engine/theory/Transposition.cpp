@@ -6,7 +6,6 @@
 #include "engine/theory/pitch/Arithmetic.h"
 
 #include <cstdint>
-#include <cstdlib>
 #include <optional>
 #include <utility>
 
@@ -17,11 +16,12 @@ namespace
 
 Note spelledForKey(const Note note, const Scale& key)
 {
-    if (key.contains(note.pitchClass()) || std::abs(note.alteration()) >= kDoubleSharp)
+    const SpellingContext context{.key = key};
+    if (key.contains(note.pitchClass()))
     {
-        return spell(note.pitchClass(), SpellingContext{.key = key});
+        return spell(note.pitchClass(), context);
     }
-    return note;
+    return withoutDoubleAccidental(note, context, SpellingPolicy::ScaleAware);
 }
 
 Note movedRoot(const Note root, const Scale& from, const Scale& to, const KeyChange change)

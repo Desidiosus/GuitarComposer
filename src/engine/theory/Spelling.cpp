@@ -48,9 +48,9 @@ std::tuple<std::int32_t, std::int32_t, std::int32_t> tonicScore(const Note tonic
     std::int32_t total = 0;
     for (const auto& interval : type.formula)
     {
-        const std::int32_t noteAlteration = std::abs(transpose(tonic, interval).alteration());
-        doubles += noteAlteration >= kDoubleSharp ? 1 : 0;
-        total += noteAlteration;
+        const Note note = transpose(tonic, interval);
+        doubles += hasDoubleAccidental(note) ? 1 : 0;
+        total += std::abs(note.alteration());
     }
     return {doubles, total, tonic.alteration() > 0 ? 1 : 0};
 }
@@ -115,7 +115,7 @@ Note spell(const std::int32_t pitchClass, const SpellingContext& context, const 
 
 Note withoutDoubleAccidental(const Note note, const SpellingContext& context, const SpellingPolicy policy)
 {
-    if (std::abs(note.alteration()) >= kDoubleSharp)
+    if (hasDoubleAccidental(note))
     {
         return spell(note.pitchClass(), context, policy);
     }

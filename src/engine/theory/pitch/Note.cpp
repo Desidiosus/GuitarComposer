@@ -74,6 +74,11 @@ std::int32_t Note::fifths() const
     return kLetterFifths[static_cast<std::size_t>(letterIndex(letter_))] + kFifthsPerSharp * alteration_;
 }
 
+bool hasDoubleAccidental(const Note note)
+{
+    return std::abs(note.alteration()) >= kDoubleSharp;
+}
+
 detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
 {
     AccidentalPrefix result;
