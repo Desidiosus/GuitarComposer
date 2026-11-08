@@ -189,11 +189,11 @@ juce::ValueTree meterTree(const analysis::Meter& meter)
     juce::ValueTree tree(sketchIds::kMeter);
     for (const auto& [startBeats, numerator, denominator] : meter.changes)
     {
-        juce::ValueTree change(sketchIds::kTimeSignature);
-        change.setProperty(sketchIds::kStart, doubleText(startBeats), nullptr);
-        change.setProperty(sketchIds::kNumerator, numerator, nullptr);
-        change.setProperty(sketchIds::kDenominator, denominator, nullptr);
-        tree.appendChild(change, nullptr);
+        tree.appendChild(
+            juce::ValueTree(sketchIds::kTimeSignature, {{.name = sketchIds::kStart, .value = doubleText(startBeats)},
+                                                        {.name = sketchIds::kNumerator, .value = numerator},
+                                                        {.name = sketchIds::kDenominator, .value = denominator}}),
+            nullptr);
     }
     return tree;
 }
@@ -217,16 +217,16 @@ std::optional<analysis::Meter> restoreMeter(const juce::ValueTree& saved)
 
 juce::ValueTree repeatTree(const sketch::Repeat& repeat)
 {
-    juce::ValueTree tree(sketchIds::kRepeat);
-    tree.setProperty(sketchIds::kStart, static_cast<std::int32_t>(repeat.startSlot), nullptr);
-    tree.setProperty(sketchIds::kBody, static_cast<std::int32_t>(repeat.bodySlotCount), nullptr);
-    tree.setProperty(sketchIds::kPasses, repeat.passCount, nullptr);
+    juce::ValueTree tree(sketchIds::kRepeat,
+                         {{.name = sketchIds::kStart, .value = static_cast<std::int32_t>(repeat.startSlot)},
+                          {.name = sketchIds::kBody, .value = static_cast<std::int32_t>(repeat.bodySlotCount)},
+                          {.name = sketchIds::kPasses, .value = repeat.passCount}});
     for (const auto& [slotCount, passes] : repeat.endings)
     {
-        juce::ValueTree endingTree(sketchIds::kEnding);
-        endingTree.setProperty(sketchIds::kSlots, static_cast<std::int32_t>(slotCount), nullptr);
-        endingTree.setProperty(sketchIds::kPasses, spaceJoined(passes), nullptr);
-        tree.appendChild(endingTree, nullptr);
+        tree.appendChild(juce::ValueTree(sketchIds::kEnding,
+                                         {{.name = sketchIds::kSlots, .value = static_cast<std::int32_t>(slotCount)},
+                                          {.name = sketchIds::kPasses, .value = spaceJoined(passes)}}),
+                         nullptr);
     }
     return tree;
 }
