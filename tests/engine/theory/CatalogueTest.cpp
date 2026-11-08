@@ -14,17 +14,10 @@
 
 using namespace guitarcomposer::theory;
 using guitarcomposer::data::LoadError;
+using namespace testdata;
 
 namespace
 {
-
-std::string chordsWith(const std::string& qualities)
-{
-    return R"({"format": "guitarcomposer.chords", "version": 1, "qualities": [)" + qualities + "]}";
-}
-
-constexpr std::string_view kNoScales = R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})";
-constexpr std::string_view kNoChords = R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})";
 
 LoadError chordError(const std::string& qualities)
 {
@@ -44,9 +37,6 @@ std::string loaderPath(const std::string& pointer)
     }
     return path;
 }
-
-const std::string kValidQuality =
-    R"({"id": "maj", "formula": ["1","3","5"], "symbol": {"pop": "", "long": "major"}, "complexity": 1})";
 
 } // namespace
 

@@ -22,11 +22,7 @@ namespace
 
 const Catalogue& majorOnlyCatalogue()
 {
-    static const Catalogue kCatalogue = Catalogue::fromJson(
-                                            R"({"format": "guitarcomposer.chords", "version": 1, "qualities": [
-                {"id": "maj", "formula": ["1","3","5"], "symbol": {"pop": "", "long": "major"}, "complexity": 1}]})",
-                                            R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})")
-                                            .value();
+    static const Catalogue kCatalogue = Catalogue::fromJson(chordsWith(kValidQuality), kNoScales).value();
     return kCatalogue;
 }
 

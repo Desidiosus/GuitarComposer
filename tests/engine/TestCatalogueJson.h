@@ -3,6 +3,7 @@
 
 #include "engine/theory/Catalogue.h"
 
+#include <string>
 #include <string_view>
 
 namespace testdata
@@ -55,6 +56,17 @@ inline constexpr std::string_view kMixolydianOnlyScalesJson = R"json({
     {"id": "mixolydian", "name": "Mixolydian", "family": "major", "parent": "major", "mode": 5, "commonness": 6, "formula": ["1","2","3","4","5","6","b7"]}
   ]
 })json";
+
+inline std::string chordsWith(const std::string& qualities)
+{
+    return R"({"format": "guitarcomposer.chords", "version": 1, "qualities": [)" + qualities + "]}";
+}
+
+inline constexpr std::string_view kNoScales = R"({"format": "guitarcomposer.scales", "version": 1, "scales": []})";
+inline constexpr std::string_view kNoChords = R"({"format": "guitarcomposer.chords", "version": 1, "qualities": []})";
+
+inline const std::string kValidQuality =
+    R"({"id": "maj", "formula": ["1","3","5"], "symbol": {"pop": "", "long": "major"}, "complexity": 1})";
 
 inline guitarcomposer::theory::Catalogue catalogue()
 {
