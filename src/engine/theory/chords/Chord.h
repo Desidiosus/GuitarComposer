@@ -25,6 +25,7 @@ class Chord
     [[nodiscard]] PitchClassSet rootRelativeMask() const;
     [[nodiscard]] PitchClassSet pitchClasses() const;
     [[nodiscard]] std::int32_t bassPitchClass() const;
+    [[nodiscard]] std::optional<Interval> bassInterval() const;
     [[nodiscard]] bool hasInterval(Interval interval) const;
 
     [[nodiscard]] Chord withBass(std::optional<Note> bass) const;

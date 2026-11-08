@@ -52,6 +52,15 @@ std::int32_t Chord::bassPitchClass() const
     return bass_ ? bass_->pitchClass() : root_.pitchClass();
 }
 
+std::optional<Interval> Chord::bassInterval() const
+{
+    if (!bass_)
+    {
+        return std::nullopt;
+    }
+    return intervalBetween(root_, *bass_);
+}
+
 bool Chord::hasInterval(const Interval interval) const
 {
     return std::ranges::binary_search(formula_, interval);

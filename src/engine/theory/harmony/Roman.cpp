@@ -127,11 +127,12 @@ std::int32_t chordToneNumber(const std::int32_t inversion)
 
 std::int32_t inversionOf(const Chord& chord)
 {
-    if (!chord.bass())
+    const auto bassInterval = chord.bassInterval();
+    if (!bassInterval)
     {
         return 0;
     }
-    const std::int32_t offset = intervalBetween(chord.root(), *chord.bass()).pitchClassOffset();
+    const std::int32_t offset = bassInterval->pitchClassOffset();
     const auto found = std::ranges::find(chord.formula(), offset, &Interval::pitchClassOffset);
     if (found == chord.formula().end())
     {
@@ -540,9 +541,9 @@ std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperC
         suffix = symbolSuffix(chord, upperCase, catalogue, options);
     }
 
-    if (chord.bass())
+    if (const auto bassInterval = chord.bassInterval())
     {
-        suffix += "/" + intervalBetween(chord.root(), *chord.bass()).token(options.accidentals);
+        suffix += "/" + bassInterval->token(options.accidentals);
     }
     return suffix;
 }

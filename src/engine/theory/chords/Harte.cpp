@@ -219,9 +219,9 @@ std::expected<Chord, ParseError> parseHarte(const std::string_view text, const N
 std::string harteSymbol(const Chord& chord)
 {
     std::string result = formatNote(chord.root(), Accidentals::Ascii) + ":" + harteQuality(chord.formula());
-    if (const auto bass = chord.bass())
+    if (const auto bassInterval = chord.bassInterval())
     {
-        result += "/" + intervalBetween(chord.root(), *bass).token();
+        result += "/" + bassInterval->token();
     }
     return result;
 }
