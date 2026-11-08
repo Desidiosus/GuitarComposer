@@ -305,4 +305,13 @@ std::optional<Fingering> fingerShape(const Shape& shape, const std::int32_t maxF
     return std::nullopt;
 }
 
+std::optional<Fingering> storedOrFingered(const Shape& shape, const Fingering* stored, const std::int32_t maxFingers)
+{
+    if (stored != nullptr && stored->fingerCount() <= maxFingers)
+    {
+        return *stored;
+    }
+    return fingerShape(shape, maxFingers);
+}
+
 } // namespace guitarcomposer::guitar

@@ -31,5 +31,6 @@ struct Fingering
 };
 
 std::optional<Fingering> fingerShape(const Shape& shape, std::int32_t maxFingers);
+std::optional<Fingering> storedOrFingered(const Shape& shape, const Fingering* stored, std::int32_t maxFingers);
 
 } // namespace guitarcomposer::guitar

@@ -71,11 +71,7 @@ constexpr std::int32_t kMiddleToHighFret = 9;
 
 Fingering fingeringFor(const Shape& shape, const ShapeKey& key, const ShapeLibrary& library)
 {
-    if (const auto* stored = library.fingeringFor(key))
-    {
-        return *stored;
-    }
-    return fingerShape(shape, kHandFingers).value_or(Fingering{});
+    return storedOrFingered(shape, library.fingeringFor(key), kHandFingers).value_or(Fingering{});
 }
 
 double gripDifficulty(const Shape& shape, const Fingering& fingering, const Profile& profile)

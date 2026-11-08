@@ -196,7 +196,7 @@ class Search
         Shape shape{frets_};
         const auto key = ShapeKey::of(shape, stringIntervals_);
         const auto* stored = sources_.library != nullptr ? sources_.library->fingeringFor(key) : nullptr;
-        auto fingering = fingeringFor(shape, stored);
+        auto fingering = storedOrFingered(shape, stored, profile_.maxFingers);
         if (!fingering)
         {
             return;
@@ -218,15 +218,6 @@ class Search
         {
             keep(std::move(candidate));
         }
-    }
-
-    std::optional<Fingering> fingeringFor(const Shape& shape, const Fingering* stored) const
-    {
-        if (stored != nullptr && stored->fingerCount() <= profile_.maxFingers)
-        {
-            return *stored;
-        }
-        return fingerShape(shape, profile_.maxFingers);
     }
 
     [[nodiscard]] ShapeFacts factsFor(const State& state, const std::int32_t bass, const ShapeKey& key,
