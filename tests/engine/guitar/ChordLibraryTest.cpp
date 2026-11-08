@@ -83,17 +83,22 @@ std::vector<Grip> standardGrips(const LibraryContext& context = standardContext(
 
 const Shape kOneFrettedNoteGrip{{3, -1, 0, 0, 0, 0}};
 
-std::vector<const Grip*> gripsIn(const std::vector<Grip>& grips, const CardSection section)
+std::vector<const Grip*> gripsWhere(const std::vector<Grip>& grips, const std::function<bool(const Grip&)>& predicate)
 {
     std::vector<const Grip*> found;
     for (const auto& grip : grips)
     {
-        if (grip.section == section)
+        if (predicate(grip))
         {
             found.push_back(&grip);
         }
     }
     return found;
+}
+
+std::vector<const Grip*> gripsIn(const std::vector<Grip>& grips, const CardSection section)
+{
+    return gripsWhere(grips, [section](const Grip& grip) { return grip.section == section; });
 }
 
 bool isRootPositionTriad(const Grip* grip)
@@ -139,15 +144,7 @@ ShapeKey standardKey(const Shape& shape)
 
 std::vector<const Grip*> gripsWithKey(const std::vector<Grip>& grips, const Shape& shape)
 {
-    std::vector<const Grip*> found;
-    for (const auto& grip : grips)
-    {
-        if (standardKey(grip.shape) == standardKey(shape))
-        {
-            found.push_back(&grip);
-        }
-    }
-    return found;
+    return gripsWhere(grips, [&shape](const Grip& grip) { return standardKey(grip.shape) == standardKey(shape); });
 }
 
 const Grip& onlyGripWithKey(const std::vector<Grip>& grips, const Shape& shape)
@@ -863,9 +860,9 @@ TEST_CASE("movable grips sound at least four strings", "[chord-library]")
     const auto grips = standardGrips();
 
     CHECK(gripsWithKey(grips, kThreeStringFragment).empty());
-    for (const auto& grip : grips | std::views::filter([](const Grip& g) { return g.section == CardSection::Movable; }))
+    for (const auto* grip : gripsIn(grips, CardSection::Movable))
     {
-        CHECK(grip.shape.soundingCount() >= kMinMovableStrings);
+        CHECK(grip->shape.soundingCount() >= kMinMovableStrings);
     }
 }
 
