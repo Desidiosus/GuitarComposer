@@ -37,32 +37,33 @@ constexpr Names<FretSpacing, 3> kFretSpacings{
     {{FretSpacing::Realistic, "realistic"}, {FretSpacing::Gentle, "gentle"}, {FretSpacing::Even, "even"}}};
 constexpr Names<CapoLook, 2> kCapoLooks{{{CapoLook::Nut, "nut"}, {CapoLook::Bar, "bar"}}};
 
-const Json* member(const Json& object, const char* key)
+const Json& memberOrNull(const Json& object, const char* key)
 {
+    static const Json kNull;
     if (!object.is_object())
     {
-        return nullptr;
+        return kNull;
     }
     const auto found = object.find(key);
-    return found == object.end() ? nullptr : &*found;
+    return found == object.end() ? kNull : *found;
 }
 
 std::optional<std::int32_t> integerIn(const Json& object, const char* key, const std::int32_t min,
                                       const std::int32_t max)
 {
-    const auto* value = member(object, key);
-    if (value == nullptr || !value->is_number_integer())
+    const auto& value = memberOrNull(object, key);
+    if (!value.is_number_integer())
     {
         return std::nullopt;
     }
-    const auto number = value->get<std::int64_t>();
+    const auto number = value.get<std::int64_t>();
     return number >= min && number <= max ? std::optional(static_cast<std::int32_t>(number)) : std::nullopt;
 }
 
 std::optional<bool> boolean(const Json& object, const char* key)
 {
-    const auto* value = member(object, key);
-    return value != nullptr && value->is_boolean() ? std::optional(value->get<bool>()) : std::nullopt;
+    const auto& value = memberOrNull(object, key);
+    return value.is_boolean() ? std::optional(value.get<bool>()) : std::nullopt;
 }
 
 template <typename Enum, std::size_t Size>
@@ -78,19 +79,18 @@ std::optional<Enum> choiceOf(const Json& value, const Names<Enum, Size>& names)
 template <typename Enum, std::size_t Size>
 std::optional<Enum> choice(const Json& object, const char* key, const Names<Enum, Size>& names)
 {
-    const auto* value = member(object, key);
-    return value == nullptr ? std::nullopt : choiceOf(*value, names);
+    return choiceOf(memberOrNull(object, key), names);
 }
 
 std::optional<guitar::DifficultySet> difficultiesFrom(const Json& object)
 {
-    const auto* value = member(object, "difficulties");
-    if (value == nullptr || !value->is_array())
+    const auto& value = memberOrNull(object, "difficulties");
+    if (!value.is_array())
     {
         return std::nullopt;
     }
     guitar::DifficultySet difficulties;
-    for (const auto& name : *value)
+    for (const auto& name : value)
     {
         const auto level = choiceOf(name, kDifficultyNames);
         if (!level)
@@ -104,17 +104,13 @@ std::optional<guitar::DifficultySet> difficultiesFrom(const Json& object)
 
 std::optional<guitar::FretRegion> regionFrom(const Json& object)
 {
-    const auto* value = member(object, "region");
-    if (value == nullptr)
-    {
-        return std::nullopt;
-    }
-    const auto low = integerIn(*value, "low", 0, guitar::kFretLimit);
+    const auto& value = memberOrNull(object, "region");
+    const auto low = integerIn(value, "low", 0, guitar::kFretLimit);
     if (!low)
     {
         return std::nullopt;
     }
-    const std::int32_t high = integerIn(*value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
+    const std::int32_t high = integerIn(value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
     return guitar::FretRegion{.low = *low, .high = high}.clamped();
 }
 
@@ -130,13 +126,9 @@ ChordNameSettings chordNamesFrom(const Json& object)
 
 std::optional<WindowSize> windowSizeFrom(const Json& object)
 {
-    const auto* value = member(object, "size");
-    if (value == nullptr)
-    {
-        return std::nullopt;
-    }
-    const auto width = integerIn(*value, "width", 1, kMaxWindowDimension);
-    const auto height = integerIn(*value, "height", 1, kMaxWindowDimension);
+    const auto& value = memberOrNull(object, "size");
+    const auto width = integerIn(value, "width", 1, kMaxWindowDimension);
+    const auto height = integerIn(value, "height", 1, kMaxWindowDimension);
     if (!width || !height)
     {
         return std::nullopt;
@@ -184,12 +176,12 @@ HandSettings handFrom(const Json& object)
 guitar::KnownShapes knownShapesFrom(const Json& object)
 {
     guitar::KnownShapes known;
-    const auto* value = member(object, "knownShapes");
-    if (value == nullptr || !value->is_array())
+    const auto& value = memberOrNull(object, "knownShapes");
+    if (!value.is_array())
     {
         return known;
     }
-    for (const auto& text : *value)
+    for (const auto& text : value)
     {
         if (text.is_string())
         {
@@ -287,23 +279,11 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     }
 
     UserSettings settings;
-    if (const auto* names = member(document, "chordNames"))
-    {
-        settings.chordNames = chordNamesFrom(*names);
-    }
+    settings.chordNames = chordNamesFrom(memberOrNull(document, "chordNames"));
     settings.leftHanded = boolean(document, "leftHanded").value_or(settings.leftHanded);
-    if (const auto* fretboard = member(document, "fretboard"))
-    {
-        settings.fretboard = fretboardFrom(*fretboard);
-    }
-    if (const auto* hand = member(document, "hand"))
-    {
-        settings.hand = handFrom(*hand);
-    }
-    if (const auto* window = member(document, "window"))
-    {
-        settings.window = windowFrom(*window);
-    }
+    settings.fretboard = fretboardFrom(memberOrNull(document, "fretboard"));
+    settings.hand = handFrom(memberOrNull(document, "hand"));
+    settings.window = windowFrom(memberOrNull(document, "window"));
     settings.knownShapes = knownShapesFrom(document);
     return settings;
 }
