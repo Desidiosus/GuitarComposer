@@ -4,7 +4,6 @@
 #include "engine/guitar/shapes/Ranking.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/text/Search.h"
-#include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/ChordTones.h"
@@ -447,6 +446,18 @@ struct NamedChord
     theory::ChordTones notes;
 };
 
+std::optional<NamedChord> namedSearch(const std::string_view search, const LibraryContext& context)
+{
+    return searchedChord(search, context.options)
+        .transform(
+            [&](theory::Chord searched)
+            {
+                auto name = theory::describeChord(searched, *context.catalogue, context.options).text;
+                auto notes = theory::chordTones(searched, context.catalogue);
+                return NamedChord{.chord = std::move(searched), .name = std::move(name), .notes = std::move(notes)};
+            });
+}
+
 std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const LibraryContext& context)
 {
     const auto bassPitchClass = shape.bassPitchClass(context.profile);
@@ -606,6 +617,61 @@ std::optional<VariationGroup> variationGroup(const ListedCard& listed)
     return VariationGroup{listed.chord->intervals.mask(), freely, freely ? 0 : listed.chord->rootPitchClass};
 }
 
+std::optional<LibraryCard> filteredCard(const Grip& grip, const LibraryFilter& filter,
+                                        const std::optional<NamedChord>& searched, const KnownShapes& known,
+                                        const LibraryContext& context)
+{
+    if (const auto nameText = searched ? std::string_view{} : text::trimmed(filter.search);
+        !shows(grip, filter.show) || !text::containsIgnoringCase(grip.name, nameText))
+    {
+        return std::nullopt;
+    }
+    auto card = searched ? cardForChord(grip, *searched, filter.position, context)
+                         : cardForRootAndGroups(grip, filter, context);
+    if (!card || !sitsAt(*card, filter.position))
+    {
+        return std::nullopt;
+    }
+    card->known = known.contains(ShapeKey::of(card->shape, context.profile.tuning));
+    if (!keepsKnown(card->known, filter.known))
+    {
+        return std::nullopt;
+    }
+    return card;
+}
+
+ListedCard listedCard(const Grip& grip, LibraryCard card, const LibraryFilter& filter,
+                      const std::optional<NamedChord>& searched, const LibraryContext& context)
+{
+    auto played = cardChord(grip, filter, searched);
+    if (played)
+    {
+        card.rootStrings = card.shape.stringsPlaying(played->rootPitchClass, context.profile);
+    }
+    const auto rank = card.placed ? movableRank(grip, context) : ListRank{};
+    return {.card = std::move(card), .chord = std::move(played), .rank = rank};
+}
+
+using VariationGroups = std::map<VariationGroup, std::vector<std::size_t>>;
+
+bool recordNewVariation(const ListedCard& entry, const std::span<const ListedCard> earlierCards,
+                        VariationGroups& groups)
+{
+    const auto group = variationGroup(entry);
+    if (!group)
+    {
+        return true;
+    }
+    auto& members = groups[*group];
+    if (std::ranges::any_of(members,
+                            [&](const std::size_t earlier) { return isVariationOf(entry, earlierCards[earlier]); }))
+    {
+        return false;
+    }
+    members.push_back(earlierCards.size());
+    return true;
+}
+
 void sortPlacedInListOrder(std::vector<ListedCard>& cards, const LibraryContext& context)
 {
     const auto isPlaced = [](const ListedCard& listed) { return listed.card.placed; };
@@ -738,54 +804,22 @@ std::vector<LibraryCard> libraryCards(const std::span<const Grip> listed, const 
                                       const LibraryFilter& filter, const KnownShapes& known,
                                       const LibraryContext& context)
 {
-    const auto chord =
-        searchedChord(filter.search, context.options)
-            .transform(
-                [&](theory::Chord searched)
-                {
-                    auto name = theory::describeChord(searched, *context.catalogue, context.options).text;
-                    auto notes = theory::chordTones(searched, context.catalogue);
-                    return NamedChord{.chord = std::move(searched), .name = std::move(name), .notes = std::move(notes)};
-                });
-    const auto nameText = chord ? std::string_view{} : text::trimmed(filter.search);
+    const auto searched = namedSearch(filter.search, context);
     std::set<Shape> shown;
-    std::map<VariationGroup, std::vector<std::size_t>> groups;
+    VariationGroups groups;
     std::vector<ListedCard> listedCards;
     for (const auto& grip : std::array{listed, generated} | std::views::join)
     {
-        if (!shows(grip, filter.show) || !text::containsIgnoringCase(grip.name, nameText))
+        auto card = filteredCard(grip, filter, searched, known, context);
+        if (!card || !shown.insert(card->shape).second)
         {
             continue;
         }
-        auto card =
-            chord ? cardForChord(grip, *chord, filter.position, context) : cardForRootAndGroups(grip, filter, context);
-        if (!card || !sitsAt(*card, filter.position))
+        if (auto entry = listedCard(grip, *std::move(card), filter, searched, context);
+            recordNewVariation(entry, listedCards, groups))
         {
-            continue;
+            listedCards.push_back(std::move(entry));
         }
-        card->known = known.contains(ShapeKey::of(card->shape, context.profile.tuning));
-        if (!keepsKnown(card->known, filter.known) || !shown.insert(card->shape).second)
-        {
-            continue;
-        }
-        auto played = cardChord(grip, filter, chord);
-        if (played)
-        {
-            card->rootStrings = card->shape.stringsPlaying(played->rootPitchClass, context.profile);
-        }
-        const auto rank = card->placed ? movableRank(grip, context) : ListRank{};
-        ListedCard entry{.card = std::move(*card), .chord = std::move(played), .rank = rank};
-        if (const auto group = variationGroup(entry))
-        {
-            auto& members = groups[*group];
-            if (std::ranges::any_of(members, [&](const std::size_t earlier)
-                                    { return isVariationOf(entry, listedCards[earlier]); }))
-            {
-                continue;
-            }
-            members.push_back(listedCards.size());
-        }
-        listedCards.push_back(std::move(entry));
     }
     sortPlacedInListOrder(listedCards, context);
     std::vector<LibraryCard> cards;
