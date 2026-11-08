@@ -214,10 +214,16 @@ std::vector<Shape> shapesOf(const std::vector<LibraryCard>& cards)
     return shapes;
 }
 
+bool hasCardWithKey(const std::vector<LibraryCard>& cards, const Shape& shape)
+{
+    return std::ranges::any_of(cards,
+                               [&](const LibraryCard& card) { return standardKey(card.shape) == standardKey(shape); });
+}
+
 bool hasPlacedCardWithKey(const std::vector<LibraryCard>& cards, const Shape& shape)
 {
-    return std::ranges::any_of(cards, [&](const LibraryCard& card)
-                               { return card.placed && standardKey(card.shape) == standardKey(shape); });
+    const auto placed = cards | std::views::filter(&LibraryCard::placed) | std::ranges::to<std::vector>();
+    return hasCardWithKey(placed, shape);
 }
 
 std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const KnownShapes& known = {},
@@ -789,16 +795,14 @@ TEST_CASE("a grip one string apart from a listed grip is left out", "[chord-libr
     CHECK_FALSE(hasCardWith(cards, kEOverBGrip));
     CHECK(hasCardWith(cards, kOpenCGrip));
     CHECK_FALSE(hasCardWith(cards, kCOverGGrip));
-    CHECK_FALSE(std::ranges::any_of(cards, [](const LibraryCard& card)
-                                    { return standardKey(card.shape) == standardKey(kAShapeMinorWithoutTopString); }));
+    CHECK_FALSE(hasCardWithKey(cards, kAShapeMinorWithoutTopString));
 }
 
 TEST_CASE("a grip two strings apart from a listed grip stays", "[chord-library]")
 {
     const auto cards = cardsFor({});
 
-    CHECK(std::ranges::any_of(cards, [](const LibraryCard& card)
-                              { return standardKey(card.shape) == standardKey(kSmallFGrip); }));
+    CHECK(hasCardWithKey(cards, kSmallFGrip));
 }
 
 TEST_CASE("a slash chord search finds a grip left out of the full list", "[chord-library]")
