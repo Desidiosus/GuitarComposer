@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <initializer_list>
+#include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
@@ -46,12 +47,7 @@ std::string nameOf(const ScaleMatch& row)
 
 std::vector<std::string> namesOf(const std::vector<ScaleMatch>& rows)
 {
-    std::vector<std::string> names;
-    for (const auto& row : rows)
-    {
-        names.push_back(nameOf(row));
-    }
-    return names;
+    return rows | std::views::transform(nameOf) | std::ranges::to<std::vector>();
 }
 
 std::string detectedKey(const std::string_view progression)
@@ -61,12 +57,8 @@ std::string detectedKey(const std::string_view progression)
 
 std::set<std::string> typeNamesOf(const std::vector<ScaleMatch>& rows)
 {
-    std::set<std::string> names;
-    for (const auto& row : rows)
-    {
-        names.insert(row.scale.type().name);
-    }
-    return names;
+    return rows | std::views::transform([](const ScaleMatch& row) { return row.scale.type().name; }) |
+           std::ranges::to<std::set>();
 }
 
 bool listed(const std::vector<ScaleMatch>& rows, const std::string& name)

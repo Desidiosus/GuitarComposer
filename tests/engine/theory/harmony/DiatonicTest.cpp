@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <ranges>
 #include <vector>
 
 using namespace guitarcomposer::theory;
@@ -19,22 +20,12 @@ namespace
 
 std::vector<Chord> chordsOf(const std::vector<DiatonicChord>& diatonic)
 {
-    std::vector<Chord> chords;
-    for (const auto& [degree, chord] : diatonic)
-    {
-        chords.push_back(chord);
-    }
-    return chords;
+    return diatonic | std::views::transform(&DiatonicChord::chord) | std::ranges::to<std::vector>();
 }
 
 std::vector<std::int32_t> degreesOf(const std::vector<DiatonicChord>& diatonic)
 {
-    std::vector<std::int32_t> degrees;
-    for (const auto& [degree, chord] : diatonic)
-    {
-        degrees.push_back(degree);
-    }
-    return degrees;
+    return diatonic | std::views::transform(&DiatonicChord::degree) | std::ranges::to<std::vector>();
 }
 
 } // namespace

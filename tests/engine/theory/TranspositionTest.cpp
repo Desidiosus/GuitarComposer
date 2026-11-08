@@ -10,6 +10,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -23,12 +24,7 @@ constexpr std::int32_t kLargestTransposition = kSemitonesPerOctave - 1;
 
 std::vector<std::string> namesOf(const std::vector<Chord>& chords)
 {
-    std::vector<std::string> texts;
-    for (const auto& chord : chords)
-    {
-        texts.push_back(nameOf(chord));
-    }
-    return texts;
+    return chords | std::views::transform(nameOf) | std::ranges::to<std::vector>();
 }
 
 } // namespace

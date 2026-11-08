@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <initializer_list>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -48,22 +49,14 @@ inline std::string nameOf(const guitarcomposer::theory::Chord& chord)
 
 inline std::vector<guitarcomposer::theory::Chord> chordsOf(const std::initializer_list<std::string_view> symbols)
 {
-    std::vector<guitarcomposer::theory::Chord> chords;
-    for (const auto symbol : symbols)
-    {
-        chords.push_back(chordOf(symbol));
-    }
-    return chords;
+    return symbols | std::views::transform(chordOf) | std::ranges::to<std::vector>();
 }
 
 inline Tokens tokensOf(const guitarcomposer::theory::Chord& chord)
 {
-    Tokens tokens;
-    for (const auto& interval : chord.formula())
-    {
-        tokens.push_back(interval.token());
-    }
-    return tokens;
+    return chord.formula() |
+           std::views::transform([](const guitarcomposer::theory::Interval& interval) { return interval.token(); }) |
+           std::ranges::to<Tokens>();
 }
 
 inline Tokens formulaOf(const std::string_view text)
