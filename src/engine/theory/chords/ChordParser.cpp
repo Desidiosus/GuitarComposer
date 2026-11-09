@@ -12,6 +12,7 @@
 #include <charconv>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -52,6 +53,17 @@ constexpr std::array<std::string_view, 3> kSymbolicMajorMarkers{"Δ", "△", "^"
 constexpr std::array<std::string_view, 3> kWordMajorMarkers{"maj", "Maj", "MAJ"};
 constexpr std::array<std::string_view, 2> kShortMajorMarkers{"ma", "Ma"};
 constexpr std::string_view kLetterMajorMarker = "M";
+constexpr std::array<std::string_view, 3> kMinorMarkers{"min", "mi", "m"};
+constexpr std::array<std::string_view, 2> kDiminishedMarkers{"dim", "°"};
+constexpr std::array<std::string_view, 2> kHalfDiminishedMarkers{"ø", "Ø"};
+constexpr std::array<std::string_view, 2> kOmissionMarkers{"omit", "no"};
+
+enum class MajorMarker
+{
+    None,
+    Word,
+    Symbolic
+};
 
 class QualityParser
 {
@@ -105,6 +117,11 @@ class QualityParser
         return true;
     }
 
+    bool consumeAny(const std::span<const std::string_view> tokens)
+    {
+        return std::ranges::any_of(tokens, [this](const std::string_view token) { return consume(token); });
+    }
+
     void skipSpaces()
     {
         while (consume(" "))
@@ -129,10 +146,16 @@ class QualityParser
         return parseFailure(start, text_.substr(start, length), std::move(message));
     }
 
+    [[nodiscard]] bool digitAhead(const std::size_t offset = 0) const
+    {
+        const auto at = position_ + offset;
+        return at < text_.size() && text::isDigit(text_[at]);
+    }
+
     std::optional<std::int32_t> readNumber()
     {
         const auto begin = position_;
-        while (position_ < text_.size() && text::isDigit(text_[position_]))
+        while (digitAhead())
         {
             ++position_;
         }
@@ -196,35 +219,32 @@ class QualityParser
         }
     }
 
-    bool consumeMajorMarker(bool& symbolic)
+    bool consumeShortMajorMarker()
     {
-        for (const std::string_view token : kSymbolicMajorMarkers)
-        {
-            if (consume(token))
-            {
-                symbolic = true;
-                return true;
-            }
-        }
-        symbolic = false;
-        for (const std::string_view token : kWordMajorMarkers)
-        {
-            if (consume(token))
-            {
-                return true;
-            }
-        }
         for (const std::string_view token : kShortMajorMarkers)
         {
-            if (rest().starts_with(token) && rest().size() > token.size() && text::isDigit(rest()[token.size()]))
+            if (rest().starts_with(token) && digitAhead(token.size()))
             {
                 return consume(token);
             }
         }
-        return consume(kLetterMajorMarker);
+        return false;
     }
 
-    std::expected<void, ParseError> parseMajorMarker(const std::size_t start, const bool symbolic)
+    MajorMarker consumeMajorMarker()
+    {
+        if (consumeAny(kSymbolicMajorMarkers))
+        {
+            return MajorMarker::Symbolic;
+        }
+        if (consumeAny(kWordMajorMarkers) || consumeShortMajorMarker() || consume(kLetterMajorMarker))
+        {
+            return MajorMarker::Word;
+        }
+        return MajorMarker::None;
+    }
+
+    std::expected<void, ParseError> parseMajorMarker(const std::size_t start, const MajorMarker marker)
     {
         if (majorMarker_)
         {
@@ -233,12 +253,12 @@ class QualityParser
         majorMarker_ = true;
         skipMarkerGap();
 
-        if (position_ < text_.size() && text::isDigit(text_[position_]))
+        if (digitAhead())
         {
             return parseMajorLevel(start);
         }
 
-        if (symbolic)
+        if (marker == MajorMarker::Symbolic)
         {
             spec_.majorSeventh = true;
             return setLevel(7, start);
@@ -367,7 +387,7 @@ class QualityParser
         {
             return parseAddition(start);
         }
-        if (consume("omit") || consume("no"))
+        if (consumeAny(kOmissionMarkers))
         {
             return parseOmission(start);
         }
@@ -383,21 +403,21 @@ class QualityParser
         {
             return setBase(Base::Augmented, start);
         }
-        if (consume("dim") || consume("°") || (firstToken && consume("o")))
+        if (consumeAny(kDiminishedMarkers) || (firstToken && consume("o")))
         {
             return setBase(Base::Diminished, start);
         }
-        if (consume("ø") || consume("Ø"))
+        if (consumeAny(kHalfDiminishedMarkers))
         {
             return setBase(Base::HalfDiminished, start);
         }
 
-        if (bool symbolic = false; consumeMajorMarker(symbolic))
+        if (const auto marker = consumeMajorMarker(); marker != MajorMarker::None)
         {
-            return parseMajorMarker(start, symbolic);
+            return parseMajorMarker(start, marker);
         }
 
-        if (consume("min") || consume("mi") || consume("m"))
+        if (consumeAny(kMinorMarkers))
         {
             return setBase(Base::Minor, start);
         }
