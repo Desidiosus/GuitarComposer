@@ -12,7 +12,6 @@ namespace guitarcomposer::plugin
 SegmentedChoice::Segment::Segment(const Option& option, const bool hasDivider)
     : Button(option.name), examples_(option.examples), hasDivider_(hasDivider)
 {
-    setButtonText(option.name);
 }
 
 std::int32_t SegmentedChoice::Segment::preferredWidth() const
