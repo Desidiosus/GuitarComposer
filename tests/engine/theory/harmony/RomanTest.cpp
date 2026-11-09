@@ -27,10 +27,25 @@ RomanNumeral numeral(const std::string_view chord, const Scale& scale, const Dis
     return romanNumeral(chordOf(chord), scale, shippedCatalogue(), options);
 }
 
+RomanNumeral numeral(const Chord& chord, const Scale& scale, const DisplayOptions& options = {})
+{
+    return romanNumeral(chord, scale, shippedCatalogue(), options);
+}
+
 std::expected<std::vector<Chord>, ParseError> parseNumerals(const std::string_view text, const Scale& scale,
                                                             const DisplayOptions& options)
 {
     return parseRoman(text, scale, shippedCatalogue(), options);
+}
+
+RomanNumeral checkRoundTrip(const Chord& chord, const Scale& scale, const DisplayOptions& options = {})
+{
+    auto rendered = numeral(chord, scale, options);
+    INFO("rendered as " << rendered.text);
+    const auto parsed = parseNumerals(rendered.text, scale, options);
+    REQUIRE(parsed.has_value());
+    CHECK(parsed->front() == chord);
+    return rendered;
 }
 
 DisplayOptions with(const NumeralReference reference)
@@ -231,11 +246,8 @@ TEST_CASE("two-note chords on every degree render numerals that parse back", "[r
         {
             for (const auto& chord : {Chord(root, {interval}), Chord(root, {interval}, transpose(root, interval))})
             {
-                const auto text = romanNumeral(chord, cMajor, shippedCatalogue(), {}).text;
-                INFO(formatNote(root) << " + " << interval.token() << " rendered as " << text);
-                const auto parsed = parseNumerals(text, cMajor, {});
-                REQUIRE(parsed.has_value());
-                CHECK(parsed->front() == chord);
+                INFO(formatNote(root) << " + " << interval.token());
+                checkRoundTrip(chord, cMajor);
             }
         }
     }
@@ -258,12 +270,9 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
                 for (const auto& root : scale.notes())
                 {
                     const Chord chord(root, formula);
-                    const auto text = romanNumeral(chord, scale, shippedCatalogue(), options).text;
                     INFO(quality.id << " as " << guitarcomposer::text::joined(tokensOf(chord), " ") << " on "
-                                    << formatNote(root) << " rendered as " << text);
-                    const auto parsed = parseNumerals(text, scale, options);
-                    REQUIRE(parsed.has_value());
-                    CHECK(parsed->front() == chord);
+                                    << formatNote(root));
+                    checkRoundTrip(chord, scale, options);
                 }
             }
         }
@@ -315,15 +324,8 @@ TEST_CASE("chords with an uncatalogued spelling render numerals that parse back"
     const auto cMajor = key(Letter::C, 0, "major");
     for (const std::string_view symbol : {"C7#5b5", "Cdim7#5", "Cdim7(add4)(add6)", "Cm9b11#5b9"})
     {
-        const auto chord = chordOf(symbol);
-        const auto text = romanNumeral(chord, cMajor, shippedCatalogue(), {}).text;
-        INFO(symbol << " rendered as " << text);
-        const auto parsed = parseNumerals(text, cMajor, {});
-        CHECK(parsed.has_value());
-        if (parsed)
-        {
-            CHECK(parsed->front() == chord);
-        }
+        INFO(symbol);
+        checkRoundTrip(chordOf(symbol), cMajor);
     }
 }
 
@@ -454,12 +456,8 @@ TEST_CASE("applied chords on chromatic roots render numerals that parse back", "
                         const Chord rootPosition = chordOf(std::string(root) + quality);
                         for (const auto& bass : rootPosition.notes())
                         {
-                            const Chord chord = rootPosition.withBass(bass);
-                            const auto rendered = romanNumeral(chord, scale, shippedCatalogue(), options);
-                            INFO("chord " << root << quality << " rendered " << rendered.text);
-                            const auto parsed = parseNumerals(rendered.text, scale, options);
-                            REQUIRE(parsed.has_value());
-                            CHECK(parsed->front() == chord);
+                            INFO("chord " << root << quality);
+                            const auto rendered = checkRoundTrip(rootPosition.withBass(bass), scale, options);
                             secondaryCount += rendered.secondary.has_value() ? 1 : 0;
                         }
                     }
@@ -479,7 +477,7 @@ TEST_CASE("diatonic chords never render as secondary numerals", "[roman]")
         {
             for (const auto& [degree, chord] : diatonicChords(key(Letter::C, 0, mode), stack))
             {
-                const auto rendered = romanNumeral(chord, key(Letter::C, 0, mode), shippedCatalogue(), {});
+                const auto rendered = numeral(chord, key(Letter::C, 0, mode));
                 INFO(mode << " degree " << degree << " rendered " << rendered.text);
                 CHECK_FALSE(rendered.secondary.has_value());
             }
