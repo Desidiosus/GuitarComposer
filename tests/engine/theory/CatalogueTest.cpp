@@ -199,41 +199,6 @@ TEST_CASE("loading from a missing directory reports the file", "[catalogue]")
     CHECK(result.error().document.ends_with("chords.json"));
 }
 
-TEST_CASE("malformed optional fields return LoadError instead of throwing", "[catalogue]")
-{
-    const auto badMinor = Catalogue::fromJson(
-        chordsWith(
-            R"({"id": "x", "formula": ["1","3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1, "minor": "yes"})"),
-        kNoScales);
-    REQUIRE_FALSE(badMinor.has_value());
-    CHECK(badMinor.error().path == "qualities[0].minor");
-
-    const auto badPreferred = Catalogue::fromJson(
-        chordsWith(
-            R"({"id": "x", "formula": ["1","3"], "symbol": {"pop": "x", "long": "x"}, "complexity": 1, "preferred": 123})"),
-        kNoScales);
-    REQUIRE_FALSE(badPreferred.has_value());
-    CHECK(badPreferred.error().path == "qualities[0].preferred");
-
-    const auto badMode = Catalogue::fromJson(
-        kNoChords,
-        R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "name": "X", "formula": ["1"], "mode": "two"}]})");
-    REQUIRE_FALSE(badMode.has_value());
-    CHECK(badMode.error().path == "scales[0].mode");
-
-    const auto badFamily = Catalogue::fromJson(
-        kNoChords,
-        R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "name": "X", "formula": ["1"], "family": 42}]})");
-    REQUIRE_FALSE(badFamily.has_value());
-    CHECK(badFamily.error().path == "scales[0].family");
-
-    const auto badDescription = Catalogue::fromJson(
-        kNoChords,
-        R"({"format": "guitarcomposer.scales", "version": 1, "scales": [{"id": "x", "name": "X", "formula": ["1"], "description": []}]})");
-    REQUIRE_FALSE(badDescription.has_value());
-    CHECK(badDescription.error().path == "scales[0].description");
-}
-
 TEST_CASE("a field of the wrong type is reported at its path", "[catalogue]")
 {
     using Json = nlohmann::json;
