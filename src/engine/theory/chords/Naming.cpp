@@ -252,7 +252,7 @@ std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::i
 {
     const Note preferredLower = spell(lowerPitchClass, context, policy);
     const Note preferredUpper = spell(upperPitchClass, context, policy);
-    const std::int32_t semitones = positiveModulo(upperPitchClass - lowerPitchClass, kSemitonesPerOctave);
+    const std::int32_t semitones = pitchClassOf(upperPitchClass - lowerPitchClass);
 
     const auto score = [&](const std::pair<Note, Note>& dyad)
     { return dyadSpellingScore(dyad.first, dyad.second, preferredLower, preferredUpper); };

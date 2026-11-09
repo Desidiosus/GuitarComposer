@@ -49,7 +49,7 @@ PitchClassSet PitchClassSet::without(const std::int32_t pitchClass) const
 
 PitchClassSet PitchClassSet::transposed(const std::int32_t semitones) const
 {
-    const auto shift = static_cast<std::uint32_t>(positiveModulo(semitones, kSemitonesPerOctave));
+    const auto shift = static_cast<std::uint32_t>(pitchClassOf(semitones));
     const std::uint32_t wide = mask_;
     return fromMask(
         static_cast<std::uint16_t>((wide << shift) | (wide >> (std::uint32_t{kSemitonesPerOctave} - shift))));

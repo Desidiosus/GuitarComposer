@@ -108,7 +108,7 @@ std::int32_t Interval::semitones() const
 
 std::int32_t Interval::pitchClassOffset() const
 {
-    return positiveModulo(semitones(), kSemitonesPerOctave);
+    return pitchClassOf(semitones());
 }
 
 std::int32_t Interval::fifths() const
@@ -174,7 +174,7 @@ Interval intervalForSemitones(const std::int32_t semitones)
     static constexpr std::array kIntervals{kPerfectUnison, kMinorSecond,   kMajorSecond,     kMinorThird,
                                            kMajorThird,    kPerfectFourth, kAugmentedFourth, kPerfectFifth,
                                            kMinorSixth,    kMajorSixth,    kMinorSeventh,    kMajorSeventh};
-    return kIntervals[static_cast<std::size_t>(positiveModulo(semitones, kSemitonesPerOctave))];
+    return kIntervals[static_cast<std::size_t>(pitchClassOf(semitones))];
 }
 
 Interval enharmonic(const Interval interval, const std::int32_t steps)

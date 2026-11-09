@@ -22,9 +22,9 @@ constexpr std::int32_t floorDivide(const std::int32_t value, const std::int32_t 
     return (value - positiveModulo(value, divisor)) / divisor;
 }
 
-constexpr std::int32_t pitchClassOf(const std::int32_t midi)
+constexpr std::int32_t pitchClassOf(const std::int32_t semitones)
 {
-    return positiveModulo(midi, kSemitonesPerOctave);
+    return positiveModulo(semitones, kSemitonesPerOctave);
 }
 
 } // namespace guitarcomposer::theory

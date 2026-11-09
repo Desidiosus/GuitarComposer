@@ -38,7 +38,7 @@ std::size_t index(const std::int32_t pitchClass)
 
 std::int32_t alterationReaching(const std::int32_t pitchClass, const Letter letter)
 {
-    const std::int32_t alteration = positiveModulo(pitchClass - naturalPitchClass(letter), kSemitonesPerOctave);
+    const std::int32_t alteration = pitchClassOf(pitchClass - naturalPitchClass(letter));
     return alteration > kSemitonesPerHalfOctave ? alteration - kSemitonesPerOctave : alteration;
 }
 
