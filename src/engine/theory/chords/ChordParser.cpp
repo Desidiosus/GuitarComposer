@@ -545,15 +545,20 @@ void addExtensions(std::vector<Interval>& formula, const QualitySpec& spec)
     }
 }
 
+void addIfMissing(std::vector<Interval>& formula, const Interval interval)
+{
+    if (!std::ranges::contains(formula, interval))
+    {
+        formula.push_back(interval);
+    }
+}
+
 void applyAlterations(std::vector<Interval>& formula, const std::vector<Interval>& alterations)
 {
     for (const auto& alteration : alterations)
     {
         std::erase(formula, Interval(alteration.number()));
-        if (std::ranges::find(formula, alteration) == formula.end())
-        {
-            formula.push_back(alteration);
-        }
+        addIfMissing(formula, alteration);
     }
 }
 
@@ -567,46 +572,47 @@ std::vector<Interval> tertianFormula(const QualitySpec& spec)
     return formula;
 }
 
-std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec& spec, const std::string_view text,
-                                                              const std::size_t qualityStart)
+std::expected<std::vector<Interval>, std::string> baseFormula(const QualitySpec& spec)
 {
-    std::vector<Interval> formula;
     if (spec.altered)
     {
         if (!isPlainDominantSeventh(spec))
         {
-            return parseFailure(qualityStart, text.substr(qualityStart),
-                                "alt only applies to a plain dominant seventh");
+            return std::unexpected("alt only applies to a plain dominant seventh");
         }
-        formula = {kPerfectUnison, kMajorThird, kMinorSeventh, kMinorNinth, kAugmentedNinth, kMinorThirteenth};
+        return std::vector{kPerfectUnison, kMajorThird, kMinorSeventh, kMinorNinth, kAugmentedNinth, kMinorThirteenth};
     }
-    else if (spec.base == Base::Power)
+    if (spec.base == Base::Power)
     {
         if (hasExtensions(spec))
         {
-            return parseFailure(qualityStart, text.substr(qualityStart), "a power chord takes no extensions");
+            return std::unexpected("a power chord takes no extensions");
         }
-        formula = {kPerfectUnison, kPerfectFifth};
+        return std::vector{kPerfectUnison, kPerfectFifth};
     }
-    else
+    return tertianFormula(spec);
+}
+
+std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec& spec, const std::string_view text,
+                                                              const std::size_t qualityStart)
+{
+    auto formula = baseFormula(spec);
+    if (!formula)
     {
-        formula = tertianFormula(spec);
+        return parseFailure(qualityStart, text.substr(qualityStart), std::move(formula.error()));
     }
 
     for (const auto& addition : spec.additions)
     {
-        if (std::ranges::find(formula, addition) == formula.end())
-        {
-            formula.push_back(addition);
-        }
+        addIfMissing(*formula, addition);
     }
 
     for (const std::int32_t omitted : spec.omissions)
     {
-        removeNumber(formula, omitted);
+        removeNumber(*formula, omitted);
     }
 
-    return formula;
+    return *std::move(formula);
 }
 
 std::expected<Note, ParseError> parseSlashBass(const std::string_view text, const std::size_t position)
