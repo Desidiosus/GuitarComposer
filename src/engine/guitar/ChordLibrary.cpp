@@ -26,6 +26,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -259,17 +260,24 @@ ListRank movableRank(const Grip& grip, const LibraryContext& context)
     return {kVariationTier, complexityOf(grip), family, 0};
 }
 
+template <std::ranges::random_access_range Items, typename KeyOf> void sortByCachedKey(Items&& items, KeyOf keyOf)
+{
+    using Item = std::ranges::range_value_t<Items>;
+    using Key = std::invoke_result_t<KeyOf&, const Item&>;
+    std::vector<std::pair<Key, Item>> keyed;
+    for (auto& item : items)
+    {
+        auto key = keyOf(item);
+        keyed.emplace_back(std::move(key), std::move(item));
+    }
+    std::ranges::stable_sort(keyed, {}, &std::pair<Key, Item>::first);
+    std::ranges::move(keyed | std::views::values, std::ranges::begin(items));
+}
+
 template <typename RankOf> void appendInListOrder(std::vector<Grip>& grips, std::vector<Grip> section, RankOf rankOf)
 {
-    std::vector<std::pair<ListRank, Grip>> ranked;
-    for (auto& grip : section)
-    {
-        auto rank = rankOf(grip);
-        ranked.emplace_back(rank, std::move(grip));
-    }
-    std::ranges::sort(ranked, {}, [](const auto& entry)
-                      { return std::tuple_cat(std::tie(entry.first), easiestFirst(entry.second)); });
-    std::ranges::move(ranked | std::views::values, std::back_inserter(grips));
+    sortByCachedKey(section, [&](const Grip& grip) { return std::tuple{rankOf(grip), grip.difficulty, grip.shape}; });
+    std::ranges::move(section, std::back_inserter(grips));
 }
 
 bool isLowercaseNoteLetter(const char letter)
@@ -696,14 +704,8 @@ void sortPlacedInListOrder(std::vector<ListedCard>& cards)
     const auto isPlaced = [](const ListedCard& listed) { return listed.card.placed; };
     const auto placed = std::ranges::find_if(cards, isPlaced);
     const auto placedEnd = std::ranges::find_if_not(placed, cards.end(), isPlaced);
-    std::vector<std::pair<std::pair<ListRank, double>, ListedCard>> ranked;
-    for (auto listed = placed; listed != placedEnd; ++listed)
-    {
-        const auto difficulty = gripDifficulty(listed->card.shape, listed->card.fingering);
-        ranked.emplace_back(std::pair{listed->rank, difficulty}, std::move(*listed));
-    }
-    std::ranges::stable_sort(ranked, {}, [](const auto& entry) { return entry.first; });
-    std::ranges::move(ranked | std::views::values, placed);
+    sortByCachedKey(std::ranges::subrange(placed, placedEnd), [](const ListedCard& listed)
+                    { return std::pair{listed.rank, gripDifficulty(listed.card.shape, listed.card.fingering)}; });
 }
 
 } // namespace
