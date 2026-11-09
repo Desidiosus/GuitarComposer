@@ -52,13 +52,9 @@ juce::String sectionName(const guitar::CardSection section)
     return "More shapes";
 }
 
-struct SectionRuns
-{
-    std::vector<std::size_t> sizes;
-    std::vector<juce::String> headings;
-};
+} // namespace
 
-SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, const bool bySection)
+CardGridView::SectionRuns CardGridView::sectionRuns(const std::vector<guitar::LibraryCard>& cards, const bool bySection)
 {
     if (!bySection)
     {
@@ -77,8 +73,6 @@ SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, const boo
     return runs;
 }
 
-} // namespace
-
 CardGridView::CardGridView(Callbacks callbacks) : callbacks_(std::move(callbacks))
 {
     setHint(*this, {});
@@ -87,16 +81,13 @@ CardGridView::CardGridView(Callbacks callbacks) : callbacks_(std::move(callbacks
 void CardGridView::setCards(std::vector<guitar::LibraryCard> cards, const bool withHeadings, const bool mirrored)
 {
     cards_ = std::move(cards);
-    auto [sizes, headings] = sectionRuns(cards_, withHeadings);
-    sectionSizes_ = std::move(sizes);
-    headings_ = std::move(headings);
-    withHeadings_ = withHeadings;
+    sections_ = sectionRuns(cards_, withHeadings);
     mirrored_ = mirrored;
 }
 
 void CardGridView::layOut(const std::int32_t width)
 {
-    grid_ = layoutCardGrid(width, sectionSizes_, withHeadings_);
+    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty());
     setSize(width, grid_.height);
     repaint();
     showHintFor(isMouseOver() ? targetAt(getMouseXYRelative()) : std::nullopt);
@@ -126,7 +117,7 @@ void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const
 {
     g.setColour(paletteOf(*this).text);
     g.setFont(textFont(*this).boldened());
-    g.drawText(headings_[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
+    g.drawText(sections_.headings[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
 }
 
 void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const

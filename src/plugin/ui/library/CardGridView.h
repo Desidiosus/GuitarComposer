@@ -40,6 +40,13 @@ class CardGridView final : public juce::Component
         bool star = false;
     };
 
+    struct SectionRuns
+    {
+        std::vector<std::size_t> sizes;
+        std::vector<juce::String> headings;
+    };
+
+    [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
     void showHintFor(const std::optional<Target>& target);
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
@@ -47,9 +54,7 @@ class CardGridView final : public juce::Component
 
     Callbacks callbacks_;
     std::vector<guitar::LibraryCard> cards_;
-    std::vector<std::size_t> sectionSizes_;
-    std::vector<juce::String> headings_;
-    bool withHeadings_ = false;
+    SectionRuns sections_;
     bool mirrored_ = false;
     CardGrid grid_;
 };
