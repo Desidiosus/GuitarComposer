@@ -122,28 +122,21 @@ std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Jso
                                                  const TuningCatalogue& tunings, const theory::Catalogue& chords)
 {
     LibraryShape shape;
-    auto quality = reader.requiredString(entry, "quality", path);
+    const auto quality =
+        reader.requiredKnown(entry, "quality", path, [&](const std::string& id) { return chords.quality(id); });
     if (!quality)
     {
         return std::unexpected(quality.error());
     }
-    if (chords.quality(*quality) == nullptr)
-    {
-        return reader.fail(path + ".quality", "unknown quality \"" + *quality + "\"");
-    }
-    shape.quality = std::move(*quality);
+    shape.quality = (*quality)->id;
 
-    const auto tuningId = reader.requiredString(entry, "tuning", path);
-    if (!tuningId)
+    const auto tuning =
+        reader.requiredKnown(entry, "tuning", path, [&](const std::string& id) { return tunings.find(id); });
+    if (!tuning)
     {
-        return std::unexpected(tuningId.error());
+        return std::unexpected(tuning.error());
     }
-    const auto* tuning = tunings.find(*tuningId);
-    if (tuning == nullptr)
-    {
-        return reader.fail(path + ".tuning", "unknown tuning \"" + *tuningId + "\"");
-    }
-    shape.tuning = *tuning;
+    shape.tuning = **tuning;
     const std::int32_t strings = shape.tuning.stringCount();
 
     const auto frets = integers(reader, entry, "frets", path, strings, kMutedString, kFretLimit);

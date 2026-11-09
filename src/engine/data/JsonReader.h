@@ -13,6 +13,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -117,6 +118,23 @@ class Reader
             return fail(childPath(parent, key), "missing string");
         }
         return object[key].get<std::string>();
+    }
+
+    template <typename Find>
+    auto requiredKnown(const Json& object, const std::string& key, const std::string& parent, const Find& find) const
+        -> std::expected<std::invoke_result_t<const Find&, const std::string&>, LoadError>
+    {
+        const auto id = requiredString(object, key, parent);
+        if (!id)
+        {
+            return std::unexpected(id.error());
+        }
+        auto found = find(*id);
+        if (!found)
+        {
+            return fail(childPath(parent, key), "unknown " + key + " \"" + *id + "\"");
+        }
+        return found;
     }
 
     std::expected<std::int32_t, LoadError> requiredInteger(const Json& object, const std::string& key,

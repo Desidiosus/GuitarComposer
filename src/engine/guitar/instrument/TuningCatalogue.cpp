@@ -55,17 +55,12 @@ std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& en
     }
     tuning.name = std::move(*name);
 
-    const auto categoryText = reader.requiredString(entry, "category", path);
-    if (!categoryText)
-    {
-        return std::unexpected(categoryText.error());
-    }
-    const auto category = storedCategory(*categoryText);
+    const auto category = reader.requiredKnown(entry, "category", path, storedCategory);
     if (!category)
     {
-        return reader.fail(path + ".category", "unknown category \"" + *categoryText + "\"");
+        return std::unexpected(category.error());
     }
-    tuning.category = *category;
+    tuning.category = **category;
 
     const auto strings = reader.stringList(entry, "strings", path);
     if (!strings)

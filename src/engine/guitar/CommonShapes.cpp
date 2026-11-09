@@ -70,22 +70,18 @@ std::expected<CommonShape, LoadError> readShape(const Reader& reader, const Json
 std::expected<CommonShapeList, LoadError> readList(const Reader& reader, const Json& entry, const std::string& path,
                                                    const TuningCatalogue& tunings)
 {
-    const auto tuningId = reader.requiredString(entry, "tuning", path);
-    if (!tuningId)
+    const auto tuning =
+        reader.requiredKnown(entry, "tuning", path, [&](const std::string& id) { return tunings.find(id); });
+    if (!tuning)
     {
-        return std::unexpected(tuningId.error());
+        return std::unexpected(tuning.error());
     }
-    const auto* tuning = tunings.find(*tuningId);
-    if (tuning == nullptr)
-    {
-        return reader.fail(Reader::childPath(path, "tuning"), "unknown tuning \"" + *tuningId + "\"");
-    }
-    if (!isSupportedTuning(*tuning))
+    if (!isSupportedTuning(**tuning))
     {
         return reader.fail(Reader::childPath(path, "tuning"), "expected a six-string guitar tuning");
     }
 
-    CommonShapeList list{.tuning = *tuning, .shapes = {}};
+    CommonShapeList list{.tuning = **tuning, .shapes = {}};
     const auto read =
         data::forEachObject(reader, entry, "shapes", path,
                             [&](const Json& object, const std::string& shapePath) -> std::expected<void, LoadError>
