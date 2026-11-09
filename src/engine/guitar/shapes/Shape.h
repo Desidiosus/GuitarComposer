@@ -64,7 +64,7 @@ class ShapeKey
 {
   public:
     static ShapeKey of(const Shape& shape, const Tuning& tuning);
-    static ShapeKey of(const Shape& shape, std::vector<std::int32_t> stringIntervals);
+    static ShapeKey of(const Shape& shape, std::span<const std::int32_t> stringIntervals);
     static std::optional<ShapeKey> parse(std::string_view text);
 
     [[nodiscard]] std::string toString() const;

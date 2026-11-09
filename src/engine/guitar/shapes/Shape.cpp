@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -95,10 +96,10 @@ std::optional<StringRange> soundingRange(const std::vector<std::int32_t>& frets)
                        .last = static_cast<std::size_t>(last.base() - frets.begin()) - 1};
 }
 
-std::vector<std::int32_t> gapsBetween(const std::vector<std::int32_t>& intervals, const StringRange range)
+std::vector<std::int32_t> gapsBetween(const std::span<const std::int32_t> intervals, const StringRange range)
 {
-    return {intervals.begin() + static_cast<std::ptrdiff_t>(range.first),
-            intervals.begin() + static_cast<std::ptrdiff_t>(range.last)};
+    const auto gaps = intervals.subspan(range.first, range.gapCount());
+    return {gaps.begin(), gaps.end()};
 }
 
 } // namespace
@@ -266,7 +267,7 @@ ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
     return of(shape, tuning.intervals());
 }
 
-ShapeKey ShapeKey::of(const Shape& shape, std::vector<std::int32_t> stringIntervals)
+ShapeKey ShapeKey::of(const Shape& shape, const std::span<const std::int32_t> stringIntervals)
 {
     ShapeKey key;
     key.movable_ = !shape.usesOpenStrings();
@@ -274,7 +275,7 @@ ShapeKey ShapeKey::of(const Shape& shape, std::vector<std::int32_t> stringInterv
     key.pattern_ = key.movable_ && lowest ? shape.movedBy(-*lowest).frets : shape.frets;
     if (stringIntervals.size() + 1 != key.pattern_.size())
     {
-        key.intervals_ = std::move(stringIntervals);
+        key.intervals_.assign(stringIntervals.begin(), stringIntervals.end());
     }
     else if (const auto range = soundingRange(key.pattern_))
     {
