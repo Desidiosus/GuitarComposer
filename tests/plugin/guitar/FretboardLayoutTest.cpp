@@ -20,6 +20,7 @@ constexpr float kNut = 34.0f;
 constexpr float kMinFret = 30.0f;
 constexpr std::int32_t kFullNeck = 24;
 constexpr std::int32_t kCapo = 3;
+constexpr float kLayoutTolerance = 0.001f;
 
 FretboardLayout layoutOf(const NeckSetup& neck, const float available = kAvailable)
 {
@@ -57,7 +58,7 @@ TEST_CASE("realistic frets narrow by the real ratio up the neck", "[fretboard-la
 {
     const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Realistic});
     CHECK_THAT(columnOf(layout, 1).width / columnOf(layout, kFullNeck).width,
-               WithinRel(std::pow(2.0f, 23.0f / 12.0f), 0.001f));
+               WithinRel(std::pow(2.0f, 23.0f / 12.0f), kLayoutTolerance));
 }
 
 TEST_CASE("gentle frets narrow by half the real taper", "[fretboard-layout]")
@@ -65,7 +66,7 @@ TEST_CASE("gentle frets narrow by half the real taper", "[fretboard-layout]")
     CHECK(NeckSetup{}.spacing == FretSpacing::Gentle);
     const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Gentle});
     CHECK_THAT(columnOf(layout, 1).width / columnOf(layout, kFullNeck).width,
-               WithinRel(std::pow(2.0f, 23.0f / 24.0f), 0.001f));
+               WithinRel(std::pow(2.0f, 23.0f / 24.0f), kLayoutTolerance));
 }
 
 TEST_CASE("even frets all have the same width", "[fretboard-layout]")
@@ -73,16 +74,16 @@ TEST_CASE("even frets all have the same width", "[fretboard-layout]")
     const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Even});
     for (std::int32_t fret = 1; fret <= kFullNeck; ++fret)
     {
-        CHECK_THAT(columnOf(layout, fret).width, WithinRel((kAvailable - kNut) / kFullNeck, 0.001f));
+        CHECK_THAT(columnOf(layout, fret).width, WithinRel((kAvailable - kNut) / kFullNeck, kLayoutTolerance));
     }
 }
 
 TEST_CASE("frets fill the width after the nut column", "[fretboard-layout]")
 {
     const auto layout = layoutOf({.highestFret = kFullNeck});
-    CHECK_THAT(fretWidthSum(layout), WithinRel(kAvailable - kNut, 0.001f));
-    CHECK_THAT(layout.width, WithinRel(kAvailable, 0.001f));
-    CHECK_THAT(columnOf(layout, 0).width, WithinRel(kNut, 0.001f));
+    CHECK_THAT(fretWidthSum(layout), WithinRel(kAvailable - kNut, kLayoutTolerance));
+    CHECK_THAT(layout.width, WithinRel(kAvailable, kLayoutTolerance));
+    CHECK_THAT(columnOf(layout, 0).width, WithinRel(kNut, kLayoutTolerance));
 }
 
 TEST_CASE("capo as nut hides the frets behind the capo", "[fretboard-layout]")
@@ -125,7 +126,7 @@ TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-lay
     const auto& capoFret = columnOf(layout, kCapo);
     CHECK(capoFret.playable);
     REQUIRE(layout.capoBarX.has_value());
-    CHECK_THAT(*layout.capoBarX, WithinRel(capoFret.left + capoFret.width, 0.001f));
+    CHECK_THAT(*layout.capoBarX, WithinRel(capoFret.left + capoFret.width, kLayoutTolerance));
 }
 
 TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layout]")
@@ -147,14 +148,14 @@ TEST_CASE("a capo one below the highest fret leaves one fret", "[fretboard-layou
 {
     const auto layout = layoutOf({.capo = 21, .highestFret = 22, .capoLook = CapoLook::Nut});
     REQUIRE(layout.columns.size() == 2);
-    CHECK_THAT(layout.columns.back().width, WithinRel(kAvailable - kNut, 0.001f));
+    CHECK_THAT(layout.columns.back().width, WithinRel(kAvailable - kNut, kLayoutTolerance));
 }
 
 TEST_CASE("frets narrower than the minimum make the board scroll", "[fretboard-layout]")
 {
     constexpr float kNarrow = 500.0f;
     const auto layout = layoutOf({.highestFret = kFullNeck, .spacing = FretSpacing::Realistic}, kNarrow);
-    CHECK_THAT(columnOf(layout, kFullNeck).width, WithinRel(kMinFret, 0.001f));
+    CHECK_THAT(columnOf(layout, kFullNeck).width, WithinRel(kMinFret, kLayoutTolerance));
     CHECK(layout.width > kNarrow);
 }
 
@@ -168,7 +169,7 @@ TEST_CASE("left-handed mirrors frets and the capo bar", "[fretboard-layout]")
     CHECK(left.columns.back().isNut);
     CHECK(columnOf(left, 1).left > columnOf(left, 2).left);
     REQUIRE(left.capoBarX.has_value());
-    CHECK_THAT(*left.capoBarX, WithinRel(left.width - *right.capoBarX, 0.001f));
+    CHECK_THAT(*left.capoBarX, WithinRel(left.width - *right.capoBarX, kLayoutTolerance));
 }
 
 TEST_CASE("clicks find the fret under the mouse", "[fretboard-layout]")

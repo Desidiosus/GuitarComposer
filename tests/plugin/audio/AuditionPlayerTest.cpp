@@ -1,15 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/AuditionPlayer.h"
 
+#include "engine/analysis/Beats.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
+#include <ranges>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
+namespace analysis = guitarcomposer::analysis;
 
 namespace
 {
+
+constexpr double kSampleRate = 48000.0;
+constexpr std::int32_t kBlockSize = 512;
+constexpr double kBpm = 120.0;
 
 struct Event
 {
@@ -40,7 +48,7 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
         makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}, {60, 67}}, .beatsPerChord = 2.0});
 
     REQUIRE(events.size() == 8);
-    CHECK_THAT(events[2].beat, Catch::Matchers::WithinAbs(2.0, 1e-9));
+    CHECK_THAT(events[2].beat, Catch::Matchers::WithinAbs(2.0, analysis::kBeatTolerance));
     CHECK(events[2].message.isNoteOff());
     CHECK(events[3].message.isNoteOff());
     CHECK(events[4].message.isNoteOn());
@@ -53,12 +61,7 @@ TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]
                  .chords = {{60}, {62}},
                  .spans = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
 
-    std::vector<double> beats;
-    // ReSharper disable once CppUseStructuredBinding
-    for (const auto& event : events)
-    {
-        beats.push_back(event.beat);
-    }
+    const auto beats = events | std::views::transform(&TimedMidiEvent::beat) | std::ranges::to<std::vector>();
     CHECK(beats == std::vector{0.0, 1.0, 2.0, 2.5});
 }
 
@@ -72,14 +75,11 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
     REQUIRE(events.size() == 2);
     CHECK(events[0].message.isNoteOn());
     CHECK(events[0].message.getNoteNumber() == 62);
-    CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, analysis::kBeatTolerance));
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
 {
-    constexpr double kSampleRate = 48000.0;
-    constexpr std::int32_t kBlockSize = 512;
-    constexpr double kBpm = 120.0;
     constexpr double kSecondsPerMinute = 60.0;
     constexpr std::int32_t kNoteOffSample = static_cast<std::int32_t>(kSampleRate * kSecondsPerMinute / kBpm);
 
@@ -110,14 +110,14 @@ TEST_CASE("the player emits events at sample offsets inside each block", "[audit
 TEST_CASE("stopping releases sounding notes immediately", "[audition]")
 {
     AuditionPlayer player;
-    player.prepare(48000.0);
+    player.prepare(kSampleRate);
     player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}}, .beatsPerChord = 4.0}));
 
     juce::MidiBuffer block;
-    player.process(block, 256, 120.0);
+    player.process(block, kBlockSize, kBpm);
     player.requestStop();
     block.clear();
-    player.process(block, 256, 120.0);
+    player.process(block, kBlockSize, kBpm);
 
     const auto events = eventsIn(block);
     REQUIRE(events.size() == 2);
@@ -129,14 +129,14 @@ TEST_CASE("stopping releases sounding notes immediately", "[audition]")
 TEST_CASE("a new audition releases the previous one before starting", "[audition]")
 {
     AuditionPlayer player;
-    player.prepare(48000.0);
+    player.prepare(kSampleRate);
     player.publish(makeAuditionSnapshot(MidiClip{.name = "first", .chords = {{60}}, .beatsPerChord = 4.0}));
 
     juce::MidiBuffer block;
-    player.process(block, 256, 120.0);
+    player.process(block, kBlockSize, kBpm);
     player.publish(makeAuditionSnapshot(MidiClip{.name = "second", .chords = {{67}}, .beatsPerChord = 4.0}));
     block.clear();
-    player.process(block, 256, 120.0);
+    player.process(block, kBlockSize, kBpm);
 
     const auto events = eventsIn(block);
     REQUIRE(events.size() == 2);

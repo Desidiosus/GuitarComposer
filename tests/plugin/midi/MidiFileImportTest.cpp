@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/MidiFileImport.h"
 
+#include "engine/analysis/Beats.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
@@ -85,7 +87,7 @@ TEST_CASE("a note-on with velocity 0 ends the note", "[midifile]")
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks[0].events.size() == 1);
-    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(2.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(2.0, analysis::kBeatTolerance));
 }
 
 TEST_CASE("notes still held at the end of a track end at its last event", "[midifile]")
@@ -94,7 +96,7 @@ TEST_CASE("notes still held at the end of a track end at its last event", "[midi
                                        at(juce::MidiMessage::controllerEvent(1, 7, 100), 3.0)})});
 
     REQUIRE(contents.has_value());
-    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(3.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(3.0, analysis::kBeatTolerance));
 }
 
 TEST_CASE("notes pair up per channel", "[midifile]")
@@ -107,8 +109,8 @@ TEST_CASE("notes pair up per channel", "[midifile]")
     REQUIRE(contents.has_value());
     const auto& events = contents->tracks[0].events;
     REQUIRE(events.size() == 2);
-    CHECK_THAT(events[0].durationBeats, Catch::Matchers::WithinAbs(4.0, 1e-9));
-    CHECK_THAT(events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(events[0].durationBeats, Catch::Matchers::WithinAbs(4.0, analysis::kBeatTolerance));
+    CHECK_THAT(events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, analysis::kBeatTolerance));
 }
 
 TEST_CASE("drum notes on channel 10 are dropped", "[midifile]")
@@ -175,8 +177,8 @@ TEST_CASE("a repeated note-on ends the held note of the same pitch", "[midifile]
 
     REQUIRE(contents.has_value());
     REQUIRE(contents->tracks[0].events.size() == 2);
-    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
-    CHECK_THAT(contents->tracks[0].events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, 1e-9));
+    CHECK_THAT(contents->tracks[0].events[0].durationBeats, Catch::Matchers::WithinAbs(1.0, analysis::kBeatTolerance));
+    CHECK_THAT(contents->tracks[0].events[1].durationBeats, Catch::Matchers::WithinAbs(1.0, analysis::kBeatTolerance));
 }
 
 TEST_CASE("notes without length are left out", "[midifile]")
