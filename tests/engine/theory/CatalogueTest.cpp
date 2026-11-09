@@ -2,6 +2,7 @@
 #include "engine/theory/Catalogue.h"
 
 #include "TestCatalogueJson.h"
+#include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cctype>
@@ -80,7 +81,7 @@ TEST_CASE("the best quality for a mask is the first of all qualities with that m
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 4, 7}))->id == "d");
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 3, 7}))->id == "e");
 
-    for (const auto* catalogue : {&ties, &testdata::testCatalogue()})
+    for (const auto* catalogue : {&ties, &testCatalogue(), &shippedCatalogue()})
     {
         for (std::uint16_t bits = 0; bits < kPitchClassSetCount; ++bits)
         {

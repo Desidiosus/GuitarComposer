@@ -61,17 +61,6 @@ TEST_CASE("qualities sharing a mask mark exactly one as preferred", "[data]")
     }
 }
 
-TEST_CASE("the best quality for each mask is the first of all qualities with that mask", "[data]")
-{
-    for (std::uint16_t bits = 0; bits < kPitchClassSetCount; ++bits)
-    {
-        const auto mask = PitchClassSet::fromMask(bits);
-        const auto all = shippedCatalogue().qualitiesWithMask(mask);
-        INFO("mask " << bits);
-        CHECK(shippedCatalogue().bestQualityWithMask(mask) == (all.empty() ? nullptr : all.front()));
-    }
-}
-
 TEST_CASE("every scale the product spec lists is present", "[data]")
 {
     const std::vector<std::string> required{"major",
