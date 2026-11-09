@@ -68,16 +68,21 @@ bool isRoot(const theory::Interval interval)
     return interval.pitchClassOffset() == 0;
 }
 
-ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
-                 const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
+void addDifficultyTerms(Tally& tally, const Shape& shape, const Fingering& fingering, const RankingWeights& weights)
 {
-    Tally tally(breakdown);
     tally.add("span", weights.spanFret * std::max(0, shape.span() - 1));
     tally.add("fingers", weights.finger * fingering.fingerCount());
     tally.add("index barre", fingering.hasIndexBarre() ? weights.indexBarre : 0.0);
     tally.add("shared fingers", weights.sharedFinger * sharedFingerCount(fingering));
     tally.add("muted inner strings", weights.innerMutedString * shape.innerMutedCount());
     tally.add("position", weights.positionFret * std::max(0, shape.lowestFret().value_or(1) - 1));
+}
+
+ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+                 const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
+{
+    Tally tally(breakdown);
+    addDifficultyTerms(tally, shape, fingering, weights);
     const double difficulty = tally.total;
 
     tally.add("root not in bass", facts.rootInBass ? 0.0 : weights.rootNotInBass);
@@ -99,6 +104,13 @@ ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const Shap
                       const RankingWeights& weights)
 {
     return score(shape, fingering, facts, profile, weights, nullptr);
+}
+
+double shapeDifficulty(const Shape& shape, const Fingering& fingering, const RankingWeights& weights)
+{
+    Tally tally(nullptr);
+    addDifficultyTerms(tally, shape, fingering, weights);
+    return tally.total;
 }
 
 RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,

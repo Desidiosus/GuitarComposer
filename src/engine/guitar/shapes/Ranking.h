@@ -69,6 +69,7 @@ struct ShapeScore
 
 ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
                       const RankingWeights& weights);
+double shapeDifficulty(const Shape& shape, const Fingering& fingering, const RankingWeights& weights);
 RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
                       const RankingWeights& weights);
 Difficulty difficultyLevel(double difficulty, const RankingWeights& weights);

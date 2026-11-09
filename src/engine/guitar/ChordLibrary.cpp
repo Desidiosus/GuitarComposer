@@ -74,15 +74,15 @@ Fingering fingeringFor(const Shape& shape, const ShapeKey& key, const ShapeLibra
     return storedOrFingered(shape, library.fingeringFor(key), kHandFingers).value_or(Fingering{});
 }
 
-double gripDifficulty(const Shape& shape, const Fingering& fingering, const Profile& profile)
+double gripDifficulty(const Shape& shape, const Fingering& fingering)
 {
-    return scoreShape(shape, fingering, ShapeFacts{}, profile, RankingWeights{}).difficulty;
+    return shapeDifficulty(shape, fingering, RankingWeights{});
 }
 
 Grip unnamedGrip(const Shape& shape, const ShapeKey& key, const CardSection section, const LibraryContext& context)
 {
     auto fingering = fingeringFor(shape, key, *context.library);
-    const auto difficulty = gripDifficulty(shape, fingering, context.profile);
+    const auto difficulty = gripDifficulty(shape, fingering);
     return {.shape = shape,
             .fingering = std::move(fingering),
             .section = section,
@@ -693,7 +693,7 @@ bool recordNewVariation(const ListedCard& entry, const std::span<const ListedCar
     return true;
 }
 
-void sortPlacedInListOrder(std::vector<ListedCard>& cards, const LibraryContext& context)
+void sortPlacedInListOrder(std::vector<ListedCard>& cards)
 {
     const auto isPlaced = [](const ListedCard& listed) { return listed.card.placed; };
     const auto placed = std::ranges::find_if(cards, isPlaced);
@@ -701,7 +701,7 @@ void sortPlacedInListOrder(std::vector<ListedCard>& cards, const LibraryContext&
     std::vector<std::pair<std::pair<ListRank, double>, ListedCard>> ranked;
     for (auto listed = placed; listed != placedEnd; ++listed)
     {
-        const auto difficulty = gripDifficulty(listed->card.shape, listed->card.fingering, context.profile);
+        const auto difficulty = gripDifficulty(listed->card.shape, listed->card.fingering);
         ranked.emplace_back(std::pair{listed->rank, difficulty}, std::move(*listed));
     }
     std::ranges::stable_sort(ranked, {}, [](const auto& entry) { return entry.first; });
@@ -842,7 +842,7 @@ std::vector<LibraryCard> libraryCards(const std::span<const Grip> listed, const 
             listedCards.push_back(std::move(entry));
         }
     }
-    sortPlacedInListOrder(listedCards, context);
+    sortPlacedInListOrder(listedCards);
     std::vector<LibraryCard> cards;
     std::ranges::move(listedCards | std::views::transform(&ListedCard::card), std::back_inserter(cards));
     return cards;
