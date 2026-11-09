@@ -185,9 +185,22 @@ std::string takeTriadMark(std::string& suffix)
     return "";
 }
 
-bool endsWithFigure(const std::string_view text)
+std::optional<Figure> takeFigure(std::string_view& text)
 {
-    return std::ranges::any_of(kFigures, [&](const Figure& figure) { return text.ends_with(figure.text); });
+    for (const auto& figure : kFigures)
+    {
+        if (text.ends_with(figure.text))
+        {
+            text.remove_suffix(figure.text.size());
+            return figure;
+        }
+    }
+    return std::nullopt;
+}
+
+bool endsWithFigure(std::string_view text)
+{
+    return takeFigure(text).has_value();
 }
 
 std::string symbolSuffix(const Chord& chord, const bool upperCase, const Catalogue& catalogue,
@@ -238,19 +251,6 @@ std::optional<NumeralDegree> parseDegree(const std::string_view text)
         if (text.starts_with(kLowerNumerals[i]))
         {
             return NumeralDegree{.degree = index + 1, .upperCase = false, .length = kLowerNumerals[i].size()};
-        }
-    }
-    return std::nullopt;
-}
-
-std::optional<Figure> takeFigure(std::string_view& text)
-{
-    for (const auto& figure : kFigures)
-    {
-        if (text.ends_with(figure.text))
-        {
-            text.remove_suffix(figure.text.size());
-            return figure;
         }
     }
     return std::nullopt;
@@ -510,28 +510,21 @@ bool hasFigure(const Shape shape, const std::int32_t inversion)
     return (isTriad(shape) && inversion >= 0 && inversion <= 2) || (isSeventh(shape) && inversion >= 0);
 }
 
+std::string shapeMark(const Shape shape, const SymbolStyle style, const bool inverted)
+{
+    return isTriad(shape) ? triadMark(shape) : seventhMark(shape, style, inverted);
+}
+
 std::string figuredSuffix(const Shape shape, const std::int32_t inversion, const SymbolStyle style)
 {
-    const auto mark = isTriad(shape) ? triadMark(shape) : seventhMark(shape, style, inversion != 0);
-    return mark + std::string(figureText(inversion, isSeventh(shape)));
+    return shapeMark(shape, style, inversion != 0) + std::string(figureText(inversion, isSeventh(shape)));
 }
 
 std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperCase, const Catalogue& catalogue,
                         const DisplayOptions& options)
 {
-    std::string suffix;
-    if (isTriad(shape))
-    {
-        suffix = triadMark(shape);
-    }
-    else if (isSeventh(shape))
-    {
-        suffix = seventhMark(shape, options.symbolStyle, false);
-    }
-    else
-    {
-        suffix = symbolSuffix(chord, upperCase, catalogue, options);
-    }
+    auto suffix = shape == Shape::Other ? symbolSuffix(chord, upperCase, catalogue, options)
+                                        : shapeMark(shape, options.symbolStyle, false);
 
     if (const auto bassInterval = chord.bassInterval())
     {
