@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/CapoSuggestion.h"
 
+#include "engine/guitar/RepeatedChords.h"
+
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <utility>
@@ -21,14 +22,8 @@ std::int32_t distanceFromC(const theory::Chord& chord)
 std::vector<std::optional<RankedShape>> bestShapes(const std::vector<theory::Chord>& chords, const Profile& profile,
                                                    const ShapeSources& sources)
 {
-    std::vector<std::optional<RankedShape>> shapes;
-    for (auto chord = chords.begin(); chord != chords.end(); ++chord)
-    {
-        const auto earlier = std::find(chords.begin(), chord, *chord);
-        shapes.push_back(earlier != chord ? shapes[static_cast<std::size_t>(earlier - chords.begin())]
-                                          : bestShape(*chord, profile, sources));
-    }
-    return shapes;
+    return perChordReusingRepeats(chords,
+                                  [&](const theory::Chord& chord) { return bestShape(chord, profile, sources); });
 }
 
 } // namespace

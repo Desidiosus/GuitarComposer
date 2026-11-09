@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/Voicing.h"
 
-#include <algorithm>
+#include "engine/guitar/RepeatedChords.h"
+
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 
@@ -36,19 +38,16 @@ VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& cata
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,
                          const Setup& setup)
 {
-    std::vector<VoicedChord> each;
+    auto each =
+        perChordReusingRepeats(chords, [&](const theory::Chord& chord) { return voiceChord(chord, catalogue, setup); });
     VoicedChords voiced;
-    for (auto chord = chords.begin(); chord != chords.end(); ++chord)
+    for (std::size_t index = 0; index < each.size(); ++index)
     {
-        const auto earlier = std::find(chords.begin(), chord, *chord);
-        auto voicing = earlier != chord ? each[static_cast<std::size_t>(earlier - chords.begin())]
-                                        : voiceChord(*chord, catalogue, setup);
-        if (!voicing.shape)
+        if (!each[index].shape)
         {
-            voiced.unplaced.push_back(each.size());
+            voiced.unplaced.push_back(index);
         }
-        voiced.notes.push_back(voicing.notes);
-        each.push_back(std::move(voicing));
+        voiced.notes.push_back(std::move(each[index].notes));
     }
     return voiced;
 }
