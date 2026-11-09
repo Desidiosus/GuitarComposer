@@ -85,7 +85,7 @@ struct FretRegion
 struct ShapePreferences
 {
     ShapeStyle style = ShapeStyle::Either;
-    std::optional<FretRegion> region;
+    std::optional<FretRegion> region = {};
     DifficultySet difficulties = DifficultySet::all();
     bool partialShapes = false;
 
@@ -99,7 +99,7 @@ struct Profile
     std::int32_t highestFret = kDefaultHighestFret;
     std::int32_t maxSpan = 4;
     std::int32_t maxFingers = kHandFingers;
-    ShapePreferences preferences;
+    ShapePreferences preferences = {};
 
     [[nodiscard]] Profile clamped() const;
     [[nodiscard]] std::int32_t fretsAboveCapo() const { return highestFret - capo; }

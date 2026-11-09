@@ -92,9 +92,9 @@ enum class KnownFilter : std::uint8_t
 
 struct LibraryFilter
 {
-    std::string search;
+    std::string search = {};
     ShowFilter show = ShowFilter::All;
-    std::optional<std::int32_t> rootPitchClass;
+    std::optional<std::int32_t> rootPitchClass = {};
     theory::ChordGroupSet chordGroups = theory::ChordGroupSet::all();
     NeckPosition position = NeckPosition::Any;
     KnownFilter known = KnownFilter::All;

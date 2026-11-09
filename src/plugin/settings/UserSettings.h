@@ -28,7 +28,7 @@ struct ChordNameSettings
 struct HandSettings
 {
     std::int32_t highestFret = guitar::Profile{}.highestFret;
-    guitar::ShapePreferences preferences;
+    guitar::ShapePreferences preferences = {};
 
     bool operator==(const HandSettings&) const = default;
 };
