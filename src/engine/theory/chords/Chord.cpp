@@ -78,11 +78,7 @@ Chord Chord::withoutBass() const
 
 Chord Chord::transposed(const Interval interval) const
 {
-    std::optional<Note> bass;
-    if (bass_)
-    {
-        bass = transpose(*bass_, interval);
-    }
+    const auto bass = bass_.transform([&](const Note note) { return transpose(note, interval); });
     return {transpose(root_, interval), formula_, bass};
 }
 

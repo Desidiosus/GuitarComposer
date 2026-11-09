@@ -135,10 +135,9 @@ Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const Spel
 Chord spelledChord(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
 {
     const Note root = spell(chord.root().pitchClass(), context, policy);
-    const auto bass = chord.bass();
-    return {root, chord.formula(),
-            bass ? std::optional(spellBass(Chord(root, chord.formula()), bass->pitchClass(), context, policy))
-                 : std::nullopt};
+    const auto bass = chord.bass().transform(
+        [&](const Note note) { return spellBass(Chord(root, chord.formula()), note.pitchClass(), context, policy); });
+    return {root, chord.formula(), bass};
 }
 
 Chord respell(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
