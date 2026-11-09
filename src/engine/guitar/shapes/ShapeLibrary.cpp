@@ -18,7 +18,7 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using data::Json;
+using data::Entry;
 using data::LoadError;
 using data::Reader;
 
@@ -72,6 +72,15 @@ std::vector<std::size_t> addableOpenStrings(const LibraryShape& shape, const the
     return strings;
 }
 
+void registerFingerings(const LibraryShape& shape, std::map<ShapeKey, Fingering>& fingerings)
+{
+    fingerings.try_emplace(ShapeKey::of(shape.shape, shape.tuning), shape.openFingering);
+    if (shape.movable)
+    {
+        fingerings.try_emplace(ShapeKey::of(shape.shape.movedBy(1), shape.tuning), shape.movedFingering);
+    }
+}
+
 void registerOpenStringExtensions(const LibraryShape& entry, const theory::ChordQuality& quality,
                                   std::map<ShapeKey, Fingering>& fingerings)
 {
@@ -106,73 +115,37 @@ std::optional<std::string> mutedStringError(const std::vector<std::int32_t>& fre
     return std::nullopt;
 }
 
-std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Json& entry, const std::string& path,
-                                                 const TuningCatalogue& tunings, const theory::Catalogue& chords)
+const theory::ChordQuality& readQuality(const Entry& entry, const theory::Catalogue& chords)
+{
+    return *entry.known("quality", [&](const std::string& id) { return chords.quality(id); });
+}
+
+LibraryShape readShape(const Entry& entry, const theory::ChordQuality& quality, const TuningCatalogue& tunings)
 {
     LibraryShape shape;
-    const auto quality =
-        reader.requiredKnown(entry, "quality", path, [&](const std::string& id) { return chords.quality(id); });
-    if (!quality)
-    {
-        return std::unexpected(quality.error());
-    }
-    shape.quality = (*quality)->id;
-
-    const auto tuning =
-        reader.requiredKnown(entry, "tuning", path, [&](const std::string& id) { return tunings.find(id); });
-    if (!tuning)
-    {
-        return std::unexpected(tuning.error());
-    }
-    shape.tuning = **tuning;
+    shape.quality = quality.id;
+    shape.tuning = *entry.known("tuning", [&](const std::string& id) { return tunings.find(id); });
     const std::int32_t strings = shape.tuning.stringCount();
 
-    const auto frets = perStringIntegers(reader, entry, "frets", path, strings, kMutedString, kFretLimit);
-    if (!frets)
+    const auto frets = perStringIntegers(entry, "frets", strings, kMutedString, kFretLimit);
+    const auto fingers = perStringIntegers(entry, "fingers", strings, 0, kHandFingers);
+    const auto openFingers = perStringIntegers(entry, "openFingers", strings, 0, kHandFingers);
+    const auto barres = perStringIntegers(entry, "barres", strings, kNoBarre, kFretLimit);
+    if (const auto error = mutedStringError(frets, fingers, openFingers, barres))
     {
-        return std::unexpected(frets.error());
-    }
-    const auto fingers = perStringIntegers(reader, entry, "fingers", path, strings, 0, kHandFingers);
-    if (!fingers)
-    {
-        return std::unexpected(fingers.error());
-    }
-    const auto openFingers = perStringIntegers(reader, entry, "openFingers", path, strings, 0, kHandFingers);
-    if (!openFingers)
-    {
-        return std::unexpected(openFingers.error());
-    }
-    const auto barres = perStringIntegers(reader, entry, "barres", path, strings, kNoBarre, kFretLimit);
-    if (!barres)
-    {
-        return std::unexpected(barres.error());
-    }
-    if (const auto error = mutedStringError(*frets, *fingers, *openFingers, *barres))
-    {
-        return reader.fail(path, *error);
+        entry.fail(*error);
     }
 
-    const auto rootString = reader.requiredInteger(entry, "rootString", path, 0, strings - 1);
-    if (!rootString)
+    shape.rootString = entry.integer("rootString", 0, strings - 1);
+    if (frets[static_cast<std::size_t>(shape.rootString)] == kMutedString)
     {
-        return std::unexpected(rootString.error());
+        entry.fail("rootString", "the root string is muted");
     }
-    if ((*frets)[static_cast<std::size_t>(*rootString)] == kMutedString)
-    {
-        return reader.fail(path + ".rootString", "the root string is muted");
-    }
-    shape.rootString = *rootString;
+    shape.movable = entry.boolean("movable");
 
-    const auto movable = reader.requiredBoolean(entry, "movable", path);
-    if (!movable)
-    {
-        return std::unexpected(movable.error());
-    }
-    shape.movable = *movable;
-
-    shape.shape = Shape{*frets};
-    shape.openFingering = Fingering{.fingers = *openFingers, .barres = barresFrom(*barres, *openFingers, false)};
-    shape.movedFingering = Fingering{.fingers = *fingers, .barres = barresFrom(*barres, *fingers, true)};
+    shape.shape = Shape{frets};
+    shape.openFingering = Fingering{.fingers = openFingers, .barres = barresFrom(barres, openFingers, false)};
+    shape.movedFingering = Fingering{.fingers = fingers, .barres = barresFrom(barres, fingers, true)};
     return shape;
 }
 
@@ -182,36 +155,25 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromJson(const std::string_
                                                               const TuningCatalogue& tunings,
                                                               const theory::Catalogue& chords)
 {
-    const Reader reader("shapes");
-    ShapeLibrary library;
-    const auto loaded = data::forEachEntry(
-        reader, shapesJson, "guitarcomposer.shapes", "shapes",
-        [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
+    return data::load(
+        [&]
         {
-            auto shape = readShape(reader, object, path, tunings, chords);
-            if (!shape)
+            ShapeLibrary library;
+            std::vector<const theory::ChordQuality*> qualities;
+            Reader("shapes").forEachEntry(shapesJson, "guitarcomposer.shapes", "shapes",
+                                          [&](const Entry& entry)
+                                          {
+                                              const auto& quality = readQuality(entry, chords);
+                                              library.shapes_.push_back(readShape(entry, quality, tunings));
+                                              qualities.push_back(&quality);
+                                              registerFingerings(library.shapes_.back(), library.fingerings_);
+                                          });
+            for (const auto& [shape, quality] : std::views::zip(library.shapes_, qualities))
             {
-                return std::unexpected(shape.error());
+                registerOpenStringExtensions(shape, *quality, library.fingerings_);
             }
-
-            library.fingerings_.try_emplace(ShapeKey::of(shape->shape, shape->tuning), shape->openFingering);
-            if (shape->movable)
-            {
-                library.fingerings_.try_emplace(ShapeKey::of(shape->shape.movedBy(1), shape->tuning),
-                                                shape->movedFingering);
-            }
-            library.shapes_.push_back(*std::move(shape));
-            return {};
+            return library;
         });
-    if (!loaded)
-    {
-        return std::unexpected(loaded.error());
-    }
-    for (const auto& entry : library.shapes_)
-    {
-        registerOpenStringExtensions(entry, *chords.quality(entry.quality), library.fingerings_);
-    }
-    return library;
 }
 
 std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromFile(const std::filesystem::path& path,

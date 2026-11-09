@@ -25,7 +25,7 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using data::Json;
+using data::Entry;
 using data::LoadError;
 using data::Reader;
 
@@ -39,61 +39,32 @@ struct Candidate
     RankedShape ranked;
 };
 
-std::expected<CommonShape, LoadError> readShape(const Reader& reader, const Json& entry, const std::string& path)
+CommonShape readShape(const Entry& entry)
 {
-    auto name = reader.requiredString(entry, "name", path);
-    if (!name)
-    {
-        return std::unexpected(name.error());
-    }
-    auto chord = theory::parsePlayableChord(*name);
+    auto name = entry.string("name");
+    auto chord = theory::parsePlayableChord(name);
     if (!chord)
     {
-        return reader.fail(Reader::childPath(path, "name"), "\"" + *name + "\" is not a chord name");
+        entry.fail("name", "\"" + name + "\" is not a chord name");
     }
-    auto frets = perStringIntegers(reader, entry, "frets", path, kSupportedStringCount, kMutedString, kFretLimit);
-    if (!frets)
+    auto frets = perStringIntegers(entry, "frets", kSupportedStringCount, kMutedString, kFretLimit);
+    if (std::ranges::none_of(frets, isSounding))
     {
-        return std::unexpected(frets.error());
+        entry.fail("frets", "expected at least one sounding string");
     }
-    if (std::ranges::none_of(*frets, isSounding))
-    {
-        return reader.fail(Reader::childPath(path, "frets"), "expected at least one sounding string");
-    }
-    return CommonShape{.name = *std::move(name), .chord = *std::move(chord), .shape = Shape{*std::move(frets)}};
+    return CommonShape{.name = std::move(name), .chord = *std::move(chord), .shape = Shape{std::move(frets)}};
 }
 
-std::expected<CommonShapeList, LoadError> readList(const Reader& reader, const Json& entry, const std::string& path,
-                                                   const TuningCatalogue& tunings)
+CommonShapeList readList(const Entry& entry, const TuningCatalogue& tunings)
 {
-    const auto tuning =
-        reader.requiredKnown(entry, "tuning", path, [&](const std::string& id) { return tunings.find(id); });
-    if (!tuning)
+    const auto* tuning = entry.known("tuning", [&](const std::string& id) { return tunings.find(id); });
+    if (!isSupportedTuning(*tuning))
     {
-        return std::unexpected(tuning.error());
-    }
-    if (!isSupportedTuning(**tuning))
-    {
-        return reader.fail(Reader::childPath(path, "tuning"), "expected a six-string guitar tuning");
+        entry.fail("tuning", "expected a six-string guitar tuning");
     }
 
-    CommonShapeList list{.tuning = **tuning, .shapes = {}};
-    const auto read =
-        data::forEachObject(reader, entry, "shapes", path,
-                            [&](const Json& object, const std::string& shapePath) -> std::expected<void, LoadError>
-                            {
-                                auto shape = readShape(reader, object, shapePath);
-                                if (!shape)
-                                {
-                                    return std::unexpected(shape.error());
-                                }
-                                list.shapes.push_back(*std::move(shape));
-                                return {};
-                            });
-    if (!read)
-    {
-        return std::unexpected(read.error());
-    }
+    CommonShapeList list{.tuning = *tuning, .shapes = {}};
+    entry.forEachObject("shapes", [&](const Entry& shape) { list.shapes.push_back(readShape(shape)); });
     return list;
 }
 
@@ -186,37 +157,31 @@ bool sameChord(const theory::Chord& first, const theory::Chord& second)
 std::expected<CommonShapes, LoadError> CommonShapes::fromJson(const std::string_view json,
                                                               const TuningCatalogue& tunings)
 {
-    const Reader reader("common shapes");
-    CommonShapes loaded;
-    const auto read = data::forEachEntry(
-        reader, json, kFormat, "lists",
-        [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
+    return data::load(
+        [&]
         {
-            auto list = readList(reader, object, path, tunings);
-            if (!list)
-            {
-                return std::unexpected(list.error());
-            }
-            if (loaded.listFor(list->tuning) != nullptr)
-            {
-                return reader.fail(Reader::childPath(path, "tuning"), "another list already has these string gaps");
-            }
-            loaded.lists_.push_back(*std::move(list));
-            return {};
-        });
-    if (!read)
-    {
-        return std::unexpected(read.error());
-    }
+            const Reader reader("common shapes");
+            CommonShapes loaded;
+            reader.forEachEntry(json, kFormat, "lists",
+                                [&](const Entry& entry)
+                                {
+                                    auto list = readList(entry, tunings);
+                                    if (loaded.listFor(list.tuning) != nullptr)
+                                    {
+                                        entry.fail("tuning", "another list already has these string gaps");
+                                    }
+                                    loaded.lists_.push_back(std::move(list));
+                                });
 
-    const auto standard =
-        std::ranges::find_if(loaded.lists_, [](const CommonShapeList& list) { return list.tuning.id == kStandardId; });
-    if (standard == loaded.lists_.end())
-    {
-        return reader.fail("lists", "missing the standard list");
-    }
-    loaded.standardIndex_ = static_cast<std::size_t>(standard - loaded.lists_.begin());
-    return loaded;
+            const auto standard = std::ranges::find_if(loaded.lists_, [](const CommonShapeList& list)
+                                                       { return list.tuning.id == kStandardId; });
+            if (standard == loaded.lists_.end())
+            {
+                throw data::LoadFailure(reader.fail("lists", "missing the standard list").error());
+            }
+            loaded.standardIndex_ = static_cast<std::size_t>(standard - loaded.lists_.begin());
+            return loaded;
+        });
 }
 
 std::expected<CommonShapes, LoadError> CommonShapes::fromFile(const std::filesystem::path& path,
