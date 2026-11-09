@@ -212,8 +212,7 @@ void ChordLibraryView::layOutIntro(juce::Rectangle<std::int32_t>& area)
 
 void ChordLibraryView::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).raised);
-    g.fillRoundedRectangle(introArea_.toFloat(), Metrics::kCornerRadius);
+    fillPanel(g, *this, introArea_.toFloat());
     intro_.draw(g, introArea_.reduced(Metrics::kTextInset, Metrics::kGap).toFloat());
 }
 

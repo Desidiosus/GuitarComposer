@@ -86,8 +86,7 @@ void TopBar::addView(const juce::String& name, const juce::String& hintText)
 
 void TopBar::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).raised);
-    g.fillRoundedRectangle(getLocalBounds().toFloat(), Metrics::kCornerRadius);
+    fillPanel(g, *this, getLocalBounds().toFloat());
 }
 
 void TopBar::resized()

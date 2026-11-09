@@ -134,6 +134,7 @@ juce::Font fontOfHeight(const juce::Component& component, float height);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
+void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
 

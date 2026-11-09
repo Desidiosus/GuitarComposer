@@ -244,6 +244,12 @@ void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
     g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));
 }
 
+void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
+{
+    g.setColour(paletteOf(component).raised);
+    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+}
+
 juce::Font textFont(const juce::Component& component)
 {
     return fontOfHeight(component, Metrics::kFontHeight);

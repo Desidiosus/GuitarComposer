@@ -126,8 +126,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     const auto& card = cards_[*item.card];
     const auto bounds = rectangleOf(item.bounds);
     const auto frame = bounds.toFloat().reduced(kFrameThickness / 2);
-    g.setColour(palette.raised);
-    g.fillRoundedRectangle(frame, Metrics::kCornerRadius);
+    fillPanel(g, *this, frame);
     g.setColour(palette.outline);
     g.drawRoundedRectangle(frame, Metrics::kCornerRadius, kFrameThickness);
 

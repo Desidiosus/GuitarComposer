@@ -96,8 +96,7 @@ std::int32_t FretboardView::preferredHeight() const
 
 void FretboardView::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).raised);
-    g.fillRoundedRectangle(getLocalBounds().toFloat(), Metrics::kCornerRadius);
+    fillPanel(g, *this, getLocalBounds().toFloat());
 }
 
 void FretboardView::lookAndFeelChanged()
