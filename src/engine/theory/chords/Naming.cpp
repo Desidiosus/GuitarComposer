@@ -242,11 +242,9 @@ std::vector<Interval> dyadIntervals(const std::int32_t semitones)
 std::tuple<std::int32_t, std::int32_t, std::int32_t, bool>
 dyadSpellingScore(const Note lower, const Note upper, const Note preferredLower, const Note preferredUpper)
 {
-    const std::int32_t lowerAlteration = std::abs(lower.alteration());
-    const std::int32_t upperAlteration = std::abs(upper.alteration());
-    return {(lowerAlteration > 1 ? 1 : 0) + (upperAlteration > 1 ? 1 : 0),
-            (lower != preferredLower ? 1 : 0) + (upper != preferredUpper ? 1 : 0), lowerAlteration + upperAlteration,
-            lower != preferredLower};
+    return {(hasDoubleAccidental(lower) ? 1 : 0) + (hasDoubleAccidental(upper) ? 1 : 0),
+            (lower != preferredLower ? 1 : 0) + (upper != preferredUpper ? 1 : 0),
+            std::abs(lower.alteration()) + std::abs(upper.alteration()), lower != preferredLower};
 }
 
 std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::int32_t upperPitchClass,
@@ -256,23 +254,21 @@ std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::i
     const Note preferredUpper = spell(upperPitchClass, context, policy);
     const std::int32_t semitones = positiveModulo(upperPitchClass - lowerPitchClass, kSemitonesPerOctave);
 
-    std::pair best{preferredLower, preferredUpper};
-    std::optional<std::tuple<std::int32_t, std::int32_t, std::int32_t, bool>> bestScore;
+    const auto score = [&](const std::pair<Note, Note>& dyad)
+    { return dyadSpellingScore(dyad.first, dyad.second, preferredLower, preferredUpper); };
+    std::optional<std::pair<Note, Note>> best;
     for (const Note lower : {preferredLower, spell(lowerPitchClass, {}, SpellingPolicy::Sharps),
                              spell(lowerPitchClass, {}, SpellingPolicy::Flats)})
     {
         for (const auto& interval : dyadIntervals(semitones))
         {
-            const Note upper = transpose(lower, interval);
-            if (const auto score = dyadSpellingScore(lower, upper, preferredLower, preferredUpper);
-                !bestScore || score < *bestScore)
+            if (const std::pair dyad{lower, transpose(lower, interval)}; !best || score(dyad) < score(*best))
             {
-                best = {lower, upper};
-                bestScore = score;
+                best = dyad;
             }
         }
     }
-    return best;
+    return *best;
 }
 
 ChordName singleNoteName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
@@ -399,17 +395,10 @@ ChordName describeDyad(const Chord& chord, const Catalogue& catalogue, const Dis
 
 const ChordQuality* simplestFittingQuality(const PitchClassSet relative, const Catalogue& catalogue)
 {
-    const ChordQuality* simplest = nullptr;
-    for (const auto& quality : catalogue.qualities())
-    {
-        if (quality.fits(relative) &&
-            (simplest == nullptr || std::tuple{quality.complexity, !quality.preferred} <
-                                        std::tuple{simplest->complexity, !simplest->preferred}))
-        {
-            simplest = &quality;
-        }
-    }
-    return simplest;
+    auto fitting =
+        catalogue.qualities() | std::views::filter([&](const ChordQuality& quality) { return quality.fits(relative); });
+    const auto simplest = std::ranges::min_element(fitting, {}, &ChordQuality::simplicityRank);
+    return simplest == fitting.end() ? nullptr : &*simplest;
 }
 
 std::string extrasText(const Chord& chord, const TriadShape& shape, const Accidentals accidentals)

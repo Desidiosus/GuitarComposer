@@ -70,7 +70,6 @@ Note tonicSpelling(const std::int32_t pitchClass, const ScaleType& type)
 {
     std::optional<Note> best;
     std::tuple<std::int32_t, std::int32_t, std::int32_t> bestScore{};
-
     for (std::int32_t index = 0; index < kLettersPerOctave; ++index)
     {
         const auto letter = letterFromIndex(index);
@@ -79,7 +78,6 @@ Note tonicSpelling(const std::int32_t pitchClass, const ScaleType& type)
         {
             continue;
         }
-
         const Note tonic(letter, alteration);
         if (const auto score = tonicScore(tonic, type); !best || score < bestScore)
         {

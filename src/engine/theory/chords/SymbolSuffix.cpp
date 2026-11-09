@@ -86,30 +86,36 @@ std::string omissionText(const std::vector<Interval>& omitted)
     return text;
 }
 
-std::optional<std::string> omissionSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)
+struct Omission
 {
-    const ChordQuality* best = nullptr;
-    std::vector<Interval> bestOmitted;
+    const ChordQuality* quality;
+    std::vector<Interval> omitted;
+
+    [[nodiscard]] auto rank() const { return std::tuple_cat(std::tuple{omitted.size()}, quality->simplicityRank()); }
+};
+
+std::optional<Omission> simplestOmission(const Chord& chord, const Catalogue& catalogue)
+{
+    std::optional<Omission> best;
     for (const auto& quality : catalogue.qualities())
     {
-        auto omitted = omittedTones(quality, chord);
-        if (!omitted)
+        if (auto omitted = omittedTones(quality, chord))
         {
-            continue;
+            if (Omission candidate{.quality = &quality, .omitted = *std::move(omitted)};
+                !best || candidate.rank() < best->rank())
+            {
+                best = std::move(candidate);
+            }
         }
-        if (best != nullptr && std::tuple{bestOmitted.size(), best->complexity, !best->preferred} <=
-                                   std::tuple{omitted->size(), quality.complexity, !quality.preferred})
-        {
-            continue;
-        }
-        best = &quality;
-        bestOmitted = *std::move(omitted);
     }
-    if (best == nullptr)
-    {
-        return std::nullopt;
-    }
-    return renderSymbol(*best, options) + omissionText(bestOmitted);
+    return best;
+}
+
+std::optional<std::string> omissionSuffix(const Chord& chord, const Catalogue& catalogue, const DisplayOptions& options)
+{
+    return simplestOmission(chord, catalogue)
+        .transform([&](const Omission& best)
+                   { return renderSymbol(*best.quality, options) + omissionText(best.omitted); });
 }
 
 class FormulaSuffixWriter

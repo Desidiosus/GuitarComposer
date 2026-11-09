@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 namespace guitarcomposer::theory
@@ -38,6 +39,7 @@ struct ChordQuality
 
     [[nodiscard]] const std::string& symbol(SymbolStyle style) const;
     [[nodiscard]] bool fits(PitchClassSet rootRelative) const;
+    [[nodiscard]] std::tuple<std::int32_t, bool> simplicityRank() const;
 };
 
 struct ScaleType

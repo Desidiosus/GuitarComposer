@@ -182,6 +182,11 @@ bool ChordQuality::fits(const PitchClassSet rootRelative) const
     return requiredMask.isSubsetOf(rootRelative) && rootRelative.isSubsetOf(mask);
 }
 
+std::tuple<std::int32_t, bool> ChordQuality::simplicityRank() const
+{
+    return {complexity, !preferred};
+}
+
 LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std::string_view scalesJson)
 {
     return data::load(
