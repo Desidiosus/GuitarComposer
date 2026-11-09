@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -505,18 +506,6 @@ TEST_CASE("a chord search on a slash chord needs that bass", "[chord-library]")
     CHECK_FALSE(hasCardWith(cards, kOpenCGrip));
 }
 
-TEST_CASE("root alone places movable grips at that root", "[chord-library]")
-{
-    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassB});
-
-    REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
-    for (const auto& card : cards | std::views::filter(&LibraryCard::placed))
-    {
-        CHECK(card.section == CardSection::Movable);
-        CHECK(notesRoot(card.shape) == kPitchClassB);
-    }
-}
-
 TEST_CASE("chord groups keep grips whose types are in them", "[chord-library]")
 {
     const auto cards = cardsFor(LibraryFilter{.chordGroups = chordGroupsOf({theory::ChordGroup::Sevenths})});
@@ -690,9 +679,11 @@ TEST_CASE("search text narrows a root and chord group filter", "[chord-library]"
     CHECK(std::ranges::all_of(cards, [](const LibraryCard& card) { return notesRoot(card.shape) == kPitchClassB; }));
 }
 
-TEST_CASE("root c sharp with flats spelling names cards d flat", "[chord-library]")
+TEST_CASE("root c sharp names cards with the spelling setting", "[chord-library]")
 {
-    const auto context = contextSpelling(theory::SpellingPolicy::Flats);
+    const auto [spelling, root] = GENERATE(table<theory::SpellingPolicy, std::string>(
+        {{theory::SpellingPolicy::Flats, "Db"}, {theory::SpellingPolicy::Sharps, "C#"}}));
+    const auto context = contextSpelling(spelling);
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassCSharp,
                                               .chordGroups = chordGroupsOf({theory::ChordGroup::MajorMinor})},
                                 context, standardGrips(context));
@@ -701,22 +692,7 @@ TEST_CASE("root c sharp with flats spelling names cards d flat", "[chord-library
     for (const auto& card : cards)
     {
         INFO(card.name);
-        CHECK(namesRoot(card.name, "Db"));
-    }
-}
-
-TEST_CASE("root c sharp with sharps spelling names cards c sharp", "[chord-library]")
-{
-    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
-    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassCSharp,
-                                              .chordGroups = chordGroupsOf({theory::ChordGroup::MajorMinor})},
-                                context, standardGrips(context));
-
-    REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
-    for (const auto& card : cards)
-    {
-        INFO(card.name);
-        CHECK(namesRoot(card.name, "C#"));
+        CHECK(namesRoot(card.name, root));
     }
 }
 
@@ -818,7 +794,7 @@ TEST_CASE("a chord search names every placed grip as that chord", "[chord-librar
     }
 }
 
-TEST_CASE("root alone names placed grips from that root", "[chord-library]")
+TEST_CASE("root alone places and names movable grips at that root", "[chord-library]")
 {
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassB});
 
@@ -826,6 +802,8 @@ TEST_CASE("root alone names placed grips from that root", "[chord-library]")
     for (const auto& card : cards | std::views::filter(&LibraryCard::placed))
     {
         INFO(card.name);
+        CHECK(card.section == CardSection::Movable);
+        CHECK(notesRoot(card.shape) == kPitchClassB);
         CHECK(namesRoot(card.name, "B"));
     }
 }
