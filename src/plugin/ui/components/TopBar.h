@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/sketch/History.h"
+#include "plugin/ui/components/IconButton.h"
 
 #include <cstdint>
 #include <functional>
@@ -25,18 +26,6 @@ class TopBar final : public juce::Component
     void lookAndFeelChanged() override;
 
   private:
-    class IconButton final : public juce::Button
-    {
-      public:
-        IconButton(const juce::String& name, juce::Path icon) : Button(name), icon_(std::move(icon)) {}
-
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-
-      private:
-        juce::Path icon_;
-    };
-
     class ViewTabs final : public juce::TabbedButtonBar
     {
       public:

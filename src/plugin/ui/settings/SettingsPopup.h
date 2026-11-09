@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/settings/ChordNameSettingsPage.h"
 #include "plugin/ui/settings/GeneralSettingsPage.h"
 #include "plugin/ui/settings/GuitarSettingsPage.h"
@@ -28,15 +29,6 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
     void userSettingsChanged() override;
 
   private:
-    class CloseButton final : public juce::Button
-    {
-      public:
-        CloseButton() : Button("Close") {}
-
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-    };
-
     class PageTabs final : public juce::TabbedComponent
     {
       public:
@@ -68,7 +60,7 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
     PageTabs tabs_;
     Dialog dialog_{tabs_};
     juce::Label title_{"Settings", "Settings"};
-    CloseButton closeButton_;
+    IconButton closeButton_;
 };
 
 } // namespace guitarcomposer::plugin

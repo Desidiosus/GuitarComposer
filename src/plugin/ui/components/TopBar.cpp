@@ -16,7 +16,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kIconSize = 0.7f;
+constexpr IconButtonStyle kBarButtonStyle{
+    .cornerRadius = Metrics::kCornerRadius - 1, .iconScale = 0.7f, .showsPressed = true};
 constexpr std::int32_t kHistoryButtonCount = 2;
 
 Hint historyHint(const juce::String& label, const juce::String& verb, const std::optional<std::string>& stepName)
@@ -36,22 +37,6 @@ void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& butto
 
 } // namespace
 
-void TopBar::IconButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bool isButtonDown)
-{
-    const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat();
-    const bool enabled = isEnabled();
-    const auto face = enabled && isButtonDown  ? palette.selection
-                      : enabled && isMouseOver ? palette.controlHover
-                                               : palette.control;
-    g.setColour(face);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius - 1);
-
-    const float iconSize = std::min(area.getWidth(), area.getHeight()) * kIconSize;
-    g.setColour(enabled ? palette.text : palette.dimText);
-    g.fillPath(icon_, icon_.getTransformToScaleToFit(area.withSizeKeepingCentre(iconSize, iconSize), true));
-}
-
 void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::String&)
 {
     onChosen_(index);
@@ -59,9 +44,10 @@ void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::S
 
 TopBar::TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen,
                std::function<void()> onUndo, std::function<void()> onRedo)
-    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize)),
-      tabs_(std::move(onViewChosen)), undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize)),
-      redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize))
+    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize), kBarButtonStyle),
+      tabs_(std::move(onViewChosen)),
+      undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize), kBarButtonStyle),
+      redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize), kBarButtonStyle)
 {
     settings_.onClick = std::move(onSettings);
     undo_.onClick = std::move(onUndo);

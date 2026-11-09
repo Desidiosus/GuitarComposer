@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/settings/SettingsPopup.h"
 
+#include "BinaryData.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
@@ -13,7 +14,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kCrossInset = 7.0f;
+constexpr float kCloseIconSize = 10.0f;
+constexpr IconButtonStyle kCloseButtonStyle{.cornerRadius = Metrics::kCornerRadius - 2,
+                                            .iconScale = kCloseIconSize / Metrics::kSmallButtonSize};
 constexpr std::int32_t kInactiveTabDrop = 3;
 
 class RaisedTabButton final : public juce::TabBarButton
@@ -70,16 +73,6 @@ class RaisedTabButton final : public juce::TabBarButton
 
 } // namespace
 
-void SettingsPopup::CloseButton::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat();
-    g.setColour(isMouseOver ? palette.controlHover : palette.control);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
-    g.setColour(palette.text);
-    drawCloseIcon(g, area.reduced(kCrossInset));
-}
-
 juce::TabBarButton* SettingsPopup::PageTabs::createTabButton(const juce::String& name, std::int32_t)
 {
     return new RaisedTabButton(name, getTabbedButtonBar());
@@ -120,7 +113,8 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 }
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
-    : settings_(settings), general_(settings, std::move(window)), chordNames_(settings), guitar_(settings)
+    : settings_(settings), general_(settings, std::move(window)), chordNames_(settings), guitar_(settings),
+      closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kCloseButtonStyle)
 {
     settings_.addListener(*this);
     setWantsKeyboardFocus(true);

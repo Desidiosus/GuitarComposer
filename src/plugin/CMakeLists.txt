@@ -52,6 +52,7 @@ target_sources(GuitarComposer PRIVATE
     PluginProcessor.cpp
     ui/Theme.cpp
     ui/Hint.cpp
+    ui/components/IconButton.cpp
     ui/components/TopBar.cpp
     ui/components/StatusBar.cpp
     ui/components/SegmentedChoice.cpp
