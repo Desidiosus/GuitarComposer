@@ -68,14 +68,9 @@ inline constexpr std::string_view kNoChords = R"({"format": "guitarcomposer.chor
 inline const std::string kValidQuality =
     R"({"id": "maj", "formula": ["1","3","5"], "symbol": {"pop": "", "long": "major"}, "complexity": 1})";
 
-inline guitarcomposer::theory::Catalogue catalogue()
-{
-    return guitarcomposer::theory::Catalogue::fromJson(kChordsJson, kScalesJson).value();
-}
-
 inline const guitarcomposer::theory::Catalogue& testCatalogue()
 {
-    static const auto kLoaded = catalogue();
+    static const auto kLoaded = guitarcomposer::theory::Catalogue::fromJson(kChordsJson, kScalesJson).value();
     return kLoaded;
 }
 

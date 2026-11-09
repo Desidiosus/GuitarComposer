@@ -42,7 +42,7 @@ std::string loaderPath(const std::string& pointer)
 
 TEST_CASE("qualities load with formulas and masks and symbols", "[catalogue]")
 {
-    const auto catalogue = testdata::catalogue();
+    const auto& catalogue = testCatalogue();
     const auto* minorSeventh = catalogue.quality("m7");
     REQUIRE(minorSeventh != nullptr);
 
@@ -59,7 +59,7 @@ TEST_CASE("qualities load with formulas and masks and symbols", "[catalogue]")
 
 TEST_CASE("qualities are found by their root-relative mask", "[catalogue]")
 {
-    const auto catalogue = testdata::catalogue();
+    const auto& catalogue = testCatalogue();
     const auto matches = catalogue.qualitiesWithMask(PitchClassSet::of({0, 3, 7, 10}));
     REQUIRE(matches.size() == 1);
     CHECK(matches.front()->id == "m7");
@@ -94,7 +94,7 @@ TEST_CASE("the best quality for a mask is the first of all qualities with that m
 
 TEST_CASE("scales are found by id or name or alias ignoring case", "[catalogue]")
 {
-    const auto catalogue = testdata::catalogue();
+    const auto& catalogue = testCatalogue();
     REQUIRE(catalogue.scale("Natural minor") != nullptr);
     CHECK(catalogue.scale("Natural minor")->id == "aeolian");
     CHECK(catalogue.scale("DORIAN")->id == "dorian");
@@ -105,7 +105,7 @@ TEST_CASE("scales are found by id or name or alias ignoring case", "[catalogue]"
 
 TEST_CASE("scale families and mood tags are listed once in catalogue order", "[catalogue]")
 {
-    const auto catalogue = testdata::catalogue();
+    const auto& catalogue = testCatalogue();
     CHECK(catalogue.scaleFamilies() ==
           std::vector<std::string>{"major", "harmonic-minor", "melodic-minor", "pentatonic", "blues"});
     CHECK(catalogue.moodTags() == std::vector<std::string>{"dark", "exotic", "bright", "dreamy"});
@@ -113,7 +113,7 @@ TEST_CASE("scale families and mood tags are listed once in catalogue order", "[c
 
 TEST_CASE("brightness orders the diatonic modes from Lydian to Locrian", "[catalogue]")
 {
-    const auto catalogue = testdata::catalogue();
+    const auto& catalogue = testCatalogue();
     CHECK(catalogue.scale("lydian")->brightness == 1.0);
     CHECK(catalogue.scale("locrian")->brightness == -1.0);
 
