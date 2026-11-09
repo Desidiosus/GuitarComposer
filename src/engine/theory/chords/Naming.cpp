@@ -417,9 +417,7 @@ std::string extrasText(const Chord& chord, const TriadShape& shape, const Accide
     const auto isExtra = [&](const Interval& interval)
     { return interval != kPerfectUnison && interval != shape.third && interval != shape.fifth; };
     const auto token = [&](const Interval& interval) { return interval.token(accidentals); };
-    const auto extras =
-        chord.formula() | std::views::filter(isExtra) | std::views::transform(token) | std::ranges::to<std::vector>();
-    return text::joined(extras, ", ");
+    return text::joined(chord.formula() | std::views::filter(isExtra) | std::views::transform(token), ", ");
 }
 
 std::string triadPlusExtrasText(const Chord& chord, const std::string& root, const DisplayOptions& options)
@@ -437,7 +435,7 @@ std::string triadPlusExtrasText(const Chord& chord, const std::string& root, con
 std::string noteListText(const Chord& chord, const Accidentals accidentals)
 {
     const auto format = [&](const Note note) { return formatNote(note, accidentals); };
-    return text::joined(chord.notes() | std::views::transform(format) | std::ranges::to<std::vector>(), " ");
+    return text::joined(chord.notes() | std::views::transform(format), " ");
 }
 
 } // namespace

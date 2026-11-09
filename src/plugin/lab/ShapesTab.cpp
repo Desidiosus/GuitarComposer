@@ -55,9 +55,9 @@ std::string fixed(const double value, const std::int32_t decimals)
 
 std::string omittedTones(const guitar::RankedShape& ranked)
 {
-    return joined(ranked.facts.omitted |
-                      std::views::transform([](const theory::Interval& interval) { return interval.token(); }),
-                  ", ");
+    return text::joined(ranked.facts.omitted |
+                            std::views::transform([](const theory::Interval& interval) { return interval.token(); }),
+                        ", ");
 }
 
 std::vector<std::string> barreLines(const guitar::RankedShape& ranked)
@@ -340,7 +340,8 @@ std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progre
         }
         rows.push_back({.capo = option.capo,
                         .text = capoName(option.capo) + kColumnSeparator + fixed(option.total, 1) + kColumnSeparator +
-                                joined(played, " ") + (option.playable() ? "" : "  (some chords have no shape)")});
+                                text::joined(played, " ") +
+                                (option.playable() ? "" : "  (some chords have no shape)")});
     }
     return rows;
 }

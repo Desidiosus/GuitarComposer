@@ -2,6 +2,7 @@
 #include "engine/guitar/shapes/Shape.h"
 
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/text/Join.h"
 #include "engine/text/Number.h"
 #include "engine/theory/pitch/Arithmetic.h"
 
@@ -38,16 +39,9 @@ std::optional<std::ranges::min_max_result<std::int32_t>> frettedRange(const std:
 std::string joinedNumbers(const std::vector<std::int32_t>& numbers, const std::string_view separator,
                           const bool mutedAsX)
 {
-    std::string text;
-    for (std::size_t index = 0; index < numbers.size(); ++index)
-    {
-        if (index > 0)
-        {
-            text += separator;
-        }
-        text += mutedAsX && numbers[index] == kMutedString ? kMutedSymbol : std::to_string(numbers[index]);
-    }
-    return text;
+    const auto numberText = [mutedAsX](const std::int32_t number)
+    { return mutedAsX && number == kMutedString ? kMutedSymbol : std::to_string(number); };
+    return text::joined(numbers | std::views::transform(numberText), separator);
 }
 
 std::optional<std::int32_t> numberFrom(const std::string_view token, const bool mutedAsX)

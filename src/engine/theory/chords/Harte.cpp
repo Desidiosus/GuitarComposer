@@ -145,11 +145,9 @@ std::expected<std::optional<Note>, ParseError> parseBass(const std::string_view 
 
 std::string degreeList(const std::vector<Interval>& formula)
 {
-    const auto degrees = formula |
-                         std::views::filter([](const Interval& interval) { return interval != kPerfectUnison; }) |
-                         std::views::transform([](const Interval& interval) { return interval.token(); }) |
-                         std::ranges::to<std::vector>();
-    return "(" + text::joined(degrees, ",") + ")";
+    const auto isDegree = [](const Interval& interval) { return interval != kPerfectUnison; };
+    const auto token = [](const Interval& interval) { return interval.token(); };
+    return "(" + text::joined(formula | std::views::filter(isDegree) | std::views::transform(token), ",") + ")";
 }
 
 std::string harteQuality(const std::vector<Interval>& formula)

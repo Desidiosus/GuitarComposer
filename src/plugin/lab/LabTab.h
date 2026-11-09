@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/guitar/shapes/ShapeGenerator.h"
+#include "engine/text/Join.h"
 #include "engine/theory/Errors.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/scales/Scale.h"
@@ -144,26 +145,10 @@ inline std::string wordErrorText(const std::string& word, const theory::ParseErr
     return "Can't read \"" + word + "\": " + (error.token == word ? error.message : parseErrorText(error));
 }
 
-template <std::ranges::input_range Parts> std::string joined(Parts&& parts, const std::string_view separator)
-{
-    std::string result;
-    bool first = true;
-    for (const auto& part : parts)
-    {
-        if (!first)
-        {
-            result += separator;
-        }
-        result += part;
-        first = false;
-    }
-    return result;
-}
-
 inline std::string joinedNumbers(const std::vector<std::int32_t>& numbers)
 {
-    return joined(numbers | std::views::transform([](const std::int32_t number) { return std::to_string(number); }),
-                  " ");
+    return text::joined(
+        numbers | std::views::transform([](const std::int32_t number) { return std::to_string(number); }), " ");
 }
 
 inline std::string yesOrNo(const bool value)
@@ -173,9 +158,9 @@ inline std::string yesOrNo(const bool value)
 
 inline std::string scaleNoteNames(const theory::Scale& scale, const theory::Accidentals accidentals)
 {
-    return joined(scale.notes() | std::views::transform([&](const theory::Note& note)
-                                                        { return theory::formatNote(note, accidentals); }),
-                  " ");
+    return text::joined(scale.notes() | std::views::transform([&](const theory::Note& note)
+                                                              { return theory::formatNote(note, accidentals); }),
+                        " ");
 }
 
 inline std::string tonicName(const std::int32_t pitchClass, const theory::Accidentals accidentals)

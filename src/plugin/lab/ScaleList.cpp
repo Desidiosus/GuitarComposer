@@ -32,7 +32,7 @@ std::string spelledIn(const theory::Scale& scale, const theory::PitchClassSet no
         return theory::formatNote(theory::spell(tonic + interval, {.key = scale}, options.spelling),
                                   options.accidentals);
     };
-    const auto names = joined(notes.transposed(-tonic).pitchClasses() | std::views::transform(spelled), " ");
+    const auto names = text::joined(notes.transposed(-tonic).pitchClasses() | std::views::transform(spelled), " ");
     return names.empty() ? "-" : names;
 }
 
@@ -82,7 +82,7 @@ std::string usageText(const std::int32_t commonness)
 std::string detailsText(const theory::ScaleMatch& match, const theory::DisplayOptions& options)
 {
     const auto& scale = match.scale;
-    const auto tags = joined(scale.type().tags, ", ");
+    const auto tags = text::joined(scale.type().tags, ", ");
     const std::vector<std::pair<std::string, std::string>> lines{
         {"Scale", scaleNoteNames(scale, options.accidentals)},
         {"Your notes in the scale", spelledIn(scale, match.matchedNotes, options)},

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/instrument/Tuning.h"
 
+#include "engine/text/Join.h"
 #include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <ranges>
 #include <string>
 #include <utility>
 
@@ -81,12 +83,8 @@ std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view tex
 
 std::string formatTuning(const Tuning& tuning, const theory::Accidentals accidentals)
 {
-    std::string text;
-    for (const auto& pitch : tuning.strings)
-    {
-        text += (text.empty() ? "" : " ") + theory::formatPitch(pitch, accidentals);
-    }
-    return text;
+    const auto format = [accidentals](const theory::Pitch& pitch) { return theory::formatPitch(pitch, accidentals); };
+    return text::joined(tuning.strings | std::views::transform(format), " ");
 }
 
 } // namespace guitarcomposer::guitar

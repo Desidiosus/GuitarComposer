@@ -24,7 +24,7 @@ constexpr auto kNoneYet = "(none yet)";
 std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions& options)
 {
     const auto& type = key.type();
-    const auto tags = joined(type.tags, ", ");
+    const auto tags = text::joined(type.tags, ", ");
 
     std::string text = theory::formatKey(key, options.accidentals) + "\n\n";
     text += "Notes:        " + scaleNoteNames(key, options.accidentals) + "\n";
@@ -52,7 +52,7 @@ std::string fittingQualities(const theory::Scale& key, const std::int32_t degree
     const auto root = key.notes()[static_cast<std::size_t>(degreeNumber - 1)];
     const auto named = [&](const theory::ChordQuality* quality)
     { return theory::describeChord(theory::Chord(root, quality->formula), catalogue, options).text; };
-    const auto names = joined(fitting | std::views::take(kQualitiesShown) | std::views::transform(named), ", ");
+    const auto names = text::joined(fitting | std::views::take(kQualitiesShown) | std::views::transform(named), ", ");
 
     return "Chord types on degree " + std::to_string(degreeNumber) + " (" + std::to_string(fitting.size()) + "):\n" +
            "  " + names + (fitting.size() > kQualitiesShown ? ", ..." : "") + "\n";

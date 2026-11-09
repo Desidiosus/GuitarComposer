@@ -2,16 +2,16 @@
 #pragma once
 
 #include <ranges>
-#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace guitarcomposer::text
 {
 
-inline std::string joined(const std::span<const std::string> parts, const std::string_view separator)
+template <std::ranges::input_range Parts> std::string joined(Parts&& parts, const std::string_view separator)
 {
-    return parts | std::views::join_with(separator) | std::ranges::to<std::string>();
+    return std::forward<Parts>(parts) | std::views::join_with(separator) | std::ranges::to<std::string>();
 }
 
 } // namespace guitarcomposer::text

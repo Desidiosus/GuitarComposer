@@ -201,7 +201,7 @@ NameNotesTab::Naming NameNotesTab::nameOf(const std::vector<std::int32_t>& notes
         const auto spelled = theory::spell(note % theory::kSemitonesPerOctave, {}, options.spelling);
         return theory::formatPitch(theory::Pitch::fromMidi(note, spelled), options.accidentals, options.octaves);
     };
-    const auto pitches = joined(notes | std::views::transform(pitchText), " ");
+    const auto pitches = text::joined(notes | std::views::transform(pitchText), " ");
 
     return {.name = named->text, .text = named->text + "\n\nRule:   " + ruleText(*named) + "\nNotes:  " + pitches};
 }

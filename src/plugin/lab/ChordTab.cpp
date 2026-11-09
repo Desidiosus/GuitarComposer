@@ -29,8 +29,8 @@ std::string chordFacts(const theory::Chord& chord, const guitar::VoicedChord& vo
 {
     const auto formatted = [&](const theory::Note& note) { return theory::formatNote(note, options.accidentals); };
     const auto token = [](const theory::Interval& interval) { return interval.token(); };
-    const auto notes = joined(chord.notes() | std::views::transform(formatted), " ");
-    const auto formula = joined(chord.formula() | std::views::transform(token), " ");
+    const auto notes = text::joined(chord.notes() | std::views::transform(formatted), " ");
+    const auto formula = text::joined(chord.formula() | std::views::transform(token), " ");
     const auto midi = joinedNumbers(voiced.notes);
 
     std::string lines = "Notes:    " + notes + "\nFormula:  " + formula;

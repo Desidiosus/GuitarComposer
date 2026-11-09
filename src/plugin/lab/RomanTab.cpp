@@ -131,7 +131,7 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
         }
         auto [notes, unplaced] = guitar::voiceChords(*numerals, catalogue, setup);
         analysis.chords = std::move(notes);
-        text += "  " + joined(names, "  ") + "\n" + noPositionLine("  ", names, unplaced);
+        text += "  " + text::joined(names, "  ") + "\n" + noPositionLine("  ", names, unplaced);
     }
 
     text += "\nChords to numerals:\n" + chordsToNumerals(chordsText, key, catalogue, options);
