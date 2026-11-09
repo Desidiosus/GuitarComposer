@@ -29,30 +29,41 @@ void addDistinct(std::vector<std::string>& values, const std::string& value)
     }
 }
 
-std::vector<Interval> readFormula(const Entry& entry)
+template <typename InvalidMessage>
+std::vector<Interval> readIntervals(const Entry& entry, const std::string& key, const InvalidMessage& invalidMessage)
 {
-    const auto tokens = entry.stringList(kFormulaKey);
-    if (tokens.empty())
-    {
-        entry.fail(kFormulaKey, "missing formula");
-    }
-
+    const auto tokens = entry.stringList(key);
     std::vector<Interval> intervals;
     for (std::size_t i = 0; i < tokens.size(); ++i)
     {
         const auto interval = parseInterval(tokens[i]);
         if (!interval)
         {
-            entry.fail(kFormulaKey, i, "invalid formula token \"" + tokens[i] + "\"");
-        }
-        if (std::ranges::find(intervals, *interval) != intervals.end())
-        {
-            entry.fail(kFormulaKey, i, "duplicate formula token");
+            entry.fail(key, i, invalidMessage(tokens[i]));
         }
         intervals.push_back(*interval);
     }
+    return intervals;
+}
 
-    if (std::ranges::find(intervals, kPerfectUnison) == intervals.end())
+std::vector<Interval> readFormula(const Entry& entry)
+{
+    auto intervals = readIntervals(entry, kFormulaKey,
+                                   [](const std::string& token) { return "invalid formula token \"" + token + "\""; });
+    if (intervals.empty())
+    {
+        entry.fail(kFormulaKey, "missing formula");
+    }
+
+    for (std::size_t i = 1; i < intervals.size(); ++i)
+    {
+        if (std::ranges::contains(intervals.begin(), intervals.begin() + i, intervals[i]))
+        {
+            entry.fail(kFormulaKey, i, "duplicate formula token");
+        }
+    }
+
+    if (!std::ranges::contains(intervals, kPerfectUnison))
     {
         entry.fail(kFormulaKey, "formula must contain the root \"1\"");
     }
@@ -63,16 +74,15 @@ std::vector<Interval> readFormula(const Entry& entry)
 
 std::vector<Interval> readOptionalTones(const Entry& entry, const std::vector<Interval>& formula)
 {
-    const auto optional = entry.stringList("optional");
-    std::vector<Interval> tones;
-    for (std::size_t i = 0; i < optional.size(); ++i)
+    constexpr auto kOptionalKey = "optional";
+    constexpr auto kNotInFormula = "optional tone not in formula";
+    auto tones = readIntervals(entry, kOptionalKey, [](const std::string&) { return kNotInFormula; });
+    for (std::size_t i = 0; i < tones.size(); ++i)
     {
-        const auto interval = parseInterval(optional[i]);
-        if (!interval || std::ranges::find(formula, *interval) == formula.end())
+        if (!std::ranges::contains(formula, tones[i]))
         {
-            entry.fail("optional", i, "optional tone not in formula");
+            entry.fail(kOptionalKey, i, kNotInFormula);
         }
-        tones.push_back(*interval);
     }
     return tones;
 }
@@ -115,10 +125,6 @@ std::vector<ChordQuality> loadQualities(const data::LoadScope& scope, const std:
 
 double brightnessOf(const std::vector<Interval>& formula)
 {
-    if (formula.empty())
-    {
-        return 0.0;
-    }
     double sum = 0.0;
     for (const auto& interval : formula)
     {
