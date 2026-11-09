@@ -244,6 +244,32 @@ class Reader
 };
 
 template <typename ReadEntry>
+std::expected<void, LoadError> forEachObject(const Reader& reader, const Json& object, const std::string& key,
+                                             const std::string& parent, const ReadEntry& readEntry)
+{
+    const auto entries = reader.requiredArray(object, key, parent);
+    if (!entries)
+    {
+        return std::unexpected(entries.error());
+    }
+
+    const auto arrayPath = Reader::childPath(parent, key);
+    for (std::size_t index = 0; index < (*entries)->size(); ++index)
+    {
+        const auto entry = reader.objectAt(**entries, index, arrayPath);
+        if (!entry)
+        {
+            return std::unexpected(entry.error());
+        }
+        if (const std::expected<void, LoadError> read = readEntry(**entry, Reader::itemPath(arrayPath, index)); !read)
+        {
+            return read;
+        }
+    }
+    return {};
+}
+
+template <typename ReadEntry>
 std::expected<void, LoadError> forEachEntry(const Reader& reader, const std::string_view text,
                                             const std::string_view format, const std::string& arrayKey,
                                             const ReadEntry& readEntry)
@@ -253,25 +279,7 @@ std::expected<void, LoadError> forEachEntry(const Reader& reader, const std::str
     {
         return std::unexpected(root.error());
     }
-    const auto entries = reader.requiredArray(*root, arrayKey, "");
-    if (!entries)
-    {
-        return std::unexpected(entries.error());
-    }
-
-    for (std::size_t index = 0; index < (*entries)->size(); ++index)
-    {
-        const auto object = reader.objectAt(**entries, index, arrayKey);
-        if (!object)
-        {
-            return std::unexpected(object.error());
-        }
-        if (const std::expected<void, LoadError> read = readEntry(**object, Reader::itemPath(arrayKey, index)); !read)
-        {
-            return read;
-        }
-    }
-    return {};
+    return forEachObject(reader, *root, arrayKey, "", readEntry);
 }
 
 template <typename Entry, typename ReadEntry>

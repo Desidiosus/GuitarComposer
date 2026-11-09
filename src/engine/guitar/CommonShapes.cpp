@@ -84,27 +84,23 @@ std::expected<CommonShapeList, LoadError> readList(const Reader& reader, const J
     {
         return reader.fail(Reader::childPath(path, "tuning"), "expected a six-string guitar tuning");
     }
-    const auto shapes = reader.requiredArray(entry, "shapes", path);
-    if (!shapes)
-    {
-        return std::unexpected(shapes.error());
-    }
 
     CommonShapeList list{.tuning = *tuning, .shapes = {}};
-    const auto shapesPath = Reader::childPath(path, "shapes");
-    for (std::size_t index = 0; index < (*shapes)->size(); ++index)
+    const auto read =
+        data::forEachObject(reader, entry, "shapes", path,
+                            [&](const Json& object, const std::string& shapePath) -> std::expected<void, LoadError>
+                            {
+                                auto shape = readShape(reader, object, shapePath);
+                                if (!shape)
+                                {
+                                    return std::unexpected(shape.error());
+                                }
+                                list.shapes.push_back(*std::move(shape));
+                                return {};
+                            });
+    if (!read)
     {
-        const auto object = reader.objectAt(**shapes, index, shapesPath);
-        if (!object)
-        {
-            return std::unexpected(object.error());
-        }
-        auto shape = readShape(reader, **object, Reader::itemPath(shapesPath, index));
-        if (!shape)
-        {
-            return std::unexpected(shape.error());
-        }
-        list.shapes.push_back(*std::move(shape));
+        return std::unexpected(read.error());
     }
     return list;
 }
