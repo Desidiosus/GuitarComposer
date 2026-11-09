@@ -17,9 +17,8 @@ namespace guitarcomposer::plugin
 class WindowSizeChoice final : public SettingControl
 {
   public:
-    WindowSizeChoice();
+    explicit WindowSizeChoice(std::function<void(WindowSize)> choose);
 
-    std::function<void(WindowSize)> onChoose;
     void setOffered(const std::vector<WindowSize>& offered);
     void setCurrent(WindowSize current);
 

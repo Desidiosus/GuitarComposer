@@ -70,11 +70,7 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
     root_.onChoose = choosing(filter_.rootPitchClass);
     addAndMakeVisible(root_);
 
-    chordType_.onGroupsChanged = [this](const theory::ChordGroupSet groups)
-    {
-        filter_.chordGroups = groups;
-        notify();
-    };
+    chordType_.onGroupsChanged = choosing(filter_.chordGroups);
     addAndMakeVisible(chordType_);
 
     position_.onChange = choosing(filter_.position);

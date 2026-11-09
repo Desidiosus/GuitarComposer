@@ -23,12 +23,14 @@ struct SketchSettings
 
 } // namespace
 
-SketchView::SketchView(GuitarComposerProcessor& processor) : processor_(processor), fretboard_(embeddedTunings())
+SketchView::SketchView(GuitarComposerProcessor& processor)
+    : processor_(processor),
+      fretboard_(embeddedTunings(),
+                 {.tuningChosen = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
+                  .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
+                  .noteClicked = [this](const FretClick& click)
+                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }})
 {
-    fretboard_.onTuningChosen = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); };
-    fretboard_.onCapoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); };
-    fretboard_.onNoteClicked = [this](const FretClick& click)
-    { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); };
     addAndMakeVisible(fretboard_);
     processor_.addChangeListener(this);
     refresh();

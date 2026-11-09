@@ -5,20 +5,15 @@
 
 #include <cstdint>
 #include <ranges>
+#include <utility>
 #include <vector>
 
 namespace guitarcomposer::plugin
 {
 
-WindowSizeChoice::WindowSizeChoice()
+WindowSizeChoice::WindowSizeChoice(std::function<void(WindowSize)> choose)
 {
-    menu_.onChoose = [this](const WindowSize size)
-    {
-        if (onChoose)
-        {
-            onChoose(size);
-        }
-    };
+    menu_.onChoose = std::move(choose);
     addAndMakeVisible(menu_);
 }
 

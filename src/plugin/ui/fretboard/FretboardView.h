@@ -16,14 +16,17 @@ namespace guitarcomposer::plugin
 class FretboardView final : public juce::Component
 {
   public:
-    explicit FretboardView(const guitar::TuningCatalogue& tunings);
+    struct Callbacks
+    {
+        std::function<void(const guitar::Tuning&)> tuningChosen;
+        std::function<void(std::int32_t)> capoChosen;
+        std::function<void(const FretClick&)> noteClicked;
+    };
+
+    FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
 
     void setModel(const FretboardModel& model);
     [[nodiscard]] std::int32_t preferredHeight() const;
-
-    std::function<void(const guitar::Tuning&)> onTuningChosen;
-    std::function<void(std::int32_t)> onCapoChosen;
-    std::function<void(const FretClick&)> onNoteClicked;
 
     void paint(juce::Graphics& g) override;
     void resized() override;

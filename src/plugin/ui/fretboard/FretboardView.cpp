@@ -27,32 +27,14 @@ juce::String tuningName(const guitar::Tuning& tuning)
 
 } // namespace
 
-FretboardView::FretboardView(const guitar::TuningCatalogue& tunings)
+FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks)
 {
     fillTunings(tunings);
     setHint(tuning_, {.label = "Tuning", .text = "Changes the guitar's tuning for this project."});
     setHint(capo_, {.label = "Capo", .text = "Sets the capo fret for this project."});
-    tuning_.onChoose = [this](const guitar::Tuning& tuning)
-    {
-        if (onTuningChosen)
-        {
-            onTuningChosen(tuning);
-        }
-    };
-    capo_.onChoose = [this](const std::int32_t capo)
-    {
-        if (onCapoChosen)
-        {
-            onCapoChosen(capo);
-        }
-    };
-    board_.onClick = [this](const FretClick& click)
-    {
-        if (onNoteClicked)
-        {
-            onNoteClicked(click);
-        }
-    };
+    tuning_.onChoose = std::move(callbacks.tuningChosen);
+    capo_.onChoose = std::move(callbacks.capoChosen);
+    board_.onClick = std::move(callbacks.noteClicked);
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);

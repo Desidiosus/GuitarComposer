@@ -25,11 +25,11 @@ std::vector<ValueChoice<std::int32_t>::Entry> fontSizeEntries()
 } // namespace
 
 GeneralSettingsPage::GeneralSettingsPage(SharedUserSettings& settings, WindowControls window)
-    : SettingsPage(settings), window_(std::move(window)), fontSize_(fontSizeEntries()),
+    : SettingsPage(settings), window_(std::move(window)),
+      windowSize_([this](const WindowSize size) { window_.chooseSize(size); }), fontSize_(fontSizeEntries()),
       windowSizeRow_(
           addRow("Window size", windowSize_, "Resizes the plugin window. You can also drag the window's edge."))
 {
-    windowSize_.onChoose = [this](const WindowSize size) { window_.chooseSize(size); };
     addRow("Font size", fontSize_, "Makes the text bigger or smaller.",
            [](auto& stored) -> auto& { return stored.window.fontPercent; });
     addRow("Theme", theme_, "Dark or light colours.", [](auto& stored) -> auto& { return stored.window.theme; });
