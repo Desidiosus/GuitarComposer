@@ -292,7 +292,7 @@ TEST_CASE("a known shape ranks above where it ranked before", "[generator][famil
 {
     const Shape cAtThirdFret{{kMutedString, 3, 5, 5, 5, kMutedString}};
     const auto before = rankOf(shapesFor("C"), cAtThirdFret);
-    const KnownShapes known{ShapeKey::of(cAtThirdFret, standardTuning())};
+    const KnownShapes known{standardKey(cAtThirdFret)};
     const auto shapes = shapesFor("C", {}, &known);
     const auto after = rankOf(shapes, cAtThirdFret);
     CHECK(after < before);
@@ -302,7 +302,7 @@ TEST_CASE("a known shape ranks above where it ranked before", "[generator][famil
 TEST_CASE("a known movable shape is known on every fret", "[generator][familiarity]")
 {
     const Shape dAtFifthFret{{kMutedString, 5, 7, 7, 7, kMutedString}};
-    const KnownShapes known{ShapeKey::of(Shape{{kMutedString, 3, 5, 5, 5, kMutedString}}, standardTuning())};
+    const KnownShapes known{standardKey(Shape{{kMutedString, 3, 5, 5, 5, kMutedString}})};
     const auto shapes = shapesFor("D", {}, &known);
     CHECK(shapes[rankOf(shapes, dAtFifthFret)].facts.familiarity == Familiarity::Known);
     CHECK(rankOf(shapes, dAtFifthFret) < rankOf(shapesFor("D"), dAtFifthFret));
@@ -311,7 +311,7 @@ TEST_CASE("a known movable shape is known on every fret", "[generator][familiari
 TEST_CASE("a known D grip from standard ranks as known in drop D", "[generator][familiarity]")
 {
     const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
-    const KnownShapes known{ShapeKey::of(dChord, standardTuning())};
+    const KnownShapes known{standardKey(dChord)};
     const Profile dropD{.tuning = parseTuning("D2 A2 D3 G3 B3 E4").value()};
     const auto shapes = shapesFor("D", dropD, &known);
     CHECK(shapes[rankOf(shapes, dChord)].facts.familiarity == Familiarity::Known);

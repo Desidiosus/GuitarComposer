@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/settings/UserSettingsFile.h"
 
+#include "GuitarTestData.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <tuple>
 
@@ -35,8 +37,8 @@ class ScratchFolder
     juce::File folder_ = juce::File::createTempFile("");
 };
 
-const guitar::ShapeKey kOpenC = guitar::ShapeKey::of(guitar::Shape{{-1, 3, 2, 0, 1, 0}}, guitar::standardTuning());
-const guitar::ShapeKey kOpenG = guitar::ShapeKey::of(guitar::Shape{{3, 2, 0, 0, 0, 3}}, guitar::standardTuning());
+const guitar::ShapeKey kOpenC = testdata::standardKey(guitar::Shape{{-1, 3, 2, 0, 1, 0}});
+const guitar::ShapeKey kOpenG = testdata::standardKey(guitar::Shape{{3, 2, 0, 0, 0, 3}});
 
 UserSettings currentOf(const UserSettingsFile& store)
 {

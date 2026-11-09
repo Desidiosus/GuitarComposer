@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/settings/UserSettings.h"
 
+#include "GuitarTestData.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
@@ -19,7 +21,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
     settings.window = {
         .size = {.width = 1600, .height = 1000}, .fontPercent = 125, .theme = ColourTheme::Light, .statusBar = false};
-    settings.knownShapes.insert(guitar::ShapeKey::of(guitar::Shape{{-1, 3, 2, 0, 1, 0}}, guitar::standardTuning()));
+    settings.knownShapes.insert(testdata::standardKey(guitar::Shape{{-1, 3, 2, 0, 1, 0}}));
     CHECK(userSettingsFromJson(toJson(settings)) == settings);
 }
 

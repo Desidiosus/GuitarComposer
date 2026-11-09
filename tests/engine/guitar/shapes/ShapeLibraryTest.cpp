@@ -33,22 +33,21 @@ TEST_CASE("the shipped library holds every reference shape", "[library][data]")
 TEST_CASE("library shapes are familiar where they stand and up the neck if movable", "[library]")
 {
     const auto& library = shippedShapes();
-    const auto standard = standardTuning();
-    CHECK(library.isFamiliar(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standard)));
-    CHECK(library.isFamiliar(ShapeKey::of(Shape{{5, 7, 7, 6, 5, 5}}, standard)));
-    CHECK(library.isFamiliar(ShapeKey::of(Shape{{kMutedString, 3, 2, 3, 1, 0}}, standard)));
-    CHECK_FALSE(library.isFamiliar(ShapeKey::of(Shape{{kMutedString, 5, 4, 5, 3, 2}}, standard)));
+    CHECK(library.isFamiliar(standardKey(Shape{{0, 2, 2, 1, 0, 0}})));
+    CHECK(library.isFamiliar(standardKey(Shape{{5, 7, 7, 6, 5, 5}})));
+    CHECK(library.isFamiliar(standardKey(Shape{{kMutedString, 3, 2, 3, 1, 0}})));
+    CHECK_FALSE(library.isFamiliar(standardKey(Shape{{kMutedString, 5, 4, 5, 3, 2}})));
     CHECK_FALSE(library.isFamiliar(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, tuningNamed("drop-d"))));
 }
 
 TEST_CASE("a familiar shape keeps its stored fingering", "[library]")
 {
-    const auto* openE = shippedShapes().fingeringFor(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standardTuning()));
+    const auto* openE = shippedShapes().fingeringFor(standardKey(Shape{{0, 2, 2, 1, 0, 0}}));
     REQUIRE(openE != nullptr);
     CHECK(openE->fingers == std::vector{0, 2, 3, 1, 0, 0});
     CHECK(openE->barres.empty());
 
-    const auto* eShape = shippedShapes().fingeringFor(ShapeKey::of(Shape{{3, 5, 5, 4, 3, 3}}, standardTuning()));
+    const auto* eShape = shippedShapes().fingeringFor(standardKey(Shape{{3, 5, 5, 4, 3, 3}}));
     REQUIRE(eShape != nullptr);
     CHECK(eShape->fingers == std::vector{1, 3, 4, 2, 1, 1});
     CHECK(eShape->barres == std::vector{Barre{.firstString = 0, .lastString = 5, .finger = 1}});
@@ -56,7 +55,7 @@ TEST_CASE("a familiar shape keeps its stored fingering", "[library]")
 
 TEST_CASE("a barre with a shorter barre nested inside it keeps its full width", "[library]")
 {
-    const auto* fingering = shippedShapes().fingeringFor(ShapeKey::of(Shape{{4, 6, 5, 5, 4, 6}}, standardTuning()));
+    const auto* fingering = shippedShapes().fingeringFor(standardKey(Shape{{4, 6, 5, 5, 4, 6}}));
     REQUIRE(fingering != nullptr);
     CHECK(fingering->barres == std::vector{Barre{.firstString = 0, .lastString = 4, .finger = 1},
                                            Barre{.firstString = 2, .lastString = 3, .finger = 2}});
@@ -64,9 +63,7 @@ TEST_CASE("a barre with a shorter barre nested inside it keeps its full width", 
 
 TEST_CASE("an added open chord-tone string keeps a familiar shape familiar", "[library]")
 {
-    const auto standard = standardTuning();
-    const auto* fingering =
-        shippedShapes().fingeringFor(ShapeKey::of(Shape{{0, 2, 2, kMutedString, kMutedString, 0}}, standard));
+    const auto* fingering = shippedShapes().fingeringFor(standardKey(Shape{{0, 2, 2, kMutedString, kMutedString, 0}}));
     REQUIRE(fingering != nullptr);
     CHECK(fingering->fingers == std::vector{0, 2, 3, 0, 0, 0});
     CHECK(fingering->barres.empty());
@@ -74,17 +71,14 @@ TEST_CASE("an added open chord-tone string keeps a familiar shape familiar", "[l
 
 TEST_CASE("an added open string outside the chord does not make a shape familiar", "[library]")
 {
-    const auto standard = standardTuning();
-    CHECK(
-        shippedShapes().isFamiliar(ShapeKey::of(Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}}, standard)));
-    CHECK_FALSE(shippedShapes().isFamiliar(ShapeKey::of(Shape{{0, 2, 2, 0, kMutedString, kMutedString}}, standard)));
+    CHECK(shippedShapes().isFamiliar(standardKey(Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}})));
+    CHECK_FALSE(shippedShapes().isFamiliar(standardKey(Shape{{0, 2, 2, 0, kMutedString, kMutedString}})));
 }
 
 TEST_CASE("an added open string below the lowest sounding one is not familiar", "[library]")
 {
-    const auto standard = standardTuning();
-    CHECK(shippedShapes().isFamiliar(ShapeKey::of(Shape{{kMutedString, kMutedString, 0, 2, 1, 2}}, standard)));
-    CHECK_FALSE(shippedShapes().isFamiliar(ShapeKey::of(Shape{{kMutedString, 0, 0, 2, 1, 2}}, standard)));
+    CHECK(shippedShapes().isFamiliar(standardKey(Shape{{kMutedString, kMutedString, 0, 2, 1, 2}})));
+    CHECK_FALSE(shippedShapes().isFamiliar(standardKey(Shape{{kMutedString, 0, 0, 2, 1, 2}})));
 }
 
 TEST_CASE("an open-string extension never replaces the fingering of a real entry", "[library]")
@@ -95,27 +89,22 @@ TEST_CASE("an open-string extension never replaces the fingering of a real entry
                                         .openFingers = "[0, 2, 3, 1, 0, 0]",
                                         .barres = noBarres});
     const auto real = shapeEntry({.openFingers = "[0, 3, 2, 1, 0, 0]", .barres = noBarres});
-    const auto library =
-        ShapeLibrary::fromJson(shapesJson(extendable + "," + real), shippedTunings(), shippedCatalogue());
-    REQUIRE(library.has_value());
+    const auto library = libraryFrom(extendable + "," + real);
 
-    const auto* fingering = library->fingeringFor(ShapeKey::of(Shape{{0, 2, 2, 1, 0, 0}}, standardTuning()));
+    const auto* fingering = library.fingeringFor(standardKey(Shape{{0, 2, 2, 1, 0, 0}}));
     REQUIRE(fingering != nullptr);
     CHECK(fingering->fingers == std::vector{0, 3, 2, 1, 0, 0});
 }
 
 TEST_CASE("a moved movable shape with an open string added is not familiar", "[library]")
 {
-    const auto library = ShapeLibrary::fromJson(shapesJson(shapeEntry({.frets = "[0, -1, 2, 1, 0, 0]",
-                                                                       .fingers = "[1, 0, 4, 2, 1, 1]",
-                                                                       .openFingers = "[0, 0, 2, 1, 0, 0]",
-                                                                       .barres = "[-1, -1, -1, -1, -1, -1]"})),
-                                                shippedTunings(), shippedCatalogue());
-    REQUIRE(library.has_value());
+    const auto library = libraryFrom(shapeEntry({.frets = "[0, -1, 2, 1, 0, 0]",
+                                                 .fingers = "[1, 0, 4, 2, 1, 1]",
+                                                 .openFingers = "[0, 0, 2, 1, 0, 0]",
+                                                 .barres = "[-1, -1, -1, -1, -1, -1]"}));
 
-    const auto standard = standardTuning();
-    CHECK(library->isFamiliar(ShapeKey::of(Shape{{1, kMutedString, 3, 2, 1, 1}}, standard)));
-    CHECK_FALSE(library->isFamiliar(ShapeKey::of(Shape{{1, 0, 3, 2, 1, 1}}, standard)));
+    CHECK(library.isFamiliar(standardKey(Shape{{1, kMutedString, 3, 2, 1, 1}})));
+    CHECK_FALSE(library.isFamiliar(standardKey(Shape{{1, 0, 3, 2, 1, 1}})));
 }
 
 TEST_CASE("every reference shape can be fingered and three in four match it exactly", "[library][fingering]")
@@ -144,7 +133,7 @@ TEST_CASE("every reference shape can be fingered and three in four match it exac
 
 TEST_CASE("the shape loader reports the offending path", "[library]")
 {
-    CHECK(ShapeLibrary::fromJson(shapesJson(shapeEntry({})), shippedTunings(), shippedCatalogue()).has_value());
+    libraryFrom(shapeEntry({}));
 
     CHECK(loadErrorOf(shapeEntry({.quality = R"("nope")"})).path == "shapes[0].quality");
     CHECK(loadErrorOf(shapeEntry({.tuning = R"("nope")"})).path == "shapes[0].tuning");

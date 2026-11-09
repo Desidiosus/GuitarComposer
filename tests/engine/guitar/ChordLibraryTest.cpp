@@ -129,12 +129,11 @@ ShapeLibrary libraryHolding(const Shape& shape, const std::string& tuningId)
     {
         frets += (frets.empty() ? "" : ", ") + std::to_string(fret);
     }
-    const auto json = shapesJson(shapeEntry({.tuning = '"' + tuningId + '"',
-                                             .frets = "[" + frets + "]",
-                                             .fingers = "[0, 0, 0, 0, 0, 0]",
-                                             .openFingers = "[0, 0, 0, 0, 0, 0]",
-                                             .barres = "[-1, -1, -1, -1, -1, -1]"}));
-    return ShapeLibrary::fromJson(json, shippedTunings(), shippedCatalogue()).value();
+    return libraryFrom(shapeEntry({.tuning = '"' + tuningId + '"',
+                                   .frets = "[" + frets + "]",
+                                   .fingers = "[0, 0, 0, 0, 0, 0]",
+                                   .openFingers = "[0, 0, 0, 0, 0, 0]",
+                                   .barres = "[-1, -1, -1, -1, -1, -1]"}));
 }
 
 std::vector<Grip> gripsFromLibraryOnly(const ShapeLibrary& library, const Tuning& tuning)
@@ -143,11 +142,6 @@ std::vector<Grip> gripsFromLibraryOnly(const ShapeLibrary& library, const Tuning
     context.library = &library;
     context.profile.tuning = tuning;
     return libraryGrips(context, CommonShapeList{.tuning = tuning, .shapes = {}});
-}
-
-ShapeKey standardKey(const Shape& shape)
-{
-    return ShapeKey::of(shape, standardTuning());
 }
 
 std::vector<const Grip*> gripsWithKey(const std::vector<Grip>& grips, const Shape& shape)

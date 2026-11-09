@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace testdata
 {
@@ -65,6 +66,19 @@ inline std::optional<guitarcomposer::theory::ChordName> notesName(const guitarco
 inline std::string shapesJson(const std::string& entries)
 {
     return R"({"format": "guitarcomposer.shapes", "version": 1, "shapes": [)" + entries + "]}";
+}
+
+inline guitarcomposer::guitar::ShapeLibrary libraryFrom(const std::string& entries)
+{
+    auto loaded =
+        guitarcomposer::guitar::ShapeLibrary::fromJson(shapesJson(entries), shippedTunings(), shippedCatalogue());
+    REQUIRE(loaded.has_value());
+    return std::move(*loaded);
+}
+
+inline guitarcomposer::guitar::ShapeKey standardKey(const guitarcomposer::guitar::Shape& shape)
+{
+    return guitarcomposer::guitar::ShapeKey::of(shape, guitarcomposer::guitar::standardTuning());
 }
 
 struct ShapeFields
