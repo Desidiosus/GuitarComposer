@@ -368,17 +368,27 @@ bool inRangeAfterMove(const Shape& shape, const std::int32_t distance, const Nec
     return inFretRange(shape.lowestFret().value_or(0) + distance, position);
 }
 
-bool playsNotes(const Shape& shape, const theory::ChordTones& chord, const Profile& profile)
+std::optional<theory::NoteInput> soundingInput(const Shape& shape, const Profile& profile)
 {
     const auto notes = shape.midiNotes(profile);
     if (notes.empty())
     {
-        return false;
+        return std::nullopt;
     }
-    const auto sounding = theory::NoteInput::fromMidi(notes);
-    const auto bassFits = !chord.bass || sounding.bassPitchClass == *chord.bass;
-    return sounding.pitchClasses.contains(chord.root) && sounding.pitchClasses.isSubsetOf(chord.allowed) &&
-           chord.required.isSubsetOf(sounding.pitchClasses) && bassFits;
+    return theory::NoteInput::fromMidi(notes);
+}
+
+bool fitsChord(const theory::PitchClassSet sounding, const std::int32_t bassPitchClass, const theory::ChordTones& chord)
+{
+    const auto bassFits = !chord.bass || bassPitchClass == *chord.bass;
+    return sounding.contains(chord.root) && sounding.isSubsetOf(chord.allowed) && chord.required.isSubsetOf(sounding) &&
+           bassFits;
+}
+
+bool playsNotes(const Shape& shape, const theory::ChordTones& chord, const Profile& profile)
+{
+    const auto sounding = soundingInput(shape, profile);
+    return sounding && fitsChord(sounding->pitchClasses, sounding->bassPitchClass, chord);
 }
 
 template <typename Fits>
@@ -403,8 +413,17 @@ std::optional<std::int32_t> firstMove(const Shape& shape, const NeckPosition pos
 std::optional<std::int32_t> moveForChord(const Shape& shape, const theory::ChordTones& chord,
                                          const NeckPosition position, const LibraryContext& context)
 {
-    return firstMove(shape, position, context, [&](const std::int32_t distance)
-                     { return playsNotes(shape.movedBy(distance), chord, context.profile); });
+    const auto sounding = soundingInput(shape, context.profile);
+    if (!sounding)
+    {
+        return std::nullopt;
+    }
+    return firstMove(shape, position, context,
+                     [&](const std::int32_t distance)
+                     {
+                         return fitsChord(sounding->pitchClasses.transposed(distance),
+                                          theory::pitchClassOf(sounding->bassPitchClass + distance), chord);
+                     });
 }
 
 std::optional<std::int32_t> moveToRoot(const Grip& grip, const std::int32_t rootPitchClass, const NeckPosition position,
@@ -426,11 +445,10 @@ LibraryCard cardAsListed(const Grip& grip)
             .known = false};
 }
 
-LibraryCard placedCard(const Grip& grip, const std::int32_t distance, std::string name)
+LibraryCard placedCard(const Grip& grip, const std::int32_t distance)
 {
     auto card = cardAsListed(grip);
     card.shape = grip.shape.movedBy(distance);
-    card.name = std::move(name);
     card.placed = true;
     return card;
 }
@@ -481,7 +499,11 @@ std::optional<LibraryCard> cardForChord(const Grip& grip, const NamedChord& sear
     return moveForChord(grip.shape, searched.notes, position, context)
         .transform(
             [&](const std::int32_t distance)
-            { return placedCard(grip, distance, nameAsSearched(grip.shape.movedBy(distance), searched, context)); });
+            {
+                auto card = placedCard(grip, distance);
+                card.name = nameAsSearched(card.shape, searched, context);
+                return card;
+            });
 }
 
 std::string movedGripName(const Grip& grip, const std::int32_t distance, const LibraryContext& context)
@@ -515,8 +537,13 @@ std::optional<LibraryCard> cardForRootAndGroups(const Grip& grip, const LibraryF
     if (grip.section == CardSection::Movable)
     {
         return moveToRoot(grip, *filter.rootPitchClass, filter.position, context)
-            .transform([&](const std::int32_t distance)
-                       { return placedCard(grip, distance, movedGripName(grip, distance, context)); });
+            .transform(
+                [&](const std::int32_t distance)
+                {
+                    auto card = placedCard(grip, distance);
+                    card.name = movedGripName(grip, distance, context);
+                    return card;
+                });
     }
     if (grip.chord->root().pitchClass() != *filter.rootPitchClass)
     {
