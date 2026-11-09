@@ -13,9 +13,7 @@ namespace guitarcomposer::theory
 namespace
 {
 
-using data::Json;
-using data::loadEntries;
-using data::LoadError;
+using data::Entry;
 using data::Reader;
 using data::readFile;
 
@@ -31,99 +29,61 @@ void addDistinct(std::vector<std::string>& values, const std::string& value)
     }
 }
 
-std::expected<std::vector<Interval>, LoadError> readFormula(const Reader& reader, const Json& object,
-                                                            const std::string& parent)
+std::vector<Interval> readFormula(const Entry& entry)
 {
-    const auto path = Reader::childPath(parent, kFormulaKey);
-    if (!object.contains(kFormulaKey) || !object[kFormulaKey].is_array() || object[kFormulaKey].empty())
+    const auto tokens = entry.stringList(kFormulaKey);
+    if (tokens.empty())
     {
-        return reader.fail(path, "missing formula");
+        entry.fail(kFormulaKey, "missing formula");
     }
 
     std::vector<Interval> intervals;
-    for (std::size_t i = 0; i < object[kFormulaKey].size(); ++i)
+    for (std::size_t i = 0; i < tokens.size(); ++i)
     {
-        const auto tokenPath = Reader::itemPath(path, i);
-        const auto& item = object[kFormulaKey][i];
-        if (!item.is_string())
-        {
-            return reader.fail(tokenPath, "expected a formula token");
-        }
-        const auto interval = parseInterval(item.get<std::string>());
+        const auto interval = parseInterval(tokens[i]);
         if (!interval)
         {
-            return reader.fail(tokenPath, "invalid formula token \"" + item.get<std::string>() + "\"");
+            entry.fail(kFormulaKey, i, "invalid formula token \"" + tokens[i] + "\"");
         }
         if (std::ranges::find(intervals, *interval) != intervals.end())
         {
-            return reader.fail(tokenPath, "duplicate formula token");
+            entry.fail(kFormulaKey, i, "duplicate formula token");
         }
         intervals.push_back(*interval);
     }
 
     if (std::ranges::find(intervals, kPerfectUnison) == intervals.end())
     {
-        return reader.fail(path, "formula must contain the root \"1\"");
+        entry.fail(kFormulaKey, "formula must contain the root \"1\"");
     }
 
     std::ranges::sort(intervals);
     return intervals;
 }
 
-std::expected<std::vector<Interval>, LoadError> readOptionalTones(const Reader& reader, const Json& entry,
-                                                                  const std::string& path,
-                                                                  const std::vector<Interval>& formula)
+std::vector<Interval> readOptionalTones(const Entry& entry, const std::vector<Interval>& formula)
 {
-    const auto optional = reader.stringList(entry, "optional", path);
-    if (!optional)
-    {
-        return std::unexpected(optional.error());
-    }
-
+    const auto optional = entry.stringList("optional");
     std::vector<Interval> tones;
-    for (std::size_t i = 0; i < optional->size(); ++i)
+    for (std::size_t i = 0; i < optional.size(); ++i)
     {
-        const auto interval = parseInterval((*optional)[i]);
+        const auto interval = parseInterval(optional[i]);
         if (!interval || std::ranges::find(formula, *interval) == formula.end())
         {
-            return reader.fail(Reader::itemPath(path + ".optional", i), "optional tone not in formula");
+            entry.fail("optional", i, "optional tone not in formula");
         }
         tones.push_back(*interval);
     }
     return tones;
 }
 
-std::expected<ChordSymbols, LoadError> readSymbols(const Reader& reader, const Json& entry, const std::string& path)
+ChordSymbols readSymbols(const Entry& entry)
 {
-    const auto symbolObject = reader.requiredObject(entry, "symbol", path);
-    if (!symbolObject)
-    {
-        return std::unexpected(symbolObject.error());
-    }
-    const auto& symbol = **symbolObject;
-    const auto symbolPath = path + ".symbol";
-
+    const auto symbol = entry.object("symbol");
     ChordSymbols symbols;
-    auto pop = reader.requiredString(symbol, "pop", symbolPath);
-    if (!pop)
-    {
-        return std::unexpected(pop.error());
-    }
-    symbols.pop = std::move(*pop);
-
-    auto longName = reader.requiredString(symbol, "long", symbolPath);
-    if (!longName)
-    {
-        return std::unexpected(longName.error());
-    }
-    symbols.longName = std::move(*longName);
-
-    auto jazz = reader.optionalString(symbol, "jazz", symbolPath);
-    if (!jazz)
-    {
-        return std::unexpected(jazz.error());
-    }
-    symbols.jazz = std::move(*jazz);
+    symbols.pop = symbol.string("pop");
+    symbols.longName = symbol.string("long");
+    symbols.jazz = symbol.optionalString("jazz");
     return symbols;
 }
 
@@ -132,69 +92,25 @@ PitchClassSet requiredMaskOf(const PitchClassSet mask, const std::vector<Interva
     return (mask - pitchClassMask(optional)).with(0);
 }
 
-std::expected<ChordQuality, LoadError> readQuality(const Reader& reader, const Json& entry, const std::string& path,
-                                                   std::string id)
+ChordQuality readQuality(const Entry& entry, std::string id)
 {
     ChordQuality quality;
     quality.id = std::move(id);
-
-    auto formula = readFormula(reader, entry, path);
-    if (!formula)
-    {
-        return std::unexpected(formula.error());
-    }
-    quality.formula = std::move(*formula);
-
-    auto optional = readOptionalTones(reader, entry, path, quality.formula);
-    if (!optional)
-    {
-        return std::unexpected(optional.error());
-    }
-    quality.optional = std::move(*optional);
-
-    auto symbols = readSymbols(reader, entry, path);
-    if (!symbols)
-    {
-        return std::unexpected(symbols.error());
-    }
-    quality.symbols = std::move(*symbols);
-
-    auto aliases = reader.stringList(entry, "aliases", path);
-    if (!aliases)
-    {
-        return std::unexpected(aliases.error());
-    }
-    quality.aliases = std::move(*aliases);
-
-    const auto complexity = reader.requiredInteger(entry, "complexity", path, 1, 10);
-    if (!complexity)
-    {
-        return std::unexpected(complexity.error());
-    }
-    quality.complexity = *complexity;
-
-    const auto minor = reader.optionalBoolean(entry, "minor", path);
-    if (!minor)
-    {
-        return std::unexpected(minor.error());
-    }
-    quality.minor = *minor;
-
-    const auto preferred = reader.optionalBoolean(entry, "preferred", path);
-    if (!preferred)
-    {
-        return std::unexpected(preferred.error());
-    }
-    quality.preferred = *preferred;
-
+    quality.formula = readFormula(entry);
+    quality.optional = readOptionalTones(entry, quality.formula);
+    quality.symbols = readSymbols(entry);
+    quality.aliases = entry.stringList("aliases");
+    quality.complexity = entry.integer("complexity", 1, 10);
+    quality.minor = entry.optionalBoolean("minor");
+    quality.preferred = entry.optionalBoolean("preferred");
     quality.mask = pitchClassMask(quality.formula);
     quality.requiredMask = requiredMaskOf(quality.mask, quality.optional);
     return quality;
 }
 
-std::expected<std::vector<ChordQuality>, LoadError> loadQualities(const std::string_view text)
+std::vector<ChordQuality> loadQualities(const std::string_view text)
 {
-    return loadEntries<ChordQuality>(Reader("chords"), text, "guitarcomposer.chords", "qualities", readQuality);
+    return Reader("chords").loadEntries<ChordQuality>(text, "guitarcomposer.chords", "qualities", readQuality);
 }
 
 double brightnessOf(const std::vector<Interval>& formula)
@@ -211,83 +127,28 @@ double brightnessOf(const std::vector<Interval>& formula)
     return sum / static_cast<double>(formula.size()) / 3.0;
 }
 
-std::expected<ScaleType, LoadError> readScaleType(const Reader& reader, const Json& entry, const std::string& path,
-                                                  std::string id)
+ScaleType readScaleType(const Entry& entry, std::string id)
 {
     ScaleType scale;
     scale.id = std::move(id);
-
-    auto name = reader.requiredString(entry, "name", path);
-    if (!name)
-    {
-        return std::unexpected(name.error());
-    }
-    scale.name = std::move(*name);
-
-    auto formula = readFormula(reader, entry, path);
-    if (!formula)
-    {
-        return std::unexpected(formula.error());
-    }
-    scale.formula = std::move(*formula);
-
-    auto aliases = reader.stringList(entry, "aliases", path);
-    if (!aliases)
-    {
-        return std::unexpected(aliases.error());
-    }
-    scale.aliases = std::move(*aliases);
-
-    auto tags = reader.stringList(entry, "tags", path);
-    if (!tags)
-    {
-        return std::unexpected(tags.error());
-    }
-    scale.tags = std::move(*tags);
-
-    auto family = reader.optionalString(entry, "family", path);
-    if (!family)
-    {
-        return std::unexpected(family.error());
-    }
-    scale.family = std::move(*family);
-
-    auto parent = reader.optionalString(entry, "parent", path);
-    if (!parent)
-    {
-        return std::unexpected(parent.error());
-    }
-    scale.parent = parent->empty() ? scale.id : std::move(*parent);
-
-    const auto mode = reader.optionalInteger(entry, "mode", path, 1);
-    if (!mode)
-    {
-        return std::unexpected(mode.error());
-    }
-    scale.mode = *mode;
-
-    auto description = reader.optionalString(entry, "description", path);
-    if (!description)
-    {
-        return std::unexpected(description.error());
-    }
-    scale.description = std::move(*description);
-
-    const auto commonness = reader.requiredInteger(entry, "commonness", path, kLowestCommonness, kHighestCommonness);
-    if (!commonness)
-    {
-        return std::unexpected(commonness.error());
-    }
-    scale.commonness = *commonness;
-
+    scale.name = entry.string("name");
+    scale.formula = readFormula(entry);
+    scale.aliases = entry.stringList("aliases");
+    scale.tags = entry.stringList("tags");
+    scale.family = entry.optionalString("family");
+    auto parent = entry.optionalString("parent");
+    scale.parent = parent.empty() ? scale.id : std::move(parent);
+    scale.mode = entry.optionalInteger("mode", 1);
+    scale.description = entry.optionalString("description");
+    scale.commonness = entry.integer("commonness", kLowestCommonness, kHighestCommonness);
     scale.mask = pitchClassMask(scale.formula);
     scale.brightness = brightnessOf(scale.formula);
     return scale;
 }
 
-std::expected<std::vector<ScaleType>, LoadError> loadScales(const std::string_view text)
+std::vector<ScaleType> loadScales(const std::string_view text)
 {
-    return loadEntries<ScaleType>(Reader("scales"), text, "guitarcomposer.scales", "scales", readScaleType);
+    return Reader("scales").loadEntries<ScaleType>(text, "guitarcomposer.scales", "scales", readScaleType);
 }
 
 bool ranksBefore(const ChordQuality& a, const ChordQuality& b)
@@ -323,30 +184,24 @@ bool ChordQuality::fits(const PitchClassSet rootRelative) const
 
 LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std::string_view scalesJson)
 {
-    auto qualities = loadQualities(chordsJson);
-    if (!qualities)
-    {
-        return std::unexpected(qualities.error());
-    }
-    auto scales = loadScales(scalesJson);
-    if (!scales)
-    {
-        return std::unexpected(scales.error());
-    }
-
-    Catalogue catalogue;
-    catalogue.qualities_ = std::move(*qualities);
-    catalogue.scales_ = std::move(*scales);
-
-    catalogue.bestByMask_.assign(kPitchClassSetCount, nullptr);
-    for (const auto& quality : catalogue.qualities_)
-    {
-        if (auto& best = catalogue.bestByMask_[quality.mask.mask()]; best == nullptr || ranksBefore(quality, *best))
+    return data::load(
+        [&]
         {
-            best = &quality;
-        }
-    }
-    return catalogue;
+            Catalogue catalogue;
+            catalogue.qualities_ = loadQualities(chordsJson);
+            catalogue.scales_ = loadScales(scalesJson);
+
+            catalogue.bestByMask_.assign(kPitchClassSetCount, nullptr);
+            for (const auto& quality : catalogue.qualities_)
+            {
+                if (auto& best = catalogue.bestByMask_[quality.mask.mask()];
+                    best == nullptr || ranksBefore(quality, *best))
+                {
+                    best = &quality;
+                }
+            }
+            return catalogue;
+        });
 }
 
 LoadedCatalogue Catalogue::fromDirectory(const std::filesystem::path& directory)

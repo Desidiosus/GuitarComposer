@@ -281,8 +281,6 @@ class Entry
     Entry(const Reader&&, const Json&, std::string) = delete;
     Entry(const Reader&, const Json&&, std::string) = delete;
 
-    [[nodiscard]] const Json& json() const { return json_; }
-
     [[noreturn]] void fail(std::string message) const { failAt(path_, std::move(message)); }
 
     [[noreturn]] void fail(const std::string& key, std::string message) const
