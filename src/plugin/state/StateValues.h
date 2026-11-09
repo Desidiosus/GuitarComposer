@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/text/Number.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -58,15 +60,14 @@ void writeChoice(juce::ValueTree& tree, const juce::Identifier& id, const Names<
     tree.setProperty(id, choiceName(names, value), nullptr);
 }
 
+inline std::optional<std::int32_t> integerFrom(const juce::String& text)
+{
+    return text::parseNumber<std::int32_t>({text.toRawUTF8(), text.getNumBytesAsUTF8()});
+}
+
 inline std::optional<std::int32_t> integerFrom(const juce::var& value)
 {
-    const auto text = value.toString();
-    if (const auto digits = text.startsWithChar('-') ? text.substring(1) : text;
-        digits.isEmpty() || digits.length() > 9 || !digits.containsOnly("0123456789"))
-    {
-        return std::nullopt;
-    }
-    return text.getIntValue();
+    return integerFrom(value.toString());
 }
 
 inline bool isIntegerIn(const juce::var& value, const std::int32_t min, const std::int32_t max)

@@ -4,6 +4,7 @@
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/sketch/Repeat.h"
 #include "engine/sketch/SketchChord.h"
+#include "engine/text/Number.h"
 #include "engine/theory/Tokens.h"
 #include "engine/theory/chords/ChordTones.h"
 #include "engine/theory/pitch/Interval.h"
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -53,14 +53,7 @@ juce::String doubleText(const double value)
 
 std::optional<double> doubleFrom(const juce::var& value)
 {
-    const auto text = value.toString().toStdString();
-    double number = 0.0;
-    if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
-        error != std::errc{} || end != text.data() + text.size() || !std::isfinite(number))
-    {
-        return std::nullopt;
-    }
-    return number;
+    return text::parseNumber<double>(value.toString().toStdString());
 }
 
 std::optional<std::size_t> countFrom(const juce::var& value)

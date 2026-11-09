@@ -11,6 +11,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         midi/MidiFileImportTest.cpp
         state/PluginStateTest.cpp
         state/SketchStateTest.cpp
+        state/StateValuesTest.cpp
         audio/PreviewSynthTest.cpp
         state/InstrumentStateTest.cpp
         ui/library/CardGridLayoutTest.cpp

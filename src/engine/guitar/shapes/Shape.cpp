@@ -2,10 +2,10 @@
 #include "engine/guitar/shapes/Shape.h"
 
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/text/Number.h"
 #include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -56,13 +56,7 @@ std::optional<std::int32_t> numberFrom(const std::string_view token, const bool 
     {
         return kMutedString;
     }
-    std::int32_t value = 0;
-    if (const auto [end, error] = std::from_chars(token.data(), token.data() + token.size(), value);
-        error != std::errc{} || end != token.data() + token.size())
-    {
-        return std::nullopt;
-    }
-    return value;
+    return text::parseNumber<std::int32_t>(token);
 }
 
 std::optional<std::vector<std::int32_t>> splitNumbers(const std::string_view text, const bool mutedAsX)

@@ -2,9 +2,9 @@
 #include "engine/sketch/Sketch.h"
 
 #include "engine/text/Characters.h"
+#include "engine/text/Number.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -26,13 +26,11 @@ struct NumberedName
 
 std::optional<std::int32_t> numberFrom(const std::string_view digits)
 {
-    std::int32_t number = 0;
-    if (!std::ranges::all_of(digits, text::isDigit) ||
-        std::from_chars(digits.data(), digits.data() + digits.size(), number).ec != std::errc{})
+    if (!std::ranges::all_of(digits, text::isDigit))
     {
         return std::nullopt;
     }
-    return number;
+    return text::parseNumber<std::int32_t>(digits);
 }
 
 NumberedName splitNumber(const std::string_view name)
