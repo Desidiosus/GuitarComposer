@@ -623,7 +623,7 @@ std::expected<Note, ParseError> parseSlashBass(const std::string_view text, cons
                                    .trailing = "unexpected text after bass note"});
 }
 
-std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)
+std::expected<Chord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)
 {
     QualityParser quality(text, root.length);
     const auto spec = quality.parse();
@@ -655,12 +655,7 @@ std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const 
 
 std::expected<Chord, ParseError> detail::parseQuality(const Note root, const std::string_view quality)
 {
-    const auto parsed = parseSymbol(quality, NotePrefix{.note = root, .length = 0});
-    if (!parsed)
-    {
-        return std::unexpected(parsed.error());
-    }
-    return std::get<Chord>(*parsed);
+    return parseSymbol(quality, NotePrefix{.note = root, .length = 0});
 }
 
 bool detail::isMajorMarker(const std::string_view text)
@@ -689,12 +684,7 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
 
     if (root->length < text.size() && text[root->length] == ':')
     {
-        auto chord = detail::parseHarte(text, *root);
-        if (!chord)
-        {
-            return std::unexpected(chord.error());
-        }
-        return *chord;
+        return detail::parseHarte(text, *root);
     }
 
     return parseSymbol(text, *root);
