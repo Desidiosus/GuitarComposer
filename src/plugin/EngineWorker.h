@@ -50,34 +50,27 @@ class EngineWorker
                          std::function<Result(const std::function<bool()>& stillWanted)> job,
                          std::function<void(Result)> show)
     {
-        auto isCurrent = request.next();
-        submit<Result>([job = std::move(job), isCurrent] { return job(isCurrent); },
-                       [safe = juce::Component::SafePointer(&owner), isCurrent, show = std::move(show)](Result result)
-                       {
-                           if (safe != nullptr && isCurrent())
-                           {
-                               show(std::move(result));
-                           }
-                       },
-                       isCurrent);
-    }
-
-  private:
-    template <typename Result>
-    void submit(std::function<Result()> job, std::function<void(Result)> onDone, std::function<bool()> stillWanted)
-    {
         pool_.addJob(
-            [job = std::move(job), onDone = std::move(onDone), stillWanted = std::move(stillWanted)]() mutable
+            [isCurrent = request.next(), safe = juce::Component::SafePointer(&owner), job = std::move(job),
+             show = std::move(show)]() mutable
             {
-                if (!stillWanted())
+                if (!isCurrent())
                 {
                     return;
                 }
-                auto result = std::make_shared<Result>(job());
-                juce::MessageManager::callAsync([result, onDone = std::move(onDone)] { onDone(std::move(*result)); });
+                auto result = std::make_shared<Result>(job(isCurrent));
+                juce::MessageManager::callAsync(
+                    [result, isCurrent, safe = std::move(safe), show = std::move(show)]
+                    {
+                        if (safe != nullptr && isCurrent())
+                        {
+                            show(std::move(*result));
+                        }
+                    });
             });
     }
 
+  private:
     juce::ThreadPool pool_{juce::ThreadPoolOptions{}.withThreadName("GuitarComposer engine").withNumberOfThreads(1)};
 };
 
