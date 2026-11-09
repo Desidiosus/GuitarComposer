@@ -5,11 +5,13 @@
 #include "engine/theory/DisplayOptions.h"
 #include "plugin/ui/components/ChipChoice.h"
 #include "plugin/ui/components/ValueChoice.h"
+#include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/library/ChordGroupMenu.h"
 
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -42,7 +44,6 @@ class LibraryFilters final : public juce::Component
     void searchChanged();
     void followSearchedChord();
     void clearSearch();
-    void rootChanged();
     void notify() const;
     [[nodiscard]] juce::String knownText() const;
     [[nodiscard]] std::int32_t headingHeight() const;
@@ -58,7 +59,7 @@ class LibraryFilters final : public juce::Component
                                                        {.value = guitar::ShowFilter::Common, .option = "Common"},
                                                        {.value = guitar::ShowFilter::Open, .option = "Open"},
                                                        {.value = guitar::ShowFilter::Movable, .option = "Movable"}}};
-    juce::ComboBox root_;
+    ValueMenu<std::optional<std::int32_t>> root_;
     ChordGroupMenu chordType_;
     ValueChoice<guitar::NeckPosition, ChipChoice> position_{
         {{.value = guitar::NeckPosition::Any, .option = "Any"},

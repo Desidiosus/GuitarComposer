@@ -72,7 +72,7 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callb
     customTuning_.onFocusLost = [this] { commitCustomTuning(); };
 
     capo_.setTooltip("Capo");
-    capo_.onCapoChosen = callbacks_.capoChanged;
+    capo_.onChoose = callbacks_.capoChanged;
 
     fillLimitChoices();
     for (auto* box : {&maxSpan_, &maxFingers_})

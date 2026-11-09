@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -17,7 +19,6 @@ namespace
 constexpr std::int32_t kTuningMenuWidth = 190;
 constexpr std::int32_t kCapoMenuWidth = 100;
 constexpr std::int32_t kScrollBarThickness = 8;
-constexpr std::int32_t kFirstItemId = 1;
 
 juce::String tuningName(const guitar::Tuning& tuning)
 {
@@ -31,15 +32,14 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings)
     fillTunings(tunings);
     setHint(tuning_, {.label = "Tuning", .text = "Changes the guitar's tuning for this project."});
     setHint(capo_, {.label = "Capo", .text = "Sets the capo fret for this project."});
-    tuning_.onChange = [this]
+    tuning_.onChoose = [this](const guitar::Tuning& tuning)
     {
-        if (const auto index = tuning_.getSelectedId() - kFirstItemId;
-            index >= 0 && index < static_cast<std::int32_t>(listed_.size()) && onTuningChosen)
+        if (onTuningChosen)
         {
-            onTuningChosen(listed_[static_cast<std::size_t>(index)]);
+            onTuningChosen(tuning);
         }
     };
-    capo_.onCapoChosen = [this](const std::int32_t capo)
+    capo_.onChoose = [this](const std::int32_t capo)
     {
         if (onCapoChosen)
         {
@@ -63,30 +63,27 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings)
 
 void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
 {
-    listed_ = tunings.supportedTunings();
+    std::vector<ValueMenu<guitar::Tuning>::Entry> entries;
     std::optional<guitar::TuningCategory> category;
-    for (std::size_t index = 0; index < listed_.size(); ++index)
+    for (const auto& tuning : tunings.supportedTunings())
     {
-        const auto& tuning = listed_[index];
+        juce::String heading;
         if (tuning.category != category)
         {
             category = tuning.category;
-            tuning_.addSectionHeading(juce::String(std::string(guitar::categoryName(tuning.category))));
+            heading = juce::String(std::string(guitar::categoryName(tuning.category)));
         }
-        tuning_.addItem(tuningName(tuning), static_cast<std::int32_t>(index) + kFirstItemId);
+        entries.push_back({.value = tuning, .label = tuningName(tuning), .heading = heading});
     }
+    tuning_.setItems(std::move(entries));
 }
 
 void FretboardView::showTuning(const guitar::Tuning& tuning)
 {
-    if (const auto found = std::ranges::find(listed_, tuning); found != listed_.end())
+    if (!tuning_.setValue(tuning))
     {
-        tuning_.setSelectedId(static_cast<std::int32_t>(found - listed_.begin()) + kFirstItemId,
-                              juce::dontSendNotification);
-        return;
+        tuning_.setText(tuningName(tuning), juce::dontSendNotification);
     }
-    tuning_.setSelectedId(0, juce::dontSendNotification);
-    tuning_.setText(tuningName(tuning), juce::dontSendNotification);
 }
 
 void FretboardView::setModel(const FretboardModel& model)

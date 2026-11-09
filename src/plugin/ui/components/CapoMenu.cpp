@@ -3,31 +3,17 @@
 
 #include "plugin/state/InstrumentState.h"
 
+#include <cstdint>
+#include <utility>
+#include <vector>
+
 namespace guitarcomposer::plugin
 {
-
-namespace
-{
-
-constexpr std::int32_t kNoCapoItemId = 1;
-
-} // namespace
-
-CapoMenu::CapoMenu()
-{
-    onChange = [this]
-    {
-        if (const auto id = getSelectedId(); id >= kNoCapoItemId && onCapoChosen)
-        {
-            onCapoChosen(id - kNoCapoItemId);
-        }
-    };
-}
 
 void CapoMenu::show(const std::int32_t capo, const std::int32_t highestCapo)
 {
     fill(highestCapo);
-    setSelectedId(capo + kNoCapoItemId, juce::dontSendNotification);
+    setValue(capo);
 }
 
 void CapoMenu::fill(const std::int32_t highestCapo)
@@ -36,11 +22,12 @@ void CapoMenu::fill(const std::int32_t highestCapo)
     {
         return;
     }
-    clear(juce::dontSendNotification);
+    std::vector<Entry> entries;
     for (std::int32_t capo = 0; capo <= highestCapo; ++capo)
     {
-        addItem(juce::String(capoName(capo)), capo + kNoCapoItemId);
+        entries.push_back({.value = capo, .label = juce::String(capoName(capo))});
     }
+    setItems(std::move(entries));
 }
 
 } // namespace guitarcomposer::plugin

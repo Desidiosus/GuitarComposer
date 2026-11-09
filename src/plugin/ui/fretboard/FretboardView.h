@@ -3,12 +3,12 @@
 
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "plugin/ui/components/CapoMenu.h"
+#include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/fretboard/FretboardBoard.h"
 
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -37,10 +37,9 @@ class FretboardView final : public juce::Component
     [[nodiscard]] std::int32_t scrolledFromNut() const;
     void scrollFromNut(std::int32_t distance);
 
-    std::vector<guitar::Tuning> listed_;
     bool leftHanded_ = false;
     std::int32_t viewWidth_ = -1;
-    juce::ComboBox tuning_;
+    ValueMenu<guitar::Tuning> tuning_;
     CapoMenu capo_;
     FretboardBoard board_;
     juce::Viewport viewport_;

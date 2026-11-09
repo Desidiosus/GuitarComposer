@@ -3,6 +3,7 @@
 
 #include "plugin/settings/WindowSizing.h"
 #include "plugin/ui/components/SettingControl.h"
+#include "plugin/ui/components/ValueMenu.h"
 
 #include <cstdint>
 #include <functional>
@@ -26,14 +27,12 @@ class WindowSizeChoice final : public SettingControl
     void resized() override;
 
   private:
-    class Menu final : public juce::ComboBox
+    class Menu final : public ValueMenu<WindowSize>
     {
       public:
-        std::function<void(std::int32_t)> onPick;
         void showPopup() override;
     };
 
-    void picked(std::int32_t id) const;
     void showNearest();
 
     Menu menu_;

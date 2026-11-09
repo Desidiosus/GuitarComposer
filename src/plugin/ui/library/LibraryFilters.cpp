@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -25,8 +26,6 @@ const Hint kChordTypeHint{.label = "Chord type",
 const Hint kSearchedChordTypeHint{.label = "Chord type",
                                   .text = "Your search picks the chord type. Clear the search to choose here."};
 
-constexpr std::int32_t kAllItemId = 1;
-constexpr std::int32_t kFirstItemId = 2;
 constexpr std::int32_t kCountLines = 3;
 constexpr float kClearCrossInset = 0.3f;
 
@@ -68,7 +67,7 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
                     .text = "Pick common chords, shapes with open strings or shapes you can move along the neck."});
     addAndMakeVisible(show_);
 
-    root_.onChange = [this] { rootChanged(); };
+    root_.onChoose = choosing(filter_.rootPitchClass);
     addAndMakeVisible(root_);
 
     chordType_.onGroupsChanged = [this](const theory::ChordGroupSet groups)
@@ -92,14 +91,13 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
 void LibraryFilters::setDisplayOptions(const theory::DisplayOptions& options)
 {
     options_ = options;
-    const auto selected = root_.getSelectedId();
-    root_.clear(juce::dontSendNotification);
-    root_.addItem("All", kAllItemId);
+    std::vector<ValueMenu<std::optional<std::int32_t>>::Entry> roots{{.value = std::nullopt, .label = "All"}};
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
-        root_.addItem(noteLabel(pitchClass, std::nullopt, options), kFirstItemId + pitchClass);
+        roots.push_back({.value = pitchClass, .label = noteLabel(pitchClass, std::nullopt, options)});
     }
-    root_.setSelectedId(selected == 0 ? kAllItemId : selected, juce::dontSendNotification);
+    root_.setItems(std::move(roots));
+    root_.setValue(filter_.rootPitchClass);
     followSearchedChord();
 }
 
@@ -143,13 +141,6 @@ void LibraryFilters::clearSearch()
 {
     search_.clear();
     searchChanged();
-}
-
-void LibraryFilters::rootChanged()
-{
-    const auto id = root_.getSelectedId();
-    filter_.rootPitchClass = id >= kFirstItemId ? std::optional(id - kFirstItemId) : std::nullopt;
-    notify();
 }
 
 void LibraryFilters::notify() const

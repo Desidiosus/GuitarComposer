@@ -3,16 +3,22 @@
 
 #include "plugin/ui/Theme.h"
 
-#include <algorithm>
 #include <cstdint>
+#include <ranges>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
 
 WindowSizeChoice::WindowSizeChoice()
 {
-    menu_.onPick = [this](const std::int32_t id) { picked(id); };
-    menu_.onChange = [this] { picked(menu_.getSelectedId()); };
+    menu_.onChoose = [this](const WindowSize size)
+    {
+        if (onChoose)
+        {
+            onChoose(size);
+        }
+    };
     addAndMakeVisible(menu_);
 }
 
@@ -23,12 +29,10 @@ void WindowSizeChoice::setOffered(const std::vector<WindowSize>& offered)
         return;
     }
     offered_ = offered;
-    menu_.clear(juce::dontSendNotification);
-    std::int32_t id = 1;
-    for (const auto size : offered_)
-    {
-        menu_.addItem(windowSizeLabel(size), id++);
-    }
+    menu_.setItems(offered_ |
+                   std::views::transform([](const WindowSize size)
+                                         { return Menu::Entry{.value = size, .label = windowSizeLabel(size)}; }) |
+                   std::ranges::to<std::vector>());
     showNearest();
 }
 
@@ -40,17 +44,9 @@ void WindowSizeChoice::setCurrent(const WindowSize current)
 
 void WindowSizeChoice::showNearest()
 {
-    const auto nearest = nearestWindowSize(current_, offered_);
-    const std::int32_t id =
-        nearest ? static_cast<std::int32_t>(std::ranges::find(offered_, *nearest) - offered_.begin()) + 1 : 0;
-    menu_.setSelectedId(id, juce::dontSendNotification);
-}
-
-void WindowSizeChoice::picked(const std::int32_t id) const
-{
-    if (id != 0 && onChoose)
+    if (const auto nearest = nearestWindowSize(current_, offered_))
     {
-        onChoose(offered_.at(static_cast<std::size_t>(id - 1)));
+        menu_.setValue(*nearest);
     }
 }
 
@@ -77,10 +73,7 @@ void WindowSizeChoice::Menu::showPopup()
                                return;
                            }
                            box->hidePopup();
-                           if (id != 0 && box->onPick)
-                           {
-                               box->onPick(id);
-                           }
+                           box->chooseItem(id);
                        });
 }
 
