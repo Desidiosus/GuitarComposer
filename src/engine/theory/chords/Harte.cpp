@@ -3,6 +3,7 @@
 
 #include "engine/text/Characters.h"
 #include "engine/text/Join.h"
+#include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <array>
@@ -50,14 +51,7 @@ constexpr std::array<Shorthand, 24> kShorthands{{
 
 std::vector<Interval> intervalsOf(std::string_view formula)
 {
-    std::vector<Interval> intervals;
-    std::size_t start = 0;
-    while (start < formula.size())
-    {
-        const auto end = std::min(formula.find(' ', start), formula.size());
-        intervals.push_back(parseInterval(formula.substr(start, end - start)).value());
-        start = end + 1;
-    }
+    auto intervals = parseTokens<Interval>(formula, " ", parseInterval).value();
     std::ranges::sort(intervals);
     return intervals;
 }
