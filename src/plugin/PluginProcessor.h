@@ -84,7 +84,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setTuning(const guitar::Tuning& tuning);
     void setCapo(std::int32_t capo);
     guitar::Setup guitarSetup() const;
-    guitar::Profile guitarProfile() const;
     guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
 
