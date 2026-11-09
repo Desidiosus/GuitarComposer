@@ -167,6 +167,12 @@ TEST_CASE("load errors name the document and the JSON path", "[catalogue]")
     CHECK(badScale.error().path == "scales[0].name");
 }
 
+TEST_CASE("a quality with several bad fields reports the first one", "[catalogue]")
+{
+    CHECK(chordError(R"({"id": "x", "formula": ["1","x3"], "optional": ["9"], "complexity": 11})").path ==
+          "qualities[0].formula[1]");
+}
+
 TEST_CASE("a scale type without a commonness rank does not load", "[catalogue]")
 {
     const auto unranked = Catalogue::fromJson(
