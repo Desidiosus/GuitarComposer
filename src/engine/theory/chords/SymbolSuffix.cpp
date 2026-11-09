@@ -39,14 +39,8 @@ std::string intervalSuffix(const Interval interval, const Accidentals accidental
 
 const ChordQuality* qualityWithFormula(const Chord& chord, const Catalogue& catalogue)
 {
-    for (const auto* quality : catalogue.qualitiesWithMask(chord.rootRelativeMask()))
-    {
-        if (quality->formula == chord.formula())
-        {
-            return quality;
-        }
-    }
-    return nullptr;
+    const auto found = std::ranges::find(catalogue.qualities(), chord.formula(), &ChordQuality::formula);
+    return found == catalogue.qualities().end() ? nullptr : &*found;
 }
 
 bool lacksToneNumber(const Chord& chord, const std::int32_t number)

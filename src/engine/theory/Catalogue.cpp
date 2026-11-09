@@ -265,21 +265,6 @@ std::vector<std::string> Catalogue::moodTags() const
     return tags;
 }
 
-std::vector<const ChordQuality*> Catalogue::qualitiesWithMask(const PitchClassSet rootRelativeMask) const
-{
-    std::vector<const ChordQuality*> matches;
-    for (const auto& quality : qualities_)
-    {
-        if (quality.mask == rootRelativeMask)
-        {
-            matches.push_back(&quality);
-        }
-    }
-
-    std::ranges::stable_sort(matches, [](const ChordQuality* a, const ChordQuality* b) { return ranksBefore(*a, *b); });
-    return matches;
-}
-
 const ChordQuality* Catalogue::bestQualityWithMask(const PitchClassSet rootRelativeMask) const
 {
     return bestByMask_[rootRelativeMask.mask()];

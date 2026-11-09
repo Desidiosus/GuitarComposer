@@ -2,7 +2,6 @@
 #include "engine/theory/Catalogue.h"
 
 #include "TestCatalogueJson.h"
-#include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cctype>
@@ -61,10 +60,10 @@ TEST_CASE("qualities load with formulas and masks and symbols", "[catalogue]")
 TEST_CASE("qualities are found by their root-relative mask", "[catalogue]")
 {
     const auto& catalogue = testCatalogue();
-    const auto matches = catalogue.qualitiesWithMask(PitchClassSet::of({0, 3, 7, 10}));
-    REQUIRE(matches.size() == 1);
-    CHECK(matches.front()->id == "m7");
-    CHECK(catalogue.qualitiesWithMask(PitchClassSet::of({0, 1, 2})).empty());
+    const auto* minorSeventh = catalogue.bestQualityWithMask(PitchClassSet::of({0, 3, 7, 10}));
+    REQUIRE(minorSeventh != nullptr);
+    CHECK(minorSeventh->id == "m7");
+    CHECK(catalogue.bestQualityWithMask(PitchClassSet::of({0, 1, 2})) == nullptr);
 }
 
 TEST_CASE("the best quality for a mask is the first of all qualities with that mask", "[catalogue]")
@@ -80,17 +79,6 @@ TEST_CASE("the best quality for a mask is the first of all qualities with that m
                           .value();
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 4, 7}))->id == "d");
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 3, 7}))->id == "e");
-
-    for (const auto* catalogue : {&ties, &testCatalogue(), &shippedCatalogue()})
-    {
-        for (std::uint16_t bits = 0; bits < kPitchClassSetCount; ++bits)
-        {
-            const auto mask = PitchClassSet::fromMask(bits);
-            const auto all = catalogue->qualitiesWithMask(mask);
-            INFO("mask " << bits);
-            CHECK(catalogue->bestQualityWithMask(mask) == (all.empty() ? nullptr : all.front()));
-        }
-    }
 }
 
 TEST_CASE("scales are found by id or name or alias ignoring case", "[catalogue]")
