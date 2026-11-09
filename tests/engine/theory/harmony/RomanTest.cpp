@@ -48,13 +48,6 @@ RomanNumeral checkRoundTrip(const Chord& chord, const Scale& scale, const Displa
     return rendered;
 }
 
-DisplayOptions with(const NumeralReference reference)
-{
-    DisplayOptions options;
-    options.numeralReference = reference;
-    return options;
-}
-
 } // namespace
 
 TEST_CASE("diatonic chords get case and quality marks and degrees", "[roman]")
@@ -72,42 +65,40 @@ TEST_CASE("diatonic chords get case and quality marks and degrees", "[roman]")
     CHECK(numeral("G7sus4", cMajor).text == "V7sus4");
     CHECK(numeral("Cadd9", cMajor).text == "Iadd9");
 
-    DisplayOptions jazz;
-    jazz.symbolStyle = SymbolStyle::Jazz;
-    CHECK(numeral("Cmaj7", cMajor, jazz).text == "IΔ7");
+    CHECK(numeral("Cmaj7", cMajor, {.symbolStyle = SymbolStyle::Jazz}).text == "IΔ7");
 }
 
 TEST_CASE("the major-of-tonic reference measures borrowed chords against major", "[roman]")
 {
     const auto cMajor = key(Letter::C, 0, "major");
-    const auto options = with(NumeralReference::MajorOfTonic);
-    const auto flatSeven = numeral("Bb", cMajor, options);
+    constexpr DisplayOptions kOptions{.numeralReference = NumeralReference::MajorOfTonic};
+    const auto flatSeven = numeral("Bb", cMajor, kOptions);
     CHECK(flatSeven.text == "bVII");
     CHECK(flatSeven.degree == 7);
     CHECK(flatSeven.alteration == kFlat);
     CHECK(flatSeven.function == FunctionName::Subtonic);
-    CHECK(numeral("Ab", cMajor, options).text == "bVI");
+    CHECK(numeral("Ab", cMajor, kOptions).text == "bVI");
 
-    auto unicode = options;
-    unicode.accidentals = Accidentals::Unicode;
-    CHECK(numeral("Bb", cMajor, unicode).text == "♭VII");
+    constexpr DisplayOptions kUnicode{.accidentals = Accidentals::Unicode,
+                                      .numeralReference = NumeralReference::MajorOfTonic};
+    CHECK(numeral("Bb", cMajor, kUnicode).text == "♭VII");
 
     const auto cDorian = key(Letter::C, 0, "dorian");
-    CHECK(numeral("Bb", cDorian, options).text == "bVII");
-    CHECK(numeral("Eb", cDorian, options).text == "bIII");
-    CHECK(numeral("Adim", cDorian, options).text == "vi°");
+    CHECK(numeral("Bb", cDorian, kOptions).text == "bVII");
+    CHECK(numeral("Eb", cDorian, kOptions).text == "bIII");
+    CHECK(numeral("Adim", cDorian, kOptions).text == "vi°");
 }
 
 TEST_CASE("the current-scale reference measures against the key's own scale", "[roman]")
 {
     const auto cDorian = key(Letter::C, 0, "dorian");
-    const auto options = with(NumeralReference::CurrentScale);
-    CHECK(numeral("Bb", cDorian, options).text == "VII");
-    CHECK(numeral("Eb", cDorian, options).text == "III");
-    CHECK(numeral("F", cDorian, options).text == "IV");
-    CHECK_FALSE(numeral("F", cDorian, options).fellBack);
+    constexpr DisplayOptions kOptions{.numeralReference = NumeralReference::CurrentScale};
+    CHECK(numeral("Bb", cDorian, kOptions).text == "VII");
+    CHECK(numeral("Eb", cDorian, kOptions).text == "III");
+    CHECK(numeral("F", cDorian, kOptions).text == "IV");
+    CHECK_FALSE(numeral("F", cDorian, kOptions).fellBack);
 
-    const auto pentatonic = numeral("Bb", key(Letter::C, 0, "major-pentatonic"), options);
+    const auto pentatonic = numeral("Bb", key(Letter::C, 0, "major-pentatonic"), kOptions);
     CHECK(pentatonic.text == "bVII");
     CHECK(pentatonic.fellBack);
 }
@@ -127,10 +118,9 @@ TEST_CASE("inversions use figured bass or slash degrees", "[roman]")
     CHECK(numeral("C/D", cMajor).text == "I/2");
     CHECK(numeral("C/D", cMajor).inversion == -1);
 
-    DisplayOptions slash;
-    slash.inversionStyle = InversionStyle::SlashDegree;
-    CHECK(numeral("C/E", cMajor, slash).text == "I/3");
-    CHECK(numeral("G7/F", cMajor, slash).text == "V7/b7");
+    constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
+    CHECK(numeral("C/E", cMajor, kSlash).text == "I/3");
+    CHECK(numeral("G7/F", cMajor, kSlash).text == "V7/b7");
 }
 
 TEST_CASE("degrees have function names", "[roman]")
@@ -167,7 +157,8 @@ TEST_CASE("roman numerals parse into chords", "[roman]")
 
     const auto cDorian = key(Letter::C, 0, "dorian");
     CHECK(parseNumerals("VII", cDorian, {}).value().front() == chordOf("Bb"));
-    CHECK(parseNumerals("VII", cDorian, with(NumeralReference::MajorOfTonic)).value().front() == chordOf("B"));
+    CHECK(parseNumerals("VII", cDorian, {.numeralReference = NumeralReference::MajorOfTonic}).value().front() ==
+          chordOf("B"));
 }
 
 TEST_CASE("roman numeral parse errors point at the token", "[roman]")
@@ -282,12 +273,10 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
     {
         for (const auto accidentals : {Accidentals::Ascii, Accidentals::Unicode})
         {
-            DisplayOptions options;
-            options.symbolStyle = symbolStyle;
-            options.accidentals = accidentals;
             for (const auto reference : {NumeralReference::CurrentScale, NumeralReference::MajorOfTonic})
             {
-                options.numeralReference = reference;
+                const DisplayOptions options{
+                    .symbolStyle = symbolStyle, .accidentals = accidentals, .numeralReference = reference};
                 roundTrips(key(Letter::C, 0, "major"), options);
                 roundTrips(key(Letter::A, 0, "aeolian"), options);
             }
@@ -299,8 +288,7 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
 {
     const auto cMajor = key(Letter::C, 0, "major");
     const auto& catalogue = testdata::testCatalogue();
-    DisplayOptions options;
-    options.secondaryNumerals = false;
+    constexpr DisplayOptions kOptions{.secondaryNumerals = false};
     for (const auto& [symbol, text] :
          std::array<std::pair<std::string_view, std::string_view>, 7>{{{"C(b9,#11)", "Iaddb9add#11"},
                                                                        {"C7(b9,#11)", "I7addb9add#11"},
@@ -312,8 +300,8 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
     {
         INFO(symbol);
         const auto chord = chordOf(symbol);
-        CHECK(romanNumeral(chord, cMajor, catalogue, options).text == text);
-        const auto parsed = parseRoman(text, cMajor, catalogue, options);
+        CHECK(romanNumeral(chord, cMajor, catalogue, kOptions).text == text);
+        const auto parsed = parseRoman(text, cMajor, catalogue, kOptions);
         REQUIRE(parsed.has_value());
         CHECK(parsed->front() == chord);
     }
@@ -341,9 +329,9 @@ TEST_CASE("secondary numerals parse in the key of their target", "[roman]")
     CHECK(parseNumerals("ii7/V", cMajor, {}).value().front() == chordOf("Am7"));
     CHECK(parseNumerals("IV/IV", cMajor, {}).value().front() == chordOf("Bb"));
     CHECK(parseNumerals("V65/V", cMajor, {}).value().front() == chordOf("D7/F#"));
-    CHECK(
-        parseNumerals("V7/bIII", key(Letter::C, 0, "aeolian"), with(NumeralReference::MajorOfTonic)).value().front() ==
-        chordOf("Bb7"));
+    CHECK(parseNumerals("V7/bIII", key(Letter::C, 0, "aeolian"), {.numeralReference = NumeralReference::MajorOfTonic})
+              .value()
+              .front() == chordOf("Bb7"));
 }
 
 TEST_CASE("errors inside a secondary numeral report the whole token", "[roman]")
@@ -395,11 +383,10 @@ TEST_CASE("chords that are diatonic or not applied keep their plain numerals", "
     CHECK(numeral("D7sus4", cMajor).text == "II7sus4");
     CHECK(numeral("D7", key(Letter::C, 0, "major-pentatonic")).text == "II7");
 
-    DisplayOptions off;
-    off.secondaryNumerals = false;
-    CHECK(numeral("D7", cMajor, off).text == "II7");
-    CHECK_FALSE(numeral("D7", cMajor, off).secondary.has_value());
-    CHECK(parseNumerals("V7/V", cMajor, off).value().front() == chordOf("D7"));
+    constexpr DisplayOptions kOff{.secondaryNumerals = false};
+    CHECK(numeral("D7", cMajor, kOff).text == "II7");
+    CHECK_FALSE(numeral("D7", cMajor, kOff).secondary.has_value());
+    CHECK(parseNumerals("V7/V", cMajor, kOff).value().front() == chordOf("D7"));
 }
 
 TEST_CASE("secondary targets follow the key and the reference convention", "[roman]")
@@ -408,18 +395,17 @@ TEST_CASE("secondary targets follow the key and the reference convention", "[rom
     CHECK(numeral("D7", cMinor).text == "V7/v");
     CHECK(numeral("F7", cMinor).text == "V7/VII");
     CHECK(numeral("Bb7", cMinor).text == "VII7");
-    CHECK(numeral("F7", cMinor, with(NumeralReference::MajorOfTonic)).text == "V7/bVII");
+    CHECK(numeral("F7", cMinor, {.numeralReference = NumeralReference::MajorOfTonic}).text == "V7/bVII");
     CHECK_FALSE(numeral("G7", cMinor).secondary.has_value());
 
-    DisplayOptions unicode = with(NumeralReference::MajorOfTonic);
-    unicode.accidentals = Accidentals::Unicode;
-    CHECK(numeral("F7", cMinor, unicode).text == "V7/♭VII");
+    constexpr DisplayOptions kUnicode{.accidentals = Accidentals::Unicode,
+                                      .numeralReference = NumeralReference::MajorOfTonic};
+    CHECK(numeral("F7", cMinor, kUnicode).text == "V7/♭VII");
 
-    DisplayOptions slash;
-    slash.inversionStyle = InversionStyle::SlashDegree;
-    CHECK(numeral("D7/F#", key(Letter::C, 0, "major"), slash).text == "V7/3/V");
-    CHECK(numeral("D/A", key(Letter::C, 0, "major"), slash).text == "V/5/V");
-    CHECK(parseNumerals("V7/3/V", key(Letter::C, 0, "major"), slash).value().front() == chordOf("D7/F#"));
+    constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
+    CHECK(numeral("D7/F#", key(Letter::C, 0, "major"), kSlash).text == "V7/3/V");
+    CHECK(numeral("D/A", key(Letter::C, 0, "major"), kSlash).text == "V/5/V");
+    CHECK(parseNumerals("V7/3/V", key(Letter::C, 0, "major"), kSlash).value().front() == chordOf("D7/F#"));
 }
 
 TEST_CASE("major triads on the tonic and the fourth stay plain in minor keys", "[roman]")
@@ -447,8 +433,7 @@ TEST_CASE("applied chords on chromatic roots render numerals that parse back", "
         {
             for (const auto style : {InversionStyle::FiguredBass, InversionStyle::SlashDegree})
             {
-                DisplayOptions options = with(reference);
-                options.inversionStyle = style;
+                const DisplayOptions options{.numeralReference = reference, .inversionStyle = style};
                 for (const auto* root : kRoots)
                 {
                     for (const auto* quality : kQualities)

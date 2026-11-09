@@ -58,10 +58,7 @@ std::string nameOf(const CommonShape& shape, const std::string& tuningId, const 
 
 Profile generatorProfile(const Tuning& tuning)
 {
-    Profile profile;
-    profile.tuning = tuning;
-    profile.highestFret = kCommonShapeHighestFret;
-    return profile;
+    return {.tuning = tuning, .highestFret = kCommonShapeHighestFret};
 }
 
 bool isStandardGrip(const CommonShape& shape)
@@ -120,10 +117,9 @@ TEST_CASE("common names follow the capo", "[common-shapes]")
 
 TEST_CASE("common names follow the sharps spelling setting", "[common-shapes]")
 {
-    theory::DisplayOptions sharps;
-    sharps.spelling = theory::SpellingPolicy::Sharps;
+    constexpr theory::DisplayOptions kSharps{.spelling = theory::SpellingPolicy::Sharps};
 
-    CHECK(nameOf(shippedCommonShapes().standard().shapes[kOpenAIndex], "standard", kCapoOne, sharps) == "A#");
+    CHECK(nameOf(shippedCommonShapes().standard().shapes[kOpenAIndex], "standard", kCapoOne, kSharps) == "A#");
 }
 
 TEST_CASE("common names are spelled like the notes they play", "[common-shapes]")

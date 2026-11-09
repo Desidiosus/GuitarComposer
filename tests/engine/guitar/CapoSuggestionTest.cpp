@@ -66,8 +66,7 @@ TEST_CASE("the total adds up each chord's best score and the capo's cost", "[cap
 
 TEST_CASE("capo positions that leave a chord without a shape come last", "[capo]")
 {
-    Profile easyOnly;
-    easyOnly.preferences.difficulties = DifficultySet::of({Difficulty::Easy});
+    const Profile easyOnly{.preferences = {.difficulties = DifficultySet::of({Difficulty::Easy})}};
     const auto options = suggestionsFor({"Ab"}, easyOnly);
     const auto firstUnplayable =
         std::ranges::find_if(options, [](const CapoOption& option) { return !option.playable(); });
@@ -96,8 +95,7 @@ TEST_CASE("the chord under a capo is spelled with the fewest accidentals", "[cap
 
 TEST_CASE("the capo stays below the highest usable fret", "[capo]")
 {
-    Profile shortNeck;
-    shortNeck.highestFret = 5;
+    const Profile shortNeck{.highestFret = 5};
     const auto options = suggestionsFor({"C"}, shortNeck);
     CHECK(options.size() == 5);
 }

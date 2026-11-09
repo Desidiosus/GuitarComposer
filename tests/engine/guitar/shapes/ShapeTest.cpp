@@ -133,12 +133,11 @@ TEST_CASE("shape keys round-trip through text", "[shape]")
 
 TEST_CASE("a clamped profile is always usable", "[shape]")
 {
-    Profile profile;
-    profile.highestFret = 40;
-    profile.capo = 30;
-    profile.maxSpan = 1;
-    profile.maxFingers = 9;
-    profile.preferences.region = FretRegion{.low = 9, .high = 3};
+    const Profile profile{.capo = 30,
+                          .highestFret = 40,
+                          .maxSpan = 1,
+                          .maxFingers = 9,
+                          .preferences = {.region = FretRegion{.low = 9, .high = 3}}};
 
     const auto clamped = profile.clamped();
     CHECK(clamped.highestFret == kFretLimit);
@@ -150,8 +149,7 @@ TEST_CASE("a clamped profile is always usable", "[shape]")
 
 TEST_CASE("a clamped region near the last fret keeps its minimum size", "[shape]")
 {
-    Profile profile;
-    profile.preferences.region = FretRegion{.low = kFretLimit, .high = kFretLimit};
+    const Profile profile{.preferences = {.region = FretRegion{.low = kFretLimit, .high = kFretLimit}}};
 
     CHECK(profile.clamped().preferences.region ==
           FretRegion{.low = kFretLimit - kMinRegionFrets + 1, .high = kFretLimit});

@@ -88,8 +88,8 @@ TEST_CASE("roman numerals agree with music21's analysis", "[golden]")
         const Scale key = goldenKey(entry);
         const Chord chord = goldenChord(entry);
 
-        DisplayOptions options;
-        options.numeralReference = major ? NumeralReference::MajorOfTonic : NumeralReference::CurrentScale;
+        const DisplayOptions options{.numeralReference =
+                                         major ? NumeralReference::MajorOfTonic : NumeralReference::CurrentScale};
         const auto numeral = romanNumeral(chord, key, shippedCatalogue(), options);
 
         CHECK(numeral.degree == entry["degree"].get<std::int32_t>());
@@ -120,9 +120,8 @@ TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
         CHECK(numeral.secondary->degree == entry["targetDegree"].get<std::int32_t>());
         CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<std::int32_t>());
 
-        DisplayOptions majorOfTonic;
-        majorOfTonic.numeralReference = NumeralReference::MajorOfTonic;
-        const auto fromMajor = romanNumeral(chord, key, shippedCatalogue(), majorOfTonic);
+        constexpr DisplayOptions kMajorOfTonic{.numeralReference = NumeralReference::MajorOfTonic};
+        const auto fromMajor = romanNumeral(chord, key, shippedCatalogue(), kMajorOfTonic);
         const Interval toTarget = intervalBetween(key.tonic(), noteOf(entry["targetRoot"]));
         CHECK(fromMajor.secondary == SecondaryTarget{.degree = toTarget.number(), .alteration = toTarget.alteration()});
 

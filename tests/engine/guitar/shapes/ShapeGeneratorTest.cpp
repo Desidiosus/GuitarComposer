@@ -39,9 +39,7 @@ std::size_t rankOf(const std::vector<RankedShape>& shapes, const Shape& shape)
 
 Profile profileIn(const std::string& tuningId)
 {
-    Profile profile;
-    profile.tuning = tuningNamed(tuningId);
-    return profile;
+    return Profile{.tuning = tuningNamed(tuningId)};
 }
 
 std::int32_t lowestNote(const RankedShape& ranked, const Profile& profile)
@@ -98,9 +96,7 @@ TEST_CASE("the generator finds the chords-db shapes for their chords", "[generat
     const std::set<std::pair<std::string, std::vector<std::int32_t>>> elevenChordsWithoutThird{
         {"D11", {kMutedString, kMutedString, kMutedString, 7, 8, 8}}};
 
-    Profile upToFifteenthFret;
-    upToFifteenthFret.highestFret = 15;
-    upToFifteenthFret.preferences.partialShapes = true;
+    const Profile upToFifteenthFret{.highestFret = 15, .preferences = {.partialShapes = true}};
 
     std::map<std::string, std::vector<RankedShape>> shapesBySymbol;
     std::int32_t checked = 0;
@@ -202,8 +198,7 @@ TEST_CASE("no shape is returned twice and every shape is fingered string by stri
 
 TEST_CASE("a lower finger limit keeps shapes that share a finger", "[generator]")
 {
-    Profile threeFingers;
-    threeFingers.maxFingers = 3;
+    const Profile threeFingers{.maxFingers = 3};
     const auto shapes = shapesFor("C", threeFingers);
     CHECK(rankOf(shapes, Shape{{kMutedString, 3, 5, 5, 5, kMutedString}}) < shapes.size());
     for (const auto& ranked : shapes)
@@ -274,9 +269,7 @@ TEST_CASE("at most the requested number of shapes is returned", "[generator]")
 
 TEST_CASE("frets count from the capo and the chord sounds higher", "[generator][capo]")
 {
-    Profile capo2;
-    capo2.capo = 2;
-    capo2.highestFret = 14;
+    const Profile capo2{.capo = 2, .highestFret = 14};
     const auto withCapo = shapesFor("D", capo2);
     const auto withoutCapo = shapesFor("C");
     REQUIRE(withCapo.size() == withoutCapo.size());
@@ -289,9 +282,7 @@ TEST_CASE("frets count from the capo and the chord sounds higher", "[generator][
 
 TEST_CASE("the capo leaves fewer frets above it", "[generator][capo]")
 {
-    Profile capo7;
-    capo7.capo = 7;
-    for (const auto& ranked : shapesFor("A", capo7))
+    for (const Profile capo7{.capo = 7}; const auto& ranked : shapesFor("A", capo7))
     {
         CHECK(ranked.shape.highestFret().value_or(0) <= 5);
     }
@@ -321,8 +312,7 @@ TEST_CASE("a known D grip from standard ranks as known in drop D", "[generator][
 {
     const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
     const KnownShapes known{ShapeKey::of(dChord, standardTuning())};
-    Profile dropD;
-    dropD.tuning = parseTuning("D2 A2 D3 G3 B3 E4").value();
+    const Profile dropD{.tuning = parseTuning("D2 A2 D3 G3 B3 E4").value()};
     const auto shapes = shapesFor("D", dropD, &known);
     CHECK(shapes[rankOf(shapes, dChord)].facts.familiarity == Familiarity::Known);
 }
@@ -335,8 +325,7 @@ TEST_CASE("library shapes are marked familiar", "[generator][familiarity]")
 
 TEST_CASE("the difficulty filter drops shapes of unchosen difficulties", "[generator][preferences]")
 {
-    Profile easy;
-    easy.preferences.difficulties = DifficultySet::of({Difficulty::Easy});
+    const Profile easy{.preferences = {.difficulties = DifficultySet::of({Difficulty::Easy})}};
     const auto shapes = shapesFor("C", easy);
     REQUIRE_FALSE(shapes.empty());
     for (const auto& ranked : shapes)
@@ -348,8 +337,7 @@ TEST_CASE("the difficulty filter drops shapes of unchosen difficulties", "[gener
 
 TEST_CASE("the difficulty filter can leave out the easier shapes", "[generator][preferences]")
 {
-    Profile harder;
-    harder.preferences.difficulties = DifficultySet::of({Difficulty::Medium, Difficulty::Hard});
+    const Profile harder{.preferences = {.difficulties = DifficultySet::of({Difficulty::Medium, Difficulty::Hard})}};
     const auto shapes = shapesFor("C", harder);
     REQUIRE_FALSE(shapes.empty());
     for (const auto& ranked : shapes)
@@ -367,19 +355,16 @@ TEST_CASE("barre shapes are easier than medium only when they are not", "[genera
 
 TEST_CASE("the open or barre preference reorders shapes", "[generator][preferences]")
 {
-    Profile barre;
-    barre.preferences.style = ShapeStyle::Barre;
+    const Profile barre{.preferences = {.style = ShapeStyle::Barre}};
     CHECK_FALSE(shapesFor("C", barre).front().shape.usesOpenStrings());
 
-    Profile open;
-    open.preferences.style = ShapeStyle::Open;
+    const Profile open{.preferences = {.style = ShapeStyle::Open}};
     CHECK(shapesFor("Bm", open).front().shape.usesOpenStrings());
 }
 
 TEST_CASE("a preferred region pulls shapes towards it", "[generator][preferences]")
 {
-    Profile region;
-    region.preferences.region = FretRegion{.low = 7, .high = 10};
+    const Profile region{.preferences = {.region = FretRegion{.low = 7, .high = 10}}};
     const auto best = shapesFor("C", region).front().shape;
     CHECK(best.lowestFret().value_or(0) >= 7);
     CHECK(best.highestFret().value_or(0) <= 10);

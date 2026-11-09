@@ -36,10 +36,7 @@ ChordName named(std::vector<std::int32_t> midi, const DisplayOptions& options = 
 
 DisplayOptions style(const SymbolStyle symbolStyle, const Accidentals accidentals = Accidentals::Ascii)
 {
-    DisplayOptions options;
-    options.symbolStyle = symbolStyle;
-    options.accidentals = accidentals;
-    return options;
+    return {.symbolStyle = symbolStyle, .accidentals = accidentals};
 }
 
 } // namespace
@@ -59,9 +56,8 @@ TEST_CASE("dictionary chords are named from their notes", "[naming]")
     CHECK(named({57, 60, 64, 67}).text == "Am7");
     CHECK(named({60, 64, 67}).rule == NameRule::Dictionary);
 
-    DisplayOptions noSlash;
-    noSlash.showSlashBass = false;
-    CHECK(named({64, 67, 72}, noSlash).text == "C");
+    constexpr DisplayOptions kNoSlash{.showSlashBass = false};
+    CHECK(named({64, 67, 72}, kNoSlash).text == "C");
 }
 
 TEST_CASE("ambiguous sets prefer triads for three notes and simple bass readings", "[naming]")
@@ -104,17 +100,15 @@ TEST_CASE("the spelling context decides enharmonic roots", "[naming]")
     const SpellingContext eMajor{Scale(Note(Letter::E, kNatural), *catalogue.scale("major"))};
     CHECK(named({63, 66, 70}, {}, eMajor).text == "D#m");
 
-    DisplayOptions sharps;
-    sharps.spelling = SpellingPolicy::Sharps;
-    CHECK(named({63, 67, 70}, sharps).text == "D#");
+    constexpr DisplayOptions kSharps{.spelling = SpellingPolicy::Sharps};
+    CHECK(named({63, 67, 70}, kSharps).text == "D#");
 }
 
 TEST_CASE("a slash bass that needs a double accidental takes the simpler name", "[naming]")
 {
-    DisplayOptions sharps;
-    sharps.spelling = SpellingPolicy::Sharps;
+    constexpr DisplayOptions kSharps{.spelling = SpellingPolicy::Sharps};
 
-    CHECK(named({55, 63, 70, 73}, sharps, {}, shippedCatalogue()).text == "D#7/G");
+    CHECK(named({55, 63, 70, 73}, kSharps, {}, shippedCatalogue()).text == "D#7/G");
 }
 
 TEST_CASE("single notes and octaves and dyads without a match have fallback names", "[naming]")
@@ -140,10 +134,9 @@ TEST_CASE("dyads spell the upper note from the lower one", "[naming]")
     CHECK(named({60, 66}, {}, {}, catalogue).text == "C–F# (augmented fourth)");
     CHECK(named({70, 77}, {}, {}, testCatalogue()).text == "Bb5");
 
-    DisplayOptions flats;
-    flats.spelling = SpellingPolicy::Flats;
-    CHECK(named({60, 66}, flats, {}, catalogue).text == "C–Gb (diminished fifth)");
-    CHECK(named({61, 62}, flats, {}, catalogue).text == "C#–D (minor second)");
+    constexpr DisplayOptions kFlats{.spelling = SpellingPolicy::Flats};
+    CHECK(named({60, 66}, kFlats, {}, catalogue).text == "C–Gb (diminished fifth)");
+    CHECK(named({61, 62}, kFlats, {}, catalogue).text == "C#–D (minor second)");
 }
 
 TEST_CASE("two-note sets are named from the catalogue before an interval fallback", "[naming]")

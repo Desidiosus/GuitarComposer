@@ -86,9 +86,8 @@ TEST_CASE("a lower highest fret clamps the capo without saving it", "[state][ins
 {
     auto instrument = makeDefaultInstrument();
     instrument.setProperty(ids::kCapo, 7, nullptr);
-    HandSettings hand;
-    hand.highestFret = 5;
-    CHECK(profileFrom(instrument, hand, testdata::shippedTunings()).capo == 4);
+    constexpr HandSettings kHand{.highestFret = 5};
+    CHECK(profileFrom(instrument, kHand, testdata::shippedTunings()).capo == 4);
     CHECK(songProfile(instrument).capo == 7);
 }
 
