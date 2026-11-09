@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/InstrumentState.h"
 
-#include "GuitarTestData.h"
-#include "plugin/state/PluginState.h"
+#include "StateTestData.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -19,8 +18,7 @@ namespace
 juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, juce::String>> values,
                              const std::int32_t version = kCurrentStateVersion)
 {
-    juce::XmlElement saved("GuitarComposerState");
-    saved.setAttribute("formatVersion", version);
+    auto saved = testdata::savedState(version);
     if (values.size() > 0)
     {
         auto* instrument = saved.createNewChildElement("Instrument");
@@ -29,9 +27,7 @@ juce::ValueTree restoredWith(std::initializer_list<std::pair<juce::Identifier, j
             instrument->setAttribute(id, value);
         }
     }
-    const auto restored = restoreState(saved, testdata::shippedTunings());
-    REQUIRE(restored.has_value());
-    return *restored;
+    return testdata::restoredFrom(saved);
 }
 
 juce::ValueTree restoredInstrument(const std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
