@@ -351,17 +351,13 @@ LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std
 
 LoadedCatalogue Catalogue::fromDirectory(const std::filesystem::path& directory)
 {
-    const auto chords = readFile(directory / "chords.json");
-    if (!chords)
-    {
-        return std::unexpected(chords.error());
-    }
-    const auto scales = readFile(directory / "scales.json");
-    if (!scales)
-    {
-        return std::unexpected(scales.error());
-    }
-    return fromJson(*chords, *scales);
+    return readFile(directory / "chords.json")
+        .and_then(
+            [&](const std::string& chords)
+            {
+                return readFile(directory / "scales.json")
+                    .and_then([&](const std::string& scales) { return fromJson(chords, scales); });
+            });
 }
 
 const ChordQuality* Catalogue::quality(const std::string_view id) const

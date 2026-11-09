@@ -234,12 +234,7 @@ std::expected<CommonShapes, LoadError> CommonShapes::fromJson(const std::string_
 std::expected<CommonShapes, LoadError> CommonShapes::fromFile(const std::filesystem::path& path,
                                                               const TuningCatalogue& tunings)
 {
-    const auto text = data::readFile(path);
-    if (!text)
-    {
-        return std::unexpected(text.error());
-    }
-    return fromJson(*text, tunings);
+    return data::readFile(path).and_then([&](const std::string& text) { return fromJson(text, tunings); });
 }
 
 const CommonShapeList* CommonShapes::listFor(const Tuning& tuning) const

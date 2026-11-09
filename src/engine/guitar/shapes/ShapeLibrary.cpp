@@ -237,12 +237,7 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromFile(const std::filesys
                                                               const TuningCatalogue& tunings,
                                                               const theory::Catalogue& chords)
 {
-    const auto text = data::readFile(path);
-    if (!text)
-    {
-        return std::unexpected(text.error());
-    }
-    return fromJson(*text, tunings, chords);
+    return data::readFile(path).and_then([&](const std::string& text) { return fromJson(text, tunings, chords); });
 }
 
 const Fingering* ShapeLibrary::fingeringFor(const ShapeKey& key) const

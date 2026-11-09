@@ -106,12 +106,7 @@ std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::s
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromFile(const std::filesystem::path& path)
 {
-    const auto text = data::readFile(path);
-    if (!text)
-    {
-        return std::unexpected(text.error());
-    }
-    return fromJson(*text);
+    return data::readFile(path).and_then([&](const std::string& text) { return fromJson(text); });
 }
 
 std::vector<Tuning> TuningCatalogue::supportedTunings() const
