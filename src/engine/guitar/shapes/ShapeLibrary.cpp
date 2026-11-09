@@ -3,6 +3,7 @@
 
 #include "engine/data/JsonReader.h"
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/guitar/shapes/PerStringJson.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -22,19 +23,6 @@ using data::LoadError;
 using data::Reader;
 
 constexpr std::int32_t kNoBarre = -1;
-
-std::expected<std::vector<std::int32_t>, LoadError> integers(const Reader& reader, const Json& entry,
-                                                             const std::string& key, const std::string& path,
-                                                             const std::int32_t strings, const std::int32_t min,
-                                                             const std::int32_t max)
-{
-    auto values = reader.integerList(entry, key, path, min, max);
-    if (values && std::cmp_not_equal(values->size(), strings))
-    {
-        return reader.fail(path + "." + key, "expected one value per string (" + std::to_string(strings) + ")");
-    }
-    return values;
-}
 
 std::vector<Barre> barresFrom(const std::vector<std::int32_t>& perString, const std::vector<std::int32_t>& fingers,
                               const bool includeNutBarres)
@@ -139,22 +127,22 @@ std::expected<LibraryShape, LoadError> readShape(const Reader& reader, const Jso
     shape.tuning = **tuning;
     const std::int32_t strings = shape.tuning.stringCount();
 
-    const auto frets = integers(reader, entry, "frets", path, strings, kMutedString, kFretLimit);
+    const auto frets = perStringIntegers(reader, entry, "frets", path, strings, kMutedString, kFretLimit);
     if (!frets)
     {
         return std::unexpected(frets.error());
     }
-    const auto fingers = integers(reader, entry, "fingers", path, strings, 0, kHandFingers);
+    const auto fingers = perStringIntegers(reader, entry, "fingers", path, strings, 0, kHandFingers);
     if (!fingers)
     {
         return std::unexpected(fingers.error());
     }
-    const auto openFingers = integers(reader, entry, "openFingers", path, strings, 0, kHandFingers);
+    const auto openFingers = perStringIntegers(reader, entry, "openFingers", path, strings, 0, kHandFingers);
     if (!openFingers)
     {
         return std::unexpected(openFingers.error());
     }
-    const auto barres = integers(reader, entry, "barres", path, strings, kNoBarre, kFretLimit);
+    const auto barres = perStringIntegers(reader, entry, "barres", path, strings, kNoBarre, kFretLimit);
     if (!barres)
     {
         return std::unexpected(barres.error());

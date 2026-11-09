@@ -2,6 +2,7 @@
 #include "engine/guitar/CommonShapes.h"
 
 #include "engine/data/JsonReader.h"
+#include "engine/guitar/shapes/PerStringJson.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/chords/ChordParser.h"
@@ -50,15 +51,10 @@ std::expected<CommonShape, LoadError> readShape(const Reader& reader, const Json
     {
         return reader.fail(Reader::childPath(path, "name"), "\"" + *name + "\" is not a chord name");
     }
-    auto frets = reader.integerList(entry, "frets", path, kMutedString, kFretLimit);
+    auto frets = perStringIntegers(reader, entry, "frets", path, kSupportedStringCount, kMutedString, kFretLimit);
     if (!frets)
     {
         return std::unexpected(frets.error());
-    }
-    if (std::cmp_not_equal(frets->size(), kSupportedStringCount))
-    {
-        return reader.fail(Reader::childPath(path, "frets"),
-                           "expected one value per string (" + std::to_string(kSupportedStringCount) + ")");
     }
     if (std::ranges::none_of(*frets, isSounding))
     {
