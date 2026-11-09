@@ -158,9 +158,9 @@ std::expected<CommonShapes, LoadError> CommonShapes::fromJson(const std::string_
                                                               const TuningCatalogue& tunings)
 {
     return data::load(
-        [&]
+        [&](const data::LoadScope& scope)
         {
-            const Reader reader("common shapes");
+            const Reader reader(scope, "common shapes");
             CommonShapes loaded;
             reader.forEachEntry(json, kFormat, "lists",
                                 [&](const Entry& entry)
@@ -177,7 +177,7 @@ std::expected<CommonShapes, LoadError> CommonShapes::fromJson(const std::string_
                                                        { return list.tuning.id == kStandardId; });
             if (standard == loaded.lists_.end())
             {
-                throw data::LoadFailure(reader.fail("lists", "missing the standard list").error());
+                reader.fail("lists", "missing the standard list");
             }
             loaded.standardIndex_ = static_cast<std::size_t>(standard - loaded.lists_.begin());
             return loaded;

@@ -156,18 +156,19 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromJson(const std::string_
                                                               const theory::Catalogue& chords)
 {
     return data::load(
-        [&]
+        [&](const data::LoadScope& scope)
         {
             ShapeLibrary library;
             std::vector<const theory::ChordQuality*> qualities;
-            Reader("shapes").forEachEntry(shapesJson, "guitarcomposer.shapes", "shapes",
-                                          [&](const Entry& entry)
-                                          {
-                                              const auto& quality = readQuality(entry, chords);
-                                              library.shapes_.push_back(readShape(entry, quality, tunings));
-                                              qualities.push_back(&quality);
-                                              registerFingerings(library.shapes_.back(), library.fingerings_);
-                                          });
+            Reader(scope, "shapes")
+                .forEachEntry(shapesJson, "guitarcomposer.shapes", "shapes",
+                              [&](const Entry& entry)
+                              {
+                                  const auto& quality = readQuality(entry, chords);
+                                  library.shapes_.push_back(readShape(entry, quality, tunings));
+                                  qualities.push_back(&quality);
+                                  registerFingerings(library.shapes_.back(), library.fingerings_);
+                              });
             for (const auto& [shape, quality] : std::views::zip(library.shapes_, qualities))
             {
                 registerOpenStringExtensions(shape, *quality, library.fingerings_);

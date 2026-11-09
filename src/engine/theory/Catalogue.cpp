@@ -108,9 +108,9 @@ ChordQuality readQuality(const Entry& entry, std::string id)
     return quality;
 }
 
-std::vector<ChordQuality> loadQualities(const std::string_view text)
+std::vector<ChordQuality> loadQualities(const data::LoadScope& scope, const std::string_view text)
 {
-    return Reader("chords").loadEntries<ChordQuality>(text, "guitarcomposer.chords", "qualities", readQuality);
+    return Reader(scope, "chords").loadEntries<ChordQuality>(text, "guitarcomposer.chords", "qualities", readQuality);
 }
 
 double brightnessOf(const std::vector<Interval>& formula)
@@ -146,9 +146,9 @@ ScaleType readScaleType(const Entry& entry, std::string id)
     return scale;
 }
 
-std::vector<ScaleType> loadScales(const std::string_view text)
+std::vector<ScaleType> loadScales(const data::LoadScope& scope, const std::string_view text)
 {
-    return Reader("scales").loadEntries<ScaleType>(text, "guitarcomposer.scales", "scales", readScaleType);
+    return Reader(scope, "scales").loadEntries<ScaleType>(text, "guitarcomposer.scales", "scales", readScaleType);
 }
 
 bool ranksBefore(const ChordQuality& a, const ChordQuality& b)
@@ -185,11 +185,11 @@ bool ChordQuality::fits(const PitchClassSet rootRelative) const
 LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std::string_view scalesJson)
 {
     return data::load(
-        [&]
+        [&](const data::LoadScope& scope)
         {
             Catalogue catalogue;
-            catalogue.qualities_ = loadQualities(chordsJson);
-            catalogue.scales_ = loadScales(scalesJson);
+            catalogue.qualities_ = loadQualities(scope, chordsJson);
+            catalogue.scales_ = loadScales(scope, scalesJson);
 
             catalogue.bestByMask_.assign(kPitchClassSetCount, nullptr);
             for (const auto& quality : catalogue.qualities_)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/data/Load.h"
 #include "engine/data/LoadError.h"
 #include "engine/data/LoadFailure.h"
 
@@ -33,217 +34,11 @@ inline constexpr auto kHighestInteger = std::numeric_limits<std::int32_t>::max()
 class Reader
 {
   public:
-    static std::string itemPath(const std::string& parent, const std::size_t index)
+    Reader(const LoadScope&, std::string documentName) : document_(std::move(documentName)) {}
+
+    [[noreturn]] void fail(std::string path, std::string message) const
     {
-        return parent + "[" + std::to_string(index) + "]";
-    }
-
-    static std::string childPath(const std::string& parent, const std::string& key)
-    {
-        return parent.empty() ? key : parent + "." + key;
-    }
-
-    explicit Reader(std::string documentName) : document_(std::move(documentName)) {}
-
-    [[nodiscard]] std::unexpected<LoadError> fail(std::string path, std::string message) const
-    {
-        return std::unexpected(
-            LoadError{.document = document_, .path = std::move(path), .message = std::move(message)});
-    }
-
-    std::expected<Json, LoadError> parse(std::string_view text, const std::string_view expectedFormat) const
-    {
-        Json root;
-        try
-        {
-            root = Json::parse(text);
-        }
-        catch (const Json::exception& error)
-        {
-            return fail("$", std::string("invalid JSON: ") + error.what());
-        }
-
-        if (!root.is_object())
-        {
-            return fail("$", "expected a JSON object");
-        }
-        if (const auto format = requiredString(root, kFormatKey, ""); !format || *format != expectedFormat)
-        {
-            return fail(kFormatKey, "expected format \"" + std::string(expectedFormat) + "\"");
-        }
-        const auto version = requiredInteger(root, kVersionKey, "", kLowestInteger, kHighestInteger);
-        if (!version)
-        {
-            return std::unexpected(version.error());
-        }
-        if (*version != kSupportedVersion)
-        {
-            return fail(kVersionKey, "unsupported version " + std::to_string(*version));
-        }
-        return root;
-    }
-
-    std::expected<const Json*, LoadError> requiredObject(const Json& object, const std::string& key,
-                                                         const std::string& parent) const
-    {
-        if (!object.contains(key) || !object[key].is_object())
-        {
-            return fail(childPath(parent, key), "missing object");
-        }
-        return &object[key];
-    }
-
-    std::expected<const Json*, LoadError> requiredArray(const Json& object, const std::string& key,
-                                                        const std::string& parent) const
-    {
-        if (!object.contains(key) || !object[key].is_array())
-        {
-            return fail(childPath(parent, key), "missing array");
-        }
-        return &object[key];
-    }
-
-    std::expected<const Json*, LoadError> objectAt(const Json& array, const std::size_t index,
-                                                   const std::string& parent) const
-    {
-        if (!array[index].is_object())
-        {
-            return fail(itemPath(parent, index), "expected an object");
-        }
-        return &array[index];
-    }
-
-    std::expected<std::string, LoadError> requiredString(const Json& object, const std::string& key,
-                                                         const std::string& parent) const
-    {
-        if (!object.contains(key) || !object[key].is_string())
-        {
-            return fail(childPath(parent, key), "missing string");
-        }
-        return object[key].get<std::string>();
-    }
-
-    template <typename Find>
-    auto requiredKnown(const Json& object, const std::string& key, const std::string& parent, const Find& find) const
-        -> std::expected<std::invoke_result_t<const Find&, const std::string&>, LoadError>
-    {
-        const auto id = requiredString(object, key, parent);
-        if (!id)
-        {
-            return std::unexpected(id.error());
-        }
-        auto found = find(*id);
-        if (!found)
-        {
-            return fail(childPath(parent, key), "unknown " + key + " \"" + *id + "\"");
-        }
-        return found;
-    }
-
-    std::expected<std::int32_t, LoadError> requiredInteger(const Json& object, const std::string& key,
-                                                           const std::string& parent, const std::int32_t min,
-                                                           const std::int32_t max) const
-    {
-        if (!object.contains(key))
-        {
-            return fail(childPath(parent, key), "missing integer");
-        }
-        return integer(object[key], childPath(parent, key), min, max);
-    }
-
-    std::expected<std::vector<std::int32_t>, LoadError> integerList(const Json& object, const std::string& key,
-                                                                    const std::string& parent, const std::int32_t min,
-                                                                    const std::int32_t max) const
-    {
-        const auto array = requiredArray(object, key, parent);
-        if (!array)
-        {
-            return std::unexpected(array.error());
-        }
-        const auto path = childPath(parent, key);
-        std::vector<std::int32_t> result;
-        for (std::size_t i = 0; i < (*array)->size(); ++i)
-        {
-            const auto value = integer((**array)[i], itemPath(path, i), min, max);
-            if (!value)
-            {
-                return std::unexpected(value.error());
-            }
-            result.push_back(*value);
-        }
-        return result;
-    }
-
-    std::expected<std::vector<std::string>, LoadError> stringList(const Json& object, const std::string& key,
-                                                                  const std::string& parent) const
-    {
-        const auto path = childPath(parent, key);
-        std::vector<std::string> result;
-        if (!object.contains(key))
-        {
-            return result;
-        }
-        if (!object[key].is_array())
-        {
-            return fail(path, "expected an array of strings");
-        }
-        for (std::size_t i = 0; i < object[key].size(); ++i)
-        {
-            if (!object[key][i].is_string())
-            {
-                return fail(itemPath(path, i), "expected a string");
-            }
-            result.push_back(object[key][i].get<std::string>());
-        }
-        return result;
-    }
-
-    std::expected<bool, LoadError> requiredBoolean(const Json& object, const std::string& key,
-                                                   const std::string& parent) const
-    {
-        if (!object.contains(key) || !object[key].is_boolean())
-        {
-            return fail(childPath(parent, key), "missing boolean");
-        }
-        return object[key].get<bool>();
-    }
-
-    std::expected<bool, LoadError> optionalBoolean(const Json& object, const std::string& key,
-                                                   const std::string& parent) const
-    {
-        if (!object.contains(key))
-        {
-            return false;
-        }
-        if (!object[key].is_boolean())
-        {
-            return fail(childPath(parent, key), "must be a boolean");
-        }
-        return object[key].get<bool>();
-    }
-
-    std::expected<std::int32_t, LoadError> optionalInteger(const Json& object, const std::string& key,
-                                                           const std::string& parent, std::int32_t defaultValue) const
-    {
-        if (!object.contains(key))
-        {
-            return defaultValue;
-        }
-        return integer(object[key], childPath(parent, key), kLowestInteger, kHighestInteger);
-    }
-
-    std::expected<std::string, LoadError> optionalString(const Json& object, const std::string& key,
-                                                         const std::string& parent) const
-    {
-        if (!object.contains(key))
-        {
-            return std::string();
-        }
-        if (!object[key].is_string())
-        {
-            return fail(childPath(parent, key), "must be a string");
-        }
-        return object[key].get<std::string>();
+        throw LoadFailure(LoadError{.document = document_, .path = std::move(path), .message = std::move(message)});
     }
 
     template <typename ReadEntry>
@@ -255,18 +50,13 @@ class Reader
                                   const ReadEntry& readEntry) const;
 
   private:
-    std::expected<std::int32_t, LoadError> integer(const Json& value, const std::string& path, const std::int32_t min,
-                                                   const std::int32_t max) const
+    [[nodiscard]] static bool hasFormat(const Json& root, const std::string_view expectedFormat)
     {
-        const auto inRange = [&](const auto number)
-        { return std::cmp_greater_equal(number, min) && std::cmp_less_equal(number, max); };
-        if (!value.is_number_integer() ||
-            !(value.is_number_unsigned() ? inRange(value.get<std::uint64_t>()) : inRange(value.get<std::int64_t>())))
-        {
-            return fail(path, "must be an integer from " + std::to_string(min) + " to " + std::to_string(max));
-        }
-        return value.get<std::int32_t>();
+        return root.contains(kFormatKey) && root[kFormatKey].is_string() &&
+               root[kFormatKey].get_ref<const std::string&>() == expectedFormat;
     }
+
+    [[nodiscard]] Json parse(std::string_view text, std::string_view expectedFormat) const;
 
     std::string document_;
 };
@@ -281,16 +71,16 @@ class Entry
     Entry(const Reader&&, const Json&, std::string) = delete;
     Entry(const Reader&, const Json&&, std::string) = delete;
 
-    [[noreturn]] void fail(std::string message) const { failAt(path_, std::move(message)); }
+    [[noreturn]] void fail(std::string message) const { reader_.fail(path_, std::move(message)); }
 
     [[noreturn]] void fail(const std::string& key, std::string message) const
     {
-        failAt(pathOf(key), std::move(message));
+        reader_.fail(pathOf(key), std::move(message));
     }
 
     [[noreturn]] void fail(const std::string& key, const std::size_t index, std::string message) const
     {
-        failAt(Reader::itemPath(pathOf(key), index), std::move(message));
+        reader_.fail(itemPath(pathOf(key), index), std::move(message));
     }
 
     [[nodiscard]] Entry object(const std::string& key) const
@@ -426,12 +216,17 @@ class Entry
             {
                 fail(key, index, "expected an object");
             }
-            readEntry(Entry(reader_, entries[index], Reader::itemPath(path, index)));
+            readEntry(Entry(reader_, entries[index], itemPath(path, index)));
         }
     }
 
   private:
-    [[nodiscard]] std::string pathOf(const std::string& key) const { return Reader::childPath(path_, key); }
+    static std::string itemPath(const std::string& parent, const std::size_t index)
+    {
+        return parent + "[" + std::to_string(index) + "]";
+    }
+
+    [[nodiscard]] std::string pathOf(const std::string& key) const { return path_.empty() ? key : path_ + "." + key; }
 
     [[nodiscard]] const Json& array(const std::string& key) const
     {
@@ -470,26 +265,45 @@ class Entry
         return *value;
     }
 
-    [[noreturn]] void failAt(std::string path, std::string message) const
-    {
-        throw LoadFailure(reader_.fail(std::move(path), std::move(message)).error());
-    }
-
     const Reader& reader_;
     const Json& json_;
     std::string path_;
 };
+
+inline Json Reader::parse(const std::string_view text, const std::string_view expectedFormat) const
+{
+    Json root;
+    try
+    {
+        root = Json::parse(text);
+    }
+    catch (const Json::exception& error)
+    {
+        fail("$", std::string("invalid JSON: ") + error.what());
+    }
+
+    if (!root.is_object())
+    {
+        fail("$", "expected a JSON object");
+    }
+    if (!hasFormat(root, expectedFormat))
+    {
+        fail(kFormatKey, "expected format \"" + std::string(expectedFormat) + "\"");
+    }
+    if (const auto version = Entry(*this, root, "").integer(kVersionKey, kLowestInteger, kHighestInteger);
+        version != kSupportedVersion)
+    {
+        fail(kVersionKey, "unsupported version " + std::to_string(version));
+    }
+    return root;
+}
 
 template <typename ReadEntry>
 void Reader::forEachEntry(const std::string_view text, const std::string_view format, const std::string& arrayKey,
                           const ReadEntry& readEntry) const
 {
     const auto root = parse(text, format);
-    if (!root)
-    {
-        throw LoadFailure(root.error());
-    }
-    Entry(*this, *root, "").forEachObject(arrayKey, readEntry);
+    Entry(*this, root, "").forEachObject(arrayKey, readEntry);
 }
 
 template <typename Item, typename ReadEntry>
@@ -508,80 +322,6 @@ std::vector<Item> Reader::loadEntries(const std::string_view text, const std::st
                      }
                      result.push_back(readEntry(entry, std::move(id)));
                  });
-    return result;
-}
-
-template <typename ReadEntry>
-std::expected<void, LoadError> forEachObject(const Reader& reader, const Json& object, const std::string& key,
-                                             const std::string& parent, const ReadEntry& readEntry)
-{
-    const auto entries = reader.requiredArray(object, key, parent);
-    if (!entries)
-    {
-        return std::unexpected(entries.error());
-    }
-
-    const auto arrayPath = Reader::childPath(parent, key);
-    for (std::size_t index = 0; index < (*entries)->size(); ++index)
-    {
-        const auto entry = reader.objectAt(**entries, index, arrayPath);
-        if (!entry)
-        {
-            return std::unexpected(entry.error());
-        }
-        if (const std::expected<void, LoadError> read = readEntry(**entry, Reader::itemPath(arrayPath, index)); !read)
-        {
-            return read;
-        }
-    }
-    return {};
-}
-
-template <typename ReadEntry>
-std::expected<void, LoadError> forEachEntry(const Reader& reader, const std::string_view text,
-                                            const std::string_view format, const std::string& arrayKey,
-                                            const ReadEntry& readEntry)
-{
-    const auto root = reader.parse(text, format);
-    if (!root)
-    {
-        return std::unexpected(root.error());
-    }
-    return forEachObject(reader, *root, arrayKey, "", readEntry);
-}
-
-template <typename Entry, typename ReadEntry>
-std::expected<std::vector<Entry>, LoadError> loadEntries(const Reader& reader, const std::string_view text,
-                                                         const std::string_view format, const std::string& arrayKey,
-                                                         const ReadEntry& readEntry)
-{
-    std::vector<Entry> result;
-    std::set<std::string> ids;
-    const auto loaded = forEachEntry(reader, text, format, arrayKey,
-                                     [&](const Json& object, const std::string& path) -> std::expected<void, LoadError>
-                                     {
-                                         auto id = reader.requiredString(object, "id", path);
-                                         if (!id)
-                                         {
-                                             return std::unexpected(id.error());
-                                         }
-                                         if (!ids.insert(*id).second)
-                                         {
-                                             return reader.fail(path + ".id", "duplicate id \"" + *id + "\"");
-                                         }
-
-                                         auto entry = readEntry(reader, object, path, *std::move(id));
-                                         if (!entry)
-                                         {
-                                             return std::unexpected(entry.error());
-                                         }
-                                         result.push_back(*std::move(entry));
-                                         return {};
-                                     });
-    if (!loaded)
-    {
-        return std::unexpected(loaded.error());
-    }
     return result;
 }
 

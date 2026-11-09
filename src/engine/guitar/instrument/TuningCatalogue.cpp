@@ -71,11 +71,11 @@ Tuning readTuning(const Entry& entry, std::string id)
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::string_view tuningsJson)
 {
     return data::load(
-        [&]
+        [&](const data::LoadScope& scope)
         {
             TuningCatalogue catalogue;
-            catalogue.tunings_ =
-                Reader("tunings").loadEntries<Tuning>(tuningsJson, "guitarcomposer.tunings", "tunings", readTuning);
+            catalogue.tunings_ = Reader(scope, "tunings")
+                                     .loadEntries<Tuning>(tuningsJson, "guitarcomposer.tunings", "tunings", readTuning);
             return catalogue;
         });
 }
