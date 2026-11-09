@@ -9,6 +9,7 @@
 #include <expected>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -94,24 +95,12 @@ class Entry
 
     [[nodiscard]] std::string string(const std::string& key) const
     {
-        if (!json_.contains(key) || !json_[key].is_string())
-        {
-            fail(key, "missing string");
-        }
-        return json_[key].get<std::string>();
+        return requiredValue<std::string>(key, &Json::is_string, "string");
     }
 
     [[nodiscard]] std::string optionalString(const std::string& key) const
     {
-        if (!json_.contains(key))
-        {
-            return {};
-        }
-        if (!json_[key].is_string())
-        {
-            fail(key, "must be a string");
-        }
-        return json_[key].get<std::string>();
+        return optionalValue<std::string>(key, &Json::is_string, {}, "string");
     }
 
     [[nodiscard]] std::vector<std::string> stringList(const std::string& key) const
@@ -174,24 +163,12 @@ class Entry
 
     [[nodiscard]] bool boolean(const std::string& key) const
     {
-        if (!json_.contains(key) || !json_[key].is_boolean())
-        {
-            fail(key, "missing boolean");
-        }
-        return json_[key].get<bool>();
+        return requiredValue<bool>(key, &Json::is_boolean, "boolean");
     }
 
     [[nodiscard]] bool optionalBoolean(const std::string& key) const
     {
-        if (!json_.contains(key))
-        {
-            return false;
-        }
-        if (!json_[key].is_boolean())
-        {
-            fail(key, "must be a boolean");
-        }
-        return json_[key].get<bool>();
+        return optionalValue<bool>(key, &Json::is_boolean, false, "boolean");
     }
 
     template <typename Find>
@@ -227,6 +204,31 @@ class Entry
     }
 
     [[nodiscard]] std::string pathOf(const std::string& key) const { return path_.empty() ? key : path_ + "." + key; }
+
+    template <typename Value, typename IsType>
+    [[nodiscard]] Value requiredValue(const std::string& key, const IsType isType, const std::string_view what) const
+    {
+        if (!json_.contains(key) || !std::invoke(isType, json_[key]))
+        {
+            fail(key, "missing " + std::string(what));
+        }
+        return json_[key].get<Value>();
+    }
+
+    template <typename Value, typename IsType>
+    [[nodiscard]] Value optionalValue(const std::string& key, const IsType isType, Value fallback,
+                                      const std::string_view what) const
+    {
+        if (!json_.contains(key))
+        {
+            return fallback;
+        }
+        if (!std::invoke(isType, json_[key]))
+        {
+            fail(key, "must be a " + std::string(what));
+        }
+        return json_[key].get<Value>();
+    }
 
     [[nodiscard]] const Json& array(const std::string& key) const
     {
