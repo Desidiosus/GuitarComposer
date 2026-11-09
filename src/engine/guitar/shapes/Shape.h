@@ -70,6 +70,7 @@ class ShapeKey
     [[nodiscard]] std::string toString() const;
     [[nodiscard]] bool movable() const { return movable_; }
     [[nodiscard]] bool fits(const Tuning& tuning) const;
+    [[nodiscard]] bool fits(std::span<const std::int32_t> stringIntervals) const;
 
     bool operator==(const ShapeKey&) const = default;
     auto operator<=>(const ShapeKey&) const = default;

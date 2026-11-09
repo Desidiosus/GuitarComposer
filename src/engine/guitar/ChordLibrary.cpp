@@ -123,7 +123,8 @@ std::optional<std::int32_t> rootString(const Grip& grip, const LibraryContext& c
 
 std::optional<char> familyOf(const Shape& grip, const std::int32_t rootString, const LibraryContext& context)
 {
-    if (!ShapeKey::of(grip, context.profile.tuning).fits(standardTuning()))
+    static const auto kStandardIntervals = standardTuning().intervals();
+    if (!ShapeKey::of(grip, context.profile.tuning).fits(kStandardIntervals))
     {
         return std::nullopt;
     }

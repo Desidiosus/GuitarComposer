@@ -318,12 +318,17 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
 
 bool ShapeKey::fits(const Tuning& tuning) const
 {
-    if (std::cmp_not_equal(tuning.stringCount(), pattern_.size()))
+    return fits(tuning.intervals());
+}
+
+bool ShapeKey::fits(const std::span<const std::int32_t> stringIntervals) const
+{
+    if (stringIntervals.size() + 1 != pattern_.size())
     {
         return false;
     }
     const auto range = soundingRange(pattern_);
-    return !range || gapsBetween(tuning.intervals(), *range) == intervals_;
+    return !range || std::ranges::equal(stringIntervals.subspan(range->first, range->gapCount()), intervals_);
 }
 
 std::string ShapeKey::toString() const
