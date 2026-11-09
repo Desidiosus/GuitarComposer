@@ -4,10 +4,8 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/Chip.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <ranges>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -36,11 +34,7 @@ ChipChoice::ChipChoice(const std::vector<Option>& options)
 
 std::vector<juce::Rectangle<std::int32_t>> ChipChoice::chipBounds(const std::int32_t rowWidth) const
 {
-    return chipRowBounds(chips_ |
-                             std::views::transform([this](const std::unique_ptr<Chip>& chip)
-                                                   { return chipWidth(*this, chip->getButtonText()); }) |
-                             std::ranges::to<std::vector>(),
-                         Metrics::kGap, rowWidth);
+    return chipRowBounds(*this, chips_, Metrics::kGap, rowWidth);
 }
 
 std::int32_t ChipChoice::heightFor(const std::int32_t width) const
@@ -50,11 +44,7 @@ std::int32_t ChipChoice::heightFor(const std::int32_t width) const
 
 void ChipChoice::resized()
 {
-    const auto bounds = chipBounds(getWidth());
-    for (std::size_t index = 0; index < chips_.size(); ++index)
-    {
-        chips_[index]->setBounds(bounds[index]);
-    }
+    placeChips(chips_, chipBounds(getWidth()));
 }
 
 } // namespace guitarcomposer::plugin

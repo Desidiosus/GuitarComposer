@@ -5,7 +5,6 @@
 #include "plugin/ui/components/Chip.h"
 
 #include <cstdint>
-#include <ranges>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -25,19 +24,12 @@ DifficultyChips::DifficultyChips()
 
 std::vector<juce::Rectangle<std::int32_t>> DifficultyChips::chipBounds() const
 {
-    return chipRowBounds(
-        chips_ | std::views::transform([this](const Chip& chip) { return chipWidth(*this, chip.getButtonText()); }) |
-            std::ranges::to<std::vector>(),
-        Metrics::kChipGap);
+    return chipRowBounds(*this, chips_, Metrics::kChipGap);
 }
 
 void DifficultyChips::resized()
 {
-    const auto bounds = chipBounds();
-    for (std::size_t index = 0; index < chips_.size(); ++index)
-    {
-        chips_[index].setBounds(bounds[index]);
-    }
+    placeChips(chips_, chipBounds());
 }
 
 void DifficultyChips::setValue(const guitar::DifficultySet chosen)
