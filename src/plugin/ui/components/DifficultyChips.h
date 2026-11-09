@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -34,6 +35,7 @@ class DifficultyChips final : public SettingControl
     };
 
     void toggled(Chip& chip) const;
+    [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> chipBounds() const;
 
     std::array<Chip, kDifficultyLabels.size()> chips_;
 };

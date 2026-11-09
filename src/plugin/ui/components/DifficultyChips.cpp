@@ -5,6 +5,8 @@
 #include "plugin/ui/components/Chip.h"
 
 #include <cstdint>
+#include <ranges>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -21,13 +23,20 @@ DifficultyChips::DifficultyChips()
     setChosen(guitar::DifficultySet::all());
 }
 
+std::vector<juce::Rectangle<std::int32_t>> DifficultyChips::chipBounds() const
+{
+    return chipRowBounds(
+        chips_ | std::views::transform([this](const Chip& chip) { return chipWidth(*this, chip.getButtonText()); }) |
+            std::ranges::to<std::vector>(),
+        Metrics::kChipGap);
+}
+
 void DifficultyChips::resized()
 {
-    std::int32_t x = 0;
-    for (auto& chip : chips_)
+    const auto bounds = chipBounds();
+    for (std::size_t index = 0; index < chips_.size(); ++index)
     {
-        chip.setBounds(x, 0, chipWidth(*this, chip.getButtonText()), Metrics::kControlHeight);
-        x += chip.getWidth() + Metrics::kChipGap;
+        chips_[index].setBounds(bounds[index]);
     }
 }
 
@@ -41,12 +50,7 @@ void DifficultyChips::setChosen(const guitar::DifficultySet chosen)
 
 juce::Point<std::int32_t> DifficultyChips::preferredSize() const
 {
-    std::int32_t width = -Metrics::kChipGap;
-    for (const auto& chip : chips_)
-    {
-        width += chipWidth(*this, chip.getButtonText()) + Metrics::kChipGap;
-    }
-    return {width, Metrics::kControlHeight};
+    return chipBounds().back().getBottomRight();
 }
 
 void DifficultyChips::toggled(Chip& chip) const

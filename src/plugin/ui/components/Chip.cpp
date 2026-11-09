@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -23,6 +24,25 @@ void paintChip(juce::Graphics& g, const juce::Button& chip, const ChipColours& c
 std::int32_t chipWidth(const juce::Component& component, const juce::String& text)
 {
     return textWidth(textFont(component), text) + 2 * Metrics::kChipPadding;
+}
+
+std::vector<juce::Rectangle<std::int32_t>> chipRowBounds(const std::vector<std::int32_t>& widths,
+                                                         const std::int32_t gap, const std::int32_t rowWidth)
+{
+    std::vector<juce::Rectangle<std::int32_t>> bounds;
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    for (const auto width : widths)
+    {
+        if (x > 0 && x + width > rowWidth)
+        {
+            x = 0;
+            y += Metrics::kControlHeight + gap;
+        }
+        bounds.emplace_back(x, y, width, Metrics::kControlHeight);
+        x += width + gap;
+    }
+    return bounds;
 }
 
 } // namespace guitarcomposer::plugin

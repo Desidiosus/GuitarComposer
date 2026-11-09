@@ -115,21 +115,11 @@ void LibraryFilters::Chips::chipClicked(const std::size_t index)
 
 std::vector<juce::Rectangle<std::int32_t>> LibraryFilters::Chips::chipBounds(const std::int32_t rowWidth) const
 {
-    std::vector<juce::Rectangle<std::int32_t>> bounds;
-    std::int32_t x = 0;
-    std::int32_t y = 0;
-    for (const auto& chip : chips_)
-    {
-        const auto width = chipWidth(*this, chip->getButtonText());
-        if (x > 0 && x + width > rowWidth)
-        {
-            x = 0;
-            y += Metrics::kControlHeight + Metrics::kGap;
-        }
-        bounds.emplace_back(x, y, width, Metrics::kControlHeight);
-        x += width + Metrics::kGap;
-    }
-    return bounds;
+    return chipRowBounds(chips_ |
+                             std::views::transform([this](const std::unique_ptr<Chip>& chip)
+                                                   { return chipWidth(*this, chip->getButtonText()); }) |
+                             std::ranges::to<std::vector>(),
+                         Metrics::kGap, rowWidth);
 }
 
 std::int32_t LibraryFilters::Chips::heightFor(const std::int32_t width) const
