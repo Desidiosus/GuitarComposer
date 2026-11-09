@@ -164,6 +164,13 @@ TEST_CASE("parse errors point at the offending token", "[parser]")
     CHECK(errorOf("C5maj7").position == 1);
 }
 
+TEST_CASE("unknown chord tokens report whole characters", "[parser]")
+{
+    CHECK(errorOf("C♥7").token == "♥");
+    const std::string strayContinuationByte = "\x80";
+    CHECK(errorOf("C" + strayContinuationByte + "7").token == strayContinuationByte);
+}
+
 TEST_CASE("roots and basses take at most a double sharp or flat", "[parser]")
 {
     const auto root = errorOf("C###");

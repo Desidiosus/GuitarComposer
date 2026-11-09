@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/pitch/Note.h"
 
+#include "engine/text/Characters.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Tokens.h"
 #include "engine/theory/pitch/Arithmetic.h"
@@ -115,42 +116,49 @@ std::optional<detail::NotePrefix> detail::parseNotePrefix(const std::string_view
                       .length = 1 + length};
 }
 
-std::optional<ParseError> detail::accidentalError(const NotePrefix& prefix, const std::string_view note,
-                                                  const std::size_t offset)
+std::expected<detail::NotePrefix, ParseError>
+detail::readNotePrefix(const std::string_view text, const std::size_t offset, const std::string_view expectedMessage)
 {
-    if (std::abs(prefix.note.alteration()) <= kDoubleSharp)
+    const auto prefix = parseNotePrefix(text);
+    if (!prefix)
     {
-        return std::nullopt;
+        return parseFailure(offset, text::firstCharacter(text), std::string(expectedMessage));
     }
-    return ParseError{.position = offset + 1,
-                      .token = std::string(note.substr(1, prefix.length - 1)),
-                      .message = "too many accidentals"};
+    if (std::abs(prefix->note.alteration()) > kDoubleSharp)
+    {
+        return parseFailure(offset + 1, text.substr(1, prefix->length - 1), "too many accidentals");
+    }
+    return *prefix;
 }
 
-std::expected<Note, ParseError> parseNote(const std::string_view text)
+std::expected<Note, ParseError> detail::parseWholeNote(const std::string_view text, const std::size_t offset,
+                                                       const NoteMessages& messages)
 {
     if (text.empty())
     {
-        return parseFailure(0, "", "missing note");
+        return parseFailure(offset, "", std::string(messages.missing));
     }
 
-    const auto prefix = detail::parseNotePrefix(text);
+    auto prefix = readNotePrefix(text, offset, messages.unknownLetter);
     if (!prefix)
     {
-        return parseFailure(0, text.substr(0, 1), "expected a note letter A-G");
-    }
-
-    if (auto error = detail::accidentalError(*prefix, text))
-    {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(std::move(prefix.error()));
     }
 
     if (prefix->length != text.size())
     {
-        return parseFailure(prefix->length, text.substr(prefix->length), "unexpected text after note");
+        return parseFailure(offset + prefix->length, text.substr(prefix->length), std::string(messages.trailing));
     }
 
     return prefix->note;
+}
+
+std::expected<Note, ParseError> parseNote(const std::string_view text)
+{
+    return detail::parseWholeNote(text, 0,
+                                  {.missing = "missing note",
+                                   .unknownLetter = "expected a note letter A-G",
+                                   .trailing = "unexpected text after note"});
 }
 
 std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view text)

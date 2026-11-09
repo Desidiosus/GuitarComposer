@@ -48,24 +48,6 @@ bool isSeparator(const char c)
     return c == ' ' || c == '(' || c == ')' || c == ',';
 }
 
-std::size_t codePointLength(const char lead)
-{
-    const auto byte = static_cast<unsigned char>(lead);
-    if (byte < 0x80)
-    {
-        return 1;
-    }
-    if ((byte & 0xE0) == 0xC0)
-    {
-        return 2;
-    }
-    if ((byte & 0xF0) == 0xE0)
-    {
-        return 3;
-    }
-    return 4;
-}
-
 constexpr std::array<std::string_view, 3> kSymbolicMajorMarkers{"Δ", "△", "^"};
 constexpr std::array<std::string_view, 3> kWordMajorMarkers{"maj", "Maj", "MAJ"};
 constexpr std::array<std::string_view, 2> kShortMajorMarkers{"ma", "Ma"};
@@ -436,7 +418,7 @@ class QualityParser
             return parseLevel(start, firstToken);
         }
 
-        position_ += codePointLength(c);
+        position_ += text::firstCharacter(rest()).size();
         return error(start, "unknown token");
     }
 
@@ -612,26 +594,10 @@ std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec&
 
 std::expected<Note, ParseError> parseSlashBass(const std::string_view text, const std::size_t position)
 {
-    const auto bassText = text.substr(position);
-    if (bassText.empty())
-    {
-        return parseFailure(position, "", "missing bass note");
-    }
-    const auto bassPrefix = detail::parseNotePrefix(bassText);
-    if (!bassPrefix)
-    {
-        return parseFailure(position, bassText.substr(0, codePointLength(bassText[0])), "expected a bass note");
-    }
-    if (auto error = detail::accidentalError(*bassPrefix, bassText, position))
-    {
-        return std::unexpected(std::move(*error));
-    }
-    if (bassPrefix->length != bassText.size())
-    {
-        return parseFailure(position + bassPrefix->length, bassText.substr(bassPrefix->length),
-                            "unexpected text after bass note");
-    }
-    return bassPrefix->note;
+    return detail::parseWholeNote(text.substr(position), position,
+                                  {.missing = "missing bass note",
+                                   .unknownLetter = "expected a bass note",
+                                   .trailing = "unexpected text after bass note"});
 }
 
 std::expected<ParsedChord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)
@@ -692,14 +658,10 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
         return parseFailure(0, "", "missing chord root");
     }
 
-    const auto root = detail::parseNotePrefix(text);
+    auto root = detail::readNotePrefix(text, 0, "expected a chord root A-G");
     if (!root)
     {
-        return parseFailure(0, text.substr(0, codePointLength(text[0])), "expected a chord root A-G");
-    }
-    if (auto error = detail::accidentalError(*root, text))
-    {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(std::move(root.error()));
     }
 
     if (root->length < text.size() && text[root->length] == ':')

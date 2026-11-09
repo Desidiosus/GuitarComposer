@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/chords/Harte.h"
 
+#include "engine/text/Characters.h"
 #include "engine/text/Join.h"
 
 #include <algorithm>
@@ -136,7 +137,7 @@ std::expected<std::optional<Note>, ParseError> parseBass(const std::string_view 
     }
     if (text[position] != '/')
     {
-        return parseFailure(position, text.substr(position, 1), "unexpected text after Harte chord");
+        return parseFailure(position, text::firstCharacter(text.substr(position)), "unexpected text after Harte chord");
     }
     ++position;
     const auto degreeText = text.substr(position);
@@ -188,7 +189,7 @@ std::expected<Chord, ParseError> parseHarte(const std::string_view text, const N
     }
     else if (!hasDegreeList)
     {
-        return parseFailure(position, text.substr(position, 1), "missing Harte quality");
+        return parseFailure(position, text::firstCharacter(text.substr(position)), "missing Harte quality");
     }
     position = shorthandEnd;
 

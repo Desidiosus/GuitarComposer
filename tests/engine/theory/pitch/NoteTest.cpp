@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <string>
 
 using namespace guitarcomposer::theory;
 
@@ -64,6 +65,15 @@ TEST_CASE("note parse errors carry the position and token", "[note]")
     const auto tooMany = parseNote("C###");
     REQUIRE_FALSE(tooMany.has_value());
     CHECK(tooMany.error().position == 1);
+}
+
+TEST_CASE("note parse errors report whole characters as the token", "[note]")
+{
+    CHECK(parseNote("♯C").error().token == "♯");
+    const std::string strayContinuationByte = "\x80";
+    CHECK(parseNote(strayContinuationByte + "Cm").error().token == strayContinuationByte);
+    const std::string truncatedSharpLead = "\xE2";
+    CHECK(parseNote(truncatedSharpLead + "C").error().token == truncatedSharpLead);
 }
 
 TEST_CASE("note prefixes report how much text they consumed", "[note]")
