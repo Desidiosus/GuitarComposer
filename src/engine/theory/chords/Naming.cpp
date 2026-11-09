@@ -38,18 +38,22 @@ constexpr std::array<TriadShape, 6> kTriadShapes{{
     {.pop = "aug", .jazz = "+", .longName = "augmented", .third = kMajorThird, .fifth = kAugmentedFifth},
 }};
 
+constexpr std::int32_t kThird = 3;
+
+bool isSuspended(const TriadShape& shape)
+{
+    return shape.third.number() != kThird;
+}
+
 bool isPlainTriad(const std::vector<Interval>& formula)
 {
     if (formula.size() != 3)
     {
         return false;
     }
-    return std::ranges::any_of(kTriadShapes,
-                               [&](const TriadShape& shape)
-                               {
-                                   return shape.pop != "sus4" && shape.pop != "sus2" && formula[1] == shape.third &&
-                                          formula[2] == shape.fifth;
-                               });
+    return std::ranges::any_of(
+        kTriadShapes, [&](const TriadShape& shape)
+        { return !isSuspended(shape) && formula[1] == shape.third && formula[2] == shape.fifth; });
 }
 
 Interval extensionFor(const std::int32_t offset, const bool majorThird, const bool minorThird)
@@ -99,16 +103,12 @@ std::string withAccidentals(const std::string_view symbol, const Accidentals acc
     return result;
 }
 
-std::optional<std::size_t> triadIndex(const Chord& chord)
+const TriadShape* triadShapeOf(const Chord& chord)
 {
-    for (std::size_t index = 0; index < kTriadShapes.size(); ++index)
-    {
-        if (chord.hasInterval(kTriadShapes[index].third) && chord.hasInterval(kTriadShapes[index].fifth))
-        {
-            return index;
-        }
-    }
-    return std::nullopt;
+    const auto found =
+        std::ranges::find_if(kTriadShapes, [&](const TriadShape& shape)
+                             { return chord.hasInterval(shape.third) && chord.hasInterval(shape.fifth); });
+    return found == kTriadShapes.end() ? nullptr : &*found;
 }
 
 std::string bassText(const Chord& chord, const DisplayOptions& options)
@@ -411,7 +411,7 @@ std::string extrasText(const Chord& chord, const TriadShape& shape, const Accide
 
 std::string triadPlusExtrasText(const Chord& chord, const std::string& root, const DisplayOptions& options)
 {
-    const auto& shape = kTriadShapes[*triadIndex(chord)];
+    const auto& shape = *triadShapeOf(chord);
     const auto extras = extrasText(chord, shape, options.accidentals);
     const auto triad = std::string(triadSymbol(shape, options.symbolStyle));
     if (options.symbolStyle == SymbolStyle::Long)
@@ -485,7 +485,7 @@ ChordName describeChord(const Chord& chord, const Catalogue& catalogue, const Di
     {
         return make(chord, nullptr, NameRule::SingleNote, true, options);
     }
-    if (triadIndex(chord))
+    if (triadShapeOf(chord) != nullptr)
     {
         return make(chord, nullptr, NameRule::TriadPlusExtras, true, options);
     }
