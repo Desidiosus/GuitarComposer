@@ -14,7 +14,7 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-using data::Json;
+using data::Entry;
 using data::LoadError;
 using data::Reader;
 
@@ -42,42 +42,24 @@ std::optional<TuningCategory> storedCategory(const std::string_view name)
     return std::nullopt;
 }
 
-std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& entry, const std::string& path,
-                                            std::string id)
+Tuning readTuning(const Entry& entry, std::string id)
 {
     Tuning tuning;
     tuning.id = std::move(id);
+    tuning.name = entry.string("name");
+    tuning.category = *entry.known("category", storedCategory);
 
-    auto name = reader.requiredString(entry, "name", path);
-    if (!name)
+    const auto strings = entry.stringList("strings");
+    if (!isValidStringCount(strings.size()))
     {
-        return std::unexpected(name.error());
+        entry.fail("strings", stringCountError());
     }
-    tuning.name = std::move(*name);
-
-    const auto category = reader.requiredKnown(entry, "category", path, storedCategory);
-    if (!category)
+    for (std::size_t index = 0; index < strings.size(); ++index)
     {
-        return std::unexpected(category.error());
-    }
-    tuning.category = **category;
-
-    const auto strings = reader.stringList(entry, "strings", path);
-    if (!strings)
-    {
-        return std::unexpected(strings.error());
-    }
-    if (!isValidStringCount(strings->size()))
-    {
-        return reader.fail(path + ".strings", stringCountError());
-    }
-    for (std::size_t index = 0; index < strings->size(); ++index)
-    {
-        const auto pitch = theory::parsePitch((*strings)[index]);
+        const auto pitch = theory::parsePitch(strings[index]);
         if (!pitch)
         {
-            return reader.fail(Reader::itemPath(path + ".strings", index),
-                               "invalid pitch \"" + (*strings)[index] + "\": " + pitch.error().message);
+            entry.fail("strings", index, "invalid pitch \"" + strings[index] + "\": " + pitch.error().message);
         }
         tuning.strings.push_back(*pitch);
     }
@@ -88,15 +70,14 @@ std::expected<Tuning, LoadError> readTuning(const Reader& reader, const Json& en
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromJson(const std::string_view tuningsJson)
 {
-    auto tunings =
-        data::loadEntries<Tuning>(Reader("tunings"), tuningsJson, "guitarcomposer.tunings", "tunings", readTuning);
-    if (!tunings)
-    {
-        return std::unexpected(tunings.error());
-    }
-    TuningCatalogue catalogue;
-    catalogue.tunings_ = std::move(*tunings);
-    return catalogue;
+    return data::load(
+        [&]
+        {
+            TuningCatalogue catalogue;
+            catalogue.tunings_ =
+                Reader("tunings").loadEntries<Tuning>(tuningsJson, "guitarcomposer.tunings", "tunings", readTuning);
+            return catalogue;
+        });
 }
 
 std::expected<TuningCatalogue, LoadError> TuningCatalogue::fromFile(const std::filesystem::path& path)
