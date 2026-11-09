@@ -136,41 +136,34 @@ std::expected<Interval, ParseError> parseInterval(const std::string_view token)
     const auto [alteration, length] = detail::parseAccidentals(token);
     if (alteration < kMinAlteration || alteration > kMaxAlteration)
     {
-        return std::unexpected(
-            ParseError{.position = 0, .token = std::string(token), .message = "interval alteration out of range"});
+        return parseFailure(0, token, "interval alteration out of range");
     }
 
     const auto digits = token.substr(length);
     if (digits.empty())
     {
-        return std::unexpected(
-            ParseError{.position = length, .token = std::string(token), .message = "missing interval number"});
+        return parseFailure(length, token, "missing interval number");
     }
 
     std::int32_t number = 0;
     const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), number);
     if (error == std::errc::result_out_of_range)
     {
-        return std::unexpected(
-            ParseError{.position = length, .token = std::string(digits), .message = "interval number out of range"});
+        return parseFailure(length, digits, "interval number out of range");
     }
     if (error != std::errc{} || number < 1)
     {
-        return std::unexpected(
-            ParseError{.position = length, .token = std::string(digits), .message = "invalid interval number"});
+        return parseFailure(length, digits, "invalid interval number");
     }
 
     if (number > kMaxIntervalNumber)
     {
-        return std::unexpected(
-            ParseError{.position = length, .token = std::string(digits), .message = "interval number out of range"});
+        return parseFailure(length, digits, "interval number out of range");
     }
 
     if (const auto consumed = static_cast<std::size_t>(end - digits.data()); consumed != digits.size())
     {
-        return std::unexpected(ParseError{.position = length + consumed,
-                                          .token = std::string(digits.substr(consumed)),
-                                          .message = "unexpected text after interval"});
+        return parseFailure(length + consumed, digits.substr(consumed), "unexpected text after interval");
     }
 
     return Interval(number, alteration);

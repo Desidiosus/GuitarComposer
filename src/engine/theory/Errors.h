@@ -2,7 +2,10 @@
 #pragma once
 
 #include <cstddef>
+#include <expected>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace guitarcomposer::theory
 {
@@ -15,5 +18,12 @@ struct ParseError
 
     bool operator==(const ParseError&) const = default;
 };
+
+inline std::unexpected<ParseError> parseFailure(const std::size_t position, const std::string_view token,
+                                                std::string message)
+{
+    return std::unexpected(
+        ParseError{.position = position, .token = std::string(token), .message = std::move(message)});
+}
 
 } // namespace guitarcomposer::theory

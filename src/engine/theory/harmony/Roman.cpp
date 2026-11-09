@@ -399,18 +399,11 @@ std::optional<SecondarySplit> splitSecondary(const std::string_view token)
                               .degree = numeral->degree, .alteration = alteration, .upperCase = numeral->upperCase}};
 }
 
-std::unexpected<ParseError> parseFailure(const std::string_view token, const std::size_t offset, const std::size_t at,
-                                         std::string message)
-{
-    return std::unexpected(
-        ParseError{.position = offset + at, .token = std::string(token), .message = std::move(message)});
-}
-
 std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token, const std::size_t offset,
                                                    const Scale& key, const DisplayOptions& options)
 {
     const auto fail = [&](const std::size_t at, std::string message)
-    { return parseFailure(token, offset, at, std::move(message)); };
+    { return parseFailure(offset + at, token, std::move(message)); };
 
     const auto [alteration, length] = detail::parseAccidentals(token);
     std::size_t position = length;
@@ -474,20 +467,20 @@ std::expected<Chord, ParseError> parseNumeral(const std::string_view token, cons
     const auto& target = secondary->target;
     if (!target)
     {
-        return parseFailure(token, offset, secondary->slash + 1,
+        return parseFailure(offset + secondary->slash + 1, token,
                             "a secondary target is a plain numeral such as V or ii");
     }
     const auto applied = token.substr(0, secondary->slash);
     if (const auto inner = splitSecondary(applied))
     {
-        return parseFailure(token, offset, inner->slash + 1, "a secondary numeral has one slash level");
+        return parseFailure(offset + inner->slash + 1, token, "a secondary numeral has one slash level");
     }
 
     const Note targetRoot = numeralRoot(key, target->degree, target->alteration, options);
     const auto tonicised = tonicisedKey(catalogue, targetRoot, target->upperCase);
     if (!tonicised)
     {
-        return parseFailure(token, offset, secondary->slash + 1, "the catalogue has no scale to tonicise");
+        return parseFailure(offset + secondary->slash + 1, token, "the catalogue has no scale to tonicise");
     }
     auto chord = parsePlainNumeral(applied, offset, *tonicised, appliedOptions(options));
     if (!chord)
@@ -675,7 +668,7 @@ std::expected<std::vector<Chord>, ParseError> parseRoman(const std::string_view 
                                     { return parseNumeral(token, position, key, catalogue, options); });
     if (chords && chords->empty())
     {
-        return std::unexpected(ParseError{.position = 0, .token = "", .message = "no roman numerals"});
+        return parseFailure(0, "", "no roman numerals");
     }
     return chords;
 }

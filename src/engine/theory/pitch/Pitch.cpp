@@ -32,28 +32,24 @@ std::expected<std::int32_t, ParseError> parseOctave(const std::string_view text,
     const auto octaveText = text.substr(start);
     if (octaveText.empty())
     {
-        return std::unexpected(ParseError{.position = start, .token = "", .message = "missing octave"});
+        return parseFailure(start, "", "missing octave");
     }
 
     std::int32_t octave = 0;
     const auto [end, error] = std::from_chars(octaveText.data(), octaveText.data() + octaveText.size(), octave);
     if (error != std::errc{})
     {
-        return std::unexpected(
-            ParseError{.position = start, .token = std::string(octaveText), .message = "invalid octave"});
+        return parseFailure(start, octaveText, "invalid octave");
     }
 
     if (const auto consumed = start + static_cast<std::size_t>(end - octaveText.data()); consumed != text.size())
     {
-        return std::unexpected(ParseError{.position = consumed,
-                                          .token = std::string(text.substr(consumed)),
-                                          .message = "unexpected text after octave"});
+        return parseFailure(consumed, text.substr(consumed), "unexpected text after octave");
     }
 
     if (!isOctaveSafeForArithmetic(octave))
     {
-        return std::unexpected(
-            ParseError{.position = start, .token = std::string(octaveText), .message = "octave out of range"});
+        return parseFailure(start, octaveText, "octave out of range");
     }
     return octave;
 }
@@ -79,8 +75,7 @@ std::expected<Pitch, ParseError> parsePitch(const std::string_view text, const O
     const auto prefix = detail::parseNotePrefix(text);
     if (!prefix)
     {
-        return std::unexpected(ParseError{
-            .position = 0, .token = std::string(text.substr(0, 1)), .message = "expected a note letter A-G"});
+        return parseFailure(0, text.substr(0, 1), "expected a note letter A-G");
     }
     if (auto error = detail::accidentalError(*prefix, text))
     {
@@ -96,9 +91,7 @@ std::expected<Pitch, ParseError> parsePitch(const std::string_view text, const O
     const Pitch pitch(prefix->note, *displayedOctave + displayOffset(convention));
     if (pitch.midi() < kLowestMidiNote || pitch.midi() > kHighestMidiNote)
     {
-        return std::unexpected(ParseError{.position = prefix->length,
-                                          .token = std::string(text.substr(prefix->length)),
-                                          .message = "pitch outside MIDI range"});
+        return parseFailure(prefix->length, text.substr(prefix->length), "pitch outside MIDI range");
     }
     return pitch;
 }

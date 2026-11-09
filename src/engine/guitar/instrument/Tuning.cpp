@@ -74,8 +74,7 @@ std::expected<Tuning, theory::ParseError> parseTuning(const std::string_view tex
         .id = kCustomTuningId, .name = "Custom", .category = TuningCategory::Custom, .strings = *std::move(strings)};
     if (!isValidStringCount(tuning.strings.size()))
     {
-        return std::unexpected(
-            theory::ParseError{.position = 0, .token = std::string(text), .message = stringCountError()});
+        return theory::parseFailure(0, text, stringCountError());
     }
     return tuning;
 }

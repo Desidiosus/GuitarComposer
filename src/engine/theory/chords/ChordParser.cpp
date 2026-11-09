@@ -144,8 +144,7 @@ class QualityParser
     [[nodiscard]] std::unexpected<ParseError> error(const std::size_t start, std::string message) const
     {
         const auto length = std::max<std::size_t>(position_ - start, 1);
-        return std::unexpected(ParseError{
-            .position = start, .token = std::string(text_.substr(start, length)), .message = std::move(message)});
+        return parseFailure(start, text_.substr(start, length), std::move(message));
     }
 
     std::optional<std::int32_t> readNumber()
@@ -572,18 +571,13 @@ std::vector<Interval> tertianFormula(const QualitySpec& spec)
 std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec& spec, const std::string_view text,
                                                               const std::size_t qualityStart)
 {
-    const auto fail = [&](std::string message)
-    {
-        return std::unexpected(ParseError{
-            .position = qualityStart, .token = std::string(text.substr(qualityStart)), .message = std::move(message)});
-    };
-
     std::vector<Interval> formula;
     if (spec.altered)
     {
         if (!isPlainDominantSeventh(spec))
         {
-            return fail("alt only applies to a plain dominant seventh");
+            return parseFailure(qualityStart, text.substr(qualityStart),
+                                "alt only applies to a plain dominant seventh");
         }
         formula = {kPerfectUnison, kMajorThird, kMinorSeventh, kMinorNinth, kAugmentedNinth, kMinorThirteenth};
     }
@@ -591,7 +585,7 @@ std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec&
     {
         if (hasExtensions(spec))
         {
-            return fail("a power chord takes no extensions");
+            return parseFailure(qualityStart, text.substr(qualityStart), "a power chord takes no extensions");
         }
         formula = {kPerfectUnison, kPerfectFifth};
     }
@@ -621,14 +615,12 @@ std::expected<Note, ParseError> parseSlashBass(const std::string_view text, cons
     const auto bassText = text.substr(position);
     if (bassText.empty())
     {
-        return std::unexpected(ParseError{.position = position, .token = "", .message = "missing bass note"});
+        return parseFailure(position, "", "missing bass note");
     }
     const auto bassPrefix = detail::parseNotePrefix(bassText);
     if (!bassPrefix)
     {
-        return std::unexpected(ParseError{.position = position,
-                                          .token = std::string(bassText.substr(0, codePointLength(bassText[0]))),
-                                          .message = "expected a bass note"});
+        return parseFailure(position, bassText.substr(0, codePointLength(bassText[0])), "expected a bass note");
     }
     if (auto error = detail::accidentalError(*bassPrefix, bassText, position))
     {
@@ -636,9 +628,8 @@ std::expected<Note, ParseError> parseSlashBass(const std::string_view text, cons
     }
     if (bassPrefix->length != bassText.size())
     {
-        return std::unexpected(ParseError{.position = position + bassPrefix->length,
-                                          .token = std::string(bassText.substr(bassPrefix->length)),
-                                          .message = "unexpected text after bass note"});
+        return parseFailure(position + bassPrefix->length, bassText.substr(bassPrefix->length),
+                            "unexpected text after bass note");
     }
     return bassPrefix->note;
 }
@@ -698,15 +689,13 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
 
     if (text.empty())
     {
-        return std::unexpected(ParseError{.position = 0, .token = "", .message = "missing chord root"});
+        return parseFailure(0, "", "missing chord root");
     }
 
     const auto root = detail::parseNotePrefix(text);
     if (!root)
     {
-        return std::unexpected(ParseError{.position = 0,
-                                          .token = std::string(text.substr(0, codePointLength(text[0]))),
-                                          .message = "expected a chord root A-G"});
+        return parseFailure(0, text.substr(0, codePointLength(text[0])), "expected a chord root A-G");
     }
     if (auto error = detail::accidentalError(*root, text))
     {
@@ -747,9 +736,7 @@ std::expected<std::vector<Chord>, ParseError> parseChordSequence(const std::stri
             {
                 return std::get<Chord>(*parsed);
             }
-            return std::unexpected(ParseError{.position = position,
-                                              .token = std::string(symbol),
-                                              .message = parsed ? "expected a chord" : parsed.error().message});
+            return parseFailure(position, symbol, parsed ? "expected a chord" : parsed.error().message);
         });
 }
 

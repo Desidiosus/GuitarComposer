@@ -73,13 +73,6 @@ const std::array<std::vector<Interval>, kShorthands.size()>& shorthandFormulas()
     return kFormulas;
 }
 
-std::unexpected<ParseError> fail(const std::string_view text, const std::size_t position, const std::size_t length,
-                                 std::string message)
-{
-    return std::unexpected(ParseError{
-        .position = position, .token = std::string(text.substr(position, length)), .message = std::move(message)});
-}
-
 std::optional<std::vector<Interval>> shorthandFormula(const std::string_view name)
 {
     const auto found = std::ranges::find(kShorthands, name, &Shorthand::name);
@@ -95,11 +88,11 @@ std::expected<void, ParseError> applyDegree(const std::string_view text, const s
 {
     const auto item = text.substr(start, end - start);
     const bool omit = item.starts_with('*');
-    const auto tokenStart = start + (omit ? 1 : 0);
-    const auto interval = parseInterval(omit ? item.substr(1) : item);
+    const auto degreeText = omit ? item.substr(1) : item;
+    const auto interval = parseInterval(degreeText);
     if (!interval)
     {
-        return fail(text, tokenStart, end - tokenStart, "invalid Harte degree");
+        return parseFailure(start + (omit ? 1 : 0), degreeText, "invalid Harte degree");
     }
 
     if (omit)
@@ -119,7 +112,7 @@ std::expected<std::size_t, ParseError> applyDegreeList(const std::string_view te
     const auto close = text.find(')', open);
     if (close == std::string_view::npos)
     {
-        return fail(text, text.size(), 0, "missing closing parenthesis");
+        return parseFailure(text.size(), "", "missing closing parenthesis");
     }
 
     for (std::size_t itemStart = open + 1; itemStart < close;)
@@ -143,13 +136,14 @@ std::expected<std::optional<Note>, ParseError> parseBass(const std::string_view 
     }
     if (text[position] != '/')
     {
-        return fail(text, position, 1, "unexpected text after Harte chord");
+        return parseFailure(position, text.substr(position, 1), "unexpected text after Harte chord");
     }
     ++position;
-    const auto degree = parseInterval(text.substr(position));
+    const auto degreeText = text.substr(position);
+    const auto degree = parseInterval(degreeText);
     if (!degree)
     {
-        return fail(text, position, text.size() - position, "invalid bass degree");
+        return parseFailure(position, degreeText, "invalid bass degree");
     }
     return transpose(root, *degree);
 }
@@ -188,13 +182,13 @@ std::expected<Chord, ParseError> parseHarte(const std::string_view text, const N
         auto shorthand = shorthandFormula(shorthandText);
         if (!shorthand)
         {
-            return fail(text, position, shorthandText.size(), "unknown Harte shorthand");
+            return parseFailure(position, shorthandText, "unknown Harte shorthand");
         }
         formula = *std::move(shorthand);
     }
     else if (!hasDegreeList)
     {
-        return fail(text, position, 1, "missing Harte quality");
+        return parseFailure(position, text.substr(position, 1), "missing Harte quality");
     }
     position = shorthandEnd;
 

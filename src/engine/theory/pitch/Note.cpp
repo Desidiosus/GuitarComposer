@@ -131,14 +131,13 @@ std::expected<Note, ParseError> parseNote(const std::string_view text)
 {
     if (text.empty())
     {
-        return std::unexpected(ParseError{.position = 0, .token = "", .message = "missing note"});
+        return parseFailure(0, "", "missing note");
     }
 
     const auto prefix = detail::parseNotePrefix(text);
     if (!prefix)
     {
-        return std::unexpected(ParseError{
-            .position = 0, .token = std::string(text.substr(0, 1)), .message = "expected a note letter A-G"});
+        return parseFailure(0, text.substr(0, 1), "expected a note letter A-G");
     }
 
     if (auto error = detail::accidentalError(*prefix, text))
@@ -148,9 +147,7 @@ std::expected<Note, ParseError> parseNote(const std::string_view text)
 
     if (prefix->length != text.size())
     {
-        return std::unexpected(ParseError{.position = prefix->length,
-                                          .token = std::string(text.substr(prefix->length)),
-                                          .message = "unexpected text after note"});
+        return parseFailure(prefix->length, text.substr(prefix->length), "unexpected text after note");
     }
 
     return prefix->note;
