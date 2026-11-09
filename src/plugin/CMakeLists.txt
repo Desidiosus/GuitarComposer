@@ -60,6 +60,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/NumberStepper.cpp
     ui/components/FretRegionChoice.cpp
     ui/components/Chip.cpp
+    ui/components/ChipChoice.cpp
     ui/components/DifficultyChips.cpp
     ui/components/WindowSizeChoice.cpp
     ui/components/CapoMenu.cpp

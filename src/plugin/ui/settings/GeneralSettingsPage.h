@@ -2,8 +2,8 @@
 #pragma once
 
 #include "plugin/settings/SharedUserSettings.h"
-#include "plugin/ui/components/SegmentedChoice.h"
 #include "plugin/ui/components/Switch.h"
+#include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/WindowSizeChoice.h"
 #include "plugin/ui/settings/SettingsPage.h"
 

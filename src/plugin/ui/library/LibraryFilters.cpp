@@ -6,13 +6,9 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/Chip.h"
 
-#include <array>
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -20,34 +16,6 @@ namespace guitarcomposer::plugin
 
 namespace
 {
-
-template <typename Value> struct Choice
-{
-    Value value;
-    const char* name;
-};
-
-constexpr std::array<Choice<guitar::ShowFilter>, 4> kShowChoices{
-    {{.value = guitar::ShowFilter::All, .name = "All"},
-     {.value = guitar::ShowFilter::Common, .name = "Common"},
-     {.value = guitar::ShowFilter::Open, .name = "Open"},
-     {.value = guitar::ShowFilter::Movable, .name = "Movable"}}};
-
-constexpr std::array<Choice<guitar::NeckPosition>, 5> kPositionChoices{
-    {{.value = guitar::NeckPosition::Any, .name = "Any"},
-     {.value = guitar::NeckPosition::Open, .name = "Open"},
-     {.value = guitar::NeckPosition::FirstFrets,
-      .name = "Frets 1\xe2\x80\x93"
-              "5"},
-     {.value = guitar::NeckPosition::MiddleFrets,
-      .name = "5\xe2\x80\x93"
-              "9"},
-     {.value = guitar::NeckPosition::HighFrets, .name = "9+"}}};
-
-constexpr std::array<Choice<guitar::KnownFilter>, 3> kKnownChoices{
-    {{.value = guitar::KnownFilter::All, .name = "All"},
-     {.value = guitar::KnownFilter::Known, .name = "Known only"},
-     {.value = guitar::KnownFilter::NotYet, .name = "Not yet"}}};
 
 const Hint kRootHint{.label = "Root", .text = "Show chords on this note. Movable shapes move to it."};
 const Hint kSearchedRootHint{.label = "Root",
@@ -57,84 +25,12 @@ const Hint kChordTypeHint{.label = "Chord type",
 const Hint kSearchedChordTypeHint{.label = "Chord type",
                                   .text = "Your search picks the chord type. Clear the search to choose here."};
 
-constexpr std::int32_t kChipRadioGroup = 1;
 constexpr std::int32_t kAllItemId = 1;
 constexpr std::int32_t kFirstItemId = 2;
 constexpr std::int32_t kCountLines = 3;
 constexpr float kClearCrossInset = 0.3f;
 
-template <typename Value, std::size_t Size>
-std::vector<juce::String> namesOf(const std::array<Choice<Value>, Size>& choices)
-{
-    return choices |
-           std::views::transform([](const Choice<Value>& choice) { return juce::String::fromUTF8(choice.name); }) |
-           std::ranges::to<std::vector>();
-}
-
 } // namespace
-
-LibraryFilters::Chips::Chip::Chip(const juce::String& name) : Button(name)
-{
-    setRadioGroupId(kChipRadioGroup);
-    setClickingTogglesState(true);
-}
-
-void LibraryFilters::Chips::Chip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    const auto& palette = paletteOf(*this);
-    const bool on = getToggleState();
-    paintChip(g, *this,
-              {.fill = on ? palette.selection : (isMouseOver ? palette.controlHover : palette.raised),
-               .outline = on ? palette.selection : palette.outline,
-               .text = on ? palette.onSelection : palette.text});
-}
-
-LibraryFilters::Chips::Chips(const std::vector<juce::String>& names)
-{
-    for (std::size_t index = 0; index < names.size(); ++index)
-    {
-        auto& chip = *chips_.emplace_back(std::make_unique<Chip>(names[index]));
-        chip.onClick = [this, index] { chipClicked(index); };
-        addAndMakeVisible(chip);
-    }
-    chips_.front()->setToggleState(true, juce::dontSendNotification);
-}
-
-void LibraryFilters::Chips::chipClicked(const std::size_t index)
-{
-    if (index == chosen_)
-    {
-        return;
-    }
-    chosen_ = index;
-    if (onChange)
-    {
-        onChange(index);
-    }
-}
-
-std::vector<juce::Rectangle<std::int32_t>> LibraryFilters::Chips::chipBounds(const std::int32_t rowWidth) const
-{
-    return chipRowBounds(chips_ |
-                             std::views::transform([this](const std::unique_ptr<Chip>& chip)
-                                                   { return chipWidth(*this, chip->getButtonText()); }) |
-                             std::ranges::to<std::vector>(),
-                         Metrics::kGap, rowWidth);
-}
-
-std::int32_t LibraryFilters::Chips::heightFor(const std::int32_t width) const
-{
-    return chipBounds(width).back().getBottom();
-}
-
-void LibraryFilters::Chips::resized()
-{
-    const auto bounds = chipBounds(getWidth());
-    for (std::size_t index = 0; index < chips_.size(); ++index)
-    {
-        chips_[index]->setBounds(bounds[index]);
-    }
-}
 
 LibraryFilters::ClearButton::ClearButton() : Button("Clear search") {}
 
@@ -146,9 +42,7 @@ void LibraryFilters::ClearButton::paintButton(juce::Graphics& g, const bool isMo
     drawCloseIcon(g, area.reduced(area.getWidth() * kClearCrossInset));
 }
 
-LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed)
-    : changed_(std::move(changed)), show_(namesOf(kShowChoices)), position_(namesOf(kPositionChoices)),
-      known_(namesOf(kKnownChoices))
+LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed) : changed_(std::move(changed))
 {
     search_.onTextChange = [this] { searchChanged(); };
     search_.onEscapeKey = [this] { clearSearch(); };
@@ -160,17 +54,16 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
     setHint(clear_, {.label = "Clear search", .text = "Empty the search box."});
     addChildComponent(clear_);
 
-    const auto choosing =
-        [this]<typename Value, std::size_t Size>(const std::array<Choice<Value>, Size>& choices, Value& field)
+    const auto choosing = [this]<typename Value>(Value& field)
     {
-        return [this, &choices, &field](const std::size_t index)
+        return [this, &field](const Value value)
         {
-            field = choices[index].value;
+            field = value;
             notify();
         };
     };
 
-    show_.onChange = choosing(kShowChoices, filter_.show);
+    show_.onChange = choosing(filter_.show);
     setHint(show_, {.label = "Show",
                     .text = "Pick common chords, shapes with open strings or shapes you can move along the neck."});
     addAndMakeVisible(show_);
@@ -185,11 +78,11 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
     };
     addAndMakeVisible(chordType_);
 
-    position_.onChange = choosing(kPositionChoices, filter_.position);
+    position_.onChange = choosing(filter_.position);
     setHint(position_, {.label = "Neck position", .text = "Show shapes near the nut or further up the neck."});
     addAndMakeVisible(position_);
 
-    known_.onChange = choosing(kKnownChoices, filter_.known);
+    known_.onChange = choosing(filter_.known);
     setHint(known_, {.label = "Known", .text = "Show the shapes you know or the ones you haven't marked yet."});
     addAndMakeVisible(known_);
 

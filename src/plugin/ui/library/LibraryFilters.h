@@ -3,13 +3,13 @@
 
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/theory/DisplayOptions.h"
+#include "plugin/ui/components/ChipChoice.h"
+#include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/library/ChordGroupMenu.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <memory>
 #include <utility>
 #include <vector>
 
@@ -30,32 +30,6 @@ class LibraryFilters final : public juce::Component
     void parentHierarchyChanged() override;
 
   private:
-    class Chips final : public Component
-    {
-      public:
-        explicit Chips(const std::vector<juce::String>& names);
-
-        std::function<void(std::size_t)> onChange;
-        [[nodiscard]] std::int32_t heightFor(std::int32_t width) const;
-        void resized() override;
-
-      private:
-        class Chip final : public juce::Button
-        {
-          public:
-            explicit Chip(const juce::String& name);
-
-          protected:
-            void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-        };
-
-        void chipClicked(std::size_t index);
-        [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> chipBounds(std::int32_t rowWidth) const;
-
-        std::vector<std::unique_ptr<Chip>> chips_;
-        std::size_t chosen_ = 0;
-    };
-
     class ClearButton final : public juce::Button
     {
       public:
@@ -80,11 +54,25 @@ class LibraryFilters final : public juce::Component
 
     juce::TextEditor search_;
     ClearButton clear_;
-    Chips show_;
+    ValueChoice<guitar::ShowFilter, ChipChoice> show_{{{.value = guitar::ShowFilter::All, .option = "All"},
+                                                       {.value = guitar::ShowFilter::Common, .option = "Common"},
+                                                       {.value = guitar::ShowFilter::Open, .option = "Open"},
+                                                       {.value = guitar::ShowFilter::Movable, .option = "Movable"}}};
     juce::ComboBox root_;
     ChordGroupMenu chordType_;
-    Chips position_;
-    Chips known_;
+    ValueChoice<guitar::NeckPosition, ChipChoice> position_{
+        {{.value = guitar::NeckPosition::Any, .option = "Any"},
+         {.value = guitar::NeckPosition::Open, .option = "Open"},
+         {.value = guitar::NeckPosition::FirstFrets,
+          .option = juce::String::fromUTF8("Frets 1\xe2\x80\x93"
+                                           "5")},
+         {.value = guitar::NeckPosition::MiddleFrets,
+          .option = juce::String::fromUTF8("5\xe2\x80\x93"
+                                           "9")},
+         {.value = guitar::NeckPosition::HighFrets, .option = "9+"}}};
+    ValueChoice<guitar::KnownFilter, ChipChoice> known_{{{.value = guitar::KnownFilter::All, .option = "All"},
+                                                         {.value = guitar::KnownFilter::Known, .option = "Known only"},
+                                                         {.value = guitar::KnownFilter::NotYet, .option = "Not yet"}}};
     std::vector<std::pair<juce::String, juce::Rectangle<std::int32_t>>> headings_;
     juce::Rectangle<std::int32_t> countArea_;
 };

@@ -2,21 +2,18 @@
 #pragma once
 
 #include "plugin/ui/components/SettingControl.h"
+#include "plugin/ui/components/SingleChoice.h"
 
-#include <algorithm>
-#include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
-#include <ranges>
 #include <utility>
 #include <vector>
 
 namespace guitarcomposer::plugin
 {
 
-class SegmentedChoice : public SettingControl
+class SegmentedChoice : public SingleChoice<SettingControl>
 {
   public:
     struct Option
@@ -40,9 +37,6 @@ class SegmentedChoice : public SettingControl
   protected:
     explicit SegmentedChoice(const std::vector<Option>& options);
 
-    void setSelectedIndex(std::int32_t index);
-    virtual void selectionChanged(std::int32_t index) = 0;
-
   private:
     class Segment final : public juce::Button
     {
@@ -60,45 +54,7 @@ class SegmentedChoice : public SettingControl
         bool hasDivider_;
     };
 
-    void segmentClicked(std::int32_t index);
-
     std::vector<std::unique_ptr<Segment>> segments_;
-    std::int32_t selected_ = 0;
-};
-
-template <typename Value> class ValueChoice final : public SegmentedChoice
-{
-  public:
-    struct Entry
-    {
-        Value value;
-        Option option;
-    };
-
-    explicit ValueChoice(const std::vector<Entry>& entries)
-        : SegmentedChoice(entries | std::views::transform(&Entry::option) | std::ranges::to<std::vector>()),
-          values_(entries | std::views::transform(&Entry::value) | std::ranges::to<std::vector>())
-    {
-    }
-
-    std::function<void(Value)> onChange;
-
-    void setSelected(const Value value)
-    {
-        setSelectedIndex(static_cast<std::int32_t>(std::ranges::find(values_, value) - values_.begin()));
-    }
-
-  protected:
-    void selectionChanged(const std::int32_t index) override
-    {
-        if (onChange)
-        {
-            onChange(values_.at(static_cast<std::size_t>(index)));
-        }
-    }
-
-  private:
-    std::vector<Value> values_;
 };
 
 } // namespace guitarcomposer::plugin

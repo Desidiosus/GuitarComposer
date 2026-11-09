@@ -5,24 +5,14 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <utility>
 
 namespace guitarcomposer::plugin
 {
-
-namespace
-{
-
-constexpr std::int32_t kSegmentRadioGroup = 1;
-
-} // namespace
 
 SegmentedChoice::Segment::Segment(const Option& option, const bool hasDivider)
     : Button(option.name), examples_(option.examples), hasDivider_(hasDivider)
 {
     setButtonText(option.name);
-    setRadioGroupId(kSegmentRadioGroup);
-    setClickingTogglesState(true);
 }
 
 std::int32_t SegmentedChoice::Segment::preferredWidth() const
@@ -73,29 +63,9 @@ SegmentedChoice::SegmentedChoice(const std::vector<Option>& options)
 {
     for (std::size_t index = 0; index < options.size(); ++index)
     {
-        auto& segment = *segments_.emplace_back(std::make_unique<Segment>(options[index], index > 0));
-        segment.onClick = [this, index = static_cast<std::int32_t>(index)] { segmentClicked(index); };
-        addAndMakeVisible(segment);
+        addOption(*segments_.emplace_back(std::make_unique<Segment>(options[index], index > 0)));
     }
     setSelectedIndex(0);
-}
-
-void SegmentedChoice::setSelectedIndex(const std::int32_t index)
-{
-    selected_ = index;
-    for (std::size_t segment = 0; segment < segments_.size(); ++segment)
-    {
-        segments_[segment]->setToggleState(std::cmp_equal(segment, index), juce::dontSendNotification);
-    }
-}
-
-void SegmentedChoice::segmentClicked(const std::int32_t index)
-{
-    if (index != selected_)
-    {
-        selected_ = index;
-        selectionChanged(index);
-    }
 }
 
 juce::Point<std::int32_t> SegmentedChoice::preferredSize() const

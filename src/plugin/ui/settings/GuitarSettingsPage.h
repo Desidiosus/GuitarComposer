@@ -6,8 +6,8 @@
 #include "plugin/ui/components/DifficultyChips.h"
 #include "plugin/ui/components/FretRegionChoice.h"
 #include "plugin/ui/components/NumberStepper.h"
-#include "plugin/ui/components/SegmentedChoice.h"
 #include "plugin/ui/components/Switch.h"
+#include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/settings/SettingsPage.h"
 
 namespace guitarcomposer::plugin
