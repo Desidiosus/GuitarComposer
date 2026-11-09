@@ -94,13 +94,14 @@ TEST_CASE("ticking a pass another ending holds moves it", "[repeat]")
 
 TEST_CASE("an ending that loses its only pass becomes plain chords", "[repeat]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0), slot("D", 4.0), slot("B7", 4.0)},
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
+                              slot("D", kCommonTimeBar), slot("B7", kCommonTimeBar)},
                     .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3})}}};
 
     setEndingPasses(section, 2, {1, 3});
 
-    CHECK(section.slots ==
-          std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0), slot("C", 4.0), slot("B7", 4.0)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
+                                       slot("C", kCommonTimeBar), slot("B7", kCommonTimeBar)});
     CHECK(section.repeat->endings == std::vector{ending(1, {2}), ending(1, {1, 3})});
 }
 
@@ -110,7 +111,8 @@ TEST_CASE("a removed ending's chords follow the other endings", "[repeat]")
 
     removeEnding(section, 0);
 
-    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("C", 4.0), slot("D", 4.0)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("C", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar)});
     CHECK(section.repeat->endings == std::vector{ending(1, {2})});
 }
 
@@ -193,7 +195,8 @@ TEST_CASE("an ending with no free pass left becomes plain chords", "[repeat]")
 
     setPassCount(section, 3);
 
-    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0), slot("C", 4.0)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
+                                       slot("C", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
 }
 

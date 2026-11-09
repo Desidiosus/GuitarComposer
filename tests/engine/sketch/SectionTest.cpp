@@ -44,7 +44,7 @@ TEST_CASE("a section's own meter sets the length of a new chord", "[sketch]")
 TEST_CASE("a new chord lasts one bar of the meter where it starts", "[sketch]")
 {
     const analysis::Meter meter{.changes = {{.startBeats = 4.0, .numerator = 3, .denominator = 4}}};
-    Section section{.slots = {slot("Em", 4.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar)}};
 
     insertChord(section, 1, sketchChord("C"), meter);
 
@@ -53,46 +53,48 @@ TEST_CASE("a new chord lasts one bar of the meter where it starts", "[sketch]")
 
 TEST_CASE("an inserted rest pushes later chords back by one bar", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("G", 2.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", 2.0)}};
 
     insertNoChord(section, 1, kCommonTime);
 
-    CHECK(section.slots == std::vector{slot("Em", 4.0), noChord(kCommonTimeBar), slot("G", 2.0)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", 2.0)});
     CHECK(section.startBeatsOf(2) == 8.0);
     CHECK(section.lengthBeats() == 10.0);
 }
 
 TEST_CASE("deleting a chord closes the gap", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), noChord(4.0), slot("G", 2.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", 2.0)}};
 
     deleteSlot(section, 0);
 
-    CHECK(section.slots == std::vector{noChord(4.0), slot("G", 2.0)});
+    CHECK(section.slots == std::vector{noChord(kCommonTimeBar), slot("G", 2.0)});
     CHECK(section.startBeatsOf(1) == 4.0);
 }
 
 TEST_CASE("moving a chord later shifts the chords it passes back", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0), slot("D", 4.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", 2.0), slot("G", 2.0), slot("D", kCommonTimeBar)}};
 
     moveSlot(section, 0, 2);
 
-    CHECK(section.slots == std::vector{slot("C", 2.0), slot("G", 2.0), slot("Em", 4.0), slot("D", 4.0)});
+    CHECK(section.slots ==
+          std::vector{slot("C", 2.0), slot("G", 2.0), slot("Em", kCommonTimeBar), slot("D", kCommonTimeBar)});
 }
 
 TEST_CASE("moving a chord earlier shifts the chords it passes forward", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0), slot("D", 4.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", 2.0), slot("G", 2.0), slot("D", kCommonTimeBar)}};
 
     moveSlot(section, 3, 0);
 
-    CHECK(section.slots == std::vector{slot("D", 4.0), slot("Em", 4.0), slot("C", 2.0), slot("G", 2.0)});
+    CHECK(section.slots ==
+          std::vector{slot("D", kCommonTimeBar), slot("Em", kCommonTimeBar), slot("C", 2.0), slot("G", 2.0)});
 }
 
 TEST_CASE("moving a chord to its own place changes nothing", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("C", 2.0)}};
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", 2.0)}};
     Section section = original;
 
     moveSlot(section, 1, 1);
@@ -102,7 +104,7 @@ TEST_CASE("moving a chord to its own place changes nothing", "[sketch]")
 
 TEST_CASE("resizing snaps the chord's end to the grid", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("G", 4.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
 
     resizeSlot(section, 0, 2.3, kEighthNote);
 
@@ -112,7 +114,7 @@ TEST_CASE("resizing snaps the chord's end to the grid", "[sketch]")
 
 TEST_CASE("a resized chord keeps at least one grid step", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0)}};
+    Section section{.slots = {slot("Em", kCommonTimeBar)}};
 
     resizeSlot(section, 0, 0.1, kQuarterNote);
     CHECK(section.slots.front().lengthBeats == kQuarterNote);
@@ -123,7 +125,7 @@ TEST_CASE("a resized chord keeps at least one grid step", "[sketch]")
 
 TEST_CASE("grid lines count from the section start", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 1.5), slot("G", 4.0)}};
+    Section section{.slots = {slot("Em", 1.5), slot("G", kCommonTimeBar)}};
 
     resizeSlot(section, 1, 2.2, kQuarterNote);
     CHECK(section.slots.back().lengthBeats == 2.5);
@@ -149,7 +151,7 @@ TEST_CASE("an end halfway between grid lines snaps to the later line", "[sketch]
 {
     constexpr double kEighthTriplet = 1.0 / 3.0;
     constexpr double kOneAndAHalfSteps = 1.5 * kEighthTriplet;
-    Section section{.slots = {slot("Em", kEighthTriplet), slot("C", kEighthTriplet), slot("G", 4.0)}};
+    Section section{.slots = {slot("Em", kEighthTriplet), slot("C", kEighthTriplet), slot("G", kCommonTimeBar)}};
 
     resizeSlot(section, 2, kOneAndAHalfSteps, kEighthTriplet);
 
@@ -159,7 +161,7 @@ TEST_CASE("an end halfway between grid lines snaps to the later line", "[sketch]
 
 TEST_CASE("a resize without a finite length or grid step changes nothing", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("G", 4.0)}};
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
     Section section = original;
 
     resizeSlot(section, 0, std::numeric_limits<double>::quiet_NaN(), kQuarterNote);
@@ -176,7 +178,7 @@ TEST_CASE("triplet grid lines stay reachable after several chords", "[sketch]")
     constexpr double kEighthTriplet = 1.0 / 3.0;
     constexpr std::size_t kTripletChords = 7;
     Section section{.slots = std::vector(kTripletChords, slot("Em", kEighthTriplet))};
-    section.slots.push_back(slot("G", 4.0));
+    section.slots.push_back(slot("G", kCommonTimeBar));
 
     resizeSlot(section, kTripletChords, 0.0, kEighthTriplet);
 
@@ -185,7 +187,7 @@ TEST_CASE("triplet grid lines stay reachable after several chords", "[sketch]")
 
 TEST_CASE("slot edits at a missing index change nothing", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("G", 4.0)}};
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
     Section section = original;
 
     insertChord(section, 3, sketchChord("C"), kCommonTime);
@@ -200,7 +202,7 @@ TEST_CASE("slot edits at a missing index change nothing", "[sketch]")
 
 TEST_CASE("the start past the last slot is the section length", "[sketch]")
 {
-    const Section section{.slots = {slot("Em", 4.0), slot("G", 2.0)}};
+    const Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", 2.0)}};
 
     CHECK(section.startBeatsOf(5) == section.lengthBeats());
 }
@@ -211,13 +213,14 @@ TEST_CASE("deleting a chord in the repeat shortens it", "[sketch]")
 
     deleteSlot(section, 1);
 
-    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0)});
+    CHECK(section.slots ==
+          std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
 }
 
 TEST_CASE("deleting a chord before the repeat moves it up", "[sketch]")
 {
-    Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                     .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
 
     deleteSlot(section, 0);
@@ -227,60 +230,61 @@ TEST_CASE("deleting a chord before the repeat moves it up", "[sketch]")
 
 TEST_CASE("deleting the only chord of a repeat without endings removes it", "[sketch]")
 {
-    Section section{.slots = {slot("C", 4.0), slot("D", 4.0)}, .repeat = Repeat{}};
+    Section section{.slots = {slot("C", kCommonTimeBar), slot("D", kCommonTimeBar)}, .repeat = Repeat{}};
 
     deleteSlot(section, 0);
 
-    CHECK(section.slots == std::vector{slot("D", 4.0)});
+    CHECK(section.slots == std::vector{slot("D", kCommonTimeBar)});
     CHECK_FALSE(section.repeat.has_value());
 }
 
 TEST_CASE("deleting the only chord of an ending leaves a rest", "[sketch]")
 {
     const Repeat repeat{.endings = {ending(1, {1})}};
-    Section section{.slots = {slot("C", 4.0), slot("G", 2.0)}, .repeat = repeat};
+    Section section{.slots = {slot("C", kCommonTimeBar), slot("G", 2.0)}, .repeat = repeat};
 
     deleteSlot(section, 1);
 
-    CHECK(section.slots == std::vector{slot("C", 4.0), noChord(2.0)});
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), noChord(2.0)});
     CHECK(section.repeat == repeat);
 }
 
 TEST_CASE("deleting the only chord of a body with endings leaves a rest", "[sketch]")
 {
     const Repeat repeat{.endings = {ending(1, {1})}};
-    Section section{.slots = {slot("C", 2.0), slot("G", 4.0)}, .repeat = repeat};
+    Section section{.slots = {slot("C", 2.0), slot("G", kCommonTimeBar)}, .repeat = repeat};
 
     deleteSlot(section, 0);
 
-    CHECK(section.slots == std::vector{noChord(2.0), slot("G", 4.0)});
+    CHECK(section.slots == std::vector{noChord(2.0), slot("G", kCommonTimeBar)});
     CHECK(section.repeat == repeat);
 }
 
 TEST_CASE("deleting the rest left in an ending removes the ending", "[sketch]")
 {
-    Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("D", 4.0)},
+    Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("D", kCommonTimeBar)},
                     .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
 
     deleteSlot(section, 1);
 
-    CHECK(section.slots == std::vector{slot("C", 4.0), slot("D", 4.0)});
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("D", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.endings = {ending(1, {2})}});
 }
 
 TEST_CASE("deleting the rest left in the body removes the repeat", "[sketch]")
 {
-    Section section{.slots = {noChord(4.0), slot("D", 4.0)}, .repeat = Repeat{.endings = {ending(1, {1})}}};
+    Section section{.slots = {noChord(kCommonTimeBar), slot("D", kCommonTimeBar)},
+                    .repeat = Repeat{.endings = {ending(1, {1})}}};
 
     deleteSlot(section, 0);
 
-    CHECK(section.slots == std::vector{slot("D", 4.0)});
+    CHECK(section.slots == std::vector{slot("D", kCommonTimeBar)});
     CHECK_FALSE(section.repeat.has_value());
 }
 
 TEST_CASE("a chord inserted at the start sign joins the side it is given", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                            .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
     Section before = original;
     Section inside = original;
@@ -294,7 +298,7 @@ TEST_CASE("a chord inserted at the start sign joins the side it is given", "[ske
 
 TEST_CASE("a chord inserted at the end sign joins the side it is given", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("G", 4.0)},
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                            .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
     Section inside = original;
     Section after = original;
@@ -308,7 +312,7 @@ TEST_CASE("a chord inserted at the end sign joins the side it is given", "[sketc
 
 TEST_CASE("a rest inserted between endings joins the side it is given", "[sketch]")
 {
-    const Section original{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("D", 4.0)},
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("D", kCommonTimeBar)},
                            .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
     Section first = original;
     Section second = original;
@@ -326,7 +330,8 @@ TEST_CASE("moving a chord out of the repeat shortens it", "[sketch]")
 
     moveSlot(section, 1, 3);
 
-    CHECK(section.slots == std::vector{slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0), slot("C", 4.0)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
+                                       slot("C", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
 }
 
@@ -336,25 +341,31 @@ TEST_CASE("moving a chord into the repeat grows it", "[sketch]")
 
     moveSlot(section, 0, 1);
 
-    CHECK(section.slots == std::vector{slot("C", 4.0), slot("Em", 4.0), slot("G", 4.0), slot("D", 4.0)});
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
 }
 
 TEST_CASE("moving the only chord of an ending leaves a rest", "[sketch]")
 {
     const Repeat repeat{.endings = {ending(1, {1}), ending(1, {2})}};
-    Section section{.slots = {slot("C", 4.0), slot("G", 2.0), slot("D", 4.0), slot("B7", 4.0)}, .repeat = repeat};
+    Section section{
+        .slots = {slot("C", kCommonTimeBar), slot("G", 2.0), slot("D", kCommonTimeBar), slot("B7", kCommonTimeBar)},
+        .repeat = repeat};
 
     moveSlot(section, 1, 4);
 
-    CHECK(section.slots == std::vector{slot("C", 4.0), noChord(2.0), slot("D", 4.0), slot("B7", 4.0), slot("G", 2.0)});
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), noChord(2.0), slot("D", kCommonTimeBar),
+                                       slot("B7", kCommonTimeBar), slot("G", 2.0)});
     CHECK(section.repeat == repeat);
 }
 
 TEST_CASE("dropping a chord on its own place keeps the repeat", "[sketch]")
 {
-    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.endings = {ending(1, {1})}}};
-    const Section twoChordBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.bodySlotCount = 2}};
+    const Section loneBody{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
+                           .repeat = Repeat{.endings = {ending(1, {1})}}};
+    const Section twoChordBody{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
+                               .repeat = Repeat{.bodySlotCount = 2}};
     Section first = loneBody;
     Section second = twoChordBody;
 
@@ -367,8 +378,8 @@ TEST_CASE("dropping a chord on its own place keeps the repeat", "[sketch]")
 
 TEST_CASE("dropping the only slot of a body or ending on its own place keeps it", "[sketch]")
 {
-    const Section loneBody{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{}};
-    const Section restEnding{.slots = {slot("C", 4.0), noChord(4.0), slot("D", 4.0)},
+    const Section loneBody{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)}, .repeat = Repeat{}};
+    const Section restEnding{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("D", kCommonTimeBar)},
                              .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
     Section body = loneBody;
     Section rest = restEnding;
@@ -382,11 +393,12 @@ TEST_CASE("dropping the only slot of a body or ending on its own place keeps it"
 
 TEST_CASE("dropping a chord past the end sign moves it out of the body", "[sketch]")
 {
-    Section section{.slots = {slot("C", 4.0), slot("G", 4.0)}, .repeat = Repeat{.bodySlotCount = 2}};
+    Section section{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
+                    .repeat = Repeat{.bodySlotCount = 2}};
 
     moveSlot(section, 1, 1, Joins::Next);
 
-    CHECK(section.slots == std::vector{slot("C", 4.0), slot("G", 4.0)});
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.bodySlotCount = 1});
 }
 
