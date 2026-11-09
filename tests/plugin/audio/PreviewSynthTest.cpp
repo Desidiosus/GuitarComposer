@@ -86,9 +86,9 @@ TEST_CASE("the preview synth plays each note at its pitch", "[synth]")
 TEST_CASE("a held note keeps a steady level over a long render", "[synth]")
 {
     const auto samples = render(69, blocksLasting(60.0), 0);
-    const auto oneSecond = static_cast<std::size_t>(kSampleRate);
-    const auto first = std::span(samples).first(oneSecond);
-    const auto last = std::span(samples).last(oneSecond);
+    constexpr auto kOneSecond = static_cast<std::size_t>(kSampleRate);
+    const auto first = std::span(samples).first(kOneSecond);
+    const auto last = std::span(samples).last(kOneSecond);
 
     CHECK(std::abs(peak(first) - kPeakLevel) < kPeakLevel * 1e-3);
     CHECK(std::abs(peak(last) - kPeakLevel) < kPeakLevel * 1e-3);
@@ -96,11 +96,11 @@ TEST_CASE("a held note keeps a steady level over a long render", "[synth]")
 
 TEST_CASE("the preview synth starts and releases without clicks", "[synth]")
 {
-    const std::int32_t note = 81;
-    const auto samples = render(note, 20, 40);
+    constexpr std::int32_t kNote = 81;
+    const auto samples = render(kNote, 20, 40);
 
     const double phaseStep =
-        juce::MathConstants<double>::twoPi * juce::MidiMessage::getMidiNoteInHertz(note) / kSampleRate;
+        juce::MathConstants<double>::twoPi * juce::MidiMessage::getMidiNoteInHertz(kNote) / kSampleRate;
     float largestStep = std::abs(samples.front());
     for (std::size_t index = 1; index < samples.size(); ++index)
     {

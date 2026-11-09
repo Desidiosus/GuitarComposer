@@ -4,7 +4,6 @@
 
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/chords/Naming.h"
 #include "engine/theory/harmony/Roman.h"
 #include "engine/theory/pitch/Note.h"
 

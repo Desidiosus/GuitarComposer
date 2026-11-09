@@ -30,11 +30,11 @@ SketchChord gSharpMinor()
 
 TEST_CASE("a chord needs one to eight notes in order within MIDI", "[sketch-chord]")
 {
-    for (const auto& notes : std::vector<std::vector<std::int32_t>>{{},
-                                                                    std::vector(kMaxChordNotes + 1, kC3),
-                                                                    {theory::kLowestMidiNote - 1},
-                                                                    {theory::kHighestMidiNote + 1},
-                                                                    {kE3, kC3}})
+    for (const auto& notes : std::vector{{},
+                                         std::vector(kMaxChordNotes + 1, kC3),
+                                         {theory::kLowestMidiNote - 1},
+                                         {theory::kHighestMidiNote + 1},
+                                         {kE3, kC3}})
     {
         CHECK_FALSE(hasPlayableNotes({.midiNotes = notes}));
     }

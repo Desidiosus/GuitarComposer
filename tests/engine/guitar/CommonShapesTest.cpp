@@ -32,9 +32,9 @@ constexpr std::int32_t kCapoOne = 1;
 constexpr std::int32_t kCapoTwo = 2;
 constexpr std::int32_t kCapoFour = 4;
 constexpr std::size_t kFirstDropDGrips = 3;
-const std::vector<std::int32_t> kOpenEGrip{0, 2, 2, 1, 0, 0};
-const std::vector<std::int32_t> kAllFirstFretGrip{1, 1, 1, 1, 1, 1};
-const std::vector<std::int32_t> kMinorThirdsBSeventhGrip{-1, 0, 3, 2, 3, 0};
+const std::vector kOpenEGrip{0, 2, 2, 1, 0, 0};
+const std::vector kAllFirstFretGrip{1, 1, 1, 1, 1, 1};
+const std::vector kMinorThirdsBSeventhGrip{-1, 0, 3, 2, 3, 0};
 
 CommonShapeList generatedFor(const std::string& tuningId)
 {
@@ -354,13 +354,14 @@ TEST_CASE("generated slash names only where the notes name no root chord", "[com
 {
     for (const auto& tuning : shippedTunings().supportedTunings())
     {
-        for (const auto& grip : generatedFor(tuning.id).shapes | std::views::filter(std::not_fn(isStandardGrip)))
+        for (const auto& [name, chord, shape] :
+             generatedFor(tuning.id).shapes | std::views::filter(std::not_fn(isStandardGrip)))
         {
-            INFO(tuning.id << " " << grip.name << " " << formatShape(grip.shape));
-            const auto named = notesName(grip.shape, tuning);
+            INFO(tuning.id << " " << name << " " << formatShape(shape));
+            const auto named = notesName(shape, tuning);
             REQUIRE(named.has_value());
             const bool notesNameARootChord = named->quality != nullptr && !named->chord.bass();
-            CHECK_FALSE((grip.chord.bass().has_value() && notesNameARootChord));
+            CHECK_FALSE((chord.bass().has_value() && notesNameARootChord));
         }
     }
 }

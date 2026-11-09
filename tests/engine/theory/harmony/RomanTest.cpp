@@ -5,7 +5,6 @@
 #include "TestHelpers.h"
 #include "engine/text/Join.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/harmony/Diatonic.h"
 
 #include <array>
@@ -287,7 +286,7 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
 TEST_CASE("chords without a catalogue quality are written as changes that parse back", "[roman]")
 {
     const auto cMajor = key(Letter::C, 0, "major");
-    const auto& catalogue = testdata::testCatalogue();
+    const auto& catalogue = testCatalogue();
     constexpr DisplayOptions kOptions{.secondaryNumerals = false};
     for (const auto& [symbol, text] :
          std::array<std::pair<std::string_view, std::string_view>, 7>{{{"C(b9,#11)", "Iaddb9add#11"},
@@ -423,8 +422,6 @@ TEST_CASE("major triads on the tonic and the fourth stay plain in minor keys", "
 
 TEST_CASE("applied chords on chromatic roots render numerals that parse back", "[roman]")
 {
-    constexpr std::array kRoots{"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
-    constexpr std::array kQualities{"", "7", "9", "dim", "dim7", "m7b5"};
     std::int32_t secondaryCount = 0;
 
     for (const auto& scale : {key(Letter::C, 0, "major"), key(Letter::A, 0, "aeolian")})
@@ -434,12 +431,14 @@ TEST_CASE("applied chords on chromatic roots render numerals that parse back", "
             for (const auto style : {InversionStyle::FiguredBass, InversionStyle::SlashDegree})
             {
                 const DisplayOptions options{.numeralReference = reference, .inversionStyle = style};
-                for (const auto* root : kRoots)
+                for (constexpr std::array kRoots{"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
+                     const auto* root : kRoots)
                 {
-                    for (const auto* quality : kQualities)
+                    for (constexpr std::array kQualities{"", "7", "9", "dim", "dim7", "m7b5"};
+                         const auto* quality : kQualities)
                     {
-                        const Chord rootPosition = chordOf(std::string(root) + quality);
-                        for (const auto& bass : rootPosition.notes())
+                        for (const Chord rootPosition = chordOf(std::string(root) + quality);
+                             const auto& bass : rootPosition.notes())
                         {
                             INFO("chord " << root << quality);
                             const auto rendered = checkRoundTrip(rootPosition.withBass(bass), scale, options);

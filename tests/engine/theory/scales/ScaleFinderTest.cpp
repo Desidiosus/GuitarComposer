@@ -226,7 +226,7 @@ TEST_CASE("C E G ranks C major first", "[scale-finder]")
 TEST_CASE("each step of the order decides a tie the earlier steps leave", "[scale-finder]")
 {
     const auto byNotes = [](const std::string_view notes) { return find({.material = {.notes = notesOf(notes)}}); };
-    const auto byChords = [](std::initializer_list<std::string_view> symbols)
+    const auto byChords = [](const std::initializer_list<std::string_view> symbols)
     { return find({.material = {.chords = chordsOf(symbols)}}); };
 
     CHECK(ranksAbove(byNotes("C D E F# G A B"), "C Lydian", "C Major"));

@@ -65,9 +65,9 @@ std::vector<DetectedChord> grouped(const std::vector<NoteEvent>& events)
 std::vector<Grouped> summary(const std::vector<NoteEvent>& events)
 {
     std::vector<Grouped> chords;
-    for (const auto& chord : grouped(events))
+    for (const auto& [startBeats, lengthBeats, name] : grouped(events))
     {
-        chords.push_back({.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats, .name = chord.name.text});
+        chords.push_back({.startBeats = startBeats, .lengthBeats = lengthBeats, .name = name.text});
     }
     return chords;
 }

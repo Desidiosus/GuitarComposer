@@ -24,7 +24,7 @@ TEST_CASE("window sizes larger than the screen are not offered", "[window-sizing
 
 TEST_CASE("a 4K screen offers 1440p and 2160p", "[window-sizing]")
 {
-    const auto offered = offeredWindowSizes({3840, 2160});
+    const auto offered = offeredWindowSizes({.width = 3840, .height = 2160});
     CHECK(offered.size() == kWindowSizePresets.size());
     CHECK(offered.back() == WindowSize{3840, 2160});
 }
@@ -164,6 +164,6 @@ TEST_CASE("a drag after a settings change is remembered again", "[window-sizing]
 {
     WindowSizeTracker tracker(kMinimumWindowSize);
     tracker.resizedBySettings(kMediumPreset, 0);
-    tracker.resized({1700, 1000}, kResizeSettleMs);
+    tracker.resized({.width = 1700, .height = 1000}, kResizeSettleMs);
     CHECK(tracker.settled(2 * kResizeSettleMs) == WindowSize{1700, 1000});
 }

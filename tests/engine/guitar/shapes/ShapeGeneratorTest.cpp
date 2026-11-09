@@ -16,7 +16,6 @@
 #include <set>
 #include <string>
 #include <utility>
-#include <variant>
 #include <vector>
 
 using namespace guitarcomposer;

@@ -104,7 +104,7 @@ TEST_CASE("the interval between two spelled notes is spelled", "[interval]")
 
 TEST_CASE("intervals sort by number then by alteration", "[interval]")
 {
-    std::vector<Interval> formula{Interval(9), Interval(5, kSharp), Interval(1), Interval(5, kFlat), Interval(3)};
+    std::vector formula{Interval(9), Interval(5, kSharp), Interval(1), Interval(5, kFlat), Interval(3)};
     std::ranges::sort(formula);
     CHECK(formula ==
           std::vector<Interval>{Interval(1), Interval(3), Interval(5, kFlat), Interval(5, kSharp), Interval(9)});

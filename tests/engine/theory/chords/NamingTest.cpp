@@ -96,7 +96,7 @@ TEST_CASE("the spelling context decides enharmonic roots", "[naming]")
 {
     CHECK(named({63, 67, 70}).text == "Eb");
 
-    const auto& catalogue = testdata::testCatalogue();
+    const auto& catalogue = testCatalogue();
     const SpellingContext eMajor{Scale(Note(Letter::E, kNatural), *catalogue.scale("major"))};
     CHECK(named({63, 66, 70}, {}, eMajor).text == "D#m");
 
@@ -281,10 +281,10 @@ TEST_CASE("dyads and extensions and chromatic spellings name each distance alike
         {.semitones = 11, .interval = "7", .extension = "7"},
     };
 
-    const Note c(Letter::C, kNatural);
+    constexpr Note kCNote(Letter::C, kNatural);
     ScaleType rootOnly;
     rootOnly.formula = {kPerfectUnison};
-    const SpellingContext outsideEveryScaleNote{Scale(c, rootOnly)};
+    const SpellingContext outsideEveryScaleNote{Scale(kCNote, rootOnly)};
 
     for (const auto& [semitones, interval, extension] : distances)
     {
@@ -293,7 +293,7 @@ TEST_CASE("dyads and extensions and chromatic spellings name each distance alike
         REQUIRE(dyad.rule == NameRule::Dyad);
         CHECK(dyad.chord.formula().back().token() == interval);
 
-        CHECK(spell(semitones, outsideEveryScaleNote) == transpose(c, parseInterval(interval).value()));
+        CHECK(spell(semitones, outsideEveryScaleNote) == transpose(kCNote, parseInterval(interval).value()));
 
         if (!extension.empty())
         {
