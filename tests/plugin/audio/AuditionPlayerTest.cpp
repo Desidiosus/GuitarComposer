@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
+#include <limits>
 #include <ranges>
 #include <vector>
 
@@ -38,6 +39,15 @@ std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
         }
     }
     return events;
+}
+
+std::vector<Event> remainingEvents(AuditionPlayer& player)
+{
+    constexpr std::int32_t kLongestBlock = std::numeric_limits<std::int32_t>::max();
+    constexpr double kAnyBpm = 120.0;
+    juce::MidiBuffer block;
+    player.process(block, kLongestBlock, kAnyBpm);
+    return eventsIn(block);
 }
 
 } // namespace
@@ -104,7 +114,7 @@ TEST_CASE("the player emits events at sample offsets inside each block", "[audit
     REQUIRE(eventsIn(block).size() == 1);
     CHECK_FALSE(eventsIn(block)[0].noteOn);
     CHECK(eventsIn(block)[0].sample == kNoteOffSample % kBlockSize);
-    CHECK_FALSE(player.isPlaying());
+    CHECK(remainingEvents(player).empty());
 }
 
 TEST_CASE("stopping releases sounding notes immediately", "[audition]")
@@ -123,7 +133,7 @@ TEST_CASE("stopping releases sounding notes immediately", "[audition]")
     REQUIRE(events.size() == 2);
     CHECK_FALSE(events[0].noteOn);
     CHECK_FALSE(events[1].noteOn);
-    CHECK_FALSE(player.isPlaying());
+    CHECK(remainingEvents(player).empty());
 }
 
 TEST_CASE("a new audition releases the previous one before starting", "[audition]")

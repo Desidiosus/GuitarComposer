@@ -38,7 +38,6 @@ class AuditionPlayer
 
     void prepare(double newSampleRate);
     void process(juce::MidiBuffer& output, std::int32_t numSamples, double bpm);
-    [[nodiscard]] bool isPlaying() const { return playing_.load(); }
 
   private:
     struct Node
@@ -50,6 +49,7 @@ class AuditionPlayer
 
     void start(Node* node, juce::MidiBuffer& output, double bpm);
     void stop(juce::MidiBuffer& output);
+    [[nodiscard]] bool hasEventsLeft() const;
     void emitEventsBefore(std::int64_t blockEnd, juce::MidiBuffer& output);
     void trackSounding(const juce::MidiMessage& message);
     void retire(Node* node);
@@ -58,7 +58,6 @@ class AuditionPlayer
     std::atomic<Node*> pending_{nullptr};
     std::atomic<Node*> retired_{nullptr};
     std::atomic<bool> stopRequested_{false};
-    std::atomic<bool> playing_{false};
 
     Node* current_ = nullptr;
     std::array<std::uint8_t, theory::kMidiNoteCount> sounding_{};

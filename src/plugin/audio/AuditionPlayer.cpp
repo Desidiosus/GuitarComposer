@@ -78,7 +78,7 @@ void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSam
     {
         stop(output);
     }
-    if (current_ == nullptr || !playing_.load())
+    if (!hasEventsLeft())
     {
         return;
     }
@@ -86,10 +86,11 @@ void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSam
     const std::int64_t blockEnd = position_ + numSamples;
     emitEventsBefore(blockEnd, output);
     position_ = blockEnd;
-    if (nextEvent_ >= current_->snapshot.events.size())
-    {
-        playing_.store(false);
-    }
+}
+
+bool AuditionPlayer::hasEventsLeft() const
+{
+    return current_ != nullptr && nextEvent_ < current_->snapshot.events.size();
 }
 
 void AuditionPlayer::start(Node* node, juce::MidiBuffer& output, const double bpm)
@@ -100,7 +101,6 @@ void AuditionPlayer::start(Node* node, juce::MidiBuffer& output, const double bp
     position_ = 0;
     nextEvent_ = 0;
     playbackBpm_ = bpm > 0.0 ? bpm : kFallbackBpm;
-    playing_.store(true);
 }
 
 void AuditionPlayer::stop(juce::MidiBuffer& output)
@@ -110,7 +110,6 @@ void AuditionPlayer::stop(juce::MidiBuffer& output)
     {
         nextEvent_ = current_->snapshot.events.size();
     }
-    playing_.store(false);
 }
 
 void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuffer& output)
