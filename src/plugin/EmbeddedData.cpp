@@ -3,6 +3,8 @@
 
 #include "BinaryData.h"
 
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <utility>
 
@@ -11,19 +13,23 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+std::string_view embeddedText(const char* data, const std::int32_t size)
+{
+    return {data, static_cast<std::size_t>(size)};
+}
+
 EmbeddedData load()
 {
-    auto catalogue = theory::Catalogue::fromJson(std::string_view(BinaryData::chords_json, BinaryData::chords_jsonSize),
-                                                 std::string_view(BinaryData::scales_json, BinaryData::scales_jsonSize))
+    auto catalogue = theory::Catalogue::fromJson(embeddedText(BinaryData::chords_json, BinaryData::chords_jsonSize),
+                                                 embeddedText(BinaryData::scales_json, BinaryData::scales_jsonSize))
                          .value();
     auto tunings =
-        guitar::TuningCatalogue::fromJson(std::string_view(BinaryData::tunings_json, BinaryData::tunings_jsonSize))
-            .value();
-    auto shapes = guitar::ShapeLibrary::fromJson(std::string_view(BinaryData::shapes_json, BinaryData::shapes_jsonSize),
+        guitar::TuningCatalogue::fromJson(embeddedText(BinaryData::tunings_json, BinaryData::tunings_jsonSize)).value();
+    auto shapes = guitar::ShapeLibrary::fromJson(embeddedText(BinaryData::shapes_json, BinaryData::shapes_jsonSize),
                                                  tunings, catalogue)
                       .value();
     auto commonShapes = guitar::CommonShapes::fromJson(
-                            std::string_view(BinaryData::commonshapes_json, BinaryData::commonshapes_jsonSize), tunings)
+                            embeddedText(BinaryData::commonshapes_json, BinaryData::commonshapes_jsonSize), tunings)
                             .value();
     return EmbeddedData{.catalogue = std::move(catalogue),
                         .tunings = std::move(tunings),
