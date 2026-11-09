@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cctype>
 #include <cstddef>
 #include <iterator>
@@ -611,13 +612,9 @@ bool oneStringApart(const Shape& first, const Shape& second, const std::int32_t 
     return differentStrings == 1;
 }
 
-bool isVariationOf(const ListedCard& card, const ListedCard& listed)
+bool isVariationInGroup(const ListedCard& card, const ListedCard& listed)
 {
-    if (!card.chord || !listed.chord || card.chord->intervals != listed.chord->intervals ||
-        movesFreely(card.card) != movesFreely(listed.card))
-    {
-        return false;
-    }
+    assert(card.chord && listed.chord);
     const auto shift = shiftBetween(listed.card.shape, card.card.shape);
     if (!shift || (*shift != 0 && !movesFreely(card.card)))
     {
@@ -685,8 +682,8 @@ bool recordNewVariation(const ListedCard& entry, const std::span<const ListedCar
         return true;
     }
     auto& members = groups[*group];
-    if (std::ranges::any_of(members,
-                            [&](const std::size_t earlier) { return isVariationOf(entry, earlierCards[earlier]); }))
+    if (std::ranges::any_of(members, [&](const std::size_t earlier)
+                            { return isVariationInGroup(entry, earlierCards[earlier]); }))
     {
         return false;
     }
