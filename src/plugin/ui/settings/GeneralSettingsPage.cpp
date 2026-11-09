@@ -25,27 +25,23 @@ std::vector<ValueChoice<std::int32_t>::Entry> fontSizeEntries()
 } // namespace
 
 GeneralSettingsPage::GeneralSettingsPage(SharedUserSettings& settings, WindowControls window)
-    : settings_(settings), window_(std::move(window)), fontSize_(fontSizeEntries())
+    : SettingsPage(settings), window_(std::move(window)), fontSize_(fontSizeEntries()),
+      windowSizeRow_(
+          addRow("Window size", windowSize_, "Resizes the plugin window. You can also drag the window's edge."))
 {
     windowSize_.onChoose = [this](const WindowSize size) { window_.chooseSize(size); };
-    fontSize_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.fontPercent; });
-    theme_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.theme; });
-    statusBar_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.window.statusBar; });
-
-    for (auto* row : {&windowSizeRow_, &fontSizeRow_, &themeRow_, &statusBarRow_})
-    {
-        addRow(*row);
-    }
+    addRow("Font size", fontSize_, "Makes the text bigger or smaller.",
+           [](auto& stored) -> auto& { return stored.window.fontPercent; });
+    addRow("Theme", theme_, "Dark or light colours.", [](auto& stored) -> auto& { return stored.window.theme; });
+    addRow("Status bar", statusBar_, "Shows a short hint here for whatever you point at.",
+           [](auto& stored) -> auto& { return stored.window.statusBar; });
 }
 
 void GeneralSettingsPage::refresh()
 {
-    const auto window = settings_.windowSettings();
     refreshWindowSizes();
     refreshCurrentSize();
-    fontSize_.setValue(window.fontPercent);
-    theme_.setValue(window.theme);
-    statusBar_.setValue(window.statusBar);
+    SettingsPage::refresh();
 }
 
 void GeneralSettingsPage::refreshCurrentSize()

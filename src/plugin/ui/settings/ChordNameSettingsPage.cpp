@@ -4,33 +4,21 @@
 namespace guitarcomposer::plugin
 {
 
-ChordNameSettingsPage::ChordNameSettingsPage(SharedUserSettings& settings) : settings_(settings)
+ChordNameSettingsPage::ChordNameSettingsPage(SharedUserSettings& settings) : SettingsPage(settings)
 {
-    symbolStyle_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.symbolStyle; });
-    spelling_.onChange = settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.spelling; });
-    numerals_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.numeralReference; });
-    secondaryNumerals_.onChange =
-        settings_.setterFor([](UserSettings& stored) -> auto& { return stored.chordNames.secondaryNumerals; });
-
     addGroup("Chords");
-    addRow(symbolStyleRow_);
+    addRow("Symbol style", symbolStyle_, "How chord names are written.",
+           [](auto& stored) -> auto& { return stored.chordNames.symbolStyle; });
     addGroup("Notes");
-    addRow(spellingRow_);
+    addRow("Spelling", spelling_, "Whether notes are written with sharps or flats.",
+           [](auto& stored) -> auto& { return stored.chordNames.spelling; });
     addGroup("Roman numerals");
-    addRow(numeralsRow_);
-    addRow(secondaryNumeralsRow_);
-}
-
-void ChordNameSettingsPage::refresh()
-{
-    // ReSharper disable once CppUseStructuredBinding
-    const auto names = settings_.read([](const UserSettings& stored) { return stored.chordNames; });
-    symbolStyle_.setValue(names.symbolStyle);
-    spelling_.setValue(names.spelling);
-    numerals_.setValue(names.numeralReference);
-    secondaryNumerals_.setValue(names.secondaryNumerals);
+    addRow("Count from", numerals_,
+           Hint{.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."},
+           [](auto& stored) -> auto& { return stored.chordNames.numeralReference; });
+    addRow("Secondary numerals (V7/V)", secondaryNumerals_,
+           Hint{.label = "Secondary numerals", .text = "Write chords like D7 in C major as V7/V."},
+           [](auto& stored) -> auto& { return stored.chordNames.secondaryNumerals; });
 }
 
 } // namespace guitarcomposer::plugin

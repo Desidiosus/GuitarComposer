@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -18,10 +19,25 @@ void SettingsPage::addGroup(const juce::String& heading)
     entries_.push_back({.component = &label});
 }
 
-void SettingsPage::addRow(SettingRow& row)
+SettingRow& SettingsPage::addRow(const juce::String& label, SettingControl& control, const juce::String& hintText)
 {
-    entries_.push_back({.component = &row, .row = &row});
-    addAndMakeVisible(row);
+    return addOwnedRow(std::make_unique<SettingRow>(label, control, hintText));
+}
+
+SettingRow& SettingsPage::addOwnedRow(std::unique_ptr<SettingRow> row)
+{
+    auto& added = *rows_.emplace_back(std::move(row));
+    entries_.push_back({.component = &added, .row = &added});
+    addAndMakeVisible(added);
+    return added;
+}
+
+void SettingsPage::refresh()
+{
+    for (const auto& refreshRow : refreshers_)
+    {
+        refreshRow();
+    }
 }
 
 std::int32_t SettingsPage::heightOf(const Entry& entry)

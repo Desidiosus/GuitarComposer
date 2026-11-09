@@ -14,10 +14,7 @@ class ChordNameSettingsPage final : public SettingsPage
   public:
     explicit ChordNameSettingsPage(SharedUserSettings& settings);
 
-    void refresh();
-
   private:
-    SharedUserSettings& settings_;
     ValueChoice<theory::SymbolStyle> symbolStyle_{
         {{.value = theory::SymbolStyle::Pop, .option = {"Pop", juce::String::fromUTF8("Cmaj7 · Cm7♭5")}},
          {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", juce::String::fromUTF8("CΔ7 · Cø7")}},
@@ -30,15 +27,6 @@ class ChordNameSettingsPage final : public SettingsPage
         {{.value = theory::NumeralReference::CurrentScale, .option = {"The current scale"}},
          {.value = theory::NumeralReference::MajorOfTonic, .option = {"The major scale"}}}};
     Switch secondaryNumerals_;
-    SettingRow symbolStyleRow_{"Symbol style", symbolStyle_, "How chord names are written."};
-    SettingRow spellingRow_{"Spelling", spelling_, "Whether notes are written with sharps or flats."};
-    SettingRow numeralsRow_{"Count from",
-                            numerals_,
-                            {.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."}};
-    SettingRow secondaryNumeralsRow_{
-        "Secondary numerals (V7/V)",
-        secondaryNumerals_,
-        {.label = "Secondary numerals", .text = "Write chords like D7 in C major as V7/V."}};
 };
 
 } // namespace guitarcomposer::plugin
