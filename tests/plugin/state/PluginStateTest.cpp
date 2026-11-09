@@ -27,12 +27,16 @@ TEST_CASE("the default state is versioned and never empty", "[state]")
 
 TEST_CASE("restoring state rejects foreign or newer documents", "[state]")
 {
-    CHECK_FALSE(restoreState(juce::XmlElement("SomethingElse"), testdata::shippedTunings()).has_value());
+    CHECK_FALSE(
+        restoreState(juce::XmlElement("SomethingElse"), testdata::shippedTunings(), testdata::shippedCatalogue())
+            .has_value());
 
-    CHECK_FALSE(restoreState(testdata::savedState(kCurrentStateVersion + 1), testdata::shippedTunings()).has_value());
+    CHECK_FALSE(restoreState(testdata::savedState(kCurrentStateVersion + 1), testdata::shippedTunings(),
+                             testdata::shippedCatalogue())
+                    .has_value());
 
     const juce::XmlElement unversioned("GuitarComposerState");
-    CHECK_FALSE(restoreState(unversioned, testdata::shippedTunings()).has_value());
+    CHECK_FALSE(restoreState(unversioned, testdata::shippedTunings(), testdata::shippedCatalogue()).has_value());
 }
 
 TEST_CASE("restoring state keeps values and fills in missing sections", "[state]")
@@ -43,6 +47,7 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     const auto restored = testdata::restoredFrom(saved);
     CHECK_FALSE(restored.previewSound);
     CHECK(restored.instrument == SongInstrument{});
+    CHECK(restored.sketch == guitarcomposer::sketch::Sketch{});
 }
 
 TEST_CASE("restoring an older state keeps its song values", "[state]")
@@ -58,4 +63,23 @@ TEST_CASE("restoring an older state keeps its song values", "[state]")
     const auto restored = testdata::restoredFrom(saved);
     CHECK_FALSE(restored.previewSound);
     CHECK(restored.instrument.capo() == 3);
+}
+
+TEST_CASE("the sketch round-trips through the saved state", "[state]")
+{
+    PluginState state;
+    state.sketch.sections.front().name = "Verse";
+    CHECK(testdata::restoredFrom(*stateXml(state)).sketch == state.sketch);
+}
+
+TEST_CASE("saving keeps the stored XML layout", "[state]")
+{
+    PluginState state;
+    state.instrument =
+        SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
+    state.previewSound = false;
+    CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
+          R"(<GuitarComposerState formatVersion="4" previewSound="0">)"
+          R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
+          R"(<Sketch><Section name=""/></Sketch></GuitarComposerState>)");
 }

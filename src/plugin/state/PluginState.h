@@ -2,6 +2,8 @@
 #pragma once
 
 #include "engine/guitar/instrument/TuningCatalogue.h"
+#include "engine/sketch/Sketch.h"
+#include "engine/theory/Catalogue.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <cstdint>
@@ -26,9 +28,11 @@ struct PluginState
 {
     SongInstrument instrument;
     bool previewSound = true;
+    sketch::Sketch sketch;
 };
 
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state);
-std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings);
+std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
+                                        const theory::Catalogue& catalogue);
 
 } // namespace guitarcomposer::plugin

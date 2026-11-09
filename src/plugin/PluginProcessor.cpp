@@ -5,7 +5,6 @@
 #include "plugin/midi/MidiClip.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
-#include "plugin/state/SketchState.h"
 #include "plugin/ui/MainEditor.h"
 
 #if GUITARCOMPOSER_LAB
@@ -240,16 +239,15 @@ sketch::StepNames GuitarComposerProcessor::stepNames() const
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
-    SongInstrument instrument;
-    sketch::Sketch sketch;
+    PluginState state;
     {
         const juce::ScopedLock lock(stateLock_);
-        instrument = instrument_;
-        sketch = history_.sketch();
+        state.previewSound = previewSound_.load();
+        state.instrument = instrument_;
+        state.sketch = history_.sketch();
     }
-    if (const auto xml = stateXml({.instrument = instrument, .previewSound = previewSound_.load()}); xml != nullptr)
+    if (const auto xml = stateXml(state); xml != nullptr)
     {
-        xml->addChildElement(sketchTree(sketch).createXml().release());
         copyXmlToBinary(*xml, destination);
     }
 }
@@ -262,19 +260,16 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         return;
     }
 
-    const auto restored = restoreState(*xml, embeddedTunings());
+    auto restored = restoreState(*xml, embeddedTunings(), embeddedCatalogue());
     if (!restored)
     {
         return;
     }
 
     {
-        const auto* savedSketch = xml->getChildByName(ids::sketch::kSketch.toString());
-        auto restoredSketch = restoreSketch(
-            savedSketch != nullptr ? juce::ValueTree::fromXml(*savedSketch) : juce::ValueTree{}, embeddedCatalogue());
         const juce::ScopedLock lock(stateLock_);
         instrument_ = restored->instrument;
-        history_.reset(std::move(restoredSketch));
+        history_.reset(std::move(restored->sketch));
         previewSound_.store(restored->previewSound);
     }
     sendChangeMessage();
