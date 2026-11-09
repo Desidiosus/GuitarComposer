@@ -43,9 +43,9 @@ void GeneralSettingsPage::refresh()
     const auto window = settings_.windowSettings();
     refreshWindowSizes();
     refreshCurrentSize();
-    fontSize_.setSelected(window.fontPercent);
-    theme_.setSelected(window.theme);
-    statusBar_.setOn(window.statusBar);
+    fontSize_.setValue(window.fontPercent);
+    theme_.setValue(window.theme);
+    statusBar_.setValue(window.statusBar);
 }
 
 void GeneralSettingsPage::refreshCurrentSize()

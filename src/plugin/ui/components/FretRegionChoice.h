@@ -20,7 +20,7 @@ class FretRegionChoice final : public SettingControl
     FretRegionChoice();
 
     std::function<void(std::optional<guitar::FretRegion>)> onChange;
-    void setRegion(const std::optional<guitar::FretRegion>& region);
+    void setValue(const std::optional<guitar::FretRegion>& region);
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;

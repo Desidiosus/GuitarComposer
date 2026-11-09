@@ -35,7 +35,7 @@ FretRegionChoice::FretRegionChoice()
     setUpField(
         highField_, [this](const std::int32_t fret)
         { range_.setMaxValue(std::clamp(fret, lowestHighFret(), guitar::kFretLimit), juce::dontSendNotification); });
-    setRegion(std::nullopt);
+    setValue(std::nullopt);
     showFrets();
 }
 
@@ -89,7 +89,7 @@ void FretRegionChoice::showFrets()
     highField_.setText(juce::String(highFret()), juce::dontSendNotification);
 }
 
-void FretRegionChoice::setRegion(const std::optional<guitar::FretRegion>& region)
+void FretRegionChoice::setValue(const std::optional<guitar::FretRegion>& region)
 {
     const auto [low, high] = region.value_or(guitar::FretRegion{.low = 0, .high = guitar::kFretLimit});
     if (low == lowFret() && high == highFret())

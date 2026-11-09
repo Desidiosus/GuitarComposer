@@ -39,16 +39,16 @@ void GuitarSettingsPage::refresh()
 {
     const auto [hand, leftHanded, fretboard] = settings_.read(
         [](const UserSettings& stored) { return std::tuple(stored.hand, stored.leftHanded, stored.fretboard); });
-    leftHanded_.setOn(leftHanded);
+    leftHanded_.setValue(leftHanded);
     highestFret_.setValue(hand.highestFret);
     neckFrets_.setValue(fretboard.frets);
-    fretSpacing_.setSelected(fretboard.spacing);
-    capoLook_.setSelected(fretboard.capo);
+    fretSpacing_.setValue(fretboard.spacing);
+    capoLook_.setValue(fretboard.capo);
     const auto& [style, region, difficulties, partial] = hand.preferences;
-    shapeStyle_.setSelected(style);
-    fretRegion_.setRegion(region);
-    difficulty_.setChosen(difficulties);
-    partialShapes_.setOn(partial);
+    shapeStyle_.setValue(style);
+    fretRegion_.setValue(region);
+    difficulty_.setValue(difficulties);
+    partialShapes_.setValue(partial);
 }
 
 } // namespace guitarcomposer::plugin

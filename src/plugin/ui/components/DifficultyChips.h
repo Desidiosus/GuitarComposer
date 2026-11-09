@@ -21,7 +21,7 @@ class DifficultyChips final : public SettingControl
     DifficultyChips();
 
     std::function<void(guitar::DifficultySet)> onChange;
-    void setChosen(guitar::DifficultySet chosen);
+    void setValue(guitar::DifficultySet chosen);
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;

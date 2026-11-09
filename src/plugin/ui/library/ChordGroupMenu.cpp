@@ -71,7 +71,7 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const j
     {
         const auto& [group, name, examples] = kGroupTexts[index];
         auto& toggle = switches_[index];
-        toggle.setOn(groups_.contains(group));
+        toggle.setValue(groups_.contains(group));
         toggle.onChange = [this, group = group](const bool on)
         { choose(on ? groups_.with(group) : groups_.without(group)); };
         setHint(toggle, {.label = name, .text = juce::String("Chords like ") + examples + "."});
@@ -99,7 +99,7 @@ void ChordGroupMenu::GroupList::choose(const theory::ChordGroupSet groups)
     groups_ = groups;
     for (std::size_t index = 0; index < switches_.size(); ++index)
     {
-        switches_[index].setOn(groups_.contains(kGroupTexts[index].group));
+        switches_[index].setValue(groups_.contains(kGroupTexts[index].group));
     }
     changed_(groups_);
 }

@@ -16,7 +16,7 @@ class Switch final : public SettingControl
     Switch();
 
     std::function<void(bool)> onChange;
-    void setOn(bool on);
+    void setValue(bool on);
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override { track_.setBounds(getLocalBounds()); }

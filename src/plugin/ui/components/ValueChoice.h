@@ -32,7 +32,7 @@ template <typename Value, typename Choice = SegmentedChoice> class ValueChoice f
 
     std::function<void(Value)> onChange;
 
-    void setSelected(const Value value)
+    void setValue(const Value value)
     {
         this->setSelectedIndex(static_cast<std::int32_t>(std::ranges::find(values_, value) - values_.begin()));
     }

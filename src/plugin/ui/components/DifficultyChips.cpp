@@ -20,7 +20,7 @@ DifficultyChips::DifficultyChips()
         chip.onClick = [this, &chip] { toggled(chip); };
         addAndMakeVisible(chip);
     }
-    setChosen(guitar::DifficultySet::all());
+    setValue(guitar::DifficultySet::all());
 }
 
 std::vector<juce::Rectangle<std::int32_t>> DifficultyChips::chipBounds() const
@@ -40,7 +40,7 @@ void DifficultyChips::resized()
     }
 }
 
-void DifficultyChips::setChosen(const guitar::DifficultySet chosen)
+void DifficultyChips::setValue(const guitar::DifficultySet chosen)
 {
     for (std::size_t index = 0; index < chips_.size(); ++index)
     {

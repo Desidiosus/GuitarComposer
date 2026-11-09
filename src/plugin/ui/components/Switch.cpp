@@ -27,7 +27,7 @@ Switch::Switch()
     addAndMakeVisible(track_);
 }
 
-void Switch::setOn(const bool on)
+void Switch::setValue(const bool on)
 {
     track_.setToggleState(on, juce::dontSendNotification);
 }

@@ -27,10 +27,10 @@ void ChordNameSettingsPage::refresh()
 {
     // ReSharper disable once CppUseStructuredBinding
     const auto names = settings_.read([](const UserSettings& stored) { return stored.chordNames; });
-    symbolStyle_.setSelected(names.symbolStyle);
-    spelling_.setSelected(names.spelling);
-    numerals_.setSelected(names.numeralReference);
-    secondaryNumerals_.setOn(names.secondaryNumerals);
+    symbolStyle_.setValue(names.symbolStyle);
+    spelling_.setValue(names.spelling);
+    numerals_.setValue(names.numeralReference);
+    secondaryNumerals_.setValue(names.secondaryNumerals);
 }
 
 } // namespace guitarcomposer::plugin
