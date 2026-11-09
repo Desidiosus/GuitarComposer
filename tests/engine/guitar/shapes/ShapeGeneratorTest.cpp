@@ -12,6 +12,7 @@
 #include <limits>
 #include <map>
 #include <nlohmann/json.hpp>
+#include <ranges>
 #include <set>
 #include <string>
 #include <utility>
@@ -40,6 +41,11 @@ std::size_t rankOf(const std::vector<RankedShape>& shapes, const Shape& shape)
 Profile profileIn(const std::string& tuningId)
 {
     return Profile{.tuning = tuningNamed(tuningId)};
+}
+
+std::vector<Shape> shapesOf(const std::vector<RankedShape>& ranked)
+{
+    return ranked | std::views::transform(&RankedShape::shape) | std::ranges::to<std::vector>();
 }
 
 std::int32_t lowestNote(const RankedShape& ranked, const Profile& profile)
@@ -209,13 +215,7 @@ TEST_CASE("a lower finger limit keeps shapes that share a finger", "[generator]"
 
 TEST_CASE("the same chord always gives the same order", "[generator]")
 {
-    const auto first = shapesFor("Cmaj9");
-    const auto second = shapesFor("Cmaj9");
-    REQUIRE(first.size() == second.size());
-    for (std::size_t index = 0; index < first.size(); ++index)
-    {
-        CHECK(first[index].shape == second[index].shape);
-    }
+    CHECK(shapesOf(shapesFor("Cmaj9")) == shapesOf(shapesFor("Cmaj9")));
 }
 
 TEST_CASE("every shape in every kind of tuning is playable and complete", "[generator][tunings]")
@@ -271,12 +271,7 @@ TEST_CASE("frets count from the capo and the chord sounds higher", "[generator][
 {
     const Profile capo2{.capo = 2, .highestFret = 14};
     const auto withCapo = shapesFor("D", capo2);
-    const auto withoutCapo = shapesFor("C");
-    REQUIRE(withCapo.size() == withoutCapo.size());
-    for (std::size_t index = 0; index < withCapo.size(); ++index)
-    {
-        CHECK(withCapo[index].shape == withoutCapo[index].shape);
-    }
+    CHECK(shapesOf(withCapo) == shapesOf(shapesFor("C")));
     CHECK(withCapo.front().shape.midiNotes(capo2.tuning, capo2.capo) == std::vector{50, 54, 57, 62, 66});
 }
 
