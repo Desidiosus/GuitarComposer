@@ -86,8 +86,7 @@ double flowScore(const FunctionGroup from, const FunctionGroup to)
 
 Stack stackFor(const Chord& seed)
 {
-    const bool hasSeventh =
-        std::ranges::any_of(seed.formula(), [](const Interval& interval) { return interval.number() == kSeventh; });
+    const bool hasSeventh = std::ranges::contains(seed.formula(), kSeventh, &Interval::number);
     return hasSeventh ? Stack::Sevenths : Stack::Triads;
 }
 
