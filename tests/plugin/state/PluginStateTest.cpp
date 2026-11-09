@@ -2,7 +2,6 @@
 #include "plugin/state/PluginState.h"
 
 #include "StateTestData.h"
-#include "plugin/lab/LabSettings.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -19,12 +18,10 @@ constexpr std::int32_t kVersionBeforeUserSettings = 2;
 
 TEST_CASE("the default state is versioned and never empty", "[state]")
 {
-    const auto state = makeDefaultState();
-    CHECK(state.hasType(ids::kState));
-    CHECK(static_cast<std::int32_t>(state.getProperty(ids::kFormatVersion)) == kCurrentStateVersion);
-
-    const auto xml = state.createXml();
+    const auto xml = stateXml({});
     REQUIRE(xml != nullptr);
+    CHECK(xml->hasTagName(ids::kState));
+    CHECK(xml->getIntAttribute(ids::kFormatVersion) == kCurrentStateVersion);
     CHECK(xml->toString().isNotEmpty());
 }
 
@@ -38,29 +35,17 @@ TEST_CASE("restoring state rejects foreign or newer documents", "[state]")
     CHECK_FALSE(restoreState(unversioned, testdata::shippedTunings()).has_value());
 }
 
-TEST_CASE("the saved state holds no lab settings", "[state]")
-{
-    CHECK_FALSE(makeDefaultState().getChildWithName("Lab").isValid());
-    CHECK_FALSE(makeDefaultState().getChildWithName(ids::kLabSettings).isValid());
-}
-
-TEST_CASE("restoring state drops lab inputs saved by older builds", "[state]")
-{
-    auto saved = testdata::savedState(kVersionBeforeUserSettings);
-    saved.createNewChildElement("Lab")->setAttribute("chordInput", "Dm7");
-    CHECK_FALSE(testdata::restoredFrom(saved).getChildWithName("Lab").isValid());
-}
-
 TEST_CASE("restoring state keeps values and fills in missing sections", "[state]")
 {
     auto saved = testdata::savedState(kCurrentStateVersion);
     saved.setAttribute("previewSound", 0);
 
     const auto restored = testdata::restoredFrom(saved);
-    CHECK_FALSE(static_cast<bool>(restored.getProperty(ids::kPreviewSound)));
+    CHECK_FALSE(restored.previewSound);
+    CHECK(restored.instrument == SongInstrument{});
 }
 
-TEST_CASE("restoring an older state keeps only what belongs to the song", "[state]")
+TEST_CASE("restoring an older state keeps its song values", "[state]")
 {
     auto saved = testdata::savedState(kVersionBeforeUserSettings);
     saved.setAttribute("previewSound", "0");
@@ -71,10 +56,6 @@ TEST_CASE("restoring an older state keeps only what belongs to the song", "[stat
     instrument->setAttribute("leftHanded", "1");
     instrument->setAttribute("maxSpan", "5");
     const auto restored = testdata::restoredFrom(saved);
-    CHECK_FALSE(static_cast<bool>(restored.getProperty("previewSound")));
-    CHECK(restored.getNumChildren() == 1);
-    const auto restoredInstrument = restored.getChildWithName(ids::kInstrument);
-    CHECK(static_cast<std::int32_t>(restoredInstrument.getProperty(ids::kCapo)) == 3);
-    CHECK_FALSE(restoredInstrument.hasProperty("leftHanded"));
-    CHECK_FALSE(restoredInstrument.hasProperty("maxSpan"));
+    CHECK_FALSE(restored.previewSound);
+    CHECK(restored.instrument.capo() == 3);
 }

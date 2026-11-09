@@ -10,6 +10,7 @@
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
+#include "plugin/state/InstrumentState.h"
 
 #include <array>
 #include <atomic>
@@ -69,7 +70,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::String formatName() const;
     bool previewSoundEnabled() const { return previewSound_.load(); }
-    void setPreviewSoundEnabled(bool enabled);
+    void setPreviewSoundEnabled(const bool enabled) { previewSound_.store(enabled); }
 
     sketch::Sketch sketch() const;
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
@@ -91,9 +92,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
-    void updateState(const std::function<void(juce::ValueTree&)>& change);
     void changeHistory(const std::function<bool(sketch::History&)>& change);
-    void updateInstrument(const std::function<void(juce::ValueTree&)>& change);
     void updateTempoFromHost();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     void emitPanic(juce::MidiBuffer& output);
@@ -111,7 +110,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
-    juce::ValueTree state_;
+    SongInstrument instrument_;
     sketch::History history_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;

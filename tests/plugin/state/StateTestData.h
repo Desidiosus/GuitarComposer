@@ -17,7 +17,7 @@ inline juce::XmlElement savedState(const std::int32_t version)
     return saved;
 }
 
-inline juce::ValueTree restoredFrom(const juce::XmlElement& saved)
+inline guitarcomposer::plugin::PluginState restoredFrom(const juce::XmlElement& saved)
 {
     const auto restored = guitarcomposer::plugin::restoreState(saved, shippedTunings());
     REQUIRE(restored.has_value());

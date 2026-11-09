@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/PluginState.h"
 
-#include "plugin/state/InstrumentState.h"
 #include "plugin/state/StateValues.h"
 
 #include <cstdint>
@@ -9,16 +8,16 @@
 namespace guitarcomposer::plugin
 {
 
-juce::ValueTree makeDefaultState()
+std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
 {
-    juce::ValueTree state(ids::kState);
-    state.setProperty(ids::kFormatVersion, kCurrentStateVersion, nullptr);
-    state.setProperty(ids::kPreviewSound, true, nullptr);
-    state.appendChild(makeDefaultInstrument(), nullptr);
-    return state;
+    const juce::ValueTree tree(ids::kState,
+                               {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
+                                {.name = ids::kPreviewSound, .value = state.previewSound}},
+                               {instrumentTree(state.instrument)});
+    return tree.createXml();
 }
 
-std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings)
+std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {
@@ -32,14 +31,12 @@ std::optional<juce::ValueTree> restoreState(const juce::XmlElement& xml, const g
     }
 
     const auto saved = juce::ValueTree::fromXml(xml);
-    auto state = makeDefaultState();
+    PluginState state;
+    state.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
-        state.setProperty(ids::kPreviewSound, previewSound, nullptr);
+        state.previewSound = previewSound;
     }
-
-    state.getChildWithName(ids::kInstrument)
-        .copyPropertiesFrom(restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings), nullptr);
     return state;
 }
 

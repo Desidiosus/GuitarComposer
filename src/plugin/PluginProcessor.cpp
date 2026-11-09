@@ -20,8 +20,7 @@ namespace guitarcomposer::plugin
 {
 
 GuitarComposerProcessor::GuitarComposerProcessor()
-    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      state_(makeDefaultState())
+    : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
 #if GUITARCOMPOSER_LAB
     labSettings_ = makeDefaultLabSettings();
@@ -146,43 +145,27 @@ void GuitarComposerProcessor::updateLabSettings(const std::function<void(juce::V
 }
 #endif
 
-void GuitarComposerProcessor::updateState(const std::function<void(juce::ValueTree&)>& change)
-{
-    const juce::ScopedLock lock(stateLock_);
-    change(state_);
-}
-
-void GuitarComposerProcessor::updateInstrument(const std::function<void(juce::ValueTree&)>& change)
-{
-    updateState(
-        [&change](const juce::ValueTree& s)
-        {
-            auto instrument = s.getChildWithName(ids::kInstrument);
-            change(instrument);
-        });
-}
-
-void GuitarComposerProcessor::setPreviewSoundEnabled(bool enabled)
-{
-    previewSound_.store(enabled);
-    updateState([enabled](juce::ValueTree& s) { s.setProperty(ids::kPreviewSound, enabled, nullptr); });
-}
-
 guitar::Profile GuitarComposerProcessor::profileWith(const HandSettings& hand) const
 {
     const juce::ScopedLock lock(stateLock_);
-    return profileFrom(state_.getChildWithName(ids::kInstrument), hand, embeddedTunings());
+    return profileFrom(instrument_, hand);
 }
 
 void GuitarComposerProcessor::setTuning(const guitar::Tuning& tuning)
 {
-    updateInstrument([&tuning](juce::ValueTree& instrument) { storeTuning(instrument, tuning); });
+    {
+        const juce::ScopedLock lock(stateLock_);
+        instrument_ = instrument_.withTuning(tuning);
+    }
     sendSynchronousChangeMessage();
 }
 
 void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 {
-    updateInstrument([capo](juce::ValueTree& instrument) { storeCapo(instrument, capo); });
+    {
+        const juce::ScopedLock lock(stateLock_);
+        instrument_ = instrument_.withCapo(capo);
+    }
     sendSynchronousChangeMessage();
 }
 
@@ -257,14 +240,14 @@ sketch::StepNames GuitarComposerProcessor::stepNames() const
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
-    std::unique_ptr<juce::XmlElement> xml;
+    SongInstrument instrument;
     sketch::Sketch sketch;
     {
         const juce::ScopedLock lock(stateLock_);
-        xml = state_.createXml();
+        instrument = instrument_;
         sketch = history_.sketch();
     }
-    if (xml != nullptr)
+    if (const auto xml = stateXml({.instrument = instrument, .previewSound = previewSound_.load()}); xml != nullptr)
     {
         xml->addChildElement(sketchTree(sketch).createXml().release());
         copyXmlToBinary(*xml, destination);
@@ -290,9 +273,9 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         auto restoredSketch = restoreSketch(
             savedSketch != nullptr ? juce::ValueTree::fromXml(*savedSketch) : juce::ValueTree{}, embeddedCatalogue());
         const juce::ScopedLock lock(stateLock_);
-        state_ = *restored;
+        instrument_ = restored->instrument;
         history_.reset(std::move(restoredSketch));
-        previewSound_.store(state_.getProperty(ids::kPreviewSound, true));
+        previewSound_.store(restored->previewSound);
     }
     sendChangeMessage();
 }
