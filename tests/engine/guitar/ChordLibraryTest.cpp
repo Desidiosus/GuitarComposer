@@ -76,9 +76,15 @@ LibraryContext standardContext()
     return context;
 }
 
-std::vector<Grip> standardGrips(const LibraryContext& context = standardContext())
+std::vector<Grip> standardGrips(const LibraryContext& context)
 {
     return libraryGrips(context, shippedCommonShapes().standard());
+}
+
+const std::vector<Grip>& defaultGrips()
+{
+    static const auto kGrips = standardGrips(standardContext());
+    return kGrips;
 }
 
 const Shape kOneFrettedNoteGrip{{3, -1, 0, 0, 0, 0}};
@@ -227,10 +233,15 @@ bool hasPlacedCardWithKey(const std::vector<LibraryCard>& cards, const Shape& sh
     return hasCardWithKey(placed, shape);
 }
 
-std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const KnownShapes& known = {},
-                                  const LibraryContext& context = standardContext())
+std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const KnownShapes& known = {})
 {
-    return libraryCards(standardGrips(context), {}, filter, known, context);
+    return libraryCards(defaultGrips(), {}, filter, known, standardContext());
+}
+
+std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const LibraryContext& context,
+                                  const std::vector<Grip>& grips)
+{
+    return libraryCards(grips, {}, filter, {}, context);
 }
 
 bool hasCardWith(const std::vector<LibraryCard>& cards, const Shape& shape)
@@ -256,11 +267,12 @@ std::int32_t notesRoot(const Shape& shape)
     return named->chord.root().pitchClass();
 }
 
-std::vector<LibraryCard> cardsWithGenerated(const LibraryFilter& filter, const LibraryContext& context)
+std::vector<LibraryCard> cardsWithGenerated(const LibraryFilter& filter, const LibraryContext& context,
+                                            const std::vector<Grip>& grips)
 {
     const auto chord = searchedChord(filter.search, context.options);
     const auto generated = chord ? generatedGrips(*chord, context) : std::vector<Grip>{};
-    return libraryCards(standardGrips(context), generated, filter, {}, context);
+    return libraryCards(grips, generated, filter, {}, context);
 }
 
 LibraryContext contextSpelling(const theory::SpellingPolicy spelling)
@@ -284,7 +296,7 @@ bool namesSearchedChord(const std::string& name, const std::string& chord)
 
 TEST_CASE("the common section comes first in list order", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
 
     REQUIRE(grips.size() > kCommonShapeCount);
     CHECK(std::ranges::all_of(grips | std::views::take(kCommonShapeCount),
@@ -297,7 +309,7 @@ TEST_CASE("the common section comes first in list order", "[chord-library]")
 TEST_CASE("library grips are not repeated", "[chord-library]")
 {
     std::set<ShapeKey> keys;
-    for (const auto& grip : standardGrips())
+    for (const auto& grip : defaultGrips())
     {
         CHECK(keys.insert(standardKey(grip.shape)).second);
     }
@@ -305,7 +317,7 @@ TEST_CASE("library grips are not repeated", "[chord-library]")
 
 TEST_CASE("open grips are named from their notes", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
 
     const auto& slashC = onlyGripWithKey(grips, kSlashCGrip);
     CHECK(slashC.section == CardSection::Open);
@@ -318,7 +330,7 @@ TEST_CASE("open grips are named from their notes", "[chord-library]")
 
 TEST_CASE("common grips carry the chord they are named for", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto& fOverC = onlyGripWithKey(grips, kFOverCGrip);
 
     REQUIRE(fOverC.chord.has_value());
@@ -329,7 +341,7 @@ TEST_CASE("common grips carry the chord they are named for", "[chord-library]")
 
 TEST_CASE("movable grips get caged names in standard tuning", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
 
     const auto& eShape = onlyGripWithKey(grips, kEShapeBarre);
     CHECK(eShape.section == CardSection::Movable);
@@ -339,7 +351,7 @@ TEST_CASE("movable grips get caged names in standard tuning", "[chord-library]")
 
 TEST_CASE("other movable grips are named by chord type only", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto& minor = onlyGripWithKey(grips, kBbMinorOverDbGrip);
 
     CHECK(minor.section == CardSection::Movable);
@@ -392,7 +404,7 @@ TEST_CASE("caged family follows the root position", "[chord-library]")
 
 TEST_CASE("movable shapes start with the major and minor barres", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto movable = gripsIn(grips, CardSection::Movable);
     REQUIRE(movable.size() >= kStandardBarres.size());
 
@@ -404,7 +416,7 @@ TEST_CASE("movable shapes start with the major and minor barres", "[chord-librar
 
 TEST_CASE("movable variations go simplest chord type first", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto movable = gripsIn(grips, CardSection::Movable);
     const auto firstVariation = std::ranges::find_if_not(movable, isRootPositionTriad);
     REQUIRE(firstVariation != movable.end());
@@ -419,7 +431,7 @@ TEST_CASE("movable variations go simplest chord type first", "[chord-library]")
 
 TEST_CASE("open shapes fret at least two notes", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto open = gripsIn(grips, CardSection::Open);
 
     CHECK_FALSE(open.empty());
@@ -427,12 +439,12 @@ TEST_CASE("open shapes fret at least two notes", "[chord-library]")
     {
         CHECK(std::ranges::count_if(grip->shape.frets, [](const std::int32_t fret) { return fret > 0; }) >= 2);
     }
-    CHECK(gripsWithKey(standardGrips(), kOneFrettedNoteGrip).empty());
+    CHECK(gripsWithKey(grips, kOneFrettedNoteGrip).empty());
 }
 
 TEST_CASE("open shapes list plain triads first", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto open = gripsIn(grips, CardSection::Open);
 
     const auto firstVariation = std::ranges::find_if_not(open, isPlainTriad);
@@ -453,7 +465,7 @@ TEST_CASE("open shapes list plain triads first", "[chord-library]")
 
 TEST_CASE("open variations go simplest chord type first", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
     const auto open = gripsIn(grips, CardSection::Open);
     const auto firstVariation = std::ranges::find_if_not(open, isPlainTriad);
 
@@ -625,7 +637,7 @@ TEST_CASE("a grip that cannot be placed below the highest fret is dropped", "[ch
     auto context = standardContext();
     context.profile.capo = kCapoNine;
     const auto fretsAboveCapo = context.profile.highestFret - context.profile.capo;
-    const auto cards = cardsFor(searchFor("Bm9"), {}, context);
+    const auto cards = cardsFor(searchFor("Bm9"), context, standardGrips(context));
 
     REQUIRE_FALSE(cards.empty());
     for (const auto& card : cards)
@@ -639,7 +651,7 @@ TEST_CASE("generated grips are not repeated after library grips", "[chord-librar
     const auto context = standardContext();
     const auto generated = generatedGrips(chordOf("Bm9"), context);
     REQUIRE_FALSE(generated.empty());
-    const auto cards = libraryCards(standardGrips(context), generated, searchFor("Bm9"), {}, context);
+    const auto cards = libraryCards(defaultGrips(), generated, searchFor("Bm9"), {}, context);
 
     std::set<Shape> shapes;
     CHECK(std::ranges::all_of(cards, [&](const LibraryCard& card) { return shapes.insert(card.shape).second; }));
@@ -669,7 +681,7 @@ TEST_CASE("root and neck position place movable grips inside the range", "[chord
     context.profile.highestFret = kHighestFretUpTheNeck;
     auto filter = rootFilter(kPitchClassB);
     filter.position = NeckPosition::HighFrets;
-    const auto cards = cardsFor(filter, {}, context);
+    const auto cards = cardsFor(filter, context, standardGrips(context));
 
     CHECK(hasPlacedCardWithKey(cards, kEShapeBarre));
     CHECK(hasPlacedCardWithKey(cards, kAShapeBarre));
@@ -686,7 +698,7 @@ TEST_CASE("a chord search places movable grips inside the neck position", "[chor
     context.profile.highestFret = kHighestFretUpTheNeck;
     auto filter = searchFor("B");
     filter.position = NeckPosition::HighFrets;
-    const auto cards = cardsFor(filter, {}, context);
+    const auto cards = cardsFor(filter, context, standardGrips(context));
 
     CHECK(hasPlacedCardWithKey(cards, kEShapeBarre));
     CHECK(hasPlacedCardWithKey(cards, kAShapeBarre));
@@ -723,8 +735,9 @@ TEST_CASE("search text narrows a root and chord group filter", "[chord-library]"
 
 TEST_CASE("root c sharp with flats spelling names cards d flat", "[chord-library]")
 {
-    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), {},
-                                contextSpelling(theory::SpellingPolicy::Flats));
+    const auto context = contextSpelling(theory::SpellingPolicy::Flats);
+    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), context,
+                                standardGrips(context));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards)
@@ -736,8 +749,9 @@ TEST_CASE("root c sharp with flats spelling names cards d flat", "[chord-library
 
 TEST_CASE("root c sharp with sharps spelling names cards c sharp", "[chord-library]")
 {
-    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), {},
-                                contextSpelling(theory::SpellingPolicy::Sharps));
+    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
+    const auto cards = cardsFor(rootAndGroupsFilter(kPitchClassCSharp, {theory::ChordGroup::MajorMinor}), context,
+                                standardGrips(context));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards)
@@ -749,7 +763,8 @@ TEST_CASE("root c sharp with sharps spelling names cards c sharp", "[chord-libra
 
 TEST_CASE("root alone names placed grips with the spelling setting", "[chord-library]")
 {
-    const auto cards = cardsFor(rootFilter(kPitchClassBFlat), {}, contextSpelling(theory::SpellingPolicy::Sharps));
+    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
+    const auto cards = cardsFor(rootFilter(kPitchClassBFlat), context, standardGrips(context));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards | std::views::filter(&LibraryCard::placed))
@@ -858,7 +873,7 @@ TEST_CASE("root alone names placed grips from that root", "[chord-library]")
 
 TEST_CASE("movable grips sound at least four strings", "[chord-library]")
 {
-    const auto grips = standardGrips();
+    const auto& grips = defaultGrips();
 
     CHECK(gripsWithKey(grips, kThreeStringFragment).empty());
     for (const auto* grip : gripsIn(grips, CardSection::Movable))
@@ -869,7 +884,8 @@ TEST_CASE("movable grips sound at least four strings", "[chord-library]")
 
 TEST_CASE("c sharp add sharp nine with sharps has no double accidental", "[chord-library]")
 {
-    const auto cards = cardsWithGenerated(searchFor("C#add#9"), contextSpelling(theory::SpellingPolicy::Sharps));
+    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
+    const auto cards = cardsWithGenerated(searchFor("C#add#9"), context, standardGrips(context));
 
     REQUIRE_FALSE(cards.empty());
     for (const auto& card : cards)
@@ -881,8 +897,7 @@ TEST_CASE("c sharp add sharp nine with sharps has no double accidental", "[chord
 
 TEST_CASE("a g sharp minor search names every card g sharp minor", "[chord-library]")
 {
-    const auto context = standardContext();
-    const auto cards = cardsWithGenerated(searchFor("G#m"), context);
+    const auto cards = cardsWithGenerated(searchFor("G#m"), standardContext(), defaultGrips());
 
     REQUIRE(std::ranges::any_of(cards, std::not_fn(&LibraryCard::placed)));
     for (const auto& card : cards)
@@ -895,7 +910,7 @@ TEST_CASE("a g sharp minor search names every card g sharp minor", "[chord-libra
 
 TEST_CASE("a chord search names a card without the root in the bass as a slash chord", "[chord-library]")
 {
-    const auto cards = cardsWithGenerated(searchFor("G#m"), standardContext());
+    const auto cards = cardsWithGenerated(searchFor("G#m"), standardContext(), defaultGrips());
 
     CHECK(hasCardNamed(cards, "G#m/B"));
 }
@@ -905,18 +920,19 @@ TEST_CASE("library names never use double accidentals", "[chord-library]")
     for (const auto spelling : {theory::SpellingPolicy::Sharps, theory::SpellingPolicy::Flats})
     {
         const auto context = contextSpelling(spelling);
+        const auto grips = standardGrips(context);
         for (std::int32_t root = 0; root < theory::kSemitonesPerOctave; ++root)
         {
             const auto rootName = theory::formatNote(theory::spell(root, {}, spelling));
             for (const auto* symbol : {"", "m", "7", "m7", "add9", "sus4"})
             {
-                for (const auto& card : cardsWithGenerated(searchFor(rootName + symbol), context))
+                for (const auto& card : cardsWithGenerated(searchFor(rootName + symbol), context, grips))
                 {
                     INFO(rootName << symbol << " " << card.name << " " << formatShape(card.shape));
                     CHECK_FALSE(hasDoubleAccidental(card.name));
                 }
             }
-            for (const auto& card : cardsFor(rootFilter(root), {}, context))
+            for (const auto& card : cardsFor(rootFilter(root), context, grips))
             {
                 INFO(root << " " << card.name << " " << formatShape(card.shape));
                 CHECK_FALSE(hasDoubleAccidental(card.name));
