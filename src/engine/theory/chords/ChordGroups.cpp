@@ -14,16 +14,6 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr std::int32_t kSecond = 2;
-constexpr std::int32_t kThird = 3;
-constexpr std::int32_t kFourth = 4;
-constexpr std::int32_t kFifth = 5;
-constexpr std::int32_t kSixth = 6;
-constexpr std::int32_t kSeventh = 7;
-constexpr std::int32_t kNinth = 9;
-constexpr std::int32_t kEleventh = 11;
-constexpr std::int32_t kThirteenth = 13;
-
 class FormulaDegrees
 {
   public:

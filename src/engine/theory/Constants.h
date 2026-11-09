@@ -25,6 +25,16 @@ inline constexpr std::int32_t kMiddleC = 60;
 inline constexpr std::int32_t kLowestMidiOctave = -1;
 inline constexpr std::int32_t kHighestMidiVelocity = 127;
 
-inline constexpr std::array<std::int32_t, 2> kOmissibleNumbers{3, 5};
+inline constexpr std::int32_t kSecond = 2;
+inline constexpr std::int32_t kThird = 3;
+inline constexpr std::int32_t kFourth = 4;
+inline constexpr std::int32_t kFifth = 5;
+inline constexpr std::int32_t kSixth = 6;
+inline constexpr std::int32_t kSeventh = 7;
+inline constexpr std::int32_t kNinth = 9;
+inline constexpr std::int32_t kEleventh = 11;
+inline constexpr std::int32_t kThirteenth = 13;
+
+inline constexpr std::array<std::int32_t, 2> kOmissibleNumbers{kThird, kFifth};
 
 } // namespace guitarcomposer::theory

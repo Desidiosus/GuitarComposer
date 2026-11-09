@@ -22,11 +22,11 @@ std::string intervalSuffix(const Interval interval, const Accidentals accidental
 {
     switch (interval.number())
     {
-    case 3:
+    case kThird:
         return interval.alteration() < 0 ? "mno5" : "no5";
-    case 5:
+    case kFifth:
         return interval.alteration() == kNatural ? "5" : interval.token(accidentals) + "no3";
-    case 7:
+    case kSeventh:
         if (interval.alteration() == kNatural)
         {
             return "maj7no3no5";

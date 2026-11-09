@@ -29,7 +29,6 @@ enum class FunctionGroup : std::uint8_t
     Pull
 };
 
-constexpr std::int32_t kSeventh = 7;
 constexpr double kResolvesHomeScore = 1.0;
 constexpr double kBorrowedScore = -1.0;
 

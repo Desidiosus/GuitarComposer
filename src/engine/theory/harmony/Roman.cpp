@@ -139,7 +139,7 @@ std::int32_t inversionOf(const Chord& chord)
         return -1;
     }
     const std::int32_t number = found->simpleNumber();
-    return number == 3 || number == 5 || number == 7 ? (number - 1) / 2 : -1;
+    return number == kThird || number == kFifth || number == kSeventh ? (number - 1) / 2 : -1;
 }
 
 struct Figure
@@ -491,7 +491,7 @@ FunctionName functionOf(const Interval fromTonic)
     constexpr std::array kFunctions{FunctionName::Tonic,       FunctionName::Supertonic, FunctionName::Mediant,
                                     FunctionName::Subdominant, FunctionName::Dominant,   FunctionName::Submediant,
                                     FunctionName::LeadingTone};
-    if (fromTonic.number() == 7 && fromTonic.pitchClassOffset() != kMajorSeventh.pitchClassOffset())
+    if (fromTonic.number() == kSeventh && fromTonic.pitchClassOffset() != kMajorSeventh.pitchClassOffset())
     {
         return FunctionName::Subtonic;
     }

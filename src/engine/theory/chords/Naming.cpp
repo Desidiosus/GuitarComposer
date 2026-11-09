@@ -38,8 +38,6 @@ constexpr std::array<TriadShape, 6> kTriadShapes{{
     {.pop = "aug", .jazz = "+", .longName = "augmented", .third = kMajorThird, .fifth = kAugmentedFifth},
 }};
 
-constexpr std::int32_t kThird = 3;
-
 bool isSuspended(const TriadShape& shape)
 {
     return shape.third.number() != kThird;
@@ -68,7 +66,7 @@ Interval extensionFor(const std::int32_t offset, const bool majorThird, const bo
         interval = enharmonic(interval, 1);
     }
 
-    if (const std::int32_t number = interval.number(); number == 2 || number == 4 || number == 6)
+    if (const std::int32_t number = interval.number(); number == kSecond || number == kFourth || number == kSixth)
     {
         return Interval(number + kLettersPerOctave, interval.alteration());
     }
