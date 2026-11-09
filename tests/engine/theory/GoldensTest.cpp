@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "TestHelpers.h"
-#include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/harmony/Roman.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -67,9 +66,7 @@ TEST_CASE("chord symbols parse to the notes music21 gives them", "[golden]")
     {
         const auto symbol = entry["symbol"].get<std::string>();
         INFO(symbol);
-        const auto parsed = parseChord(symbol);
-        REQUIRE(parsed.has_value());
-        const auto& chord = std::get<Chord>(*parsed);
+        const auto chord = chordOf(symbol);
         CHECK(chord.pitchClasses().pitchClasses() == entry["pitchClasses"].get<std::vector<std::int32_t>>());
         CHECK(chord.bassPitchClass() == entry["bass"].get<std::int32_t>());
     }
