@@ -102,8 +102,7 @@ ResultActions::ResultActions(LabContext& labContext, std::function<std::optional
 
 double ResultActions::currentBpm() const
 {
-    const double hostBpm = context_.processor.hostBpm();
-    return hostBpm > 0.0 ? hostBpm : kFallbackBpm;
+    return playbackBpm(context_.processor.hostBpm());
 }
 
 void ResultActions::exportMidi()

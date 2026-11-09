@@ -100,7 +100,7 @@ void AuditionPlayer::start(Node* node, juce::MidiBuffer& output, const double bp
     current_ = node;
     position_ = 0;
     nextEvent_ = 0;
-    playbackBpm_ = bpm > 0.0 ? bpm : kFallbackBpm;
+    playbackBpm_ = playbackBpm(bpm);
 }
 
 void AuditionPlayer::stop(juce::MidiBuffer& output)

@@ -15,6 +15,11 @@ constexpr std::int32_t kClipChannel = 1;
 constexpr juce::uint8 kClipVelocity = 96;
 constexpr double kFallbackBpm = 120.0;
 
+constexpr double playbackBpm(const double hostBpm)
+{
+    return hostBpm > 0.0 ? hostBpm : kFallbackBpm;
+}
+
 struct ClipSpan
 {
     double startBeats = 0.0;
