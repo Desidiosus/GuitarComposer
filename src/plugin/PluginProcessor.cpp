@@ -20,7 +20,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kMidiBufferBytes = 16384;
 constexpr std::int32_t kMidiChannelCount = 16;
 
 } // namespace
@@ -44,8 +43,6 @@ void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_
 {
     player_.prepare(sampleRate);
     synth_.prepare(sampleRate);
-    generated_.ensureSize(kMidiBufferBytes);
-    synthInput_.ensureSize(kMidiBufferBytes);
 }
 
 bool GuitarComposerProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -63,7 +60,6 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     updateTempoFromHost();
     heldNotes_.track(midi);
 
-    generated_.clear();
     const bool panicNow = panicRequested_.exchange(false);
     if (panicNow)
     {
@@ -71,15 +67,14 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         heldNotes_.releaseAll();
     }
 
-    player_.process(generated_, buffer.getNumSamples(), currentBpm_.load());
+    player_.process(midi, buffer.getNumSamples(), currentBpm_.load());
 
     if (panicNow)
     {
-        emitPanic(generated_);
+        emitPanic(midi);
     }
 
     renderPreview(buffer, midi);
-    midi.addEvents(generated_, 0, -1, 0);
 }
 
 void GuitarComposerProcessor::updateTempoFromHost()
@@ -109,10 +104,7 @@ void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, co
         return;
     }
 
-    synthInput_.clear();
-    synthInput_.addEvents(midi, 0, -1, 0);
-    synthInput_.addEvents(generated_, 0, -1, 0);
-    synth_.render(buffer, synthInput_);
+    synth_.render(buffer, midi);
 }
 
 void GuitarComposerProcessor::emitPanic(juce::MidiBuffer& output)

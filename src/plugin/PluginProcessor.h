@@ -101,8 +101,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     AuditionPlayer player_;
     PreviewSynth synth_;
-    juce::MidiBuffer generated_;
-    juce::MidiBuffer synthInput_;
 
     std::atomic<std::uint32_t> processCalls_{0};
     std::atomic<double> currentBpm_{0.0};
