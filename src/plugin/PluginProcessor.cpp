@@ -2,6 +2,7 @@
 #include "plugin/PluginProcessor.h"
 
 #include "plugin/EmbeddedData.h"
+#include "plugin/midi/MidiClip.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 #include "plugin/state/SketchState.h"
@@ -17,12 +18,6 @@
 
 namespace guitarcomposer::plugin
 {
-namespace
-{
-
-constexpr std::int32_t kMidiChannelCount = 16;
-
-} // namespace
 
 GuitarComposerProcessor::GuitarComposerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),

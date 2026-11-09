@@ -2,6 +2,7 @@
 #include "plugin/midi/MidiFileImport.h"
 
 #include "engine/theory/Constants.h"
+#include "plugin/midi/MidiClip.h"
 
 #include <algorithm>
 #include <array>
@@ -15,7 +16,6 @@ namespace
 {
 
 constexpr std::int32_t kDrumChannel = 10;
-constexpr std::int32_t kMidiChannels = 16;
 
 struct HeldNote
 {
@@ -51,7 +51,7 @@ class NotePairing
 
     std::vector<analysis::NoteEvent> finishAt(const double lastTick)
     {
-        for (std::int32_t channel = 0; channel < kMidiChannels; ++channel)
+        for (std::int32_t channel = 0; channel < kMidiChannelCount; ++channel)
         {
             for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
             {
@@ -94,7 +94,7 @@ class NotePairing
     }
 
     double ticksPerBeat_;
-    std::array<Key, kMidiChannels * theory::kMidiNoteCount> keys_{};
+    std::array<Key, kMidiChannelCount * theory::kMidiNoteCount> keys_{};
     std::vector<analysis::NoteEvent> events_;
 };
 

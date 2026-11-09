@@ -10,6 +10,7 @@
 namespace guitarcomposer::plugin
 {
 
+constexpr std::int32_t kMidiChannelCount = 16;
 constexpr std::int32_t kClipChannel = 1;
 constexpr juce::uint8 kClipVelocity = 96;
 constexpr double kFallbackBpm = 120.0;
