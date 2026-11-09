@@ -31,12 +31,8 @@ class RaisedTabButton final : public juce::TabBarButton
 
     void paintButton(juce::Graphics& g, const bool isMouseOver, bool) override
     {
-        const auto& palette = paletteOf(*this);
-        const bool front = isFrontTab();
-        paintFace(g, palette, front);
-        g.setColour(front || isMouseOver ? palette.text : palette.dimText);
-        g.setFont(textFont(*this));
-        g.drawText(getButtonText(), getLocalBounds().withTrimmedTop(kInactiveTabDrop), juce::Justification::centred);
+        paintFace(g, paletteOf(*this), isFrontTab());
+        drawTabLabel(g, *this, getLocalBounds().withTrimmedTop(kInactiveTabDrop).toFloat(), isMouseOver);
     }
 
   private:

@@ -203,11 +203,8 @@ std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button
 void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver, bool)
 {
     const auto area = button.getLocalBounds().toFloat();
-    const bool front = button.isFrontTab();
-    g.setColour(front || isMouseOver ? current_->text : current_->dimText);
-    g.setFont(textFont(button));
-    g.drawText(button.getButtonText(), area, juce::Justification::centred);
-    if (front)
+    drawTabLabel(g, button, area, isMouseOver);
+    if (button.isFrontTab())
     {
         g.setColour(current_->accent);
         g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
@@ -242,6 +239,15 @@ void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
     g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));
+}
+
+void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juce::Rectangle<float> area,
+                  const bool isMouseOver)
+{
+    const auto& palette = paletteOf(button);
+    g.setColour(button.isFrontTab() || isMouseOver ? palette.text : palette.dimText);
+    g.setFont(textFont(button));
+    g.drawText(button.getButtonText(), area, juce::Justification::centred);
 }
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
