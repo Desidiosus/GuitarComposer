@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <ranges>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::theory
@@ -19,7 +21,17 @@ class PitchClassSet
     PitchClassSet() = default;
 
     static PitchClassSet fromMask(std::uint16_t mask);
-    static PitchClassSet of(std::initializer_list<std::int32_t> pitchClasses);
+
+    template <std::ranges::input_range Notes> static PitchClassSet of(Notes&& notes)
+    {
+        PitchClassSet set;
+        for (const std::int32_t note : notes)
+        {
+            set = set.with(note);
+        }
+        return set;
+    }
+    static PitchClassSet of(const std::initializer_list<std::int32_t> notes) { return of(std::span(notes)); }
 
     [[nodiscard]] std::uint16_t mask() const { return mask_; }
     [[nodiscard]] bool empty() const { return mask_ == 0; }

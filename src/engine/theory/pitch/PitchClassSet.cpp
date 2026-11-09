@@ -27,16 +27,6 @@ PitchClassSet PitchClassSet::fromMask(const std::uint16_t mask)
     return set;
 }
 
-PitchClassSet PitchClassSet::of(const std::initializer_list<std::int32_t> pitchClasses)
-{
-    PitchClassSet set;
-    for (const std::int32_t pitchClass : pitchClasses)
-    {
-        set.mask_ |= bitFor(pitchClass);
-    }
-    return set;
-}
-
 std::int32_t PitchClassSet::size() const
 {
     return std::popcount(mask_);

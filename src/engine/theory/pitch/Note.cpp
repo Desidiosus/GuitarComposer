@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::theory
@@ -168,12 +169,7 @@ std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view tex
     {
         return std::unexpected(notes.error());
     }
-    PitchClassSet pitchClasses;
-    for (const auto note : *notes)
-    {
-        pitchClasses = pitchClasses.with(note.pitchClass());
-    }
-    return pitchClasses;
+    return PitchClassSet::of(*notes | std::views::transform(&Note::pitchClass));
 }
 
 std::string formatAlteration(const std::int32_t alteration, const Accidentals accidentals)

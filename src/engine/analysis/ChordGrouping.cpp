@@ -53,16 +53,6 @@ std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
     return changes;
 }
 
-theory::PitchClassSet pitchClassesOf(std::ranges::input_range auto&& notes)
-{
-    theory::PitchClassSet pitchClasses;
-    for (const std::int32_t note : notes)
-    {
-        pitchClasses = pitchClasses.with(note);
-    }
-    return pitchClasses;
-}
-
 class HeldNotes
 {
   public:
@@ -139,7 +129,7 @@ class HeldNotes
         if (const auto stillHeld = [&](const std::int32_t note) { return std::ranges::contains(held, note); };
             !std::ranges::all_of(previousHeld_, stillHeld))
         {
-            const auto kept = pitchClassesOf(previousHeld_ | std::views::filter(stillHeld));
+            const auto kept = theory::PitchClassSet::of(previousHeld_ | std::views::filter(stillHeld));
             const auto isNewPitchClass = [&](const std::int32_t note)
             { return !std::ranges::contains(previousHeld_, note) && !kept.contains(note); };
             return std::ranges::any_of(held, isNewPitchClass) ? Action::Start : Action::Keep;
@@ -185,7 +175,8 @@ theory::ScaleMaterial scaleMaterial(const std::span<const NoteEvent> events, con
                                     const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     theory::ScaleMaterial material;
-    material.notes = pitchClassesOf(events | std::views::filter(&isSounding) | std::views::transform(&NoteEvent::note));
+    material.notes =
+        theory::PitchClassSet::of(events | std::views::filter(&isSounding) | std::views::transform(&NoteEvent::note));
     for (const auto& group : groups)
     {
         material.chords.push_back(nameOf(group, catalogue, {}, options).chord);

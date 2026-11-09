@@ -447,10 +447,7 @@ NoteInput NoteInput::fromMidi(std::span<const std::int32_t> midiNotes)
     {
         return input;
     }
-    for (const std::int32_t note : midiNotes)
-    {
-        input.pitchClasses = input.pitchClasses.with(note);
-    }
+    input.pitchClasses = PitchClassSet::of(midiNotes);
     input.bassPitchClass = pitchClassOf(*std::ranges::min_element(midiNotes));
     input.noteCount = static_cast<std::int32_t>(midiNotes.size());
     return input;
