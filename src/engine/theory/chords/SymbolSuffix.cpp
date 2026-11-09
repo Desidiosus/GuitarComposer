@@ -63,7 +63,9 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
     std::vector<Interval> missing;
     std::ranges::set_difference(quality.formula, chord.formula(), std::back_inserter(missing));
     const auto omissible = [&](const Interval interval)
-    { return (interval.number() == 3 || interval.number() == 5) && lacksToneNumber(chord, interval.number()); };
+    {
+        return std::ranges::contains(kOmissibleNumbers, interval.number()) && lacksToneNumber(chord, interval.number());
+    };
     if (missing.empty() || !std::ranges::all_of(missing, omissible))
     {
         return std::nullopt;
@@ -74,7 +76,7 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
 std::string omissionText(const std::vector<Interval>& omitted)
 {
     std::string text;
-    for (const std::int32_t number : {3, 5})
+    for (const std::int32_t number : kOmissibleNumbers)
     {
         if (std::ranges::contains(omitted, number, &Interval::number))
         {

@@ -58,6 +58,10 @@ constexpr std::array<std::string_view, 2> kDiminishedMarkers{"dim", "°"};
 constexpr std::array<std::string_view, 2> kHalfDiminishedMarkers{"ø", "Ø"};
 constexpr std::array<std::string_view, 2> kOmissionMarkers{"omit", "no"};
 
+constexpr std::array<std::int32_t, 4> kSeventhLevels{7, 9, 11, 13};
+constexpr std::array<std::int32_t, 4> kAlterableNumbers{5, 9, 11, 13};
+constexpr std::array<std::int32_t, 6> kAddableNumbers{2, 4, 6, 9, 11, 13};
+
 enum class MajorMarker
 {
     None,
@@ -302,7 +306,7 @@ class QualityParser
         {
             return setLevel(6, start);
         }
-        if (*number != 7 && *number != 9 && *number != 11 && *number != 13)
+        if (!std::ranges::contains(kSeventhLevels, *number))
         {
             return error(start, "unknown extension");
         }
@@ -332,7 +336,7 @@ class QualityParser
     std::expected<void, ParseError> parseAlteration(const std::size_t start, const std::int32_t alteration)
     {
         const auto number = readNumber();
-        if (!number || (*number != 5 && *number != 9 && *number != 11 && *number != 13))
+        if (!number || !std::ranges::contains(kAlterableNumbers, *number))
         {
             return error(start, "only 5, 9, 11 and 13 can be altered");
         }
@@ -345,7 +349,7 @@ class QualityParser
         const auto [alteration, length] = detail::parseAccidentals(rest());
         position_ += length;
         const auto number = readNumber();
-        if (!number || (*number != 2 && *number != 4 && *number != 6 && *number != 9 && *number != 11 && *number != 13))
+        if (!number || !std::ranges::contains(kAddableNumbers, *number))
         {
             return error(start, "only 2, 4, 6, 9, 11 and 13 can be added");
         }
@@ -356,7 +360,7 @@ class QualityParser
     {
         skipSpaces();
         const auto number = readNumber();
-        if (!number || (*number != 3 && *number != 5))
+        if (!number || !std::ranges::contains(kOmissibleNumbers, *number))
         {
             return error(start, "only the 3rd or the 5th can be omitted");
         }
