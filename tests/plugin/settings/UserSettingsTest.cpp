@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
+#include <string>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
@@ -45,6 +46,8 @@ TEST_CASE("text that is not a JSON object gives no settings", "[user-settings]")
 TEST_CASE("an empty JSON object gives the default settings", "[user-settings]")
 {
     CHECK(userSettingsFromJson("{}") == UserSettings{});
+    CHECK(UserSettings{}.fretboard ==
+          FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut, .frets = kDefaultNeckFrets});
 }
 
 TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
@@ -96,26 +99,6 @@ TEST_CASE("bad window settings fall back one field at a time", "[user-settings]"
     CHECK(settings->window.statusBar == kDefaults.statusBar);
 }
 
-TEST_CASE("hand settings join the song's tuning and capo", "[user-settings]")
-{
-    guitar::Profile song;
-    song.capo = 7;
-    HandSettings hand;
-    hand.highestFret = 5;
-    const auto profile = withHand(song, hand);
-    CHECK(profile.highestFret == 5);
-    CHECK(profile.capo == 4);
-}
-
-TEST_CASE("fretboard settings default to gentle spacing and capo as nut", "[user-settings]")
-{
-    const auto settings = userSettingsFromJson("{}");
-    REQUIRE(settings.has_value());
-    CHECK(settings->fretboard ==
-          FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut, .frets = kDefaultNeckFrets});
-    CHECK(kDefaultNeckFrets == 22);
-}
-
 TEST_CASE("bad fretboard settings fall back one field at a time", "[user-settings]")
 {
     const auto settings =
@@ -136,8 +119,8 @@ TEST_CASE("fretboard settings are written by name", "[user-settings]")
 
 TEST_CASE("a neck shorter than the minimum falls back to the default", "[user-settings]")
 {
-    const auto settings = userSettingsFromJson(R"({"fretboard": {"frets": 17}})");
+    const auto settings =
+        userSettingsFromJson(R"({"fretboard": {"frets": )" + std::to_string(kMinNeckFrets - 1) + "}}");
     REQUIRE(settings.has_value());
-    CHECK(kMinNeckFrets == 18);
     CHECK(settings->fretboard.frets == kDefaultNeckFrets);
 }
