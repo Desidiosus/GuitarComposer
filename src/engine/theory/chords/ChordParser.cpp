@@ -140,10 +140,32 @@ class QualityParser
         return true;
     }
 
-    [[nodiscard]] std::unexpected<ParseError> error(const std::size_t start, std::string message) const
+    [[nodiscard]] std::unexpected<ParseError> error(const std::size_t start, const std::string_view message) const
     {
         const auto length = std::max<std::size_t>(position_ - start, 1);
-        return parseFailure(start, text_.substr(start, length), std::move(message));
+        return parseFailure(start, text_.substr(start, length), std::string(message));
+    }
+
+    std::expected<void, ParseError> setFlag(bool& flag, const std::size_t start,
+                                            const std::string_view duplicateMessage)
+    {
+        if (flag)
+        {
+            return error(start, duplicateMessage);
+        }
+        flag = true;
+        return {};
+    }
+
+    std::expected<void, ParseError> addUnique(std::vector<Interval>& intervals, const Interval interval,
+                                              const std::size_t start, const std::string_view duplicateMessage)
+    {
+        if (std::ranges::contains(intervals, interval))
+        {
+            return error(start, duplicateMessage);
+        }
+        intervals.push_back(interval);
+        return {};
     }
 
     [[nodiscard]] bool digitAhead(const std::size_t offset = 0) const
@@ -246,11 +268,10 @@ class QualityParser
 
     std::expected<void, ParseError> parseMajorMarker(const std::size_t start, const MajorMarker marker)
     {
-        if (majorMarker_)
+        if (auto marked = setFlag(majorMarker_, start, "duplicate major marker"); !marked)
         {
-            return error(start, "duplicate major marker");
+            return marked;
         }
-        majorMarker_ = true;
         skipMarkerGap();
 
         if (digitAhead())
@@ -315,13 +336,7 @@ class QualityParser
         {
             return error(start, "only 5, 9, 11 and 13 can be altered");
         }
-        const Interval interval(*number, alteration);
-        if (std::ranges::find(spec_.alterations, interval) != spec_.alterations.end())
-        {
-            return error(start, "duplicate alteration");
-        }
-        spec_.alterations.push_back(interval);
-        return {};
+        return addUnique(spec_.alterations, Interval(*number, alteration), start, "duplicate alteration");
     }
 
     std::expected<void, ParseError> parseAddition(const std::size_t start)
@@ -334,13 +349,7 @@ class QualityParser
         {
             return error(start, "only 2, 4, 6, 9, 11 and 13 can be added");
         }
-        const Interval interval(*number, alteration);
-        if (std::ranges::find(spec_.additions, interval) != spec_.additions.end())
-        {
-            return error(start, "duplicate addition");
-        }
-        spec_.additions.push_back(interval);
-        return {};
+        return addUnique(spec_.additions, Interval(*number, alteration), start, "duplicate addition");
     }
 
     std::expected<void, ParseError> parseOmission(const std::size_t start)
@@ -362,23 +371,7 @@ class QualityParser
         {
             consume("4");
         }
-        bool& flag = second ? spec_.sus2 : spec_.sus4;
-        if (flag)
-        {
-            return error(start, "duplicate sus");
-        }
-        flag = true;
-        return {};
-    }
-
-    std::expected<void, ParseError> parseAlt(const std::size_t start)
-    {
-        if (spec_.altered)
-        {
-            return error(start, "duplicate alt");
-        }
-        spec_.altered = true;
-        return {};
+        return setFlag(second ? spec_.sus2 : spec_.sus4, start, "duplicate sus");
     }
 
     std::expected<void, ParseError> parseToken(const std::size_t start, const char c, const bool firstToken)
@@ -397,7 +390,7 @@ class QualityParser
         }
         if (consume("alt"))
         {
-            return parseAlt(start);
+            return setFlag(spec_.altered, start, "duplicate alt");
         }
         if (consume("aug"))
         {
