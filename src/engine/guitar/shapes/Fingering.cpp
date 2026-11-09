@@ -100,14 +100,9 @@ std::optional<Barre> indexBarre(const Shape& shape, const std::int32_t lowest)
     return Barre{.firstString = first, .lastString = last, .finger = 1};
 }
 
-bool reachesTopString(const Shape& shape, const std::int32_t lowest)
+bool reachesTopString(const Shape& shape, const Barre& barre)
 {
-    const auto barre = indexBarre(shape, lowest);
-    if (!barre)
-    {
-        return false;
-    }
-    for (std::int32_t string = barre->lastString + 1; string < shape.stringCount(); ++string)
+    for (std::int32_t string = barre.lastString + 1; string < shape.stringCount(); ++string)
     {
         if (shape.sounds(string))
         {
@@ -155,23 +150,17 @@ Fingering unfingered(const Shape& shape)
     return Fingering{.fingers = std::vector(static_cast<std::size_t>(shape.stringCount()), 0), .barres = {}};
 }
 
-bool layIndexBarre(const Shape& shape, const PerString<FrettedString>& fretted, const std::int32_t lowest,
+void layIndexBarre(const Barre& barre, const PerString<FrettedString>& fretted, const std::int32_t lowest,
                    Fingering& fingering)
 {
-    const auto barre = indexBarre(shape, lowest);
-    if (!barre)
-    {
-        return false;
-    }
-    fingering.barres.push_back(*barre);
+    fingering.barres.push_back(barre);
     for (const auto& [fret, string] : fretted)
     {
         if (fret == lowest)
         {
-            fingering.fingers[static_cast<std::size_t>(string)] = barre->finger;
+            fingering.fingers[static_cast<std::size_t>(string)] = barre.finger;
         }
     }
-    return true;
 }
 
 PerString<FingerPress> pressesAbove(const PerString<FrettedString>& fretted, const std::int32_t coveredFret)
@@ -224,10 +213,17 @@ void assignFingers(const PerString<FingerPress>& presses, const std::int32_t fin
     }
 }
 
-std::optional<Fingering> place(const Shape& shape, const std::int32_t fingerLimit, const bool useIndexBarre,
-                               const bool allowSharing)
+struct Placement
 {
-    const auto fretted = frettedInPlayingOrder(shape);
+    bool useIndexBarre = false;
+    bool allowSharing = false;
+};
+
+std::optional<Fingering> place(const Shape& shape, const PerString<FrettedString>& fretted,
+                               const std::optional<Barre>& barre, const std::int32_t fingerLimit,
+                               const Placement placement)
+{
+    const auto [useIndexBarre, allowSharing] = placement;
     auto fingering = unfingered(shape);
     if (fretted.empty())
     {
@@ -235,9 +231,13 @@ std::optional<Fingering> place(const Shape& shape, const std::int32_t fingerLimi
     }
 
     const std::int32_t lowest = fretted[0].fret;
-    if (useIndexBarre && !layIndexBarre(shape, fretted, lowest, fingering))
+    if (useIndexBarre)
     {
-        return std::nullopt;
+        if (!barre)
+        {
+            return std::nullopt;
+        }
+        layIndexBarre(*barre, fretted, lowest, fingering);
     }
 
     const std::int32_t barreFingers = useIndexBarre ? 1 : 0;
@@ -249,12 +249,6 @@ std::optional<Fingering> place(const Shape& shape, const std::int32_t fingerLimi
     assignFingers(presses, fingerLimit, lowest, barreFingers, fingering);
     return fingering;
 }
-
-struct Placement
-{
-    bool useIndexBarre = false;
-    bool allowSharing = false;
-};
 
 constexpr std::array kSeparateFingersFirst{
     Placement{.useIndexBarre = false, .allowSharing = false}, Placement{.useIndexBarre = true, .allowSharing = false},
@@ -293,11 +287,12 @@ std::optional<Fingering> fingerShape(const Shape& shape, const std::int32_t maxF
     const auto accept = [maxFingers](const std::optional<Fingering>& fingering)
     { return fingering && fingering->fingerCount() <= maxFingers; };
 
-    const auto lowest = shape.lowestFret();
-    for (const auto& attempts = lowest && reachesTopString(shape, *lowest) ? kBarreFirst : kSeparateFingersFirst;
-         const auto [useIndexBarre, allowSharing] : attempts)
+    const auto fretted = frettedInPlayingOrder(shape);
+    const auto barre = fretted.empty() ? std::nullopt : indexBarre(shape, fretted[0].fret);
+    for (const auto& attempts = barre && reachesTopString(shape, *barre) ? kBarreFirst : kSeparateFingersFirst;
+         const auto placement : attempts)
     {
-        if (auto fingering = place(shape, fingerLimit, useIndexBarre, allowSharing); accept(fingering))
+        if (auto fingering = place(shape, fretted, barre, fingerLimit, placement); accept(fingering))
         {
             return fingering;
         }
