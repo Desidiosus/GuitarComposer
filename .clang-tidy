@@ -4,6 +4,7 @@ Checks: >
   readability-braces-around-statements,
   readability-identifier-naming
 WarningsAsErrors: '*'
+ExtraArgs: ['-Wno-unknown-warning-option']
 HeaderFilterRegex: '.*'
 ExcludeHeaderFilterRegex: '/(_deps|cmake-build-[^/]*|build[^/]*)/'
 CheckOptions:
