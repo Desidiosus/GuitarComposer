@@ -157,15 +157,6 @@ std::vector<ScaleType> loadScales(const data::LoadScope& scope, const std::strin
     return Reader(scope, "scales").loadEntries<ScaleType>(text, "guitarcomposer.scales", "scales", readScaleType);
 }
 
-bool ranksBefore(const ChordQuality& a, const ChordQuality& b)
-{
-    if (a.preferred != b.preferred)
-    {
-        return a.preferred;
-    }
-    return a.complexity < b.complexity;
-}
-
 } // namespace
 
 const std::string& ChordQuality::symbol(const SymbolStyle style) const
@@ -206,7 +197,7 @@ LoadedCatalogue Catalogue::fromJson(const std::string_view chordsJson, const std
             for (const auto& quality : catalogue.qualities_)
             {
                 if (auto& best = catalogue.bestByMask_[quality.mask.mask()];
-                    best == nullptr || ranksBefore(quality, *best))
+                    best == nullptr || quality.simplicityRank() < best->simplicityRank())
                 {
                     best = &quality;
                 }

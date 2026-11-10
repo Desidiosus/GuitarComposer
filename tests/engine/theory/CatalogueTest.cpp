@@ -66,19 +66,22 @@ TEST_CASE("qualities are found by their root-relative mask", "[catalogue]")
     CHECK(catalogue.bestQualityWithMask(PitchClassSet::of({0, 1, 2})) == nullptr);
 }
 
-TEST_CASE("the best quality for a mask is the first of all qualities with that mask", "[catalogue]")
+TEST_CASE("the simplest quality wins its mask with preferred ones breaking ties", "[catalogue]")
 {
     const auto ties = Catalogue::fromJson(chordsWith(R"(
         {"id": "a", "formula": ["1","3","5"], "symbol": {"pop": "a", "long": "a"}, "complexity": 3},
         {"id": "b", "formula": ["1","3","5"], "symbol": {"pop": "b", "long": "b"}, "complexity": 2},
         {"id": "c", "formula": ["1","3","5"], "symbol": {"pop": "c", "long": "c"}, "complexity": 2},
-        {"id": "d", "formula": ["1","3","5"], "symbol": {"pop": "d", "long": "d"}, "complexity": 3, "preferred": true},
+        {"id": "d", "formula": ["1","3","5"], "symbol": {"pop": "d", "long": "d"}, "complexity": 2, "preferred": true},
         {"id": "e", "formula": ["1","b3","5"], "symbol": {"pop": "e", "long": "e"}, "complexity": 2},
-        {"id": "f", "formula": ["1","b3","5"], "symbol": {"pop": "f", "long": "f"}, "complexity": 2})"),
+        {"id": "f", "formula": ["1","b3","5"], "symbol": {"pop": "f", "long": "f"}, "complexity": 2},
+        {"id": "g", "formula": ["1","3","#5"], "symbol": {"pop": "g", "long": "g"}, "complexity": 3, "preferred": true},
+        {"id": "h", "formula": ["1","3","#5"], "symbol": {"pop": "h", "long": "h"}, "complexity": 2})"),
                                           kNoScales)
                           .value();
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 4, 7}))->id == "d");
     CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 3, 7}))->id == "e");
+    CHECK(ties.bestQualityWithMask(PitchClassSet::of({0, 4, 8}))->id == "h");
 }
 
 TEST_CASE("scales are found by id or name or alias ignoring case", "[catalogue]")
