@@ -48,6 +48,7 @@ target_sources(GuitarComposer PRIVATE
     settings/WindowSizing.cpp
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
+    sketch/ChordText.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp

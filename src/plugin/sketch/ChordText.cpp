@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/sketch/ChordText.h"
+
+#include "engine/analysis/Beats.h"
+#include "engine/sketch/SketchChord.h"
+#include "engine/text/Characters.h"
+#include "engine/text/Search.h"
+#include "engine/theory/chords/ChordParser.h"
+#include "engine/theory/chords/Naming.h"
+
+#include <cmath>
+#include <cstdint>
+#include <format>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr std::string_view kRestLabel = "N.C.";
+constexpr std::string_view kMissingRootMessage = "Start the chord with a note, like A or F♯.";
+constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
+constexpr std::string_view kCutMark = "…";
+
+std::size_t bytesOfCharacters(const std::string_view text, const std::size_t characters)
+{
+    std::size_t counted = 0;
+    for (std::size_t byte = 0; byte < text.size(); ++byte)
+    {
+        if (!text::isContinuationByte(text[byte]) && counted++ == characters)
+        {
+            return byte;
+        }
+    }
+    return text.size();
+}
+
+std::string countOf(const double amount, const std::string_view unit)
+{
+    const bool one = std::abs(amount - 1.0) < analysis::kBeatTolerance;
+    return std::format("{} {}{}", amount, unit, one ? "" : "s");
+}
+
+} // namespace
+
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    if (!slot.chord)
+    {
+        return std::string(kRestLabel);
+    }
+    const auto shown = sketch::shownChord(*slot.chord, scale, catalogue, options);
+    return shown ? theory::describeChord(*shown, catalogue, options).text : std::string{};
+}
+
+TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,
+                         const std::optional<theory::Chord>& shown)
+{
+    const auto text = text::trimmed(typed);
+    if (text.empty())
+    {
+        return TypedRest{};
+    }
+    const auto parsed = theory::parseChord(text);
+    if (parsed && std::holds_alternative<theory::NoChord>(*parsed))
+    {
+        return TypedRest{};
+    }
+    if (text == text::trimmed(opened))
+    {
+        return TypedUnchanged{};
+    }
+    if (!parsed)
+    {
+        return TypingProblem{typingProblemMessage(text, parsed.error())};
+    }
+    const auto& chord = std::get<theory::Chord>(*parsed);
+    if (chord == shown)
+    {
+        return TypedUnchanged{};
+    }
+    return TypedName{chord};
+}
+
+std::string typingProblemMessage(const std::string_view typed, const theory::ParseError& error)
+{
+    if (error.position == 0)
+    {
+        return std::string(kMissingRootMessage);
+    }
+    if (error.position >= typed.size())
+    {
+        return std::string(kNotAChordMessage);
+    }
+    const auto unread = typed.substr(error.position);
+    const auto shownBytes = bytesOfCharacters(unread, kShownProblemCharacters);
+    const auto cutMark = shownBytes < unread.size() ? kCutMark : std::string_view{};
+    return std::format("Can't read {}{} in this chord.", unread.substr(0, shownBytes), cutMark);
+}
+
+bool applyTyping(sketch::Section& section, const std::size_t index, const std::optional<sketch::SketchChord>& chord,
+                 const analysis::Meter& songMeter)
+{
+    if (chord && !sketch::hasPlayableNotes(*chord))
+    {
+        return false;
+    }
+    if (index < section.slots.size())
+    {
+        section.slots[index].chord = chord;
+        return true;
+    }
+    if (index > section.slots.size())
+    {
+        return false;
+    }
+    return chord ? sketch::insertChord(section, index, *chord, songMeter)
+                 : sketch::insertNoChord(section, index, songMeter);
+}
+
+std::string lengthLabel(const double lengthBeats, const double barBeats)
+{
+    const auto bars = static_cast<std::int32_t>(analysis::floorSteps(lengthBeats, barBeats));
+    const double beats = lengthBeats - bars * barBeats;
+    const bool hasBeats = beats > analysis::kBeatTolerance;
+    if (bars == 0)
+    {
+        return countOf(beats, "beat");
+    }
+    const auto barText = countOf(bars, "bar");
+    return hasBeats ? barText + " + " + countOf(beats, "beat") : barText;
+}
+
+} // namespace guitarcomposer::plugin

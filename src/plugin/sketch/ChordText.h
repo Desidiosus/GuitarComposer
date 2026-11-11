@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/analysis/Meter.h"
+#include "engine/sketch/Section.h"
+#include "engine/theory/Catalogue.h"
+#include "engine/theory/DisplayOptions.h"
+#include "engine/theory/Errors.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/scales/Scale.h"
+
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <variant>
+
+namespace guitarcomposer::plugin
+{
+
+inline constexpr std::size_t kShownProblemCharacters = 12;
+
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+
+struct TypedUnchanged
+{
+    bool operator==(const TypedUnchanged&) const = default;
+};
+
+struct TypedRest
+{
+    bool operator==(const TypedRest&) const = default;
+};
+
+struct TypedName
+{
+    theory::Chord chord;
+
+    bool operator==(const TypedName&) const = default;
+};
+
+struct TypingProblem
+{
+    std::string message;
+
+    bool operator==(const TypingProblem&) const = default;
+};
+
+using TypingOutcome = std::variant<TypedUnchanged, TypedRest, TypedName, TypingProblem>;
+
+TypingOutcome readTyping(std::string_view typed, std::string_view opened, const std::optional<theory::Chord>& shown);
+std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
+
+bool applyTyping(sketch::Section& section, std::size_t index, const std::optional<sketch::SketchChord>& chord,
+                 const analysis::Meter& songMeter);
+
+std::string lengthLabel(double lengthBeats, double barBeats);
+
+} // namespace guitarcomposer::plugin

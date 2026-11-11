@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/sketch/ChordText.h"
+
+#include "SketchTestData.h"
+#include "engine/sketch/SketchChord.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace guitarcomposer;
+using namespace guitarcomposer::plugin;
+using namespace guitarcomposer::sketch;
+using namespace testdata;
+
+namespace
+{
+
+constexpr std::int32_t kClusterLow = 60;
+constexpr std::int32_t kClusterHigh = 67;
+constexpr std::size_t kLongJunk = 40;
+
+std::string labelOf(const ChordSlot& slot)
+{
+    return slotLabel(slot, std::nullopt, shippedCatalogue(), {});
+}
+
+Section fullSection()
+{
+    Section section;
+    section.slots.assign(kMaxSlotsPerSection, slot("C", 1.0));
+    return section;
+}
+
+} // namespace
+
+TEST_CASE("a rest slot is labelled N.C.", "[chord-text]")
+{
+    CHECK(labelOf(noChord(kCommonTimeBar)) == "N.C.");
+}
+
+TEST_CASE("a named chord is labelled with its name", "[chord-text]")
+{
+    CHECK(labelOf(slot("Am7", kCommonTimeBar)) == nameOf(chordOf("Am7")));
+}
+
+TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
+{
+    SketchChord cluster;
+    for (std::int32_t note = kClusterLow; note <= kClusterHigh; ++note)
+    {
+        cluster.midiNotes.push_back(note);
+    }
+
+    const auto label = labelOf({.chord = cluster, .lengthBeats = kCommonTimeBar});
+
+    CHECK_FALSE(label.empty());
+    CHECK(label != "N.C.");
+}
+
+TEST_CASE("typing a chord name reads the chord", "[chord-text]")
+{
+    CHECK(readTyping("Am7", "", std::nullopt) == TypingOutcome{TypedName{chordOf("Am7")}});
+}
+
+TEST_CASE("an empty or N.C. entry means a rest", "[chord-text]")
+{
+    for (const auto* typed : {"", "   ", "N.C."})
+    {
+        CHECK(readTyping(typed, "C", chordOf("C")) == TypingOutcome{TypedRest{}});
+    }
+}
+
+TEST_CASE("unchanged text leaves the chord alone", "[chord-text]")
+{
+    CHECK(readTyping("C E G", "C E G", std::nullopt) == TypingOutcome{TypedUnchanged{}});
+}
+
+TEST_CASE("typing the chord already shown leaves it alone", "[chord-text]")
+{
+    CHECK(readTyping("C", "C", chordOf("C")) == TypingOutcome{TypedUnchanged{}});
+    CHECK(readTyping(" C ", "Cmaj", chordOf("C")) == TypingOutcome{TypedUnchanged{}});
+}
+
+TEST_CASE("a name with no note at the start asks for one", "[chord-text]")
+{
+    CHECK(readTyping("Hm7", "", std::nullopt) ==
+          TypingOutcome{TypingProblem{"Start the chord with a note, like A or F♯."}});
+}
+
+TEST_CASE("a bad part of a name is quoted", "[chord-text]")
+{
+    CHECK(typingProblemMessage("Bmx7", {.position = 2, .token = "x", .message = "unknown"}) ==
+          "Can't read x7 in this chord.");
+}
+
+TEST_CASE("a long bad part is cut short", "[chord-text]")
+{
+    const std::string typed = "C" + std::string(kLongJunk, 'q');
+    CHECK(typingProblemMessage(typed, {.position = 1, .token = "q", .message = "unknown"}) ==
+          "Can't read qqqqqqqqqqqq… in this chord.");
+}
+
+TEST_CASE("cutting a bad part never splits a sharp sign", "[chord-text]")
+{
+    const std::string typed = "C" + std::string(kShownProblemCharacters - 1, 'q') + "♯♯♯";
+    CHECK(typingProblemMessage(typed, {.position = 1, .token = "q", .message = "unknown"}) ==
+          "Can't read qqqqqqqqqqq♯… in this chord.");
+}
+
+TEST_CASE("a problem past the end says it isn't a chord name", "[chord-text]")
+{
+    CHECK(typingProblemMessage("C:maj(", {.position = 6, .token = "", .message = "missing"}) ==
+          "This isn't a chord name.");
+}
+
+TEST_CASE("typing over a chord replaces it and keeps its length", "[chord-text]")
+{
+    auto section = fourChords();
+    CHECK(applyTyping(section, 1, sketchChord("Am"), kCommonTime));
+    CHECK(section.slots[1] == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBar});
+}
+
+TEST_CASE("typing a rest over a chord leaves N.C. of the same length", "[chord-text]")
+{
+    auto section = fourChords();
+    CHECK(applyTyping(section, 1, std::nullopt, kCommonTime));
+    CHECK(section.slots[1] == noChord(kCommonTimeBar));
+}
+
+TEST_CASE("typing on the ghost chord appends one bar", "[chord-text]")
+{
+    auto section = fourChords();
+    CHECK(applyTyping(section, 4, sketchChord("Am"), kCommonTime));
+    CHECK(section.slots.back() == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBar});
+
+    CHECK(applyTyping(section, 5, std::nullopt, kCommonTime));
+    CHECK(section.slots.back() == noChord(kCommonTimeBar));
+    CHECK(section.slots.size() == 6);
+}
+
+TEST_CASE("typing on the ghost of a full section changes nothing", "[chord-text]")
+{
+    auto section = fullSection();
+    CHECK_FALSE(applyTyping(section, kMaxSlotsPerSection, sketchChord("Am"), kCommonTime));
+    CHECK(section.slots.size() == kMaxSlotsPerSection);
+}
+
+TEST_CASE("typing a chord with too many notes changes nothing", "[chord-text]")
+{
+    const SketchChord tooManyNotes{.midiNotes = std::vector(kMaxChordNotes + 1, kClusterLow)};
+    auto section = fourChords();
+
+    CHECK_FALSE(applyTyping(section, 1, tooManyNotes, kCommonTime));
+    CHECK_FALSE(applyTyping(section, 4, tooManyNotes, kCommonTime));
+    CHECK(section == fourChords());
+}
+
+TEST_CASE("lengths read as bars and beats", "[chord-text]")
+{
+    CHECK(lengthLabel(1.0, kCommonTimeBar) == "1 beat");
+    CHECK(lengthLabel(2.0, kCommonTimeBar) == "2 beats");
+    CHECK(lengthLabel(0.5, kCommonTimeBar) == "0.5 beats");
+    CHECK(lengthLabel(4.0, kCommonTimeBar) == "1 bar");
+    CHECK(lengthLabel(8.0, kCommonTimeBar) == "2 bars");
+    CHECK(lengthLabel(9.0, kCommonTimeBar) == "2 bars + 1 beat");
+    CHECK(lengthLabel(4.25, kCommonTimeBar) == "1 bar + 0.25 beats");
+    CHECK(lengthLabel(3.0, 3.0) == "1 bar");
+}

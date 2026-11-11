@@ -19,6 +19,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         settings/UserSettingsTest.cpp
         settings/UserSettingsFileTest.cpp
         settings/WindowSizingTest.cpp
+        sketch/ChordTextTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp
@@ -32,7 +33,8 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/PreviewSynth.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettings.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettingsFile.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/settings/WindowSizing.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/settings/WindowSizing.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordText.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE
