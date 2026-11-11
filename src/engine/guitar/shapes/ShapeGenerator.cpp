@@ -225,13 +225,7 @@ class Search
     {
         ShapeFacts facts;
         facts.rootInBass = tones_.bass.has_value() || bass == tones_.root;
-        for (const auto& [relative, interval] : tones_.intervals)
-        {
-            if (!state.covered.contains(tones_.root + relative))
-            {
-                facts.omitted.push_back(interval);
-            }
-        }
+        facts.omitted = theory::omittedIntervals(tones_, state.covered);
         if (sources_.known != nullptr && sources_.known->contains(key))
         {
             facts.familiarity = Familiarity::Known;

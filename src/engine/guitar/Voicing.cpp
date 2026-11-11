@@ -2,9 +2,16 @@
 #include "engine/guitar/Voicing.h"
 
 #include "engine/guitar/RepeatedChords.h"
+#include "engine/guitar/shapes/Fingering.h"
+#include "engine/guitar/shapes/Ranking.h"
+#include "engine/theory/chords/ChordTones.h"
+#include "engine/theory/chords/Naming.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <tuple>
 #include <utility>
 
 namespace guitarcomposer::guitar
@@ -25,14 +32,141 @@ std::vector<std::int32_t> blockVoicing(const theory::Chord& chord)
     return notes;
 }
 
+namespace
+{
+
+struct KnownCandidate
+{
+    Shape shape;
+    double score = 0.0;
+    std::int32_t lowestFret = 0;
+};
+
+bool playsChordOverBass(const theory::NoteInput& sounding, const theory::ChordTones& tones)
+{
+    return sounding.bassPitchClass == tones.bass.value_or(tones.root) && sounding.pitchClasses.contains(tones.root) &&
+           sounding.pitchClasses.isSubsetOf(tones.allowed) && tones.required.isSubsetOf(sounding.pitchClasses);
+}
+
+std::optional<theory::NoteInput> soundingNotes(const Shape& shape, const Profile& profile)
+{
+    const auto notes = shape.midiNotes(profile);
+    if (notes.empty())
+    {
+        return std::nullopt;
+    }
+    return theory::NoteInput::fromMidi(notes);
+}
+
+std::vector<Shape> openPlacement(const Shape& grip, const theory::ChordTones& tones, const Profile& profile)
+{
+    const auto sounding = soundingNotes(grip, profile);
+    if (!sounding || !grip.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
+    {
+        return {};
+    }
+    return {grip};
+}
+
+std::vector<Shape> movablePlacements(const Shape& pattern, const theory::ChordTones& tones, const Profile& profile)
+{
+    const auto atFirstFret = pattern.movedBy(kFirstFret);
+    const auto sounding = soundingNotes(atFirstFret, profile);
+    if (!sounding)
+    {
+        return {};
+    }
+    const std::int32_t shift = theory::pitchClassOf(tones.bass.value_or(tones.root) - sounding->bassPitchClass);
+    const auto shifted = theory::NoteInput::fromPitchClasses(sounding->pitchClasses.transposed(shift),
+                                                             theory::pitchClassOf(sounding->bassPitchClass + shift));
+    if (!playsChordOverBass(shifted, tones))
+    {
+        return {};
+    }
+    std::vector<Shape> placements;
+    for (auto placed = atFirstFret.movedBy(shift); placed.fitsOnNeck(profile);
+         placed = placed.movedBy(theory::kSemitonesPerOctave))
+    {
+        placements.push_back(placed);
+    }
+    return placements;
+}
+
+std::vector<Shape> knownPlacements(const ShapeKey& key, const theory::ChordTones& tones, const Profile& profile)
+{
+    if (!key.fits(profile.tuning))
+    {
+        return {};
+    }
+    return key.movable() ? movablePlacements(key.pattern(), tones, profile)
+                         : openPlacement(key.pattern(), tones, profile);
+}
+
+ShapeFacts knownFacts(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
+{
+    const auto sounding = theory::NoteInput::fromMidi(shape.midiNotes(profile)).pitchClasses;
+    return {
+        .rootInBass = true, .omitted = theory::omittedIntervals(tones, sounding), .familiarity = Familiarity::Known};
+}
+
+std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const Setup& setup,
+                                          const Profile& profile)
+{
+    const auto* stored =
+        setup.library != nullptr ? setup.library->fingeringFor(ShapeKey::of(shape, profile.tuning)) : nullptr;
+    const auto fingering = storedOrFingered(shape, stored, profile.maxFingers);
+    if (!fingering)
+    {
+        return std::nullopt;
+    }
+    const double score = scoreShape(shape, *fingering, knownFacts(shape, tones, profile), profile, {}).score;
+    const std::int32_t lowestFret = shape.lowestFret().value_or(0);
+    return KnownCandidate{.shape = std::move(shape), .score = score, .lowestFret = lowestFret};
+}
+
+std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Catalogue& catalogue, const Setup& setup)
+{
+    const auto profile = setup.profile.clamped();
+    const auto tones = theory::chordTones(chord, &catalogue);
+    std::optional<KnownCandidate> best;
+    for (const auto& key : setup.known)
+    {
+        for (auto& placed : knownPlacements(key, tones, profile))
+        {
+            auto candidate = scoredKnown(std::move(placed), tones, setup, profile);
+            if (candidate &&
+                (!best || std::tie(candidate->score, candidate->lowestFret) < std::tie(best->score, best->lowestFret)))
+            {
+                best = std::move(candidate);
+            }
+        }
+    }
+    return std::move(best).transform([](KnownCandidate&& found) { return std::move(found.shape); });
+}
+
+std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
+                                      const Setup& setup)
+{
+    if (auto known = bestKnownShape(chord, catalogue, setup))
+    {
+        return known;
+    }
+    auto unknownOnly = setup.sources(catalogue, 1);
+    unknownOnly.known = nullptr;
+    return bestShape(chord, setup.profile, unknownOnly)
+        .transform([](RankedShape&& ranked) { return std::move(ranked.shape); });
+}
+
+} // namespace
+
 VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& catalogue, const Setup& setup)
 {
-    auto best = bestShape(chord, setup.profile, setup.sources(catalogue, 1));
+    auto best = knownOrBestShape(chord, catalogue, setup);
     if (!best)
     {
         return {.notes = blockVoicing(chord), .shape = std::nullopt};
     }
-    return {.notes = best->shape.midiNotes(setup.profile), .shape = std::move(best->shape)};
+    return {.notes = best->midiNotes(setup.profile.clamped()), .shape = std::move(best)};
 }
 
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,

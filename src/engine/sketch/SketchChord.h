@@ -3,6 +3,7 @@
 
 #include "engine/guitar/instrument/Tuning.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/chords/Chord.h"
@@ -33,5 +34,7 @@ std::optional<theory::Chord> shownChord(const SketchChord& chord, const std::opt
                                         const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
 std::optional<guitar::Shape> playableShape(const SketchChord& chord, const guitar::Tuning& tuning, std::int32_t capo);
+
+SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::Setup& setup);
 
 } // namespace guitarcomposer::sketch

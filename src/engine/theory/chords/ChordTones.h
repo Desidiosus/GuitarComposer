@@ -26,6 +26,8 @@ struct ChordTones
 
 ChordTones chordTones(const Chord& chord, const Catalogue* catalogue);
 
+std::vector<Interval> omittedIntervals(const ChordTones& tones, PitchClassSet sounding);
+
 bool agreesWithNotes(const Chord& chord, std::span<const std::int32_t> midiNotes, const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

@@ -3,10 +3,12 @@
 
 #include "MidiPitches.h"
 #include "TestHelpers.h"
+#include "engine/guitar/Voicing.h"
 #include "engine/guitar/instrument/Tuning.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <optional>
@@ -82,4 +84,29 @@ TEST_CASE("a grip counts only while it plays the chord's notes", "[sketch-chord]
     CHECK_FALSE(playableShape(em, guitar::standardTuning(), kCapoTwo).has_value());
     CHECK_FALSE(playableShape(em, sevenStrings, 0).has_value());
     CHECK_FALSE(playableShape({.midiNotes = em.midiNotes}, guitar::standardTuning(), 0).has_value());
+}
+
+TEST_CASE("a chord from a name keeps the name and plays its shape", "[sketch-chord]")
+{
+    const auto named = chordFromName(chordOf("Bm7/D"), shippedCatalogue(), guitar::Setup{});
+
+    CHECK(named.name == chordOf("Bm7/D"));
+    CHECK(hasPlayableNotes(named));
+    REQUIRE(named.shape.has_value());
+    CHECK(playableShape(named, guitar::standardTuning(), 0) == named.shape);
+    CHECK(shownChord(named, std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("Bm7/D"));
+}
+
+TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[sketch-chord]")
+{
+    guitar::Setup firstFretOnly;
+    firstFretOnly.profile.highestFret = 1;
+    auto plainNotes = guitar::blockVoicing(chordOf("C#"));
+    std::ranges::sort(plainNotes);
+
+    const auto named = chordFromName(chordOf("C#"), shippedCatalogue(), firstFretOnly);
+
+    CHECK_FALSE(named.shape.has_value());
+    CHECK(named.midiNotes == plainNotes);
+    CHECK(hasPlayableNotes(named));
 }

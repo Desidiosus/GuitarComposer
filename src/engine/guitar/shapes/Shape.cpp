@@ -134,6 +134,11 @@ std::optional<std::int32_t> Shape::highestFret() const
     return frettedRange(frets).transform([](const auto range) { return range.max; });
 }
 
+bool Shape::fitsOnNeck(const Profile& profile) const
+{
+    return highestFret().value_or(0) <= profile.fretsAboveCapo();
+}
+
 std::int32_t Shape::span() const
 {
     const auto range = frettedRange(frets);

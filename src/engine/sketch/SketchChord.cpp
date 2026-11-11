@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/SketchChord.h"
 
+#include "engine/guitar/Voicing.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Spelling.h"
@@ -8,6 +9,7 @@
 #include "engine/theory/chords/Naming.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace guitarcomposer::sketch
 {
@@ -39,6 +41,13 @@ std::optional<guitar::Shape> playableShape(const SketchChord& chord, const guita
         return chord.shape;
     }
     return std::nullopt;
+}
+
+SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::Setup& setup)
+{
+    auto [notes, shape] = guitar::voiceChord(chord, catalogue, setup);
+    std::ranges::sort(notes);
+    return {.midiNotes = std::move(notes), .shape = std::move(shape), .name = chord};
 }
 
 } // namespace guitarcomposer::sketch

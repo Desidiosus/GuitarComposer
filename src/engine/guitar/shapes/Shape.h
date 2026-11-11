@@ -41,6 +41,7 @@ struct Shape
     [[nodiscard]] bool usesOpenStrings() const;
     [[nodiscard]] std::optional<std::int32_t> lowestFret() const;
     [[nodiscard]] std::optional<std::int32_t> highestFret() const;
+    [[nodiscard]] bool fitsOnNeck(const Profile& profile) const;
     [[nodiscard]] std::int32_t span() const;
     [[nodiscard]] std::int32_t innerMutedCount() const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Tuning& tuning, std::int32_t capo) const;
@@ -69,6 +70,7 @@ class ShapeKey
 
     [[nodiscard]] std::string toString() const;
     [[nodiscard]] bool movable() const { return movable_; }
+    [[nodiscard]] Shape pattern() const { return Shape{pattern_}; }
     [[nodiscard]] bool fits(const Tuning& tuning) const;
     [[nodiscard]] bool fits(std::span<const std::int32_t> stringIntervals) const;
 

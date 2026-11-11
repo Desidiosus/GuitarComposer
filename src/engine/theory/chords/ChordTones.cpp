@@ -67,6 +67,19 @@ ChordTones chordTones(const Chord& chord, const Catalogue* catalogue)
     return tones;
 }
 
+std::vector<Interval> omittedIntervals(const ChordTones& tones, const PitchClassSet sounding)
+{
+    std::vector<Interval> omitted;
+    for (const auto& [relative, interval] : tones.intervals)
+    {
+        if (!sounding.contains(tones.root + relative))
+        {
+            omitted.push_back(interval);
+        }
+    }
+    return omitted;
+}
+
 bool agreesWithNotes(const Chord& chord, const std::span<const std::int32_t> midiNotes, const Catalogue& catalogue)
 {
     if (midiNotes.empty())

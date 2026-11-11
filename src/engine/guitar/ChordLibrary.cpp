@@ -163,11 +163,6 @@ void nameFromNotes(Grip& grip, const LibraryContext& context)
     grip.name = shapeName.value_or(named->text);
 }
 
-bool withinReach(const Shape& shape, const Profile& profile)
-{
-    return shape.highestFret().value_or(0) <= profile.fretsAboveCapo();
-}
-
 bool tooThinToMove(const ShapeKey& key, const Shape& shape)
 {
     return key.movable() && shape.soundingCount() < kMinMovableStrings;
@@ -180,7 +175,7 @@ bool frettedEnoughToBeOpen(const Shape& shape)
 
 bool fitsLibrary(const LibraryShape& entry, const ShapeKey& key, const Profile& profile)
 {
-    return key.fits(entry.tuning) && withinReach(entry.shape, profile) && !tooThinToMove(key, entry.shape);
+    return key.fits(entry.tuning) && entry.shape.fitsOnNeck(profile) && !tooThinToMove(key, entry.shape);
 }
 
 std::optional<CardSection> librarySection(const ShapeKey& key, const Shape& shape)
@@ -201,7 +196,7 @@ void appendCommonGrips(std::vector<Grip>& grips, std::set<ShapeKey>& listed, con
 {
     for (const auto& shape : common.shapes)
     {
-        if (withinReach(shape.shape, context.profile) &&
+        if (shape.shape.fitsOnNeck(context.profile) &&
             listed.insert(ShapeKey::of(shape.shape, context.profile.tuning)).second)
         {
             grips.push_back(commonGrip(shape, common.tuning, context));

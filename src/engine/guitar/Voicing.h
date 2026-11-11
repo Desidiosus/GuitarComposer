@@ -30,7 +30,6 @@ struct VoicedChords
 };
 
 std::vector<std::int32_t> blockVoicing(const theory::Chord& chord);
-// Plays the chord's best shape, or a block voicing when no shape fits the profile.
 VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& catalogue, const Setup& setup);
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,
                          const Setup& setup);
