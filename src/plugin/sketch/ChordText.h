@@ -52,6 +52,7 @@ using TypingOutcome = std::variant<TypedUnchanged, TypedRest, TypedName, TypingP
 
 TypingOutcome readTyping(std::string_view typed, std::string_view opened, const std::optional<theory::Chord>& shown);
 std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
+std::optional<std::string> typingStartProblem(std::string_view typed);
 
 bool applyTyping(sketch::Section& section, std::size_t index, const std::optional<sketch::SketchChord>& chord,
                  const analysis::Meter& songMeter);

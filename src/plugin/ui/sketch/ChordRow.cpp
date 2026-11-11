@@ -101,6 +101,7 @@ Hint hoverHint(const RowTarget& target, const std::vector<std::string>& labels)
 
 ChordRow::ChordRow(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), field_({.typed = callbacks_.typed,
+                                                .checked = callbacks_.checked,
                                                 .tabbed = [this](const std::size_t index) { typeNext(index); },
                                                 .finished = [this] { grabKeyboardFocus(); }})
 {

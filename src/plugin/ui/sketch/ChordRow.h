@@ -35,9 +35,8 @@ class ChordRow final : public juce::Component
         std::function<void(std::size_t slot)> auditioned;
         std::function<void(std::size_t boundary)> restAdded;
         std::function<void(std::size_t slot)> deleted;
-        std::function<std::optional<std::string>(std::size_t index, const std::string& typed,
-                                                 const std::string& opened)>
-            typed;
+        ChordField::ProblemCheck typed;
+        ChordField::ProblemCheck checked;
         std::function<void(std::size_t from, std::size_t to)> moved;
         std::function<void()> resizeStarted;
         std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;

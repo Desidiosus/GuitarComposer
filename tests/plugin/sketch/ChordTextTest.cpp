@@ -90,6 +90,30 @@ TEST_CASE("a name with no note at the start asks for one", "[chord-text]")
           TypingOutcome{TypingProblem{"Start the chord with a note, like A or F♯."}});
 }
 
+TEST_CASE("a name with no note at the start is a problem while typing", "[chord-text]")
+{
+    for (const auto* typed : {"H", "x7", " m7"})
+    {
+        CHECK(typingStartProblem(typed) == "Start the chord with a note, like A or F♯.");
+    }
+}
+
+TEST_CASE("an unfinished name is no problem while typing", "[chord-text]")
+{
+    for (const auto* typed : {"", " ", "C", "Cma", "F#m7/"})
+    {
+        CHECK_FALSE(typingStartProblem(typed).has_value());
+    }
+}
+
+TEST_CASE("typing towards N.C. is no problem while typing", "[chord-text]")
+{
+    for (const auto* typed : {"N", "N.", "N.C", "N.C.", "NC"})
+    {
+        CHECK_FALSE(typingStartProblem(typed).has_value());
+    }
+}
+
 TEST_CASE("a bad part of a name is quoted", "[chord-text]")
 {
     CHECK(typingProblemMessage("Bmx7", {.position = 2, .token = "x", .message = "unknown"}) ==

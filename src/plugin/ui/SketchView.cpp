@@ -78,6 +78,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
         .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return type(index, typed, opened); },
+        .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+        { return problemWith(index, typed, opened); },
         .moved = [this](const std::size_t from, const std::size_t to)
         { editSection("Move chord", [from, to](sketch::Section& section) { sketch::moveSlot(section, from, to); }); },
         .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
@@ -96,10 +98,9 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         .resizeEnded = [this] { processor_.endSketchGesture(); }};
 }
 
-std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,
-                                            const std::string& opened)
+SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, const std::size_t index,
+                                                const std::string& typed, const std::string& opened) const
 {
-    const auto sketch = processor_.sketch();
     const auto& slots = sketch.sections.front().slots;
     std::optional<theory::Chord> shown;
     if (index < slots.size() && slots[index].chord)
@@ -110,23 +111,58 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
     const auto outcome = readTyping(typed, opened, shown);
     if (const auto* problem = std::get_if<TypingProblem>(&outcome))
     {
-        return problem->message;
+        return *problem;
     }
     if (std::holds_alternative<TypedRest>(outcome))
     {
-        const auto step = index < slots.size() ? kTypeChordStep : kAddRestStep;
+        return TypedRest{};
+    }
+    if (const auto* name = std::get_if<TypedName>(&outcome))
+    {
+        auto chord = sketch::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
+        if (!sketch::hasPlayableNotes(chord))
+        {
+            return TypingProblem{std::string(kTooManyNotesMessage)};
+        }
+        return chord;
+    }
+    return TypedUnchanged{};
+}
+
+std::optional<std::string> SketchView::problemIn(const CheckedEntry& entry)
+{
+    if (const auto* problem = std::get_if<TypingProblem>(&entry))
+    {
+        return problem->message;
+    }
+    return std::nullopt;
+}
+
+std::optional<std::string> SketchView::problemWith(const std::size_t index, const std::string& typed,
+                                                   const std::string& opened) const
+{
+    return problemIn(checkEntry(processor_.sketch(), index, typed, opened));
+}
+
+std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,
+                                            const std::string& opened)
+{
+    const auto sketch = processor_.sketch();
+    const auto entry = checkEntry(sketch, index, typed, opened);
+    if (auto problem = problemIn(entry))
+    {
+        return problem;
+    }
+    if (std::holds_alternative<TypedRest>(entry))
+    {
+        const auto step = index < sketch.sections.front().slots.size() ? kTypeChordStep : kAddRestStep;
         editSection(step, [index](sketch::Section& section)
                     { applyTyping(section, index, std::nullopt, currentSongMeter()); });
     }
-    else if (const auto* name = std::get_if<TypedName>(&outcome))
+    else if (const auto* chord = std::get_if<sketch::SketchChord>(&entry))
     {
-        const auto chord = sketch::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
-        if (!sketch::hasPlayableNotes(chord))
-        {
-            return std::string(kTooManyNotesMessage);
-        }
-        editSection(kTypeChordStep, [index, &chord](sketch::Section& section)
-                    { applyTyping(section, index, chord, currentSongMeter()); });
+        editSection(kTypeChordStep, [index, chord](sketch::Section& section)
+                    { applyTyping(section, index, *chord, currentSongMeter()); });
     }
     return std::nullopt;
 }

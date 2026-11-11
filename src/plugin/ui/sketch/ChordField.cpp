@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/ChordField.h"
 
+#include "plugin/sketch/ChordText.h"
 #include "plugin/ui/Theme.h"
 
 #include <utility>
@@ -8,7 +9,14 @@
 namespace guitarcomposer::plugin
 {
 
-ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks))
+namespace
+{
+
+constexpr std::int32_t kPauseMilliseconds = 700;
+
+} // namespace
+
+ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks)), pause_([this] { checkAfterPause(); })
 {
     setMultiLine(false);
     setSelectAllWhenFocused(true);
@@ -19,13 +27,14 @@ ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks))
         callbacks_.finished();
     };
     onFocusLost = [this] { commit(Commit::Quietly); };
-    onTextChange = [this] { clearProblem(); };
+    onTextChange = [this] { checkWhileTyping(); };
 }
 
 void ChordField::open(const std::size_t index, const std::string& opened, const juce::Rectangle<std::int32_t> bounds)
 {
     index_ = index;
     opened_ = opened;
+    pause_.stopTimer();
     clearProblem();
     setText(juce::String::fromUTF8(opened_.c_str()), juce::dontSendNotification);
     place(bounds);
@@ -48,6 +57,7 @@ void ChordField::commitQuietly()
 void ChordField::close()
 {
     index_.reset();
+    pause_.stopTimer();
     popup_.dismiss();
     setVisible(false);
 }
@@ -81,6 +91,7 @@ void ChordField::commit(const Commit how)
     {
         return;
     }
+    pause_.stopTimer();
     const std::size_t index = *index_;
     if (how == Commit::Quietly && getText().trim().isEmpty())
     {
@@ -113,6 +124,31 @@ void ChordField::commit(const Commit how)
     if (how == Commit::Stay)
     {
         callbacks_.finished();
+    }
+}
+
+void ChordField::checkWhileTyping()
+{
+    pause_.stopTimer();
+    if (const auto problem = typingStartProblem(getText().toStdString()))
+    {
+        showProblem(*problem);
+        return;
+    }
+    clearProblem();
+    pause_.startTimer(kPauseMilliseconds);
+}
+
+void ChordField::checkAfterPause()
+{
+    pause_.stopTimer();
+    if (!index_)
+    {
+        return;
+    }
+    if (const auto problem = callbacks_.checked(*index_, getText().toStdString(), opened_))
+    {
+        showProblem(*problem);
     }
 }
 

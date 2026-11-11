@@ -5,6 +5,7 @@
 #include "engine/sketch/Sketch.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/settings/UserSettings.h"
+#include "plugin/sketch/ChordText.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/ChordRowView.h"
 
@@ -14,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace guitarcomposer::plugin
 {
@@ -41,9 +43,16 @@ class SketchView final : public juce::Component, juce::ChangeListener
         bool operator==(const Shown&) const = default;
     };
 
+    using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
+
     [[nodiscard]] Shown readShown();
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
+    [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
+                                          const std::string& opened) const;
+    [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
+    [[nodiscard]] std::optional<std::string> problemWith(std::size_t index, const std::string& typed,
+                                                         const std::string& opened) const;
     [[nodiscard]] std::optional<std::string> type(std::size_t index, const std::string& typed,
                                                   const std::string& opened);
     void editSection(std::string_view stepName, const std::function<void(sketch::Section&)>& change);

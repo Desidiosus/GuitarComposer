@@ -16,11 +16,13 @@ namespace guitarcomposer::plugin
 class ChordField final : public juce::TextEditor
 {
   public:
+    using ProblemCheck = std::function<std::optional<std::string>(std::size_t index, const std::string& typed,
+                                                                  const std::string& opened)>;
+
     struct Callbacks
     {
-        std::function<std::optional<std::string>(std::size_t index, const std::string& typed,
-                                                 const std::string& opened)>
-            typed;
+        ProblemCheck typed;
+        ProblemCheck checked;
         std::function<void(std::size_t index)> tabbed;
         std::function<void()> finished;
     };
@@ -45,12 +47,15 @@ class ChordField final : public juce::TextEditor
     };
 
     void commit(Commit how);
+    void checkWhileTyping();
+    void checkAfterPause();
     void showProblem(const std::string& message);
     void clearProblem();
     void style(bool problem);
 
     Callbacks callbacks_;
     ErrorPopup popup_;
+    juce::TimedCallback pause_;
     std::optional<std::size_t> index_;
     std::string opened_;
     bool committing_ = false;

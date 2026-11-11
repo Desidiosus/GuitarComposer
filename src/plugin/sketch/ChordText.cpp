@@ -8,6 +8,8 @@
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <format>
@@ -22,6 +24,12 @@ constexpr std::string_view kRestLabel = "N.C.";
 constexpr std::string_view kMissingRootMessage = "Start the chord with a note, like A or F♯.";
 constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
 constexpr std::string_view kCutMark = "…";
+constexpr std::array<std::string_view, 2> kRestSpellings{"N.C.", "NC"};
+
+bool isTypingRest(const std::string_view text)
+{
+    return std::ranges::any_of(kRestSpellings, [text](const std::string_view rest) { return rest.starts_with(text); });
+}
 
 std::size_t bytesOfCharacters(const std::string_view text, const std::size_t characters)
 {
@@ -82,6 +90,20 @@ TypingOutcome readTyping(const std::string_view typed, const std::string_view op
         return TypedUnchanged{};
     }
     return TypedName{chord};
+}
+
+std::optional<std::string> typingStartProblem(const std::string_view typed)
+{
+    const auto text = text::trimmed(typed);
+    if (text.empty() || isTypingRest(text))
+    {
+        return std::nullopt;
+    }
+    if (const auto parsed = theory::parseChord(text); !parsed && parsed.error().position == 0)
+    {
+        return std::string(kMissingRootMessage);
+    }
+    return std::nullopt;
 }
 
 std::string typingProblemMessage(const std::string_view typed, const theory::ParseError& error)
