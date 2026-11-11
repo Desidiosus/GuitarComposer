@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/analysis/Meter.h"
+#include "engine/math/FloatCompare.h"
 #include "engine/sketch/Section.h"
 
 #include <cstddef>
@@ -21,7 +22,11 @@ struct TimedChord
     // Counted from 1.
     std::int32_t pass = 1;
 
-    bool operator==(const TimedChord&) const = default;
+    bool operator==(const TimedChord& other) const
+    {
+        return math::almostEqual(startBeats, other.startBeats) && math::almostEqual(lengthBeats, other.lengthBeats) &&
+               chord == other.chord && slotIndex == other.slotIndex && pass == other.pass;
+    }
 };
 
 struct UnrolledSection
@@ -30,7 +35,10 @@ struct UnrolledSection
     double lengthBeats = 0.0;
     analysis::Meter meter{};
 
-    bool operator==(const UnrolledSection&) const = default;
+    bool operator==(const UnrolledSection& other) const
+    {
+        return chords == other.chords && math::almostEqual(lengthBeats, other.lengthBeats) && meter == other.meter;
+    }
 };
 
 // `songMeter` counts from the section's start.

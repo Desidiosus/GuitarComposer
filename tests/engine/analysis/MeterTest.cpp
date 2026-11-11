@@ -83,3 +83,13 @@ TEST_CASE("a meter is invalid with an oversized or odd time signature", "[meter]
     }
     CHECK(isValid(Meter{.changes = {{.startBeats = 0.0, .numerator = kMaxNumerator, .denominator = kMaxDenominator}}}));
 }
+
+TEST_CASE("time signatures starting a rounding error apart are equal", "[meter]")
+{
+    constexpr double kTenth = 0.1;
+    constexpr double kFifth = 0.2;
+    constexpr double kSum = 0.3;
+    CHECK(TimeSignature{.startBeats = kTenth + kFifth} == TimeSignature{.startBeats = kSum});
+    CHECK(BarPosition{.beatInBar = kTenth + kFifth} == BarPosition{.beatInBar = kSum});
+    CHECK_FALSE(TimeSignature{.startBeats = kSum, .numerator = 3} == TimeSignature{.startBeats = kSum});
+}

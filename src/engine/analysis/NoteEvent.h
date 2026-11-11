@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/math/FloatCompare.h"
+
 #include <cstdint>
 
 namespace guitarcomposer::analysis
@@ -15,7 +17,12 @@ struct NoteEvent
     std::int32_t note = 0;
     std::int32_t velocity = kDefaultVelocity;
 
-    bool operator==(const NoteEvent&) const = default;
+    bool operator==(const NoteEvent& other) const
+    {
+        return math::almostEqual(startBeats, other.startBeats) &&
+               math::almostEqual(durationBeats, other.durationBeats) && note == other.note &&
+               velocity == other.velocity;
+    }
 };
 
 } // namespace guitarcomposer::analysis

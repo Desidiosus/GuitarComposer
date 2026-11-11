@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/analysis/Meter.h"
+#include "engine/math/FloatCompare.h"
 #include "engine/sketch/SketchChord.h"
 
 #include <cstddef>
@@ -32,7 +33,10 @@ struct ChordSlot
     std::optional<SketchChord> chord{};
     double lengthBeats = 0.0;
 
-    bool operator==(const ChordSlot&) const = default;
+    bool operator==(const ChordSlot& other) const
+    {
+        return chord == other.chord && math::almostEqual(lengthBeats, other.lengthBeats);
+    }
 };
 
 inline constexpr std::size_t kMaxSlotsPerSection = 64;

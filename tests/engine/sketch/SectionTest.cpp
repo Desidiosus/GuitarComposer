@@ -481,3 +481,12 @@ TEST_CASE("a chord without notes is not inserted", "[sketch]")
     CHECK_FALSE(insertChord(section, 0, SketchChord{}, kCommonTime));
     CHECK(section == fourChords());
 }
+
+TEST_CASE("slot lengths a rounding error apart are equal", "[section]")
+{
+    constexpr double kTenth = 0.1;
+    constexpr double kFifth = 0.2;
+    constexpr double kSum = 0.3;
+    CHECK(noChord(kTenth + kFifth) == noChord(kSum));
+    CHECK_FALSE(noChord(kSum) == noChord(kFifth));
+}

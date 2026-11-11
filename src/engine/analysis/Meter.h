@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/math/FloatCompare.h"
+
 #include <cstdint>
 #include <vector>
 
@@ -18,7 +20,11 @@ struct TimeSignature
     std::int32_t numerator = kCommonTimeBeats;
     std::int32_t denominator = kQuarterNoteValue;
 
-    bool operator==(const TimeSignature&) const = default;
+    bool operator==(const TimeSignature& other) const
+    {
+        return math::almostEqual(startBeats, other.startBeats) && numerator == other.numerator &&
+               denominator == other.denominator;
+    }
 };
 
 // Changes are in start order. Default meter is 4/4.
@@ -36,7 +42,10 @@ struct BarPosition
     // In the time signature's beat unit, such as eighths in 6/8
     double beatInBar = 1.0;
 
-    bool operator==(const BarPosition&) const = default;
+    bool operator==(const BarPosition& other) const
+    {
+        return bar == other.bar && math::almostEqual(beatInBar, other.beatInBar);
+    }
 };
 
 bool isValid(const Meter& meter);

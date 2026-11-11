@@ -19,6 +19,7 @@ add_executable(guitarcomposer_engine_tests
         theory/harmony/SuggestTest.cpp
         theory/TranspositionTest.cpp
         theory/scales/ScaleFinderTest.cpp
+        math/FloatCompareTest.cpp
         analysis/MeterTest.cpp
         analysis/ChordGroupingTest.cpp
         sketch/RepeatTest.cpp
