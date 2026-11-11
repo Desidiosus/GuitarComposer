@@ -70,6 +70,8 @@ target_sources(GuitarComposer PRIVATE
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/NoteNameGlyphs.cpp
     ui/fretboard/FretboardView.cpp
+    ui/sketch/ChordRow.cpp
+    ui/sketch/ChordRowView.cpp
     ui/SketchView.cpp
     ui/library/CardGridView.cpp
     ui/library/LibraryFilters.cpp

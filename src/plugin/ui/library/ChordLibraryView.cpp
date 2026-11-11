@@ -16,7 +16,6 @@ namespace
 {
 
 constexpr std::int32_t kFilterColumnWidth = 210;
-constexpr std::int32_t kScrollBarThickness = 8;
 constexpr auto kIntroText = "Mark the shapes you know how to play. Known shapes are used first when you add a chord in "
                             "Sketch, and the generator prefers them too.";
 
@@ -46,7 +45,7 @@ ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     addAndMakeVisible(filters_);
     viewport_.setViewedComponent(&grid_, false);
     viewport_.setScrollBarsShown(true, false);
-    viewport_.setScrollBarThickness(kScrollBarThickness);
+    viewport_.setScrollBarThickness(Metrics::kScrollBarThickness);
     addAndMakeVisible(viewport_);
 
     processor_.addChangeListener(this);

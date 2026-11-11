@@ -38,6 +38,10 @@ struct Palette
     juce::Colour inlay;
     juce::Colour hoverCell;
     juce::Colour known;
+    juce::Colour chordBlock;
+    juce::Colour chordBlockOutline;
+    juce::Colour pastSectionShade;
+    juce::Colour error;
 };
 
 struct Metrics
@@ -58,6 +62,7 @@ struct Metrics
     static constexpr std::int32_t kTwoLineInset = 3;
     static constexpr std::int32_t kExamplesGap = 4;
     static constexpr std::int32_t kSmallButtonSize = 24;
+    static constexpr std::int32_t kScrollBarThickness = 8;
     static constexpr std::int32_t kWideMenuWidth = 150;
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;
@@ -92,6 +97,13 @@ struct Metrics
     static constexpr float kInlayDotGap = 4.0f;
     static constexpr float kBlockedNoteAlpha = 0.35f;
     static constexpr float kHoverChipBrightness = 0.3f;
+    // 32 beats, 8 bars of 4/4, fit in the panel at the 1280 px minimum window width.
+    static constexpr std::int32_t kChordRowBeatWidth = 36;
+    static constexpr std::int32_t kChordRowRulerHeight = 22;
+    static constexpr std::int32_t kChordBlockHeight = 72;
+    static constexpr std::int32_t kAddButtonOfferReach = 12;
+    static constexpr std::int32_t kAddButtonSize = 16;
+    static constexpr std::int32_t kEdgeReach = 6;
 };
 
 class ThemedLookAndFeel final : public juce::LookAndFeel_V4

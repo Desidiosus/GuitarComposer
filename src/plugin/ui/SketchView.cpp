@@ -3,9 +3,13 @@
 
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/sketch/ChordText.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/ui/Theme.h"
 
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -13,13 +17,22 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-struct SketchSettings
+analysis::Meter currentSongMeter()
 {
-    HandSettings hand;
-    FretboardSettings fretboard;
-    bool leftHanded = false;
-    ChordNameSettings chordNames;
-};
+    return {};
+}
+
+ChordRowModel chordRowModel(const sketch::Sketch& sketch, const ChordNameSettings& chordNames, const GridStep grid)
+{
+    const auto& section = sketch.sections.front();
+    const auto display = displayOptionsOf(chordNames);
+    std::vector<std::string> labels;
+    for (const auto& slot : section.slots)
+    {
+        labels.push_back(slotLabel(slot, sketch.scale, embeddedCatalogue(), display));
+    }
+    return {.section = section, .songMeter = currentSongMeter(), .labels = std::move(labels), .grid = grid};
+}
 
 } // namespace
 
@@ -29,9 +42,13 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                  {.tuningChosen = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
                   .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                   .noteClicked = [this](const FretClick& click)
-                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }})
+                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }}),
+      chordRow_(
+          chordRowCallbacks(), [this](const GridStep grid)
+          { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
     addAndMakeVisible(fretboard_);
+    addAndMakeVisible(chordRow_);
     processor_.addChangeListener(this);
     refresh();
 }
@@ -41,41 +58,89 @@ SketchView::~SketchView()
     processor_.removeChangeListener(this);
 }
 
+ChordRow::Callbacks SketchView::chordRowCallbacks()
+{
+    return {.auditioned = [this](const std::size_t slot) { audition(slot); },
+            .restAdded =
+                [this](const std::size_t boundary)
+            {
+                editSection("Add rest", [boundary](sketch::Section& section)
+                            { sketch::insertNoChord(section, boundary, currentSongMeter()); });
+            },
+            .deleted = [this](const std::size_t slot)
+            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); }};
+}
+
+void SketchView::editSection(const std::string_view stepName, const std::function<void(sketch::Section&)>& change)
+{
+    processor_.editSketch(stepName, [&change](sketch::Sketch& sketch) { change(sketch.sections.front()); });
+}
+
+void SketchView::audition(const std::size_t slot) const
+{
+    const auto sketch = processor_.sketch();
+    const auto& slots = sketch.sections.front().slots;
+    if (slot < slots.size() && slots[slot].chord)
+    {
+        processor_.audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
+    }
+}
+
 void SketchView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     refresh();
 }
 
+SketchView::Shown SketchView::readShown()
+{
+    auto shown = processor_.userSettings().read(
+        [](const UserSettings& stored)
+        {
+            return Shown{.hand = stored.hand,
+                         .fretboard = stored.fretboard,
+                         .leftHanded = stored.leftHanded,
+                         .chordNames = stored.chordNames,
+                         .chordRow = stored.chordRow,
+                         .profile = {},
+                         .sketch = {}};
+        });
+    shown.profile = processor_.profileWith(shown.hand);
+    shown.sketch = processor_.sketch();
+    return shown;
+}
+
 // ReSharper disable CppUseStructuredBinding
 void SketchView::refresh()
 {
-    const auto settings = processor_.userSettings().read(
-        [](const UserSettings& stored)
-        {
-            return SketchSettings{.hand = stored.hand,
-                                  .fretboard = stored.fretboard,
-                                  .leftHanded = stored.leftHanded,
-                                  .chordNames = stored.chordNames};
-        });
-    const auto profile = processor_.profileWith(settings.hand);
-    const auto& look = settings.fretboard;
+    auto shown = readShown();
+    if (shown == shown_)
+    {
+        return;
+    }
+    const auto& profile = shown.profile;
+    const auto& look = shown.fretboard;
     fretboard_.setModel({.tuning = profile.tuning,
                          .neck = {.capo = profile.capo,
                                   .highestFret = look.frets,
                                   .spacing = look.spacing,
                                   .capoLook = look.capo,
-                                  .leftHanded = settings.leftHanded},
+                                  .leftHanded = shown.leftHanded},
                          .highestCapo = highestCapoBelow(profile.highestFret),
                          .scale = std::nullopt,
                          .chord = {},
-                         .display = displayOptionsOf(settings.chordNames)});
+                         .display = displayOptionsOf(shown.chordNames)});
+    chordRow_.setModel(chordRowModel(shown.sketch, shown.chordNames, shown.chordRow.grid));
     resized();
+    shown_ = std::move(shown);
 }
 // ReSharper restore CppUseStructuredBinding
 
 void SketchView::resized()
 {
-    fretboard_.setBounds(getLocalBounds().removeFromTop(fretboard_.preferredHeight()));
+    auto area = getLocalBounds();
+    fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
+    area.removeFromTop(Metrics::kGutter);
+    chordRow_.setBounds(area.removeFromTop(chordRow_.preferredHeight()));
 }
 
 } // namespace guitarcomposer::plugin

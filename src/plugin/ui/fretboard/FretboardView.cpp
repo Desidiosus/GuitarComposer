@@ -18,7 +18,6 @@ namespace
 
 constexpr std::int32_t kTuningMenuWidth = 190;
 constexpr std::int32_t kCapoMenuWidth = 100;
-constexpr std::int32_t kScrollBarThickness = 8;
 
 juce::String tuningName(const guitar::Tuning& tuning)
 {
@@ -86,7 +85,7 @@ std::int32_t FretboardView::headerHeight() const
 
 std::int32_t FretboardView::scrollBarThickness() const
 {
-    return widthForFont(*this, kScrollBarThickness);
+    return widthForFont(*this, Metrics::kScrollBarThickness);
 }
 
 std::int32_t FretboardView::preferredHeight() const

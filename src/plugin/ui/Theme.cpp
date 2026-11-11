@@ -42,7 +42,11 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .blockedFret = juce::Colour(0xff17191d),
                            .inlay = juce::Colour(0xff5d6672),
                            .hoverCell = juce::Colour(0xff2c3a4d),
-                           .known = juce::Colour(0xff9bd17f)};
+                           .known = juce::Colour(0xff9bd17f),
+                           .chordBlock = juce::Colour(0xff33414f),
+                           .chordBlockOutline = juce::Colour(0xff4b6178),
+                           .pastSectionShade = juce::Colour(0xa614161a),
+                           .error = juce::Colour(0xffd9534f)};
 
 const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .panel = juce::Colour(0xffe6e8ec),
@@ -70,7 +74,11 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .blockedFret = juce::Colour(0xffd5d9df),
                             .inlay = juce::Colour(0xffa3abb6),
                             .hoverCell = juce::Colour(0xffd6e2f3),
-                            .known = juce::Colour(0xff3f8f4a)};
+                            .known = juce::Colour(0xff3f8f4a),
+                            .chordBlock = juce::Colour(0xffdfe7f0),
+                            .chordBlockOutline = juce::Colour(0xff9fb3c8),
+                            .pastSectionShade = juce::Colour(0x80c4c9d1),
+                            .error = juce::Colour(0xffc9302c)};
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
