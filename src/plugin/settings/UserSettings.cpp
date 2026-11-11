@@ -36,6 +36,12 @@ constexpr Names<ColourTheme, 2> kColourThemes{{{ColourTheme::Dark, "dark"}, {Col
 constexpr Names<FretSpacing, 3> kFretSpacings{
     {{FretSpacing::Realistic, "realistic"}, {FretSpacing::Gentle, "gentle"}, {FretSpacing::Even, "even"}}};
 constexpr Names<CapoLook, 2> kCapoLooks{{{CapoLook::Nut, "nut"}, {CapoLook::Bar, "bar"}}};
+constexpr Names<GridStep, 3> kGridSteps{
+    {{GridStep::Quarter, "1/4"}, {GridStep::Eighth, "1/8"}, {GridStep::Sixteenth, "1/16"}}};
+
+constexpr double kQuarterBeats = 1.0;
+constexpr double kEighthBeats = 0.5;
+constexpr double kSixteenthBeats = 0.25;
 
 const Json& memberOrNull(const Json& object, const char* key)
 {
@@ -161,6 +167,13 @@ FretboardSettings fretboardFrom(const Json& object)
     return fretboard;
 }
 
+ChordRowSettings chordRowFrom(const Json& object)
+{
+    ChordRowSettings chordRow;
+    chordRow.grid = choice(object, "grid", kGridSteps).value_or(chordRow.grid);
+    return chordRow;
+}
+
 HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
@@ -217,6 +230,11 @@ OrderedJson fretboardJson(const FretboardSettings& fretboard)
             {"frets", fretboard.frets}};
 }
 
+OrderedJson chordRowJson(const ChordRowSettings& chordRow)
+{
+    return {{"grid", nameOf(kGridSteps, chordRow.grid)}};
+}
+
 OrderedJson handJson(const HandSettings& hand)
 {
     const auto& [style, region, difficulties, partialShapes] = hand.preferences;
@@ -252,6 +270,7 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
     const OrderedJson current{{"chordNames", chordNamesJson(settings.chordNames)},
                               {"leftHanded", settings.leftHanded},
                               {"fretboard", fretboardJson(settings.fretboard)},
+                              {"chordRow", chordRowJson(settings.chordRow)},
                               {"hand", handJson(settings.hand)},
                               {"window", windowJson(settings.window)},
                               {"knownShapes", known}};
@@ -282,10 +301,25 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     settings.chordNames = chordNamesFrom(memberOrNull(document, "chordNames"));
     settings.leftHanded = boolean(document, "leftHanded").value_or(settings.leftHanded);
     settings.fretboard = fretboardFrom(memberOrNull(document, "fretboard"));
+    settings.chordRow = chordRowFrom(memberOrNull(document, "chordRow"));
     settings.hand = handFrom(memberOrNull(document, "hand"));
     settings.window = windowFrom(memberOrNull(document, "window"));
     settings.knownShapes = knownShapesFrom(document);
     return settings;
+}
+
+double gridStepBeats(const GridStep step)
+{
+    switch (step)
+    {
+    case GridStep::Quarter:
+        return kQuarterBeats;
+    case GridStep::Eighth:
+        return kEighthBeats;
+    case GridStep::Sixteenth:
+        return kSixteenthBeats;
+    }
+    return kEighthBeats;
 }
 
 theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)

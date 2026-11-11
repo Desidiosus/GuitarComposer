@@ -4,11 +4,13 @@
 #include "GuitarTestData.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <nlohmann/json.hpp>
 #include <string>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
+using Catch::Matchers::WithinRel;
 
 TEST_CASE("user settings round-trip through JSON", "[user-settings]")
 {
@@ -17,6 +19,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.chordNames.secondaryNumerals = false;
     settings.leftHanded = true;
     settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21};
+    settings.chordRow.grid = GridStep::Sixteenth;
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
@@ -48,6 +51,30 @@ TEST_CASE("an empty JSON object gives the default settings", "[user-settings]")
     CHECK(userSettingsFromJson("{}") == UserSettings{});
     CHECK(UserSettings{}.fretboard ==
           FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut, .frets = kDefaultNeckFrets});
+}
+
+TEST_CASE("the chord row grid defaults to eighths", "[user-settings]")
+{
+    CHECK(userSettingsFromJson("{}")->chordRow.grid == GridStep::Eighth);
+}
+
+TEST_CASE("a bad chord row grid falls back to eighths", "[user-settings]")
+{
+    CHECK(userSettingsFromJson(R"({"chordRow": {"grid": "1/3"}})")->chordRow.grid == GridStep::Eighth);
+}
+
+TEST_CASE("the chord row grid is written as a note value", "[user-settings]")
+{
+    UserSettings settings;
+    settings.chordRow.grid = GridStep::Sixteenth;
+    CHECK(nlohmann::json::parse(toJson(settings))["chordRow"] == nlohmann::json{{"grid", "1/16"}});
+}
+
+TEST_CASE("grid steps are measured in quarter note beats", "[user-settings]")
+{
+    CHECK_THAT(gridStepBeats(GridStep::Quarter), WithinRel(1.0));
+    CHECK_THAT(gridStepBeats(GridStep::Eighth), WithinRel(0.5));
+    CHECK_THAT(gridStepBeats(GridStep::Sixteenth), WithinRel(0.25));
 }
 
 TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")

@@ -58,6 +58,22 @@ struct FretboardSettings
     bool operator==(const FretboardSettings&) const = default;
 };
 
+enum class GridStep : std::uint8_t
+{
+    Quarter,
+    Eighth,
+    Sixteenth
+};
+
+double gridStepBeats(GridStep step);
+
+struct ChordRowSettings
+{
+    GridStep grid = GridStep::Eighth;
+
+    bool operator==(const ChordRowSettings&) const = default;
+};
+
 enum class ColourTheme : std::uint8_t
 {
     Dark,
@@ -82,6 +98,7 @@ struct UserSettings
     ChordNameSettings chordNames;
     bool leftHanded = false;
     FretboardSettings fretboard;
+    ChordRowSettings chordRow;
     HandSettings hand;
     WindowSettings window;
     guitar::KnownShapes knownShapes;
