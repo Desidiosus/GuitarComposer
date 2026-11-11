@@ -8,6 +8,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -20,6 +21,7 @@ namespace
 
 constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
+constexpr std::string_view kResizeChordStep = "Resize chord";
 
 analysis::Meter currentSongMeter()
 {
@@ -64,17 +66,34 @@ SketchView::~SketchView()
 
 ChordRow::Callbacks SketchView::chordRowCallbacks()
 {
-    return {.auditioned = [this](const std::size_t slot) { audition(slot); },
-            .restAdded =
-                [this](const std::size_t boundary)
-            {
-                editSection("Add rest", [boundary](sketch::Section& section)
-                            { sketch::insertNoChord(section, boundary, currentSongMeter()); });
-            },
-            .deleted = [this](const std::size_t slot)
-            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
-            .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-            { return type(index, typed, opened); }};
+    return {
+        .auditioned = [this](const std::size_t slot) { audition(slot); },
+        .restAdded =
+            [this](const std::size_t boundary)
+        {
+            editSection(kAddRestStep, [boundary](sketch::Section& section)
+                        { sketch::insertNoChord(section, boundary, currentSongMeter()); });
+        },
+        .deleted = [this](const std::size_t slot)
+        { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
+        .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+        { return type(index, typed, opened); },
+        .moved = [this](const std::size_t from, const std::size_t to)
+        { editSection("Move chord", [from, to](sketch::Section& section) { sketch::moveSlot(section, from, to); }); },
+        .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
+        .resizedTo =
+            [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
+        {
+            editSection(kResizeChordStep, [slot, lengthBeats, gridStepBeats](sketch::Section& section)
+                        { sketch::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
+        },
+        .startMovedTo =
+            [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
+        {
+            editSection(kResizeChordStep, [slot, startBeats, gridStepBeats](sketch::Section& section)
+                        { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
+        },
+        .resizeEnded = [this] { processor_.endSketchGesture(); }};
 }
 
 std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,

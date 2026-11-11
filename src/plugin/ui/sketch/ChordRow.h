@@ -38,6 +38,11 @@ class ChordRow final : public juce::Component
         std::function<std::optional<std::string>(std::size_t index, const std::string& typed,
                                                  const std::string& opened)>
             typed;
+        std::function<void(std::size_t from, std::size_t to)> moved;
+        std::function<void()> resizeStarted;
+        std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
+        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
+        std::function<void()> resizeEnded;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -51,10 +56,31 @@ class ChordRow final : public juce::Component
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
     void mouseDoubleClick(const juce::MouseEvent& event) override;
+    void mouseDrag(const juce::MouseEvent& event) override;
+    void mouseUp(const juce::MouseEvent& event) override;
     bool keyPressed(const juce::KeyPress& key) override;
     void lookAndFeelChanged() override;
 
   private:
+    enum class DragKind : std::uint8_t
+    {
+        None,
+        Pressed,
+        Move,
+        ResizeStart,
+        ResizeEnd
+    };
+
+    struct Drag
+    {
+        DragKind kind = DragKind::None;
+        std::size_t slot = 0;
+        float liftOffset = 0.0f;
+        std::size_t target = 0;
+        std::optional<std::int64_t> snappedStep{};
+        std::optional<ChordRowLayout> landing{};
+    };
+
     struct Hover
     {
         RowTarget target;
@@ -76,6 +102,8 @@ class ChordRow final : public juce::Component
     void refreshHover();
     void setHover(Hover hover);
     void showHint();
+    [[nodiscard]] bool isResizing() const;
+    void updateCursor();
     void select(std::optional<std::size_t> slot);
     void selectAndShow(std::size_t slot);
     void scrollToShow(juce::Rectangle<float> area);
@@ -85,12 +113,22 @@ class ChordRow final : public juce::Component
     [[nodiscard]] juce::Rectangle<float> typingBounds(std::size_t index) const;
     void openField(std::size_t index);
     void typeNext(std::size_t index);
+    [[nodiscard]] bool draggedLeavesRest() const;
+    void dragResize(float x);
+    void dragMove(const juce::MouseEvent& event);
+    void cancelMove();
+    void updateLanding();
+    [[nodiscard]] const ChordRowLayout& shownLayout() const;
+    void paintMove(juce::Graphics& g) const;
+    void paintResizeLabel(juce::Graphics& g) const;
 
     [[nodiscard]] std::span<const RowLine> linesIn(float left, float right) const;
     void paintGrid(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;
     void paintBlocks(juce::Graphics& g) const;
-    void paintBlock(juce::Graphics& g, std::size_t slot) const;
+    [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
+    void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
+    void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
@@ -103,6 +141,7 @@ class ChordRow final : public juce::Component
     Hover hover_;
     ChordField field_;
     std::optional<std::size_t> restJustAdded_;
+    Drag drag_;
 };
 
 } // namespace guitarcomposer::plugin

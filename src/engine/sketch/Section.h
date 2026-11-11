@@ -101,12 +101,15 @@ double oneBarAt(const Section& section, std::size_t index, const analysis::Meter
 bool isValidSlotLength(double lengthBeats);
 bool isValidSectionMeter(const analysis::Meter& meter);
 bool isFull(const Section& section);
+bool takingLeavesRest(const Section& section, std::size_t index);
+bool canMoveSlot(const Section& section, std::size_t from);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
 bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
-void moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
+bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
+void moveSlotStart(Section& section, std::size_t index, double startBeats, double gridStepBeats);
 
 } // namespace guitarcomposer::sketch

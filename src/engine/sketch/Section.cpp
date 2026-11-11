@@ -113,15 +113,6 @@ bool isOnlySlot(const Repeat& repeat, const Place place)
     return place.region == Region::Ending && repeat.endings[place.ending].slotCount == 1;
 }
 
-bool takingLeavesRest(const Section& section, const std::size_t index)
-{
-    if (!section.repeat || section.repeat->endings.empty() || !section.slots[index].chord)
-    {
-        return false;
-    }
-    return isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
-}
-
 void removeRegion(Section& section, const Place place)
 {
     auto& endings = section.repeat->endings;
@@ -226,6 +217,20 @@ analysis::Meter sectionMeter(const Section& section, const analysis::Meter& song
     return section.meter.value_or(songMeter);
 }
 
+bool takingLeavesRest(const Section& section, const std::size_t index)
+{
+    if (!section.repeat || section.repeat->endings.empty() || !section.slots[index].chord)
+    {
+        return false;
+    }
+    return isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
+}
+
+bool canMoveSlot(const Section& section, const std::size_t from)
+{
+    return from < section.slots.size() && !(takingLeavesRest(section, from) && isFull(section));
+}
+
 double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
 {
     const auto meter = sectionMeter(section, songMeter);
@@ -285,26 +290,22 @@ void deleteSlot(Section& section, const std::size_t index)
     takeSlot(section, index);
 }
 
-void moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
+bool moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
 {
-    if (from >= section.slots.size())
+    if (!canMoveSlot(section, from))
     {
-        return;
+        return false;
     }
     const bool leavesRest = takingLeavesRest(section, from);
-    if (leavesRest && isFull(section))
-    {
-        return;
-    }
     if (const std::size_t slotCountAfterTaking = section.slots.size() - (leavesRest ? 0 : 1); to > slotCountAfterTaking)
     {
-        return;
+        return false;
     }
     if (from == to && staysInPlace(section, from))
     {
-        return;
+        return false;
     }
-    insertSlot(section, to, takeSlot(section, from), joins);
+    return insertSlot(section, to, takeSlot(section, from), joins);
 }
 
 void resizeSlot(Section& section, const std::size_t index, const double lengthBeats, const double gridStepBeats)
@@ -327,6 +328,31 @@ void resizeSlot(Section& section, const std::size_t index, const double lengthBe
     const double endBeats =
         std::clamp(nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
     section.slots[index].lengthBeats = endBeats - startBeats;
+}
+
+void moveSlotStart(Section& section, const std::size_t index, const double startBeats, const double gridStepBeats)
+{
+    if (index == 0 || index >= section.slots.size())
+    {
+        return;
+    }
+    if (!std::isfinite(startBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
+    {
+        return;
+    }
+    const double previousStart = section.startBeatsOf(index - 1);
+    const double endBeats = section.startBeatsOf(index + 1);
+    const double earliestStart = std::max(firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
+                                          firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
+    const double latestStart = std::min(lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
+                                        lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
+    if (earliestStart > latestStart)
+    {
+        return;
+    }
+    const double newStart = std::clamp(nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
+    section.slots[index - 1].lengthBeats = newStart - previousStart;
+    section.slots[index].lengthBeats = endBeats - newStart;
 }
 
 } // namespace guitarcomposer::sketch

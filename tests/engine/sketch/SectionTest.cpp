@@ -21,6 +21,14 @@ namespace
 constexpr double kQuarterNote = 1.0;
 constexpr double kEighthNote = 0.5;
 
+Section fullWithChordInOnlyEndingSlot()
+{
+    Section section{.slots = std::vector(kMaxSlotsPerSection, noChord(kCommonTimeBar))};
+    section.slots[1] = slot("Em", kCommonTimeBar);
+    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}};
+    return section;
+}
+
 } // namespace
 
 TEST_CASE("a new chord lasts one bar of the song meter", "[sketch]")
@@ -185,6 +193,48 @@ TEST_CASE("triplet grid lines stay reachable after several chords", "[sketch]")
     CHECK_THAT(section.slots.back().lengthBeats, Catch::Matchers::WithinAbs(kEighthTriplet, analysis::kBeatTolerance));
 }
 
+TEST_CASE("moving a chord's start hands the time to the chord before", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("C", kCommonTimeBar)}};
+
+    moveSlotStart(section, 1, 5.3, kEighthNote);
+
+    CHECK(section.slots == std::vector{slot("Em", 5.5), slot("G", 2.5), slot("C", kCommonTimeBar)});
+}
+
+TEST_CASE("a moved start leaves both chords at least one grid step", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
+
+    moveSlotStart(section, 1, 20.0, kQuarterNote);
+    CHECK(section.slots == std::vector{slot("Em", 7.0), slot("G", kQuarterNote)});
+
+    moveSlotStart(section, 1, -3.0, kQuarterNote);
+    CHECK(section.slots == std::vector{slot("Em", kQuarterNote), slot("G", 7.0)});
+}
+
+TEST_CASE("a moved start keeps the earlier chord at most 256 beats long", "[sketch]")
+{
+    constexpr double kTwoBars = 2 * kCommonTimeBar;
+    Section section{.slots = {slot("Em", kMaxSlotBeats - kCommonTimeBar), slot("G", kTwoBars)}};
+
+    moveSlotStart(section, 1, kMaxSlotBeats + kTwoBars, kQuarterNote);
+
+    CHECK(section.slots == std::vector{slot("Em", kMaxSlotBeats), slot("G", kCommonTimeBar)});
+}
+
+TEST_CASE("the first chord's start stays put", "[sketch]")
+{
+    const Section original{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    Section section = original;
+
+    moveSlotStart(section, 0, 2.0, kQuarterNote);
+    moveSlotStart(section, 1, std::numeric_limits<double>::quiet_NaN(), kQuarterNote);
+    moveSlotStart(section, 1, 2.0, 0.0);
+
+    CHECK(section == original);
+}
+
 TEST_CASE("slot edits at a missing index change nothing", "[sketch]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
@@ -196,6 +246,7 @@ TEST_CASE("slot edits at a missing index change nothing", "[sketch]")
     moveSlot(section, 2, 0);
     moveSlot(section, 0, 2);
     resizeSlot(section, 2, kQuarterNote, kQuarterNote);
+    moveSlotStart(section, 2, kQuarterNote, kQuarterNote);
 
     CHECK(section == original);
 }
@@ -353,8 +404,7 @@ TEST_CASE("moving the only chord of an ending leaves a rest", "[sketch]")
         .slots = {slot("C", kCommonTimeBar), slot("G", 2.0), slot("D", kCommonTimeBar), slot("B7", kCommonTimeBar)},
         .repeat = repeat};
 
-    moveSlot(section, 1, 4);
-
+    CHECK(moveSlot(section, 1, 4));
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), noChord(2.0), slot("D", kCommonTimeBar),
                                        slot("B7", kCommonTimeBar), slot("G", 2.0)});
     CHECK(section.repeat == repeat);
@@ -424,14 +474,19 @@ TEST_CASE("an insert reports that it added a slot", "[sketch]")
 
 TEST_CASE("a move that would leave a rest in a full section changes nothing", "[sketch]")
 {
-    Section section{.slots = std::vector(kMaxSlotsPerSection, noChord(kCommonTimeBar))};
-    section.slots[1] = slot("Em", kCommonTimeBar);
-    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}};
+    auto section = fullWithChordInOnlyEndingSlot();
     const auto original = section;
 
-    moveSlot(section, 1, 3);
-
+    CHECK_FALSE(moveSlot(section, 1, 3));
     CHECK(section == original);
+}
+
+TEST_CASE("only a chord that would leave a rest in a full section can't move", "[sketch]")
+{
+    const auto section = fullWithChordInOnlyEndingSlot();
+
+    CHECK_FALSE(canMoveSlot(section, 1));
+    CHECK(canMoveSlot(section, 2));
 }
 
 TEST_CASE("a resized chord is at most 256 beats long", "[sketch]")
