@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <juce_audio_processors/juce_audio_processors.h>
 
 namespace guitarcomposer::plugin
 {
@@ -256,6 +257,15 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
     g.setColour(button.isFrontTab() || isMouseOver ? palette.text : palette.dimText);
     g.setFont(textFont(button));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
+}
+
+juce::Component& popupHostOf(juce::Component& component)
+{
+    if (auto* editor = component.findParentComponentOfClass<juce::AudioProcessorEditor>())
+    {
+        return *editor;
+    }
+    return *component.getTopLevelComponent();
 }
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)

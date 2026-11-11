@@ -9,7 +9,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
 #include <ranges>
 #include <utility>
@@ -165,9 +164,8 @@ void ChordGroupMenu::showPopup()
                 menu->hidePopup();
             }
         });
-    auto* editor = findParentComponentOfClass<juce::AudioProcessorEditor>();
-    auto* window = editor != nullptr ? static_cast<Component*>(editor) : getTopLevelComponent();
-    juce::CallOutBox::launchAsynchronously(std::move(list), window->getLocalArea(this, getLocalBounds()), window);
+    auto& host = popupHostOf(*this);
+    juce::CallOutBox::launchAsynchronously(std::move(list), host.getLocalArea(this, getLocalBounds()), &host);
 }
 
 } // namespace guitarcomposer::plugin

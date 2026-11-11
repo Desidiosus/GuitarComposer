@@ -9,6 +9,7 @@
 
 #include <optional>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -16,6 +17,9 @@ namespace guitarcomposer::plugin
 
 namespace
 {
+
+constexpr std::string_view kAddRestStep = "Add rest";
+constexpr std::string_view kTypeChordStep = "Type chord";
 
 analysis::Meter currentSongMeter()
 {
@@ -68,12 +72,50 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
                             { sketch::insertNoChord(section, boundary, currentSongMeter()); });
             },
             .deleted = [this](const std::size_t slot)
-            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); }};
+            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
+            .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            { return type(index, typed, opened); }};
+}
+
+std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,
+                                            const std::string& opened)
+{
+    const auto sketch = processor_.sketch();
+    const auto& slots = sketch.sections.front().slots;
+    std::optional<theory::Chord> shown;
+    if (index < slots.size() && slots[index].chord)
+    {
+        shown = sketch::shownChord(*slots[index].chord, sketch.scale, embeddedCatalogue(), processor_.displayOptions());
+    }
+
+    const auto outcome = readTyping(typed, opened, shown);
+    if (const auto* problem = std::get_if<TypingProblem>(&outcome))
+    {
+        return problem->message;
+    }
+    if (std::holds_alternative<TypedRest>(outcome))
+    {
+        const auto step = index < slots.size() ? kTypeChordStep : kAddRestStep;
+        editSection(step, [index](sketch::Section& section)
+                    { applyTyping(section, index, std::nullopt, currentSongMeter()); });
+    }
+    else if (const auto* name = std::get_if<TypedName>(&outcome))
+    {
+        const auto chord = sketch::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
+        if (!sketch::hasPlayableNotes(chord))
+        {
+            return std::string(kTooManyNotesMessage);
+        }
+        editSection(kTypeChordStep, [index, &chord](sketch::Section& section)
+                    { applyTyping(section, index, chord, currentSongMeter()); });
+    }
+    return std::nullopt;
 }
 
 void SketchView::editSection(const std::string_view stepName, const std::function<void(sketch::Section&)>& change)
 {
     processor_.editSketch(stepName, [&change](sketch::Sketch& sketch) { change(sketch.sections.front()); });
+    refresh();
 }
 
 void SketchView::audition(const std::size_t slot) const

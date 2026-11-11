@@ -5,6 +5,7 @@
 #include "engine/sketch/Section.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
+#include "plugin/ui/sketch/ChordField.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +35,9 @@ class ChordRow final : public juce::Component
         std::function<void(std::size_t slot)> auditioned;
         std::function<void(std::size_t boundary)> restAdded;
         std::function<void(std::size_t slot)> deleted;
+        std::function<std::optional<std::string>(std::size_t index, const std::string& typed,
+                                                 const std::string& opened)>
+            typed;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -46,6 +50,7 @@ class ChordRow final : public juce::Component
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
+    void mouseDoubleClick(const juce::MouseEvent& event) override;
     bool keyPressed(const juce::KeyPress& key) override;
     void lookAndFeelChanged() override;
 
@@ -75,6 +80,11 @@ class ChordRow final : public juce::Component
     void selectAndShow(std::size_t slot);
     void scrollToShow(juce::Rectangle<float> area);
     void showBlockMenu(std::size_t slot);
+    [[nodiscard]] bool hasChordAt(std::size_t index) const;
+    [[nodiscard]] bool canType(std::size_t index) const;
+    [[nodiscard]] juce::Rectangle<float> typingBounds(std::size_t index) const;
+    void openField(std::size_t index);
+    void typeNext(std::size_t index);
 
     [[nodiscard]] std::span<const RowLine> linesIn(float left, float right) const;
     void paintGrid(juce::Graphics& g) const;
@@ -91,6 +101,8 @@ class ChordRow final : public juce::Component
     std::int32_t visibleWidth_ = 0;
     std::optional<std::size_t> selected_;
     Hover hover_;
+    ChordField field_;
+    std::optional<std::size_t> restJustAdded_;
 };
 
 } // namespace guitarcomposer::plugin

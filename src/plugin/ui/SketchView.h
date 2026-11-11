@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace guitarcomposer::plugin
@@ -42,6 +44,8 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] Shown readShown();
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
+    [[nodiscard]] std::optional<std::string> type(std::size_t index, const std::string& typed,
+                                                  const std::string& opened);
     void editSection(std::string_view stepName, const std::function<void(sketch::Section&)>& change);
     void audition(std::size_t slot) const;
 

@@ -101,9 +101,11 @@ struct Metrics
     static constexpr std::int32_t kChordRowBeatWidth = 36;
     static constexpr std::int32_t kChordRowRulerHeight = 22;
     static constexpr std::int32_t kChordBlockHeight = 72;
+    static constexpr float kChordNameFontHeight = 16.0f;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;
+    static constexpr std::int32_t kMinTypingWidth = 96;
 };
 
 class ThemedLookAndFeel final : public juce::LookAndFeel_V4
@@ -147,6 +149,8 @@ std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
+juce::Component& popupHostOf(juce::Component& component);
+
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);

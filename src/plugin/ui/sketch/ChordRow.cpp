@@ -19,6 +19,7 @@ constexpr auto kHintLabel = "Chords";
 constexpr auto kRowHint = "Double-click a chord to type a new one. Drag a chord to move it.";
 constexpr auto kAddHint = "Click to add a bar of rest. Double-click to type a chord.";
 constexpr auto kEdgeHint = "Drag to change how long the chord lasts.";
+constexpr auto kTypingHint = "Type a chord, like Am7 or D/F♯. Press Enter to keep it, or Tab to go on to the next one.";
 constexpr auto kTypeChordItem = "Type chord";
 constexpr auto kDeleteItem = "Delete";
 constexpr std::int32_t kTypeChordId = 1;
@@ -38,7 +39,6 @@ constexpr float kGhostPlusHeight = 22.0f;
 constexpr float kAddButtonPlusHeight = 14.0f;
 constexpr float kAddLineWidth = 1.0f;
 constexpr float kRulerTextInset = 5.0f;
-constexpr float kChordFontHeight = 16.0f;
 constexpr float kGridFillAlpha = 0.5f;
 constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
@@ -67,18 +67,32 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const j
 
 } // namespace
 
-ChordRow::ChordRow(Callbacks callbacks) : callbacks_(std::move(callbacks))
+ChordRow::ChordRow(Callbacks callbacks)
+    : callbacks_(std::move(callbacks)), field_({.typed = callbacks_.typed,
+                                                .tabbed = [this](const std::size_t index) { typeNext(index); },
+                                                .finished = [this] { grabKeyboardFocus(); }})
 {
     setWantsKeyboardFocus(true);
     setHint(*this, {.label = kHintLabel, .text = kRowHint});
+    setHint(field_, {.label = kHintLabel, .text = juce::String::fromUTF8(kTypingHint)});
+    addChildComponent(field_);
 }
 
 void ChordRow::setModel(ChordRowModel model)
 {
+    const bool labelsChanged = model.labels != model_.labels;
     model_ = std::move(model);
     if (selected_ && *selected_ >= model_.section.slots.size())
     {
         select(std::nullopt);
+    }
+    if (labelsChanged)
+    {
+        field_.closeUnlessCommitting();
+    }
+    if (const auto index = field_.index(); index && !canType(*index))
+    {
+        field_.close();
     }
     relayout();
     refreshHover();
@@ -101,6 +115,10 @@ void ChordRow::relayout()
     layout_ =
         layoutChordRow(model_.section, model_.songMeter, gridStepBeats(), beatWidth, static_cast<float>(visibleWidth_));
     setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
+    if (const auto index = field_.index())
+    {
+        field_.place(typingBounds(*index).toNearestInt());
+    }
     repaint();
 }
 
@@ -279,6 +297,7 @@ void ChordRow::mouseExit(const juce::MouseEvent&)
 
 void ChordRow::mouseDown(const juce::MouseEvent& event)
 {
+    field_.commitQuietly();
     grabKeyboardFocus();
     const auto hover = hoverAt(event.position).target;
     if (event.mods.isPopupMenu())
@@ -294,17 +313,19 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     {
         return;
     }
+    restJustAdded_.reset();
     switch (hover.hit)
     {
     case RowHit::Gap:
     case RowHit::Ghost:
+        restJustAdded_ = hover.index;
         callbacks_.restAdded(hover.index);
         return;
     case RowHit::Block:
     case RowHit::StartEdge:
     case RowHit::EndEdge:
         select(hover.index);
-        if (model_.section.slots[hover.index].chord)
+        if (hasChordAt(hover.index))
         {
             callbacks_.auditioned(hover.index);
         }
@@ -315,19 +336,87 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     }
 }
 
+void ChordRow::mouseDoubleClick(const juce::MouseEvent& event)
+{
+    if (event.mods.isPopupMenu())
+    {
+        return;
+    }
+    if (const auto added = std::exchange(restJustAdded_, std::nullopt))
+    {
+        openField(*added);
+        return;
+    }
+    if (const auto block = blockAt(layout_, event.position.x); block && event.position.y >= rulerHeight())
+    {
+        openField(*block);
+    }
+}
+
 void ChordRow::showBlockMenu(const std::size_t slot)
 {
     juce::PopupMenu menu;
-    menu.addItem(kTypeChordId, kTypeChordItem, false);
+    menu.addItem(kTypeChordId, kTypeChordItem);
     menu.addItem(kDeleteId, kDeleteItem);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),
                        [safe = juce::Component::SafePointer(this), slot](const std::int32_t chosen)
                        {
-                           if (safe != nullptr && chosen == kDeleteId)
+                           if (safe == nullptr || slot >= safe->model_.section.slots.size())
+                           {
+                               return;
+                           }
+                           if (chosen == kTypeChordId)
+                           {
+                               safe->openField(slot);
+                           }
+                           else if (chosen == kDeleteId)
                            {
                                safe->callbacks_.deleted(slot);
                            }
                        });
+}
+
+bool ChordRow::canType(const std::size_t index) const
+{
+    const auto count = model_.section.slots.size();
+    return index < count || (index == count && !sketch::isFull(model_.section));
+}
+
+juce::Rectangle<float> ChordRow::typingBounds(const std::size_t index) const
+{
+    const auto area = index < layout_.blocks.size() ? blockBounds(index) : ghostBounds();
+    const auto width = std::max(area.getWidth(), static_cast<float>(widthForFont(*this, Metrics::kMinTypingWidth)));
+    const auto left = std::min(area.getX(), static_cast<float>(getWidth()) - width);
+    return area.withX(std::max(0.0f, left)).withWidth(width);
+}
+
+void ChordRow::openField(const std::size_t index)
+{
+    if (!canType(index))
+    {
+        field_.close();
+        return;
+    }
+    select(index < model_.section.slots.size() ? std::optional(index) : std::nullopt);
+    scrollToShow(typingBounds(index));
+    field_.open(index, hasChordAt(index) ? model_.labels[index] : std::string{}, typingBounds(index).toNearestInt());
+}
+
+bool ChordRow::hasChordAt(const std::size_t index) const
+{
+    const auto& slots = model_.section.slots;
+    return index < slots.size() && slots[index].chord;
+}
+
+void ChordRow::typeNext(const std::size_t index)
+{
+    if (canType(index + 1))
+    {
+        openField(index + 1);
+        return;
+    }
+    field_.close();
+    grabKeyboardFocus();
 }
 
 bool ChordRow::keyPressed(const juce::KeyPress& key)
@@ -350,6 +439,11 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
     if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
     {
         callbacks_.deleted(*selected_);
+        return true;
+    }
+    if (key == juce::KeyPress::returnKey)
+    {
+        openField(*selected_);
         return true;
     }
     if (key == juce::KeyPress::leftKey)
@@ -447,7 +541,8 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot) const
     g.drawRoundedRectangle(area, Metrics::kCornerRadius, 1.0f);
 
     g.setColour(rest ? palette.dimText : palette.text);
-    g.setFont(fontOfHeight(*this, kChordFontHeight).withStyle(rest ? juce::Font::plain : juce::Font::bold));
+    g.setFont(
+        fontOfHeight(*this, Metrics::kChordNameFontHeight).withStyle(rest ? juce::Font::plain : juce::Font::bold));
     g.drawText(juce::String::fromUTF8(model_.labels[slot].c_str()), area.reduced(kBlockPadding),
                juce::Justification::topLeft, false);
 

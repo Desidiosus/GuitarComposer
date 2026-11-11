@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/sketch/ChordField.h"
+
+#include "plugin/ui/Theme.h"
+
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks))
+{
+    setMultiLine(false);
+    setSelectAllWhenFocused(true);
+    onReturnKey = [this] { commit(Commit::Stay); };
+    onEscapeKey = [this]
+    {
+        close();
+        callbacks_.finished();
+    };
+    onFocusLost = [this] { commit(Commit::Quietly); };
+    onTextChange = [this] { clearProblem(); };
+}
+
+void ChordField::open(const std::size_t index, const std::string& opened, const juce::Rectangle<std::int32_t> bounds)
+{
+    index_ = index;
+    opened_ = opened;
+    clearProblem();
+    setText(juce::String::fromUTF8(opened_.c_str()), juce::dontSendNotification);
+    place(bounds);
+    setVisible(true);
+    grabKeyboardFocus();
+    selectAll();
+}
+
+void ChordField::place(const juce::Rectangle<std::int32_t> bounds)
+{
+    setBounds(bounds);
+    applyFontToAllText(fontOfHeight(*this, Metrics::kChordNameFontHeight).boldened());
+}
+
+void ChordField::commitQuietly()
+{
+    commit(Commit::Quietly);
+}
+
+void ChordField::close()
+{
+    index_.reset();
+    popup_.dismiss();
+    setVisible(false);
+}
+
+void ChordField::closeUnlessCommitting()
+{
+    if (!committing_)
+    {
+        close();
+    }
+}
+
+std::optional<std::size_t> ChordField::index() const
+{
+    return index_;
+}
+
+bool ChordField::keyPressed(const juce::KeyPress& key)
+{
+    if (key == juce::KeyPress::tabKey)
+    {
+        commit(Commit::Next);
+        return true;
+    }
+    return TextEditor::keyPressed(key);
+}
+
+void ChordField::commit(const Commit how)
+{
+    if (!index_)
+    {
+        return;
+    }
+    const std::size_t index = *index_;
+    if (how == Commit::Quietly && getText().trim().isEmpty())
+    {
+        close();
+        return;
+    }
+    const auto problem = [&]
+    {
+        const juce::ScopedValueSetter ownEdit(committing_, true);
+        return callbacks_.typed(index, getText().toStdString(), opened_);
+    }();
+    if (problem)
+    {
+        if (how == Commit::Quietly)
+        {
+            close();
+        }
+        else
+        {
+            showProblem(*problem);
+        }
+        return;
+    }
+    if (how == Commit::Next)
+    {
+        callbacks_.tabbed(index);
+        return;
+    }
+    close();
+    if (how == Commit::Stay)
+    {
+        callbacks_.finished();
+    }
+}
+
+void ChordField::showProblem(const std::string& message)
+{
+    style(true);
+    popup_.show(*this, juce::String::fromUTF8(message.c_str()));
+}
+
+void ChordField::clearProblem()
+{
+    popup_.dismiss();
+    style(false);
+}
+
+void ChordField::style(const bool problem)
+{
+    const auto& palette = paletteOf(*this);
+    const auto frame = problem ? palette.error : palette.selection;
+    setColour(backgroundColourId, palette.panel);
+    setColour(textColourId, palette.text);
+    setColour(outlineColourId, frame);
+    setColour(focusedOutlineColourId, frame);
+    repaint();
+}
+
+} // namespace guitarcomposer::plugin

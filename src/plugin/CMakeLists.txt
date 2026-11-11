@@ -67,9 +67,11 @@ target_sources(GuitarComposer PRIVATE
     ui/components/WindowSizeChoice.cpp
     ui/components/CapoMenu.cpp
     ui/components/ChordDiagram.cpp
+    ui/components/ErrorPopup.cpp
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/NoteNameGlyphs.cpp
     ui/fretboard/FretboardView.cpp
+    ui/sketch/ChordField.cpp
     ui/sketch/ChordRow.cpp
     ui/sketch/ChordRowView.cpp
     ui/SketchView.cpp
