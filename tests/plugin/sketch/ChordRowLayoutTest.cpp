@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/sketch/ChordRowLayout.h"
+
+#include "SketchTestData.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+using namespace guitarcomposer;
+using namespace guitarcomposer::plugin;
+using namespace guitarcomposer::sketch;
+using namespace testdata;
+using Catch::Matchers::WithinAbs;
+
+namespace
+{
+
+constexpr float kBeatWidth = 36.0f;
+constexpr float kBarWidth = 144.0f;
+constexpr float kVisible = 1200.0f;
+constexpr double kEighth = 0.5;
+constexpr float kReach = 6.0f;
+constexpr float kTolerance = 0.001f;
+constexpr std::size_t kLongSection = 16;
+
+ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
+{
+    return layoutChordRow(section, kCommonTime, grid, kBeatWidth, kVisible);
+}
+
+void checkSpan(const std::optional<RowSpan>& span, const float left, const float width)
+{
+    REQUIRE(span.has_value());
+    CHECK_THAT(span->left, WithinAbs(left, kTolerance));
+    CHECK_THAT(span->width, WithinAbs(width, kTolerance));
+}
+
+std::vector<const RowLine*> barLines(const ChordRowLayout& layout)
+{
+    std::vector<const RowLine*> bars;
+    for (const auto& line : layout.lines)
+    {
+        if (line.bar > 0)
+        {
+            bars.push_back(&line);
+        }
+    }
+    return bars;
+}
+
+std::vector<float> gridLinesBefore(const ChordRowLayout& layout, const float x)
+{
+    std::vector<float> grid;
+    for (const auto& line : layout.lines)
+    {
+        if (line.bar == 0 && line.x < x)
+        {
+            grid.push_back(line.x);
+        }
+    }
+    return grid;
+}
+
+} // namespace
+
+TEST_CASE("one-bar chords sit a bar apart", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    REQUIRE(layout.blocks.size() == 4);
+    checkSpan(layout.blocks[1], kBarWidth, kBarWidth);
+    CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth, kTolerance));
+}
+
+TEST_CASE("the ghost chord is one bar after the last chord", "[chord-row-layout]")
+{
+    checkSpan(layoutOf(fourChords()).ghost, 4 * kBarWidth, kBarWidth);
+}
+
+TEST_CASE("an empty section puts the ghost chord in bar 1", "[chord-row-layout]")
+{
+    checkSpan(layoutOf(Section{}).ghost, 0.0f, kBarWidth);
+}
+
+TEST_CASE("a full section has no ghost chord", "[chord-row-layout]")
+{
+    Section section;
+    section.slots.assign(kMaxSlotsPerSection, slot("C", 1.0));
+    CHECK_FALSE(layoutOf(section).ghost.has_value());
+}
+
+TEST_CASE("the row fills the view and runs one bar past the ghost", "[chord-row-layout]")
+{
+    CHECK_THAT(layoutOf(fourChords()).width, WithinAbs(kVisible, kTolerance));
+
+    Section longSection;
+    longSection.slots.assign(kLongSection, slot("C", kCommonTimeBar));
+    CHECK_THAT(layoutOf(longSection).width, WithinAbs((kLongSection + 2) * kBarWidth, kTolerance));
+}
+
+TEST_CASE("bar lines follow a three four section meter", "[chord-row-layout]")
+{
+    auto section = fourChords();
+    section.meter = analysis::Meter{{{.numerator = 3, .denominator = 4}}};
+
+    const auto layout = layoutOf(section);
+    const auto bars = barLines(layout);
+
+    REQUIRE(bars.size() >= 3);
+    for (std::size_t index = 0; index < 3; ++index)
+    {
+        CHECK_THAT(bars[index]->x, WithinAbs(static_cast<float>(index) * 3 * kBeatWidth, kTolerance));
+        CHECK(bars[index]->bar == static_cast<std::int32_t>(index) + 1);
+    }
+}
+
+TEST_CASE("grid lines split each bar at the grid step", "[chord-row-layout]")
+{
+    const auto grid = gridLinesBefore(layoutOf(fourChords()), kBarWidth);
+    REQUIRE(grid.size() == 7);
+    for (std::size_t index = 0; index < grid.size(); ++index)
+    {
+        CHECK_THAT(grid[index], WithinAbs(static_cast<float>(index + 1) * kBeatWidth / 2, kTolerance));
+    }
+}
+
+TEST_CASE("x and beats convert both ways", "[chord-row-layout]")
+{
+    CHECK_THAT(beatsAt(layoutOf(fourChords()), 180.0f), WithinAbs(5.0, kTolerance));
+}
+
+TEST_CASE("a gap is found only near a boundary between chords", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK(gapAt(layout, kBarWidth + 2, kReach) == 1);
+    CHECK_FALSE(gapAt(layout, kBarWidth / 2, kReach).has_value());
+    CHECK_FALSE(gapAt(layout, 0.0f, kReach).has_value());
+    CHECK_FALSE(gapAt(layout, 4 * kBarWidth, kReach).has_value());
+}
+
+TEST_CASE("dropping a chord on an earlier boundary moves it there", "[chord-row-layout]")
+{
+    CHECK(moveTargetAt(layoutOf(fourChords()), 3, 140.0f, false) == 1);
+}
+
+TEST_CASE("dropping a chord on a later boundary counts it as taken out", "[chord-row-layout]")
+{
+    CHECK(moveTargetAt(layoutOf(fourChords()), 0, 430.0f, false) == 2);
+}
+
+TEST_CASE("a chord that leaves a rest lands on the later boundary", "[chord-row-layout]")
+{
+    CHECK(moveTargetAt(layoutOf(fourChords()), 0, 430.0f, true) == 3);
+}
+
+TEST_CASE("dropping a chord on its own place changes nothing", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK(moveTargetAt(layout, 1, 150.0f, false) == 1);
+    CHECK(moveTargetAt(layout, 1, 285.0f, false) == 1);
+}
+
+TEST_CASE("the selected chord's edges reach both sides of a boundary", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    CHECK(hitAt(layout, 2 * kBarWidth - 1, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+    CHECK(hitAt(layout, 2 * kBarWidth + 1, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+    CHECK(hitAt(layout, kBarWidth + 1, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
+    CHECK(hitAt(layout, kBarWidth - 1, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
+}
+
+TEST_CASE("an unselected chord has no edges", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK(hitAt(layout, 2 * kBarWidth - 1, RowBand::Chords, std::nullopt, {.addButton = kReach, .edge = kReach}) ==
+          RowTarget{.hit = RowHit::Block, .index = 1});
+}
+
+TEST_CASE("gaps are hit only in the ruler", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    CHECK(hitAt(layout, 2 * kBarWidth + 1, RowBand::Ruler, 1, reach) == RowTarget{.hit = RowHit::Gap, .index = 2});
+    CHECK(hitAt(layout, kBarWidth / 2, RowBand::Ruler, std::nullopt, reach) == RowTarget{});
+}
+
+TEST_CASE("the first chord has no start edge", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK(hitAt(layout, 1.0f, RowBand::Chords, 0, {.addButton = kReach, .edge = kReach}) ==
+          RowTarget{.hit = RowHit::Block, .index = 0});
+}
+
+TEST_CASE("a short selected chord offers its nearer edge", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar), slot("G", kEighth), slot("D", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+    const float start = kBarWidth;
+    const float width = kBeatWidth / 2;
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    CHECK(hitAt(layout, start + 2, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
+    CHECK(hitAt(layout, start + width - 2, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+}
+
+TEST_CASE("blocks and the ghost chord are hit away from boundaries", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    CHECK(hitAt(layout, kBarWidth / 2, RowBand::Chords, std::nullopt, reach) ==
+          RowTarget{.hit = RowHit::Block, .index = 0});
+    CHECK(hitAt(layout, 4.5f * kBarWidth, RowBand::Chords, std::nullopt, reach) ==
+          RowTarget{.hit = RowHit::Ghost, .index = 4});
+    CHECK(hitAt(layout, 7 * kBarWidth, RowBand::Chords, std::nullopt, reach) == RowTarget{});
+}
+
+TEST_CASE("a full section offers no gap", "[chord-row-layout]")
+{
+    Section section;
+    section.slots.assign(kMaxSlotsPerSection, slot("C", 1.0));
+    const auto layout = layoutOf(section);
+    CHECK_FALSE(gapAt(layout, kBeatWidth, kReach).has_value());
+    CHECK(hitAt(layout, kBeatWidth, RowBand::Ruler, std::nullopt, {.addButton = kReach, .edge = kReach}) ==
+          RowTarget{});
+}
+
+TEST_CASE("a chord moved later pulls the chords it passes forward", "[chord-row-layout]")
+{
+    CHECK(indexAfterMove(0, 0, 2, false) == 2);
+    CHECK(indexAfterMove(1, 0, 2, false) == 0);
+    CHECK(indexAfterMove(2, 0, 2, false) == 1);
+    CHECK(indexAfterMove(3, 0, 2, false) == 3);
+}
+
+TEST_CASE("a chord moved earlier pushes the chords it passes back", "[chord-row-layout]")
+{
+    CHECK(indexAfterMove(3, 3, 1, false) == 1);
+    CHECK(indexAfterMove(0, 3, 1, false) == 0);
+    CHECK(indexAfterMove(1, 3, 1, false) == 2);
+    CHECK(indexAfterMove(2, 3, 1, false) == 3);
+}
+
+TEST_CASE("a chord that leaves a rest pushes back everything after its landing", "[chord-row-layout]")
+{
+    CHECK(indexAfterMove(0, 0, 3, true) == 0);
+    CHECK(indexAfterMove(2, 0, 3, true) == 2);
+    CHECK(indexAfterMove(3, 0, 3, true) == 4);
+}
+
+TEST_CASE("a click past the last chord hits no block", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK_FALSE(blockAt(layout, 600.0f).has_value());
+    CHECK(blockAt(layout, 10.0f) == 0);
+}

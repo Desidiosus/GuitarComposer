@@ -49,6 +49,7 @@ target_sources(GuitarComposer PRIVATE
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
     sketch/ChordText.cpp
+    sketch/ChordRowLayout.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp
