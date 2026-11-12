@@ -301,6 +301,14 @@ TEST_CASE("an unknown role is cleared and moods lose empty and repeated words", 
     CHECK(section.moods == std::vector<std::string>{"dark", "calm"});
 }
 
+TEST_CASE("loaded moods keep list words only and at most three", "[sketch-state]")
+{
+    const auto tree =
+        sketchTree(oneSection({.name = "Verse", .moods = {"summery", "dark", "calm", "dark", "warm", "tense"}}));
+
+    CHECK(restored(tree).sections.front().moods == std::vector<std::string>{"dark", "calm", "warm"});
+}
+
 TEST_CASE("an unknown scale loads as no scale", "[sketch-state]")
 {
     const Sketch sketch{.scale = key(theory::Letter::E, theory::kNatural, "aeolian")};

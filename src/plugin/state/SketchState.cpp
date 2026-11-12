@@ -2,6 +2,7 @@
 #include "plugin/state/SketchState.h"
 
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/sketch/Moods.h"
 #include "engine/sketch/Repeat.h"
 #include "engine/sketch/SketchChord.h"
 #include "engine/text/Number.h"
@@ -295,16 +296,12 @@ bool keepsItsChords(const sketch::Repeat& repeat, const RestoredSlots& restored)
 
 std::vector<std::string> restoreMoods(const juce::ValueTree& section)
 {
-    std::vector<std::string> moods;
+    std::vector<std::string> words;
     for (const auto& mood : childrenOfType(section, sketchIds::kMood))
     {
-        if (auto text = mood.getProperty(sketchIds::kText).toString().toStdString();
-            !text.empty() && !std::ranges::contains(moods, text))
-        {
-            moods.push_back(std::move(text));
-        }
+        words.push_back(mood.getProperty(sketchIds::kText).toString().toStdString());
     }
-    return moods;
+    return sketch::keptMoods(words);
 }
 
 juce::ValueTree sectionTree(const sketch::Section& section)
