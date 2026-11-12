@@ -24,6 +24,10 @@ constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
 constexpr std::string_view kAddSectionStep = "Add section";
+constexpr std::string_view kRenameSectionStep = "Rename section";
+constexpr std::string_view kDuplicateSectionStep = "Duplicate section";
+constexpr std::string_view kClearSectionStep = "Clear section";
+constexpr std::string_view kDeleteSectionStep = "Delete section";
 
 analysis::Meter currentSongMeter()
 {
@@ -112,7 +116,12 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
 
 SectionTabs::Callbacks SketchView::tabCallbacks()
 {
-    return {.opened = [this](const sketch::SectionId id) { openSection(id); }, .added = [this] { addSection(); }};
+    return {.opened = [this](const sketch::SectionId id) { openSection(id); },
+            .added = [this] { addSection(); },
+            .renamed = [this](const sketch::SectionId id, const std::string& name) { renameSection(id, name); },
+            .duplicated = [this](const sketch::SectionId id) { duplicateSection(id); },
+            .clearAsked = [this](const sketch::SectionId id) { askToClear(id); },
+            .deleteAsked = [this](const sketch::SectionId id) { askToDelete(id); }};
 }
 
 const sketch::Section& SketchView::sectionOpenIn(const sketch::Sketch& sketch) const
@@ -162,6 +171,89 @@ void SketchView::addAndOpen(const std::string_view stepName,
 void SketchView::addSection()
 {
     addAndOpen(kAddSectionStep, [](sketch::Sketch& sketch) { return sketch::addSection(sketch); });
+}
+
+void SketchView::renameSection(const sketch::SectionId id, const std::string& name)
+{
+    editSectionWithId(kRenameSectionStep, id, [&name](sketch::Sketch& sketch, const std::size_t index)
+                      { sketch::renameSection(sketch.sections[index], name); });
+    refresh();
+}
+
+void SketchView::duplicateSection(const sketch::SectionId id)
+{
+    addAndOpen(kDuplicateSectionStep,
+               [id](sketch::Sketch& sketch)
+               {
+                   const auto index = sketch::indexOf(sketch, id);
+                   return index ? sketch::duplicateSection(sketch, *index) : std::nullopt;
+               });
+}
+
+const sketch::Section* SketchView::shownSectionWithId(const sketch::SectionId id) const
+{
+    const auto& sketch = shown_->sketch;
+    const auto index = sketch::indexOf(sketch, id);
+    return index ? &sketch.sections[*index] : nullptr;
+}
+
+void SketchView::confirmFor(const sketch::SectionId id, Confirmation confirmation, std::function<void()> act)
+{
+    confirming_ = id;
+    confirm_.show(*this, std::move(confirmation), std::move(act));
+}
+
+void SketchView::askToClear(const sketch::SectionId id)
+{
+    const auto* section = shownSectionWithId(id);
+    if (section == nullptr)
+    {
+        return;
+    }
+    const auto message = "Clear " + juce::String(section->name) + "? Its chords, role and moods will be removed.";
+    confirmFor(id, {.message = message, .action = "Clear"},
+               [this, id]
+               {
+                   editor_.finishTyping();
+                   editSectionWithId(kClearSectionStep, id, [](sketch::Sketch& sketch, const std::size_t index)
+                                     { sketch::clearSection(sketch.sections[index]); });
+                   refresh();
+               });
+}
+
+void SketchView::askToDelete(const sketch::SectionId id)
+{
+    const auto* section = shownSectionWithId(id);
+    if (section == nullptr)
+    {
+        return;
+    }
+    if (sketch::isCleared(*section))
+    {
+        deleteSection(id);
+        return;
+    }
+    const auto message = "Delete " + juce::String(section->name) + "? Its chords, role and moods go with it.";
+    confirmFor(id, {.message = message, .action = "Delete"}, [this, id] { deleteSection(id); });
+}
+
+void SketchView::deleteSection(const sketch::SectionId id)
+{
+    editor_.finishTyping();
+    std::optional<std::size_t> removed;
+    editSectionWithId(kDeleteSectionStep, id,
+                      [&removed](sketch::Sketch& sketch, const std::size_t index)
+                      {
+                          if (sketch::deleteSection(sketch, index))
+                          {
+                              removed = index;
+                          }
+                      });
+    if (removed && id == processor_.openSection())
+    {
+        processor_.setOpenSection(leftOfRemoved(processor_.sketch(), *removed));
+    }
+    refresh();
 }
 
 SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, const std::size_t index,
@@ -254,6 +346,15 @@ void SketchView::changeListenerCallback(juce::ChangeBroadcaster*)
     refresh();
 }
 
+void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
+{
+    if (confirming_ && !sketch::indexOf(sketch, *confirming_))
+    {
+        confirming_.reset();
+        confirm_.dismiss();
+    }
+}
+
 SketchView::Shown SketchView::readShown() const
 {
     auto shown = processor_.userSettings().read(
@@ -279,6 +380,7 @@ void SketchView::refresh()
     auto shown = readShown();
     shown.open = stillOpen(shown.sketch, processor_.openSection());
     processor_.setOpenSection(shown.open);
+    dismissConfirmWithoutSection(shown.sketch);
     if (shown == shown_)
     {
         return;

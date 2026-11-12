@@ -42,6 +42,10 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     {
         std::function<void(sketch::SectionId)> opened;
         std::function<void()> added;
+        std::function<void(sketch::SectionId, std::string)> renamed;
+        std::function<void(sketch::SectionId)> duplicated;
+        std::function<void(sketch::SectionId)> clearAsked;
+        std::function<void(sketch::SectionId)> deleteAsked;
     };
 
     explicit SectionTabs(Callbacks callbacks);
@@ -63,11 +67,14 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
         void paint(juce::Graphics& g) override;
         void mouseMove(const juce::MouseEvent& event) override;
         void mouseExit(const juce::MouseEvent& event) override;
+        void mouseDown(const juce::MouseEvent& event) override;
         void mouseUp(const juce::MouseEvent& event) override;
+        void mouseDoubleClick(const juce::MouseEvent& event) override;
         void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
       private:
         SectionTabs& owner_;
+        std::optional<sketch::SectionId> pressed_;
     };
 
     class AddTab final : public juce::Button
@@ -95,6 +102,10 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     [[nodiscard]] std::optional<sketch::SectionId> idAt(juce::Point<float> position) const;
     void setHover(std::optional<sketch::SectionId> id);
     void showHoverHint();
+    void showTabMenu(std::size_t index);
+    void startRename(sketch::SectionId id);
+    std::optional<sketch::SectionId> endRename();
+    void commitRename();
     void paintTab(juce::Graphics& g, std::size_t index) const;
     void paintAddTab(juce::Graphics& g, juce::Rectangle<float> area, bool highlighted) const;
 
@@ -107,6 +118,8 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     Strip strip_{*this};
     AddTab add_{*this};
     juce::ScrollBar scrollBar_{false};
+    juce::TextEditor nameField_;
+    std::optional<sketch::SectionId> renaming_;
 };
 
 } // namespace guitarcomposer::plugin

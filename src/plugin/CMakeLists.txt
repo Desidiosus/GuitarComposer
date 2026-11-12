@@ -59,6 +59,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/IconButton.cpp
     ui/components/TopBar.cpp
     ui/components/StatusBar.cpp
+    ui/components/ConfirmPopup.cpp
     ui/components/SegmentedChoice.cpp
     ui/components/Switch.cpp
     ui/components/NumberStepper.cpp

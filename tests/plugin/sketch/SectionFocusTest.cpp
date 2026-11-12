@@ -32,6 +32,21 @@ SectionId idAt(const Sketch& sketch, const std::size_t index)
 
 } // namespace
 
+TEST_CASE("deleting a tab opens the tab to its left", "[section-focus]")
+{
+    const auto sketch = sketchOf({"Intro", "Chorus"});
+
+    CHECK(leftOfRemoved(sketch, 1) == idAt(sketch, 0));
+    CHECK(leftOfRemoved(sketch, 2) == idAt(sketch, 1));
+}
+
+TEST_CASE("deleting the first tab opens the new first tab", "[section-focus]")
+{
+    const auto sketch = sketchOf({"Verse", "Chorus"});
+
+    CHECK(leftOfRemoved(sketch, 0) == idAt(sketch, 0));
+}
+
 TEST_CASE("the open section stays open while it exists", "[section-focus]")
 {
     const auto sketch = sketchOf({"Intro", "Verse"});

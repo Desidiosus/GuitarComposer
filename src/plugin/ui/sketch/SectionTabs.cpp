@@ -28,6 +28,19 @@ constexpr float kOutlineWidth = 1.0f;
 constexpr float kClosedLineMix = 0.5f;
 constexpr std::array kDash{4.0f, 3.0f};
 
+enum class TabMenuItem : std::int32_t
+{
+    Rename = 1,
+    Duplicate,
+    Clear,
+    Delete
+};
+
+std::int32_t idOf(const TabMenuItem item)
+{
+    return static_cast<std::int32_t>(item);
+}
+
 juce::Path topRoundedTab(const juce::Rectangle<float> area)
 {
     auto path = topRoundedEdge(area);
@@ -65,15 +78,37 @@ void SectionTabs::Strip::mouseExit(const juce::MouseEvent&)
     owner_.setHover(std::nullopt);
 }
 
+void SectionTabs::Strip::mouseDown(const juce::MouseEvent& event)
+{
+    const auto tab = owner_.tabAt(event.position);
+    pressed_ = tab ? std::optional(owner_.model_.tabs[*tab].id) : std::nullopt;
+    owner_.commitRename();
+    if (tab && event.mods.isPopupMenu())
+    {
+        owner_.showTabMenu(*tab);
+    }
+}
+
+void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
+{
+    if (const auto tab = owner_.tabAt(event.position); tab && !event.mods.isPopupMenu())
+    {
+        owner_.startRename(owner_.model_.tabs[*tab].id);
+    }
+}
+
+// Opens the tab pressed rather than the one under the pointer now,
+// because committing a rename on mouse down can resize the tabs.
 void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
 {
+    const auto pressed = std::exchange(pressed_, std::nullopt);
     if (event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
     {
         return;
     }
-    if (const auto tab = owner_.tabAt(event.position); tab && owner_.callbacks_.opened)
+    if (pressed && owner_.callbacks_.opened)
     {
-        owner_.callbacks_.opened(owner_.model_.tabs[*tab].id);
+        owner_.callbacks_.opened(*pressed);
     }
 }
 
@@ -109,6 +144,87 @@ SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
     addAndMakeVisible(clip_);
     addAndMakeVisible(add_);
     addChildComponent(scrollBar_);
+
+    nameField_.setMultiLine(false);
+    nameField_.setInputRestrictions(sketch::kMaxSectionNameLength);
+    nameField_.setSelectAllWhenFocused(true);
+    nameField_.onReturnKey = [this] { commitRename(); };
+    nameField_.onEscapeKey = [this] { endRename(); };
+    nameField_.onFocusLost = [this] { commitRename(); };
+    strip_.addChildComponent(nameField_);
+}
+
+void SectionTabs::showTabMenu(const std::size_t index)
+{
+    const bool onlyTab = model_.tabs.size() == 1;
+    juce::PopupMenu menu;
+    menu.addItem(idOf(TabMenuItem::Rename), "Rename");
+    menu.addItem(idOf(TabMenuItem::Duplicate), "Duplicate", !full());
+    menu.addItem(idOf(TabMenuItem::Clear), "Clear", !model_.tabs[index].cleared);
+    menu.addSeparator();
+    menu.addItem(idOf(TabMenuItem::Delete), "Delete", !onlyTab);
+    const auto area = strip_.localAreaToGlobal(tabBounds(index)).toNearestInt();
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&strip_).withTargetScreenArea(area),
+                       [safe = SafePointer(this), id = model_.tabs[index].id](const std::int32_t chosen)
+                       {
+                           if (safe == nullptr || !safe->indexOf(id))
+                           {
+                               return;
+                           }
+                           const auto& callbacks = safe->callbacks_;
+                           switch (static_cast<TabMenuItem>(chosen))
+                           {
+                           case TabMenuItem::Rename:
+                               safe->startRename(id);
+                               break;
+                           case TabMenuItem::Duplicate:
+                               callbacks.duplicated(id);
+                               break;
+                           case TabMenuItem::Clear:
+                               callbacks.clearAsked(id);
+                               break;
+                           case TabMenuItem::Delete:
+                               callbacks.deleteAsked(id);
+                               break;
+                           default:
+                               break;
+                           }
+                       });
+}
+
+void SectionTabs::startRename(const sketch::SectionId id)
+{
+    const auto index = indexOf(id);
+    if (!index)
+    {
+        return;
+    }
+    scrollToShow(*index);
+    renaming_ = id;
+    nameField_.setFont(textFont(*this).boldened());
+    nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
+    nameField_.setBounds(tabBounds(*index).withTrimmedTop(roleLineHeight()).reduced(kOutlineWidth * 2).toNearestInt());
+    nameField_.setVisible(true);
+    nameField_.grabKeyboardFocus();
+    nameField_.selectAll();
+}
+
+std::optional<sketch::SectionId> SectionTabs::endRename()
+{
+    const auto id = std::exchange(renaming_, std::nullopt);
+    if (id)
+    {
+        nameField_.setVisible(false);
+    }
+    return id;
+}
+
+void SectionTabs::commitRename()
+{
+    if (const auto id = endRename(); id && callbacks_.renamed)
+    {
+        callbacks_.renamed(*id, nameField_.getText().toStdString());
+    }
 }
 
 void SectionTabs::setModel(SectionTabsModel model)
@@ -117,8 +233,13 @@ void SectionTabs::setModel(SectionTabsModel model)
     {
         return;
     }
-    const bool opened = model.open != model_.open || model.tabs.size() != model_.tabs.size();
+    const bool countChanged = model.tabs.size() != model_.tabs.size();
+    const bool opened = model.open != model_.open || countChanged;
     model_ = std::move(model);
+    if (renaming_ && !indexOf(*renaming_))
+    {
+        endRename();
+    }
     setHint(add_, {.label = kSectionsHintLabel, .text = full() ? kFullHint : juce::String(kAddHint)});
     add_.setMouseCursor(full() ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
     relayout();

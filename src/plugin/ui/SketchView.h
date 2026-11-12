@@ -6,6 +6,7 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/SectionEditor.h"
 
@@ -46,6 +47,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
 
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
 
+    void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
     [[nodiscard]] Shown readShown() const;
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
@@ -56,6 +58,13 @@ class SketchView final : public juce::Component, juce::ChangeListener
                            const std::function<void(sketch::Sketch&, std::size_t)>& change) const;
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(sketch::Sketch&)>& add);
     void addSection();
+    void renameSection(sketch::SectionId id, const std::string& name);
+    void duplicateSection(sketch::SectionId id);
+    [[nodiscard]] const sketch::Section* shownSectionWithId(sketch::SectionId id) const;
+    void confirmFor(sketch::SectionId id, Confirmation confirmation, std::function<void()> act);
+    void askToClear(sketch::SectionId id);
+    void askToDelete(sketch::SectionId id);
+    void deleteSection(sketch::SectionId id);
     [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
@@ -69,7 +78,9 @@ class SketchView final : public juce::Component, juce::ChangeListener
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
     SectionEditor editor_;
+    ConfirmPopup confirm_;
     std::optional<Shown> shown_;
+    std::optional<sketch::SectionId> confirming_;
 };
 
 } // namespace guitarcomposer::plugin
