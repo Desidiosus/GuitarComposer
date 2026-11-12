@@ -13,6 +13,7 @@ namespace
 {
 
 constexpr std::int32_t kVersionBeforeUserSettings = 2;
+constexpr std::uint64_t kSavedSectionId = 1234;
 
 } // namespace
 
@@ -78,8 +79,9 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     state.instrument =
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
     state.previewSound = false;
+    state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
           R"(<GuitarComposerState formatVersion="4" previewSound="0">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
-          R"(<Sketch><Section name=""/></Sketch></GuitarComposerState>)");
+          R"(<Sketch><Section id="00000000000004d2" name=""/></Sketch></GuitarComposerState>)");
 }

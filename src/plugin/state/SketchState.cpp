@@ -15,6 +15,7 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -29,6 +30,8 @@ namespace
 {
 
 namespace sketchIds = ids::sketch;
+
+constexpr std::int32_t kHexBase = 16;
 
 constexpr Names<sketch::SectionRole, 9> kRoleNames{{
     {sketch::SectionRole::Intro, "intro"},
@@ -307,6 +310,7 @@ std::vector<std::string> restoreMoods(const juce::ValueTree& section)
 juce::ValueTree sectionTree(const sketch::Section& section)
 {
     juce::ValueTree tree(sketchIds::kSection);
+    tree.setProperty(sketchIds::kId, sectionIdText(section.id), nullptr);
     tree.setProperty(sketchIds::kName, juce::String(section.name), nullptr);
     if (section.role)
     {
@@ -361,6 +365,24 @@ std::optional<theory::Scale> restoreScale(const juce::ValueTree& saved, const th
 
 } // namespace
 
+juce::String sectionIdText(const sketch::SectionId id)
+{
+    return {std::format("{:016x}", std::to_underlying(id))};
+}
+
+std::optional<sketch::SectionId> sectionIdFrom(const juce::var& value)
+{
+    const auto text = value.toString().toStdString();
+    std::uint64_t id = 0;
+    const auto* const end = text.data() + text.size();
+    if (const auto [stop, error] = std::from_chars(text.data(), end, id, kHexBase);
+        error != std::errc{} || stop != end || id == 0)
+    {
+        return std::nullopt;
+    }
+    return sketch::SectionId{id};
+}
+
 juce::ValueTree sketchTree(const sketch::Sketch& sketch)
 {
     juce::ValueTree tree(sketchIds::kSketch);
@@ -385,7 +407,13 @@ sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalog
     sketch.scale = restoreChild(saved, sketchIds::kScale, restoreScale, catalogue);
     for (const auto& section : childrenOfType(saved, sketchIds::kSection) | std::views::take(sketch::kMaxSections))
     {
-        sketch.sections.push_back(restoreSection(section, catalogue));
+        auto restoredSection = restoreSection(section, catalogue);
+        if (const auto id = sectionIdFrom(section.getProperty(sketchIds::kId));
+            id && !std::ranges::contains(sketch.sections, *id, &sketch::Section::id))
+        {
+            restoredSection.id = *id;
+        }
+        sketch.sections.push_back(std::move(restoredSection));
     }
     if (sketch.sections.empty())
     {

@@ -9,7 +9,9 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <random>
 #include <ranges>
+#include <tuple>
 #include <utility>
 
 namespace guitarcomposer::sketch
@@ -353,6 +355,47 @@ void moveSlotStart(Section& section, const std::size_t index, const double start
     const double newStart = std::clamp(nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
     section.slots[index - 1].lengthBeats = newStart - previousStart;
     section.slots[index].lengthBeats = endBeats - newStart;
+}
+
+namespace
+{
+
+// Seeded from four device values so that two plugin instances practically never share an id sequence.
+std::mt19937_64 seededGenerator()
+{
+    std::random_device device;
+    std::seed_seq seed{device(), device(), device(), device()};
+    return std::mt19937_64(seed);
+}
+
+} // namespace
+
+SectionId newSectionId()
+{
+    thread_local auto generator = seededGenerator();
+    std::uint64_t id = 0;
+    while (id == 0)
+    {
+        id = generator();
+    }
+    return SectionId{id};
+}
+
+namespace
+{
+
+// Naming every member makes a new Section field fail to compile here, so equality can't miss it.
+auto contentsOf(const Section& section)
+{
+    const auto& [id, name, role, moods, meter, slots, repeat] = section;
+    return std::tie(name, role, moods, meter, slots, repeat);
+}
+
+} // namespace
+
+bool Section::operator==(const Section& other) const
+{
+    return contentsOf(*this) == contentsOf(other);
 }
 
 } // namespace guitarcomposer::sketch

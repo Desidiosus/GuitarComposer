@@ -38,6 +38,7 @@ TEST_CASE("a duplicate is a numbered copy right after the original", "[sketch]")
     REQUIRE(copyIndex == 2);
     CHECK(namesOf(sketch) == std::vector<std::string>{"Intro", "Verse", "Verse 2", "Chorus"});
     auto copy = sketch.sections[*copyIndex];
+    CHECK(copy.id != sketch.sections[1].id);
     copy.name = verse.name;
     CHECK(copy == verse);
 }

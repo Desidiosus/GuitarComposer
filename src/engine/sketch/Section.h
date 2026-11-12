@@ -76,8 +76,17 @@ enum class Joins : std::uint8_t
     Previous
 };
 
+enum class SectionId : std::uint64_t
+{
+};
+
+/// Random, so a new id can't clash with an id loaded from a saved sketch. Never SectionId{}, which stands for no
+/// section.
+[[nodiscard]] SectionId newSectionId();
+
 struct Section
 {
+    SectionId id = newSectionId();
     std::string name{};
     std::optional<SectionRole> role{};
     std::vector<std::string> moods{};
@@ -90,7 +99,8 @@ struct Section
     // An index past the last slot gives the section's length.
     [[nodiscard]] double startBeatsOf(std::size_t index) const;
 
-    bool operator==(const Section&) const = default;
+    /// Compares the contents, not the id, so a copy with a new id still equals its original.
+    bool operator==(const Section& other) const;
 };
 
 // `songMeter` counts from the section's start.

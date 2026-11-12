@@ -24,6 +24,7 @@ namespace
 
 constexpr double kHalfBar = 2.0;
 constexpr std::int32_t kThreePasses = 3;
+constexpr std::uint64_t kSavedSectionId = 1234;
 
 Sketch roundTrip(const Sketch& sketch)
 {
@@ -109,6 +110,45 @@ TEST_CASE("a sketch with every field saves and loads back equal", "[sketch-state
 TEST_CASE("a new sketch saves and loads back as a new sketch", "[sketch-state]")
 {
     CHECK(roundTrip(Sketch{}) == Sketch{});
+}
+
+TEST_CASE("section ids save and load back", "[sketch-state]")
+{
+    const Sketch sketch{.sections = {{.name = "Verse"}, {.name = "Chorus"}}};
+
+    const auto loaded = roundTrip(sketch);
+
+    CHECK(loaded.sections[0].id == sketch.sections[0].id);
+    CHECK(loaded.sections[1].id == sketch.sections[1].id);
+}
+
+TEST_CASE("an id with text after the number loads as a new id", "[sketch-state]")
+{
+    auto tree = sketchTree(oneSection({.name = "Verse"}));
+    firstSection(tree).setProperty(ids::sketch::kId, sectionIdText(SectionId{kSavedSectionId}) + " old", nullptr);
+
+    CHECK(restored(tree).sections.front().id != SectionId{kSavedSectionId});
+}
+
+TEST_CASE("a saved id of zero loads with a new id", "[sketch-state]")
+{
+    auto tree = sketchTree(oneSection({.name = "Verse"}));
+    firstSection(tree).setProperty(ids::sketch::kId, sectionIdText(SectionId{}), nullptr);
+
+    CHECK(restored(tree).sections.front().id != SectionId{});
+}
+
+TEST_CASE("a section repeating an earlier id loads with a new id", "[sketch-state]")
+{
+    const Sketch sketch{.sections = {{.name = "Verse"}, {.name = "Chorus"}}};
+    auto tree = sketchTree(sketch);
+    childrenOfType(tree, ids::sketch::kSection)[1].setProperty(ids::sketch::kId, sectionIdText(sketch.sections[0].id),
+                                                               nullptr);
+
+    const auto loaded = restored(tree);
+
+    CHECK(loaded.sections[0].id == sketch.sections[0].id);
+    CHECK(loaded.sections[1].id != sketch.sections[0].id);
 }
 
 TEST_CASE("every catalogue chord on every root loads back equal", "[sketch-state]")

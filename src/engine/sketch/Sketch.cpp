@@ -80,6 +80,7 @@ std::optional<std::size_t> duplicateSection(Sketch& sketch, const std::size_t in
         return std::nullopt;
     }
     Section copy = sketch.sections[index];
+    copy.id = newSectionId();
     copy.name = duplicateName(sketch.sections, copy.name);
     const std::size_t copyIndex = index + 1;
     sketch.sections.insert(sketch.sections.begin() + static_cast<std::ptrdiff_t>(copyIndex), std::move(copy));

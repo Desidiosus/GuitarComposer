@@ -5,6 +5,7 @@
 #include "engine/theory/Catalogue.h"
 
 #include <juce_data_structures/juce_data_structures.h>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -16,6 +17,7 @@ inline const juce::Identifier kScale{"Scale"};
 inline const juce::Identifier kTonic{"tonic"};
 inline const juce::Identifier kType{"type"};
 inline const juce::Identifier kSection{"Section"};
+inline const juce::Identifier kId{"id"};
 inline const juce::Identifier kName{"name"};
 inline const juce::Identifier kRole{"role"};
 inline const juce::Identifier kMood{"Mood"};
@@ -41,6 +43,9 @@ inline const juce::Identifier kEnding{"Ending"};
 inline const juce::Identifier kSlots{"slots"};
 } // namespace ids::sketch
 
+juce::String sectionIdText(sketch::SectionId id);
+/// Nothing for text that is not a saved id, including the id of no section
+std::optional<sketch::SectionId> sectionIdFrom(const juce::var& value);
 juce::ValueTree sketchTree(const sketch::Sketch& sketch);
 sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalogue& catalogue);
 
