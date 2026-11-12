@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -544,4 +545,58 @@ TEST_CASE("slot lengths a rounding error apart are equal", "[section]")
     constexpr double kSum = 0.3;
     CHECK(noChord(kTenth + kFifth) == noChord(kSum));
     CHECK_FALSE(noChord(kSum) == noChord(kFifth));
+}
+
+TEST_CASE("clearing keeps only the name and id", "[sketch]")
+{
+    Section section{.name = "Verse",
+                    .role = SectionRole::Verse,
+                    .moods = {"dark"},
+                    .meter = kCommonTime,
+                    .slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar)},
+                    .repeat = Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 2}};
+    REQUIRE_FALSE(isCleared(section));
+    const auto id = section.id;
+
+    clearSection(section);
+
+    CHECK(section.id == id);
+    CHECK(section == Section{.name = "Verse"});
+    CHECK(isCleared(section));
+}
+
+TEST_CASE("renaming trims spaces", "[sketch]")
+{
+    Section section{.name = "Section 2"};
+
+    CHECK(renameSection(section, "  Chorus "));
+    CHECK(section.name == "Chorus");
+}
+
+TEST_CASE("renaming cuts a long name to the limit in characters", "[sketch]")
+{
+    std::string longName;
+    for (std::size_t count = 0; count <= kMaxSectionNameLength; ++count)
+    {
+        longName += "é";
+    }
+    Section section{.name = "Verse"};
+
+    CHECK(renameSection(section, longName));
+    CHECK(section.name == longName.substr(0, longName.size() - std::string("é").size()));
+}
+
+TEST_CASE("a cut name loses the spaces at its new end", "[sketch]")
+{
+    const auto name = std::string(kMaxSectionNameLength - 1, 'a') + "  b";
+
+    CHECK(sectionNameFrom(name) == std::string(kMaxSectionNameLength - 1, 'a'));
+}
+
+TEST_CASE("an empty name keeps the old one", "[sketch]")
+{
+    Section section{.name = "Verse"};
+
+    CHECK_FALSE(renameSection(section, "   "));
+    CHECK(section.name == "Verse");
 }

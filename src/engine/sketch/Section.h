@@ -10,6 +10,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace guitarcomposer::sketch
@@ -76,6 +77,8 @@ enum class Joins : std::uint8_t
     Previous
 };
 
+inline constexpr std::size_t kMaxSectionNameLength = 40;
+
 enum class SectionId : std::uint64_t
 {
 };
@@ -121,5 +124,12 @@ void deleteSlot(Section& section, std::size_t index);
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
 void moveSlotStart(Section& section, std::size_t index, double startBeats, double gridStepBeats);
+
+void clearSection(Section& section);
+[[nodiscard]] bool isCleared(const Section& section);
+/// Trimmed and cut to sketch::kMaxSectionNameLength characters
+[[nodiscard]] std::string sectionNameFrom(std::string_view name);
+/// A name that is empty after trimming leaves the section unchanged and returns false.
+bool renameSection(Section& section, std::string_view name);
 
 } // namespace guitarcomposer::sketch

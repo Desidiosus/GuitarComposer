@@ -102,7 +102,7 @@ TEST_CASE("a sketch with every field saves and loads back equal", "[sketch-state
                          .passCount = kThreePasses,
                          .endings = {ending(1, {1, 2}), ending(2, {3})}}};
     const Sketch sketch{.scale = key(theory::Letter::E, theory::kNatural, "aeolian"),
-                        .sections = {verse, {.slots = {slot("G", kCommonTimeBar)}}}};
+                        .sections = {verse, {.name = "Chorus", .slots = {slot("G", kCommonTimeBar)}}}};
 
     CHECK(roundTrip(sketch) == sketch);
 }
@@ -165,7 +165,8 @@ TEST_CASE("every catalogue chord on every root loads back equal", "[sketch-state
             {
                 const theory::Chord chord(root, quality.formula, bass);
                 const SketchChord saved{.midiNotes = guitar::blockVoicing(chord), .name = chord};
-                const auto sketch = oneSection({.slots = {{.chord = saved, .lengthBeats = kCommonTimeBar}}});
+                const auto sketch =
+                    oneSection({.name = "Verse", .slots = {{.chord = saved, .lengthBeats = kCommonTimeBar}}});
                 CHECK(roundTrip(sketch) == sketch);
             }
         }
@@ -174,7 +175,7 @@ TEST_CASE("every catalogue chord on every root loads back equal", "[sketch-state
 
 TEST_CASE("slot lengths load back exactly", "[sketch-state]")
 {
-    const auto sketch = oneSection({.slots = {noChord(0.1 + 0.2), noChord(1.0 / 3.0)}});
+    const auto sketch = oneSection({.name = "Verse", .slots = {noChord(0.1 + 0.2), noChord(1.0 / 3.0)}});
 
     CHECK(roundTrip(sketch) == sketch);
 }
@@ -217,7 +218,8 @@ TEST_CASE("a name that cannot be read is dropped and the chord kept", "[sketch-s
 TEST_CASE("a grip for another tuning loads with its chord", "[sketch-state]")
 {
     const auto sketch = oneSection(
-        {.slots = {{.chord = shaped("Em", guitar::Shape{{0, 0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBar}}});
+        {.name = "Verse",
+         .slots = {{.chord = shaped("Em", guitar::Shape{{0, 0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBar}}});
 
     CHECK(roundTrip(sketch) == sketch);
 }
@@ -328,4 +330,21 @@ TEST_CASE("loading keeps the first 64 sections and the first 64 slots of each", 
 
     CHECK(sections.size() == kMaxSections);
     CHECK(sections.back().slots.size() == kMaxSlotsPerSection);
+}
+
+TEST_CASE("a saved name longer than the limit loads cut", "[sketch-state]")
+{
+    auto tree = sketchTree(oneSection({.name = "Verse"}));
+    firstSection(tree).setProperty(ids::sketch::kName, juce::String(std::string(kMaxSectionNameLength + 5, 'a')),
+                                   nullptr);
+
+    CHECK(restored(tree).sections.front().name == std::string(kMaxSectionNameLength, 'a'));
+}
+
+TEST_CASE("a saved blank name loads as the next free section name", "[sketch-state]")
+{
+    auto tree = sketchTree({.sections = {{.name = "Section 1"}, {.name = "Verse"}}});
+    childrenOfType(tree, ids::sketch::kSection)[1].setProperty(ids::sketch::kName, "  ", nullptr);
+
+    CHECK(restored(tree).sections[1].name == "Section 2");
 }

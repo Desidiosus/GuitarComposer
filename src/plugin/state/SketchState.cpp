@@ -339,7 +339,8 @@ juce::ValueTree sectionTree(const sketch::Section& section)
 sketch::Section restoreSection(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
 {
     auto restored = restoreSlots(saved, catalogue);
-    sketch::Section section{.name = saved.getProperty(sketchIds::kName).toString().toStdString(),
+    sketch::Section section{.name =
+                                sketch::sectionNameFrom(saved.getProperty(sketchIds::kName).toString().toStdString()),
                             .role = findChoice(saved.getProperty(sketchIds::kRole), kRoleNames),
                             .moods = restoreMoods(saved)};
     section.meter = restoreChild(saved, sketchIds::kMeter, restoreMeter);
@@ -413,11 +414,15 @@ sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalog
         {
             restoredSection.id = *id;
         }
+        if (restoredSection.name.empty())
+        {
+            restoredSection.name = sketch::newSectionName(sketch.sections);
+        }
         sketch.sections.push_back(std::move(restoredSection));
     }
     if (sketch.sections.empty())
     {
-        sketch.sections.emplace_back();
+        sketch.sections = sketch::Sketch{}.sections;
     }
     return sketch;
 }

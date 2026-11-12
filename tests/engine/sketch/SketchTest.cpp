@@ -43,6 +43,26 @@ TEST_CASE("a duplicate is a numbered copy right after the original", "[sketch]")
     CHECK(copy == verse);
 }
 
+TEST_CASE("a duplicate of a longest name stays within the limit", "[sketch]")
+{
+    const std::string longest(kMaxSectionNameLength, 'a');
+    auto sketch = sketchOf({{.name = longest}});
+
+    duplicateSection(sketch, 0);
+
+    CHECK(sketch.sections[1].name == std::string(kMaxSectionNameLength - 2, 'a') + " 2");
+}
+
+TEST_CASE("a duplicate name cut at a space keeps one space", "[sketch]")
+{
+    const std::string word(kMaxSectionNameLength - 3, 'a');
+    auto sketch = sketchOf({{.name = word + " xy"}});
+
+    duplicateSection(sketch, 0);
+
+    CHECK(sketch.sections[1].name == word + " 2");
+}
+
 TEST_CASE("a duplicate skips numbers already in use", "[sketch]")
 {
     auto sketch = sketchOf({{.name = "Verse"}, {.name = "Verse 2"}});
@@ -82,13 +102,66 @@ TEST_CASE("duplicating a missing section changes nothing", "[sketch]")
     CHECK(sketch == original);
 }
 
-TEST_CASE("a new sketch has no scale and one unlabelled empty section", "[sketch]")
+TEST_CASE("a new sketch has no scale and one empty section 1", "[sketch]")
 {
     const Sketch sketch;
 
     CHECK_FALSE(sketch.scale.has_value());
     REQUIRE(sketch.sections.size() == 1);
-    CHECK(sketch.sections.front() == Section{});
+    CHECK(sketch.sections.front() == Section{.name = "Section 1"});
+}
+
+TEST_CASE("a new section takes the lowest free number", "[sketch]")
+{
+    auto sketch = sketchOf({{.name = "Section 1"}, {.name = "Verse"}, {.name = "Section 3"}});
+
+    CHECK(addSection(sketch) == 3);
+    CHECK(namesOf(sketch) == std::vector<std::string>{"Section 1", "Verse", "Section 3", "Section 2"});
+}
+
+TEST_CASE("a new section is empty and goes last", "[sketch]")
+{
+    auto sketch = sketchOf({{.name = "Verse", .slots = {slot("Em", 4.0)}}});
+
+    addSection(sketch);
+
+    REQUIRE(sketch.sections.size() == 2);
+    CHECK(isCleared(sketch.sections.back()));
+}
+
+TEST_CASE("adding to a full sketch changes nothing", "[sketch]")
+{
+    auto sketch = sketchOf(std::vector(kMaxSections, Section{.name = "Verse"}));
+    const auto original = sketch;
+
+    CHECK_FALSE(addSection(sketch).has_value());
+    CHECK(sketch == original);
+}
+
+TEST_CASE("deleting removes only that section", "[sketch]")
+{
+    auto sketch = sketchOf({{.name = "Intro"}, {.name = "Verse"}, {.name = "Chorus"}});
+
+    CHECK(deleteSection(sketch, 1));
+    CHECK(namesOf(sketch) == std::vector<std::string>{"Intro", "Chorus"});
+}
+
+TEST_CASE("the last section can't be deleted", "[sketch]")
+{
+    auto sketch = sketchOf({{.name = "Verse"}});
+    const auto original = sketch;
+
+    CHECK_FALSE(deleteSection(sketch, 0));
+    CHECK(sketch == original);
+}
+
+TEST_CASE("deleting a missing section changes nothing", "[sketch]")
+{
+    auto sketch = sketchOf({{.name = "Verse"}, {.name = "Chorus"}});
+    const auto original = sketch;
+
+    CHECK_FALSE(deleteSection(sketch, 5));
+    CHECK(sketch == original);
 }
 
 TEST_CASE("duplicating in a full sketch changes nothing", "[sketch]")

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Sketch.h"
 
+#include "engine/sketch/Section.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Number.h"
 
@@ -17,6 +18,8 @@ namespace
 {
 
 constexpr std::int64_t kFirstDuplicateNumber = 2;
+constexpr std::int64_t kFirstNewSectionNumber = 1;
+constexpr std::string_view kNewSectionName = "Section";
 
 struct NumberedName
 {
@@ -48,17 +51,17 @@ NumberedName splitNumber(const std::string_view name)
 
 std::string numbered(const std::string_view base, const std::int64_t number)
 {
+    const auto suffix = std::to_string(number);
     if (base.empty())
     {
-        return std::to_string(number);
+        return suffix;
     }
-    return std::string(base) + " " + std::to_string(number);
+    const auto room = kMaxSectionNameLength - suffix.size() - 1;
+    return sectionNameFrom(text::firstCharacters(base, room)) + " " + suffix;
 }
 
-std::string duplicateName(const std::vector<Section>& sections, const std::string_view name)
+std::string firstFreeName(const std::vector<Section>& sections, const std::string_view base, std::int64_t number)
 {
-    const auto [base, originalNumber] = splitNumber(name);
-    std::int64_t number = originalNumber ? std::int64_t{*originalNumber} + 1 : kFirstDuplicateNumber;
     while (std::ranges::contains(sections, numbered(base, number), &Section::name))
     {
         ++number;
@@ -66,7 +69,18 @@ std::string duplicateName(const std::vector<Section>& sections, const std::strin
     return numbered(base, number);
 }
 
+std::string duplicateName(const std::vector<Section>& sections, const std::string_view name)
+{
+    const auto [base, originalNumber] = splitNumber(name);
+    return firstFreeName(sections, base, originalNumber ? std::int64_t{*originalNumber} + 1 : kFirstDuplicateNumber);
+}
+
 } // namespace
+
+std::string newSectionName(const std::vector<Section>& sections)
+{
+    return firstFreeName(sections, kNewSectionName, kFirstNewSectionNumber);
+}
 
 bool isFull(const Sketch& sketch)
 {
@@ -85,6 +99,26 @@ std::optional<std::size_t> duplicateSection(Sketch& sketch, const std::size_t in
     const std::size_t copyIndex = index + 1;
     sketch.sections.insert(sketch.sections.begin() + static_cast<std::ptrdiff_t>(copyIndex), std::move(copy));
     return copyIndex;
+}
+
+std::optional<std::size_t> addSection(Sketch& sketch)
+{
+    if (isFull(sketch))
+    {
+        return std::nullopt;
+    }
+    sketch.sections.push_back(Section{.name = newSectionName(sketch.sections)});
+    return sketch.sections.size() - 1;
+}
+
+bool deleteSection(Sketch& sketch, const std::size_t index)
+{
+    if (index >= sketch.sections.size() || sketch.sections.size() == 1)
+    {
+        return false;
+    }
+    sketch.sections.erase(sketch.sections.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
 }
 
 } // namespace guitarcomposer::sketch

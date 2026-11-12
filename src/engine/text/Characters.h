@@ -51,4 +51,14 @@ constexpr std::string_view firstCharacter(const std::string_view text)
     return text.substr(0, length);
 }
 
+constexpr std::string_view firstCharacters(const std::string_view text, const std::size_t count)
+{
+    std::size_t end = 0;
+    for (std::size_t taken = 0; taken < count && end < text.size(); ++taken)
+    {
+        end += firstCharacter(text.substr(end)).size();
+    }
+    return text.substr(0, end);
+}
+
 } // namespace guitarcomposer::text

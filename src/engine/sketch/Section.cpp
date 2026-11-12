@@ -2,6 +2,8 @@
 #include "engine/sketch/Section.h"
 
 #include "engine/analysis/Beats.h"
+#include "engine/text/Characters.h"
+#include "engine/text/Search.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +13,8 @@
 #include <optional>
 #include <random>
 #include <ranges>
+#include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -396,6 +400,32 @@ auto contentsOf(const Section& section)
 bool Section::operator==(const Section& other) const
 {
     return contentsOf(*this) == contentsOf(other);
+}
+
+void clearSection(Section& section)
+{
+    section = Section{.id = section.id, .name = std::move(section.name)};
+}
+
+bool isCleared(const Section& section)
+{
+    return section == Section{.name = section.name};
+}
+
+std::string sectionNameFrom(const std::string_view name)
+{
+    return std::string(text::trimmed(text::firstCharacters(text::trimmed(name), kMaxSectionNameLength)));
+}
+
+bool renameSection(Section& section, const std::string_view name)
+{
+    auto kept = sectionNameFrom(name);
+    if (kept.empty())
+    {
+        return false;
+    }
+    section.name = std::move(kept);
+    return true;
 }
 
 } // namespace guitarcomposer::sketch

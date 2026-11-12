@@ -83,5 +83,5 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
           R"(<GuitarComposerState formatVersion="4" previewSound="0">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
-          R"(<Sketch><Section id="00000000000004d2" name=""/></Sketch></GuitarComposerState>)");
+          R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
 }
