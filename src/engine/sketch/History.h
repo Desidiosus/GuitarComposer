@@ -23,6 +23,12 @@ struct StepNames
     bool operator==(const StepNames&) const = default;
 };
 
+struct Travelled
+{
+    /// Empty when the step changed no section, such as a key change
+    std::optional<ChangedSection> section;
+};
+
 class History
 {
   public:
@@ -33,8 +39,8 @@ class History
     void beginGesture(std::string_view stepName);
     bool endGesture();
     [[nodiscard]] bool inGesture() const;
-    bool undo();
-    bool redo();
+    std::optional<Travelled> undo();
+    std::optional<Travelled> redo();
     [[nodiscard]] StepNames stepNames() const;
     void reset(Sketch sketch);
 
@@ -46,7 +52,7 @@ class History
     };
 
     void push(Step step);
-    bool travel(std::deque<Step>& from, std::deque<Step>& to);
+    std::optional<Travelled> travel(std::deque<Step>& from, std::deque<Step>& to);
 
     Sketch sketch_;
     std::deque<Step> undo_;

@@ -62,12 +62,12 @@ bool History::inGesture() const
     return gesture_.has_value() || gestureCancelled_;
 }
 
-bool History::undo()
+std::optional<Travelled> History::undo()
 {
     return travel(undo_, redo_);
 }
 
-bool History::redo()
+std::optional<Travelled> History::redo()
 {
     return travel(redo_, undo_);
 }
@@ -101,17 +101,18 @@ void History::push(Step step)
     }
 }
 
-bool History::travel(std::deque<Step>& from, std::deque<Step>& to)
+std::optional<Travelled> History::travel(std::deque<Step>& from, std::deque<Step>& to)
 {
     if (inGesture() || from.empty())
     {
-        return false;
+        return std::nullopt;
     }
     auto step = std::move(from.back());
     from.pop_back();
     std::swap(sketch_, step.sketch);
+    Travelled travelled{.section = changedSection(step.sketch, sketch_)};
     to.push_back(std::move(step));
-    return true;
+    return travelled;
 }
 
 } // namespace guitarcomposer::sketch

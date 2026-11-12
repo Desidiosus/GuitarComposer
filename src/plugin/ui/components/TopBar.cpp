@@ -68,6 +68,12 @@ void TopBar::showHistory(const sketch::StepNames& names)
     setHint(redo_, historyHint("Redo", "Do again", names.redo));
 }
 
+void TopBar::showHistoryButtons(const bool shown)
+{
+    undo_.setVisible(shown);
+    redo_.setVisible(shown);
+}
+
 std::int32_t TopBar::tabsRight() const
 {
     const auto tabCount = tabs_.getNumTabs();

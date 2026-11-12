@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <optional>
 #include <string_view>
 
 namespace guitarcomposer::plugin
@@ -80,8 +81,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void beginSketchGesture(std::string_view stepName);
     void endSketchGesture();
-    void undo();
-    void redo();
+    /// Empty when there was no step to undo or redo, or the step changed no section
+    std::optional<sketch::ChangedSection> undo();
+    std::optional<sketch::ChangedSection> redo();
     sketch::StepNames stepNames() const;
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
@@ -97,6 +99,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
   private:
     void changeHistory(const std::function<bool(sketch::History&)>& change);
+    std::optional<sketch::ChangedSection>
+    travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);
     void updateTempoFromHost();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     void emitPanic(juce::MidiBuffer& output);

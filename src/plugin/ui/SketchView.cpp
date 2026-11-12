@@ -363,6 +363,24 @@ void SketchView::audition(const std::size_t slot) const
     }
 }
 
+void SketchView::undo()
+{
+    travelHistory([this] { return processor_.undo(); });
+}
+
+void SketchView::redo()
+{
+    travelHistory([this] { return processor_.redo(); });
+}
+
+void SketchView::travelHistory(const std::function<std::optional<sketch::ChangedSection>()>& travel)
+{
+    editor_.finishTyping();
+    const auto changed = travel();
+    processor_.setOpenSection(openAfterHistory(processor_.sketch(), processor_.openSection(), changed));
+    refresh();
+}
+
 void SketchView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     refresh();

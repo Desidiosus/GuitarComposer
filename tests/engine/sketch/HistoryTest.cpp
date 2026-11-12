@@ -197,3 +197,39 @@ TEST_CASE("undo and redo with nothing to take back change nothing", "[history]")
     CHECK_FALSE(history.redo());
     CHECK(history.sketch() == sketchWith("Em"));
 }
+
+TEST_CASE("an undo reports the section it changed", "[history]")
+{
+    History history;
+    const auto id = history.sketch().sections.front().id;
+    history.edit("Insert chord", withChord("Em"));
+
+    const auto undone = history.undo();
+
+    REQUIRE(undone);
+    CHECK(undone->section == ChangedSection{.id = id, .index = 0});
+}
+
+TEST_CASE("undoing an add reports where the section was", "[history]")
+{
+    History history;
+    history.edit("Add section", [](Sketch& sketch) { addSection(sketch); });
+    const auto added = history.sketch().sections.back().id;
+
+    const auto undone = history.undo();
+
+    REQUIRE(undone);
+    CHECK(undone->section == ChangedSection{.id = added, .index = 1});
+}
+
+TEST_CASE("an undo of a key change reports no section", "[history]")
+{
+    History history;
+    history.edit("Change key",
+                 [](Sketch& sketch) { sketch.scale = key(theory::Letter::E, theory::kNatural, "aeolian"); });
+
+    const auto undone = history.undo();
+
+    REQUIRE(undone);
+    CHECK_FALSE(undone->section.has_value());
+}

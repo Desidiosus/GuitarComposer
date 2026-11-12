@@ -72,17 +72,21 @@ void MainEditor::showHistory()
 
 bool MainEditor::keyPressed(const juce::KeyPress& key)
 {
+    if (!sketchView_.isVisible())
+    {
+        return false;
+    }
     const auto modifiers = key.getModifiers();
     const bool command = modifiers.isCommandDown() && !modifiers.isAltDown();
     const auto keyCode = juce::CharacterFunctions::toUpperCase(static_cast<juce::juce_wchar>(key.getKeyCode()));
     if (command && keyCode == 'Z')
     {
-        modifiers.isShiftDown() ? processor_.redo() : processor_.undo();
+        modifiers.isShiftDown() ? sketchView_.redo() : sketchView_.undo();
         return true;
     }
     if (command && !modifiers.isShiftDown() && keyCode == 'Y')
     {
-        processor_.redo();
+        sketchView_.redo();
         return true;
     }
     return false;
@@ -101,6 +105,7 @@ void MainEditor::showView(const std::int32_t index)
     {
         views_[view]->setVisible(static_cast<std::int32_t>(view) == index);
     }
+    topBar_.showHistoryButtons(sketchView_.isVisible());
     layoutContent();
 }
 

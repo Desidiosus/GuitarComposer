@@ -62,7 +62,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     WindowSize openingSize_;
     bool shown_ = false;
     TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); },
-                   [this] { processor_.undo(); }, [this] { processor_.redo(); }};
+                   [this] { sketchView_.undo(); }, [this] { sketchView_.redo(); }};
     SketchView sketchView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB

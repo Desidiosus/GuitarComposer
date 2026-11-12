@@ -27,6 +27,9 @@ class SketchView final : public juce::Component, juce::ChangeListener
     explicit SketchView(GuitarComposerProcessor& processor);
     ~SketchView() override;
 
+    void undo();
+    void redo();
+
     void resized() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
@@ -66,6 +69,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void askToClear(sketch::SectionId id);
     void askToDelete(sketch::SectionId id);
     void deleteSection(sketch::SectionId id);
+    void travelHistory(const std::function<std::optional<sketch::ChangedSection>()>& travel);
     [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);

@@ -221,14 +221,28 @@ void GuitarComposerProcessor::endSketchGesture()
     changeHistory([](sketch::History& history) { return history.endGesture(); });
 }
 
-void GuitarComposerProcessor::undo()
+std::optional<sketch::ChangedSection> GuitarComposerProcessor::undo()
 {
-    changeHistory([](sketch::History& history) { return history.undo(); });
+    return travelHistory([](sketch::History& history) { return history.undo(); });
 }
 
-void GuitarComposerProcessor::redo()
+std::optional<sketch::ChangedSection> GuitarComposerProcessor::redo()
 {
-    changeHistory([](sketch::History& history) { return history.redo(); });
+    return travelHistory([](sketch::History& history) { return history.redo(); });
+}
+
+std::optional<sketch::ChangedSection>
+GuitarComposerProcessor::travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel)
+{
+    std::optional<sketch::ChangedSection> changed;
+    changeHistory(
+        [&travel, &changed](sketch::History& history)
+        {
+            const auto travelled = travel(history);
+            changed = travelled ? travelled->section : std::nullopt;
+            return travelled.has_value();
+        });
+    return changed;
 }
 
 sketch::StepNames GuitarComposerProcessor::stepNames() const

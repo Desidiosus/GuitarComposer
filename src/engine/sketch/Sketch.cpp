@@ -92,6 +92,26 @@ std::optional<std::size_t> indexOf(const Sketch& sketch, const SectionId id)
     return static_cast<std::size_t>(found - sketch.sections.begin());
 }
 
+std::optional<ChangedSection> changedSection(const Sketch& before, const Sketch& after)
+{
+    for (std::size_t index = 0; index < after.sections.size(); ++index)
+    {
+        const auto& section = after.sections[index];
+        if (const auto previous = indexOf(before, section.id); !previous || before.sections[*previous] != section)
+        {
+            return ChangedSection{.id = section.id, .index = index};
+        }
+    }
+    for (std::size_t index = 0; index < before.sections.size(); ++index)
+    {
+        if (const auto id = before.sections[index].id; !indexOf(after, id))
+        {
+            return ChangedSection{.id = id, .index = index};
+        }
+    }
+    return std::nullopt;
+}
+
 bool isFull(const Sketch& sketch)
 {
     return sketch.sections.size() >= kMaxSections;

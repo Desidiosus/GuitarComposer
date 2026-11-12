@@ -173,3 +173,39 @@ TEST_CASE("duplicating in a full sketch changes nothing", "[sketch]")
     CHECK_FALSE(duplicateSection(sketch, 0).has_value());
     CHECK(sketch == original);
 }
+
+TEST_CASE("an edit inside a section reports that section", "[sketch]")
+{
+    const auto before = sketchOf({{.name = "Intro"}, {.name = "Verse"}});
+    auto after = before;
+    after.sections[1].role = SectionRole::Verse;
+
+    CHECK(changedSection(before, after) == ChangedSection{.id = before.sections[1].id, .index = 1});
+}
+
+TEST_CASE("an added section is reported where it was added", "[sketch]")
+{
+    const auto before = sketchOf({{.name = "Intro"}, {.name = "Chorus"}});
+    auto after = before;
+    duplicateSection(after, 0);
+
+    CHECK(changedSection(before, after) == ChangedSection{.id = after.sections[1].id, .index = 1});
+}
+
+TEST_CASE("a removed section is reported where it was", "[sketch]")
+{
+    const auto before = sketchOf({{.name = "Intro"}, {.name = "Verse"}, {.name = "Chorus"}});
+    auto after = before;
+    deleteSection(after, 1);
+
+    CHECK(changedSection(before, after) == ChangedSection{.id = before.sections[1].id, .index = 1});
+}
+
+TEST_CASE("a key change reports no section", "[sketch]")
+{
+    const auto before = sketchOf({{.name = "Intro"}});
+    auto after = before;
+    after.scale.reset();
+
+    CHECK_FALSE(changedSection(before, after).has_value());
+}

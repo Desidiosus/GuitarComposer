@@ -20,6 +20,7 @@ class TopBar final : public juce::Component
 
     void addView(const juce::String& name, const juce::String& hintText);
     void showHistory(const sketch::StepNames& names);
+    void showHistoryButtons(bool shown);
 
     void paint(juce::Graphics& g) override;
     void resized() override;
