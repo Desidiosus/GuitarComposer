@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/SectionEditor.h"
 
+#include "engine/sketch/Moods.h"
+#include "engine/text/Join.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <format>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -13,16 +18,42 @@ namespace
 {
 
 constexpr auto kGridLabel = "Grid";
+constexpr auto kRoleLabel = "Role";
+constexpr auto kMoodLabel = "Mood";
+constexpr auto kRoleHint = "What part of the song this section is. It sets the tab's colour.";
+const juce::String kMoodHint{std::format("Words for how this section should feel, up to {}.", sketch::kMaxMoods)};
 constexpr std::int32_t kGridMenuWidth = 72;
+constexpr std::int32_t kRoleButtonWidth = 130;
+
+void setUpLabel(juce::Label& label)
+{
+    label.setBorderSize({});
+    label.setJustificationType(juce::Justification::centredRight);
+}
+
+void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label& label, juce::Component& control,
+                            const std::int32_t controlWidth)
+{
+    control.setBounds(toolbar.removeFromRight(controlWidth));
+    toolbar.removeFromRight(Metrics::kGap);
+    label.setBounds(toolbar.removeFromRight(textWidth(label.getFont(), label.getText())));
+}
 
 } // namespace
 
-SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row,
+SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
                              std::function<void(GridStep)> gridChosen)
-    : tabs_(std::move(tabs)), gridLabel_(kGridLabel, kGridLabel), row_(std::move(row))
+    : tabs_(std::move(tabs)), roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel),
+      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), row_(std::move(row))
 {
-    gridLabel_.setBorderSize({});
-    gridLabel_.setJustificationType(juce::Justification::centredRight);
+    setUpLabel(roleLabel_);
+    setUpLabel(moodLabel_);
+    setUpLabel(gridLabel_);
+    role_.onChoose = std::move(labels.roleChosen);
+    const Hint roleHint{.label = kSectionsHintLabel, .text = kRoleHint};
+    setHint(roleLabel_, roleHint);
+    setHint(role_, roleHint);
+    setHint(moodLabel_, {.label = kSectionsHintLabel, .text = kMoodHint});
     grid_.setItems({{.value = GridStep::Quarter, .label = "1/4"},
                     {.value = GridStep::Eighth, .label = "1/8"},
                     {.value = GridStep::Sixteenth, .label = "1/16"}});
@@ -34,6 +65,10 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     viewport_.setViewedComponent(&row_, false);
     viewport_.setScrollBarsShown(false, true);
     addAndMakeVisible(tabs_);
+    addAndMakeVisible(roleLabel_);
+    addAndMakeVisible(role_);
+    addAndMakeVisible(moodLabel_);
+    addAndMakeVisible(mood_);
     addAndMakeVisible(gridLabel_);
     addAndMakeVisible(grid_);
     addAndMakeVisible(viewport_);
@@ -41,11 +76,20 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
 
 void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
 {
+    role_.setRole(row.section.role);
+    const juce::String moodText(text::joined(row.section.moods, ", "));
+    mood_.setMoods(row.section.moods);
+    setHint(mood_, {.label = moodText.isEmpty() ? juce::String(kSectionsHintLabel) : moodText, .text = kMoodHint});
     const bool otherSection = row.section.id != shownSection_;
     shownSection_ = row.section.id;
+    if (otherSection)
+    {
+        mood_.close();
+    }
     tabs_.setModel(std::move(tabs));
     grid_.setValue(row.grid);
     row_.setModel(std::move(row));
+    resized();
     if (otherSection)
     {
         viewport_.setViewPositionProportionately(0.0, 0.0);
@@ -87,7 +131,10 @@ void SectionEditor::paint(juce::Graphics& g)
 
 void SectionEditor::lookAndFeelChanged()
 {
-    gridLabel_.setFont(textFont(*this));
+    for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_})
+    {
+        label->setFont(textFont(*this));
+    }
     resized();
 }
 
@@ -97,9 +144,11 @@ void SectionEditor::resized()
     viewport_.setScrollBarThickness(scrollBarThickness());
     auto area = panelArea().reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
-    grid_.setBounds(toolbar.removeFromRight(widthForFont(*this, kGridMenuWidth)));
-    toolbar.removeFromRight(Metrics::kGap);
-    gridLabel_.setBounds(toolbar.removeFromRight(textWidth(gridLabel_.getFont(), kGridLabel)));
+    placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
+    toolbar.removeFromRight(2 * Metrics::kGutter);
+    placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
+    toolbar.removeFromRight(2 * Metrics::kGutter);
+    placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
     area.removeFromTop(Metrics::kGap);
     viewport_.setBounds(area);
     row_.setVisibleWidth(area.getWidth());

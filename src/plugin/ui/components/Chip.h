@@ -19,6 +19,7 @@ struct ChipColours
 };
 
 void paintChip(juce::Graphics& g, const juce::Button& chip, const ChipColours& colours);
+void paintToggleChip(juce::Graphics& g, const juce::Button& chip, bool isMouseOver);
 
 std::int32_t chipWidth(const juce::Component& component, const juce::String& text);
 

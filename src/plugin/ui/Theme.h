@@ -157,12 +157,14 @@ juce::Font smallFont(const juce::Component& component);
 juce::Font fontOfHeight(const juce::Component& component, float height);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
+void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);
 void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Component& popupHostOf(juce::Component& component);
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
+void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area, bool isMouseOver);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
 

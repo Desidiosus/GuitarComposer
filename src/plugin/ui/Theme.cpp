@@ -252,10 +252,15 @@ juce::Path iconPath(const char* svgData, const std::int32_t size)
     return juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size))->getOutlineAsPath();
 }
 
+void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Rectangle<float> area)
+{
+    g.fillPath(icon, icon.getTransformToScaleToFit(area, true));
+}
+
 void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
-    g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));
+    fillIcon(g, kIcon, area);
 }
 
 juce::Path topRoundedEdge(const juce::Rectangle<float> area)
@@ -293,6 +298,14 @@ void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::
 {
     g.setColour(paletteOf(component).raised);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+}
+
+void fillControl(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
+                 const bool isMouseOver)
+{
+    const auto& palette = paletteOf(component);
+    g.setColour(isMouseOver ? palette.controlHover : palette.control);
+    g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
 }
 
 juce::Font textFont(const juce::Component& component)

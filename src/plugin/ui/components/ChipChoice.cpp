@@ -15,12 +15,7 @@ ChipChoice::Chip::Chip(const juce::String& name) : Button(name) {}
 
 void ChipChoice::Chip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
 {
-    const auto& palette = paletteOf(*this);
-    const bool on = getToggleState();
-    paintChip(g, *this,
-              {.fill = on ? palette.selection : (isMouseOver ? palette.controlHover : palette.raised),
-               .outline = on ? palette.selection : palette.outline,
-               .text = on ? palette.onSelection : palette.text});
+    paintToggleChip(g, *this, isMouseOver);
 }
 
 ChipChoice::ChipChoice(const std::vector<Option>& options)

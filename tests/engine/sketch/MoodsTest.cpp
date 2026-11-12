@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Moods.h"
 
+#include "engine/sketch/History.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace guitarcomposer::sketch;
@@ -32,8 +35,31 @@ TEST_CASE("a word outside the list is not added", "[moods]")
     CHECK_FALSE(isMoodWord("summery"));
     CHECK(isMoodWord("mysterious"));
 }
+
+TEST_CASE("a mood session of three picks is one undo step", "[moods]")
+{
+    constexpr std::string_view kChangeMood = "Change mood";
+    History history;
+    const auto pick = [&history, kChangeMood](const std::string_view word)
+    {
+        history.edit(kChangeMood, [word](Sketch& sketch)
+                     { sketch.sections.front().moods = toggledMoods(sketch.sections.front().moods, word); });
+    };
+
+    history.beginGesture(kChangeMood);
+    pick("calm");
+    pick("hopeful");
+    pick("warm");
+    history.endGesture();
+
+    CHECK(history.sketch().sections.front().moods == Moods{"calm", "hopeful", "warm"});
+    CHECK(history.stepNames().undo == std::string(kChangeMood));
+    history.undo();
+    CHECK(history.sketch().sections.front().moods.empty());
+    CHECK_FALSE(history.stepNames().undo.has_value());
+}
+
 TEST_CASE("kept moods skip unknown and repeated words and stop at three", "[moods]")
 {
     CHECK(keptMoods({"calm", "summery", "calm", "warm", "dark", "tense"}) == Moods{"calm", "warm", "dark"});
 }
-

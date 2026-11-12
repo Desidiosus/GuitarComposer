@@ -9,6 +9,16 @@
 namespace guitarcomposer::plugin
 {
 
+void paintToggleChip(juce::Graphics& g, const juce::Button& chip, const bool isMouseOver)
+{
+    const auto& palette = paletteOf(chip);
+    const bool on = chip.getToggleState();
+    paintChip(g, chip,
+              {.fill = on ? palette.selection : (isMouseOver ? palette.controlHover : palette.raised),
+               .outline = on ? palette.selection : palette.outline,
+               .text = on ? palette.onSelection : palette.text});
+}
+
 void paintChip(juce::Graphics& g, const juce::Button& chip, const ChipColours& colours)
 {
     const auto area = chip.getLocalBounds().toFloat().reduced(0.5f);

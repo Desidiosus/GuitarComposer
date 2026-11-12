@@ -4,6 +4,8 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/sketch/ChordRow.h"
+#include "plugin/ui/sketch/MoodPicker.h"
+#include "plugin/ui/sketch/RoleButton.h"
 #include "plugin/ui/sketch/SectionTabs.h"
 
 #include <cstdint>
@@ -14,10 +16,17 @@
 namespace guitarcomposer::plugin
 {
 
+struct LabelCallbacks
+{
+    std::function<void(std::optional<sketch::SectionRole>)> roleChosen;
+    MoodPicker::Callbacks mood;
+};
+
 class SectionEditor final : public juce::Component
 {
   public:
-    SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, std::function<void(GridStep)> gridChosen);
+    SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
+                  std::function<void(GridStep)> gridChosen);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void finishTyping();
@@ -33,6 +42,10 @@ class SectionEditor final : public juce::Component
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     SectionTabs tabs_;
+    juce::Label roleLabel_;
+    RoleButton role_;
+    juce::Label moodLabel_;
+    MoodPicker mood_;
     juce::Label gridLabel_;
     ValueMenu<GridStep> grid_;
     ChordRow row_;

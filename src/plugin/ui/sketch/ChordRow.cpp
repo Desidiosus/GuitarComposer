@@ -149,6 +149,10 @@ void ChordRow::finishTyping()
 
 void ChordRow::setVisibleWidth(const std::int32_t width)
 {
+    if (width == visibleWidth_)
+    {
+        return;
+    }
     visibleWidth_ = width;
     relayout();
 }

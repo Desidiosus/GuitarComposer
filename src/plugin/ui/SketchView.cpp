@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/SketchView.h"
 
+#include "engine/sketch/Moods.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/sketch/ChordText.h"
@@ -28,6 +29,8 @@ constexpr std::string_view kRenameSectionStep = "Rename section";
 constexpr std::string_view kDuplicateSectionStep = "Duplicate section";
 constexpr std::string_view kClearSectionStep = "Clear section";
 constexpr std::string_view kDeleteSectionStep = "Delete section";
+constexpr std::string_view kChangeRoleStep = "Change role";
+constexpr std::string_view kChangeMoodStep = "Change mood";
 
 analysis::Meter currentSongMeter()
 {
@@ -66,7 +69,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                   .noteClicked = [this](const FretClick& click)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }}),
-      editor_(tabCallbacks(), chordRowCallbacks(), [this](const GridStep grid)
+      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), [this](const GridStep grid)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
     addAndMakeVisible(fretboard_);
@@ -122,6 +125,25 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
             .duplicated = [this](const sketch::SectionId id) { duplicateSection(id); },
             .clearAsked = [this](const sketch::SectionId id) { askToClear(id); },
             .deleteAsked = [this](const sketch::SectionId id) { askToDelete(id); }};
+}
+
+LabelCallbacks SketchView::labelCallbacks()
+{
+    return {.roleChosen = [this](const std::optional<sketch::SectionRole> role)
+            { editSection(kChangeRoleStep, [role](sketch::Section& section) { section.role = role; }); },
+            .mood = {.opened = [this] { processor_.beginSketchGesture(kChangeMoodStep); },
+                     .toggled =
+                         [this](const std::string& word)
+                     {
+                         editSection(kChangeMoodStep, [&word](sketch::Section& section)
+                                     { section.moods = sketch::toggledMoods(section.moods, word); });
+                     },
+                     .closed =
+                         [this]
+                     {
+                         processor_.endSketchGesture();
+                         refresh();
+                     }}};
 }
 
 const sketch::Section& SketchView::sectionOpenIn(const sketch::Sketch& sketch) const
@@ -397,8 +419,9 @@ void SketchView::refresh()
                          .scale = std::nullopt,
                          .chord = {},
                          .display = displayOptionsOf(shown.chordNames)});
+    const auto& open = sectionOpenIn(shown.sketch);
     editor_.setModel(tabsModel(shown.sketch, shown.open),
-                     chordRowModel(shown.sketch, sectionOpenIn(shown.sketch), shown.chordNames, shown.chordRow.grid));
+                     chordRowModel(shown.sketch, open, shown.chordNames, shown.chordRow.grid));
     resized();
     shown_ = std::move(shown);
 }

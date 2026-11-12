@@ -52,6 +52,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
+    [[nodiscard]] LabelCallbacks labelCallbacks();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     void editSectionWithId(std::string_view stepName, sketch::SectionId id,

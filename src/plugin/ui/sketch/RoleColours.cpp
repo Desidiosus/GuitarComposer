@@ -11,10 +11,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-const std::array<juce::Colour, 9> kRoleColours{
-    juce::Colour(0xff9b9db4), juce::Colour(0xff5cc8cf), juce::Colour(0xfff2e55a),
-    juce::Colour(0xffbb8fe0), juce::Colour(0xffa8dc6f), juce::Colour(0xfff07b3f),
-    juce::Colour(0xffe04848), juce::Colour(0xffe889c4), juce::Colour(0xff25b6ef)};
+const std::array kRoleColours{juce::Colour(0xff9b9db4), juce::Colour(0xff5cc8cf), juce::Colour(0xfff2e55a),
+                              juce::Colour(0xffbb8fe0), juce::Colour(0xffa8dc6f), juce::Colour(0xfff07b3f),
+                              juce::Colour(0xffe04848), juce::Colour(0xffe889c4), juce::Colour(0xff25b6ef)};
+static_assert(kRoleColours.size() == sketch::kSectionRoles.size());
 
 } // namespace
 
