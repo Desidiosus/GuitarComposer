@@ -19,6 +19,7 @@ namespace ids
 inline const juce::Identifier kState{"GuitarComposerState"};
 inline const juce::Identifier kFormatVersion{"formatVersion"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
+inline const juce::Identifier kOpenSection{"openSection"};
 } // namespace ids
 
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().
@@ -29,6 +30,7 @@ struct PluginState
     SongInstrument instrument;
     bool previewSound = true;
     sketch::Sketch sketch;
+    sketch::SectionId openSection{};
 };
 
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state);

@@ -237,6 +237,18 @@ sketch::StepNames GuitarComposerProcessor::stepNames() const
     return history_.stepNames();
 }
 
+sketch::SectionId GuitarComposerProcessor::openSection() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return openSection_;
+}
+
+void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
+{
+    const juce::ScopedLock lock(stateLock_);
+    openSection_ = id;
+}
+
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
     PluginState state;
@@ -245,6 +257,7 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
         state.previewSound = previewSound_.load();
         state.instrument = instrument_;
         state.sketch = history_.sketch();
+        state.openSection = openSection_;
     }
     if (const auto xml = stateXml(state); xml != nullptr)
     {
@@ -270,6 +283,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         const juce::ScopedLock lock(stateLock_);
         instrument_ = restored->instrument;
         history_.reset(std::move(restored->sketch));
+        openSection_ = restored->openSection;
         previewSound_.store(restored->previewSound);
     }
     sendChangeMessage();

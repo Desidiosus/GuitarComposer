@@ -47,7 +47,11 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .chordBlock = juce::Colour(0xff33414f),
                            .chordBlockOutline = juce::Colour(0xff4b6178),
                            .pastSectionShade = juce::Colour(0xa614161a),
-                           .error = juce::Colour(0xffd9534f)};
+                           .error = juce::Colour(0xffd9534f),
+                           .sectionPanel = juce::Colour(0xff343a44),
+                           .closedTab = juce::Colour(0xff24282e),
+                           .tabLine = juce::Colour(0xff4a515c),
+                           .noRoleLine = juce::Colour(0xff5d6672)};
 
 const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .panel = juce::Colour(0xffe6e8ec),
@@ -79,7 +83,11 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .chordBlock = juce::Colour(0xffdfe7f0),
                             .chordBlockOutline = juce::Colour(0xff9fb3c8),
                             .pastSectionShade = juce::Colour(0x80c4c9d1),
-                            .error = juce::Colour(0xffc9302c)};
+                            .error = juce::Colour(0xffc9302c),
+                            .sectionPanel = juce::Colour(0xffffffff),
+                            .closedTab = juce::Colour(0xffdfe2e7),
+                            .tabLine = juce::Colour(0xffc4c9d1),
+                            .noRoleLine = juce::Colour(0xffa3abb6)};
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
@@ -248,6 +256,19 @@ void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
     g.fillPath(kIcon, kIcon.getTransformToScaleToFit(area, true));
+}
+
+juce::Path topRoundedEdge(const juce::Rectangle<float> area)
+{
+    constexpr float kRadius = Metrics::kCornerRadius;
+    juce::Path edge;
+    edge.startNewSubPath(area.getBottomLeft());
+    edge.lineTo(area.getX(), area.getY() + kRadius);
+    edge.quadraticTo(area.getTopLeft(), {area.getX() + kRadius, area.getY()});
+    edge.lineTo(area.getRight() - kRadius, area.getY());
+    edge.quadraticTo(area.getTopRight(), {area.getRight(), area.getY() + kRadius});
+    edge.lineTo(area.getBottomRight());
+    return edge;
 }
 
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juce::Rectangle<float> area,

@@ -115,7 +115,13 @@ void ChordRow::setModel(ChordRowModel model)
 {
     const bool labelsChanged = model.labels != model_.labels;
     const bool sectionChanged = model.section != model_.section;
+    const bool otherSection = model.section.id != model_.section.id;
     model_ = std::move(model);
+    if (otherSection)
+    {
+        field_.close();
+        select(std::nullopt);
+    }
     if (selected_ && *selected_ >= model_.section.slots.size())
     {
         select(std::nullopt);
@@ -128,12 +134,17 @@ void ChordRow::setModel(ChordRowModel model)
     {
         field_.close();
     }
-    if (sectionChanged && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
+    if ((sectionChanged || otherSection) && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
     {
         cancelMove();
     }
     relayout();
     refreshHover();
+}
+
+void ChordRow::finishTyping()
+{
+    field_.commitQuietly();
 }
 
 void ChordRow::setVisibleWidth(const std::int32_t width)

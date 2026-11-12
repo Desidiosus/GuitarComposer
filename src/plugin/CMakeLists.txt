@@ -50,6 +50,8 @@ target_sources(GuitarComposer PRIVATE
     guitar/FretboardNotes.cpp
     sketch/ChordText.cpp
     sketch/ChordRowLayout.cpp
+    sketch/TabRowLayout.cpp
+    sketch/SectionFocus.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp
@@ -73,7 +75,9 @@ target_sources(GuitarComposer PRIVATE
     ui/fretboard/FretboardView.cpp
     ui/sketch/ChordField.cpp
     ui/sketch/ChordRow.cpp
-    ui/sketch/ChordRowView.cpp
+    ui/sketch/SectionTabs.cpp
+    ui/sketch/SectionEditor.cpp
+    ui/sketch/RoleColours.cpp
     ui/SketchView.cpp
     ui/library/CardGridView.cpp
     ui/library/LibraryFilters.cpp

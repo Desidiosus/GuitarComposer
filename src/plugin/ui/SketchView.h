@@ -7,7 +7,7 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/fretboard/FretboardView.h"
-#include "plugin/ui/sketch/ChordRowView.h"
+#include "plugin/ui/sketch/SectionEditor.h"
 
 #include <cstddef>
 #include <functional>
@@ -39,15 +39,23 @@ class SketchView final : public juce::Component, juce::ChangeListener
         ChordRowSettings chordRow;
         guitar::Profile profile;
         sketch::Sketch sketch;
+        sketch::SectionId open{};
 
         bool operator==(const Shown&) const = default;
     };
 
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
 
-    [[nodiscard]] Shown readShown();
+    [[nodiscard]] Shown readShown() const;
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
+    [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
+    [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
+    void openSection(sketch::SectionId id);
+    void editSectionWithId(std::string_view stepName, sketch::SectionId id,
+                           const std::function<void(sketch::Sketch&, std::size_t)>& change) const;
+    void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(sketch::Sketch&)>& add);
+    void addSection();
     [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
@@ -60,7 +68,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
-    ChordRowView chordRow_;
+    SectionEditor editor_;
     std::optional<Shown> shown_;
 };
 

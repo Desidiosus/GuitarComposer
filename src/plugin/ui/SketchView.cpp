@@ -4,6 +4,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/sketch/SectionFocus.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
 
@@ -22,15 +23,16 @@ namespace
 constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
+constexpr std::string_view kAddSectionStep = "Add section";
 
 analysis::Meter currentSongMeter()
 {
     return {};
 }
 
-ChordRowModel chordRowModel(const sketch::Sketch& sketch, const ChordNameSettings& chordNames, const GridStep grid)
+ChordRowModel chordRowModel(const sketch::Sketch& sketch, const sketch::Section& section,
+                            const ChordNameSettings& chordNames, const GridStep grid)
 {
-    const auto& section = sketch.sections.front();
     const auto display = displayOptionsOf(chordNames);
     std::vector<std::string> labels;
     for (const auto& slot : section.slots)
@@ -38,6 +40,17 @@ ChordRowModel chordRowModel(const sketch::Sketch& sketch, const ChordNameSetting
         labels.push_back(slotLabel(slot, sketch.scale, embeddedCatalogue(), display));
     }
     return {.section = section, .songMeter = currentSongMeter(), .labels = std::move(labels), .grid = grid};
+}
+
+SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId open)
+{
+    SectionTabsModel model{.tabs = {}, .open = open};
+    for (const auto& section : sketch.sections)
+    {
+        model.tabs.push_back(
+            {.id = section.id, .name = section.name, .role = section.role, .cleared = sketch::isCleared(section)});
+    }
+    return model;
 }
 
 } // namespace
@@ -49,12 +62,11 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                   .noteClicked = [this](const FretClick& click)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }}),
-      chordRow_(
-          chordRowCallbacks(), [this](const GridStep grid)
-          { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
+      editor_(tabCallbacks(), chordRowCallbacks(), [this](const GridStep grid)
+              { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
     addAndMakeVisible(fretboard_);
-    addAndMakeVisible(chordRow_);
+    addAndMakeVisible(editor_);
     processor_.addChangeListener(this);
     refresh();
 }
@@ -98,10 +110,64 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         .resizeEnded = [this] { processor_.endSketchGesture(); }};
 }
 
+SectionTabs::Callbacks SketchView::tabCallbacks()
+{
+    return {.opened = [this](const sketch::SectionId id) { openSection(id); }, .added = [this] { addSection(); }};
+}
+
+const sketch::Section& SketchView::sectionOpenIn(const sketch::Sketch& sketch) const
+{
+    return sketch.sections[sketch::indexOf(sketch, processor_.openSection()).value_or(0)];
+}
+
+void SketchView::openSection(const sketch::SectionId id)
+{
+    editor_.finishTyping();
+    processor_.setOpenSection(id);
+    refresh();
+}
+
+void SketchView::editSectionWithId(const std::string_view stepName, const sketch::SectionId id,
+                                   const std::function<void(sketch::Sketch&, std::size_t)>& change) const
+{
+    processor_.editSketch(stepName,
+                          [id, &change](sketch::Sketch& sketch)
+                          {
+                              if (const auto index = sketch::indexOf(sketch, id))
+                              {
+                                  change(sketch, *index);
+                              }
+                          });
+}
+
+void SketchView::addAndOpen(const std::string_view stepName,
+                            const std::function<std::optional<std::size_t>(sketch::Sketch&)>& add)
+{
+    editor_.finishTyping();
+    std::optional<sketch::SectionId> added;
+    processor_.editSketch(stepName,
+                          [&add, &added](sketch::Sketch& sketch)
+                          {
+                              if (const auto index = add(sketch))
+                              {
+                                  added = sketch.sections[*index].id;
+                              }
+                          });
+    if (added)
+    {
+        openSection(*added);
+    }
+}
+
+void SketchView::addSection()
+{
+    addAndOpen(kAddSectionStep, [](sketch::Sketch& sketch) { return sketch::addSection(sketch); });
+}
+
 SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, const std::size_t index,
                                                 const std::string& typed, const std::string& opened) const
 {
-    const auto& slots = sketch.sections.front().slots;
+    const auto& slots = sectionOpenIn(sketch).slots;
     std::optional<theory::Chord> shown;
     if (index < slots.size() && slots[index].chord)
     {
@@ -155,7 +221,7 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
     }
     if (std::holds_alternative<TypedRest>(entry))
     {
-        const auto step = index < sketch.sections.front().slots.size() ? kTypeChordStep : kAddRestStep;
+        const auto step = index < sectionOpenIn(sketch).slots.size() ? kTypeChordStep : kAddRestStep;
         editSection(step, [index](sketch::Section& section)
                     { applyTyping(section, index, std::nullopt, currentSongMeter()); });
     }
@@ -169,15 +235,15 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
 
 void SketchView::editSection(const std::string_view stepName, const std::function<void(sketch::Section&)>& change)
 {
-    processor_.editSketch(stepName, [&change](sketch::Sketch& sketch) { change(sketch.sections.front()); });
+    editSectionWithId(stepName, processor_.openSection(),
+                      [&change](sketch::Sketch& sketch, const std::size_t index) { change(sketch.sections[index]); });
     refresh();
 }
 
 void SketchView::audition(const std::size_t slot) const
 {
     const auto sketch = processor_.sketch();
-    const auto& slots = sketch.sections.front().slots;
-    if (slot < slots.size() && slots[slot].chord)
+    if (const auto& slots = sectionOpenIn(sketch).slots; slot < slots.size() && slots[slot].chord)
     {
         processor_.audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
     }
@@ -188,7 +254,7 @@ void SketchView::changeListenerCallback(juce::ChangeBroadcaster*)
     refresh();
 }
 
-SketchView::Shown SketchView::readShown()
+SketchView::Shown SketchView::readShown() const
 {
     auto shown = processor_.userSettings().read(
         [](const UserSettings& stored)
@@ -199,7 +265,8 @@ SketchView::Shown SketchView::readShown()
                          .chordNames = stored.chordNames,
                          .chordRow = stored.chordRow,
                          .profile = {},
-                         .sketch = {}};
+                         .sketch = {},
+                         .open = {}};
         });
     shown.profile = processor_.profileWith(shown.hand);
     shown.sketch = processor_.sketch();
@@ -210,6 +277,8 @@ SketchView::Shown SketchView::readShown()
 void SketchView::refresh()
 {
     auto shown = readShown();
+    shown.open = stillOpen(shown.sketch, processor_.openSection());
+    processor_.setOpenSection(shown.open);
     if (shown == shown_)
     {
         return;
@@ -226,7 +295,8 @@ void SketchView::refresh()
                          .scale = std::nullopt,
                          .chord = {},
                          .display = displayOptionsOf(shown.chordNames)});
-    chordRow_.setModel(chordRowModel(shown.sketch, shown.chordNames, shown.chordRow.grid));
+    editor_.setModel(tabsModel(shown.sketch, shown.open),
+                     chordRowModel(shown.sketch, sectionOpenIn(shown.sketch), shown.chordNames, shown.chordRow.grid));
     resized();
     shown_ = std::move(shown);
 }
@@ -237,7 +307,7 @@ void SketchView::resized()
     auto area = getLocalBounds();
     fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
-    chordRow_.setBounds(area.removeFromTop(chordRow_.preferredHeight()));
+    editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
 }
 
 } // namespace guitarcomposer::plugin

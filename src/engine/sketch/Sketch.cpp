@@ -82,6 +82,16 @@ std::string newSectionName(const std::vector<Section>& sections)
     return firstFreeName(sections, kNewSectionName, kFirstNewSectionNumber);
 }
 
+std::optional<std::size_t> indexOf(const Sketch& sketch, const SectionId id)
+{
+    const auto found = std::ranges::find(sketch.sections, id, &Section::id);
+    if (found == sketch.sections.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - sketch.sections.begin());
+}
+
 bool isFull(const Sketch& sketch)
 {
     return sketch.sections.size() >= kMaxSections;

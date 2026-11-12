@@ -4,20 +4,23 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/sketch/ChordRow.h"
+#include "plugin/ui/sketch/SectionTabs.h"
 
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
 
-class ChordRowView final : public juce::Component
+class SectionEditor final : public juce::Component
 {
   public:
-    ChordRowView(ChordRow::Callbacks callbacks, std::function<void(GridStep)> gridChosen);
+    SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, std::function<void(GridStep)> gridChosen);
 
-    void setModel(ChordRowModel model);
+    void setModel(SectionTabsModel tabs, ChordRowModel row);
+    void finishTyping();
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
@@ -27,11 +30,14 @@ class ChordRowView final : public juce::Component
   private:
     [[nodiscard]] std::int32_t toolbarHeight() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
+    SectionTabs tabs_;
     juce::Label gridLabel_;
     ValueMenu<GridStep> grid_;
     ChordRow row_;
     juce::Viewport viewport_;
+    std::optional<sketch::SectionId> shownSection_;
 };
 
 } // namespace guitarcomposer::plugin

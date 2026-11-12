@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/sketch/SectionTabs.h"
+
+#include "engine/sketch/Sketch.h"
+#include "plugin/ui/Hint.h"
+#include "plugin/ui/Theme.h"
+#include "plugin/ui/sketch/RoleColours.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <format>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr auto kTabHint = "Click to show this section's chords. Double-click to rename it. Right-click for more.";
+constexpr auto kAddHint = "Add an empty section.";
+const juce::String kFullHint{std::format("A sketch holds up to {} sections.", sketch::kMaxSections)};
+constexpr auto kAddLabel = "+";
+constexpr std::int32_t kAddTabWidth = 40;
+constexpr float kWheelScroll = 300.0f;
+constexpr float kOutlineWidth = 1.0f;
+constexpr float kClosedLineMix = 0.5f;
+constexpr std::array kDash{4.0f, 3.0f};
+
+juce::Path topRoundedTab(const juce::Rectangle<float> area)
+{
+    auto path = topRoundedEdge(area);
+    path.closeSubPath();
+    return path;
+}
+
+juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area)
+{
+    return area.reduced(kOutlineWidth / 2, 0.0f).withTrimmedTop(kOutlineWidth / 2);
+}
+
+} // namespace
+
+SectionTabs::Strip::Strip(SectionTabs& owner) : owner_(owner)
+{
+    setHint(*this, {.label = kSectionsHintLabel, .text = kTabHint});
+}
+
+void SectionTabs::Strip::paint(juce::Graphics& g)
+{
+    for (std::size_t index = 0; index < owner_.model_.tabs.size(); ++index)
+    {
+        owner_.paintTab(g, index);
+    }
+}
+
+void SectionTabs::Strip::mouseMove(const juce::MouseEvent& event)
+{
+    owner_.setHover(owner_.idAt(event.position));
+}
+
+void SectionTabs::Strip::mouseExit(const juce::MouseEvent&)
+{
+    owner_.setHover(std::nullopt);
+}
+
+void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
+{
+    if (event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
+    {
+        return;
+    }
+    if (const auto tab = owner_.tabAt(event.position); tab && owner_.callbacks_.opened)
+    {
+        owner_.callbacks_.opened(owner_.model_.tabs[*tab].id);
+    }
+}
+
+void SectionTabs::Strip::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+{
+    const float delta = std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY;
+    owner_.scrollTo(owner_.offset_ - delta * kWheelScroll);
+}
+
+SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
+{
+    setWantsKeyboardFocus(false);
+    onClick = [this]
+    {
+        if (!owner_.full() && owner_.callbacks_.added)
+        {
+            owner_.callbacks_.added();
+        }
+    };
+}
+
+void SectionTabs::AddTab::paintButton(juce::Graphics& g, const bool highlighted, bool)
+{
+    owner_.paintAddTab(g, getLocalBounds().toFloat(), highlighted);
+}
+
+SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
+{
+    clip_.setInterceptsMouseClicks(false, true);
+    clip_.addAndMakeVisible(strip_);
+    scrollBar_.addListener(this);
+    scrollBar_.setAutoHide(false);
+    addAndMakeVisible(clip_);
+    addAndMakeVisible(add_);
+    addChildComponent(scrollBar_);
+}
+
+void SectionTabs::setModel(SectionTabsModel model)
+{
+    if (model == model_)
+    {
+        return;
+    }
+    const bool opened = model.open != model_.open || model.tabs.size() != model_.tabs.size();
+    model_ = std::move(model);
+    setHint(add_, {.label = kSectionsHintLabel, .text = full() ? kFullHint : juce::String(kAddHint)});
+    add_.setMouseCursor(full() ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
+    relayout();
+    hovered_ = strip_.isMouseOver() ? idAt(strip_.getMouseXYRelative().toFloat()) : std::nullopt;
+    showHoverHint();
+    if (const auto open = indexOf(model_.open); open && opened)
+    {
+        scrollToShow(*open);
+    }
+    strip_.repaint();
+    add_.repaint();
+}
+
+float SectionTabs::tabHeight() const
+{
+    return static_cast<float>(widthForFont(*this, Metrics::kSectionTabHeight));
+}
+
+float SectionTabs::lineBandHeight() const
+{
+    return static_cast<float>(widthForFont(*this, Metrics::kScrollBarThickness));
+}
+
+float SectionTabs::roleLineHeight() const
+{
+    return static_cast<float>(widthForFont(*this, Metrics::kSectionTabLineHeight));
+}
+
+bool SectionTabs::full() const
+{
+    return model_.tabs.size() >= sketch::kMaxSections;
+}
+
+std::int32_t SectionTabs::preferredHeight() const
+{
+    return juce::roundToInt(lineBandHeight() + tabHeight());
+}
+
+void SectionTabs::lookAndFeelChanged()
+{
+    relayout();
+}
+
+void SectionTabs::resized()
+{
+    relayout();
+}
+
+void SectionTabs::relayout()
+{
+    const auto font = textFont(*this).boldened();
+    const auto inset = static_cast<float>(2 * widthForFont(*this, Metrics::kTextInset));
+    const auto minWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMinWidth));
+    const auto maxWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMaxWidth));
+    std::vector<float> widths;
+    for (const auto& tab : model_.tabs)
+    {
+        widths.push_back(
+            std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth));
+    }
+    const auto addWidth = static_cast<float>(widthForFont(*this, kAddTabWidth));
+    const auto gap = static_cast<float>(widthForFont(*this, Metrics::kSectionTabGap));
+    layout_ = layoutTabRow(widths, addWidth, gap, static_cast<float>(getWidth()));
+
+    const auto band = lineBandHeight();
+    const auto height = tabHeight();
+    clip_.setBounds(juce::Rectangle(0.0f, band, layout_.viewWidth, height).toNearestInt());
+    add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
+    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height));
+    scrollBar_.setVisible(layout_.scrolls);
+    scrollBar_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band).toNearestInt());
+    scrollBar_.setRangeLimits(0.0, layout_.stripWidth, juce::dontSendNotification);
+    scrollTo(offset_);
+}
+
+void SectionTabs::scrollTo(const float offset)
+{
+    const float furthest = std::max(0.0f, layout_.stripWidth - layout_.viewWidth);
+    offset_ = std::clamp(offset, 0.0f, furthest);
+    strip_.setTopLeftPosition(-juce::roundToInt(offset_), 0);
+    scrollBar_.setCurrentRange(offset_, layout_.viewWidth, juce::dontSendNotification);
+}
+
+void SectionTabs::scrollBarMoved(juce::ScrollBar*, const double newRangeStart)
+{
+    scrollTo(static_cast<float>(newRangeStart));
+}
+
+void SectionTabs::scrollToShow(const std::size_t index)
+{
+    if (index >= layout_.tabLefts.size())
+    {
+        return;
+    }
+    if (const auto tab = tabBounds(index); tab.getX() < offset_)
+    {
+        scrollTo(tab.getX());
+    }
+    else if (tab.getRight() > offset_ + layout_.viewWidth)
+    {
+        scrollTo(tab.getRight() - layout_.viewWidth);
+    }
+}
+
+juce::Rectangle<float> SectionTabs::tabBounds(const std::size_t index) const
+{
+    return {layout_.tabLefts[index], 0.0f, layout_.tabWidths[index], tabHeight()};
+}
+
+std::optional<std::size_t> SectionTabs::indexOf(const sketch::SectionId id) const
+{
+    const auto found = std::ranges::find(model_.tabs, id, &SectionTab::id);
+    if (found == model_.tabs.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - model_.tabs.begin());
+}
+
+std::optional<std::size_t> SectionTabs::tabAt(const juce::Point<float> position) const
+{
+    for (std::size_t index = 0; index < layout_.tabLefts.size(); ++index)
+    {
+        if (tabBounds(index).contains(position))
+        {
+            return index;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<sketch::SectionId> SectionTabs::idAt(const juce::Point<float> position) const
+{
+    if (const auto index = tabAt(position))
+    {
+        return model_.tabs[*index].id;
+    }
+    return std::nullopt;
+}
+
+void SectionTabs::setHover(const std::optional<sketch::SectionId> id)
+{
+    if (id == hovered_)
+    {
+        return;
+    }
+    hovered_ = id;
+    showHoverHint();
+    strip_.repaint();
+}
+
+void SectionTabs::showHoverHint()
+{
+    const auto index = hovered_ ? indexOf(*hovered_) : std::nullopt;
+    const auto label = index ? juce::String(model_.tabs[*index].name) : juce::String(kSectionsHintLabel);
+    setHint(strip_, {.label = label, .text = kTabHint});
+}
+
+void SectionTabs::paint(juce::Graphics& g)
+{
+    const auto& palette = paletteOf(*this);
+    g.setColour(palette.tabLine);
+    g.fillRect(getLocalBounds().toFloat().removeFromBottom(kOutlineWidth));
+}
+
+void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto& tab = model_.tabs[index];
+    const bool open = tab.id == model_.open;
+    auto area = tabBounds(index);
+    if (!open)
+    {
+        area.removeFromBottom(kOutlineWidth);
+    }
+    const auto shape = topRoundedTab(area);
+    const auto fill = open ? palette.sectionPanel : palette.closedTab;
+    g.setColour(fill);
+    g.fillPath(shape);
+    g.setColour(palette.tabLine);
+    g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(kOutlineWidth));
+
+    const auto role = roleColour(palette, tab.role);
+    const auto lineHeight = roleLineHeight();
+    {
+        const juce::Graphics::ScopedSaveState state(g);
+        g.reduceClipRegion(shape);
+        g.setColour(open ? role : role.interpolatedWith(fill, kClosedLineMix));
+        g.fillRect(area.withHeight(lineHeight));
+    }
+
+    const bool bright = open || hovered_ == tab.id;
+    g.setColour(bright ? palette.text : palette.dimText);
+    g.setFont(open ? textFont(*this).boldened() : textFont(*this));
+    const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
+    g.drawText(juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f),
+               juce::Justification::centred, true);
+}
+
+void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto tab = outlineArea(area.withTrimmedBottom(kOutlineWidth));
+    juce::Path dashed;
+    juce::PathStrokeType(kOutlineWidth).createDashedStroke(dashed, topRoundedEdge(tab), kDash.data(), kDash.size());
+    const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
+    g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
+    g.fillPath(dashed);
+    const bool bright = highlighted && !full();
+    g.setColour((bright ? palette.text : palette.dimText).withMultipliedAlpha(alpha));
+    g.setFont(textFont(*this).boldened());
+    g.drawText(kAddLabel, tab, juce::Justification::centred);
+}
+
+} // namespace guitarcomposer::plugin

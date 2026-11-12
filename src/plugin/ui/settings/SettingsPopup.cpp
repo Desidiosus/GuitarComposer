@@ -43,15 +43,7 @@ class RaisedTabButton final : public juce::TabBarButton
         {
             area.removeFromTop(kInactiveTabDrop);
         }
-        constexpr float kRadius = Metrics::kCornerRadius;
-
-        juce::Path edge;
-        edge.startNewSubPath(area.getBottomLeft());
-        edge.lineTo(area.getX(), area.getY() + kRadius);
-        edge.quadraticTo(area.getTopLeft(), {area.getX() + kRadius, area.getY()});
-        edge.lineTo(area.getRight() - kRadius, area.getY());
-        edge.quadraticTo(area.getTopRight(), {area.getRight(), area.getY() + kRadius});
-        edge.lineTo(area.getBottomRight());
+        const auto edge = topRoundedEdge(area);
         auto face = edge;
         face.closeSubPath();
 
@@ -62,7 +54,7 @@ class RaisedTabButton final : public juce::TabBarButton
         if (front)
         {
             g.setColour(palette.accent);
-            g.fillRect(area.withHeight(Metrics::kTabUnderlineHeight).reduced(kRadius / 2, 0.0f));
+            g.fillRect(area.withHeight(Metrics::kTabUnderlineHeight).reduced(Metrics::kCornerRadius / 2, 0.0f));
         }
     }
 };

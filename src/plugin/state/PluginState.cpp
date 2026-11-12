@@ -11,10 +11,14 @@ namespace guitarcomposer::plugin
 
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
 {
-    const juce::ValueTree tree(ids::kState,
-                               {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
-                                {.name = ids::kPreviewSound, .value = state.previewSound}},
-                               {instrumentTree(state.instrument), sketchTree(state.sketch)});
+    juce::ValueTree tree(ids::kState,
+                         {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
+                          {.name = ids::kPreviewSound, .value = state.previewSound}},
+                         {instrumentTree(state.instrument), sketchTree(state.sketch)});
+    if (state.openSection != sketch::SectionId{})
+    {
+        tree.setProperty(ids::kOpenSection, sectionIdText(state.openSection), nullptr);
+    }
     return tree.createXml();
 }
 
@@ -39,6 +43,10 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
         state.previewSound = previewSound;
+    }
+    if (const auto open = sectionIdFrom(saved.getProperty(ids::kOpenSection)))
+    {
+        state.openSection = *open;
     }
     return state;
 }

@@ -5,6 +5,7 @@
 #include "engine/math/FloatCompare.h"
 #include "engine/sketch/SketchChord.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -28,6 +29,10 @@ enum class SectionRole : std::uint8_t
     Interlude,
     Outro
 };
+
+inline constexpr std::array kSectionRoles{SectionRole::Intro,  SectionRole::Verse,     SectionRole::PreChorus,
+                                          SectionRole::Chorus, SectionRole::Bridge,    SectionRole::Break,
+                                          SectionRole::Solo,   SectionRole::Interlude, SectionRole::Outro};
 
 struct ChordSlot
 {

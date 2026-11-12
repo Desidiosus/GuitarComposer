@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/ui/sketch/ChordRowView.h"
+#include "plugin/ui/sketch/SectionEditor.h"
 
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
@@ -17,8 +17,9 @@ constexpr std::int32_t kGridMenuWidth = 72;
 
 } // namespace
 
-ChordRowView::ChordRowView(ChordRow::Callbacks callbacks, std::function<void(GridStep)> gridChosen)
-    : gridLabel_(kGridLabel, kGridLabel), row_(std::move(callbacks))
+SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row,
+                             std::function<void(GridStep)> gridChosen)
+    : tabs_(std::move(tabs)), gridLabel_(kGridLabel, kGridLabel), row_(std::move(row))
 {
     gridLabel_.setBorderSize({});
     gridLabel_.setJustificationType(juce::Justification::centredRight);
@@ -32,47 +33,69 @@ ChordRowView::ChordRowView(ChordRow::Callbacks callbacks, std::function<void(Gri
 
     viewport_.setViewedComponent(&row_, false);
     viewport_.setScrollBarsShown(false, true);
+    addAndMakeVisible(tabs_);
     addAndMakeVisible(gridLabel_);
     addAndMakeVisible(grid_);
     addAndMakeVisible(viewport_);
 }
 
-void ChordRowView::setModel(ChordRowModel model)
+void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
 {
-    grid_.setValue(model.grid);
-    row_.setModel(std::move(model));
+    const bool otherSection = row.section.id != shownSection_;
+    shownSection_ = row.section.id;
+    tabs_.setModel(std::move(tabs));
+    grid_.setValue(row.grid);
+    row_.setModel(std::move(row));
+    if (otherSection)
+    {
+        viewport_.setViewPositionProportionately(0.0, 0.0);
+    }
 }
 
-std::int32_t ChordRowView::toolbarHeight() const
+void SectionEditor::finishTyping()
+{
+    row_.finishTyping();
+}
+
+std::int32_t SectionEditor::toolbarHeight() const
 {
     return widthForFont(*this, Metrics::kControlHeight);
 }
 
-std::int32_t ChordRowView::scrollBarThickness() const
+std::int32_t SectionEditor::scrollBarThickness() const
 {
     return widthForFont(*this, Metrics::kScrollBarThickness);
 }
 
-std::int32_t ChordRowView::preferredHeight() const
+std::int32_t SectionEditor::preferredHeight() const
 {
-    return 2 * Metrics::kGutter + toolbarHeight() + Metrics::kGap + row_.preferredHeight() + scrollBarThickness();
+    return tabs_.preferredHeight() + 2 * Metrics::kGutter + toolbarHeight() + Metrics::kGap + row_.preferredHeight() +
+           scrollBarThickness();
 }
 
-void ChordRowView::paint(juce::Graphics& g)
+juce::Rectangle<std::int32_t> SectionEditor::panelArea() const
 {
-    fillPanel(g, *this, getLocalBounds().toFloat());
+    return getLocalBounds().withTrimmedTop(tabs_.preferredHeight());
 }
 
-void ChordRowView::lookAndFeelChanged()
+void SectionEditor::paint(juce::Graphics& g)
+{
+    const auto area = panelArea().toFloat();
+    g.setColour(paletteOf(*this).sectionPanel);
+    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+}
+
+void SectionEditor::lookAndFeelChanged()
 {
     gridLabel_.setFont(textFont(*this));
     resized();
 }
 
-void ChordRowView::resized()
+void SectionEditor::resized()
 {
+    tabs_.setBounds(getLocalBounds().removeFromTop(tabs_.preferredHeight()).reduced(Metrics::kGutter, 0));
     viewport_.setScrollBarThickness(scrollBarThickness());
-    auto area = getLocalBounds().reduced(Metrics::kGutter);
+    auto area = panelArea().reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
     grid_.setBounds(toolbar.removeFromRight(widthForFont(*this, kGridMenuWidth)));
     toolbar.removeFromRight(Metrics::kGap);

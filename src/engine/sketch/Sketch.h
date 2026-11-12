@@ -25,6 +25,7 @@ struct Sketch
     bool operator==(const Sketch&) const = default;
 };
 
+[[nodiscard]] std::optional<std::size_t> indexOf(const Sketch& sketch, SectionId id);
 bool isFull(const Sketch& sketch);
 std::optional<std::size_t> duplicateSection(Sketch& sketch, std::size_t index);
 std::optional<std::size_t> addSection(Sketch& sketch);

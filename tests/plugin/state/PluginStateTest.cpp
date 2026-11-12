@@ -73,6 +73,17 @@ TEST_CASE("the sketch round-trips through the saved state", "[state]")
     CHECK(testdata::restoredFrom(*stateXml(state)).sketch == state.sketch);
 }
 
+TEST_CASE("the open section loads back open", "[state]")
+{
+    PluginState state;
+    state.sketch.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}};
+    state.openSection = state.sketch.sections[1].id;
+
+    const auto restored = testdata::restoredFrom(*stateXml(state));
+
+    CHECK(restored.openSection == restored.sketch.sections[1].id);
+}
+
 TEST_CASE("saving keeps the stored XML layout", "[state]")
 {
     PluginState state;
@@ -80,8 +91,9 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
     state.previewSound = false;
     state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
+    state.openSection = state.sketch.sections.front().id;
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
-          R"(<GuitarComposerState formatVersion="4" previewSound="0">)"
+          R"(<GuitarComposerState formatVersion="4" previewSound="0" openSection="00000000000004d2">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
           R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
 }

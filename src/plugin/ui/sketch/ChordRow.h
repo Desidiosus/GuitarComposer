@@ -48,6 +48,7 @@ class ChordRow final : public juce::Component
 
     void setModel(ChordRowModel model);
     void setVisibleWidth(std::int32_t width);
+    void finishTyping();
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;

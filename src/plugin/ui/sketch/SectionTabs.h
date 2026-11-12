@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/sketch/Section.h"
+#include "plugin/sketch/TabRowLayout.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+inline constexpr auto kSectionsHintLabel = "Sections";
+
+struct SectionTab
+{
+    sketch::SectionId id{};
+    std::string name;
+    std::optional<sketch::SectionRole> role{};
+    bool cleared = false;
+
+    bool operator==(const SectionTab&) const = default;
+};
+
+struct SectionTabsModel
+{
+    std::vector<SectionTab> tabs;
+    sketch::SectionId open{};
+
+    bool operator==(const SectionTabsModel&) const = default;
+};
+
+class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
+{
+  public:
+    struct Callbacks
+    {
+        std::function<void(sketch::SectionId)> opened;
+        std::function<void()> added;
+    };
+
+    explicit SectionTabs(Callbacks callbacks);
+
+    void setModel(SectionTabsModel model);
+    [[nodiscard]] std::int32_t preferredHeight() const;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+    void lookAndFeelChanged() override;
+    void scrollBarMoved(juce::ScrollBar* scrollBar, double newRangeStart) override;
+
+  private:
+    class Strip final : public Component
+    {
+      public:
+        explicit Strip(SectionTabs& owner);
+
+        void paint(juce::Graphics& g) override;
+        void mouseMove(const juce::MouseEvent& event) override;
+        void mouseExit(const juce::MouseEvent& event) override;
+        void mouseUp(const juce::MouseEvent& event) override;
+        void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
+
+      private:
+        SectionTabs& owner_;
+    };
+
+    class AddTab final : public juce::Button
+    {
+      public:
+        explicit AddTab(SectionTabs& owner);
+
+      protected:
+        void paintButton(juce::Graphics& g, bool highlighted, bool down) override;
+
+      private:
+        SectionTabs& owner_;
+    };
+
+    void relayout();
+    void scrollTo(float offset);
+    void scrollToShow(std::size_t index);
+    [[nodiscard]] std::optional<std::size_t> tabAt(juce::Point<float> position) const;
+    [[nodiscard]] std::optional<std::size_t> indexOf(sketch::SectionId id) const;
+    [[nodiscard]] juce::Rectangle<float> tabBounds(std::size_t index) const;
+    [[nodiscard]] float tabHeight() const;
+    [[nodiscard]] float lineBandHeight() const;
+    [[nodiscard]] float roleLineHeight() const;
+    [[nodiscard]] bool full() const;
+    [[nodiscard]] std::optional<sketch::SectionId> idAt(juce::Point<float> position) const;
+    void setHover(std::optional<sketch::SectionId> id);
+    void showHoverHint();
+    void paintTab(juce::Graphics& g, std::size_t index) const;
+    void paintAddTab(juce::Graphics& g, juce::Rectangle<float> area, bool highlighted) const;
+
+    Callbacks callbacks_;
+    SectionTabsModel model_;
+    TabRowLayout layout_;
+    float offset_ = 0.0f;
+    std::optional<sketch::SectionId> hovered_;
+    Component clip_;
+    Strip strip_{*this};
+    AddTab add_{*this};
+    juce::ScrollBar scrollBar_{false};
+};
+
+} // namespace guitarcomposer::plugin

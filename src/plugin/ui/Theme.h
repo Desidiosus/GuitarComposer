@@ -42,6 +42,10 @@ struct Palette
     juce::Colour chordBlockOutline;
     juce::Colour pastSectionShade;
     juce::Colour error;
+    juce::Colour sectionPanel;
+    juce::Colour closedTab;
+    juce::Colour tabLine;
+    juce::Colour noRoleLine;
 };
 
 struct Metrics
@@ -96,6 +100,7 @@ struct Metrics
     static constexpr float kInlayDotSize = 6.0f;
     static constexpr float kInlayDotGap = 4.0f;
     static constexpr float kBlockedNoteAlpha = 0.35f;
+    static constexpr float kDisabledAlpha = 0.4f;
     static constexpr float kHoverChipBrightness = 0.3f;
     // 32 beats, 8 bars of 4/4, fit in the panel at the 1280 px minimum window width.
     static constexpr std::int32_t kChordRowBeatWidth = 36;
@@ -106,6 +111,11 @@ struct Metrics
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;
     static constexpr std::int32_t kMinTypingWidth = 96;
+    static constexpr std::int32_t kSectionTabHeight = 28;
+    static constexpr std::int32_t kSectionTabGap = 2;
+    static constexpr std::int32_t kSectionTabMinWidth = 64;
+    static constexpr std::int32_t kSectionTabMaxWidth = 160;
+    static constexpr std::int32_t kSectionTabLineHeight = 3;
 };
 
 class ThemedLookAndFeel final : public juce::LookAndFeel_V4
@@ -148,6 +158,7 @@ juce::Font fontOfHeight(const juce::Component& component, float height);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
+juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Component& popupHostOf(juce::Component& component);
 

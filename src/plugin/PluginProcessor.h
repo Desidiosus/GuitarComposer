@@ -72,6 +72,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(const bool enabled) { previewSound_.store(enabled); }
 
+    /// Kept outside the editor and saved with the project, so the open tab is still open after the window or the
+    /// project is closed. Switching tabs is not an undo step.
+    sketch::SectionId openSection() const;
+    void setOpenSection(sketch::SectionId id);
     sketch::Sketch sketch() const;
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void beginSketchGesture(std::string_view stepName);
@@ -112,6 +116,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     sketch::History history_;
+    sketch::SectionId openSection_{};
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif
