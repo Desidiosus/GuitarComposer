@@ -116,6 +116,7 @@ class ChordRow final : public juce::Component
     [[nodiscard]] bool draggedLeavesRest() const;
     void dragResize(float x);
     void dragMove(const juce::MouseEvent& event);
+    void autoScrollAt(juce::Point<float> position) const;
     void cancelMove();
     void updateLanding();
     [[nodiscard]] const ChordRowLayout& shownLayout() const;

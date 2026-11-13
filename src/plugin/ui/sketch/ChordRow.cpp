@@ -50,6 +50,7 @@ constexpr float kLiftedAlpha = 0.85f;
 constexpr float kLiftHeight = 6.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
+constexpr std::int32_t kAutoScrollMilliseconds = 40;
 constexpr float kLabelPadding = 6.0f;
 
 void strokeDashed(const juce::Graphics& g, const juce::Rectangle<float> area)
@@ -372,10 +373,12 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHit::StartEdge:
     case RowHit::EndEdge:
         drag_ = {.kind = hit == RowHit::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd, .slot = index};
+        beginDragAutoRepeat(kAutoScrollMilliseconds);
         callbacks_.resizeStarted();
         return;
     case RowHit::Block:
         drag_ = {.kind = DragKind::Pressed, .slot = index, .target = index};
+        beginDragAutoRepeat(kAutoScrollMilliseconds);
         select(index);
         if (hasChordAt(index))
         {
@@ -395,6 +398,7 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
     case DragKind::ResizeStart:
     case DragKind::ResizeEnd:
         dragResize(event.position.x);
+        autoScrollAt(event.position);
         return;
     case DragKind::Pressed:
         if (event.mouseWasDraggedSinceMouseDown() && sketch::canMoveSlot(model_.section, drag_.slot))
@@ -445,13 +449,18 @@ void ChordRow::dragMove(const juce::MouseEvent& event)
         drag_.target = target;
         updateLanding();
     }
+    autoScrollAt(position);
+    repaint();
+}
+
+void ChordRow::autoScrollAt(const juce::Point<float> position) const
+{
     if (auto* viewport = findParentComponentOfClass<juce::Viewport>())
     {
         const auto inViewport = viewport->getLocalPoint(this, position).toInt();
         viewport->autoScroll(inViewport.x, inViewport.y, widthForFont(*this, kAutoScrollEdge),
                              widthForFont(*this, kAutoScrollSpeed));
     }
-    repaint();
 }
 
 void ChordRow::cancelMove()
