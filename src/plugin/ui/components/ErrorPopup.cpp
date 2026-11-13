@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -16,20 +17,84 @@ constexpr std::int32_t kGap = 8;
 constexpr float kOutlineWidth = 1.0f;
 constexpr float kFillDarkening = 0.75f;
 
+juce::Rectangle<std::int32_t> visibleAreaIn(const juce::Component& host, const juce::Component& anchor)
+{
+    auto area = host.getLocalArea(&anchor, anchor.getLocalBounds());
+    for (const auto* parent = anchor.getParentComponent(); parent != nullptr && parent != &host;
+         parent = parent->getParentComponent())
+    {
+        area = area.getIntersection(host.getLocalArea(parent, parent->getLocalBounds()));
+    }
+    return area;
+}
+
 } // namespace
+
+ErrorPopup::AnchorWatcher::AnchorWatcher(Component& anchor, std::function<void()> changed)
+    : ComponentMovementWatcher(&anchor), changed_(std::move(changed))
+{
+}
+
+void ErrorPopup::AnchorWatcher::componentMovedOrResized(bool, bool)
+{
+    changed_();
+}
+
+void ErrorPopup::AnchorWatcher::componentPeerChanged()
+{
+    changed_();
+}
+
+void ErrorPopup::AnchorWatcher::componentVisibilityChanged()
+{
+    changed_();
+}
 
 ErrorPopup::ErrorPopup()
 {
     setInterceptsMouseClicks(false, false);
 }
 
-void ErrorPopup::show(const Component& anchor, const juce::String& message)
+ErrorPopup::~ErrorPopup() = default;
+
+void ErrorPopup::show(Component& anchor, const juce::String& message)
 {
-    auto& host = popupHostOf(anchor);
     message_ = message;
+    if (anchor_ != &anchor)
+    {
+        anchor_ = &anchor;
+        watcher_ = std::make_unique<AnchorWatcher>(anchor, [this] { place(); });
+    }
+    place();
+    toFront(false);
+    repaint();
+}
+
+void ErrorPopup::dismiss()
+{
+    watcher_.reset();
+    anchor_ = nullptr;
+    setVisible(false);
+}
+
+void ErrorPopup::place()
+{
+    if (anchor_ == nullptr)
+    {
+        return;
+    }
+    auto& anchor = *anchor_;
+    auto& host = popupHostOf(anchor);
     if (getParentComponent() != &host)
     {
         host.addChildComponent(this);
+    }
+
+    const auto visible = visibleAreaIn(host, anchor);
+    if (!anchor.isShowing() || visible.isEmpty())
+    {
+        setVisible(false);
+        return;
     }
 
     const auto font = smallFont(anchor);
@@ -39,17 +104,10 @@ void ErrorPopup::show(const Component& anchor, const juce::String& message)
     const std::int32_t gap = widthForFont(anchor, kGap);
     const bool roomBelow = anchorArea.getBottom() + gap + height <= host.getHeight();
     const std::int32_t y = roomBelow ? anchorArea.getBottom() + gap : anchorArea.getY() - gap - height;
-    const std::int32_t x = juce::jlimit(0, juce::jmax(0, host.getWidth() - width), anchorArea.getX());
+    const std::int32_t x = juce::jlimit(0, juce::jmax(0, host.getWidth() - width), visible.getX());
 
     setBounds(x, y, width, height);
     setVisible(true);
-    toFront(false);
-    repaint();
-}
-
-void ErrorPopup::dismiss()
-{
-    setVisible(false);
 }
 
 void ErrorPopup::paint(juce::Graphics& g)
