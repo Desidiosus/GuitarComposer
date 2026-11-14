@@ -43,7 +43,7 @@ class SectionEditor final : public juce::Component
 
     SectionTabs tabs_;
     juce::Label roleLabel_;
-    RoleButton role_;
+    RoleButton role_{roleEntries()};
     juce::Label moodLabel_;
     MoodPicker mood_;
     juce::Label gridLabel_;

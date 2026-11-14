@@ -49,7 +49,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
     setUpLabel(gridLabel_);
-    role_.onChoose = std::move(labels.roleChosen);
+    role_.onChange = std::move(labels.roleChosen);
     const Hint roleHint{.label = kSectionsHintLabel, .text = kRoleHint};
     setHint(roleLabel_, roleHint);
     setHint(role_, roleHint);
@@ -76,7 +76,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
 
 void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
 {
-    role_.setRole(row.section.role);
+    role_.setValue(row.section.role);
     const juce::String moodText(text::joined(row.section.moods, ", "));
     mood_.setMoods(row.section.moods);
     setHint(mood_, {.label = moodText.isEmpty() ? juce::String(kSectionsHintLabel) : moodText, .text = kMoodHint});
