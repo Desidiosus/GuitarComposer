@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/sketch/ChordText.h"
 
+#include "MidiPitches.h"
 #include "SketchTestData.h"
 #include "engine/sketch/SketchChord.h"
 
@@ -44,6 +45,17 @@ TEST_CASE("a rest slot is labelled N.C.", "[chord-text]")
 TEST_CASE("a named chord is labelled with its name", "[chord-text]")
 {
     CHECK(labelOf(slot("Am7", kCommonTimeBar)) == nameOf(chordOf("Am7")));
+}
+
+TEST_CASE("a lone note is labelled a unison", "[chord-text]")
+{
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2}}, .lengthBeats = kCommonTimeBar}) == "B unison");
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB3, kB3}}, .lengthBeats = kCommonTimeBar}) == "B unison");
+}
+
+TEST_CASE("one note in two octaves is labelled an octave", "[chord-text]")
+{
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar}) == "B octave");
 }
 
 TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")

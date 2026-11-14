@@ -14,6 +14,7 @@
 #include <ranges>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::theory
 {
@@ -272,7 +273,7 @@ std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::i
 ChordName singleNoteName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
     return make(Chord(spell(input.bassPitchClass, context, options.spelling), {}), nullptr,
-                input.noteCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
+                input.pitchCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
 }
 
 std::int32_t upperPitchClassOf(const NoteInput& input)
@@ -425,6 +426,19 @@ std::string noteListText(const Chord& chord, const Accidentals accidentals)
     return text::joined(chord.notes() | std::views::transform(format), " ");
 }
 
+std::int32_t distinctCount(std::span<const std::int32_t> values)
+{
+    std::int32_t count = 0;
+    for (auto value = values.begin(); value != values.end(); ++value)
+    {
+        if (std::find(values.begin(), value, *value) == value)
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
 } // namespace
 
 NoteInput NoteInput::fromMidi(std::span<const std::int32_t> midiNotes)
@@ -436,7 +450,7 @@ NoteInput NoteInput::fromMidi(std::span<const std::int32_t> midiNotes)
     }
     input.pitchClasses = PitchClassSet::of(midiNotes);
     input.bassPitchClass = pitchClassOf(*std::ranges::min_element(midiNotes));
-    input.noteCount = static_cast<std::int32_t>(midiNotes.size());
+    input.pitchCount = distinctCount(midiNotes);
     return input;
 }
 
@@ -444,7 +458,7 @@ NoteInput NoteInput::fromPitchClasses(const PitchClassSet pitchClasses, const st
 {
     const auto withBass = pitchClasses.with(bassPitchClass);
     return NoteInput{
-        .pitchClasses = withBass, .bassPitchClass = pitchClassOf(bassPitchClass), .noteCount = withBass.size()};
+        .pitchClasses = withBass, .bassPitchClass = pitchClassOf(bassPitchClass), .pitchCount = withBass.size()};
 }
 
 std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& catalogue, const SpellingContext& context,

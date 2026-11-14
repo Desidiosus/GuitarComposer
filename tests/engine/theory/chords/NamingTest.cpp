@@ -44,7 +44,7 @@ DisplayOptions style(const SymbolStyle symbolStyle, const Accidentals accidental
 TEST_CASE("note input from pitch classes counts the bass", "[naming]")
 {
     const auto input = NoteInput::fromPitchClasses(PitchClassSet().with(4), 0);
-    CHECK(input.noteCount == 2);
+    CHECK(input.pitchCount == 2);
     CHECK(input.pitchClasses.size() == 2);
 }
 
@@ -121,6 +121,14 @@ TEST_CASE("single notes and octaves and dyads without a match have fallback name
     CHECK(named({60, 67}, {}, {}, catalogue).rule == NameRule::Dyad);
     CHECK(named({60, 63}, {}, {}, catalogue).text == "C–Eb (minor third)");
     CHECK(named({53, 59}, {}, {}, catalogue).text == "F–B (augmented fourth)");
+}
+
+TEST_CASE("the same pitch twice is named as one note", "[naming]")
+{
+    const auto& catalogue = majorOnlyCatalogue();
+    CHECK(named({60, 60}, {}, {}, catalogue).text == "C");
+    CHECK(named({60, 60}, {}, {}, catalogue).rule == NameRule::SingleNote);
+    CHECK(named({60, 60, 72}, {}, {}, catalogue).text == "C octave");
 }
 
 TEST_CASE("dyads spell the upper note from the lower one", "[naming]")

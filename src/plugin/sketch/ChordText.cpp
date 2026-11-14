@@ -60,7 +60,17 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
         return std::string(kRestLabel);
     }
     const auto shown = sketch::shownChord(*slot.chord, scale, catalogue, options);
-    return shown ? theory::describeChord(*shown, catalogue, options).text : std::string{};
+    if (!shown)
+    {
+        return {};
+    }
+    const auto name = theory::describeChord(*shown, catalogue, options);
+    if (name.rule != theory::NameRule::SingleNote)
+    {
+        return name.text;
+    }
+    const bool unison = theory::NoteInput::fromMidi(slot.chord->midiNotes).pitchCount == 1;
+    return name.text + (unison ? " unison" : " octave");
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,
