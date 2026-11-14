@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/shapes/Shape.h"
+#include "plugin/ScrollRange.h"
 #include "plugin/settings/UserSettings.h"
 
 #include <cstdint>
@@ -45,5 +47,8 @@ std::int32_t boardFret(const NeckSetup& neck, std::int32_t fret);
 FretboardLayout layoutFretboard(const NeckSetup& neck, float availableWidth, float nutWidth, float minFretWidth);
 
 std::optional<std::int32_t> fretAt(const FretboardLayout& layout, float xPos);
+
+/// Returns nothing if no string of \p shape sounds.
+std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, std::int32_t capo);
 
 } // namespace guitarcomposer::plugin

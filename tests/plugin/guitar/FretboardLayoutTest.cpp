@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/guitar/FretboardLayout.h"
 
+#include "engine/guitar/shapes/Shape.h"
+
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -8,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 using namespace guitarcomposer::plugin;
 using Catch::Matchers::WithinRel;
@@ -185,4 +188,72 @@ TEST_CASE("clicks behind a capo bar find no fret", "[fretboard-layout]")
     CHECK(fretAt(layout, centreOf(columnOf(layout, 1))) == std::nullopt);
     CHECK(fretAt(layout, centreOf(columnOf(layout, kCapo))) == kCapo);
     CHECK(fretAt(layout, -1.0f) == std::nullopt);
+}
+
+namespace
+{
+
+const guitarcomposer::guitar::Shape kDShape{
+    {guitarcomposer::guitar::kMutedString, guitarcomposer::guitar::kMutedString, 0, 2, 3, 2}};
+constexpr float kViewLeft = 100.0f;
+constexpr float kViewWidth = 500.0f;
+
+} // namespace
+
+TEST_CASE("a shape's area covers its lowest and highest columns", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({});
+    const auto range = shapeRange(layout, kDShape, 0);
+    REQUIRE(range.has_value());
+    CHECK_THAT(range->left, WithinRel(columnOf(layout, 0).left, kLayoutTolerance));
+    CHECK_THAT(range->right, WithinRel(columnOf(layout, 3).left + columnOf(layout, 3).width, kLayoutTolerance));
+}
+
+TEST_CASE("a shape's area in a left-handed layout", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.leftHanded = true});
+    const auto range = shapeRange(layout, kDShape, 0);
+    REQUIRE(range.has_value());
+    CHECK(range->left < range->right);
+    CHECK_THAT(range->left, WithinRel(columnOf(layout, 3).left, kLayoutTolerance));
+    CHECK_THAT(range->right, WithinRel(columnOf(layout, 0).left + columnOf(layout, 0).width, kLayoutTolerance));
+}
+
+TEST_CASE("a shape's area behind a capo bar leaves out muted strings", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .capoLook = CapoLook::Bar});
+    const auto range = shapeRange(layout, kDShape, kCapo);
+    REQUIRE(range.has_value());
+    CHECK_THAT(range->left, WithinRel(columnOf(layout, kCapo).left, kLayoutTolerance));
+}
+
+TEST_CASE("a shape with no sounding string has no area", "[fretboard-layout]")
+{
+    const auto silent = guitarcomposer::guitar::Shape::muted(6);
+    CHECK_FALSE(shapeRange(layoutOf({}), silent, 0).has_value());
+}
+
+TEST_CASE("scrolling keeps a visible range where it is", "[fretboard-layout]")
+{
+    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 200.0f, .right = 300.0f}),
+               WithinRel(kViewLeft, kLayoutTolerance));
+}
+
+TEST_CASE("scrolling moves the least to show a range", "[fretboard-layout]")
+{
+    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 50.0f, .right = 150.0f}),
+               WithinRel(50.0f, kLayoutTolerance));
+    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 550.0f, .right = 700.0f}),
+               WithinRel(200.0f, kLayoutTolerance));
+}
+
+TEST_CASE("a range wider than the view shows its left edge", "[fretboard-layout]")
+{
+    CHECK_THAT(scrolledToShow(kViewLeft, 200.0f, {.left = 50.0f, .right = 400.0f}), WithinRel(50.0f, kLayoutTolerance));
+}
+
+TEST_CASE("a wide range can keep its right edge in view", "[fretboard-layout]")
+{
+    CHECK_THAT(scrolledToShow(kViewLeft, 200.0f, {.left = 50.0f, .right = 400.0f}, KeptEdge::Right),
+               WithinRel(200.0f, kLayoutTolerance));
 }

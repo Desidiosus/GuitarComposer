@@ -21,6 +21,43 @@ theory::Note spelled(const std::int32_t pitchClass, const std::optional<theory::
     return theory::spell(pitchClass, theory::SpellingContext{.key = scale}, display.spelling);
 }
 
+std::string pitchName(const std::int32_t midi, const std::optional<theory::Scale>& scale,
+                      const theory::DisplayOptions& display)
+{
+    const auto pitch = theory::Pitch::fromMidi(midi, spelled(theory::pitchClassOf(midi), scale, display));
+    return theory::formatPitch(pitch, display.accidentals, display.octaves);
+}
+
+bool soundsOn(const SelectedChord& selected, const std::int32_t string)
+{
+    const auto& played = selected.played;
+    return played && string < played->stringCount() && played->sounds(string);
+}
+
+bool isPlayedAt(const SelectedChord& selected, const std::int32_t string, const std::int32_t fretFromCapo)
+{
+    return soundsOn(selected, string) && selected.played->fretOn(string) == fretFromCapo;
+}
+
+std::string problemText(const guitar::NoPlacement& problem, const std::optional<theory::Scale>& scale,
+                        const theory::DisplayOptions& display)
+{
+    switch (problem.problem)
+    {
+    case guitar::PlacementProblem::TooLow:
+        return pitchName(problem.midi, scale, display) +
+               " is lower than the lowest string, so this chord can't be changed here.";
+    case guitar::PlacementProblem::TooHigh:
+        return pitchName(problem.midi, scale, display) +
+               " is higher than the last fret, so this chord can't be changed here.";
+    case guitar::PlacementProblem::TooManyNotes:
+        return "This chord has more notes than the guitar has strings, so it can't be changed here.";
+    case guitar::PlacementProblem::SameString:
+        return "Some notes in this chord can only be played on the same string, so it can't be changed here.";
+    }
+    return {};
+}
+
 std::int32_t guitarStringNumber(const guitar::Tuning& tuning, const std::int32_t string)
 {
     return tuning.stringCount() - string;
@@ -54,14 +91,23 @@ std::string stringName(const guitar::Tuning& tuning, const std::int32_t string,
     return "string " + std::to_string(guitarStringNumber(tuning, string)) + " (" + name + ")";
 }
 
+std::string moveText(const SelectedChord& selected, const FretClick& click, const std::optional<theory::Scale>& scale,
+                     const theory::DisplayOptions& display)
+{
+    const auto replaced = click.midi - click.fret + selected.played->fretOn(click.string);
+    const bool sameNote = theory::pitchClassOf(replaced) == theory::pitchClassOf(click.midi);
+    const auto name = [&](const std::int32_t midi)
+    {
+        return sameNote ? pitchName(midi, scale, display)
+                        : theory::formatNote(spelled(theory::pitchClassOf(midi), scale, display), display.accidentals);
+    };
+    return name(click.midi) + " instead of " + name(replaced);
+}
+
 } // namespace
 
-NoteRole noteRole(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale, const bool inChord)
+NoteRole noteRole(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale)
 {
-    if (inChord)
-    {
-        return NoteRole::Chord;
-    }
     if (!scale)
     {
         return NoteRole::Plain;
@@ -83,10 +129,72 @@ std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, co
                      const std::int32_t midi, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
 {
-    const auto pitch = theory::Pitch::fromMidi(midi, spelled(theory::pitchClassOf(midi), scale, display));
     const auto fret = boardFret == 0 ? std::string("open") : "fret " + std::to_string(boardFret);
-    return theory::formatPitch(pitch, display.accidentals, display.octaves) + ", " +
-           stringName(tuning, string, scale, display) + ", " + fret;
+    return pitchName(midi, scale, display) + ", " + stringName(tuning, string, scale, display) + ", " + fret;
+}
+
+CellFill cellFill(const std::optional<SelectedChord>& selected, const std::int32_t string,
+                  const std::int32_t fretFromCapo, const std::int32_t midi,
+                  const std::optional<std::int32_t> hoveredMidi)
+{
+    if (selected && isPlayedAt(*selected, string, fretFromCapo))
+    {
+        return CellFill::Played;
+    }
+    if (hoveredMidi == midi)
+    {
+        return CellFill::Hovered;
+    }
+    if (selected && std::ranges::contains(selected->midiNotes, midi))
+    {
+        return CellFill::ChordPitch;
+    }
+    return CellFill::None;
+}
+
+FretEdit fretEditAt(const std::optional<SelectedChord>& selected, const std::int32_t string,
+                    const std::int32_t fretFromCapo)
+{
+    if (!selected)
+    {
+        return FretEdit::None;
+    }
+    if (selected->midiNotes.empty())
+    {
+        return FretEdit::Add;
+    }
+    if (!selected->played)
+    {
+        return FretEdit::None;
+    }
+    if (isPlayedAt(*selected, string, fretFromCapo))
+    {
+        return FretEdit::Remove;
+    }
+    return soundsOn(*selected, string) ? FretEdit::Move : FretEdit::Add;
+}
+
+std::string editHint(const SelectedChord& selected, const FretClick& click, const std::string_view noteText,
+                     const std::string_view clickName, const std::optional<theory::Scale>& scale,
+                     const theory::DisplayOptions& display)
+{
+    const auto lead = std::string(noteText) + ". " + std::string(clickName);
+    switch (fretEditAt(selected, click.string, click.fret))
+    {
+    case FretEdit::Move:
+        return lead + " to play " + moveText(selected, click, scale, display) + " in the chord.";
+    case FretEdit::Add:
+        return selected.midiNotes.empty() ? lead + " to start a chord with it." : lead + " to add it to the chord.";
+    case FretEdit::Remove:
+        return lead + " to take it out of the chord.";
+    case FretEdit::None:
+        break;
+    }
+    if (selected.problem)
+    {
+        return std::string(noteText) + ". " + problemText(*selected.problem, scale, display);
+    }
+    return std::string(noteText);
 }
 
 } // namespace guitarcomposer::plugin

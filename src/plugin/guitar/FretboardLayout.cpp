@@ -137,4 +137,22 @@ std::optional<std::int32_t> fretAt(const FretboardLayout& layout, const float xP
     return hit->fret;
 }
 
+std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, const std::int32_t capo)
+{
+    std::optional<XRange> range;
+    for (std::int32_t string = 0; string < shape.stringCount(); ++string)
+    {
+        const auto column = std::ranges::find(layout.columns, shape.fretOn(string) + capo, &FretColumn::fret);
+        if (!shape.sounds(string) || column == layout.columns.end())
+        {
+            continue;
+        }
+        const XRange columnRange{.left = column->left, .right = column->left + column->width};
+        range = range ? XRange{.left = std::min(range->left, columnRange.left),
+                               .right = std::max(range->right, columnRange.right)}
+                      : columnRange;
+    }
+    return range;
+}
+
 } // namespace guitarcomposer::plugin

@@ -32,6 +32,8 @@ inline constexpr std::int32_t kFSharp4 = 66;
 inline constexpr std::int32_t kG4 = 67;
 inline constexpr std::int32_t kGSharp4 = 68;
 inline constexpr std::int32_t kCSharp5 = 73;
+inline constexpr std::int32_t kD5 = 74;
+inline constexpr std::int32_t kFSharp5 = 78;
 inline constexpr std::int32_t kE6 = 88;
 
 } // namespace testdata

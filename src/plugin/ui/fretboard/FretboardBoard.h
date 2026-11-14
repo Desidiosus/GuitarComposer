@@ -6,6 +6,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/guitar/FretboardLayout.h"
+#include "plugin/guitar/FretboardNotes.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/fretboard/NoteNameGlyphs.h"
 
@@ -29,15 +30,6 @@ struct FretboardModel
     theory::DisplayOptions display;
 
     bool operator==(const FretboardModel&) const = default;
-};
-
-struct FretClick
-{
-    /// 0 is the thickest string.
-    std::int32_t string = 0;
-    /// Counted from the capo, like guitar::Shape.
-    std::int32_t fret = 0;
-    std::int32_t midi = 0;
 };
 
 class FretboardBoard final : public juce::Component

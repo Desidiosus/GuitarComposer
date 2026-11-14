@@ -2,6 +2,7 @@
 #include "plugin/ui/sketch/ChordRow.h"
 
 #include "engine/analysis/Beats.h"
+#include "plugin/ScrollRange.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
@@ -320,15 +321,11 @@ void ChordRow::scrollToShow(const juce::Rectangle<float> area) const
     {
         return;
     }
-    const auto shown = area.getSmallestIntegerContainer();
+    const auto shown = area.getSmallestIntegerContainer().toFloat();
     const auto view = viewport->getViewArea();
-    auto left = view.getX();
-    if (shown.getRight() > view.getRight())
-    {
-        left = shown.getRight() - view.getWidth();
-    }
-    left = std::min(left, shown.getX());
-    viewport->setViewPosition(left, view.getY());
+    const auto left = scrolledToShow(static_cast<float>(view.getX()), static_cast<float>(view.getWidth()),
+                                     {.left = shown.getX(), .right = shown.getRight()});
+    viewport->setViewPosition(juce::roundToInt(left), view.getY());
 }
 
 void ChordRow::mouseMove(const juce::MouseEvent& event)

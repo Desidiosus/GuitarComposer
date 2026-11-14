@@ -35,8 +35,6 @@ NoteLook lookOf(const NoteRole role, const Palette& palette)
         return {.chip = palette.scaleNote, .text = palette.onScaleNote};
     case NoteRole::Root:
         return {.chip = palette.scaleRoot, .text = palette.onScaleRoot};
-    case NoteRole::Chord:
-        return {.chip = palette.accent, .text = palette.onChordNote};
     }
     return {.chip = std::nullopt, .text = palette.text};
 }
@@ -269,7 +267,8 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
     const Cell cell{.string = string, .fret = column.fret};
     const auto pitchClass = theory::pitchClassOf(midiAt(cell));
     const bool inChord = isChordNote(cell);
-    const auto look = lookOf(noteRole(pitchClass, model_.scale, inChord), palette);
+    const auto look = inChord ? NoteLook{.chip = palette.accent, .text = palette.onChordNote}
+                              : lookOf(noteRole(pitchClass, model_.scale), palette);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;
     const auto chipWidth = std::min(noteChipWidth_, column.width - static_cast<float>(Metrics::kFretMinPadding));
     const auto chip = area.withSizeKeepingCentre(chipWidth, area.getHeight() - 2.0f * Metrics::kNoteChipInset);
