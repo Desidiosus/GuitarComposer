@@ -312,6 +312,15 @@ void ChordRow::select(const std::optional<std::size_t> slot)
     }
 }
 
+void ChordRow::selectAddedRest(const std::size_t boundary)
+{
+    restJustAdded_ = boundary;
+    if (callbacks_.restAdded(boundary))
+    {
+        select(boundary);
+    }
+}
+
 void ChordRow::selectAndShow(const std::size_t slot)
 {
     select(slot);
@@ -368,8 +377,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     {
     case RowHit::Gap:
     case RowHit::Ghost:
-        restJustAdded_ = index;
-        callbacks_.restAdded(index);
+        selectAddedRest(index);
         return;
     case RowHit::StartEdge:
     case RowHit::EndEdge:

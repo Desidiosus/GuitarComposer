@@ -92,8 +92,10 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         .restAdded =
             [this](const std::size_t boundary)
         {
-            editSection(kAddRestStep, [boundary](sketch::Section& section)
-                        { sketch::insertNoChord(section, boundary, currentSongMeter()); });
+            bool added = false;
+            editSection(kAddRestStep, [boundary, &added](sketch::Section& section)
+                        { added = sketch::insertNoChord(section, boundary, currentSongMeter()); });
+            return added;
         },
         .deleted = [this](const std::size_t slot)
         { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },

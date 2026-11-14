@@ -33,7 +33,7 @@ class ChordRow final : public juce::Component
     struct Callbacks
     {
         std::function<void(std::size_t slot)> auditioned;
-        std::function<void(std::size_t boundary)> restAdded;
+        std::function<bool(std::size_t boundary)> restAdded;
         std::function<void(std::size_t slot)> deleted;
         ChordField::ProblemCheck typed;
         ChordField::ProblemCheck checked;
@@ -107,6 +107,7 @@ class ChordRow final : public juce::Component
     void updateCursor();
     void select(std::optional<std::size_t> slot);
     void selectAndShow(std::size_t slot);
+    void selectAddedRest(std::size_t boundary);
     void scrollToShow(juce::Rectangle<float> area) const;
     void showBlockMenu(std::size_t slot);
     [[nodiscard]] bool hasChordAt(std::size_t index) const;
