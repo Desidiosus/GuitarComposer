@@ -3,9 +3,11 @@
 
 #include "BinaryData.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -16,6 +18,70 @@ namespace
 constexpr float kPopupShadowAlpha = 0.5f;
 constexpr std::int32_t kPopupShadowRadius = 8;
 constexpr std::int32_t kPopupShadowOffset = 2;
+
+const auto kDarkFretboardColours =
+    std::to_array<FretboardColours>({FretboardColours{.scaleText = juce::Colour(0xffd9b46a),
+                                                      .rootText = juce::Colour(0xffffe2a6),
+                                                      .chordFill = juce::Colour(0xff3a3020),
+                                                      .onChordFill = juce::Colour(0xffe6c27d),
+                                                      .playedFill = juce::Colour(0xff8f6d2e),
+                                                      .onPlayedFill = juce::Colour(0xfffff4dd)},
+                                     FretboardColours{.scaleText = juce::Colour(0xff6fcfa5),
+                                                      .rootText = juce::Colour(0xffb4f5d6),
+                                                      .chordFill = juce::Colour(0xff1d3a2f),
+                                                      .onChordFill = juce::Colour(0xff8fe0bb),
+                                                      .playedFill = juce::Colour(0xff2f7d5c),
+                                                      .onPlayedFill = juce::Colour(0xffeafff5)},
+                                     FretboardColours{.scaleText = juce::Colour(0xff57a0ff),
+                                                      .rootText = juce::Colour(0xffb3d5ff),
+                                                      .chordFill = juce::Colour(0xff122a52),
+                                                      .onChordFill = juce::Colour(0xff7ab5ff),
+                                                      .playedFill = juce::Colour(0xff2c6ae0),
+                                                      .onPlayedFill = juce::Colour(0xfff2f7ff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xffa99cf0),
+                                                      .rootText = juce::Colour(0xffd8d0ff),
+                                                      .chordFill = juce::Colour(0xff2c2847),
+                                                      .onChordFill = juce::Colour(0xffbfb4ff),
+                                                      .playedFill = juce::Colour(0xff5f52a8),
+                                                      .onPlayedFill = juce::Colour(0xfff2efff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xffe08a9e),
+                                                      .rootText = juce::Colour(0xffffc4d1),
+                                                      .chordFill = juce::Colour(0xff3f2229),
+                                                      .onChordFill = juce::Colour(0xfff0a5b6),
+                                                      .playedFill = juce::Colour(0xff9a4458),
+                                                      .onPlayedFill = juce::Colour(0xfffff0f3)}});
+
+const auto kLightFretboardColours =
+    std::to_array<FretboardColours>({FretboardColours{.scaleText = juce::Colour(0xff8a6514),
+                                                      .rootText = juce::Colour(0xff5c4205),
+                                                      .chordFill = juce::Colour(0xfff1e3c4),
+                                                      .onChordFill = juce::Colour(0xff6e5112),
+                                                      .playedFill = juce::Colour(0xffb8892f),
+                                                      .onPlayedFill = juce::Colour(0xffffffff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xff1f8a5b),
+                                                      .rootText = juce::Colour(0xff0d5c3a),
+                                                      .chordFill = juce::Colour(0xffd3efe2),
+                                                      .onChordFill = juce::Colour(0xff1b6e49),
+                                                      .playedFill = juce::Colour(0xff2f9d6e),
+                                                      .onPlayedFill = juce::Colour(0xffffffff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xff1f66d1),
+                                                      .rootText = juce::Colour(0xff0d3f8f),
+                                                      .chordFill = juce::Colour(0xffd7e6fd),
+                                                      .onChordFill = juce::Colour(0xff1a56b0),
+                                                      .playedFill = juce::Colour(0xff2c6ae0),
+                                                      .onPlayedFill = juce::Colour(0xffffffff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xff5b4bc4),
+                                                      .rootText = juce::Colour(0xff3a2d8f),
+                                                      .chordFill = juce::Colour(0xffe3dffb),
+                                                      .onChordFill = juce::Colour(0xff4b3db0),
+                                                      .playedFill = juce::Colour(0xff6a5bd0),
+                                                      .onPlayedFill = juce::Colour(0xffffffff)},
+                                     FretboardColours{.scaleText = juce::Colour(0xffb8435d),
+                                                      .rootText = juce::Colour(0xff7f2338),
+                                                      .chordFill = juce::Colour(0xfff7dbe2),
+                                                      .onChordFill = juce::Colour(0xff9c3550),
+                                                      .playedFill = juce::Colour(0xffc2566f),
+                                                      .onPlayedFill = juce::Colour(0xffffffff)}});
 
 const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .panel = juce::Colour(0xff15171b),
@@ -34,7 +100,7 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .scaleRoot = juce::Colour(0xff3fa36f),
                            .onScaleNote = juce::Colour(0xffd6f5e3),
                            .onScaleRoot = juce::Colour(0xff08150e),
-                           .outsideNote = juce::Colour(0xff4a525e),
+                           .outsideNote = juce::Colour(0xff454c57),
                            .chordRing = juce::Colour(0xffffd48a),
                            .onChordNote = juce::Colour(0xff111111),
                            .fretWire = juce::Colour(0xff6b5a45),
@@ -42,7 +108,8 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .capoBar = juce::Colour(0xff8b929c),
                            .blockedFret = juce::Colour(0xff17191d),
                            .inlay = juce::Colour(0xff5d6672),
-                           .hoverCell = juce::Colour(0xff2c3a4d),
+                           .hoverCell = juce::Colour(0xff3a404a),
+                           .onHoverCell = juce::Colour(0xffe3e7ec),
                            .known = juce::Colour(0xff9bd17f),
                            .chordBlock = juce::Colour(0xff33414f),
                            .chordBlockOutline = juce::Colour(0xff4b6178),
@@ -51,7 +118,8 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .sectionPanel = juce::Colour(0xff343a44),
                            .closedTab = juce::Colour(0xff24282e),
                            .tabLine = juce::Colour(0xff4a515c),
-                           .noRoleLine = juce::Colour(0xff5d6672)};
+                           .noRoleLine = juce::Colour(0xff5d6672),
+                           .fretboard = kDarkFretboardColours};
 
 const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .panel = juce::Colour(0xffe6e8ec),
@@ -70,7 +138,7 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .scaleRoot = juce::Colour(0xff3fa36f),
                             .onScaleNote = juce::Colour(0xff1f3d2e),
                             .onScaleRoot = juce::Colour(0xff08150e),
-                            .outsideNote = juce::Colour(0xffa3abb6),
+                            .outsideNote = juce::Colour(0xffb8bec7),
                             .chordRing = juce::Colour(0xffe9b660),
                             .onChordNote = juce::Colour(0xff111111),
                             .fretWire = juce::Colour(0xffb89f80),
@@ -78,7 +146,8 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .capoBar = juce::Colour(0xff6b7280),
                             .blockedFret = juce::Colour(0xffd5d9df),
                             .inlay = juce::Colour(0xffa3abb6),
-                            .hoverCell = juce::Colour(0xffd6e2f3),
+                            .hoverCell = juce::Colour(0xffd5d9df),
+                            .onHoverCell = juce::Colour(0xff1f2329),
                             .known = juce::Colour(0xff3f8f4a),
                             .chordBlock = juce::Colour(0xffdfe7f0),
                             .chordBlockOutline = juce::Colour(0xff9fb3c8),
@@ -87,7 +156,8 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .sectionPanel = juce::Colour(0xffffffff),
                             .closedTab = juce::Colour(0xffdfe2e7),
                             .tabLine = juce::Colour(0xffc4c9d1),
-                            .noRoleLine = juce::Colour(0xffa3abb6)};
+                            .noRoleLine = juce::Colour(0xffa3abb6),
+                            .fretboard = kLightFretboardColours};
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
@@ -112,6 +182,11 @@ float fontScaleOf(const juce::Component& component)
 }
 
 } // namespace
+
+const FretboardColours& fretboardColours(const Palette& palette, const FretboardColour colour)
+{
+    return palette.fretboard.at(std::to_underlying(colour));
+}
 
 ThemedLookAndFeel::ThemedLookAndFeel()
 {

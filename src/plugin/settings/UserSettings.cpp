@@ -36,6 +36,11 @@ constexpr Names<ColourTheme, 2> kColourThemes{{{ColourTheme::Dark, "dark"}, {Col
 constexpr Names<FretSpacing, 3> kFretSpacings{
     {{FretSpacing::Realistic, "realistic"}, {FretSpacing::Gentle, "gentle"}, {FretSpacing::Even, "even"}}};
 constexpr Names<CapoLook, 2> kCapoLooks{{{CapoLook::Nut, "nut"}, {CapoLook::Bar, "bar"}}};
+constexpr Names<FretboardColour, kFretboardColourCount> kFretboardColours{{{FretboardColour::Gold, "gold"},
+                                                                           {FretboardColour::Mint, "mint"},
+                                                                           {FretboardColour::Blue, "blue"},
+                                                                           {FretboardColour::Violet, "violet"},
+                                                                           {FretboardColour::Rose, "rose"}}};
 constexpr Names<GridStep, 3> kGridSteps{
     {{GridStep::Quarter, "1/4"}, {GridStep::Eighth, "1/8"}, {GridStep::Sixteenth, "1/16"}}};
 
@@ -164,6 +169,7 @@ FretboardSettings fretboardFrom(const Json& object)
     fretboard.spacing = choice(object, "spacing", kFretSpacings).value_or(fretboard.spacing);
     fretboard.capo = choice(object, "capo", kCapoLooks).value_or(fretboard.capo);
     fretboard.frets = integerIn(object, "frets", kMinNeckFrets, guitar::kFretLimit).value_or(fretboard.frets);
+    fretboard.colour = choice(object, "colour", kFretboardColours).value_or(fretboard.colour);
     return fretboard;
 }
 
@@ -227,7 +233,8 @@ OrderedJson fretboardJson(const FretboardSettings& fretboard)
 {
     return {{"spacing", nameOf(kFretSpacings, fretboard.spacing)},
             {"capo", nameOf(kCapoLooks, fretboard.capo)},
-            {"frets", fretboard.frets}};
+            {"frets", fretboard.frets},
+            {"colour", nameOf(kFretboardColours, fretboard.colour)}};
 }
 
 OrderedJson chordRowJson(const ChordRowSettings& chordRow)

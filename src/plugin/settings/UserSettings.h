@@ -7,10 +7,12 @@
 #include "plugin/settings/WindowSizing.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -46,6 +48,17 @@ enum class CapoLook : std::uint8_t
     Bar
 };
 
+enum class FretboardColour : std::uint8_t
+{
+    Gold,
+    Mint,
+    Blue,
+    Violet,
+    Rose
+};
+
+inline constexpr std::size_t kFretboardColourCount = std::to_underlying(FretboardColour::Rose) + 1;
+
 inline constexpr std::int32_t kMinNeckFrets = 18;
 inline constexpr std::int32_t kDefaultNeckFrets = 22;
 
@@ -54,6 +67,7 @@ struct FretboardSettings
     FretSpacing spacing = FretSpacing::Gentle;
     CapoLook capo = CapoLook::Nut;
     std::int32_t frets = kDefaultNeckFrets;
+    FretboardColour colour = FretboardColour::Gold;
 
     bool operator==(const FretboardSettings&) const = default;
 };

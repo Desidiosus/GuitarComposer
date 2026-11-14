@@ -18,7 +18,8 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.chordNames.symbolStyle = theory::SymbolStyle::Jazz;
     settings.chordNames.secondaryNumerals = false;
     settings.leftHanded = true;
-    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21};
+    settings.fretboard = {
+        .spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21, .colour = FretboardColour::Violet};
     settings.chordRow.grid = GridStep::Sixteenth;
     settings.hand.highestFret = 15;
     settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
@@ -49,8 +50,10 @@ TEST_CASE("text that is not a JSON object gives no settings", "[user-settings]")
 TEST_CASE("an empty JSON object gives the default settings", "[user-settings]")
 {
     CHECK(userSettingsFromJson("{}") == UserSettings{});
-    CHECK(UserSettings{}.fretboard ==
-          FretboardSettings{.spacing = FretSpacing::Gentle, .capo = CapoLook::Nut, .frets = kDefaultNeckFrets});
+    CHECK(UserSettings{}.fretboard == FretboardSettings{.spacing = FretSpacing::Gentle,
+                                                        .capo = CapoLook::Nut,
+                                                        .frets = kDefaultNeckFrets,
+                                                        .colour = FretboardColour::Gold});
 }
 
 TEST_CASE("the chord row grid defaults to eighths", "[user-settings]")
@@ -139,9 +142,18 @@ TEST_CASE("bad fretboard settings fall back one field at a time", "[user-setting
 TEST_CASE("fretboard settings are written by name", "[user-settings]")
 {
     UserSettings settings;
-    settings.fretboard = {.spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 24};
+    settings.fretboard = {
+        .spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 24, .colour = FretboardColour::Rose};
     const auto document = nlohmann::json::parse(toJson(settings));
-    CHECK(document["fretboard"] == nlohmann::json{{"spacing", "even"}, {"capo", "bar"}, {"frets", 24}});
+    CHECK(document["fretboard"] ==
+          nlohmann::json{{"spacing", "even"}, {"capo", "bar"}, {"frets", 24}, {"colour", "rose"}});
+}
+
+TEST_CASE("a bad fretboard colour falls back to muted gold", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({"fretboard": {"colour": "teal"}})");
+    REQUIRE(settings.has_value());
+    CHECK(settings->fretboard.colour == FretboardColour::Gold);
 }
 
 TEST_CASE("a neck shorter than the minimum falls back to the default", "[user-settings]")

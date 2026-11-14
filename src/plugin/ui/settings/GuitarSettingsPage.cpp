@@ -1,10 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/settings/GuitarSettingsPage.h"
 
+#include "plugin/ui/Theme.h"
+
+#include <vector>
+
 namespace guitarcomposer::plugin
 {
 
-GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings) : SettingsPage(settings)
+namespace
+{
+
+ValueChoice<FretboardColour, SwatchMenu>::Entry colourEntry(const FretboardColour colour, const juce::String& name)
+{
+    return {.value = colour,
+            .option = {.label = name,
+                       .swatch = [colour](const juce::Component& component)
+                       { return fretboardColours(paletteOf(component), colour).playedFill; },
+                       .separatorAfter = false}};
+}
+
+std::vector<ValueChoice<FretboardColour, SwatchMenu>::Entry> fretboardColourEntries()
+{
+    return {colourEntry(FretboardColour::Gold, "Muted gold"), colourEntry(FretboardColour::Mint, "Mint green"),
+            colourEntry(FretboardColour::Blue, "Blue"), colourEntry(FretboardColour::Violet, "Violet"),
+            colourEntry(FretboardColour::Rose, "Rose")};
+}
+
+} // namespace
+
+GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
+    : SettingsPage(settings), fretboardColour_(fretboardColourEntries())
 {
     addGroup("Hand");
     addRow("Left-handed", leftHanded_, "Flip fretboard and chord diagrams for a left-handed guitar.",
@@ -17,6 +43,8 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings) : SettingsP
            [](auto& stored) -> auto& { return stored.fretboard.spacing; });
     addRow("Capo shown as", capoLook_, "Show the capo as the nut, or as a bar on the full neck.",
            [](auto& stored) -> auto& { return stored.fretboard.capo; });
+    addRow("Fretboard colour", fretboardColour_, "The colour of scale and chord notes on the fretboard.",
+           [](auto& stored) -> auto& { return stored.fretboard.colour; });
     addGroup("Shapes");
     addRow("Shape style", shapeStyle_, "Prefer open chords, barre chords, or either.",
            [](auto& stored) -> auto& { return stored.hand.preferences.style; });

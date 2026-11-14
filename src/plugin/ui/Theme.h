@@ -3,11 +3,22 @@
 
 #include "plugin/settings/UserSettings.h"
 
+#include <array>
 #include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace guitarcomposer::plugin
 {
+
+struct FretboardColours
+{
+    juce::Colour scaleText;
+    juce::Colour rootText;
+    juce::Colour chordFill;
+    juce::Colour onChordFill;
+    juce::Colour playedFill;
+    juce::Colour onPlayedFill;
+};
 
 struct Palette
 {
@@ -37,6 +48,7 @@ struct Palette
     juce::Colour blockedFret;
     juce::Colour inlay;
     juce::Colour hoverCell;
+    juce::Colour onHoverCell;
     juce::Colour known;
     juce::Colour chordBlock;
     juce::Colour chordBlockOutline;
@@ -46,7 +58,10 @@ struct Palette
     juce::Colour closedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;
+    std::array<FretboardColours, kFretboardColourCount> fretboard;
 };
+
+const FretboardColours& fretboardColours(const Palette& palette, FretboardColour colour);
 
 struct Metrics
 {
