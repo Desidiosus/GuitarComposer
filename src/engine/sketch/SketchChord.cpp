@@ -9,7 +9,9 @@
 #include "engine/theory/chords/Naming.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::sketch
 {
@@ -41,6 +43,54 @@ std::optional<guitar::Shape> playableShape(const SketchChord& chord, const guita
         return chord.shape;
     }
     return std::nullopt;
+}
+
+std::expected<guitar::Shape, guitar::NoPlacement> shownShape(const SketchChord& chord, const guitar::Profile& board)
+{
+    if (auto grip = playableShape(chord, board.tuning, board.capo); grip && grip->fitsOnNeck(board))
+    {
+        return *std::move(grip);
+    }
+    return guitar::placeNotes(chord.midiNotes, board);
+}
+
+namespace
+{
+
+std::optional<guitar::Shape> editableShape(const std::optional<SketchChord>& chord, const guitar::Profile& board)
+{
+    if (!chord)
+    {
+        return guitar::Shape::muted(board.tuning.stringCount());
+    }
+    auto shown = shownShape(*chord, board);
+    return shown ? std::optional(*std::move(shown)) : std::nullopt;
+}
+
+} // namespace
+
+std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, const FretSpot spot,
+                                    const guitar::Profile& board, const theory::Catalogue& catalogue)
+{
+    auto shape = editableShape(chord, board);
+    if (!shape)
+    {
+        return chord;
+    }
+    auto& fret = shape->frets.at(static_cast<std::size_t>(spot.string));
+    fret = fret == spot.fret ? guitar::kMutedString : spot.fret;
+    if (shape->soundingCount() == 0)
+    {
+        return std::nullopt;
+    }
+    auto notes = shape->midiNotes(board.tuning, board.capo);
+    std::ranges::sort(notes);
+    std::optional<theory::Chord> name;
+    if (chord && chord->name && theory::agreesWithNotes(*chord->name, notes, catalogue))
+    {
+        name = chord->name;
+    }
+    return SketchChord{.midiNotes = std::move(notes), .shape = *std::move(shape), .name = std::move(name)};
 }
 
 SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::Setup& setup)
