@@ -5,6 +5,7 @@
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/fretboard/EditCursors.h"
 
 #include <algorithm>
 #include <utility>
@@ -16,6 +17,12 @@ namespace
 {
 
 const Hint kBoardHint{.label = "Fretboard", .text = "Click a note to hear it."};
+constexpr std::int32_t kCursorSize = 24;
+#if JUCE_MAC
+constexpr std::string_view kEditClick = "Cmd+click";
+#else
+constexpr std::string_view kEditClick = "Ctrl+click";
+#endif
 
 struct NoteLook
 {
@@ -89,6 +96,16 @@ void FretboardBoard::setModel(FretboardModel model)
     {
         repaint();
     }
+    rehover();
+}
+
+void FretboardBoard::rehover()
+{
+    if (isMouseOver())
+    {
+        setHovered(cellAt(getMouseXYRelative().toFloat()));
+    }
+    updateCursor(juce::ModifierKeys::currentModifiers);
 }
 
 void FretboardBoard::setAvailableWidth(const std::int32_t width)
@@ -176,8 +193,12 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
         setHint(*this, kBoardHint);
         return;
     }
-    const auto text = noteHint(model_.tuning, cell->string, boardFret(model_.neck, cell->fret), midiAt(*cell),
-                               model_.scale, model_.display);
+    auto text = noteHint(model_.tuning, cell->string, boardFret(model_.neck, cell->fret), midiAt(*cell), model_.scale,
+                         model_.display);
+    if (model_.selected)
+    {
+        text = editHint(*model_.selected, clickAt(*cell), text, kEditClick, model_.scale, model_.display);
+    }
     setHint(*this, {.label = "Note", .text = juce::String::fromUTF8(text.c_str())});
 }
 
@@ -221,21 +242,77 @@ void FretboardBoard::repaintCellsOf(const std::optional<std::int32_t> midi)
     }
 }
 
+std::int32_t FretboardBoard::fretFromCapo(const Cell& cell) const
+{
+    return cell.fret - model_.neck.capo;
+}
+
+FretEdit FretboardBoard::editAt(const Cell& cell) const
+{
+    return fretEditAt(model_.selected, cell.string, fretFromCapo(cell));
+}
+
+FretClick FretboardBoard::clickAt(const Cell& cell) const
+{
+    return {.string = cell.string, .fret = fretFromCapo(cell), .midi = midiAt(cell)};
+}
+
+void FretboardBoard::updateCursor(const juce::ModifierKeys& modifiers)
+{
+    const auto edit = hovered_ && modifiers.isCommandDown() ? editAt(*hovered_) : FretEdit::None;
+    if (edit == FretEdit::None)
+    {
+        setMouseCursor(juce::MouseCursor::NormalCursor);
+        return;
+    }
+    setMouseCursor(editCursor(edit));
+}
+
+const juce::MouseCursor& FretboardBoard::editCursor(const FretEdit edit)
+{
+    const auto key = std::pair(edit, widthForFont(*this, kCursorSize));
+    if (const auto found = editCursors_.find(key); found != editCursors_.end())
+    {
+        return found->second;
+    }
+    return editCursors_.emplace(key, drawEditCursor(edit, key.second)).first->second;
+}
+
 void FretboardBoard::mouseMove(const juce::MouseEvent& event)
 {
     setHovered(cellAt(event.position));
+    updateCursor(event.mods);
 }
 
-void FretboardBoard::mouseExit(const juce::MouseEvent&)
+void FretboardBoard::modifierKeysChanged(const juce::ModifierKeys& modifiers)
+{
+    updateCursor(modifiers);
+}
+
+void FretboardBoard::mouseExit(const juce::MouseEvent& event)
 {
     setHovered(std::nullopt);
+    updateCursor(event.mods);
 }
 
 void FretboardBoard::mouseDown(const juce::MouseEvent& event)
 {
-    if (const auto cell = cellAt(event.position); cell && onClick)
+    const auto cell = cellAt(event.position);
+    if (!cell)
     {
-        onClick({.string = cell->string, .fret = cell->fret - model_.neck.capo, .midi = midiAt(*cell)});
+        return;
+    }
+    if (event.mods.isCommandDown() && editAt(*cell) != FretEdit::None)
+    {
+        if (onEdit)
+        {
+            onEdit(clickAt(*cell));
+        }
+        return;
+    }
+    if (onClick)
+    {
+        onClick(clickAt(*cell));
     }
 }
 
@@ -303,9 +380,8 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
     const auto midi = midiAt(cell);
     const auto pitchClass = theory::pitchClassOf(midi);
     const auto byRole = roleLook(noteRole(pitchClass, model_.scale), palette, colours);
-    const auto fill = column.playable
-                          ? cellFill(model_.selected, string, cell.fret - model_.neck.capo, midi, hoveredMidi())
-                          : CellFill::None;
+    const auto fill =
+        column.playable ? cellFill(model_.selected, string, fretFromCapo(cell), midi, hoveredMidi()) : CellFill::None;
     const auto look = lookOf(fill, byRole, palette, colours);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;
     if (look.fill)

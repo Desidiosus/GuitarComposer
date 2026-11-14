@@ -21,6 +21,7 @@ class FretboardView final : public juce::Component
         std::function<void(const guitar::Tuning&)> tuningChosen;
         std::function<void(std::int32_t)> capoChosen;
         std::function<void(const FretClick&)> noteClicked;
+        std::function<void(const FretClick&)> noteEdited;
     };
 
     FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks);

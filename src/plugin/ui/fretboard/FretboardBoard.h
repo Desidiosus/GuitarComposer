@@ -12,7 +12,9 @@
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <map>
 #include <optional>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -44,11 +46,13 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] std::optional<XRange> shapeArea(const guitar::Shape& shape) const;
 
     std::function<void(const FretClick&)> onClick;
+    std::function<void(const FretClick&)> onEdit;
 
     void paint(juce::Graphics& g) override;
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
+    void modifierKeysChanged(const juce::ModifierKeys& modifiers) override;
     void lookAndFeelChanged() override;
 
   private:
@@ -71,6 +75,12 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] juce::Rectangle<float> cellArea(const FretColumn& column, std::int32_t string) const;
     void setHovered(const std::optional<Cell>& cell);
     void repaintCellsOf(std::optional<std::int32_t> midi);
+    [[nodiscard]] std::int32_t fretFromCapo(const Cell& cell) const;
+    [[nodiscard]] FretEdit editAt(const Cell& cell) const;
+    [[nodiscard]] FretClick clickAt(const Cell& cell) const;
+    void updateCursor(const juce::ModifierKeys& modifiers);
+    [[nodiscard]] const juce::MouseCursor& editCursor(FretEdit edit);
+    void rehover();
 
     void paintColumns(juce::Graphics& g) const;
     void paintRowLines(juce::Graphics& g) const;
@@ -87,6 +97,7 @@ class FretboardBoard final : public juce::Component
     NoteNameGlyphs boldNoteNames_;
     std::int32_t availableWidth_ = 0;
     std::optional<Cell> hovered_;
+    std::map<std::pair<FretEdit, std::int32_t>, juce::MouseCursor> editCursors_;
 };
 
 } // namespace guitarcomposer::plugin

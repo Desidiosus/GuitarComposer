@@ -31,6 +31,7 @@ constexpr std::string_view kClearSectionStep = "Clear section";
 constexpr std::string_view kDeleteSectionStep = "Delete section";
 constexpr std::string_view kChangeRoleStep = "Change role";
 constexpr std::string_view kChangeMoodStep = "Change mood";
+constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
 
 analysis::Meter currentSongMeter()
 {
@@ -68,7 +69,8 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                  {.tuningChosen = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
                   .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                   .noteClicked = [this](const FretClick& click)
-                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); }}),
+                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
+                  .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
       editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), [this](const GridStep grid)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
@@ -422,6 +424,28 @@ void SketchView::select(const std::optional<std::size_t> slot)
     {
         showSelectedChord();
     }
+}
+
+void SketchView::editNotesAt(const FretClick& click)
+{
+    editor_.finishTyping();
+    if (!selected_ || !shown_)
+    {
+        return;
+    }
+    const auto slot = *selected_;
+    const auto board = boardOf(*shown_);
+    editSection(kChangeChordNotesStep,
+                [&](sketch::Section& section)
+                {
+                    if (slot < section.slots.size())
+                    {
+                        auto& chord = section.slots[slot].chord;
+                        chord = sketch::editedAt(chord, {.string = click.string, .fret = click.fret}, board,
+                                                 embeddedCatalogue());
+                    }
+                });
+    audition(slot);
 }
 
 guitar::Profile SketchView::boardOf(const Shown& shown)

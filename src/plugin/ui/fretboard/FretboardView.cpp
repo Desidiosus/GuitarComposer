@@ -34,6 +34,7 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
     tuning_.onChoose = std::move(callbacks.tuningChosen);
     capo_.onChoose = std::move(callbacks.capoChosen);
     board_.onClick = std::move(callbacks.noteClicked);
+    board_.onEdit = std::move(callbacks.noteEdited);
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);

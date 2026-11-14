@@ -88,6 +88,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void editSection(std::string_view stepName, const std::function<void(sketch::Section&)>& change);
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
+    void editNotesAt(const FretClick& click);
     [[nodiscard]] static guitar::Profile boardOf(const Shown& shown);
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const Shown& shown) const;
     [[nodiscard]] FretboardModel fretboardModel(const Shown& shown) const;
