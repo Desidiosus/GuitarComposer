@@ -10,11 +10,13 @@ namespace guitarcomposer::plugin
 {
 
 NoteNameGlyphs NoteNameGlyphs::build(const juce::Component& component, const std::optional<theory::Scale>& scale,
-                                     const theory::DisplayOptions& display)
+                                     const theory::DisplayOptions& display, const NoteWeight weight)
 {
+    const auto weighted = [weight](const juce::Font& font)
+    { return weight == NoteWeight::Bold ? font.boldened() : font; };
     NoteNameGlyphs glyphs;
-    glyphs.letterFont_ = fontOfHeight(component, Metrics::kNoteFontHeight);
-    glyphs.accidentalFont_ = fontOfHeight(component, Metrics::kNoteFontHeight * Metrics::kAccidentalScale);
+    glyphs.letterFont_ = weighted(fontOfHeight(component, Metrics::kNoteFontHeight));
+    glyphs.accidentalFont_ = weighted(fontOfHeight(component, Metrics::kNoteFontHeight * Metrics::kAccidentalScale));
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
         const auto label = noteLabel(pitchClass, scale, display);

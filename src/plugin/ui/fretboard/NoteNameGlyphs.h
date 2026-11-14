@@ -13,11 +13,17 @@
 namespace guitarcomposer::plugin
 {
 
+enum class NoteWeight : std::uint8_t
+{
+    Regular,
+    Bold
+};
+
 class NoteNameGlyphs
 {
   public:
     static NoteNameGlyphs build(const juce::Component& component, const std::optional<theory::Scale>& scale,
-                                const theory::DisplayOptions& display);
+                                const theory::DisplayOptions& display, NoteWeight weight = NoteWeight::Regular);
 
     void draw(juce::Graphics& g, std::int32_t pitchClass, juce::Rectangle<float> area) const;
 

@@ -19,33 +19,41 @@ const Hint kBoardHint{.label = "Fretboard", .text = "Click a note to hear it."};
 
 struct NoteLook
 {
-    std::optional<juce::Colour> chip;
+    std::optional<juce::Colour> fill;
     juce::Colour text;
+    bool bold = false;
 };
 
-NoteLook lookOf(const NoteRole role, const Palette& palette)
+NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardColours& colours)
 {
     switch (role)
     {
     case NoteRole::Plain:
-        return {.chip = std::nullopt, .text = palette.dimText};
+        return {.fill = std::nullopt, .text = palette.dimText};
     case NoteRole::Outside:
-        return {.chip = std::nullopt, .text = palette.outsideNote};
+        return {.fill = std::nullopt, .text = palette.outsideNote};
     case NoteRole::InScale:
-        return {.chip = palette.scaleNote, .text = palette.onScaleNote};
+        return {.fill = std::nullopt, .text = colours.scaleText};
     case NoteRole::Root:
-        return {.chip = palette.scaleRoot, .text = palette.onScaleRoot};
+        return {.fill = std::nullopt, .text = colours.rootText, .bold = true};
     }
-    return {.chip = std::nullopt, .text = palette.text};
+    return {.fill = std::nullopt, .text = palette.text};
 }
 
-std::optional<juce::Colour> chipColour(const NoteLook& look, const bool hovered, const Palette& palette)
+NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& palette, const FretboardColours& colours)
 {
-    if (!hovered)
+    switch (fill)
     {
-        return look.chip;
+    case CellFill::Played:
+        return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true};
+    case CellFill::Hovered:
+        return {.fill = palette.hoverCell, .text = palette.onHoverCell, .bold = byRole.bold};
+    case CellFill::ChordPitch:
+        return {.fill = colours.chordFill, .text = colours.onChordFill, .bold = byRole.bold};
+    case CellFill::None:
+        break;
     }
-    return look.chip ? look.chip->brighter(Metrics::kHoverChipBrightness) : palette.hoverCell;
+    return byRole;
 }
 
 } // namespace
@@ -86,9 +94,10 @@ void FretboardBoard::lookAndFeelChanged()
 void FretboardBoard::relayout()
 {
     const auto nutWidth = static_cast<float>(widthForFont(*this, Metrics::kNutColumnWidth));
-    noteChipWidth_ = static_cast<float>(widthForFont(*this, Metrics::kNoteChipWidth));
-    const auto minFretWidth = noteChipWidth_ + static_cast<float>(Metrics::kFretMinPadding);
+    const auto minFretWidth =
+        static_cast<float>(widthForFont(*this, Metrics::kNoteCellWidth) + Metrics::kFretMinPadding);
     noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display);
+    boldNoteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, NoteWeight::Bold);
     layout_ = layoutFretboard(model_.neck, static_cast<float>(availableWidth_), nutWidth, minFretWidth);
     setSize(juce::roundToInt(layout_.width), preferredHeight());
     repaint();
@@ -135,11 +144,9 @@ std::int32_t FretboardBoard::midiAt(const Cell& cell) const
     return model_.tuning.openMidi(cell.string) + cell.fret;
 }
 
-bool FretboardBoard::isChordNote(const Cell& cell) const
+std::optional<std::int32_t> FretboardBoard::hoveredMidi() const
 {
-    const auto& chord = model_.chord;
-    return cell.string < chord.stringCount() && chord.sounds(cell.string) &&
-           chord.fretOn(cell.string) == cell.fret - model_.neck.capo;
+    return hovered_ ? std::optional(midiAt(*hovered_)) : std::nullopt;
 }
 
 void FretboardBoard::showHint(const std::optional<Cell>& cell)
@@ -160,31 +167,38 @@ juce::Rectangle<float> FretboardBoard::cellArea(const FretColumn& column, const 
             static_cast<float>(rowHeight())};
 }
 
-juce::Rectangle<std::int32_t> FretboardBoard::cellBounds(const Cell& cell) const
-{
-    const auto column = std::ranges::find(layout_.columns, cell.fret, &FretColumn::fret);
-    if (column == layout_.columns.end())
-    {
-        return {};
-    }
-    return cellArea(*column, cell.string).getSmallestIntegerContainer();
-}
-
 void FretboardBoard::setHovered(const std::optional<Cell>& cell)
 {
     if (cell == hovered_)
     {
         return;
     }
-    for (const auto& changed : {hovered_, cell})
+    const auto before = hoveredMidi();
+    hovered_ = cell;
+    if (const auto after = hoveredMidi(); after != before)
     {
-        if (changed)
+        repaintCellsOf(before);
+        repaintCellsOf(after);
+    }
+    showHint(cell);
+}
+
+void FretboardBoard::repaintCellsOf(const std::optional<std::int32_t> midi)
+{
+    if (!midi)
+    {
+        return;
+    }
+    for (const auto& column : layout_.columns)
+    {
+        for (std::int32_t string = 0; string < model_.tuning.stringCount(); ++string)
         {
-            repaint(cellBounds(*changed));
+            if (midiAt({.string = string, .fret = column.fret}) == *midi)
+            {
+                repaint(cellArea(column, string).getSmallestIntegerContainer());
+            }
         }
     }
-    hovered_ = cell;
-    showHint(cell);
 }
 
 void FretboardBoard::mouseMove(const juce::MouseEvent& event)
@@ -247,17 +261,18 @@ void FretboardBoard::paintRowLines(juce::Graphics& g) const
 void FretboardBoard::paintNotes(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
+    const auto& colours = fretboardColours(palette, model_.colour);
     for (const auto& column : layout_.columns)
     {
         for (std::int32_t string = 0; string < model_.tuning.stringCount(); ++string)
         {
-            paintNote(g, column, string, palette);
+            paintNote(g, column, string, palette, colours);
         }
     }
 }
 
 void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, const std::int32_t string,
-                               const Palette& palette) const
+                               const Palette& palette, const FretboardColours& colours) const
 {
     const auto area = cellArea(column, string);
     if (!g.clipRegionIntersects(area.getSmallestIntegerContainer()))
@@ -265,25 +280,22 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
         return;
     }
     const Cell cell{.string = string, .fret = column.fret};
-    const auto pitchClass = theory::pitchClassOf(midiAt(cell));
-    const bool inChord = isChordNote(cell);
-    const auto look = inChord ? NoteLook{.chip = palette.accent, .text = palette.onChordNote}
-                              : lookOf(noteRole(pitchClass, model_.scale), palette);
+    const auto midi = midiAt(cell);
+    const auto pitchClass = theory::pitchClassOf(midi);
+    const auto byRole = roleLook(noteRole(pitchClass, model_.scale), palette, colours);
+    const auto fill = column.playable
+                          ? cellFill(model_.selected, string, cell.fret - model_.neck.capo, midi, hoveredMidi())
+                          : CellFill::None;
+    const auto look = lookOf(fill, byRole, palette, colours);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;
-    const auto chipWidth = std::min(noteChipWidth_, column.width - static_cast<float>(Metrics::kFretMinPadding));
-    const auto chip = area.withSizeKeepingCentre(chipWidth, area.getHeight() - 2.0f * Metrics::kNoteChipInset);
-    if (const auto fill = chipColour(look, hovered_ == cell, palette))
+    if (look.fill)
     {
-        g.setColour(fill->withMultipliedAlpha(alpha));
-        g.fillRoundedRectangle(chip, chip.getHeight() / 2.0f);
-    }
-    if (inChord)
-    {
-        g.setColour(palette.chordRing.withMultipliedAlpha(alpha));
-        g.drawRoundedRectangle(chip, chip.getHeight() / 2.0f, Metrics::kChordRingWidth);
+        const auto inset = static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset));
+        g.setColour(*look.fill);
+        g.fillRoundedRectangle(area.reduced(inset / 2.0f, inset), Metrics::kCellFillRadius);
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
-    noteNames_.draw(g, pitchClass, area);
+    (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area);
 }
 
 void FretboardBoard::paintCapoBar(juce::Graphics& g) const

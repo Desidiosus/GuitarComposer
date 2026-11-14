@@ -2,7 +2,6 @@
 #pragma once
 
 #include "engine/guitar/instrument/Tuning.h"
-#include "engine/guitar/shapes/Shape.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/guitar/FretboardLayout.h"
@@ -19,6 +18,7 @@ namespace guitarcomposer::plugin
 {
 
 struct Palette;
+struct FretboardColours;
 
 struct FretboardModel
 {
@@ -26,8 +26,9 @@ struct FretboardModel
     NeckSetup neck;
     std::int32_t highestCapo = kHighestCapo;
     std::optional<theory::Scale> scale;
-    guitar::Shape chord;
     theory::DisplayOptions display;
+    FretboardColour colour = FretboardColour::Gold;
+    std::optional<SelectedChord> selected;
 
     bool operator==(const FretboardModel&) const = default;
 };
@@ -64,16 +65,17 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] std::int32_t rowOf(std::int32_t string) const;
     [[nodiscard]] std::optional<Cell> cellAt(juce::Point<float> position) const;
     [[nodiscard]] std::int32_t midiAt(const Cell& cell) const;
-    [[nodiscard]] bool isChordNote(const Cell& cell) const;
+    [[nodiscard]] std::optional<std::int32_t> hoveredMidi() const;
     void showHint(const std::optional<Cell>& cell);
     [[nodiscard]] juce::Rectangle<float> cellArea(const FretColumn& column, std::int32_t string) const;
-    [[nodiscard]] juce::Rectangle<std::int32_t> cellBounds(const Cell& cell) const;
     void setHovered(const std::optional<Cell>& cell);
+    void repaintCellsOf(std::optional<std::int32_t> midi);
 
     void paintColumns(juce::Graphics& g) const;
     void paintRowLines(juce::Graphics& g) const;
     void paintNotes(juce::Graphics& g) const;
-    void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const Palette& palette) const;
+    void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const Palette& palette,
+                   const FretboardColours& colours) const;
     void paintCapoBar(juce::Graphics& g) const;
     void paintInlays(juce::Graphics& g) const;
     void paintFretNumbers(juce::Graphics& g) const;
@@ -81,7 +83,7 @@ class FretboardBoard final : public juce::Component
     FretboardModel model_;
     FretboardLayout layout_;
     NoteNameGlyphs noteNames_;
-    float noteChipWidth_ = 0.0f;
+    NoteNameGlyphs boldNoteNames_;
     std::int32_t availableWidth_ = 0;
     std::optional<Cell> hovered_;
 };

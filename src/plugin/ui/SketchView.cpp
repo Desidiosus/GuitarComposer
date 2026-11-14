@@ -434,9 +434,10 @@ void SketchView::refresh()
                                   .capoLook = look.capo,
                                   .leftHanded = shown.leftHanded},
                          .highestCapo = highestCapoBelow(profile.highestFret),
-                         .scale = std::nullopt,
-                         .chord = {},
-                         .display = displayOptionsOf(shown.chordNames)});
+                         .scale = shown.sketch.scale,
+                         .display = displayOptionsOf(shown.chordNames),
+                         .colour = look.colour,
+                         .selected = std::nullopt});
     const auto& open = sectionOpenIn(shown.sketch);
     editor_.setModel(tabsModel(shown.sketch, shown.open),
                      chordRowModel(shown.sketch, open, shown.chordNames, shown.chordRow.grid));
