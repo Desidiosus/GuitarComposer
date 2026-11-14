@@ -56,6 +56,13 @@ NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& pale
     return byRole;
 }
 
+bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
+{
+    changed.colour = current.colour;
+    changed.selected = current.selected;
+    return changed == current;
+}
+
 } // namespace
 
 FretboardBoard::FretboardBoard()
@@ -70,10 +77,18 @@ void FretboardBoard::setModel(FretboardModel model)
     {
         return;
     }
+    const bool layoutChanged = !differsOnlyInPaint(model, model_);
     model_ = std::move(model);
     hovered_.reset();
     showHint(std::nullopt);
-    relayout();
+    if (layoutChanged)
+    {
+        relayout();
+    }
+    else
+    {
+        repaint();
+    }
 }
 
 void FretboardBoard::setAvailableWidth(const std::int32_t width)
@@ -117,6 +132,11 @@ std::int32_t FretboardBoard::preferredHeight() const
 {
     const auto numberHeight = juce::roundToInt(smallFont(*this).getHeight()) + Metrics::kFretMinPadding;
     return boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight) + numberHeight;
+}
+
+std::optional<XRange> FretboardBoard::shapeArea(const guitar::Shape& shape) const
+{
+    return shapeRange(layout_, shape, model_.neck.capo);
 }
 
 std::int32_t FretboardBoard::rowOf(const std::int32_t string) const

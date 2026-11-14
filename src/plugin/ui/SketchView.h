@@ -48,6 +48,14 @@ class SketchView final : public juce::Component, juce::ChangeListener
         bool operator==(const Shown&) const = default;
     };
 
+    struct Selection
+    {
+        sketch::SectionId open{};
+        std::optional<std::size_t> slot;
+
+        bool operator==(const Selection&) const = default;
+    };
+
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
 
     void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
@@ -79,6 +87,11 @@ class SketchView final : public juce::Component, juce::ChangeListener
                                                   const std::string& opened);
     void editSection(std::string_view stepName, const std::function<void(sketch::Section&)>& change);
     void audition(std::size_t slot) const;
+    void select(std::optional<std::size_t> slot);
+    [[nodiscard]] static guitar::Profile boardOf(const Shown& shown);
+    [[nodiscard]] std::optional<SelectedChord> selectedChord(const Shown& shown) const;
+    [[nodiscard]] FretboardModel fretboardModel(const Shown& shown) const;
+    void showSelectedChord();
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
@@ -86,6 +99,8 @@ class SketchView final : public juce::Component, juce::ChangeListener
     ConfirmPopup confirm_;
     std::optional<Shown> shown_;
     std::optional<sketch::SectionId> confirming_;
+    std::optional<std::size_t> selected_;
+    std::optional<Selection> scrolledSelection_;
 };
 
 } // namespace guitarcomposer::plugin

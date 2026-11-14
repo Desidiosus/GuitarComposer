@@ -114,7 +114,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             editSection(kResizeChordStep, [slot, startBeats, gridStepBeats](sketch::Section& section)
                         { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
         },
-        .resizeEnded = [this] { processor_.endSketchGesture(); }};
+        .resizeEnded = [this] { processor_.endSketchGesture(); },
+        .selected = [this](const std::optional<std::size_t> slot) { select(slot); }};
 }
 
 SectionTabs::Callbacks SketchView::tabCallbacks()
@@ -414,7 +415,75 @@ SketchView::Shown SketchView::readShown() const
     return shown;
 }
 
+void SketchView::select(const std::optional<std::size_t> slot)
+{
+    selected_ = slot;
+    if (shown_)
+    {
+        showSelectedChord();
+    }
+}
+
+guitar::Profile SketchView::boardOf(const Shown& shown)
+{
+    auto board = shown.profile;
+    board.highestFret = shown.fretboard.frets;
+    return board;
+}
+
+std::optional<SelectedChord> SketchView::selectedChord(const Shown& shown) const
+{
+    const auto& slots = sectionOpenIn(shown.sketch).slots;
+    if (!selected_ || *selected_ >= slots.size())
+    {
+        return std::nullopt;
+    }
+    const auto& slot = slots[*selected_];
+    if (!slot.chord)
+    {
+        return SelectedChord{};
+    }
+    const auto shape = sketch::shownShape(*slot.chord, boardOf(shown));
+    return SelectedChord{.midiNotes = slot.chord->midiNotes,
+                         .played = shape ? std::optional(*shape) : std::nullopt,
+                         .problem = shape ? std::nullopt : std::optional(shape.error())};
+}
+
 // ReSharper disable CppUseStructuredBinding
+FretboardModel SketchView::fretboardModel(const Shown& shown) const
+{
+    const auto& profile = shown.profile;
+    const auto& look = shown.fretboard;
+    return {.tuning = profile.tuning,
+            .neck = {.capo = profile.capo,
+                     .highestFret = look.frets,
+                     .spacing = look.spacing,
+                     .capoLook = look.capo,
+                     .leftHanded = shown.leftHanded},
+            .highestCapo = highestCapoBelow(profile.highestFret),
+            .scale = shown.sketch.scale,
+            .display = displayOptionsOf(shown.chordNames),
+            .colour = look.colour,
+            .selected = selectedChord(shown)};
+}
+// ReSharper restore CppUseStructuredBinding
+
+void SketchView::showSelectedChord()
+{
+    const auto model = fretboardModel(*shown_);
+    fretboard_.setModel(model);
+    if (!model.selected || !model.selected->played)
+    {
+        scrolledSelection_.reset();
+        return;
+    }
+    if (const Selection selection{.open = shown_->open, .slot = selected_}; selection != scrolledSelection_)
+    {
+        fretboard_.scrollToShow(*model.selected->played);
+        scrolledSelection_ = selection;
+    }
+}
+
 void SketchView::refresh()
 {
     auto shown = readShown();
@@ -425,26 +494,13 @@ void SketchView::refresh()
     {
         return;
     }
-    const auto& profile = shown.profile;
-    const auto& look = shown.fretboard;
-    fretboard_.setModel({.tuning = profile.tuning,
-                         .neck = {.capo = profile.capo,
-                                  .highestFret = look.frets,
-                                  .spacing = look.spacing,
-                                  .capoLook = look.capo,
-                                  .leftHanded = shown.leftHanded},
-                         .highestCapo = highestCapoBelow(profile.highestFret),
-                         .scale = shown.sketch.scale,
-                         .display = displayOptionsOf(shown.chordNames),
-                         .colour = look.colour,
-                         .selected = std::nullopt});
-    const auto& open = sectionOpenIn(shown.sketch);
-    editor_.setModel(tabsModel(shown.sketch, shown.open),
-                     chordRowModel(shown.sketch, open, shown.chordNames, shown.chordRow.grid));
-    resized();
     shown_ = std::move(shown);
+    editor_.setModel(
+        tabsModel(shown_->sketch, shown_->open),
+        chordRowModel(shown_->sketch, sectionOpenIn(shown_->sketch), shown_->chordNames, shown_->chordRow.grid));
+    showSelectedChord();
+    resized();
 }
-// ReSharper restore CppUseStructuredBinding
 
 void SketchView::resized()
 {

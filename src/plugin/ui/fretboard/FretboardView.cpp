@@ -78,6 +78,19 @@ void FretboardView::setModel(const FretboardModel& model)
     scrollFromNut(distance);
 }
 
+void FretboardView::scrollToShow(const guitar::Shape& shape)
+{
+    const auto area = board_.shapeArea(shape);
+    if (!area)
+    {
+        return;
+    }
+    const auto left =
+        scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), static_cast<float>(viewport_.getViewWidth()),
+                       *area, leftHanded_ ? KeptEdge::Right : KeptEdge::Left);
+    viewport_.setViewPosition(juce::roundToInt(left), 0);
+}
+
 std::int32_t FretboardView::headerHeight() const
 {
     return widthForFont(*this, Metrics::kControlHeight);

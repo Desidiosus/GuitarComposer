@@ -306,6 +306,10 @@ void ChordRow::select(const std::optional<std::size_t> slot)
     }
     selected_ = slot;
     repaint();
+    if (callbacks_.selected)
+    {
+        callbacks_.selected(slot);
+    }
 }
 
 void ChordRow::selectAndShow(const std::size_t slot)

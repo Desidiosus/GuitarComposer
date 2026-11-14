@@ -41,6 +41,7 @@ class FretboardBoard final : public juce::Component
     void setModel(FretboardModel model);
     void setAvailableWidth(std::int32_t width);
     [[nodiscard]] std::int32_t preferredHeight() const;
+    [[nodiscard]] std::optional<XRange> shapeArea(const guitar::Shape& shape) const;
 
     std::function<void(const FretClick&)> onClick;
 

@@ -42,6 +42,7 @@ class ChordRow final : public juce::Component
         std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
         std::function<void()> resizeEnded;
+        std::function<void(std::optional<std::size_t> slot)> selected;
     };
 
     explicit ChordRow(Callbacks callbacks);

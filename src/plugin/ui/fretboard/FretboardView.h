@@ -26,6 +26,7 @@ class FretboardView final : public juce::Component
     FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
 
     void setModel(const FretboardModel& model);
+    void scrollToShow(const guitar::Shape& shape);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
