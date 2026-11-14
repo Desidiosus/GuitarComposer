@@ -34,6 +34,7 @@ add_library(guitarcomposer_engine STATIC
         guitar/instrument/Profile.cpp
         guitar/shapes/Shape.cpp
         guitar/shapes/Fingering.cpp
+        guitar/shapes/NotePlacement.cpp
         guitar/shapes/ShapeLibrary.cpp
         guitar/CommonShapes.cpp
         guitar/ChordLibrary.cpp

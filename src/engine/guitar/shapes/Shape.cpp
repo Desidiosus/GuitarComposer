@@ -109,6 +109,11 @@ bool Shape::sounds(const std::int32_t string) const
     return isSounding(fretOn(string));
 }
 
+Shape Shape::muted(const std::int32_t stringCount)
+{
+    return Shape{std::vector(static_cast<std::size_t>(stringCount), kMutedString)};
+}
+
 std::int32_t Shape::midiOn(const std::int32_t string, const Tuning& tuning, const std::int32_t capo) const
 {
     return tuning.openMidi(string) + capo + fretOn(string);

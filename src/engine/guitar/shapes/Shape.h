@@ -30,6 +30,8 @@ struct Shape
     /// One entry per string, thickest first.
     std::vector<std::int32_t> frets;
 
+    [[nodiscard]] static Shape muted(std::int32_t stringCount);
+
     [[nodiscard]] std::int32_t stringCount() const { return static_cast<std::int32_t>(frets.size()); }
     [[nodiscard]] std::int32_t fretOn(const std::int32_t string) const
     {
