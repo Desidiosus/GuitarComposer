@@ -205,3 +205,11 @@ TEST_CASE("lengths read as bars and beats", "[chord-text]")
     CHECK(lengthLabel(4.25, kCommonTimeBar) == "1 bar + 0.25 beats");
     CHECK(lengthLabel(3.0, 3.0) == "1 bar");
 }
+
+TEST_CASE("lengths off the grid read to two decimals", "[chord-text]")
+{
+    CHECK(lengthLabel(1.0 / 3.0, kCommonTimeBar) == "0.33 beats");
+    CHECK(lengthLabel(kCommonTimeBar + 2.0 / 3.0, kCommonTimeBar) == "1 bar + 0.67 beats");
+    CHECK(lengthLabel(0.999, kCommonTimeBar) == "1 beat");
+    CHECK(lengthLabel(2 * kCommonTimeBar - 0.001, kCommonTimeBar) == "2 bars");
+}

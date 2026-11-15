@@ -25,6 +25,7 @@ constexpr std::string_view kMissingRootMessage = "Start the chord with a note, l
 constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
 constexpr std::string_view kCutMark = "…";
 constexpr std::array<std::string_view, 2> kRestSpellings{"N.C.", "NC"};
+constexpr double kLabelStepsPerBeat = 100.0;
 
 bool isTypingRest(const std::string_view text)
 {
@@ -42,6 +43,11 @@ std::size_t bytesOfCharacters(const std::string_view text, const std::size_t cha
         }
     }
     return text.size();
+}
+
+double roundedForLabel(const double beats)
+{
+    return std::round(beats * kLabelStepsPerBeat) / kLabelStepsPerBeat;
 }
 
 std::string countOf(const double amount, const std::string_view unit)
@@ -154,8 +160,9 @@ bool applyTyping(sketch::Section& section, const std::size_t index, const std::o
 
 std::string lengthLabel(const double lengthBeats, const double barBeats)
 {
-    const auto bars = static_cast<std::int32_t>(analysis::floorSteps(lengthBeats, barBeats));
-    const double beats = lengthBeats - bars * barBeats;
+    const double shownBeats = roundedForLabel(lengthBeats);
+    const auto bars = static_cast<std::int32_t>(analysis::floorSteps(shownBeats, barBeats));
+    const double beats = roundedForLabel(shownBeats - bars * barBeats);
     const bool hasBeats = beats > analysis::kBeatTolerance;
     if (bars == 0)
     {
