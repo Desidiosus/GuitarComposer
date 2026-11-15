@@ -9,7 +9,7 @@
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/harmony/Roman.h"
-#include "engine/theory/pitch/Arithmetic.h"
+#include "engine/theory/pitch/PitchClassSet.h"
 
 #include <algorithm>
 #include <array>
@@ -59,16 +59,13 @@ std::string countOf(const double amount, const std::string_view unit)
     return std::format("{} {}{}", amount, unit, one ? "" : "s");
 }
 
-} // namespace
-
-std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& shown,
                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     if (!slot.chord)
     {
         return std::string(kRestLabel);
     }
-    const auto shown = sketch::shownChord(*slot.chord, scale, catalogue, options);
     if (!shown)
     {
         return {};
@@ -82,30 +79,44 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
     return name.text + (unison ? " unison" : " octave");
 }
 
-std::string slotNumeral(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+std::string slotNumeral(const std::optional<theory::Chord>& shown, const std::optional<theory::Scale>& scale,
                         const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    if (!slot.chord || !scale)
-    {
-        return {};
-    }
-    const auto shown = sketch::shownChord(*slot.chord, scale, catalogue, options);
     // A single pitch has no chord quality to number.
-    if (!shown || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
+    if (!shown || !scale || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
     {
         return {};
     }
     return theory::romanNumeral(*shown, *scale, catalogue, options).text;
 }
 
-bool isOutsideScale(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
+} // namespace
+
+SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                  const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    const auto shown =
+        slot.chord ? sketch::shownChord(*slot.chord, scale, catalogue, options) : std::optional<theory::Chord>{};
+    return {.label = slotLabel(slot, shown, catalogue, options),
+            .numeral = slotNumeral(shown, scale, catalogue, options),
+            .fit = scaleFitOf(slot, scale)};
+}
+
+ScaleFit scaleFitOf(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
 {
     if (!slot.chord || !scale)
     {
-        return false;
+        return ScaleFit::Inside;
     }
-    return std::ranges::any_of(slot.chord->midiNotes, [&scale](const std::int32_t note)
-                               { return !scale->contains(theory::pitchClassOf(note)); });
+    switch ((theory::PitchClassSet::of(slot.chord->midiNotes) - scale->pitchClasses()).size())
+    {
+    case 0:
+        return ScaleFit::Inside;
+    case 1:
+        return ScaleFit::OneNoteOutside;
+    default:
+        return ScaleFit::Outside;
+    }
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,

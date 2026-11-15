@@ -10,6 +10,7 @@
 #include "engine/theory/scales/Scale.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,13 +22,26 @@ namespace guitarcomposer::plugin
 inline constexpr std::size_t kShownProblemCharacters = 12;
 inline constexpr std::string_view kTooManyNotesMessage = "This chord has too many notes to play.";
 
-std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
-                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+enum class ScaleFit : std::uint8_t
+{
+    Inside,
+    OneNoteOutside,
+    Outside
+};
 
-std::string slotNumeral(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
-                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+struct SlotText
+{
+    std::string label;
+    std::string numeral;
+    ScaleFit fit = ScaleFit::Inside;
+};
 
-bool isOutsideScale(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale);
+SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                  const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+
+/// A pitch class doubled in another octave counts once.
+/// A rest or a missing scale is ScaleFit::Inside.
+ScaleFit scaleFitOf(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale);
 
 struct TypedUnchanged
 {

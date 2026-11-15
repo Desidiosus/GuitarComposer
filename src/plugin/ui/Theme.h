@@ -47,8 +47,12 @@ struct Palette
     juce::Colour hoverCell;
     juce::Colour onHoverCell;
     juce::Colour known;
-    juce::Colour chordBlock;
-    juce::Colour chordBlockOutline;
+    juce::Colour inScaleChord;
+    juce::Colour onInScaleChord;
+    juce::Colour oneNoteOutsideChord;
+    juce::Colour outsideScaleChord;
+    juce::Colour onChordCard;
+    juce::Colour selectedOutline;
     juce::Colour pastSectionShade;
     juce::Colour error;
     juce::Colour sectionPanel;
@@ -118,6 +122,8 @@ struct Metrics
     static constexpr std::int32_t kChordRowRulerHeight = 22;
     static constexpr std::int32_t kChordBlockHeight = 72;
     static constexpr float kChordNameFontHeight = 16.0f;
+    static constexpr float kNumeralFontHeight = 13.0f;
+    static constexpr float kOnFillNumeralAlpha = 0.75f;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;

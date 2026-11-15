@@ -2,6 +2,7 @@
 #include "plugin/ui/SketchView.h"
 
 #include "engine/sketch/Moods.h"
+#include "engine/sketch/SongScale.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/sketch/ChordText.h"
@@ -9,6 +10,7 @@
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
 
+#include <algorithm>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -38,16 +40,26 @@ analysis::Meter currentSongMeter()
     return {};
 }
 
-ChordRowModel chordRowModel(const sketch::Sketch& sketch, const sketch::Section& section,
+ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
                             const ChordNameSettings& chordNames, const GridStep grid)
 {
     const auto display = displayOptionsOf(chordNames);
-    std::vector<std::string> labels;
+    ChordRowModel model{.section = section, .songMeter = currentSongMeter(), .slotTexts = {}, .grid = grid};
     for (const auto& slot : section.slots)
     {
-        labels.push_back(slotLabel(slot, sketch.scale, embeddedCatalogue(), display));
+        model.slotTexts.push_back(slotText(slot, scale, embeddedCatalogue(), display));
     }
-    return {.section = section, .songMeter = currentSongMeter(), .labels = std::move(labels), .grid = grid};
+    return model;
+}
+
+bool hasSameChords(const sketch::Section& section, const sketch::Section& other)
+{
+    return std::ranges::equal(section.slots, other.slots, {}, &sketch::ChordSlot::chord, &sketch::ChordSlot::chord);
+}
+
+bool detectsSameScale(const sketch::Sketch& sketch, const sketch::Sketch& other)
+{
+    return sketch.scale == other.scale && std::ranges::equal(sketch.sections, other.sections, hasSameChords);
 }
 
 SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId open)
@@ -290,7 +302,8 @@ SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, co
     std::optional<theory::Chord> shown;
     if (index < slots.size() && slots[index].chord)
     {
-        shown = sketch::shownChord(*slots[index].chord, sketch.scale, embeddedCatalogue(), processor_.displayOptions());
+        shown =
+            sketch::shownChord(*slots[index].chord, shown_->scale, embeddedCatalogue(), processor_.displayOptions());
     }
 
     const auto outcome = readTyping(typed, opened, shown);
@@ -412,11 +425,23 @@ SketchView::Shown SketchView::readShown() const
                          .chordRow = stored.chordRow,
                          .profile = {},
                          .sketch = {},
+                         .scale = {},
                          .open = {}};
         });
     shown.profile = processor_.profileWith(shown.hand);
     shown.sketch = processor_.sketch();
+    shown.scale = songScaleOf(shown.sketch);
     return shown;
+}
+
+// Resizing a chord sends a change per mouse move, so detection runs only when the chords change.
+std::optional<theory::Scale> SketchView::songScaleOf(const sketch::Sketch& sketch) const
+{
+    if (shown_ && detectsSameScale(shown_->sketch, sketch))
+    {
+        return shown_->scale;
+    }
+    return sketch::songScale(sketch, embeddedCatalogue());
 }
 
 void SketchView::select(const std::optional<std::size_t> slot)
@@ -487,7 +512,7 @@ FretboardModel SketchView::fretboardModel(const Shown& shown) const
                      .capoLook = look.capo,
                      .leftHanded = shown.leftHanded},
             .highestCapo = highestCapoBelow(profile.highestFret),
-            .scale = shown.sketch.scale,
+            .scale = shown.scale,
             .display = displayOptionsOf(shown.chordNames),
             .colour = look.colour,
             .selected = selectedChord(shown)};
@@ -523,7 +548,7 @@ void SketchView::refresh()
     shown_ = std::move(shown);
     editor_.setModel(
         tabsModel(shown_->sketch, shown_->open),
-        chordRowModel(shown_->sketch, sectionOpenIn(shown_->sketch), shown_->chordNames, shown_->chordRow.grid));
+        chordRowModel(shown_->scale, sectionOpenIn(shown_->sketch), shown_->chordNames, shown_->chordRow.grid));
     showSelectedChord();
     resized();
 }

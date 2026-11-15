@@ -3,8 +3,8 @@
 
 #include "engine/analysis/Beats.h"
 #include "plugin/ScrollRange.h"
-#include "plugin/sketch/ChordText.h"
 #include "plugin/ui/Hint.h"
+#include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
@@ -32,6 +32,7 @@ constexpr std::int32_t kDeleteId = 2;
 constexpr float kBlockInset = 2.0f;
 constexpr float kGapSpread = 3.0f;
 constexpr float kBlockPadding = 8.0f;
+constexpr std::int32_t kNumeralGap = 6;
 constexpr float kHandleWidth = 4.0f;
 constexpr float kHandleInset = 12.0f;
 constexpr float kSelectionWidth = 2.0f;
@@ -76,7 +77,38 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const j
     g.drawText("+", area, juce::Justification::centred, false);
 }
 
-Hint hoverHint(const RowTarget& target, const std::vector<std::string>& labels)
+struct BlockColours
+{
+    juce::Colour fill;
+    juce::Colour name;
+    juce::Colour numeral;
+};
+
+BlockColours onFill(const juce::Colour fill, const juce::Colour text)
+{
+    return {.fill = fill, .name = text, .numeral = text.withAlpha(Metrics::kOnFillNumeralAlpha)};
+}
+
+BlockColours chordColours(const Palette& palette, const ScaleFit fit)
+{
+    switch (fit)
+    {
+    case ScaleFit::Inside:
+        return onFill(palette.inScaleChord, palette.onInScaleChord);
+    case ScaleFit::OneNoteOutside:
+        return onFill(palette.oneNoteOutsideChord, palette.onChordCard);
+    case ScaleFit::Outside:
+        return onFill(palette.outsideScaleChord, palette.onChordCard);
+    }
+    std::unreachable();
+}
+
+BlockColours restColours(const Palette& palette)
+{
+    return {.fill = palette.background, .name = palette.dimText, .numeral = palette.dimText};
+}
+
+Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
 {
     switch (target.hit)
     {
@@ -88,9 +120,9 @@ Hint hoverHint(const RowTarget& target, const std::vector<std::string>& labels)
     case RowHit::EndEdge:
         return {.label = kHintLabel, .text = kEndEdgeHint};
     case RowHit::Block:
-        if (target.index < labels.size())
+        if (target.index < slotTexts.size())
         {
-            return {.label = juce::String::fromUTF8(labels[target.index].c_str()), .text = kRowHint};
+            return {.label = textOf(slotTexts[target.index].label), .text = kRowHint};
         }
         break;
     case RowHit::None:
@@ -115,7 +147,8 @@ ChordRow::ChordRow(Callbacks callbacks)
 
 void ChordRow::setModel(ChordRowModel model)
 {
-    const bool labelsChanged = model.labels != model_.labels;
+    const bool labelsChanged =
+        !std::ranges::equal(model.slotTexts, model_.slotTexts, {}, &SlotText::label, &SlotText::label);
     const bool sectionChanged = model.section != model_.section;
     const bool otherSection = model.section.id != model_.section.id;
     model_ = std::move(model);
@@ -295,7 +328,7 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
-    setHint(*this, hoverHint(hover_.target, model_.labels));
+    setHint(*this, hoverHint(hover_.target, model_.slotTexts));
 }
 
 void ChordRow::select(const std::optional<std::size_t> slot)
@@ -580,7 +613,8 @@ void ChordRow::openField(const std::size_t index)
     }
     select(index < model_.section.slots.size() ? std::optional(index) : std::nullopt);
     scrollToShow(typingBounds(index));
-    field_.open(index, hasChordAt(index) ? model_.labels[index] : std::string{}, typingBounds(index).toNearestInt());
+    field_.open(index, hasChordAt(index) ? model_.slotTexts[index].label : std::string{},
+                typingBounds(index).toNearestInt());
 }
 
 bool ChordRow::hasChordAt(const std::size_t index) const
@@ -798,20 +832,19 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 {
     const auto& palette = paletteOf(*this);
     const bool rest = !model_.section.slots[slot].chord;
-    g.setColour(rest ? palette.background : palette.chordBlock);
+    const auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
+    g.setColour(colours.fill);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
-    g.setColour(rest ? palette.outline : palette.chordBlockOutline);
-    g.drawRoundedRectangle(area, Metrics::kCornerRadius, 1.0f);
-
-    g.setColour(rest ? palette.dimText : palette.text);
-    g.setFont(
-        fontOfHeight(*this, Metrics::kChordNameFontHeight).withStyle(rest ? juce::Font::plain : juce::Font::bold));
-    g.drawText(juce::String::fromUTF8(model_.labels[slot].c_str()), area.reduced(kBlockPadding),
-               juce::Justification::topLeft, false);
+    if (rest)
+    {
+        g.setColour(palette.outline);
+        g.drawRoundedRectangle(area, Metrics::kCornerRadius, 1.0f);
+    }
+    paintBlockText(g, slot, area, rest, colours.name, colours.numeral);
 
     if (selected_ == slot)
     {
-        g.setColour(palette.accent);
+        g.setColour(palette.selectedOutline);
         g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
         const auto handle = area.reduced(0.0f, kHandleInset);
         g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
@@ -819,6 +852,26 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
         {
             g.fillRoundedRectangle(handle.withWidth(kHandleWidth), kHandleWidth / 2);
         }
+    }
+}
+
+void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
+                              const bool rest, const juce::Colour nameColour, const juce::Colour numeralColour) const
+{
+    const auto& texts = model_.slotTexts[slot];
+    const auto nameFont =
+        fontOfHeight(*this, Metrics::kChordNameFontHeight).withStyle(rest ? juce::Font::plain : juce::Font::bold);
+    auto text = area.reduced(kBlockPadding);
+    g.setColour(nameColour);
+    g.setFont(nameFont);
+    g.drawText(textOf(texts.label), text, juce::Justification::topLeft, false);
+
+    if (!texts.numeral.empty())
+    {
+        text.removeFromTop(nameFont.getHeight() + widthForFont(*this, kNumeralGap));
+        g.setColour(numeralColour);
+        g.setFont(fontOfHeight(*this, Metrics::kNumeralFontHeight));
+        g.drawText(textOf(texts.numeral), text, juce::Justification::topLeft, false);
     }
 }
 

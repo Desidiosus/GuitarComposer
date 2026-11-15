@@ -43,6 +43,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
         ChordRowSettings chordRow;
         guitar::Profile profile;
         sketch::Sketch sketch;
+        std::optional<theory::Scale> scale;
         sketch::SectionId open{};
 
         bool operator==(const Shown&) const = default;
@@ -93,6 +94,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const Shown& shown) const;
     [[nodiscard]] FretboardModel fretboardModel(const Shown& shown) const;
     void showSelectedChord();
+    [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;

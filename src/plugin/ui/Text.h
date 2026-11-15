@@ -3,9 +3,15 @@
 
 #include <concepts>
 #include <juce_core/juce_core.h>
+#include <string_view>
 
 namespace guitarcomposer::plugin
 {
+
+inline juce::String textOf(const std::string_view text)
+{
+    return juce::String::fromUTF8(text.data(), static_cast<int>(text.size()));
+}
 
 template <std::integral Count> juce::String countText(const Count count, const juce::String& noun)
 {

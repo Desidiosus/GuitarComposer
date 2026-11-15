@@ -25,7 +25,12 @@ constexpr std::size_t kLongJunk = 40;
 
 std::string labelOf(const ChordSlot& slot)
 {
-    return slotLabel(slot, std::nullopt, shippedCatalogue(), {});
+    return slotText(slot, std::nullopt, shippedCatalogue(), {}).label;
+}
+
+std::string numeralOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
+{
+    return slotText(slot, scale, shippedCatalogue(), {}).numeral;
 }
 
 Section fullSection()
@@ -75,15 +80,15 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
 TEST_CASE("a chord shows its numeral in the scale", "[chord-text]")
 {
     const auto cMajor = key(theory::Letter::C, 0, "major");
-    CHECK(slotNumeral(slot("Am", kCommonTimeBar), cMajor, shippedCatalogue(), {}) == "vi");
-    CHECK(slotNumeral(slot("G7", kCommonTimeBar), cMajor, shippedCatalogue(), {}) == "V7");
+    CHECK(numeralOf(slot("Am", kCommonTimeBar), cMajor) == "vi");
+    CHECK(numeralOf(slot("G7", kCommonTimeBar), cMajor) == "V7");
 }
 
 TEST_CASE("rests and missing scales show no numeral", "[chord-text]")
 {
     const auto cMajor = key(theory::Letter::C, 0, "major");
-    CHECK(slotNumeral(noChord(kCommonTimeBar), cMajor, shippedCatalogue(), {}).empty());
-    CHECK(slotNumeral(slot("Am", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}).empty());
+    CHECK(numeralOf(noChord(kCommonTimeBar), cMajor).empty());
+    CHECK(numeralOf(slot("Am", kCommonTimeBar), std::nullopt).empty());
 }
 
 TEST_CASE("a single pitch shows no numeral", "[chord-text]")
@@ -92,17 +97,22 @@ TEST_CASE("a single pitch shows no numeral", "[chord-text]")
     const ChordSlot unison{.chord = SketchChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBar};
     const ChordSlot octave{.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar};
 
-    CHECK(slotNumeral(unison, cMajor, shippedCatalogue(), {}).empty());
-    CHECK(slotNumeral(octave, cMajor, shippedCatalogue(), {}).empty());
+    CHECK(numeralOf(unison, cMajor).empty());
+    CHECK(numeralOf(octave, cMajor).empty());
 }
 
-TEST_CASE("a chord with a note outside the scale is outside", "[chord-text]")
+TEST_CASE("chords fit the scale by the notes outside it", "[chord-text]")
 {
-    const auto cMajor = key(theory::Letter::C, 0, "major");
-    CHECK(isOutsideScale(slot("E", kCommonTimeBar), cMajor));
-    CHECK_FALSE(isOutsideScale(slot("Am", kCommonTimeBar), cMajor));
-    CHECK_FALSE(isOutsideScale(noChord(kCommonTimeBar), cMajor));
-    CHECK_FALSE(isOutsideScale(slot("E", kCommonTimeBar), std::nullopt));
+    const auto cMinor = key(theory::Letter::C, 0, "aeolian");
+    const ChordSlot doubledThird{.chord = SketchChord{.midiNotes = {kC3, kE3, kG3, kC4, kE4}},
+                                 .lengthBeats = kCommonTimeBar};
+
+    CHECK(scaleFitOf(slot("Cm", kCommonTimeBar), cMinor) == ScaleFit::Inside);
+    CHECK(scaleFitOf(slot("C", kCommonTimeBar), cMinor) == ScaleFit::OneNoteOutside);
+    CHECK(scaleFitOf(doubledThird, cMinor) == ScaleFit::OneNoteOutside);
+    CHECK(scaleFitOf(slot("Em", kCommonTimeBar), cMinor) == ScaleFit::Outside);
+    CHECK(scaleFitOf(noChord(kCommonTimeBar), cMinor) == ScaleFit::Inside);
+    CHECK(scaleFitOf(slot("Em", kCommonTimeBar), std::nullopt) == ScaleFit::Inside);
 }
 
 TEST_CASE("typing a chord name reads the chord", "[chord-text]")

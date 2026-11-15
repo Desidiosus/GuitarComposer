@@ -5,6 +5,7 @@
 #include "engine/sketch/Section.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
+#include "plugin/sketch/ChordText.h"
 #include "plugin/ui/sketch/ChordField.h"
 
 #include <cstddef>
@@ -13,7 +14,6 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
 #include <span>
-#include <string>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -23,7 +23,7 @@ struct ChordRowModel
 {
     sketch::Section section;
     analysis::Meter songMeter;
-    std::vector<std::string> labels;
+    std::vector<SlotText> slotTexts;
     GridStep grid = ChordRowSettings{}.grid;
 };
 
@@ -132,6 +132,8 @@ class ChordRow final : public juce::Component
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area) const;
+    void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, bool rest,
+                        juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
