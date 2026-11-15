@@ -46,13 +46,10 @@ struct FretSpot
     std::int32_t fret = 0;
 };
 
-/// Uses the chord's saved shape while it still plays the chord's notes and fits on \p board. Otherwise it places
-/// the notes again.
+/// Prefers the chord's saved shape while it still plays the notes and fits on \p board.
 std::expected<guitar::Shape, guitar::NoPlacement> shownShape(const SketchChord& chord, const guitar::Profile& board);
 
-/// Applies a fretboard click at \p spot to \p chord, which is nullopt for a rest. Clicking a note the chord plays
-/// removes it, and clicking anywhere else moves that string's note there. Removing the last note returns nullopt.
-/// If the chord can't be shown on \p board, it comes back unchanged.
+/// \p chord and the result are nullopt for a rest. A chord that can't be shown on \p board comes back unchanged.
 std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, FretSpot spot,
                                     const guitar::Profile& board, const theory::Catalogue& catalogue);
 

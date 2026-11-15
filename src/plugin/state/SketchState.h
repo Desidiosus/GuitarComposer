@@ -44,7 +44,7 @@ inline const juce::Identifier kSlots{"slots"};
 } // namespace ids::sketch
 
 juce::String sectionIdText(sketch::SectionId id);
-/// Nothing for text that is not a saved id, including the id of no section
+/// Also nothing for the saved id of no section
 std::optional<sketch::SectionId> sectionIdFrom(const juce::var& value);
 juce::ValueTree sketchTree(const sketch::Sketch& sketch);
 sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalogue& catalogue);

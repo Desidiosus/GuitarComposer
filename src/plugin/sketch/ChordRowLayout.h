@@ -35,7 +35,7 @@ struct ChordRowLayout
     std::optional<RowSpan> ghost;
     float sectionEnd = 0.0f;
     float width = 0.0f;
-    /// Bar and grid lines in x order.
+    /// In x order
     std::vector<RowLine> lines;
 };
 

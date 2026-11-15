@@ -15,12 +15,10 @@ namespace guitarcomposer::plugin
 struct SwatchItem
 {
     juce::String label;
-    /// Returns the swatch colour for the component's current theme. Leave it empty for an item without a swatch.
     std::function<juce::Colour(const juce::Component&)> swatch;
     bool separatorAfter = false;
 };
 
-/// An item without a swatch is shown dimmed on the button.
 class SwatchMenu : public SettingControl
 {
   public:

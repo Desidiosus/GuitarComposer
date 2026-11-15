@@ -14,8 +14,6 @@ class ErrorPopup final : public juce::Component
     ErrorPopup();
     ~ErrorPopup() override;
 
-    /// Stays next to \p anchor while it or any of its parents move, and hides while
-    /// \p anchor is scrolled out of sight.
     void show(Component& anchor, const juce::String& message);
     void dismiss();
 

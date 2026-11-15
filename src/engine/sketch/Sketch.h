@@ -14,7 +14,6 @@ namespace guitarcomposer::sketch
 
 inline constexpr std::size_t kMaxSections = 64;
 
-/// "Section N" with the lowest N from 1 up that no section's name uses.
 [[nodiscard]] std::string newSectionName(const std::vector<Section>& sections);
 
 struct Sketch
@@ -25,7 +24,6 @@ struct Sketch
     bool operator==(const Sketch&) const = default;
 };
 
-/// The section an edit added, removed or changed
 struct ChangedSection
 {
     SectionId id{};
@@ -36,7 +34,7 @@ struct ChangedSection
 };
 
 [[nodiscard]] std::optional<std::size_t> indexOf(const Sketch& sketch, SectionId id);
-/// Only the first change is reported, which is all one edit makes.
+/// Reports only the first changed section.
 [[nodiscard]] std::optional<ChangedSection> changedSection(const Sketch& before, const Sketch& after);
 
 bool isFull(const Sketch& sketch);

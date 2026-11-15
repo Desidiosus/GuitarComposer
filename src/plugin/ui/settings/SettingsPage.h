@@ -13,7 +13,6 @@
 namespace guitarcomposer::plugin
 {
 
-/// Rows stacked under optional group headings.
 class SettingsPage : public juce::Component
 {
   public:

@@ -73,15 +73,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(const bool enabled) { previewSound_.store(enabled); }
 
-    /// Kept outside the editor and saved with the project, so the open tab is still open after the window or the
-    /// project is closed. Switching tabs is not an undo step.
+    /// Saved with the project, so the open tab survives closing the window. Switching tabs is not an undo step.
     sketch::SectionId openSection() const;
     void setOpenSection(sketch::SectionId id);
     sketch::Sketch sketch() const;
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void beginSketchGesture(std::string_view stepName);
     void endSketchGesture();
-    /// Empty when there was no step to undo or redo, or the step changed no section
+    /// Also empty when the step changed no section
     std::optional<sketch::ChangedSection> undo();
     std::optional<sketch::ChangedSection> redo();
     sketch::StepNames stepNames() const;

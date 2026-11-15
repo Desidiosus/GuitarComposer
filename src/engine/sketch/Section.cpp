@@ -364,7 +364,7 @@ void moveSlotStart(Section& section, const std::size_t index, const double start
 namespace
 {
 
-// Seeded from four device values so that two plugin instances practically never share an id sequence.
+// Four device seed values keep two plugin instances from sharing an id sequence.
 std::mt19937_64 seededGenerator()
 {
     std::random_device device;

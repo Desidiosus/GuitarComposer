@@ -10,7 +10,6 @@
 namespace guitarcomposer::plugin
 {
 
-/// The picked moods, then an Edit button that opens the full word list
 class MoodPicker final : public juce::Component
 {
   public:

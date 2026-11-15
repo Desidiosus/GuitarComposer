@@ -28,10 +28,8 @@ NoteRole noteRole(std::int32_t pitchClass, const std::optional<theory::Scale>& s
 
 struct SelectedChord
 {
-    /// Empty for a rest.
     std::vector<std::int32_t> midiNotes;
     std::optional<guitar::Shape> played;
-    /// Why the chord has no SelectedChord::played shape. Empty for a rest.
     std::optional<guitar::NoPlacement> problem;
 
     bool operator==(const SelectedChord&) const = default;
@@ -57,7 +55,7 @@ struct FretClick
 {
     /// 0 is the thickest string.
     std::int32_t string = 0;
-    /// Counted from the capo, like guitar::Shape.
+    /// Counted from the capo.
     std::int32_t fret = 0;
     std::int32_t midi = 0;
 };

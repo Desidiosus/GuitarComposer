@@ -20,8 +20,7 @@ struct AuditionSnapshot
 
 AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip);
 
-/// Plays immutable snapshots on the audio thread. A snapshot arrives through an atomic slot and
-/// leaves through a lock-free list that the message thread empties, so the audio thread never
+/// Snapshots arrive through an atomic slot and the message thread frees old ones, so the audio thread never
 /// allocates, frees or locks.
 class AuditionPlayer
 {

@@ -13,7 +13,6 @@
 namespace guitarcomposer::plugin
 {
 
-/// Shows the offered size nearest the window's own. Picking any size resizes the window to it.
 class WindowSizeChoice final : public SettingControl
 {
   public:

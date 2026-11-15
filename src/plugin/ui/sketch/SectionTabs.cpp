@@ -97,8 +97,7 @@ void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
     }
 }
 
-// Opens the tab pressed rather than the one under the pointer now,
-// because committing a rename on mouse down can resize the tabs.
+// Committing a rename on mouse down can resize the tabs, so open the tab that was pressed.
 void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
 {
     const auto pressed = std::exchange(pressed_, std::nullopt);

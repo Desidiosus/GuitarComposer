@@ -50,8 +50,8 @@ struct Grip
     std::string name;
 };
 
-/// The CAGED family ('C', 'A', 'G', 'E' or 'D') of a grip without open strings whose root
-/// sounds on \p rootString, or nothing when the root sits where no family puts it.
+/// \p grip has no open strings. Returns 'C', 'A', 'G', 'E' or 'D', or nothing when no family puts the root on
+/// \p rootString.
 std::optional<char> cagedFamily(const Shape& grip, std::int32_t rootString);
 
 std::vector<Grip> libraryGrips(const LibraryContext& context, const CommonShapeList& common);

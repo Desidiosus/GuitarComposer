@@ -33,7 +33,7 @@ float taperOf(const FretSpacing spacing)
     return 0.0f;
 }
 
-// A fret's width relative to the others. The 12th fret of a real guitar is half as wide as the first.
+// The 12th fret of a real guitar is half as wide as the first.
 float fretWeight(const std::int32_t fret, const float taper)
 {
     return std::pow(2.0f, -taper * static_cast<float>(fret) / static_cast<float>(theory::kSemitonesPerOctave));

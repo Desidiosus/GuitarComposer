@@ -130,8 +130,6 @@ PreviewSynth::PreviewSynth()
     synth_.addSound(new AnySound());
 }
 
-// juce::Synthesiser locks internally. Every call here runs on the audio thread or in prepareToPlay,
-// so that lock is never contended and the audio thread does not block on it.
 void PreviewSynth::prepare(const double sampleRate)
 {
     synth_.setCurrentPlaybackSampleRate(sampleRate);

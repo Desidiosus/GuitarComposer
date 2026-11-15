@@ -28,8 +28,7 @@ struct NoteInput
 {
     PitchClassSet pitchClasses;
     std::int32_t bassPitchClass = 0;
-    /// The number of different pitches. The same note on two strings counts once, but two notes an octave apart
-    /// count twice.
+    /// Two notes an octave apart count twice, and the same note on two strings once.
     std::int32_t pitchCount = 0;
 
     static NoteInput fromMidi(std::span<const std::int32_t> midiNotes);

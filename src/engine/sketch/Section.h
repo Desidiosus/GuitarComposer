@@ -88,8 +88,7 @@ enum class SectionId : std::uint64_t
 {
 };
 
-/// Random, so a new id can't clash with an id loaded from a saved sketch. Never SectionId{}, which stands for no
-/// section.
+/// Random, so it can't clash with an id from a saved sketch. Never SectionId{}, which means no section.
 [[nodiscard]] SectionId newSectionId();
 
 struct Section
@@ -132,7 +131,6 @@ void moveSlotStart(Section& section, std::size_t index, double startBeats, doubl
 
 void clearSection(Section& section);
 [[nodiscard]] bool isCleared(const Section& section);
-/// Trimmed and cut to sketch::kMaxSectionNameLength characters
 [[nodiscard]] std::string sectionNameFrom(std::string_view name);
 /// A name that is empty after trimming leaves the section unchanged and returns false.
 bool renameSection(Section& section, std::string_view name);

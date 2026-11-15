@@ -22,10 +22,9 @@ using ParsedChord = std::variant<Chord, NoChord>;
 
 /// Error positions are byte offsets into the text.
 std::expected<ParsedChord, ParseError> parseChord(std::string_view text);
-/// The chord \p text names, or nothing when it fails to parse or is a no-chord symbol.
+/// A no-chord symbol gives nothing.
 std::optional<Chord> parsePlayableChord(std::string_view text);
-/// Reads space-separated chord symbols. An error names the whole symbol that failed, and a no-chord
-/// symbol is an error as it has nothing to play.
+/// Reads space-separated chord symbols. A no-chord symbol is an error.
 std::expected<std::vector<Chord>, ParseError> parseChordSequence(std::string_view text);
 
 } // namespace guitarcomposer::theory

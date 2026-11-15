@@ -48,7 +48,6 @@ FretboardLayout layoutFretboard(const NeckSetup& neck, float availableWidth, flo
 
 std::optional<std::int32_t> fretAt(const FretboardLayout& layout, float xPos);
 
-/// Returns nothing if no string of \p shape sounds.
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, std::int32_t capo);
 
 } // namespace guitarcomposer::plugin

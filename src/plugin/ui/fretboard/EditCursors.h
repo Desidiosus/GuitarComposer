@@ -9,7 +9,6 @@
 namespace guitarcomposer::plugin
 {
 
-/// \p size is the cursor's width and height in pixels.
 juce::MouseCursor drawEditCursor(FretEdit edit, std::int32_t size);
 
 } // namespace guitarcomposer::plugin

@@ -29,8 +29,7 @@ struct NoPlacement
     bool operator==(const NoPlacement&) const = default;
 };
 
-/// Puts each note on its own string, with frets counted from the capo. It prefers the lowest placement that fits
-/// within Profile::maxSpan. If none fits, it returns the narrowest placement it can find.
+/// Frets count from the capo. When nothing fits within Profile::maxSpan, returns the narrowest placement found.
 std::expected<Shape, NoPlacement> placeNotes(std::span<const std::int32_t> midiNotes, const Profile& profile);
 
 } // namespace guitarcomposer::guitar

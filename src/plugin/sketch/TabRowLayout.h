@@ -19,8 +19,6 @@ struct TabRowLayout
     bool scrolls = false;
 };
 
-/// The add tab follows the last tab when everything fits. Otherwise it is pinned at the row's right end and the
-/// strip scrolls left of it.
 TabRowLayout layoutTabRow(std::span<const float> tabWidths, float addWidth, float gap, float rowWidth);
 
 } // namespace guitarcomposer::plugin

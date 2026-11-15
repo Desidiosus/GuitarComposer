@@ -18,8 +18,7 @@ enum class KeptEdge : std::uint8_t
     Right
 };
 
-/// Returns the view's new left edge. The view stays put if \p range is already visible, and otherwise moves just
-/// far enough to show it. If the range is wider than the view, its \p kept edge stays in view.
+/// Returns the view's new left edge.
 inline float scrolledToShow(const float viewLeft, const float viewWidth, const XRange range,
                             const KeptEdge kept = KeptEdge::Left)
 {
