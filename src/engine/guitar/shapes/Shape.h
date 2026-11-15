@@ -27,7 +27,7 @@ constexpr bool isSounding(const std::int32_t fret)
 
 struct Shape
 {
-    // One entry per string, thickest first.
+    /// One entry per string, thickest first.
     std::vector<std::int32_t> frets;
 
     [[nodiscard]] std::int32_t stringCount() const { return static_cast<std::int32_t>(frets.size()); }
@@ -46,9 +46,9 @@ struct Shape
     [[nodiscard]] std::int32_t innerMutedCount() const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Tuning& tuning, std::int32_t capo) const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Profile& profile) const;
-    // The pitch class of the lowest sounding note, or nothing when every string is muted.
+    /// The pitch class of the lowest sounding note, or nothing when every string is muted.
     [[nodiscard]] std::optional<std::int32_t> bassPitchClass(const Profile& profile) const;
-    // The sounding strings that play `pitchClass`, thickest first.
+    /// The sounding strings that play \p pitchClass, thickest first.
     [[nodiscard]] std::vector<std::int32_t> stringsPlaying(std::int32_t pitchClass, const Profile& profile) const;
     [[nodiscard]] Shape movedBy(std::int32_t distance) const;
 
@@ -56,7 +56,7 @@ struct Shape
     auto operator<=>(const Shape&) const = default;
 };
 
-// "x32010", or dash-separated ("x-10-12-12-x") when a fret has two digits.
+/// "x32010", or dash-separated ("x-10-12-12-x") when a fret has two digits.
 std::string formatShape(const Shape& shape);
 std::optional<Shape> parseShape(std::string_view text);
 bool playsExactly(const Shape& shape, std::span<const std::int32_t> midiNotes, const Tuning& tuning, std::int32_t capo);

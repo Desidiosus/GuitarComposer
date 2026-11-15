@@ -14,12 +14,12 @@ namespace guitarcomposer::sketch
 
 struct TimedChord
 {
-    // From the section's start
+    /// From the section's start
     double startBeats = 0.0;
     double lengthBeats = 0.0;
     SketchChord chord;
     std::size_t slotIndex = 0;
-    // Counted from 1.
+    /// Counted from 1.
     std::int32_t pass = 1;
 
     bool operator==(const TimedChord& other) const
@@ -41,7 +41,7 @@ struct UnrolledSection
     }
 };
 
-// `songMeter` counts from the section's start.
+/// \p songMeter counts from the section's start.
 UnrolledSection unrollSection(const Section& section, const analysis::Meter& songMeter);
 
 } // namespace guitarcomposer::sketch

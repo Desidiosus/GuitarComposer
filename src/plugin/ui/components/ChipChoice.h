@@ -11,7 +11,7 @@
 namespace guitarcomposer::plugin
 {
 
-// A row of chips, wrapping onto more rows when narrow, with exactly one chip chosen.
+/// A row of chips, wrapping onto more rows when narrow, with exactly one chip chosen.
 class ChipChoice : public SingleChoice<juce::Component>
 {
   public:

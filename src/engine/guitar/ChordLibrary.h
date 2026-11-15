@@ -50,8 +50,8 @@ struct Grip
     std::string name;
 };
 
-// The CAGED family ('C', 'A', 'G', 'E' or 'D') of a grip without open strings whose root
-// sounds on `rootString`, or nothing when the root sits where no family puts it.
+/// The CAGED family ('C', 'A', 'G', 'E' or 'D') of a grip without open strings whose root
+/// sounds on \p rootString, or nothing when the root sits where no family puts it.
 std::optional<char> cagedFamily(const Shape& grip, std::int32_t rootString);
 
 std::vector<Grip> libraryGrips(const LibraryContext& context, const CommonShapeList& common);
@@ -109,7 +109,7 @@ struct LibraryCard
     CardSection section = CardSection::Common;
     std::string name;
     std::vector<std::int32_t> rootStrings;
-    // A movable grip moved to a real fret.
+    /// A movable grip moved to a real fret.
     bool placed = false;
     bool known = false;
 };

@@ -24,7 +24,7 @@ struct RowSpan
 struct RowLine
 {
     float x = 0.0f;
-    // Counted from 1 on bar lines, 0 on grid lines.
+    /// Counted from 1 on bar lines, 0 on grid lines.
     std::int32_t bar = 0;
 };
 
@@ -35,7 +35,7 @@ struct ChordRowLayout
     std::optional<RowSpan> ghost;
     float sectionEnd = 0.0f;
     float width = 0.0f;
-    // Bar and grid lines in x order.
+    /// Bar and grid lines in x order.
     std::vector<RowLine> lines;
 };
 

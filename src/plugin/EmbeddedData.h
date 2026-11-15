@@ -17,8 +17,8 @@ struct EmbeddedData
     guitar::CommonShapes commonShapes;
 };
 
-// The data compiled into the plugin, loaded on first use. The tests load the same files, so a load
-// failure means a broken build and throws.
+/// The data compiled into the plugin, loaded on first use. The tests load the same files, so a load
+/// failure means a broken build and throws.
 const EmbeddedData& embeddedData();
 
 inline const theory::Catalogue& embeddedCatalogue()

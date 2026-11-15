@@ -14,7 +14,7 @@
 namespace guitarcomposer::plugin
 {
 
-// A chip per difficulty, toggled on their own. The last chip that is on can't be turned off.
+/// A chip per difficulty, toggled on their own. The last chip that is on can't be turned off.
 class DifficultyChips final : public SettingControl
 {
   public:

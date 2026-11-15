@@ -26,7 +26,7 @@ NoteRole noteRole(std::int32_t pitchClass, const std::optional<theory::Scale>& s
 std::string noteLabel(std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
                       const theory::DisplayOptions& display);
 
-// `string` 0 is the thickest string.
+/// \p string 0 is the thickest string.
 std::string noteHint(const guitar::Tuning& tuning, std::int32_t string, std::int32_t boardFret, std::int32_t midi,
                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display);
 

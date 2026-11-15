@@ -10,7 +10,7 @@
 namespace guitarcomposer::plugin
 {
 
-// Option buttons with exactly one chosen. Subclasses own, lay out and paint the buttons.
+/// Option buttons with exactly one chosen. Subclasses own, lay out and paint the buttons.
 template <typename Base> class SingleChoice : public Base
 {
   protected:

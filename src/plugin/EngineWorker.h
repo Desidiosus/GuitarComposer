@@ -26,8 +26,8 @@ class LatestRequest
     std::shared_ptr<std::atomic<std::int32_t>> latest_ = std::make_shared<std::atomic<std::int32_t>>(0);
 };
 
-// Runs engine requests off the message and audio threads and delivers results on the message
-// thread, only while the receiving component still exists and the request is still the newest.
+/// Runs engine requests off the message and audio threads and delivers results on the message
+/// thread, only while the receiving component still exists and the request is still the newest.
 class EngineWorker
 {
   public:

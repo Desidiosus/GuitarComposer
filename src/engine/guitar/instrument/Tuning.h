@@ -53,7 +53,7 @@ std::string stringCountError();
 bool isSupportedTuning(const Tuning& tuning);
 bool sameStringGaps(const Tuning& first, const Tuning& second);
 
-// Reads space-separated pitches such as "D2 A2 D3 G3 A3 D4", thickest string first.
+/// Reads space-separated pitches such as "D2 A2 D3 G3 A3 D4", thickest string first.
 std::expected<Tuning, theory::ParseError> parseTuning(std::string_view text);
 std::string formatTuning(const Tuning& tuning, theory::Accidentals accidentals = theory::Accidentals::Ascii);
 

@@ -100,7 +100,7 @@ std::expected<Note, ParseError> parseWholeNote(std::string_view text, std::size_
 } // namespace detail
 
 std::expected<Note, ParseError> parseNote(std::string_view text);
-// Accepts space-separated note names
+/// Accepts space-separated note names
 std::expected<PitchClassSet, ParseError> parseNoteSet(std::string_view text);
 
 std::string formatAlteration(std::int32_t alteration, Accidentals accidentals);

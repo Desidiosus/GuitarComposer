@@ -27,7 +27,7 @@ struct TimeSignature
     }
 };
 
-// Changes are in start order. Default meter is 4/4.
+/// Changes are in start order. Default meter is 4/4.
 struct Meter
 {
     std::vector<TimeSignature> changes;
@@ -35,11 +35,11 @@ struct Meter
     bool operator==(const Meter&) const = default;
 };
 
-// Counted from 1
+/// Counted from 1
 struct BarPosition
 {
     std::int32_t bar = 1;
-    // In the time signature's beat unit, such as eighths in 6/8
+    /// In the time signature's beat unit, such as eighths in 6/8
     double beatInBar = 1.0;
 
     bool operator==(const BarPosition& other) const

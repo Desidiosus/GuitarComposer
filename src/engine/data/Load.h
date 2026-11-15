@@ -10,7 +10,7 @@
 namespace guitarcomposer::data
 {
 
-/// Proof that code runs inside `load`, which turns every `LoadFailure` into a `LoadError`.
+/// Proof that code runs inside load(), which turns every LoadFailure into a LoadError.
 /// Readers require one so that a failed read can never escape as an exception.
 class LoadScope
 {

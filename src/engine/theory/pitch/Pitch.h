@@ -21,7 +21,7 @@ enum class OctaveConvention : std::uint8_t
 class Pitch
 {
   public:
-    // The octave is scientific (middle C is C4) and belongs to the letter, so B#3 is MIDI 60.
+    /// The octave is scientific (middle C is C4) and belongs to the letter, so B#3 is MIDI 60.
     Pitch(Note note, std::int32_t octave);
 
     static Pitch fromMidi(std::int32_t midi, Note spelling);

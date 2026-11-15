@@ -12,8 +12,8 @@
 namespace guitarcomposer::plugin
 {
 
-// A fret range on a slider with two thumbs, with a typed field for each end. The range always covers at
-// least guitar::kMinRegionFrets frets. The whole range means no preference.
+/// A fret range on a slider with two thumbs, with a typed field for each end. The range always covers at
+/// least guitar::kMinRegionFrets frets. The whole range means no preference.
 class FretRegionChoice final : public SettingControl
 {
   public:

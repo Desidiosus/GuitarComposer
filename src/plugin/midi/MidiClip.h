@@ -31,7 +31,7 @@ struct MidiClip
     juce::String name;
     std::vector<std::vector<std::int32_t>> chords;
     double beatsPerChord = 2.0;
-    // One span per chord. Without spans the chords play beatsPerChord apart.
+    /// One span per chord. Without spans the chords play MidiClip::beatsPerChord apart.
     std::vector<ClipSpan> spans{};
 };
 

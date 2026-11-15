@@ -10,7 +10,7 @@
 namespace guitarcomposer::plugin
 {
 
-// A label on the left and a control at its own size on the right, never stretched across the row.
+/// A label on the left and a control at its own size on the right, never stretched across the row.
 class SettingRow final : public juce::Component
 {
   public:

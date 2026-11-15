@@ -53,7 +53,7 @@ inline constexpr std::int32_t kMaxPassCount = 16;
 struct Ending
 {
     std::size_t slotCount = 1;
-    // Counted from 1
+    /// Counted from 1
     std::set<std::int32_t> passes{};
 
     bool operator==(const Ending&) const = default;
@@ -69,7 +69,7 @@ struct Repeat
     [[nodiscard]] std::size_t bodyEnd() const;
     [[nodiscard]] std::size_t endingStart(std::size_t ending) const;
     [[nodiscard]] std::size_t endingEnd(std::size_t ending) const;
-    // Past the last ending
+    /// Past the last ending
     [[nodiscard]] std::size_t end() const;
     [[nodiscard]] std::optional<std::size_t> endingHolding(std::int32_t pass) const;
 
@@ -98,22 +98,22 @@ struct Section
     std::string name{};
     std::optional<SectionRole> role{};
     std::vector<std::string> moods{};
-    // Counted from the section's start
+    /// Counted from the section's start
     std::optional<analysis::Meter> meter{};
     std::vector<ChordSlot> slots{};
     std::optional<Repeat> repeat{};
 
     [[nodiscard]] double lengthBeats() const;
-    // An index past the last slot gives the section's length.
+    /// An index past the last slot gives the section's length.
     [[nodiscard]] double startBeatsOf(std::size_t index) const;
 
     /// Compares the contents, not the id, so a copy with a new id still equals its original.
     bool operator==(const Section& other) const;
 };
 
-// `songMeter` counts from the section's start.
+/// \p songMeter counts from the section's start.
 analysis::Meter sectionMeter(const Section& section, const analysis::Meter& songMeter);
-// `songMeter` counts from the section's start.
+/// \p songMeter counts from the section's start.
 double oneBarAt(const Section& section, std::size_t index, const analysis::Meter& songMeter);
 
 bool isValidSlotLength(double lengthBeats);

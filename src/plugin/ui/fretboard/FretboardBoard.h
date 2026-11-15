@@ -33,9 +33,9 @@ struct FretboardModel
 
 struct FretClick
 {
-    // 0 is the thickest string.
+    /// 0 is the thickest string.
     std::int32_t string = 0;
-    // Counted from the capo, like guitar::Shape.
+    /// Counted from the capo, like guitar::Shape.
     std::int32_t fret = 0;
     std::int32_t midi = 0;
 };

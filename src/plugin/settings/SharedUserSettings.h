@@ -9,9 +9,9 @@
 namespace guitarcomposer::plugin
 {
 
-// One per process, shared by every plugin instance through juce::SharedResourcePointer. While an editor is
-// open it also picks up changes that instances in other processes write to the file. Changes that could not
-// be saved yet are retried even with no editor open.
+/// One per process, shared by every plugin instance through juce::SharedResourcePointer. While an editor is
+/// open it also picks up changes that instances in other processes write to the file. Changes that could not
+/// be saved yet are retried even with no editor open.
 class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
 {
   public:
@@ -22,7 +22,7 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
         virtual void userSettingsChanged() = 0;
     };
 
-    // Held by an open editor, so that changes from other processes are picked up while anyone can see them.
+    /// Held by an open editor, so that changes from other processes are picked up while anyone can see them.
     class OpenEditor
     {
       public:

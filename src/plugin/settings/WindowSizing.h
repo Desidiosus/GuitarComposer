@@ -36,11 +36,11 @@ WindowSize fittedWindowSize(WindowSize wanted, WindowSize screen);
 
 std::string windowSizeLabel(WindowSize size);
 
-// Gives a window size to remember only once resizing has stopped, and never a size the window took
-// because a setting changed, which whoever changed the setting decides about. Resizes shortly
-// after a settings change count as part of it, while the window is still settling at its new size. A window
-// that has just been shown calls expectSettling() so that the host's adjustments count the same way.
-// A window closing early asks for pending(), the size that had not settled yet.
+/// Gives a window size to remember only once resizing has stopped, and never a size the window took
+/// because a setting changed, which whoever changed the setting decides about. Resizes shortly
+/// after a settings change count as part of it, while the window is still settling at its new size. A window
+/// that has just been shown calls expectSettling() so that the host's adjustments count the same way.
+/// A window closing early asks for pending(), the size that had not settled yet.
 class WindowSizeTracker
 {
   public:

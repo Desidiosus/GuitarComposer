@@ -23,7 +23,7 @@ inline const juce::Identifier kCapo{"capo"};
 inline constexpr std::int32_t kHighestCapo = 12;
 static_assert(kHighestCapo < kMinNeckFrets);
 
-/// Holds only supported tunings and capos up to kHighestCapo.
+/// Holds only supported tunings and capos up to plugin::kHighestCapo.
 class SongInstrument
 {
   public:

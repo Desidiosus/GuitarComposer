@@ -13,7 +13,7 @@
 namespace guitarcomposer::plugin
 {
 
-// Rows stacked under optional group headings.
+/// Rows stacked under optional group headings.
 class SettingsPage : public juce::Component
 {
   public:
@@ -28,7 +28,7 @@ class SettingsPage : public juce::Component
     void addGroup(const juce::String& heading);
     SettingRow& addRow(const juce::String& label, SettingControl& control, const juce::String& hintText);
 
-    // fieldOf is called with both const and mutable UserSettings: refresh() reads the field, onChange writes it.
+    /// \p fieldOf is called with both const and mutable UserSettings: refresh() reads the field, onChange writes it.
     template <typename Control, typename RowHint, typename FieldOf>
     SettingRow& addRow(const juce::String& label, Control& control, const RowHint& hint, FieldOf fieldOf)
     {
