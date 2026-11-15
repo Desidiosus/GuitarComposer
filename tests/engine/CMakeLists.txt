@@ -29,6 +29,7 @@ add_executable(guitarcomposer_engine_tests
         sketch/SketchChordTest.cpp
         sketch/UnrollTest.cpp
         sketch/MoodsTest.cpp
+        sketch/SongScaleTest.cpp
         theory/chords/NamingTest.cpp
         theory/GoldensTest.cpp
         guitar/instrument/TuningTest.cpp

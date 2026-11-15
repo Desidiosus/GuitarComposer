@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -131,6 +132,8 @@ void moveSlotStart(Section& section, std::size_t index, double startBeats, doubl
 
 void clearSection(Section& section);
 [[nodiscard]] bool isCleared(const Section& section);
+/// Empty \p sections means every section.
+[[nodiscard]] bool isChosen(const Section& section, std::span<const SectionId> sections);
 [[nodiscard]] std::string sectionNameFrom(std::string_view name);
 /// A name that is empty after trimming leaves the section unchanged and returns false.
 bool renameSection(Section& section, std::string_view name);

@@ -13,6 +13,7 @@
 #include <optional>
 #include <random>
 #include <ranges>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -410,6 +411,11 @@ void clearSection(Section& section)
 bool isCleared(const Section& section)
 {
     return section == Section{.name = section.name};
+}
+
+bool isChosen(const Section& section, const std::span<const SectionId> sections)
+{
+    return sections.empty() || std::ranges::contains(sections, section.id);
 }
 
 std::string sectionNameFrom(const std::string_view name)
