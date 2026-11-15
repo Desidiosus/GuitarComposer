@@ -8,6 +8,7 @@
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
+#include "plugin/ui/sketch/ScaleBar.h"
 #include "plugin/ui/sketch/SectionEditor.h"
 
 #include <cstddef>
@@ -94,10 +95,12 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const Shown& shown) const;
     [[nodiscard]] FretboardModel fretboardModel(const Shown& shown) const;
     void showSelectedChord();
+    [[nodiscard]] static ScaleBar::Model scaleBarModel(const Shown& shown);
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
+    ScaleBar scaleBar_;
     SectionEditor editor_;
     ConfirmPopup confirm_;
     std::optional<Shown> shown_;

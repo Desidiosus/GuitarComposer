@@ -87,6 +87,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
     addAndMakeVisible(fretboard_);
+    addAndMakeVisible(scaleBar_);
     addAndMakeVisible(editor_);
     processor_.addChangeListener(this);
     refresh();
@@ -549,14 +550,27 @@ void SketchView::refresh()
     editor_.setModel(
         tabsModel(shown_->sketch, shown_->open),
         chordRowModel(shown_->scale, sectionOpenIn(shown_->sketch), shown_->chordNames, shown_->chordRow.grid));
+    scaleBar_.setModel(scaleBarModel(*shown_));
     showSelectedChord();
     resized();
+}
+
+ScaleBar::Model SketchView::scaleBarModel(const Shown& shown)
+{
+    if (!shown.scale)
+    {
+        return {};
+    }
+    return {.scaleName = theory::formatKey(*shown.scale, displayOptionsOf(shown.chordNames).accidentals),
+            .detected = !shown.sketch.scale};
 }
 
 void SketchView::resized()
 {
     auto area = getLocalBounds();
     fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
+    area.removeFromTop(Metrics::kGutter);
+    scaleBar_.setBounds(area.removeFromTop(scaleBar_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
 }
