@@ -5,8 +5,11 @@
 #include "engine/sketch/SketchChord.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
+#include "engine/theory/Constants.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
+#include "engine/theory/harmony/Roman.h"
+#include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
 #include <array>
@@ -77,6 +80,32 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
     }
     const bool unison = theory::NoteInput::fromMidi(slot.chord->midiNotes).pitchCount == 1;
     return name.text + (unison ? " unison" : " octave");
+}
+
+std::string slotNumeral(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    if (!slot.chord || !scale)
+    {
+        return {};
+    }
+    const auto shown = sketch::shownChord(*slot.chord, scale, catalogue, options);
+    // A single pitch has no chord quality to number.
+    if (!shown || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
+    {
+        return {};
+    }
+    return theory::romanNumeral(*shown, *scale, catalogue, options).text;
+}
+
+bool isOutsideScale(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
+{
+    if (!slot.chord || !scale)
+    {
+        return false;
+    }
+    return std::ranges::any_of(slot.chord->midiNotes, [&scale](const std::int32_t note)
+                               { return !scale->contains(theory::pitchClassOf(note)); });
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,

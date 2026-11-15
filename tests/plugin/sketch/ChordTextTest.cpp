@@ -72,6 +72,39 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
     CHECK(label != "N.C.");
 }
 
+TEST_CASE("a chord shows its numeral in the scale", "[chord-text]")
+{
+    const auto cMajor = key(theory::Letter::C, 0, "major");
+    CHECK(slotNumeral(slot("Am", kCommonTimeBar), cMajor, shippedCatalogue(), {}) == "vi");
+    CHECK(slotNumeral(slot("G7", kCommonTimeBar), cMajor, shippedCatalogue(), {}) == "V7");
+}
+
+TEST_CASE("rests and missing scales show no numeral", "[chord-text]")
+{
+    const auto cMajor = key(theory::Letter::C, 0, "major");
+    CHECK(slotNumeral(noChord(kCommonTimeBar), cMajor, shippedCatalogue(), {}).empty());
+    CHECK(slotNumeral(slot("Am", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}).empty());
+}
+
+TEST_CASE("a single pitch shows no numeral", "[chord-text]")
+{
+    const auto cMajor = key(theory::Letter::C, 0, "major");
+    const ChordSlot unison{.chord = SketchChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBar};
+    const ChordSlot octave{.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar};
+
+    CHECK(slotNumeral(unison, cMajor, shippedCatalogue(), {}).empty());
+    CHECK(slotNumeral(octave, cMajor, shippedCatalogue(), {}).empty());
+}
+
+TEST_CASE("a chord with a note outside the scale is outside", "[chord-text]")
+{
+    const auto cMajor = key(theory::Letter::C, 0, "major");
+    CHECK(isOutsideScale(slot("E", kCommonTimeBar), cMajor));
+    CHECK_FALSE(isOutsideScale(slot("Am", kCommonTimeBar), cMajor));
+    CHECK_FALSE(isOutsideScale(noChord(kCommonTimeBar), cMajor));
+    CHECK_FALSE(isOutsideScale(slot("E", kCommonTimeBar), std::nullopt));
+}
+
 TEST_CASE("typing a chord name reads the chord", "[chord-text]")
 {
     CHECK(readTyping("Am7", "", std::nullopt) == TypingOutcome{TypedName{chordOf("Am7")}});

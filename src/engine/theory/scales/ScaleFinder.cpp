@@ -19,8 +19,6 @@ namespace guitarcomposer::theory
 namespace
 {
 
-constexpr std::int32_t kFewestEvaluatedChordTones = 2;
-
 bool nameContains(const ScaleType& type, const std::string_view search)
 {
     const auto contains = [&](const std::string& name) { return text::containsIgnoringCase(name, search); };
@@ -75,7 +73,7 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
     for (std::size_t index = 0; index < chords.size(); ++index)
     {
         const auto& [tones, root] = chords[index];
-        if (tones.size() < kFewestEvaluatedChordTones)
+        if (tones.size() < kFewestChordPitchClasses)
         {
             continue;
         }

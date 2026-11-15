@@ -24,6 +24,11 @@ inline constexpr std::string_view kTooManyNotesMessage = "This chord has too man
 std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
+std::string slotNumeral(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+
+bool isOutsideScale(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale);
+
 struct TypedUnchanged
 {
     bool operator==(const TypedUnchanged&) const = default;
