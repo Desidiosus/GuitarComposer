@@ -23,7 +23,7 @@ ErrorPopup::ErrorPopup()
     setInterceptsMouseClicks(false, false);
 }
 
-void ErrorPopup::show(juce::Component& anchor, const juce::String& message)
+void ErrorPopup::show(const Component& anchor, const juce::String& message)
 {
     auto& host = popupHostOf(anchor);
     message_ = message;

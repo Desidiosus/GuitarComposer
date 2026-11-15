@@ -52,13 +52,13 @@ constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
 
-void strokeDashed(juce::Graphics& g, const juce::Rectangle<float> area)
+void strokeDashed(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     juce::Path outline;
     outline.addRoundedRectangle(area, Metrics::kCornerRadius);
     juce::Path dashed;
     juce::PathStrokeType(kDashedLineWidth)
-        .createDashedStroke(dashed, outline, kDashLengths.data(), static_cast<std::int32_t>(kDashLengths.size()));
+        .createDashedStroke(dashed, outline, kDashLengths.data(), kDashLengths.size());
     g.fillPath(dashed);
 }
 
@@ -235,7 +235,7 @@ juce::Rectangle<float> ChordRow::addButtonBounds(const std::size_t boundary) con
         return {};
     }
     const auto size = static_cast<float>(widthForFont(*this, Metrics::kAddButtonSize));
-    return juce::Rectangle<float>(size, size).withCentre({layout_.blocks[boundary].left, rulerArea().getCentreY()});
+    return juce::Rectangle(size, size).withCentre({layout_.blocks[boundary].left, rulerArea().getCentreY()});
 }
 
 ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
@@ -268,7 +268,7 @@ void ChordRow::refreshHover()
     }
 }
 
-void ChordRow::setHover(const Hover hover)
+void ChordRow::setHover(const Hover& hover)
 {
     if (hover == hover_)
     {
@@ -312,7 +312,7 @@ void ChordRow::selectAndShow(const std::size_t slot)
     scrollToShow(blockBounds(slot));
 }
 
-void ChordRow::scrollToShow(const juce::Rectangle<float> area)
+void ChordRow::scrollToShow(const juce::Rectangle<float> area) const
 {
     auto* viewport = findParentComponentOfClass<juce::Viewport>();
     if (viewport == nullptr)
@@ -347,13 +347,13 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
 {
     field_.commitQuietly();
     grabKeyboardFocus();
-    const auto hover = hoverAt(event.position).target;
+    const auto [hit, index] = hoverAt(event.position).target;
     if (event.mods.isPopupMenu())
     {
-        if (hover.hit == RowHit::Block || isEdge(hover.hit))
+        if (hit == RowHit::Block || isEdge(hit))
         {
-            select(hover.index);
-            showBlockMenu(hover.index);
+            select(index);
+            showBlockMenu(index);
         }
         return;
     }
@@ -362,25 +362,24 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         return;
     }
     restJustAdded_.reset();
-    switch (hover.hit)
+    switch (hit)
     {
     case RowHit::Gap:
     case RowHit::Ghost:
-        restJustAdded_ = hover.index;
-        callbacks_.restAdded(hover.index);
+        restJustAdded_ = index;
+        callbacks_.restAdded(index);
         return;
     case RowHit::StartEdge:
     case RowHit::EndEdge:
-        drag_ = {.kind = hover.hit == RowHit::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd,
-                 .slot = hover.index};
+        drag_ = {.kind = hit == RowHit::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd, .slot = index};
         callbacks_.resizeStarted();
         return;
     case RowHit::Block:
-        drag_ = {.kind = DragKind::Pressed, .slot = hover.index, .target = hover.index};
-        select(hover.index);
-        if (hasChordAt(hover.index))
+        drag_ = {.kind = DragKind::Pressed, .slot = index, .target = index};
+        select(index);
+        if (hasChordAt(index))
         {
-            callbacks_.auditioned(hover.index);
+            callbacks_.auditioned(index);
         }
         return;
     case RowHit::None:
@@ -523,7 +522,7 @@ void ChordRow::showBlockMenu(const std::size_t slot)
     menu.addItem(kTypeChordId, kTypeChordItem);
     menu.addItem(kDeleteId, kDeleteItem);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),
-                       [safe = juce::Component::SafePointer(this), slot](const std::int32_t chosen)
+                       [safe = SafePointer(this), slot](const std::int32_t chosen)
                        {
                            if (safe == nullptr || slot >= safe->model_.section.slots.size())
                            {
@@ -672,7 +671,7 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     const auto width = static_cast<float>(textWidth(font, text)) + 2 * kLabelPadding;
     const auto& block = layout_.blocks[drag_.slot];
     const auto left = drag_.kind == DragKind::ResizeStart ? block.left : block.right() - width;
-    const auto area = juce::Rectangle<float>(left, 0.0f, width, rulerHeight());
+    const auto area = juce::Rectangle(left, 0.0f, width, rulerHeight());
     g.setColour(palette.control);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
     g.setColour(palette.text);
@@ -693,8 +692,8 @@ void ChordRow::paintGrid(juce::Graphics& g) const
     const auto area = gridArea();
     g.setColour(palette.background.withAlpha(kGridFillAlpha));
     g.fillRect(area);
-    const auto clip = g.getClipBounds().toFloat();
-    for (const auto& line : linesIn(clip.getX() - kBarLineWidth, clip.getRight()))
+    for (const auto clip = g.getClipBounds().toFloat();
+         const auto& line : linesIn(clip.getX() - kBarLineWidth, clip.getRight()))
     {
         const bool bar = line.bar > 0;
         g.setColour(bar ? palette.focus : palette.outline);
@@ -709,12 +708,12 @@ void ChordRow::paintRuler(juce::Graphics& g) const
     g.setFont(smallFont(*this));
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
-    const auto clip = g.getClipBounds().toFloat();
-    for (const auto& line : linesIn(clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
+    for (const auto clip = g.getClipBounds().toFloat();
+         const auto& [x, bar] : linesIn(clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
     {
-        if (line.bar > 0)
+        if (bar > 0)
         {
-            g.drawText(juce::String(line.bar), ruler.withX(line.x + kRulerTextInset).withWidth(numberWidth),
+            g.drawText(juce::String(bar), ruler.withX(x + kRulerTextInset).withWidth(numberWidth),
                        juce::Justification::centredLeft, false);
         }
     }
@@ -823,8 +822,8 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
     const bool hot = hover_.target.hit == RowHit::Gap;
     const auto button = addButtonBounds(*hover_.offeredGap);
     g.setColour(hot ? palette.text : palette.dimText);
-    g.fillRect(juce::Rectangle<float>(button.getCentreX() - kAddLineWidth / 2, button.getBottom(), kAddLineWidth,
-                                      gridArea().getBottom() - kBlockInset - button.getBottom()));
+    g.fillRect(juce::Rectangle(button.getCentreX() - kAddLineWidth / 2, button.getBottom(), kAddLineWidth,
+                               gridArea().getBottom() - kBlockInset - button.getBottom()));
     g.setColour(palette.background);
     g.fillRoundedRectangle(button, Metrics::kCornerRadius);
     paintAddMarker(g, *this, button, hot, kAddButtonPlusHeight);

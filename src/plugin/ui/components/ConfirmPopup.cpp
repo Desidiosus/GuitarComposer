@@ -47,7 +47,7 @@ void ConfirmPopup::confirm()
     }
 }
 
-void ConfirmPopup::show(juce::Component& anchor, Confirmation confirmation, std::function<void()> onConfirm)
+void ConfirmPopup::show(const Component& anchor, Confirmation confirmation, std::function<void()> onConfirm)
 {
     auto& host = popupHostOf(anchor);
     message_ = std::move(confirmation.message);

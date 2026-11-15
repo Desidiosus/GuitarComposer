@@ -100,13 +100,13 @@ class ChordRow final : public juce::Component
     [[nodiscard]] juce::Rectangle<float> addButtonBounds(std::size_t boundary) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     void refreshHover();
-    void setHover(Hover hover);
+    void setHover(const Hover& hover);
     void showHint();
     [[nodiscard]] bool isResizing() const;
     void updateCursor();
     void select(std::optional<std::size_t> slot);
     void selectAndShow(std::size_t slot);
-    void scrollToShow(juce::Rectangle<float> area);
+    void scrollToShow(juce::Rectangle<float> area) const;
     void showBlockMenu(std::size_t slot);
     [[nodiscard]] bool hasChordAt(std::size_t index) const;
     [[nodiscard]] bool canType(std::size_t index) const;

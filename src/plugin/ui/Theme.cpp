@@ -285,7 +285,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
 }
 
-juce::Component& popupHostOf(juce::Component& component)
+juce::Component& popupHostOf(const juce::Component& component)
 {
     if (auto* editor = component.findParentComponentOfClass<juce::AudioProcessorEditor>())
     {

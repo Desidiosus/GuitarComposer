@@ -60,8 +60,8 @@ std::optional<theory::NoteInput> soundingNotes(const Shape& shape, const Profile
 
 std::vector<Shape> openPlacement(const Shape& grip, const theory::ChordTones& tones, const Profile& profile)
 {
-    const auto sounding = soundingNotes(grip, profile);
-    if (!sounding || !grip.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
+    if (const auto sounding = soundingNotes(grip, profile);
+        !sounding || !grip.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
     {
         return {};
     }
@@ -133,8 +133,8 @@ std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Ca
     {
         for (auto& placed : knownPlacements(key, tones, profile))
         {
-            auto candidate = scoredKnown(std::move(placed), tones, setup, profile);
-            if (candidate &&
+            if (auto candidate = scoredKnown(std::move(placed), tones, setup, profile);
+                candidate &&
                 (!best || std::tie(candidate->score, candidate->lowestFret) < std::tie(best->score, best->lowestFret)))
             {
                 best = std::move(candidate);

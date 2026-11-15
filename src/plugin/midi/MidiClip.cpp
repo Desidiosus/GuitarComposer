@@ -32,9 +32,9 @@ std::vector<ClipSpan> evenSpans(const MidiClip& clip)
 double endBeat(const std::span<const TimedChord> chords)
 {
     double end = 0.0;
-    for (const auto& chord : chords)
+    for (const auto& [notes, span] : chords)
     {
-        end = std::max(end, chord.span.startBeats + chord.span.lengthBeats);
+        end = std::max(end, span.startBeats + span.lengthBeats);
     }
     return end;
 }

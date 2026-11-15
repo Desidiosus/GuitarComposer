@@ -18,7 +18,7 @@ class ConfirmPopup final : public juce::Component
   public:
     ConfirmPopup();
 
-    void show(juce::Component& anchor, Confirmation confirmation, std::function<void()> onConfirm);
+    void show(const Component& anchor, Confirmation confirmation, std::function<void()> onConfirm);
     void dismiss();
 
     void paint(juce::Graphics& g) override;

@@ -100,7 +100,7 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
 
 double beatsAt(const ChordRowLayout& layout, const float x)
 {
-    return static_cast<double>(x / layout.beatWidth);
+    return x / layout.beatWidth;
 }
 
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)

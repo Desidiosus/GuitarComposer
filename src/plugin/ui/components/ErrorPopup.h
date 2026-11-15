@@ -11,7 +11,7 @@ class ErrorPopup final : public juce::Component
   public:
     ErrorPopup();
 
-    void show(juce::Component& anchor, const juce::String& message);
+    void show(const Component& anchor, const juce::String& message);
     void dismiss();
 
     void paint(juce::Graphics& g) override;

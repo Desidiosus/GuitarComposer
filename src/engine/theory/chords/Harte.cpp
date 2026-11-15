@@ -49,7 +49,7 @@ constexpr std::array<Shorthand, 24> kShorthands{{
     {.name = "5", .formula = "1 5"},
 }};
 
-std::vector<Interval> intervalsOf(std::string_view formula)
+std::vector<Interval> intervalsOf(const std::string_view formula)
 {
     auto intervals = parseTokens<Interval>(formula, " ", parseInterval).value();
     std::ranges::sort(intervals);

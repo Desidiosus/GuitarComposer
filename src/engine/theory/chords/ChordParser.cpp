@@ -58,9 +58,9 @@ constexpr std::array<std::string_view, 2> kDiminishedMarkers{"dim", "°"};
 constexpr std::array<std::string_view, 2> kHalfDiminishedMarkers{"ø", "Ø"};
 constexpr std::array<std::string_view, 2> kOmissionMarkers{"omit", "no"};
 
-constexpr std::array<std::int32_t, 4> kSeventhLevels{7, 9, 11, 13};
-constexpr std::array<std::int32_t, 4> kAlterableNumbers{5, 9, 11, 13};
-constexpr std::array<std::int32_t, 6> kAddableNumbers{2, 4, 6, 9, 11, 13};
+constexpr std::array kSeventhLevels{7, 9, 11, 13};
+constexpr std::array kAlterableNumbers{5, 9, 11, 13};
+constexpr std::array kAddableNumbers{2, 4, 6, 9, 11, 13};
 
 enum class MajorMarker
 {
@@ -151,7 +151,7 @@ class QualityParser
     }
 
     std::expected<void, ParseError> setFlag(bool& flag, const std::size_t start,
-                                            const std::string_view duplicateMessage)
+                                            const std::string_view duplicateMessage) const
     {
         if (flag)
         {
@@ -162,7 +162,7 @@ class QualityParser
     }
 
     std::expected<void, ParseError> addUnique(std::vector<Interval>& intervals, const Interval interval,
-                                              const std::size_t start, const std::string_view duplicateMessage)
+                                              const std::size_t start, const std::string_view duplicateMessage) const
     {
         if (std::ranges::contains(intervals, interval))
         {
