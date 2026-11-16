@@ -35,7 +35,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    struct Shown
+    struct ViewState
     {
         HandSettings hand;
         FretboardSettings fretboard;
@@ -47,7 +47,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
         std::optional<theory::Scale> scale;
         sketch::SectionId open{};
 
-        bool operator==(const Shown&) const = default;
+        bool operator==(const ViewState&) const = default;
     };
 
     struct Selection
@@ -61,7 +61,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
 
     void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
-    [[nodiscard]] Shown readShown() const;
+    [[nodiscard]] ViewState readViewState() const;
     void refresh();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
@@ -74,7 +74,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void addSection();
     void renameSection(sketch::SectionId id, const std::string& name);
     void duplicateSection(sketch::SectionId id);
-    [[nodiscard]] const sketch::Section* shownSectionWithId(sketch::SectionId id) const;
+    [[nodiscard]] const sketch::Section* sectionWithId(sketch::SectionId id) const;
     void confirmFor(sketch::SectionId id, Confirmation confirmation, std::function<void()> act);
     void askToClear(sketch::SectionId id);
     void askToDelete(sketch::SectionId id);
@@ -91,11 +91,11 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
-    [[nodiscard]] static guitar::Profile boardOf(const Shown& shown);
-    [[nodiscard]] std::optional<SelectedChord> selectedChord(const Shown& shown) const;
-    [[nodiscard]] FretboardModel fretboardModel(const Shown& shown) const;
+    [[nodiscard]] static guitar::Profile boardOf(const ViewState& state);
+    [[nodiscard]] std::optional<SelectedChord> selectedChord(const ViewState& state) const;
+    [[nodiscard]] FretboardModel fretboardModel(const ViewState& state) const;
     void showSelectedChord();
-    [[nodiscard]] static ScaleBar::Model scaleBarModel(const Shown& shown);
+    [[nodiscard]] static ScaleBar::Model scaleBarModel(const ViewState& state);
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
 
     GuitarComposerProcessor& processor_;
@@ -103,7 +103,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     ScaleBar scaleBar_;
     SectionEditor editor_;
     ConfirmPopup confirm_;
-    std::optional<Shown> shown_;
+    std::optional<ViewState> state_;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
     std::optional<Selection> scrolledSelection_;

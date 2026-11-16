@@ -230,9 +230,9 @@ void SketchView::duplicateSection(const sketch::SectionId id)
                });
 }
 
-const sketch::Section* SketchView::shownSectionWithId(const sketch::SectionId id) const
+const sketch::Section* SketchView::sectionWithId(const sketch::SectionId id) const
 {
-    const auto& sketch = shown_->sketch;
+    const auto& sketch = state_->sketch;
     const auto index = sketch::indexOf(sketch, id);
     return index ? &sketch.sections[*index] : nullptr;
 }
@@ -245,7 +245,7 @@ void SketchView::confirmFor(const sketch::SectionId id, Confirmation confirmatio
 
 void SketchView::askToClear(const sketch::SectionId id)
 {
-    const auto* section = shownSectionWithId(id);
+    const auto* section = sectionWithId(id);
     if (section == nullptr)
     {
         return;
@@ -263,7 +263,7 @@ void SketchView::askToClear(const sketch::SectionId id)
 
 void SketchView::askToDelete(const sketch::SectionId id)
 {
-    const auto* section = shownSectionWithId(id);
+    const auto* section = sectionWithId(id);
     if (section == nullptr)
     {
         return;
@@ -304,7 +304,7 @@ SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, co
     if (index < slots.size() && slots[index].chord)
     {
         shown =
-            sketch::shownChord(*slots[index].chord, shown_->scale, embeddedCatalogue(), processor_.displayOptions());
+            sketch::shownChord(*slots[index].chord, state_->scale, embeddedCatalogue(), processor_.displayOptions());
     }
 
     const auto outcome = readTyping(typed, opened, shown);
@@ -414,33 +414,33 @@ void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
     }
 }
 
-SketchView::Shown SketchView::readShown() const
+SketchView::ViewState SketchView::readViewState() const
 {
-    auto shown = processor_.userSettings().read(
+    auto state = processor_.userSettings().read(
         [](const UserSettings& stored)
         {
-            return Shown{.hand = stored.hand,
-                         .fretboard = stored.fretboard,
-                         .leftHanded = stored.leftHanded,
-                         .chordNames = stored.chordNames,
-                         .chordRow = stored.chordRow,
-                         .profile = {},
-                         .sketch = {},
-                         .scale = {},
-                         .open = {}};
+            return ViewState{.hand = stored.hand,
+                             .fretboard = stored.fretboard,
+                             .leftHanded = stored.leftHanded,
+                             .chordNames = stored.chordNames,
+                             .chordRow = stored.chordRow,
+                             .profile = {},
+                             .sketch = {},
+                             .scale = {},
+                             .open = {}};
         });
-    shown.profile = processor_.profileWith(shown.hand);
-    shown.sketch = processor_.sketch();
-    shown.scale = songScaleOf(shown.sketch);
-    return shown;
+    state.profile = processor_.profileWith(state.hand);
+    state.sketch = processor_.sketch();
+    state.scale = songScaleOf(state.sketch);
+    return state;
 }
 
 // Resizing a chord sends a change per mouse move, so detection runs only when the chords change.
 std::optional<theory::Scale> SketchView::songScaleOf(const sketch::Sketch& sketch) const
 {
-    if (shown_ && detectsSameScale(shown_->sketch, sketch))
+    if (state_ && detectsSameScale(state_->sketch, sketch))
     {
-        return shown_->scale;
+        return state_->scale;
     }
     return sketch::songScale(sketch, embeddedCatalogue());
 }
@@ -448,7 +448,7 @@ std::optional<theory::Scale> SketchView::songScaleOf(const sketch::Sketch& sketc
 void SketchView::select(const std::optional<std::size_t> slot)
 {
     selected_ = slot;
-    if (shown_)
+    if (state_)
     {
         showSelectedChord();
     }
@@ -457,12 +457,12 @@ void SketchView::select(const std::optional<std::size_t> slot)
 void SketchView::editNotesAt(const FretClick& click)
 {
     editor_.finishTyping();
-    if (!selected_ || !shown_)
+    if (!selected_ || !state_)
     {
         return;
     }
     const auto slot = *selected_;
-    const auto board = boardOf(*shown_);
+    const auto board = boardOf(*state_);
     editSection(kChangeChordNotesStep,
                 [&](sketch::Section& section)
                 {
@@ -476,16 +476,16 @@ void SketchView::editNotesAt(const FretClick& click)
     audition(slot);
 }
 
-guitar::Profile SketchView::boardOf(const Shown& shown)
+guitar::Profile SketchView::boardOf(const ViewState& state)
 {
-    auto board = shown.profile;
-    board.highestFret = shown.fretboard.frets;
+    auto board = state.profile;
+    board.highestFret = state.fretboard.frets;
     return board;
 }
 
-std::optional<SelectedChord> SketchView::selectedChord(const Shown& shown) const
+std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) const
 {
-    const auto& slots = sectionOpenIn(shown.sketch).slots;
+    const auto& slots = sectionOpenIn(state.sketch).slots;
     if (!selected_ || *selected_ >= slots.size())
     {
         return std::nullopt;
@@ -495,41 +495,41 @@ std::optional<SelectedChord> SketchView::selectedChord(const Shown& shown) const
     {
         return SelectedChord{};
     }
-    const auto shape = sketch::shownShape(*slot.chord, boardOf(shown));
+    const auto shape = sketch::shownShape(*slot.chord, boardOf(state));
     return SelectedChord{.midiNotes = slot.chord->midiNotes,
                          .played = shape ? std::optional(*shape) : std::nullopt,
                          .problem = shape ? std::nullopt : std::optional(shape.error())};
 }
 
 // ReSharper disable CppUseStructuredBinding
-FretboardModel SketchView::fretboardModel(const Shown& shown) const
+FretboardModel SketchView::fretboardModel(const ViewState& state) const
 {
-    const auto& profile = shown.profile;
-    const auto& look = shown.fretboard;
+    const auto& profile = state.profile;
+    const auto& look = state.fretboard;
     return {.tuning = profile.tuning,
             .neck = {.capo = profile.capo,
                      .highestFret = look.frets,
                      .spacing = look.spacing,
                      .capoLook = look.capo,
-                     .leftHanded = shown.leftHanded},
+                     .leftHanded = state.leftHanded},
             .highestCapo = highestCapoBelow(profile.highestFret),
-            .scale = shown.scale,
-            .display = displayOptionsOf(shown.chordNames),
+            .scale = state.scale,
+            .display = displayOptionsOf(state.chordNames),
             .colour = look.colour,
-            .selected = selectedChord(shown)};
+            .selected = selectedChord(state)};
 }
 // ReSharper restore CppUseStructuredBinding
 
 void SketchView::showSelectedChord()
 {
-    const auto model = fretboardModel(*shown_);
+    const auto model = fretboardModel(*state_);
     fretboard_.setModel(model);
     if (!model.selected || !model.selected->played)
     {
         scrolledSelection_.reset();
         return;
     }
-    if (const Selection selection{.open = shown_->open, .slot = selected_}; selection != scrolledSelection_)
+    if (const Selection selection{.open = state_->open, .slot = selected_}; selection != scrolledSelection_)
     {
         fretboard_.scrollToShow(*model.selected->played);
         scrolledSelection_ = selection;
@@ -538,31 +538,31 @@ void SketchView::showSelectedChord()
 
 void SketchView::refresh()
 {
-    auto shown = readShown();
-    shown.open = stillOpen(shown.sketch, processor_.openSection());
-    processor_.setOpenSection(shown.open);
-    dismissConfirmWithoutSection(shown.sketch);
-    if (shown == shown_)
+    auto state = readViewState();
+    state.open = stillOpen(state.sketch, processor_.openSection());
+    processor_.setOpenSection(state.open);
+    dismissConfirmWithoutSection(state.sketch);
+    if (state == state_)
     {
         return;
     }
-    shown_ = std::move(shown);
+    state_ = std::move(state);
     editor_.setModel(
-        tabsModel(shown_->sketch, shown_->open),
-        chordRowModel(shown_->scale, sectionOpenIn(shown_->sketch), shown_->chordNames, shown_->chordRow.grid));
-    scaleBar_.setModel(scaleBarModel(*shown_));
+        tabsModel(state_->sketch, state_->open),
+        chordRowModel(state_->scale, sectionOpenIn(state_->sketch), state_->chordNames, state_->chordRow.grid));
+    scaleBar_.setModel(scaleBarModel(*state_));
     showSelectedChord();
     resized();
 }
 
-ScaleBar::Model SketchView::scaleBarModel(const Shown& shown)
+ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
 {
-    if (!shown.scale)
+    if (!state.scale)
     {
         return {};
     }
-    return {.scaleName = theory::formatKey(*shown.scale, displayOptionsOf(shown.chordNames).accidentals),
-            .detected = !shown.sketch.scale};
+    return {.scaleName = theory::formatKey(*state.scale, displayOptionsOf(state.chordNames).accidentals),
+            .detected = !state.sketch.scale};
 }
 
 void SketchView::resized()
