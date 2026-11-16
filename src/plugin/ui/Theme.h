@@ -180,6 +180,7 @@ void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Component& popupHostOf(const juce::Component& component);
+bool isDragAndDropActiveIn(juce::Component& component);
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area, bool isMouseOver);

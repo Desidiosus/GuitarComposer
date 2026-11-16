@@ -27,7 +27,7 @@ struct ChordRowModel
     GridStep grid = ChordRowSettings{}.grid;
 };
 
-class ChordRow final : public juce::Component
+class ChordRow final : public juce::Component, public juce::DragAndDropTarget
 {
   public:
     struct Callbacks
@@ -43,6 +43,7 @@ class ChordRow final : public juce::Component
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
         std::function<void()> resizeEnded;
         std::function<void(std::optional<std::size_t> slot)> selected;
+        std::function<void(RowDrop drop)> chipDropped;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -62,6 +63,12 @@ class ChordRow final : public juce::Component
     void mouseUp(const juce::MouseEvent& event) override;
     bool keyPressed(const juce::KeyPress& key) override;
     void lookAndFeelChanged() override;
+
+    bool isInterestedInDragSource(const SourceDetails& details) override;
+    void itemDragEnter(const SourceDetails& details) override;
+    void itemDragMove(const SourceDetails& details) override;
+    void itemDragExit(const SourceDetails& details) override;
+    void itemDropped(const SourceDetails& details) override;
 
   private:
     enum class DragKind : std::uint8_t
@@ -100,6 +107,7 @@ class ChordRow final : public juce::Component
     [[nodiscard]] juce::Rectangle<float> blockBounds(std::size_t slot) const;
     [[nodiscard]] juce::Rectangle<float> ghostBounds() const;
     [[nodiscard]] juce::Rectangle<float> addButtonBounds(std::size_t boundary) const;
+    [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     void refreshHover();
     void setHover(const Hover& hover);
@@ -124,6 +132,11 @@ class ChordRow final : public juce::Component
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
     void paintResizeLabel(juce::Graphics& g) const;
+    void showChipDrop(float x);
+    void clearChipDrop();
+    [[nodiscard]] bool isChipFillTarget(std::size_t slot) const;
+    [[nodiscard]] bool isChipInsertAtEnd() const;
+    void paintChipDrop(juce::Graphics& g) const;
 
     [[nodiscard]] std::span<const RowLine> linesIn(float left, float right) const;
     void paintGrid(juce::Graphics& g) const;
@@ -137,6 +150,7 @@ class ChordRow final : public juce::Component
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
+    void paintInsertLine(juce::Graphics& g, float x, juce::Rectangle<float> button, juce::Colour colour) const;
 
     Callbacks callbacks_;
     ChordRowModel model_;
@@ -147,6 +161,7 @@ class ChordRow final : public juce::Component
     ChordField field_;
     std::optional<std::size_t> restJustAdded_;
     Drag drag_;
+    std::optional<RowDrop> chipDrop_;
 };
 
 } // namespace guitarcomposer::plugin

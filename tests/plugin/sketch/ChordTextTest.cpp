@@ -33,13 +33,6 @@ std::string numeralOf(const ChordSlot& slot, const std::optional<theory::Scale>&
     return slotText(slot, scale, shippedCatalogue(), {}).numeral;
 }
 
-Section fullSection()
-{
-    Section section;
-    section.slots.assign(kMaxSlotsPerSection, slot("C", 1.0));
-    return section;
-}
-
 ScaleFit fitOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
 {
     return slotText(slot, scale, shippedCatalogue(), {}).fit;

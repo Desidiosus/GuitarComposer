@@ -32,6 +32,7 @@ class ScaleBar final : public juce::Component
     {
         std::function<void(std::span<const ScaleChip> chips)> played;
         std::function<void(const ScaleChip& chip)> chipClicked;
+        std::function<void(const ScaleChip& chip)> dragStarted;
     };
 
     explicit ScaleBar(Callbacks callbacks);

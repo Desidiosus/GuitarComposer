@@ -106,7 +106,12 @@ class ScaleBar::Chip final : public Component
         if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this);
             container != nullptr && !container->isDragAndDropActive())
         {
+            // Start the drag before dragStarted, which may commit typing and change the chips.
             container->startDragging(kScaleChipDragDescription, this);
+            if (bar_.callbacks_.dragStarted)
+            {
+                bar_.callbacks_.dragStarted(chip());
+            }
             // Repeated drag events let the chord row keep scrolling while the pointer rests at its edge.
             beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
         }

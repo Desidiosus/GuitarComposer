@@ -371,6 +371,12 @@ juce::Component& popupHostOf(const juce::Component& component)
     return *component.getTopLevelComponent();
 }
 
+bool isDragAndDropActiveIn(juce::Component& component)
+{
+    const auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&component);
+    return container != nullptr && container->isDragAndDropActive();
+}
+
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
     g.setColour(paletteOf(component).raised);

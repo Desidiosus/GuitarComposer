@@ -5,6 +5,7 @@
 #include "engine/sketch/Sketch.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/settings/UserSettings.h"
+#include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
@@ -101,6 +102,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
     [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
     void playChips(std::span<const ScaleChip> chips) const;
+    void dropChip(RowDrop drop);
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
@@ -108,6 +110,8 @@ class SketchView final : public juce::Component, juce::ChangeListener
     SectionEditor editor_;
     ConfirmPopup confirm_;
     std::optional<ViewState> state_;
+    // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
+    std::optional<sketch::SketchChord> draggedChord_;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
     std::optional<Selection> scrolledSelection_;

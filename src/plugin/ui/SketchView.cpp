@@ -5,6 +5,7 @@
 #include "engine/sketch/SongScale.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleChips.h"
 #include "plugin/sketch/SectionFocus.h"
@@ -34,6 +35,8 @@ constexpr std::string_view kDeleteSectionStep = "Delete section";
 constexpr std::string_view kChangeRoleStep = "Change role";
 constexpr std::string_view kChangeMoodStep = "Change mood";
 constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
+constexpr std::string_view kPickChordStep = "Pick chord";
+constexpr std::string_view kAddChordStep = "Add chord";
 
 analysis::Meter currentSongMeter()
 {
@@ -133,7 +136,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
                         { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
         },
         .resizeEnded = [this] { processor_.endSketchGesture(); },
-        .selected = [this](const std::optional<std::size_t> slot) { select(slot); }};
+        .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
+        .chipDropped = [this](const RowDrop drop) { dropChip(drop); }};
 }
 
 SectionTabs::Callbacks SketchView::tabCallbacks()
@@ -395,6 +399,11 @@ void SketchView::redo()
 
 void SketchView::travelHistory(const std::function<std::optional<sketch::ChangedSection>()>& travel)
 {
+    // Undoing mid-drag would change the chips and the chord row under the pointer.
+    if (isDragAndDropActiveIn(*this))
+    {
+        return;
+    }
     editor_.finishTyping();
     const auto changed = travel();
     processor_.setOpenSection(openAfterHistory(processor_.sketch(), processor_.openSection(), changed));
@@ -571,7 +580,13 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
 ScaleBar::Callbacks SketchView::scaleBarCallbacks()
 {
     return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
-            .chipClicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); }};
+            .chipClicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); },
+            .dragStarted =
+                [this](const ScaleChip& chip)
+            {
+                draggedChord_ = chipChord(chip);
+                editor_.finishTyping();
+            }};
 }
 
 sketch::SketchChord SketchView::chipChord(const ScaleChip& chip) const
@@ -587,6 +602,22 @@ void SketchView::playChips(const std::span<const ScaleChip> chips) const
         clip.chords.push_back(chipChord(chip).midiNotes);
     }
     processor_.audition(clip);
+}
+
+void SketchView::dropChip(const RowDrop drop)
+{
+    const auto chord = std::exchange(draggedChord_, std::nullopt);
+    if (!chord)
+    {
+        return;
+    }
+    bool placed = false;
+    editSection(drop.kind == DropKind::Fill ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
+                { placed = placeDroppedChord(section, drop, *chord, currentSongMeter()); });
+    if (placed)
+    {
+        editor_.selectAndShow(drop.index);
+    }
 }
 
 void SketchView::resized()

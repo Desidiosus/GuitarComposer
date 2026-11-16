@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/ChordRow.h"
 
+#include "BinaryData.h"
 #include "engine/analysis/Beats.h"
 #include "plugin/ScrollRange.h"
 #include "plugin/ui/Hint.h"
@@ -82,6 +83,11 @@ ChordColours restColours(const Palette& palette)
     return {.fill = palette.background, .name = palette.dimText, .numeral = palette.dimText};
 }
 
+float leftInside(const juce::Component& component, const float centreX, const float width)
+{
+    return std::clamp(centreX - width / 2, 0.0f, std::max(0.0f, static_cast<float>(component.getWidth()) - width));
+}
+
 Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
 {
     switch (target.hit)
@@ -146,6 +152,10 @@ void ChordRow::setModel(ChordRowModel model)
     if ((sectionChanged || otherSection) && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
     {
         cancelMove();
+    }
+    if (chipDrop_ && !isDragAndDropActiveIn(*this))
+    {
+        clearChipDrop();
     }
     relayout();
     refreshHover();
@@ -243,8 +253,13 @@ juce::Rectangle<float> ChordRow::addButtonBounds(const std::size_t boundary) con
     {
         return {};
     }
+    return insertButtonBounds(layout_.blocks[boundary].left);
+}
+
+juce::Rectangle<float> ChordRow::insertButtonBounds(const float x) const
+{
     const auto size = static_cast<float>(widthForFont(*this, Metrics::kAddButtonSize));
-    return juce::Rectangle(size, size).withCentre({layout_.blocks[boundary].left, rulerArea().getCentreY()});
+    return juce::Rectangle(size, size).withPosition(leftInside(*this, x, size), rulerArea().getCentreY() - size / 2);
 }
 
 ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
@@ -663,6 +678,7 @@ void ChordRow::paint(juce::Graphics& g)
     paintBlocks(g);
     paintGhost(g);
     paintAddButton(g);
+    paintChipDrop(g);
     paintMove(g);
     paintResizeLabel(g);
 }
@@ -816,10 +832,13 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     }
     paintBlockText(g, slot, area, rest, colours.name, colours.numeral);
 
-    if (selected_ == slot)
+    if (selected_ == slot || isChipFillTarget(slot))
     {
         g.setColour(palette.selectedOutline);
         g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
+    }
+    if (selected_ == slot)
+    {
         const auto handle = area.reduced(0.0f, kHandleInset);
         g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
         if (slot > 0)
@@ -849,11 +868,33 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     }
 }
 
+void ChordRow::paintChipDrop(juce::Graphics& g) const
+{
+    const bool full = sketch::isFull(model_.section);
+    if (!chipDrop_ || chipDrop_->kind != DropKind::Insert || (!full && isChipInsertAtEnd()))
+    {
+        return;
+    }
+    static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
+    const auto& palette = paletteOf(*this);
+    const auto x = boundaryX(layout_, chipDrop_->index);
+    const auto button = insertButtonBounds(x);
+    paintInsertLine(g, x, button, full ? palette.error : palette.text);
+    if (full)
+    {
+        g.setColour(palette.error);
+        fillIcon(g, kBlockedIcon, button);
+        return;
+    }
+    paintAddMarker(g, *this, button, true, kAddButtonPlusHeight);
+}
+
 void ChordRow::paintGhost(juce::Graphics& g) const
 {
     if (const auto& ghost = shownLayout().ghost)
     {
-        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost, kGhostPlusHeight);
+        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost || isChipInsertAtEnd(),
+                       kGhostPlusHeight);
     }
 }
 
@@ -866,12 +907,18 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
     const auto& palette = paletteOf(*this);
     const bool hot = hover_.target.hit == RowHit::Gap;
     const auto button = addButtonBounds(*hover_.offeredGap);
-    g.setColour(hot ? palette.text : palette.dimText);
-    g.fillRect(juce::Rectangle(button.getCentreX() - kAddLineWidth / 2, button.getBottom(), kAddLineWidth,
-                               gridArea().getBottom() - kBlockInset - button.getBottom()));
-    g.setColour(palette.background);
-    g.fillRoundedRectangle(button, Metrics::kCornerRadius);
+    paintInsertLine(g, layout_.blocks[*hover_.offeredGap].left, button, hot ? palette.text : palette.dimText);
     paintAddMarker(g, *this, button, hot, kAddButtonPlusHeight);
+}
+
+void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const juce::Rectangle<float> button,
+                               const juce::Colour colour) const
+{
+    g.setColour(colour);
+    g.fillRect(juce::Rectangle(leftInside(*this, x, kAddLineWidth), button.getBottom(), kAddLineWidth,
+                               gridArea().getBottom() - kBlockInset - button.getBottom()));
+    g.setColour(paletteOf(*this).background);
+    g.fillRoundedRectangle(button, Metrics::kCornerRadius);
 }
 
 } // namespace guitarcomposer::plugin

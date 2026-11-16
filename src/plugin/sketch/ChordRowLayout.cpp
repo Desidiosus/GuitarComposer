@@ -54,9 +54,17 @@ std::vector<RowLine> rowLines(const analysis::Meter& meter, const double gridSte
     return lines;
 }
 
-float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
+std::size_t nearestBoundary(const ChordRowLayout& layout, const float x)
 {
-    return boundary < layout.blocks.size() ? layout.blocks[boundary].left : layout.sectionEnd;
+    std::size_t nearest = 0;
+    for (std::size_t boundary = 1; boundary <= layout.blocks.size(); ++boundary)
+    {
+        if (std::abs(boundaryX(layout, boundary) - x) < std::abs(boundaryX(layout, nearest) - x))
+        {
+            nearest = boundary;
+        }
+    }
+    return nearest;
 }
 
 std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float reach)
@@ -72,6 +80,11 @@ std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t 
 }
 
 } // namespace
+
+float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
+{
+    return boundary < layout.blocks.size() ? layout.blocks[boundary].left : layout.sectionEnd;
+}
 
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter,
                               const double gridStepBeats, const float beatWidth, const float visibleWidth)
@@ -131,15 +144,17 @@ std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, co
 
 std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, const float x, const bool leavesRest)
 {
-    std::size_t nearest = 0;
-    for (std::size_t boundary = 1; boundary <= layout.blocks.size(); ++boundary)
-    {
-        if (std::abs(boundaryX(layout, boundary) - x) < std::abs(boundaryX(layout, nearest) - x))
-        {
-            nearest = boundary;
-        }
-    }
+    const auto nearest = nearestBoundary(layout, x);
     return nearest > from && !leavesRest ? nearest - 1 : nearest;
+}
+
+RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
+{
+    if (const auto block = blockAt(layout, x); sketch::isRestAt(section, block))
+    {
+        return {.kind = DropKind::Fill, .index = *block};
+    }
+    return {.kind = DropKind::Insert, .index = nearestBoundary(layout, x)};
 }
 
 std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to, const bool leavesRest)

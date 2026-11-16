@@ -36,7 +36,8 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/star_filled.svg
         ${PROJECT_SOURCE_DIR}/data/icons/play_arrow.svg
         ${PROJECT_SOURCE_DIR}/data/icons/chevron_left.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/chevron_right.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/chevron_right.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/block.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp
@@ -55,6 +56,7 @@ target_sources(GuitarComposer PRIVATE
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
     sketch/ChordText.cpp
+    sketch/ChordPlacement.cpp
     sketch/ScaleChips.cpp
     sketch/ScaleFit.cpp
     sketch/ChordRowLayout.cpp
@@ -87,6 +89,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/ChordColours.cpp
     ui/sketch/ChordField.cpp
     ui/sketch/ChordRow.cpp
+    ui/sketch/ChordRowChipDrop.cpp
     ui/sketch/SectionTabs.cpp
     ui/sketch/SectionEditor.cpp
     ui/sketch/ScaleBar.cpp

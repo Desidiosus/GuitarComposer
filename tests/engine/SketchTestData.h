@@ -47,6 +47,13 @@ inline guitarcomposer::sketch::Section fourChords()
                       slot("D", kCommonTimeBar)}};
 }
 
+inline guitarcomposer::sketch::Section fullSection()
+{
+    guitarcomposer::sketch::Section section;
+    section.slots.assign(guitarcomposer::sketch::kMaxSlotsPerSection, slot("C", 1.0));
+    return section;
+}
+
 inline guitarcomposer::sketch::Section withRepeat(guitarcomposer::sketch::Section section,
                                                   guitarcomposer::sketch::Repeat repeat)
 {

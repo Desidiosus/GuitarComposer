@@ -256,3 +256,30 @@ TEST_CASE("a click past the last chord hits no block", "[chord-row-layout]")
     CHECK_FALSE(blockAt(layout, 600.0f).has_value());
     CHECK(blockAt(layout, 10.0f) == 0);
 }
+
+TEST_CASE("a drop on a rest fills it", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Fill, .index = 1});
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.8f) == RowDrop{.kind = DropKind::Fill, .index = 1});
+}
+
+TEST_CASE("a drop on a chord lands at its nearer edge", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Insert, .index = 1});
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.8f) == RowDrop{.kind = DropKind::Insert, .index = 2});
+}
+
+TEST_CASE("a drop past the end inserts at the end", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    CHECK(dropTargetAt(layout, section, layout.sectionEnd + kBarWidth * 2.0f) ==
+          RowDrop{.kind = DropKind::Insert, .index = section.slots.size()});
+}
