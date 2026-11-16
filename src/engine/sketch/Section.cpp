@@ -261,6 +261,11 @@ bool isFull(const Section& section)
     return section.slots.size() >= kMaxSlotsPerSection;
 }
 
+bool isRestAt(const Section& section, const std::optional<std::size_t> index)
+{
+    return index && *index < section.slots.size() && !section.slots[*index].chord;
+}
+
 namespace
 {
 

@@ -83,6 +83,7 @@ struct Metrics
     static constexpr std::int32_t kExamplesGap = 4;
     static constexpr std::int32_t kSmallButtonSize = 24;
     static constexpr std::int32_t kScrollBarThickness = 8;
+    static constexpr std::int32_t kAutoScrollMilliseconds = 40;
     static constexpr std::int32_t kWideMenuWidth = 150;
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;

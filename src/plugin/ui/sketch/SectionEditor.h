@@ -30,6 +30,7 @@ class SectionEditor final : public juce::Component
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void finishTyping();
+    void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;

@@ -2,8 +2,10 @@
 #include "engine/theory/harmony/Diatonic.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -11,6 +13,8 @@ namespace guitarcomposer::theory
 {
 namespace
 {
+
+constexpr std::array<std::string_view, 2> kParentScaleIds{"major", "aeolian"};
 
 struct ToneRequest
 {
@@ -144,6 +148,27 @@ std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std:
 
     std::ranges::stable_sort(result, {}, [](const ChordQuality* quality) { return quality->complexity; });
     return result;
+}
+
+// Stacking thirds in a pentatonic leaves most degrees without a triad.
+Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue)
+{
+    if (scale.isHeptatonic())
+    {
+        return scale;
+    }
+    for (const auto id : kParentScaleIds)
+    {
+        if (const auto* type = catalogue.scale(id))
+        {
+            const Scale parent(scale.tonic(), *type);
+            if (scale.pitchClasses().isSubsetOf(parent.pitchClasses()))
+            {
+                return parent;
+            }
+        }
+    }
+    return scale;
 }
 
 } // namespace guitarcomposer::theory

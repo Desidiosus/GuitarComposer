@@ -33,4 +33,7 @@ std::vector<DiatonicChord> diatonicChords(const Scale& scale, Stack stack);
 std::optional<Chord> diatonicChord(const Scale& scale, std::int32_t degree, Stack stack);
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, std::int32_t degree, const Catalogue& catalogue);
 
+/// A pentatonic scale gives its parent major or minor scale. Other scales come back unchanged.
+Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue);
+
 } // namespace guitarcomposer::theory

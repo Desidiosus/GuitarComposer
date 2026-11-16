@@ -40,6 +40,11 @@ Section fullSection()
     return section;
 }
 
+ScaleFit fitOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
+{
+    return slotText(slot, scale, shippedCatalogue(), {}).fit;
+}
+
 } // namespace
 
 TEST_CASE("a rest slot is labelled N.C.", "[chord-text]")
@@ -107,12 +112,28 @@ TEST_CASE("chords fit the scale by the notes outside it", "[chord-text]")
     const ChordSlot doubledThird{.chord = SketchChord{.midiNotes = {kC3, kE3, kG3, kC4, kE4}},
                                  .lengthBeats = kCommonTimeBar};
 
-    CHECK(scaleFitOf(slot("Cm", kCommonTimeBar), cMinor) == ScaleFit::Inside);
-    CHECK(scaleFitOf(slot("C", kCommonTimeBar), cMinor) == ScaleFit::OneNoteOutside);
-    CHECK(scaleFitOf(doubledThird, cMinor) == ScaleFit::OneNoteOutside);
-    CHECK(scaleFitOf(slot("Em", kCommonTimeBar), cMinor) == ScaleFit::Outside);
-    CHECK(scaleFitOf(noChord(kCommonTimeBar), cMinor) == ScaleFit::Inside);
-    CHECK(scaleFitOf(slot("Em", kCommonTimeBar), std::nullopt) == ScaleFit::Inside);
+    CHECK(fitOf(slot("Cm", kCommonTimeBar), cMinor) == ScaleFit::Inside);
+    CHECK(fitOf(slot("C", kCommonTimeBar), cMinor) == ScaleFit::OneNoteOutside);
+    CHECK(fitOf(doubledThird, cMinor) == ScaleFit::OneNoteOutside);
+    CHECK(fitOf(slot("Em", kCommonTimeBar), cMinor) == ScaleFit::Outside);
+    CHECK(fitOf(noChord(kCommonTimeBar), cMinor) == ScaleFit::Inside);
+    CHECK(fitOf(slot("Em", kCommonTimeBar), std::nullopt) == ScaleFit::Inside);
+}
+
+TEST_CASE("pentatonic songs number chords in the parent scale", "[chord-text]")
+{
+    const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
+
+    CHECK(numeralOf(slot("F", kCommonTimeBar), pentatonic) == "VI");
+    CHECK(numeralOf(slot("B7", kCommonTimeBar), pentatonic) == "V7/v");
+}
+
+TEST_CASE("pentatonic songs fit chords by the pentatonic's own notes", "[chord-text]")
+{
+    const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
+
+    CHECK(fitOf(slot("Am", kCommonTimeBar), pentatonic) == ScaleFit::Inside);
+    CHECK(fitOf(slot("F", kCommonTimeBar), pentatonic) == ScaleFit::OneNoteOutside);
 }
 
 TEST_CASE("typing a chord name reads the chord", "[chord-text]")

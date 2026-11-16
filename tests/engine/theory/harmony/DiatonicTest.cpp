@@ -109,3 +109,16 @@ TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
     CHECK(std::ranges::is_sorted(onG, {}, [](const ChordQuality* q) { return q->complexity; }));
     CHECK(qualitiesFitting(cMajor, 8, testCatalogue()).empty());
 }
+
+TEST_CASE("pentatonic scales take their parent's chords", "[diatonic]")
+{
+    const auto aMinor = key(Letter::A, 0, "aeolian");
+    CHECK(chordScaleOf(key(Letter::A, 0, "minor-pentatonic"), shippedCatalogue()) == aMinor);
+    CHECK(chordScaleOf(key(Letter::C, 0, "major-pentatonic"), shippedCatalogue()) == key(Letter::C, 0, "major"));
+}
+
+TEST_CASE("seven-note scales keep their own chords", "[diatonic]")
+{
+    const auto dDorian = key(Letter::D, 0, "dorian");
+    CHECK(chordScaleOf(dDorian, shippedCatalogue()) == dDorian);
+}

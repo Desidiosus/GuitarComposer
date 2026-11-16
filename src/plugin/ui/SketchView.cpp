@@ -6,6 +6,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/sketch/ScaleChips.h"
 #include "plugin/sketch/SectionFocus.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
@@ -15,7 +16,6 @@
 #include <string_view>
 #include <utility>
 #include <variant>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -83,6 +83,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   .noteClicked = [this](const FretClick& click)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
+      scaleBar_(scaleBarCallbacks()),
       editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), [this](const GridStep grid)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
 {
@@ -561,8 +562,31 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
     {
         return {};
     }
-    return {.scaleName = theory::formatKey(*state.scale, displayOptionsOf(state.chordNames).accidentals),
-            .detected = !state.sketch.scale};
+    const auto display = displayOptionsOf(state.chordNames);
+    return {.scaleName = theory::formatKey(*state.scale, display.accidentals),
+            .detected = !state.sketch.scale,
+            .chips = scaleChips(*state.scale, embeddedCatalogue(), display)};
+}
+
+ScaleBar::Callbacks SketchView::scaleBarCallbacks()
+{
+    return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
+            .chipClicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); }};
+}
+
+sketch::SketchChord SketchView::chipChord(const ScaleChip& chip) const
+{
+    return sketch::chordFromName(chip.chord, embeddedCatalogue(), processor_.guitarSetup());
+}
+
+void SketchView::playChips(const std::span<const ScaleChip> chips) const
+{
+    MidiClip clip{.name = {}, .chords = {}};
+    for (const auto& chip : chips)
+    {
+        clip.chords.push_back(chipChord(chip).midiNotes);
+    }
+    processor_.audition(clip);
 }
 
 void SketchView::resized()

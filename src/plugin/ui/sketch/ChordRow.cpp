@@ -6,6 +6,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
 #include <array>
@@ -52,7 +53,6 @@ constexpr float kLiftedAlpha = 0.85f;
 constexpr float kLiftHeight = 6.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
-constexpr std::int32_t kAutoScrollMilliseconds = 40;
 constexpr float kLabelPadding = 6.0f;
 
 void strokeDashed(const juce::Graphics& g, const juce::Rectangle<float> area)
@@ -77,33 +77,7 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const j
     g.drawText("+", area, juce::Justification::centred, false);
 }
 
-struct BlockColours
-{
-    juce::Colour fill;
-    juce::Colour name;
-    juce::Colour numeral;
-};
-
-BlockColours onFill(const juce::Colour fill, const juce::Colour text)
-{
-    return {.fill = fill, .name = text, .numeral = text.withAlpha(Metrics::kOnFillNumeralAlpha)};
-}
-
-BlockColours chordColours(const Palette& palette, const ScaleFit fit)
-{
-    switch (fit)
-    {
-    case ScaleFit::Inside:
-        return onFill(palette.inScaleChord, palette.onInScaleChord);
-    case ScaleFit::OneNoteOutside:
-        return onFill(palette.oneNoteOutsideChord, palette.onChordCard);
-    case ScaleFit::Outside:
-        return onFill(palette.outsideScaleChord, palette.onChordCard);
-    }
-    std::unreachable();
-}
-
-BlockColours restColours(const Palette& palette)
+ChordColours restColours(const Palette& palette)
 {
     return {.fill = palette.background, .name = palette.dimText, .numeral = palette.dimText};
 }
@@ -415,12 +389,12 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHit::StartEdge:
     case RowHit::EndEdge:
         drag_ = {.kind = hit == RowHit::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd, .slot = index};
-        beginDragAutoRepeat(kAutoScrollMilliseconds);
+        beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
         callbacks_.resizeStarted();
         return;
     case RowHit::Block:
         drag_ = {.kind = DragKind::Pressed, .slot = index, .target = index};
-        beginDragAutoRepeat(kAutoScrollMilliseconds);
+        beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
         select(index);
         if (hasChordAt(index))
         {

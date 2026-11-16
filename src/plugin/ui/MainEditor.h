@@ -22,6 +22,7 @@ namespace guitarcomposer::plugin
 {
 
 class MainEditor final : public juce::AudioProcessorEditor,
+                         public juce::DragAndDropContainer,
                          SharedUserSettings::Listener,
                          juce::ChangeListener,
                          juce::Timer

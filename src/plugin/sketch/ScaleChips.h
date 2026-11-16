@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/theory/Catalogue.h"
+#include "engine/theory/DisplayOptions.h"
+#include "engine/theory/chords/Chord.h"
+#include "engine/theory/scales/Scale.h"
+#include "plugin/sketch/ScaleFit.h"
+
+#include <string>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+struct ScaleChip
+{
+    theory::Chord chord;
+    std::string name;
+    std::string numeral;
+    ScaleFit fit = ScaleFit::Inside;
+
+    bool operator==(const ScaleChip&) const = default;
+};
+
+inline constexpr auto kScaleChipDragDescription = "scale-chip";
+
+/// A scale with fewer than seven notes takes the chords of the major or natural minor scale that holds it.
+/// ScaleChip::fit still counts the notes of \p scale itself.
+std::vector<ScaleChip> scaleChips(const theory::Scale& scale, const theory::Catalogue& catalogue,
+                                  const theory::DisplayOptions& options);
+
+} // namespace guitarcomposer::plugin

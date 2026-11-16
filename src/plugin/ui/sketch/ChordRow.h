@@ -50,6 +50,7 @@ class ChordRow final : public juce::Component
     void setModel(ChordRowModel model);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
+    void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
@@ -106,7 +107,6 @@ class ChordRow final : public juce::Component
     [[nodiscard]] bool isResizing() const;
     void updateCursor();
     void select(std::optional<std::size_t> slot);
-    void selectAndShow(std::size_t slot);
     void selectAddedRest(std::size_t boundary);
     void scrollToShow(juce::Rectangle<float> area) const;
     void showBlockMenu(std::size_t slot);

@@ -8,6 +8,7 @@
 #include "engine/theory/Errors.h"
 #include "engine/theory/chords/Chord.h"
 #include "engine/theory/scales/Scale.h"
+#include "plugin/sketch/ScaleFit.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -22,13 +23,6 @@ namespace guitarcomposer::plugin
 inline constexpr std::size_t kShownProblemCharacters = 12;
 inline constexpr std::string_view kTooManyNotesMessage = "This chord has too many notes to play.";
 
-enum class ScaleFit : std::uint8_t
-{
-    Inside,
-    OneNoteOutside,
-    Outside
-};
-
 struct SlotText
 {
     std::string label;
@@ -38,10 +32,6 @@ struct SlotText
 
 SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
-
-/// A pitch class doubled in another octave counts once.
-/// A rest or a missing scale is ScaleFit::Inside.
-ScaleFit scaleFitOf(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale);
 
 struct TypedUnchanged
 {

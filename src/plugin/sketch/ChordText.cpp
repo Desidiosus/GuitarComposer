@@ -8,6 +8,7 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
+#include "engine/theory/harmony/Diatonic.h"
 #include "engine/theory/harmony/Roman.h"
 #include "engine/theory/pitch/PitchClassSet.h"
 
@@ -79,15 +80,29 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
     return name.text + (unison ? " unison" : " octave");
 }
 
-std::string slotNumeral(const std::optional<theory::Chord>& shown, const std::optional<theory::Scale>& scale,
+std::string slotNumeral(const std::optional<theory::Chord>& shown, const std::optional<theory::Scale>& chordScale,
                         const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     // A single pitch has no chord quality to number.
-    if (!shown || !scale || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
+    if (!shown || !chordScale || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
     {
         return {};
     }
-    return theory::romanNumeral(*shown, *scale, catalogue, options).text;
+    return theory::romanNumeral(*shown, *chordScale, catalogue, options).text;
+}
+
+ScaleFit fitIn(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
+{
+    if (!slot.chord || !scale)
+    {
+        return ScaleFit::Inside;
+    }
+    return scaleFitOf(theory::PitchClassSet::of(slot.chord->midiNotes), *scale);
+}
+
+std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue)
+{
+    return scale ? std::optional(theory::chordScaleOf(*scale, catalogue)) : std::nullopt;
 }
 
 } // namespace
@@ -97,26 +112,10 @@ SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Sca
 {
     const auto shown =
         slot.chord ? sketch::shownChord(*slot.chord, scale, catalogue, options) : std::optional<theory::Chord>{};
+    const auto chordScale = chordScaleIn(scale, catalogue);
     return {.label = slotLabel(slot, shown, catalogue, options),
-            .numeral = slotNumeral(shown, scale, catalogue, options),
-            .fit = scaleFitOf(slot, scale)};
-}
-
-ScaleFit scaleFitOf(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
-{
-    if (!slot.chord || !scale)
-    {
-        return ScaleFit::Inside;
-    }
-    switch ((theory::PitchClassSet::of(slot.chord->midiNotes) - scale->pitchClasses()).size())
-    {
-    case 0:
-        return ScaleFit::Inside;
-    case 1:
-        return ScaleFit::OneNoteOutside;
-    default:
-        return ScaleFit::Outside;
-    }
+            .numeral = slotNumeral(shown, chordScale, catalogue, options),
+            .fit = fitIn(slot, scale)};
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,

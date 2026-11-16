@@ -101,6 +101,11 @@ void SectionEditor::finishTyping()
     row_.finishTyping();
 }
 
+void SectionEditor::selectAndShow(const std::size_t slot)
+{
+    row_.selectAndShow(slot);
+}
+
 std::int32_t SectionEditor::toolbarHeight() const
 {
     return widthForFont(*this, Metrics::kControlHeight);

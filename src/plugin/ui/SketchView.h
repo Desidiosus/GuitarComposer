@@ -15,6 +15,7 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -96,7 +97,10 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] FretboardModel fretboardModel(const ViewState& state) const;
     void showSelectedChord();
     [[nodiscard]] static ScaleBar::Model scaleBarModel(const ViewState& state);
+    [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
+    [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
+    void playChips(std::span<const ScaleChip> chips) const;
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
