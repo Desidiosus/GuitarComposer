@@ -33,6 +33,7 @@ class ScaleBar final : public juce::Component
         std::function<void(std::span<const ScaleChip> chips)> played;
         std::function<void(const ScaleChip& chip)> chipClicked;
         std::function<void(const ScaleChip& chip)> dragStarted;
+        std::function<void()> nameClicked;
     };
 
     explicit ScaleBar(Callbacks callbacks);
@@ -46,6 +47,7 @@ class ScaleBar final : public juce::Component
 
   private:
     class Chip;
+    class Name;
 
     struct TextAreas
     {
@@ -55,12 +57,15 @@ class ScaleBar final : public juce::Component
     };
 
     void updateHint();
+    [[nodiscard]] juce::Font nameFont() const;
+    [[nodiscard]] juce::String nameText() const;
     void showChips();
     [[nodiscard]] TextAreas textAreas() const;
     void layOutChips(juce::Rectangle<std::int32_t> chipArea);
 
     Callbacks callbacks_;
     Model model_;
+    std::unique_ptr<Name> name_;
     IconButton play_;
     std::vector<std::unique_ptr<Chip>> chips_;
     juce::Label chipType_;

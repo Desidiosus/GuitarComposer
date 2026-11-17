@@ -5,6 +5,7 @@
 #include "engine/sketch/SongScale.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/midi/ScaleRun.h"
 #include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleChips.h"
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -37,6 +39,7 @@ constexpr std::string_view kChangeMoodStep = "Change mood";
 constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
 constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
+constexpr std::string_view kChangeScaleStep = "Change scale";
 
 analysis::Meter currentSongMeter()
 {
@@ -55,14 +58,15 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ske
     return model;
 }
 
-bool hasSameChords(const sketch::Section& section, const sketch::Section& other)
+bool hasSameChords(const sketch::Sketch& sketch, const sketch::Sketch& other,
+                   const std::span<const sketch::SectionId> sections)
 {
-    return std::ranges::equal(section.slots, other.slots, {}, &sketch::ChordSlot::chord, &sketch::ChordSlot::chord);
+    return sketch::chordsIn(sketch, sections) == sketch::chordsIn(other, sections);
 }
 
 bool detectsSameScale(const sketch::Sketch& sketch, const sketch::Sketch& other)
 {
-    return sketch.scale == other.scale && std::ranges::equal(sketch.sections, other.sections, hasSameChords);
+    return sketch.scale == other.scale && hasSameChords(sketch, other, {});
 }
 
 SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId open)
@@ -88,11 +92,13 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
       scaleBar_(scaleBarCallbacks()),
       editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), [this](const GridStep grid)
-              { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); })
+              { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); }),
+      scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue())
 {
     addAndMakeVisible(fretboard_);
     addAndMakeVisible(scaleBar_);
     addAndMakeVisible(editor_);
+    addAndMakeVisible(scalesPanel_);
     processor_.addChangeListener(this);
     refresh();
 }
@@ -556,11 +562,20 @@ void SketchView::refresh()
     {
         return;
     }
+    const bool chordsChanged = !state_ || !hasSameChords(state_->sketch, state.sketch, {});
     state_ = std::move(state);
     editor_.setModel(
         tabsModel(state_->sketch, state_->open),
         chordRowModel(state_->scale, sectionOpenIn(state_->sketch), state_->chordNames, state_->chordRow.grid));
     scaleBar_.setModel(scaleBarModel(*state_));
+    if (chordsChanged)
+    {
+        showScaleRows();
+    }
+    else
+    {
+        scalesPanel_.setCurrent(state_->scale);
+    }
     showSelectedChord();
     resized();
 }
@@ -586,7 +601,8 @@ ScaleBar::Callbacks SketchView::scaleBarCallbacks()
             {
                 draggedChord_ = chipChord(chip);
                 editor_.finishTyping();
-            }};
+            },
+            .nameClicked = [this] { scalesPanel_.showScales(); }};
 }
 
 sketch::SketchChord SketchView::chipChord(const ScaleChip& chip) const
@@ -620,6 +636,47 @@ void SketchView::dropChip(const RowDrop drop)
     }
 }
 
+ScalesPanel::Callbacks SketchView::scalesPanelCallbacks()
+{
+    return {.filtersChanged =
+                [this](const theory::ScaleFilters& filters)
+            {
+                scaleFilters_ = filters;
+                showScaleRows();
+            },
+            .picked = [this](const theory::Scale& scale) { pickScale(scale); },
+            .auditioned = [this](const theory::Scale& scale) { auditionScale(scale); }};
+}
+
+void SketchView::showScaleRows()
+{
+    if (!state_)
+    {
+        return;
+    }
+    const auto& catalogue = embeddedCatalogue();
+    scalesPanel_.setModel(
+        {.rows = scaleRows(sketch::materialOf(state_->sketch, {}, catalogue), scaleFilters_, catalogue),
+         .current = state_->scale});
+}
+
+void SketchView::pickScale(const theory::Scale& scale)
+{
+    editor_.finishTyping();
+    setSongScale(kChangeScaleStep, scale);
+}
+
+void SketchView::setSongScale(const std::string_view stepName, const theory::Scale& scale)
+{
+    processor_.editSketch(stepName, [&scale](sketch::Sketch& sketch) { sketch.scale = scale; });
+    refresh();
+}
+
+void SketchView::auditionScale(const theory::Scale& scale) const
+{
+    processor_.audition(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
+}
+
 void SketchView::resized()
 {
     auto area = getLocalBounds();
@@ -628,6 +685,8 @@ void SketchView::resized()
     scaleBar_.setBounds(area.removeFromTop(scaleBar_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
+    area.removeFromTop(Metrics::kGutter);
+    scalesPanel_.setBounds(area);
 }
 
 } // namespace guitarcomposer::plugin

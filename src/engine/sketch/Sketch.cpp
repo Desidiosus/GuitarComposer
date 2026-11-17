@@ -8,9 +8,11 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::sketch
 {
@@ -139,6 +141,26 @@ std::optional<std::size_t> addSection(Sketch& sketch)
     }
     sketch.sections.push_back(Section{.name = newSectionName(sketch.sections)});
     return sketch.sections.size() - 1;
+}
+
+std::vector<SketchChord> chordsIn(const Sketch& sketch, const std::span<const SectionId> sections)
+{
+    std::vector<SketchChord> chords;
+    for (const auto& section : sketch.sections)
+    {
+        if (!isChosen(section, sections))
+        {
+            continue;
+        }
+        for (const auto& slot : section.slots)
+        {
+            if (slot.chord)
+            {
+                chords.push_back(*slot.chord);
+            }
+        }
+    }
+    return chords;
 }
 
 bool deleteSection(Sketch& sketch, const std::size_t index)

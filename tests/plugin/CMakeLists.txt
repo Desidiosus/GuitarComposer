@@ -27,6 +27,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         sketch/SectionFocusTest.cpp
         sketch/ScaleTextTest.cpp
         sketch/ScaleRowsTest.cpp
+        midi/ScaleRunTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp

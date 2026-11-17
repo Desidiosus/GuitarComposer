@@ -10,24 +10,13 @@ theory::ScaleMaterial materialOf(const Sketch& sketch, const std::span<const Sec
                                  const theory::Catalogue& catalogue)
 {
     theory::ScaleMaterial material;
-    for (const auto& section : sketch.sections)
+    for (const auto& sketchChord : chordsIn(sketch, sections))
     {
-        if (!isChosen(section, sections))
+        // No scale here, or detection would depend on its own result.
+        if (const auto chord = shownChord(sketchChord, std::nullopt, catalogue, {}))
         {
-            continue;
-        }
-        for (const auto& slot : section.slots)
-        {
-            if (!slot.chord)
-            {
-                continue;
-            }
-            // No scale here, or detection would depend on its own result.
-            if (const auto chord = shownChord(*slot.chord, std::nullopt, catalogue, {}))
-            {
-                material.chords.push_back(*chord);
-                material.notes = material.notes | chord->pitchClasses();
-            }
+            material.chords.push_back(*chord);
+            material.notes = material.notes | chord->pitchClasses();
         }
     }
     return material;

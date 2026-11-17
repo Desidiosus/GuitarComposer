@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace guitarcomposer::plugin
 {
@@ -14,5 +15,7 @@ namespace guitarcomposer::plugin
 std::string modeLabel(const theory::ScaleType& type, const theory::Catalogue& catalogue);
 
 std::string fitCount(std::int32_t fitting, std::int32_t total);
+
+std::string familyLabel(std::string_view family);
 
 } // namespace guitarcomposer::plugin

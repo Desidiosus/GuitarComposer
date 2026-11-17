@@ -3,6 +3,7 @@
 
 #include "SketchTestData.h"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <ranges>
 #include <string>
@@ -208,4 +209,17 @@ TEST_CASE("a key change reports no section", "[sketch]")
     after.scale.reset();
 
     CHECK_FALSE(changedSection(before, after).has_value());
+}
+
+TEST_CASE("chords in chosen sections come in order without rests", "[sketch]")
+{
+    const auto sketch = sketchOf(
+        {{.name = "Verse", .slots = {slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("C", kCommonTimeBar)}},
+         {.name = "Chorus", .slots = {slot("G", kCommonTimeBar)}},
+         {.name = "Bridge"}});
+    const auto chorus = std::array{sketch.sections[1].id};
+
+    CHECK(chordsIn(sketch, {}) == std::vector{*slot("Em", kCommonTimeBar).chord, *slot("C", kCommonTimeBar).chord,
+                                              *slot("G", kCommonTimeBar).chord});
+    CHECK(chordsIn(sketch, chorus) == std::vector{*slot("G", kCommonTimeBar).chord});
 }

@@ -2,6 +2,7 @@
 #include "plugin/sketch/ScaleText.h"
 
 #include <algorithm>
+#include <cctype>
 #include <format>
 
 namespace guitarcomposer::plugin
@@ -57,6 +58,17 @@ std::string fitCount(const std::int32_t fitting, const std::int32_t total)
         return {};
     }
     return std::format("{} of {}", fitting, total);
+}
+
+std::string familyLabel(const std::string_view family)
+{
+    std::string label(family);
+    std::ranges::replace(label, '-', ' ');
+    if (!label.empty())
+    {
+        label.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(label.front())));
+    }
+    return label;
 }
 
 } // namespace guitarcomposer::plugin

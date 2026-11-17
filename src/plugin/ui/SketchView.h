@@ -7,9 +7,11 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/sketch/ScaleRows.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/ScaleBar.h"
+#include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SectionEditor.h"
 
 #include <cstddef>
@@ -103,13 +105,20 @@ class SketchView final : public juce::Component, juce::ChangeListener
     [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
     void playChips(std::span<const ScaleChip> chips) const;
     void dropChip(RowDrop drop);
+    [[nodiscard]] ScalesPanel::Callbacks scalesPanelCallbacks();
+    void showScaleRows();
+    void pickScale(const theory::Scale& scale);
+    void setSongScale(std::string_view stepName, const theory::Scale& scale);
+    void auditionScale(const theory::Scale& scale) const;
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
     ScaleBar scaleBar_;
     SectionEditor editor_;
+    ScalesPanel scalesPanel_;
     ConfirmPopup confirm_;
     std::optional<ViewState> state_;
+    theory::ScaleFilters scaleFilters_;
     // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
     std::optional<sketch::SketchChord> draggedChord_;
     std::optional<sketch::SectionId> confirming_;

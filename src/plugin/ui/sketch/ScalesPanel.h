@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/theory/Catalogue.h"
+#include "engine/theory/scales/Scale.h"
+#include "plugin/sketch/ScaleRows.h"
+#include "plugin/ui/components/ValueChoice.h"
+#include "plugin/ui/components/ValueMenu.h"
+
+#include <cstdint>
+#include <functional>
+#include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class ScalesPanel final : public juce::Component, juce::ListBoxModel
+{
+  public:
+    struct Model
+    {
+        std::vector<ScaleRow> rows;
+        std::optional<theory::Scale> current;
+    };
+
+    struct Callbacks
+    {
+        std::function<void(const theory::ScaleFilters& filters)> filtersChanged;
+        std::function<void(const theory::Scale& scale)> picked;
+        std::function<void(const theory::Scale& scale)> auditioned;
+    };
+
+    ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
+
+    void setModel(Model model);
+    void setCurrent(std::optional<theory::Scale> current);
+    void showScales();
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+    void lookAndFeelChanged() override;
+    void parentHierarchyChanged() override;
+
+    std::int32_t getNumRows() override;
+    void paintListBoxItem(std::int32_t row, juce::Graphics& g, std::int32_t width, std::int32_t height,
+                          bool rowIsSelected) override;
+    void listBoxItemClicked(std::int32_t row, const juce::MouseEvent& event) override;
+
+  private:
+    enum class Tab : std::uint8_t
+    {
+        Scales,
+        Voicings
+    };
+
+    struct Columns
+    {
+        juce::Rectangle<std::int32_t> play;
+        juce::Rectangle<std::int32_t> scale;
+        juce::Rectangle<std::int32_t> notesFit;
+        juce::Rectangle<std::int32_t> chordsFit;
+        juce::Rectangle<std::int32_t> mode;
+        juce::Rectangle<std::int32_t> brightness;
+    };
+
+    void showTab(Tab tab);
+    void notifyFilters() const;
+    [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
+    [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
+    [[nodiscard]] const ScaleRow* rowAt(std::int32_t row) const;
+    void drawInColumn(const juce::Graphics& g, const juce::String& text, juce::Rectangle<std::int32_t> column) const;
+    void paintBrightness(juce::Graphics& g, juce::Rectangle<std::int32_t> column, double brightness) const;
+
+    Callbacks callbacks_;
+    Model model_;
+    std::optional<std::int32_t> currentRow_;
+    theory::ScaleFilters filters_;
+    Tab tab_ = Tab::Scales;
+    ValueChoice<Tab> panelChoice_{{{.value = Tab::Scales, .option = juce::String("Scales")},
+                                   {.value = Tab::Voicings, .option = juce::String("Voicings")}}};
+    juce::TextEditor search_;
+    ValueMenu<std::optional<std::int32_t>> root_;
+    ValueMenu<std::string> family_;
+    juce::ListBox list_;
+    juce::Path playIcon_;
+    juce::Rectangle<std::int32_t> rootLabel_;
+    juce::Rectangle<std::int32_t> familyLabel_;
+    juce::Rectangle<std::int32_t> header_;
+};
+
+} // namespace guitarcomposer::plugin

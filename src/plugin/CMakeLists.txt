@@ -95,6 +95,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/SectionTabs.cpp
     ui/sketch/SectionEditor.cpp
     ui/sketch/ScaleBar.cpp
+    ui/sketch/ScalesPanel.cpp
     ui/sketch/RoleButton.cpp
     ui/sketch/RoleColours.cpp
     ui/sketch/MoodPicker.cpp

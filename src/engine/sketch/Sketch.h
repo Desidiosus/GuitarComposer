@@ -2,10 +2,12 @@
 #pragma once
 
 #include "engine/sketch/Section.h"
+#include "engine/sketch/SketchChord.h"
 #include "engine/theory/scales/Scale.h"
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -36,6 +38,9 @@ struct ChangedSection
 [[nodiscard]] std::optional<std::size_t> indexOf(const Sketch& sketch, SectionId id);
 /// Reports only the first changed section.
 [[nodiscard]] std::optional<ChangedSection> changedSection(const Sketch& before, const Sketch& after);
+
+/// Empty \p sections means every section.
+[[nodiscard]] std::vector<SketchChord> chordsIn(const Sketch& sketch, std::span<const SectionId> sections);
 
 bool isFull(const Sketch& sketch);
 std::optional<std::size_t> duplicateSection(Sketch& sketch, std::size_t index);

@@ -19,10 +19,12 @@ namespace
 
 constexpr auto kScaleLabel = "Scale";
 constexpr auto kDetectedTag = "Detected";
-constexpr auto kNoScaleText = "No scale yet: add a chord";
+constexpr auto kNoScaleText = "No scale yet: add a chord or pick one in the Scales tab";
 constexpr auto kDetectedHint = "Worked out from the chords.";
 constexpr auto kPickedHint = "The scale the song uses.";
-constexpr auto kNoScaleHint = "The scale is worked out once you add a chord.";
+constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales tab.";
+constexpr auto kNameHint = "Click to see the scales that match.";
+constexpr auto kNoScaleNameHint = "Click to pick a scale in the Scales tab.";
 constexpr auto kPlayHint = "Play the scale's chords.";
 constexpr auto kChipHint = "Click to play. Drag onto the chords to add it.";
 constexpr auto kChipTypeText = "Triads";
@@ -34,6 +36,8 @@ constexpr std::int32_t kChipTextInset = 8;
 constexpr std::int32_t kTagPadding = 8;
 constexpr std::int32_t kDragThreshold = 4;
 constexpr float kTagLineWidth = 1.0f;
+constexpr float kUnderlineGap = 1.0f;
+constexpr float kUnderlineThickness = 1.0f;
 constexpr float kNameFontHeight = 15.0f;
 constexpr float kTagHeightPerFontHeight = 1.6f;
 constexpr float kChipCornerRadius = 4.0f;
@@ -124,8 +128,46 @@ class ScaleBar::Chip final : public Component
     std::size_t index_;
 };
 
+class ScaleBar::Name final : public juce::Component
+{
+  public:
+    explicit Name(ScaleBar& bar) : bar_(bar)
+    {
+        setRepaintsOnMouseActivity(true);
+        setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto& palette = paletteOf(*this);
+        const auto font = bar_.nameFont();
+        const auto text = bar_.nameText();
+        const auto area = getLocalBounds().toFloat();
+        g.setFont(font);
+        g.setColour(bar_.model_.scaleName ? palette.text : palette.dimText);
+        g.drawText(text, area, juce::Justification::centredLeft, true);
+        if (isMouseOver())
+        {
+            const auto underlineY = area.getCentreY() + font.getDescent() + kUnderlineGap;
+            g.fillRect(area.getX(), underlineY, std::min(static_cast<float>(textWidth(font, text)), area.getWidth()),
+                       kUnderlineThickness);
+        }
+    }
+
+    void mouseUp(const juce::MouseEvent& event) override
+    {
+        if (event.mouseWasClicked() && bar_.callbacks_.nameClicked)
+        {
+            bar_.callbacks_.nameClicked();
+        }
+    }
+
+  private:
+    ScaleBar& bar_;
+};
+
 ScaleBar::ScaleBar(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)),
+    : callbacks_(std::move(callbacks)), name_(std::make_unique<Name>(*this)),
       play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kBarButtonStyle),
       chipType_({}, kChipTypeText),
       previousType_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
@@ -155,6 +197,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
     previousType_.setEnabled(false);
     nextType_.setEnabled(false);
     addChildComponent(play_);
+    addAndMakeVisible(*name_);
     updateHint();
 }
 
@@ -175,6 +218,7 @@ void ScaleBar::setModel(Model model)
     }
     resized();
     repaint();
+    name_->repaint();
 }
 
 std::int32_t ScaleBar::preferredHeight() const
@@ -185,6 +229,17 @@ std::int32_t ScaleBar::preferredHeight() const
 void ScaleBar::updateHint()
 {
     setHint(*this, {.label = kScaleLabel, .text = hintTextOf(model_)});
+    setHint(*name_, {.label = kScaleLabel, .text = model_.scaleName ? kNameHint : kNoScaleNameHint});
+}
+
+juce::Font ScaleBar::nameFont() const
+{
+    return model_.scaleName ? fontOfHeight(*this, kNameFontHeight).boldened() : textFont(*this);
+}
+
+juce::String ScaleBar::nameText() const
+{
+    return model_.scaleName ? juce::String::fromUTF8(model_.scaleName->c_str()) : juce::String(kNoScaleText);
 }
 
 // Deleting the dragged chip would cancel its drag, so spare chips are hidden and kept.
@@ -215,16 +270,8 @@ ScaleBar::TextAreas ScaleBar::textAreas() const
 
     areas.label = area.removeFromLeft(static_cast<float>(textWidth(textFont(*this), kScaleLabel)));
     area.removeFromLeft(gap);
-    if (!model_.scaleName)
-    {
-        areas.name = area;
-        return areas;
-    }
-
-    const auto nameFont = fontOfHeight(*this, kNameFontHeight).boldened();
-    areas.name =
-        area.removeFromLeft(static_cast<float>(textWidth(nameFont, juce::String::fromUTF8(model_.scaleName->c_str()))));
-    if (model_.detected)
+    areas.name = area.removeFromLeft(std::min(static_cast<float>(textWidth(nameFont(), nameText())), area.getWidth()));
+    if (model_.scaleName && model_.detected)
     {
         area.removeFromLeft(gap);
         const auto tagFont = smallFont(*this);
@@ -238,6 +285,8 @@ ScaleBar::TextAreas ScaleBar::textAreas() const
 
 void ScaleBar::resized()
 {
+    const auto text = textAreas();
+    name_->setBounds(text.name.getSmallestIntegerContainer());
     const bool hasChips = !model_.chips.empty();
     for (auto* control : std::initializer_list<juce::Component*>{&play_, &chipType_, &previousType_, &nextType_})
     {
@@ -248,7 +297,6 @@ void ScaleBar::resized()
         return;
     }
 
-    const auto text = textAreas();
     const auto textRight = text.tag.isEmpty() ? text.name.getRight() : text.tag.getRight();
     const auto gap = widthForFont(*this, kItemGap);
     const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
@@ -293,15 +341,6 @@ void ScaleBar::paint(juce::Graphics& g)
     g.setColour(palette.dimText);
     g.drawText(kScaleLabel, areas.label, juce::Justification::centredLeft, false);
 
-    if (!model_.scaleName)
-    {
-        g.drawText(kNoScaleText, areas.name, juce::Justification::centredLeft, true);
-        return;
-    }
-
-    g.setFont(fontOfHeight(*this, kNameFontHeight).boldened());
-    g.setColour(palette.text);
-    g.drawText(juce::String::fromUTF8(model_.scaleName->c_str()), areas.name, juce::Justification::centredLeft, false);
     if (areas.tag.isEmpty())
     {
         return;

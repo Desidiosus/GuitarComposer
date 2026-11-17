@@ -10,32 +10,6 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 
-namespace
-{
-
-theory::ScaleType scaleType(const std::initializer_list<theory::Interval> formula)
-{
-    theory::ScaleType type;
-    type.formula = formula;
-    return type;
-}
-
-} // namespace
-
-TEST_CASE("a scale run climbs one octave from the tonic", "[voicing]")
-{
-    const auto major =
-        scaleType({theory::kPerfectUnison, theory::kMajorSecond, theory::kMajorThird, theory::kPerfectFourth,
-                   theory::kPerfectFifth, theory::kMajorSixth, theory::kMajorSeventh});
-    CHECK(scaleRun(theory::Scale(theory::Note(theory::Letter::C, theory::kNatural), major)) ==
-          std::vector<std::vector<std::int32_t>>{{60}, {62}, {64}, {65}, {67}, {69}, {71}, {72}});
-
-    const auto minorPentatonic = scaleType({theory::kPerfectUnison, theory::kMinorThird, theory::kPerfectFourth,
-                                            theory::kPerfectFifth, theory::kMinorSeventh});
-    CHECK(scaleRun(theory::Scale(theory::Note(theory::Letter::A, theory::kNatural), minorPentatonic)) ==
-          std::vector<std::vector<std::int32_t>>{{69}, {72}, {74}, {76}, {79}, {81}});
-}
-
 TEST_CASE("a chord tone above the MIDI range plays as the top note", "[voicing]")
 {
     using theory::Interval;
