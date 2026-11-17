@@ -3,6 +3,7 @@
 
 #include "engine/sketch/Sketch.h"
 #include "plugin/ui/Hint.h"
+#include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/sketch/RoleColours.h"
 
@@ -18,7 +19,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kTabHint = "Click to show this section's chords. Double-click to rename it. Right-click for more.";
+const juce::String kTabHint{std::format(
+    "Click to show this section's chords. {} to select several. Double-click to rename it. Right-click for more.",
+    kCommandClick)};
 constexpr auto kAddHint = "Add an empty section.";
 const juce::String kFullHint{std::format("A sketch holds up to {} sections.", sketch::kMaxSections)};
 constexpr auto kAddLabel = "+";
@@ -30,7 +33,8 @@ constexpr std::array kDash{4.0f, 3.0f};
 
 enum class TabMenuItem : std::int32_t
 {
-    Rename = 1,
+    Detect = 1,
+    Rename,
     Duplicate,
     Clear,
     Delete
@@ -51,6 +55,19 @@ juce::Path topRoundedTab(const juce::Rectangle<float> area)
 juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area)
 {
     return area.reduced(kOutlineWidth / 2, 0.0f).withTrimmedTop(kOutlineWidth / 2);
+}
+
+juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, const sketch::SectionId id)
+{
+    if (id == model.open)
+    {
+        return palette.sectionPanel;
+    }
+    if (std::ranges::contains(model.selected, id))
+    {
+        return palette.selectedTab;
+    }
+    return palette.closedTab;
 }
 
 } // namespace
@@ -91,7 +108,7 @@ void SectionTabs::Strip::mouseDown(const juce::MouseEvent& event)
 
 void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
 {
-    if (const auto tab = owner_.tabAt(event.position); tab && !event.mods.isPopupMenu())
+    if (const auto tab = owner_.tabAt(event.position); tab && !event.mods.isPopupMenu() && !event.mods.isCommandDown())
     {
         owner_.startRename(owner_.model_.tabs[*tab].id);
     }
@@ -101,13 +118,14 @@ void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
 void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
 {
     const auto pressed = std::exchange(pressed_, std::nullopt);
-    if (event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
+    if (!pressed || event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
     {
         return;
     }
-    if (pressed && owner_.callbacks_.opened)
+    if (const auto& callback =
+            event.mods.isCommandDown() ? owner_.callbacks_.selectionToggled : owner_.callbacks_.opened)
     {
-        owner_.callbacks_.opened(*pressed);
+        callback(*pressed);
     }
 }
 
@@ -157,6 +175,8 @@ void SectionTabs::showTabMenu(const std::size_t index)
 {
     const bool onlyTab = model_.tabs.size() == 1;
     juce::PopupMenu menu;
+    menu.addItem(idOf(TabMenuItem::Detect), "Detect scale from this section", model_.tabs[index].hasChords);
+    menu.addSeparator();
     menu.addItem(idOf(TabMenuItem::Rename), "Rename");
     menu.addItem(idOf(TabMenuItem::Duplicate), "Duplicate", !full());
     menu.addItem(idOf(TabMenuItem::Clear), "Clear", !model_.tabs[index].cleared);
@@ -173,6 +193,9 @@ void SectionTabs::showTabMenu(const std::size_t index)
                            const auto& callbacks = safe->callbacks_;
                            switch (static_cast<TabMenuItem>(chosen))
                            {
+                           case TabMenuItem::Detect:
+                               callbacks.detectAsked(id);
+                               break;
                            case TabMenuItem::Rename:
                                safe->startRename(id);
                                break;
@@ -415,7 +438,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
         area.removeFromBottom(kOutlineWidth);
     }
     const auto shape = topRoundedTab(area);
-    const auto fill = open ? palette.sectionPanel : palette.closedTab;
+    const auto fill = tabFill(palette, model_, tab.id);
     g.setColour(fill);
     g.fillPath(shape);
     g.setColour(palette.tabLine);

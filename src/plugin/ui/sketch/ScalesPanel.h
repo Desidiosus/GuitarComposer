@@ -4,6 +4,7 @@
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/sketch/ScaleRows.h"
+#include "plugin/sketch/SectionSelection.h"
 #include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/ValueMenu.h"
 
@@ -24,6 +25,8 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     {
         std::vector<ScaleRow> rows;
         std::optional<theory::Scale> current;
+        std::string rankedBy;
+        DetectChoices detect;
     };
 
     struct Callbacks
@@ -31,12 +34,13 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
         std::function<void(const theory::ScaleFilters& filters)> filtersChanged;
         std::function<void(const theory::Scale& scale)> picked;
         std::function<void(const theory::Scale& scale)> auditioned;
+        std::function<void(DetectSource source)> detect;
     };
 
     ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
 
     void setModel(Model model);
-    void setCurrent(std::optional<theory::Scale> current);
+    void setStatus(std::optional<theory::Scale> current, std::string rankedBy, DetectChoices detect);
     void showScales();
 
     void paint(juce::Graphics& g) override;
@@ -68,6 +72,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
 
     void showTab(Tab tab);
     void notifyFilters() const;
+    void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
     [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
     [[nodiscard]] const ScaleRow* rowAt(std::int32_t row) const;
@@ -84,10 +89,12 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     juce::TextEditor search_;
     ValueMenu<std::optional<std::int32_t>> root_;
     ValueMenu<std::string> family_;
+    juce::TextButton detect_;
     juce::ListBox list_;
     juce::Path playIcon_;
     juce::Rectangle<std::int32_t> rootLabel_;
     juce::Rectangle<std::int32_t> familyLabel_;
+    juce::Rectangle<std::int32_t> rankedByArea_;
     juce::Rectangle<std::int32_t> header_;
 };
 

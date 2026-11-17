@@ -8,6 +8,12 @@
 namespace guitarcomposer::plugin
 {
 
+#if JUCE_MAC
+inline constexpr std::string_view kCommandClick = "Cmd+click";
+#else
+inline constexpr std::string_view kCommandClick = "Ctrl+click";
+#endif
+
 inline juce::String textOf(const std::string_view text)
 {
     return juce::String::fromUTF8(text.data(), static_cast<int>(text.size()));

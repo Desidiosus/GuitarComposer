@@ -8,6 +8,7 @@
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleRows.h"
+#include "plugin/sketch/SectionSelection.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/ScaleBar.h"
@@ -22,6 +23,7 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -50,6 +52,8 @@ class SketchView final : public juce::Component, juce::ChangeListener
         sketch::Sketch sketch;
         std::optional<theory::Scale> scale;
         sketch::SectionId open{};
+        std::vector<sketch::SectionId> selected;
+        std::vector<sketch::SectionId> rankedBy;
 
         bool operator==(const ViewState&) const = default;
     };
@@ -67,6 +71,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
     [[nodiscard]] ViewState readViewState() const;
     void refresh();
+    void keepSectionChoices(ViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] LabelCallbacks labelCallbacks();
@@ -107,6 +112,10 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void dropChip(RowDrop drop);
     [[nodiscard]] ScalesPanel::Callbacks scalesPanelCallbacks();
     void showScaleRows();
+    [[nodiscard]] bool rerankedByChords(const ViewState& state) const;
+    [[nodiscard]] std::string rankedByLine() const;
+    [[nodiscard]] DetectChoices detectChoicesNow() const;
+    void detectScaleFrom(std::vector<sketch::SectionId> sections);
     void pickScale(const theory::Scale& scale);
     void setSongScale(std::string_view stepName, const theory::Scale& scale);
     void auditionScale(const theory::Scale& scale) const;
@@ -123,6 +132,10 @@ class SketchView final : public juce::Component, juce::ChangeListener
     std::optional<sketch::SketchChord> draggedChord_;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
+    // View state, outside undo and not saved.
+    std::vector<sketch::SectionId> selectedSections_;
+    std::vector<sketch::SectionId> rankedBy_;
+    std::optional<std::vector<sketch::SketchChord>> rankedChords_;
     std::optional<Selection> scrolledSelection_;
 };
 

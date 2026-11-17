@@ -25,6 +25,7 @@ constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
 constexpr auto kSearchPlaceholder = "Search scales";
+const juce::String kDetectLabel = juce::String::fromUTF8("Detect from\xe2\x80\xa6");
 
 constexpr std::int32_t kSearchWidth = 240;
 constexpr std::int32_t kRootMenuWidth = 72;
@@ -40,6 +41,21 @@ constexpr float kBrightnessMarkCornerRadius = 1.0f;
 constexpr double kDarkest = -1.0;
 constexpr double kBrightest = 1.0;
 constexpr float kPlayIconScale = 0.55f;
+
+bool hasAnyChoice(const DetectChoices& detect)
+{
+    return detect.current || detect.selected || detect.all;
+}
+
+std::int32_t menuIdOf(const DetectSource source)
+{
+    return static_cast<std::int32_t>(source) + 1;
+}
+
+DetectSource sourceOfMenuId(const std::int32_t id)
+{
+    return static_cast<DetectSource>(id - 1);
+}
 
 std::vector<ValueMenu<std::optional<std::int32_t>>::Entry> rootEntries()
 {
@@ -108,6 +124,12 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     setHint(family_, {.label = kFamilyLabel, .text = "Show one family of scales, like the major modes."});
     addAndMakeVisible(family_);
 
+    detect_.setButtonText(kDetectLabel);
+    detect_.setWantsKeyboardFocus(false);
+    detect_.onClick = [this] { showDetectMenu(); };
+    setHint(detect_, {.label = "Scale", .text = "Work out the scale from the chords in one or more sections."});
+    addAndMakeVisible(detect_);
+
     list_.setModel(this);
     list_.setOutlineThickness(0);
     list_.setWantsKeyboardFocus(false);
@@ -120,12 +142,14 @@ void ScalesPanel::setModel(Model model)
 {
     model_ = std::move(model);
     currentRow_ = findCurrentRow();
+    detect_.setEnabled(hasAnyChoice(model_.detect));
     list_.updateContent();
     list_.getViewport()->setViewPosition(0, 0);
     list_.repaint();
+    repaint(rankedByArea_);
 }
 
-void ScalesPanel::setCurrent(std::optional<theory::Scale> current)
+void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string rankedBy, const DetectChoices detect)
 {
     if (current != model_.current)
     {
@@ -133,6 +157,30 @@ void ScalesPanel::setCurrent(std::optional<theory::Scale> current)
         currentRow_ = findCurrentRow();
         list_.repaint();
     }
+    model_.detect = detect;
+    detect_.setEnabled(hasAnyChoice(detect));
+    if (rankedBy != model_.rankedBy)
+    {
+        model_.rankedBy = std::move(rankedBy);
+        repaint(rankedByArea_);
+    }
+}
+
+void ScalesPanel::showDetectMenu()
+{
+    juce::PopupMenu menu;
+    menu.addItem(menuIdOf(DetectSource::Current), "Current section", model_.detect.current);
+    menu.addItem(menuIdOf(DetectSource::Selected), "Selected sections", model_.detect.selected);
+    menu.addItem(menuIdOf(DetectSource::All), "All sections", model_.detect.all);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&detect_),
+                       [safe = SafePointer(this)](const std::int32_t chosen)
+                       {
+                           if (safe == nullptr || chosen == 0 || !safe->callbacks_.detect)
+                           {
+                               return;
+                           }
+                           safe->callbacks_.detect(sourceOfMenuId(chosen));
+                       });
 }
 
 void ScalesPanel::showScales()
@@ -149,7 +197,7 @@ void ScalesPanel::showTab(const Tab tab)
 {
     tab_ = tab;
     const bool showsScales = tab == Tab::Scales;
-    for (auto* control : std::initializer_list<juce::Component*>{&search_, &root_, &family_, &list_})
+    for (auto* control : std::initializer_list<Component*>{&search_, &root_, &family_, &detect_, &list_})
     {
         control->setVisible(showsScales);
     }
@@ -318,6 +366,10 @@ void ScalesPanel::resized()
     };
     placeLabelled(rootLabel_, kRootLabel, root_, kRootMenuWidth);
     placeLabelled(familyLabel_, kFamilyLabel, family_, kFamilyMenuWidth);
+    detect_.setBounds(filterRow.removeFromRight(textWidth(textFont(*this), kDetectLabel) + 2 * gap));
+    filterRow.removeFromRight(gap);
+    filterRow.removeFromLeft(widthForFont(*this, Metrics::kGutter));
+    rankedByArea_ = filterRow;
     area.removeFromTop(gap);
 
     header_ = area.removeFromTop(juce::roundToInt(smallFont(*this).getHeight()) + gap);
@@ -337,6 +389,7 @@ void ScalesPanel::paint(juce::Graphics& g)
     g.setColour(palette.dimText);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);
     g.drawText(kFamilyLabel, familyLabel_, juce::Justification::centredLeft, false);
+    g.drawText(textOf(model_.rankedBy), rankedByArea_, juce::Justification::centredRight, true);
 
     g.setFont(smallFont(*this));
     const auto columns = columnsIn(header_.withWidth(list_.getVisibleRowWidth()));

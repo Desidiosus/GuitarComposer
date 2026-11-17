@@ -23,6 +23,7 @@ struct SectionTab
     std::string name;
     std::optional<sketch::SectionRole> role{};
     bool cleared = false;
+    bool hasChords = false;
 
     bool operator==(const SectionTab&) const = default;
 };
@@ -31,6 +32,7 @@ struct SectionTabsModel
 {
     std::vector<SectionTab> tabs;
     sketch::SectionId open{};
+    std::vector<sketch::SectionId> selected;
 
     bool operator==(const SectionTabsModel&) const = default;
 };
@@ -41,6 +43,8 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     struct Callbacks
     {
         std::function<void(sketch::SectionId)> opened;
+        std::function<void(sketch::SectionId)> selectionToggled;
+        std::function<void(sketch::SectionId)> detectAsked;
         std::function<void()> added;
         std::function<void(sketch::SectionId, std::string)> renamed;
         std::function<void(sketch::SectionId)> duplicated;

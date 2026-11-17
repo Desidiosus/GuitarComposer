@@ -57,6 +57,7 @@ struct Palette
     juce::Colour error;
     juce::Colour sectionPanel;
     juce::Colour closedTab;
+    juce::Colour selectedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;
     std::array<FretboardColours, kFretboardColourCount> fretboard;

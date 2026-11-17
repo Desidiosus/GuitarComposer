@@ -4,6 +4,7 @@
 #include "engine/theory/pitch/Arithmetic.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
+#include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/fretboard/EditCursors.h"
 
@@ -18,11 +19,6 @@ namespace
 
 const Hint kBoardHint{.label = "Fretboard", .text = "Click a note to hear it."};
 constexpr std::int32_t kCursorSize = 24;
-#if JUCE_MAC
-constexpr std::string_view kEditClick = "Cmd+click";
-#else
-constexpr std::string_view kEditClick = "Ctrl+click";
-#endif
 
 struct NoteLook
 {
@@ -197,7 +193,7 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
                          model_.display);
     if (model_.selected)
     {
-        text = editHint(*model_.selected, clickAt(*cell), text, kEditClick, model_.scale, model_.display);
+        text = editHint(*model_.selected, clickAt(*cell), text, kCommandClick, model_.scale, model_.display);
     }
     setHint(*this, {.label = "Note", .text = juce::String::fromUTF8(text.c_str())});
 }
