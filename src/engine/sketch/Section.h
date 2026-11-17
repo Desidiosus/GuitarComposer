@@ -133,6 +133,7 @@ void moveSlotStart(Section& section, std::size_t index, double startBeats, doubl
 
 void clearSection(Section& section);
 [[nodiscard]] bool isCleared(const Section& section);
+[[nodiscard]] bool hasChords(const Section& section);
 /// Empty \p sections means every section.
 [[nodiscard]] bool isChosen(const Section& section, std::span<const SectionId> sections);
 [[nodiscard]] std::string sectionNameFrom(std::string_view name);

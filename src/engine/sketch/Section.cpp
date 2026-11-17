@@ -418,6 +418,11 @@ bool isCleared(const Section& section)
     return section == Section{.name = section.name};
 }
 
+bool hasChords(const Section& section)
+{
+    return std::ranges::any_of(section.slots, [](const ChordSlot& slot) { return slot.chord.has_value(); });
+}
+
 bool isChosen(const Section& section, const std::span<const SectionId> sections)
 {
     return sections.empty() || std::ranges::contains(sections, section.id);
