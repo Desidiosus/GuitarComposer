@@ -62,6 +62,8 @@ target_sources(GuitarComposer PRIVATE
     sketch/ChordRowLayout.cpp
     sketch/TabRowLayout.cpp
     sketch/SectionFocus.cpp
+    sketch/ScaleText.cpp
+    sketch/ScaleRows.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/Theme.cpp

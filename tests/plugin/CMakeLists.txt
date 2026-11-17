@@ -25,6 +25,8 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         sketch/ChordRowLayoutTest.cpp
         sketch/TabRowLayoutTest.cpp
         sketch/SectionFocusTest.cpp
+        sketch/ScaleTextTest.cpp
+        sketch/ScaleRowsTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp
@@ -45,7 +47,9 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleFit.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordRowLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/TabRowLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/SectionFocus.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/SectionFocus.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleText.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleRows.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE
