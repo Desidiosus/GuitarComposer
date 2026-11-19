@@ -25,6 +25,7 @@ struct Palette
     juce::Colour background;
     juce::Colour panel;
     juce::Colour raised;
+    juce::Colour rowStripe;
     juce::Colour outline;
     juce::Colour text;
     juce::Colour dimText;

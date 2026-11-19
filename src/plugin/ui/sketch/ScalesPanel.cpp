@@ -264,9 +264,9 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, co
     const auto& palette = paletteOf(*this);
     const bool isCurrent = currentRow_ == row;
     const auto area = juce::Rectangle(width, height);
-    if (isCurrent)
+    if (isCurrent || row % 2 == 1)
     {
-        g.setColour(palette.selection);
+        g.setColour(isCurrent ? palette.selection : palette.rowStripe);
         g.fillRect(area);
     }
 
