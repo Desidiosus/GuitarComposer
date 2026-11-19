@@ -41,6 +41,7 @@ constexpr float kBrightnessMarkCornerRadius = 1.0f;
 constexpr double kDarkest = -1.0;
 constexpr double kBrightest = 1.0;
 constexpr float kPlayIconScale = 0.55f;
+constexpr std::int32_t kHeaderLineThickness = 1;
 
 bool hasAnyChoice(const DetectChoices& detect)
 {
@@ -398,6 +399,9 @@ void ScalesPanel::paint(juce::Graphics& g)
     drawInColumn(g, "Chords that fit", columns.chordsFit);
     drawInColumn(g, "Mode", columns.mode);
     drawInColumn(g, juce::String::fromUTF8("Dark \xe2\x80\x93 bright"), columns.brightness);
+
+    g.setColour(palette.outline);
+    g.fillRect(header_.withTop(header_.getBottom() - kHeaderLineThickness));
 }
 
 } // namespace guitarcomposer::plugin
