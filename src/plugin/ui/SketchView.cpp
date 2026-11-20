@@ -465,11 +465,13 @@ SketchView::ViewState SketchView::readViewState() const
                              .scale = {},
                              .open = {},
                              .selected = {},
-                             .rankedBy = {}};
+                             .rankedBy = {},
+                             .colour = {}};
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
     state.scale = songScaleOf(state.sketch);
+    state.colour = processor_.scaleColour();
     return state;
 }
 
@@ -626,7 +628,8 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
     const auto display = displayOptionsOf(state.chordNames);
     return {.scaleName = theory::formatKey(*state.scale, display.accidentals),
             .detected = !state.sketch.scale,
-            .chips = scaleChips(*state.scale, ScaleColour::Triads, embeddedCatalogue(), display)};
+            .colour = state.colour,
+            .chips = scaleChips(*state.scale, state.colour, embeddedCatalogue(), display)};
 }
 
 ScaleBar::Callbacks SketchView::scaleBarCallbacks()
@@ -639,7 +642,13 @@ ScaleBar::Callbacks SketchView::scaleBarCallbacks()
                 draggedChord_ = chipChord(chip);
                 editor_.finishTyping();
             },
-            .nameClicked = [this] { scalesPanel_.showScales(); }};
+            .nameClicked = [this] { scalesPanel_.showScales(); },
+            .colourChosen =
+                [this](const ScaleColour colour)
+            {
+                processor_.setScaleColour(colour);
+                refresh();
+            }};
 }
 
 sketch::SketchChord SketchView::chipChord(const ScaleChip& chip) const

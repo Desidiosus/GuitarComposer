@@ -2,8 +2,10 @@
 #pragma once
 
 #include "plugin/sketch/ScaleChips.h"
+#include "plugin/sketch/ScaleColour.h"
 #include "plugin/ui/components/IconButton.h"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -23,6 +25,7 @@ class ScaleBar final : public juce::Component
     {
         std::optional<std::string> scaleName;
         bool detected = false;
+        ScaleColour colour = kDefaultScaleColour;
         std::vector<ScaleChip> chips;
 
         bool operator==(const Model&) const = default;
@@ -34,6 +37,7 @@ class ScaleBar final : public juce::Component
         std::function<void(const ScaleChip& chip)> chipClicked;
         std::function<void(const ScaleChip& chip)> dragStarted;
         std::function<void()> nameClicked;
+        std::function<void(ScaleColour colour)> colourChosen;
     };
 
     explicit ScaleBar(Callbacks callbacks);
@@ -47,7 +51,16 @@ class ScaleBar final : public juce::Component
 
   private:
     class Chip;
-    class Name;
+    class TextLink;
+
+    struct LinkLook
+    {
+        juce::Font font;
+        juce::String text;
+        juce::Colour colour;
+        juce::Justification justification;
+        std::int32_t inset = 0;
+    };
 
     struct TextAreas
     {
@@ -56,21 +69,28 @@ class ScaleBar final : public juce::Component
         juce::Rectangle<float> tag;
     };
 
+    [[nodiscard]] std::array<Component*, 3> colourControls();
     void updateHint();
     [[nodiscard]] juce::Font nameFont() const;
     [[nodiscard]] juce::String nameText() const;
+    [[nodiscard]] LinkLook nameLook() const;
+    [[nodiscard]] LinkLook chipTypeLook() const;
     void showChips();
+    void showColourMenu();
+    void clickName() const;
+    void chooseColour(ScaleColour colour) const;
     [[nodiscard]] TextAreas textAreas() const;
-    void layOutChips(juce::Rectangle<std::int32_t> chipArea);
+    void layOutChips() const;
 
     Callbacks callbacks_;
     Model model_;
-    std::unique_ptr<Name> name_;
+    std::unique_ptr<TextLink> name_;
     IconButton play_;
     std::vector<std::unique_ptr<Chip>> chips_;
-    juce::Label chipType_;
+    std::unique_ptr<TextLink> chipType_;
     IconButton previousType_;
     IconButton nextType_;
+    juce::Rectangle<std::int32_t> chipArea_;
 };
 
 } // namespace guitarcomposer::plugin

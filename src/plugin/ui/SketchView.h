@@ -54,6 +54,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
         sketch::SectionId open{};
         std::vector<sketch::SectionId> selected;
         std::vector<sketch::SectionId> rankedBy;
+        ScaleColour colour = kDefaultScaleColour;
 
         bool operator==(const ViewState&) const = default;
     };

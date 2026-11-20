@@ -8,7 +8,9 @@
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
-#include <initializer_list>
+#include <array>
+#include <functional>
+#include <string>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -27,11 +29,14 @@ constexpr auto kNameHint = "Click to see the scales that match.";
 constexpr auto kNoScaleNameHint = "Click to pick a scale in the Scales tab.";
 constexpr auto kPlayHint = "Play the scale's chords.";
 constexpr auto kChipHint = "Click to play. Drag onto the chords to add it.";
-constexpr auto kChipTypeText = "Triads";
-constexpr auto kChipTypeHint = "More chord types come later.";
+constexpr auto kChipTypeHint = "Click to pick a chord type.";
+constexpr auto kPreviousTypeHint = "Show the previous chord type.";
+constexpr auto kNextTypeHint = "Show the next chord type.";
 
 constexpr std::int32_t kItemGap = 10;
 constexpr std::int32_t kChipGap = 4;
+// Fits the extension names. Inversion names end in an ellipsis.
+constexpr std::int32_t kChipTypeTextWidth = 56;
 constexpr std::int32_t kChipTextInset = 8;
 constexpr std::int32_t kTagPadding = 8;
 constexpr std::int32_t kDragThreshold = 4;
@@ -44,6 +49,16 @@ constexpr float kChipCornerRadius = 4.0f;
 constexpr float kChipHoverBrightness = 0.15f;
 constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.55f};
 
+juce::String colourText(const ScaleColour colour)
+{
+    return juce::String(std::string(colourName(colour)));
+}
+
+juce::String noChipsText(const ScaleColour colour)
+{
+    return "This scale has no " + colourText(colour) + ".";
+}
+
 const char* hintTextOf(const ScaleBar::Model& model)
 {
     if (!model.scaleName)
@@ -51,6 +66,27 @@ const char* hintTextOf(const ScaleBar::Model& model)
         return kNoScaleHint;
     }
     return model.detected ? kDetectedHint : kPickedHint;
+}
+
+std::int32_t menuIdOf(const ScaleColour colour)
+{
+    return static_cast<std::int32_t>(colour) + 1;
+}
+
+ScaleColour colourOfMenuId(const std::int32_t id)
+{
+    return static_cast<ScaleColour>(id - 1);
+}
+
+float shownTextWidth(const juce::Font& font, const juce::String& text, const juce::Rectangle<float> area)
+{
+    return std::min(static_cast<float>(textWidth(font, text)), area.getWidth());
+}
+
+void fillUnderline(const juce::Graphics& g, const juce::Font& font, const juce::Rectangle<float> textArea)
+{
+    g.fillRect(textArea.getX(), textArea.getCentreY() + font.getDescent() + kUnderlineGap, textArea.getWidth(),
+               kUnderlineThickness);
 }
 
 juce::Rectangle<std::int32_t> squareAt(const juce::Rectangle<std::int32_t> column, const std::int32_t size)
@@ -128,10 +164,11 @@ class ScaleBar::Chip final : public Component
     std::size_t index_;
 };
 
-class ScaleBar::Name final : public juce::Component
+class ScaleBar::TextLink final : public Component
 {
   public:
-    explicit Name(ScaleBar& bar) : bar_(bar)
+    TextLink(std::function<LinkLook()> look, std::function<void()> clicked)
+        : look_(std::move(look)), clicked_(std::move(clicked))
     {
         setRepaintsOnMouseActivity(true);
         setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -139,37 +176,36 @@ class ScaleBar::Name final : public juce::Component
 
     void paint(juce::Graphics& g) override
     {
-        const auto& palette = paletteOf(*this);
-        const auto font = bar_.nameFont();
-        const auto text = bar_.nameText();
-        const auto area = getLocalBounds().toFloat();
+        const auto [font, text, colour, justification, inset] = look_();
+        const auto area = getLocalBounds().reduced(inset, 0).toFloat();
         g.setFont(font);
-        g.setColour(bar_.model_.scaleName ? palette.text : palette.dimText);
-        g.drawText(text, area, juce::Justification::centredLeft, true);
+        g.setColour(colour);
+        g.drawText(text, area, justification, true);
         if (isMouseOver())
         {
-            const auto underlineY = area.getCentreY() + font.getDescent() + kUnderlineGap;
-            g.fillRect(area.getX(), underlineY, std::min(static_cast<float>(textWidth(font, text)), area.getWidth()),
-                       kUnderlineThickness);
+            const juce::Rectangle textArea{shownTextWidth(font, text, area), area.getHeight()};
+            fillUnderline(g, font, justification.appliedToRectangle(textArea, area));
         }
     }
 
     void mouseUp(const juce::MouseEvent& event) override
     {
-        if (event.mouseWasClicked() && bar_.callbacks_.nameClicked)
+        if (event.mouseWasClicked())
         {
-            bar_.callbacks_.nameClicked();
+            clicked_();
         }
     }
 
   private:
-    ScaleBar& bar_;
+    std::function<LinkLook()> look_;
+    std::function<void()> clicked_;
 };
 
 ScaleBar::ScaleBar(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), name_(std::make_unique<Name>(*this)),
+    : callbacks_(std::move(callbacks)),
+      name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
       play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kBarButtonStyle),
-      chipType_({}, kChipTypeText),
+      chipType_(std::make_unique<TextLink>([this] { return chipTypeLook(); }, [this] { showColourMenu(); })),
       previousType_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
                     kBarButtonStyle),
       nextType_("Next chord type", iconPath(BinaryData::chevron_right_svg, BinaryData::chevron_right_svgSize),
@@ -183,25 +219,31 @@ ScaleBar::ScaleBar(Callbacks callbacks)
         }
     };
     setHint(play_, {.label = kScaleLabel, .text = kPlayHint});
-    for (auto* typeControl : std::initializer_list<juce::Component*>{&chipType_, &previousType_, &nextType_})
+    previousType_.onClick = [this] { chooseColour(steppedColour(model_.colour, -1)); };
+    nextType_.onClick = [this] { chooseColour(steppedColour(model_.colour, 1)); };
+    setHint(previousType_, {.label = kScaleLabel, .text = kPreviousTypeHint});
+    setHint(nextType_, {.label = kScaleLabel, .text = kNextTypeHint});
+    setHint(*chipType_, {.label = kScaleLabel, .text = kChipTypeHint});
+    for (auto* control : colourControls())
     {
-        setHint(*typeControl, {.label = kScaleLabel, .text = kChipTypeHint});
-        addChildComponent(*typeControl);
+        addChildComponent(*control);
     }
-    chipType_.setJustificationType(juce::Justification::centred);
     // Focus stays with the chord row, so typing commits when a chip lands and the keys act on the picked chord.
     for (auto* button : {&play_, &previousType_, &nextType_})
     {
         button->setWantsKeyboardFocus(false);
     }
-    previousType_.setEnabled(false);
-    nextType_.setEnabled(false);
     addChildComponent(play_);
     addAndMakeVisible(*name_);
     updateHint();
 }
 
 ScaleBar::~ScaleBar() = default;
+
+std::array<juce::Component*, 3> ScaleBar::colourControls()
+{
+    return {chipType_.get(), &previousType_, &nextType_};
+}
 
 void ScaleBar::setModel(Model model)
 {
@@ -219,6 +261,7 @@ void ScaleBar::setModel(Model model)
     resized();
     repaint();
     name_->repaint();
+    chipType_->repaint();
 }
 
 std::int32_t ScaleBar::preferredHeight() const
@@ -239,7 +282,25 @@ juce::Font ScaleBar::nameFont() const
 
 juce::String ScaleBar::nameText() const
 {
-    return model_.scaleName ? juce::String::fromUTF8(model_.scaleName->c_str()) : juce::String(kNoScaleText);
+    return model_.scaleName ? textOf(*model_.scaleName) : juce::String(kNoScaleText);
+}
+
+ScaleBar::LinkLook ScaleBar::nameLook() const
+{
+    const auto& palette = paletteOf(*this);
+    return {.font = nameFont(),
+            .text = nameText(),
+            .colour = model_.scaleName ? palette.text : palette.dimText,
+            .justification = juce::Justification::centredLeft};
+}
+
+ScaleBar::LinkLook ScaleBar::chipTypeLook() const
+{
+    return {.font = fontOfHeight(*this, Metrics::kStatusFontHeight),
+            .text = colourText(model_.colour),
+            .colour = paletteOf(*this).dimText,
+            .justification = juce::Justification::centred,
+            .inset = widthForFont(*this, Metrics::kGap)};
 }
 
 // Deleting the dragged chip would cancel its drag, so spare chips are hidden and kept.
@@ -258,6 +319,48 @@ void ScaleBar::showChips()
             chips_[index]->showChip();
         }
         chips_[index]->setVisible(shown);
+    }
+}
+
+void ScaleBar::showColourMenu()
+{
+    juce::PopupMenu menu;
+    for (const auto family : kColourFamilies)
+    {
+        juce::PopupMenu colours;
+        for (const auto colour : kScaleColours)
+        {
+            if (familyOf(colour) == family)
+            {
+                colours.addItem(menuIdOf(colour), colourText(colour), true, colour == model_.colour);
+            }
+        }
+        menu.addSubMenu(juce::String(std::string(familyName(family))), colours, true, nullptr,
+                        familyOf(model_.colour) == family);
+    }
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(chipType_.get()),
+                       [safe = SafePointer(this)](const std::int32_t chosen)
+                       {
+                           if (safe != nullptr && chosen != 0)
+                           {
+                               safe->chooseColour(colourOfMenuId(chosen));
+                           }
+                       });
+}
+
+void ScaleBar::clickName() const
+{
+    if (callbacks_.nameClicked)
+    {
+        callbacks_.nameClicked();
+    }
+}
+
+void ScaleBar::chooseColour(const ScaleColour colour) const
+{
+    if (callbacks_.colourChosen)
+    {
+        callbacks_.colourChosen(colour);
     }
 }
 
@@ -287,12 +390,15 @@ void ScaleBar::resized()
 {
     const auto text = textAreas();
     name_->setBounds(text.name.getSmallestIntegerContainer());
-    const bool hasChips = !model_.chips.empty();
-    for (auto* control : std::initializer_list<juce::Component*>{&play_, &chipType_, &previousType_, &nextType_})
+    // Some colours give no chips for some scales, and the colour controls are then the only way back.
+    const bool hasScale = model_.scaleName.has_value();
+    for (auto* control : colourControls())
     {
-        control->setVisible(hasChips);
+        control->setVisible(hasScale);
     }
-    if (!hasChips)
+    play_.setVisible(hasScale && !model_.chips.empty());
+    chipArea_ = {};
+    if (!hasScale)
     {
         return;
     }
@@ -306,28 +412,26 @@ void ScaleBar::resized()
     nextType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
     area.removeFromRight(widthForFont(*this, kChipGap));
     previousType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
-    const auto font = fontOfHeight(*this, Metrics::kStatusFontHeight);
-    chipType_.setFont(font);
-    chipType_.setColour(juce::Label::textColourId, paletteOf(*this).dimText);
-    chipType_.setBounds(area.removeFromRight(textWidth(font, kChipTypeText) + 2 * widthForFont(*this, Metrics::kGap)));
+    chipType_->setBounds(area.removeFromRight(widthForFont(*this, kChipTypeTextWidth + 2 * Metrics::kGap)));
     area.removeFromRight(gap);
 
     play_.setBounds(squareAt(area.removeFromLeft(buttonSize), buttonSize));
     area.removeFromLeft(gap);
 
-    layOutChips(area.reduced(0, widthForFont(*this, Metrics::kGap) / 2));
+    chipArea_ = area.reduced(0, widthForFont(*this, Metrics::kGap) / 2);
+    layOutChips();
 }
 
-void ScaleBar::layOutChips(const juce::Rectangle<std::int32_t> chipArea)
+void ScaleBar::layOutChips() const
 {
     const auto chipGap = widthForFont(*this, kChipGap);
     const auto count = static_cast<std::int32_t>(model_.chips.size());
-    const auto span = chipArea.getWidth() + chipGap;
+    const auto span = chipArea_.getWidth() + chipGap;
     for (std::int32_t index = 0; index < count; ++index)
     {
-        const auto left = chipArea.getX() + span * index / count;
-        const auto right = chipArea.getX() + span * (index + 1) / count - chipGap;
-        chips_[static_cast<std::size_t>(index)]->setBounds(chipArea.withLeft(left).withRight(right));
+        const auto left = chipArea_.getX() + span * index / count;
+        const auto right = chipArea_.getX() + span * (index + 1) / count - chipGap;
+        chips_[static_cast<std::size_t>(index)]->setBounds(chipArea_.withLeft(left).withRight(right));
     }
 }
 
@@ -340,6 +444,11 @@ void ScaleBar::paint(juce::Graphics& g)
     g.setFont(textFont(*this));
     g.setColour(palette.dimText);
     g.drawText(kScaleLabel, areas.label, juce::Justification::centredLeft, false);
+
+    if (model_.chips.empty() && !chipArea_.isEmpty())
+    {
+        g.drawText(noChipsText(model_.colour), chipArea_.toFloat(), juce::Justification::centredLeft, true);
+    }
 
     if (areas.tag.isEmpty())
     {
