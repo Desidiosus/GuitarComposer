@@ -58,6 +58,7 @@ target_sources(GuitarComposer PRIVATE
     sketch/ChordText.cpp
     sketch/ChordPlacement.cpp
     sketch/ScaleChips.cpp
+    sketch/ScaleColour.cpp
     sketch/ScaleFit.cpp
     sketch/ChordRowLayout.cpp
     sketch/TabRowLayout.cpp

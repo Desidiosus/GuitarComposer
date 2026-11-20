@@ -626,7 +626,7 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
     const auto display = displayOptionsOf(state.chordNames);
     return {.scaleName = theory::formatKey(*state.scale, display.accidentals),
             .detected = !state.sketch.scale,
-            .chips = scaleChips(*state.scale, embeddedCatalogue(), display)};
+            .chips = scaleChips(*state.scale, ScaleColour::Triads, embeddedCatalogue(), display)};
 }
 
 ScaleBar::Callbacks SketchView::scaleBarCallbacks()

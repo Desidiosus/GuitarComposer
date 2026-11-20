@@ -110,11 +110,18 @@ TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
     CHECK(qualitiesFitting(cMajor, 8, testCatalogue()).empty());
 }
 
-TEST_CASE("pentatonic scales take their parent's chords", "[diatonic]")
+TEST_CASE("pentatonic and blues scales take their parent's chords", "[diatonic]")
 {
     const auto aMinor = key(Letter::A, 0, "aeolian");
     CHECK(chordScaleOf(key(Letter::A, 0, "minor-pentatonic"), shippedCatalogue()) == aMinor);
+    CHECK(chordScaleOf(key(Letter::A, 0, "blues"), shippedCatalogue()) == aMinor);
     CHECK(chordScaleOf(key(Letter::C, 0, "major-pentatonic"), shippedCatalogue()) == key(Letter::C, 0, "major"));
+}
+
+TEST_CASE("a pentatonic with a non-blue outside note keeps its own chords", "[diatonic]")
+{
+    const auto cKumoi = key(Letter::C, 0, "kumoi");
+    CHECK(chordScaleOf(cKumoi, shippedCatalogue()) == cKumoi);
 }
 
 TEST_CASE("seven-note scales keep their own chords", "[diatonic]")

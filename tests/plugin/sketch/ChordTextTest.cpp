@@ -129,6 +129,14 @@ TEST_CASE("pentatonic songs fit chords by the pentatonic's own notes", "[chord-t
     CHECK(fitOf(slot("F", kCommonTimeBar), pentatonic) == ScaleFit::OneNoteOutside);
 }
 
+TEST_CASE("a blues song keeps its blue note inside", "[chord-text]")
+{
+    const auto blues = key(theory::Letter::A, 0, "blues");
+
+    CHECK(fitOf(slot("Adim", kCommonTimeBar), blues) == ScaleFit::Inside);
+    CHECK(fitOf(slot("F", kCommonTimeBar), blues) == ScaleFit::OneNoteOutside);
+}
+
 TEST_CASE("typing a chord name reads the chord", "[chord-text]")
 {
     CHECK(readTyping("Am7", "", std::nullopt) == TypingOutcome{TypedName{chordOf("Am7")}});

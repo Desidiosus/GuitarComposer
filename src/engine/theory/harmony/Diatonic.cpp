@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/theory/harmony/Diatonic.h"
 
+#include "engine/theory/Constants.h"
+#include "engine/theory/pitch/PitchClassSet.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -15,6 +18,14 @@ namespace
 {
 
 constexpr std::array<std::string_view, 2> kParentScaleIds{"major", "aeolian"};
+
+// A blue note sits a half step between two parent notes, so it passes without changing the chords.
+bool fitsParent(const PitchClassSet scale, const PitchClassSet parent)
+{
+    const auto shared = scale & parent;
+    return std::ranges::all_of((scale - parent).pitchClasses(), [&](const std::int32_t pitchClass)
+                               { return shared.contains(pitchClass - 1) && shared.contains(pitchClass + 1); });
+}
 
 struct ToneRequest
 {
@@ -153,7 +164,7 @@ std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std:
 // Stacking thirds in a pentatonic leaves most degrees without a triad.
 Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue)
 {
-    if (scale.isHeptatonic())
+    if (scale.size() >= kLettersPerOctave)
     {
         return scale;
     }
@@ -161,8 +172,7 @@ Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue)
     {
         if (const auto* type = catalogue.scale(id))
         {
-            const Scale parent(scale.tonic(), *type);
-            if (scale.pitchClasses().isSubsetOf(parent.pitchClasses()))
+            if (const Scale parent(scale.tonic(), *type); fitsParent(scale.pitchClasses(), parent.pitchClasses()))
             {
                 return parent;
             }

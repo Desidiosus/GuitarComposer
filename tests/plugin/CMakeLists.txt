@@ -22,6 +22,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         sketch/ChordTextTest.cpp
         sketch/ChordPlacementTest.cpp
         sketch/ScaleChipsTest.cpp
+        sketch/ScaleColourTest.cpp
         sketch/ChordRowLayoutTest.cpp
         sketch/TabRowLayoutTest.cpp
         sketch/SectionFocusTest.cpp
@@ -46,6 +47,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordText.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordPlacement.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleChips.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleColour.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleFit.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordRowLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/TabRowLayout.cpp
