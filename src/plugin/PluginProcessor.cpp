@@ -263,6 +263,18 @@ void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
     openSection_ = id;
 }
 
+ScaleColour GuitarComposerProcessor::scaleColour() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return scaleColour_;
+}
+
+void GuitarComposerProcessor::setScaleColour(const ScaleColour colour)
+{
+    const juce::ScopedLock lock(stateLock_);
+    scaleColour_ = colour;
+}
+
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
     PluginState state;
@@ -272,6 +284,7 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
         state.instrument = instrument_;
         state.sketch = history_.sketch();
         state.openSection = openSection_;
+        state.scaleColour = scaleColour_;
     }
     if (const auto xml = stateXml(state); xml != nullptr)
     {
@@ -298,6 +311,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         instrument_ = restored->instrument;
         history_.reset(std::move(restored->sketch));
         openSection_ = restored->openSection;
+        scaleColour_ = restored->scaleColour;
         previewSound_.store(restored->previewSound);
     }
     sendChangeMessage();

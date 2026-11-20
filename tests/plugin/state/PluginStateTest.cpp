@@ -2,6 +2,7 @@
 #include "plugin/state/PluginState.h"
 
 #include "StateTestData.h"
+#include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -84,6 +85,31 @@ TEST_CASE("the open section loads back open", "[state]")
     CHECK(restored.openSection == restored.sketch.sections[1].id);
 }
 
+TEST_CASE("every scale colour loads back", "[state]")
+{
+    for (const auto colour : kScaleColours)
+    {
+        PluginState state;
+        state.scaleColour = colour;
+
+        CHECK(testdata::restoredFrom(*stateXml(state)).scaleColour == colour);
+    }
+}
+
+TEST_CASE("triads is not saved as a scale colour", "[state]")
+{
+    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleColour"));
+}
+
+TEST_CASE("an unknown or missing scale colour loads as triads", "[state]")
+{
+    auto unknown = testdata::savedState(kCurrentStateVersion);
+    unknown.setAttribute("scaleColour", "purple");
+
+    CHECK(testdata::restoredFrom(unknown).scaleColour == ScaleColour::Triads);
+    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleColour == ScaleColour::Triads);
+}
+
 TEST_CASE("saving keeps the stored XML layout", "[state]")
 {
     PluginState state;
@@ -92,8 +118,10 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     state.previewSound = false;
     state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
     state.openSection = state.sketch.sections.front().id;
+    state.scaleColour = ScaleColour::SecondInversion;
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
-          R"(<GuitarComposerState formatVersion="4" previewSound="0" openSection="00000000000004d2">)"
+          R"(<GuitarComposerState formatVersion="4" previewSound="0" openSection="00000000000004d2")"
+          R"( scaleColour="second-inversion">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
           R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
 }

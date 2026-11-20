@@ -9,6 +9,23 @@
 namespace guitarcomposer::plugin
 {
 
+namespace
+{
+
+constexpr Names<ScaleColour, 9> kScaleColourIds{{
+    {ScaleColour::Triads, "triads"},
+    {ScaleColour::Sevenths, "sevenths"},
+    {ScaleColour::Ninths, "ninths"},
+    {ScaleColour::Elevenths, "elevenths"},
+    {ScaleColour::Thirteenths, "thirteenths"},
+    {ScaleColour::Sus2, "sus2"},
+    {ScaleColour::Sus4, "sus4"},
+    {ScaleColour::FirstInversion, "first-inversion"},
+    {ScaleColour::SecondInversion, "second-inversion"},
+}};
+
+} // namespace
+
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
 {
     juce::ValueTree tree(ids::kState,
@@ -18,6 +35,10 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
     if (state.openSection != sketch::SectionId{})
     {
         tree.setProperty(ids::kOpenSection, sectionIdText(state.openSection), nullptr);
+    }
+    if (state.scaleColour != kDefaultScaleColour)
+    {
+        writeChoice(tree, ids::kScaleColour, kScaleColourIds, state.scaleColour);
     }
     return tree.createXml();
 }
@@ -48,6 +69,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     {
         state.openSection = *open;
     }
+    state.scaleColour = findChoice(saved.getProperty(ids::kScaleColour), kScaleColourIds).value_or(kDefaultScaleColour);
     return state;
 }
 

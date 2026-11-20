@@ -10,6 +10,7 @@
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
+#include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <array>
@@ -76,6 +77,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project, so the open tab survives closing the window. Switching tabs is not an undo step.
     sketch::SectionId openSection() const;
     void setOpenSection(sketch::SectionId id);
+    /// Saved with the project. Switching colours is not an undo step.
+    ScaleColour scaleColour() const;
+    void setScaleColour(ScaleColour colour);
     sketch::Sketch sketch() const;
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void beginSketchGesture(std::string_view stepName);
@@ -120,6 +124,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     SongInstrument instrument_;
     sketch::History history_;
     sketch::SectionId openSection_{};
+    ScaleColour scaleColour_ = kDefaultScaleColour;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif
