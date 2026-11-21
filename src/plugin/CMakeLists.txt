@@ -76,6 +76,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/ConfirmPopup.cpp
     ui/components/SegmentedChoice.cpp
     ui/components/SwatchMenu.cpp
+    ui/components/SearchField.cpp
     ui/components/Switch.cpp
     ui/components/NumberStepper.cpp
     ui/components/FretRegionChoice.cpp

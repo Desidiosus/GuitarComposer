@@ -27,31 +27,16 @@ const Hint kSearchedChordTypeHint{.label = "Chord type",
                                   .text = "Your search picks the chord type. Clear the search to choose here."};
 
 constexpr std::int32_t kCountLines = 3;
-constexpr float kClearCrossInset = 0.3f;
 
 } // namespace
 
-LibraryFilters::ClearButton::ClearButton() : Button("Clear search") {}
-
-void LibraryFilters::ClearButton::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
+LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed)
+    : changed_(std::move(changed)),
+      search_("Search chords and shapes",
+              {.label = "Search", .text = "Find shapes by chord, like Bm9 or C6, or by shape name, like E-shape."},
+              [this](const juce::String& text) { searchChanged(text); })
 {
-    const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat();
-    g.setColour(isMouseOver ? palette.text : palette.dimText);
-    drawCloseIcon(g, area.reduced(area.getWidth() * kClearCrossInset));
-}
-
-LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed) : changed_(std::move(changed))
-{
-    search_.onTextChange = [this] { searchChanged(); };
-    search_.onEscapeKey = [this] { clearSearch(); };
-    setHint(search_,
-            {.label = "Search", .text = "Find shapes by chord, like Bm9 or C6, or by shape name, like E-shape."});
     addAndMakeVisible(search_);
-
-    clear_.onClick = [this] { clearSearch(); };
-    setHint(clear_, {.label = "Clear search", .text = "Empty the search box."});
-    addChildComponent(clear_);
 
     const auto choosing = [this]<typename Value>(Value& field)
     {
@@ -116,10 +101,9 @@ juce::String LibraryFilters::knownText() const
            ".";
 }
 
-void LibraryFilters::searchChanged()
+void LibraryFilters::searchChanged(const juce::String& text)
 {
-    clear_.setVisible(search_.getText().isNotEmpty());
-    filter_.search = search_.getText().toStdString();
+    filter_.search = text.toStdString();
     followSearchedChord();
     notify();
 }
@@ -131,12 +115,6 @@ void LibraryFilters::followSearchedChord()
     setHint(root_, searchPicksChord ? kSearchedRootHint : kRootHint);
     chordType_.setEnabled(!searchPicksChord);
     setHint(chordType_, searchPicksChord ? kSearchedChordTypeHint : kChordTypeHint);
-}
-
-void LibraryFilters::clearSearch()
-{
-    search_.clear();
-    searchChanged();
 }
 
 void LibraryFilters::notify() const
@@ -151,8 +129,6 @@ std::int32_t LibraryFilters::headingHeight() const
 
 void LibraryFilters::lookAndFeelChanged()
 {
-    search_.applyFontToAllText(textFont(*this));
-    search_.setTextToShowWhenEmpty("Search chords and shapes", paletteOf(*this).dimText);
     resized();
 }
 
@@ -164,10 +140,7 @@ void LibraryFilters::parentHierarchyChanged()
 void LibraryFilters::resized()
 {
     auto area = getLocalBounds();
-    auto searchRow = area.removeFromTop(Metrics::kControlHeight);
-    search_.setBounds(searchRow);
-    search_.setBorder({1, 1, 1, Metrics::kControlHeight});
-    clear_.setBounds(searchRow.removeFromRight(Metrics::kControlHeight));
+    search_.setBounds(area.removeFromTop(Metrics::kControlHeight));
 
     const auto width = area.getWidth();
     headings_.clear();

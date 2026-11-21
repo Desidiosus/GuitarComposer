@@ -4,6 +4,7 @@
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/theory/DisplayOptions.h"
 #include "plugin/ui/components/ChipChoice.h"
+#include "plugin/ui/components/SearchField.h"
 #include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/library/ChordGroupMenu.h"
@@ -32,18 +33,8 @@ class LibraryFilters final : public juce::Component
     void parentHierarchyChanged() override;
 
   private:
-    class ClearButton final : public juce::Button
-    {
-      public:
-        ClearButton();
-
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-    };
-
-    void searchChanged();
+    void searchChanged(const juce::String& text);
     void followSearchedChord();
-    void clearSearch();
     void notify() const;
     [[nodiscard]] juce::String knownText() const;
     [[nodiscard]] std::int32_t headingHeight() const;
@@ -53,8 +44,7 @@ class LibraryFilters final : public juce::Component
     theory::DisplayOptions options_;
     guitar::KnownCounts counts_;
 
-    juce::TextEditor search_;
-    ClearButton clear_;
+    SearchField search_;
     ValueChoice<guitar::ShowFilter, ChipChoice> show_{{{.value = guitar::ShowFilter::All, .option = "All"},
                                                        {.value = guitar::ShowFilter::Common, .option = "Common"},
                                                        {.value = guitar::ShowFilter::Open, .option = "Open"},
