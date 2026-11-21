@@ -125,14 +125,12 @@ TEST_CASE("every scale the product spec lists is present", "[data]")
 
 TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese scales", "[data]")
 {
-    constexpr std::int32_t kExoticTier = 6;
     constexpr std::size_t kTierCount = 8;
     const std::map<std::string, std::int32_t> namedTiers{
         {"major", 0},
         {"aeolian", 0},
         {"harmonic-minor", 1},
         {"harmonic-major", 1},
-        {"melodic-minor", 1},
         {"mixolydian", 2},
         {"major-pentatonic", 3},
         {"minor-pentatonic", 3},
@@ -146,6 +144,7 @@ TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese 
         {"phrygian", 5},
         {"lydian", 5},
         {"locrian", 5},
+        {"melodic-minor", 5},
         {"whole-tone", 7},
         {"hirajoshi", 7},
         {"insen", 7},
@@ -160,6 +159,7 @@ TEST_CASE("scale commonness falls tier by tier from major and minor to Japanese 
     std::map<std::int32_t, std::set<std::int32_t>> valuesByTier;
     for (const auto& scale : shippedCatalogue().scales())
     {
+        constexpr std::int32_t kExoticTier = 6;
         const auto named = namedTiers.find(scale.id);
         valuesByTier[named == namedTiers.end() ? kExoticTier : named->second].insert(scale.commonness);
     }

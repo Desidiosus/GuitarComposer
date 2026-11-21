@@ -308,7 +308,7 @@
       "family": "melodic-minor",
       "parent": "melodic-minor",
       "mode": 1,
-      "commonness": 7,
+      "commonness": 3,
       "formula": [
         "1",
         "2",

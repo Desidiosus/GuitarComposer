@@ -263,8 +263,8 @@ TEST_CASE("a single material note ranks the scales on that tonic first", "[scale
 TEST_CASE("common progressions detect their key", "[key-detection]")
 {
     const std::vector<std::pair<std::string_view, std::string_view>> progressions{
-        {"C F G C", "C Major"},  {"Am F C G", "A Minor"},     {"C Am F G", "C Major"},
-        {"Am G F E", "A Minor"}, {"G F C G", "G Mixolydian"}, {"Dm G C", "D Dorian"},
+        {"C F G C", "C Major"},      {"Am F C G", "A Minor"}, {"C Am F G", "C Major"}, {"Am G F E", "A Minor"},
+        {"G F C G", "G Mixolydian"}, {"Dm G C", "D Dorian"},  {"Dm G", "D Dorian"},    {"Em A", "E Dorian"},
     };
     for (const auto& [progression, key] : progressions)
     {
