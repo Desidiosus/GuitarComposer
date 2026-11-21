@@ -70,13 +70,13 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
                  const std::optional<std::int32_t> dominant)
 {
     const std::int32_t tonic = match.scale.tonic().pitchClass();
-    for (std::size_t index = 0; index < chords.size(); ++index)
+    for (const auto& [tones, root] : chords)
     {
-        const auto& [tones, root] = chords[index];
         if (tones.size() < kFewestChordPitchClasses)
         {
             continue;
         }
+        const bool firstEvaluated = match.evaluatedChords == 0;
         ++match.evaluatedChords;
         if (!tones.isSubsetOf(members))
         {
@@ -86,7 +86,7 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
         if (root == tonic)
         {
             ++match.tonicChords;
-            if (index == 0)
+            if (firstEvaluated)
             {
                 match.firstChordIsTonic = true;
             }

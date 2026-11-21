@@ -181,6 +181,14 @@ TEST_CASE("rows without a matched note are hidden once there is material", "[sca
     }
 }
 
+TEST_CASE("a leading single note doesn't hide a tonic first chord", "[scale-finder]")
+{
+    auto chords = chordsOf({"C", "F", "G"});
+    chords.insert(chords.begin(), Chord(Note(Letter::E, kNatural), std::vector<Interval>{}));
+
+    CHECK(rowNamed(find({.material = {.notes = {}, .chords = chords}}), "C Major").firstChordIsTonic);
+}
+
 TEST_CASE("rows count matched notes and chords with tonic and dominant evidence", "[scale-finder]")
 {
     auto chords = chordsOf({"C", "D"});
