@@ -5,6 +5,7 @@
 #include "engine/theory/scales/Scale.h"
 #include "plugin/sketch/ScaleRows.h"
 #include "plugin/sketch/SectionSelection.h"
+#include "plugin/ui/components/SearchField.h"
 #include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/ValueMenu.h"
 
@@ -86,7 +87,13 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     Tab tab_ = Tab::Scales;
     ValueChoice<Tab> panelChoice_{{{.value = Tab::Scales, .option = juce::String("Scales")},
                                    {.value = Tab::Voicings, .option = juce::String("Voicings")}}};
-    juce::TextEditor search_;
+    SearchField search_{"Search scales",
+                        {.label = "Search", .text = "Find scales by name, like Dorian or blues."},
+                        [this](const juce::String& text)
+                        {
+                            filters_.nameSearch = text.toStdString();
+                            notifyFilters();
+                        }};
     ValueMenu<std::optional<std::int32_t>> root_;
     ValueMenu<std::string> family_;
     juce::TextButton detect_;

@@ -24,7 +24,6 @@ namespace
 constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
-constexpr auto kSearchPlaceholder = "Search scales";
 const juce::String kDetectLabel = juce::String::fromUTF8("Detect from\xe2\x80\xa6");
 
 constexpr std::int32_t kSearchWidth = 240;
@@ -96,13 +95,6 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     setHint(panelChoice_, {.label = "Panel", .text = "Show the scales or the voicings."});
     addAndMakeVisible(panelChoice_);
 
-    search_.onTextChange = [this]
-    {
-        filters_.nameSearch = search_.getText().toStdString();
-        notifyFilters();
-    };
-    search_.onEscapeKey = [this] { search_.setText({}, true); };
-    setHint(search_, {.label = "Search", .text = "Find scales by name, like Dorian or blues."});
     addAndMakeVisible(search_);
 
     root_.setItems(rootEntries());
@@ -333,9 +325,6 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
 
 void ScalesPanel::lookAndFeelChanged()
 {
-    const auto& palette = paletteOf(*this);
-    search_.applyFontToAllText(textFont(*this));
-    search_.setTextToShowWhenEmpty(kSearchPlaceholder, palette.dimText);
     list_.setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     list_.setRowHeight(widthForFont(*this, Metrics::kControlHeight));
     resized();
