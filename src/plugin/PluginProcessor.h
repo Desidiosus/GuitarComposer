@@ -72,7 +72,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::String formatName() const;
     bool previewSoundEnabled() const { return previewSound_.load(); }
-    void setPreviewSoundEnabled(const bool enabled) { previewSound_.store(enabled); }
+    void setPreviewSoundEnabled(bool enabled);
 
     /// Saved with the project, so the open tab survives closing the window. Switching tabs is not an undo step.
     sketch::SectionId openSection() const;
@@ -101,6 +101,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
+    void setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
+    /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
+    void changeSaved(const std::function<bool()>& change);
+    void markProjectChanged();
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     std::optional<sketch::ChangedSection>
     travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);

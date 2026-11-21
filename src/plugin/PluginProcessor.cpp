@@ -152,19 +152,22 @@ guitar::Profile GuitarComposerProcessor::profileWith(const HandSettings& hand) c
 
 void GuitarComposerProcessor::setTuning(const guitar::Tuning& tuning)
 {
-    {
-        const juce::ScopedLock lock(stateLock_);
-        instrument_ = instrument_.withTuning(tuning);
-    }
-    sendSynchronousChangeMessage();
+    setInstrument([&tuning](const SongInstrument& instrument) { return instrument.withTuning(tuning); });
 }
 
 void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 {
-    {
-        const juce::ScopedLock lock(stateLock_);
-        instrument_ = instrument_.withCapo(capo);
-    }
+    setInstrument([capo](const SongInstrument& instrument) { return instrument.withCapo(capo); });
+}
+
+void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
+{
+    changeSaved(
+        [&]
+        {
+            const auto old = std::exchange(instrument_, change(instrument_));
+            return old != instrument_;
+        });
     sendSynchronousChangeMessage();
 }
 
@@ -194,12 +197,19 @@ sketch::Sketch GuitarComposerProcessor::sketch() const
 void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::History&)>& change)
 {
     bool changed = false;
+    bool settled = false;
     {
         const juce::ScopedLock lock(stateLock_);
         changed = change(history_);
+        settled = !history_.inGesture();
     }
     if (changed)
     {
+        // A gesture changes the sketch on every mouse move, so the host hears once when it ends.
+        if (settled)
+        {
+            markProjectChanged();
+        }
         sendChangeMessage();
     }
 }
@@ -271,8 +281,33 @@ ScaleColour GuitarComposerProcessor::scaleColour() const
 
 void GuitarComposerProcessor::setScaleColour(const ScaleColour colour)
 {
-    const juce::ScopedLock lock(stateLock_);
-    scaleColour_ = colour;
+    changeSaved([&] { return std::exchange(scaleColour_, colour) != colour; });
+}
+
+void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
+{
+    if (previewSound_.exchange(enabled) != enabled)
+    {
+        markProjectChanged();
+    }
+}
+
+void GuitarComposerProcessor::changeSaved(const std::function<bool()>& change)
+{
+    bool changed = false;
+    {
+        const juce::ScopedLock lock(stateLock_);
+        changed = change();
+    }
+    if (changed)
+    {
+        markProjectChanged();
+    }
+}
+
+void GuitarComposerProcessor::markProjectChanged()
+{
+    updateHostDisplay(ChangeDetails{}.withNonParameterStateChanged(true));
 }
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
