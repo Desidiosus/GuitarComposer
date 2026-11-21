@@ -83,7 +83,7 @@ void ErrorPopup::place()
     {
         return;
     }
-    auto& anchor = *anchor_;
+    const auto& anchor = *anchor_;
     auto& host = popupHostOf(anchor);
     if (getParentComponent() != &host)
     {
