@@ -54,6 +54,10 @@ void StatusBar::paint(juce::Graphics& g)
 void StatusBar::timerCallback()
 {
     const auto* under = juce::Desktop::getInstance().getMainMouseSource().getComponentUnderMouse();
+    if (under != nullptr && under->isCurrentlyBlockedByAnotherModalComponent())
+    {
+        under = juce::Component::getCurrentlyModalComponent();
+    }
     const bool inside = getParentComponent()->isParentOf(under);
     if (const auto hint = inside ? hintFor(under).value_or(Hint{}) : Hint{}; hint != shown_)
     {

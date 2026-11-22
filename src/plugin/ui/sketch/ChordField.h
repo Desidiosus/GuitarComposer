@@ -37,6 +37,7 @@ class ChordField final : public juce::TextEditor
     [[nodiscard]] std::optional<std::size_t> index() const;
 
     bool keyPressed(const juce::KeyPress& key) override;
+    void inputAttemptWhenModal() override;
 
   private:
     enum class Commit : std::uint8_t
@@ -47,6 +48,7 @@ class ChordField final : public juce::TextEditor
     };
 
     void commit(Commit how);
+    void commitAfterThisClick();
     void checkWhileTyping();
     void checkAfterPause();
     void showProblem(const std::string& message);

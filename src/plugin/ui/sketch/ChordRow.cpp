@@ -25,7 +25,8 @@ constexpr auto kRowHint = "Double-click a chord to type a new one. Drag a chord 
 constexpr auto kAddHint = "Click to add a bar of rest. Double-click to type a chord.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
-constexpr auto kTypingHint = "Type a chord, like Am7 or D/F♯. Press Enter to keep it, or Tab to go on to the next one.";
+constexpr auto kTypingHint =
+    "Type a chord, like Am7 or D/F♯. Press Enter or click anywhere to keep it, or Tab to go on to the next one.";
 constexpr auto kTypeChordItem = "Type chord";
 constexpr auto kDeleteItem = "Delete";
 constexpr std::int32_t kTypeChordId = 1;

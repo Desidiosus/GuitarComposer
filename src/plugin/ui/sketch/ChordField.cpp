@@ -39,7 +39,7 @@ void ChordField::open(const std::size_t index, const std::string& opened, const 
     setText(juce::String::fromUTF8(opened_.c_str()), juce::dontSendNotification);
     place(bounds);
     setVisible(true);
-    grabKeyboardFocus();
+    enterModalState();
     selectAll();
 }
 
@@ -54,8 +54,26 @@ void ChordField::commitQuietly()
     commit(Commit::Quietly);
 }
 
+void ChordField::inputAttemptWhenModal()
+{
+    commitAfterThisClick();
+}
+
+void ChordField::commitAfterThisClick()
+{
+    juce::MessageManager::callAsync(
+        [field = juce::Component::SafePointer(this)]
+        {
+            if (field != nullptr)
+            {
+                field->commitQuietly();
+            }
+        });
+}
+
 void ChordField::close()
 {
+    exitModalState();
     index_.reset();
     pause_.stopTimer();
     popup_.dismiss();
