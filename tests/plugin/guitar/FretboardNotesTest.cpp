@@ -20,6 +20,18 @@ using namespace testdata;
 namespace
 {
 
+constexpr std::int32_t kPitchClassEFlat = 3;
+constexpr std::int32_t kPitchClassG = 7;
+constexpr std::int32_t kPitchClassBFlat = 10;
+constexpr std::int32_t kPitchClassB = 11;
+constexpr std::int32_t kLowEString = 0;
+constexpr std::int32_t kAString = 1;
+constexpr std::int32_t kDString = 2;
+constexpr std::int32_t kGString = 3;
+constexpr std::int32_t kBString = 4;
+constexpr std::int32_t kHighEString = 5;
+constexpr std::int32_t kOpenFret = 0;
+
 std::optional<theory::Scale> gMinor()
 {
     return theory::Scale(theory::Note(theory::Letter::G, theory::kNatural),
@@ -35,50 +47,50 @@ theory::DisplayOptions spelledWith(const theory::SpellingPolicy spelling)
 
 TEST_CASE("the scale root and scale notes get their own roles", "[fretboard-notes]")
 {
-    CHECK(noteRole(7, gMinor()) == NoteRole::Root);
-    CHECK(noteRole(10, gMinor()) == NoteRole::InScale);
-    CHECK(noteRole(11, gMinor()) == NoteRole::Outside);
+    CHECK(noteRole(kPitchClassG, gMinor()) == NoteRole::Root);
+    CHECK(noteRole(kPitchClassBFlat, gMinor()) == NoteRole::InScale);
+    CHECK(noteRole(kPitchClassB, gMinor()) == NoteRole::Outside);
 }
 
 TEST_CASE("with no scale every note is plain", "[fretboard-notes]")
 {
-    CHECK(noteRole(7, std::nullopt) == NoteRole::Plain);
+    CHECK(noteRole(kPitchClassG, std::nullopt) == NoteRole::Plain);
 }
 
 TEST_CASE("labels take the scale spelling", "[fretboard-notes]")
 {
-    CHECK(noteLabel(10, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "B♭");
-    CHECK(noteLabel(3, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "E♭");
+    CHECK(noteLabel(kPitchClassBFlat, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "B♭");
+    CHECK(noteLabel(kPitchClassEFlat, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "E♭");
 }
 
 TEST_CASE("labels follow the sharps setting", "[fretboard-notes]")
 {
-    CHECK(noteLabel(10, std::nullopt, spelledWith(theory::SpellingPolicy::Sharps)) == "A♯");
+    CHECK(noteLabel(kPitchClassBFlat, std::nullopt, spelledWith(theory::SpellingPolicy::Sharps)) == "A♯");
 }
 
 TEST_CASE("hints name the note string and fret", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), 0, 3, 43, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
-          "G2, low E string, fret 3");
+    CHECK(noteHint(guitar::standardTuning(), kLowEString, 3, kG2, std::nullopt,
+                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "G2, low E string, fret 3");
 }
 
 TEST_CASE("hints call the thinnest e the high E string", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), 5, 0, 64, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
-          "E4, high E string, open");
+    CHECK(noteHint(guitar::standardTuning(), kHighEString, kOpenFret, kE4, std::nullopt,
+                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "E4, high E string, open");
 }
 
 TEST_CASE("hints name strings with a unique letter plainly", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), 4, 0, 59, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
-          "B3, B string, open");
+    CHECK(noteHint(guitar::standardTuning(), kBString, kOpenFret, kB3, std::nullopt,
+                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "B3, B string, open");
 }
 
 TEST_CASE("hints call the middle of three same-letter strings the middle string", "[fretboard-notes]")
 {
     const auto* openD = testdata::shippedTunings().find("open-d");
     REQUIRE(openD != nullptr);
-    CHECK(noteHint(*openD, 2, 0, 50, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
+    CHECK(noteHint(*openD, kDString, kOpenFret, kD3, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
           "D3, middle D string, open");
 }
 
@@ -86,7 +98,7 @@ TEST_CASE("hints number a string when four strings share its letter", "[fretboar
 {
     const auto tuning = guitar::parseTuning("C2 C3 G3 C4 E4 C5");
     REQUIRE(tuning.has_value());
-    CHECK(noteHint(*tuning, 3, 0, 60, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
+    CHECK(noteHint(*tuning, 3, kOpenFret, kC4, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
           "C4, string 3 (C), open");
 }
 
@@ -126,23 +138,23 @@ std::string hintFor(const SelectedChord& selected, const FretClick& click)
                     spelledWith(theory::SpellingPolicy::ScaleAware));
 }
 
-constexpr FretClick kFreeString{.string = 1, .fret = 2, .midi = kB2};
+constexpr FretClick kFreeString{.string = kAString, .fret = 2, .midi = kB2};
 
 } // namespace
 
 TEST_CASE("the played shape gets the bright fill", "[fretboard-notes]")
 {
-    CHECK(cellFill(dMajor(), 2, 0, kD3, std::nullopt) == CellFill::Played);
+    CHECK(cellFill(dMajor(), kDString, kOpenFret, kD3, std::nullopt) == CellFill::Played);
 }
 
 TEST_CASE("the same pitch elsewhere gets the chord fill", "[fretboard-notes]")
 {
-    CHECK(cellFill(dMajor(), 1, 5, kD3, std::nullopt) == CellFill::ChordPitch);
+    CHECK(cellFill(dMajor(), kAString, 5, kD3, std::nullopt) == CellFill::ChordPitch);
 }
 
 TEST_CASE("another octave of a chord note gets no fill", "[fretboard-notes]")
 {
-    CHECK(cellFill(dMajor(), 5, 10, kD5, std::nullopt) == CellFill::None);
+    CHECK(cellFill(dMajor(), kHighEString, 10, kD5, std::nullopt) == CellFill::None);
 }
 
 TEST_CASE("both places of a unison are filled", "[fretboard-notes]")
@@ -151,57 +163,58 @@ TEST_CASE("both places of a unison are filled", "[fretboard-notes]")
                                .played = guitar::Shape{{guitar::kMutedString, guitar::kMutedString,
                                                         guitar::kMutedString, 4, 0, guitar::kMutedString}},
                                .problem = std::nullopt};
-    CHECK(cellFill(unison, 3, 4, kB3, std::nullopt) == CellFill::Played);
-    CHECK(cellFill(unison, 4, 0, kB3, std::nullopt) == CellFill::Played);
-    CHECK(cellFill(unison, 2, 9, kB3, std::nullopt) == CellFill::ChordPitch);
+    CHECK(cellFill(unison, kGString, 4, kB3, std::nullopt) == CellFill::Played);
+    CHECK(cellFill(unison, kBString, kOpenFret, kB3, std::nullopt) == CellFill::Played);
+    CHECK(cellFill(unison, kDString, 9, kB3, std::nullopt) == CellFill::ChordPitch);
 }
 
 TEST_CASE("the hovered pitch is grey everywhere", "[fretboard-notes]")
 {
-    CHECK(cellFill(std::nullopt, 3, 3, kBFlat3, kBFlat3) == CellFill::Hovered);
+    CHECK(cellFill(std::nullopt, kGString, 3, kBFlat3, kBFlat3) == CellFill::Hovered);
 }
 
 TEST_CASE("hover covers chord pitches but not the played shape", "[fretboard-notes]")
 {
-    CHECK(cellFill(dMajor(), 1, 5, kD3, kD3) == CellFill::Hovered);
-    CHECK(cellFill(dMajor(), 2, 0, kD3, kD3) == CellFill::Played);
+    CHECK(cellFill(dMajor(), kAString, 5, kD3, kD3) == CellFill::Hovered);
+    CHECK(cellFill(dMajor(), kDString, kOpenFret, kD3, kD3) == CellFill::Played);
 }
 
 TEST_CASE("clicking the shape removes and a free string adds", "[fretboard-notes]")
 {
-    CHECK(fretEditAt(dMajor(), 2, 0) == FretEdit::Remove);
-    CHECK(fretEditAt(dMajor(), 1, 2) == FretEdit::Add);
+    CHECK(fretEditAt(dMajor(), kDString, kOpenFret) == FretEdit::Remove);
+    CHECK(fretEditAt(dMajor(), kFreeString.string, kFreeString.fret) == FretEdit::Add);
 }
 
 TEST_CASE("clicking another fret on a played string moves its note", "[fretboard-notes]")
 {
-    CHECK(fretEditAt(dMajor(), 5, 3) == FretEdit::Move);
+    CHECK(fretEditAt(dMajor(), kHighEString, 3) == FretEdit::Move);
 }
 
 TEST_CASE("a rest takes notes and a chord with no shape takes none", "[fretboard-notes]")
 {
-    CHECK(fretEditAt(SelectedChord{}, 1, 2) == FretEdit::Add);
-    CHECK(fretEditAt(unplaceable(guitar::PlacementProblem::TooLow, kD2), 1, 2) == FretEdit::None);
-    CHECK(fretEditAt(std::nullopt, 1, 2) == FretEdit::None);
+    CHECK(fretEditAt(SelectedChord{}, kFreeString.string, kFreeString.fret) == FretEdit::Add);
+    CHECK(fretEditAt(unplaceable(guitar::PlacementProblem::TooLow, kD2), kFreeString.string, kFreeString.fret) ==
+          FretEdit::None);
+    CHECK(fretEditAt(std::nullopt, kFreeString.string, kFreeString.fret) == FretEdit::None);
 }
 
 TEST_CASE("edit hints say what the click does to the chord", "[fretboard-notes]")
 {
     CHECK(hintFor(dMajor(), kFreeString) == "B2, A string, fret 2. Ctrl+click to add it to the chord.");
-    CHECK(hintFor(dMajor(), {.string = 2, .fret = 0, .midi = kD3}) ==
+    CHECK(hintFor(dMajor(), {.string = kDString, .fret = kOpenFret, .midi = kD3}) ==
           "B2, A string, fret 2. Ctrl+click to take it out of the chord.");
     CHECK(hintFor(SelectedChord{}, kFreeString) == "B2, A string, fret 2. Ctrl+click to start a chord with it.");
 }
 
 TEST_CASE("a move hint names the note it replaces", "[fretboard-notes]")
 {
-    CHECK(hintFor(dMajor(), {.string = 5, .fret = 3, .midi = kG4}) ==
+    CHECK(hintFor(dMajor(), {.string = kHighEString, .fret = 3, .midi = kG4}) ==
           "B2, A string, fret 2. Ctrl+click to play G instead of F♯ in the chord.");
 }
 
 TEST_CASE("a move to another octave names both octaves", "[fretboard-notes]")
 {
-    CHECK(hintFor(dMajor(), {.string = 5, .fret = 14, .midi = kFSharp5}) ==
+    CHECK(hintFor(dMajor(), {.string = kHighEString, .fret = 14, .midi = kFSharp5}) ==
           "B2, A string, fret 2. Ctrl+click to play F♯5 instead of F♯4 in the chord.");
 }
 
@@ -215,14 +228,6 @@ TEST_CASE("a chord that can't be placed says why", "[fretboard-notes]")
     CHECK(hintFor(unplaceable(TooManyNotes, 0), kFreeString) ==
           "B2, A string, fret 2. This chord has more notes than the guitar has strings, so it can't be changed here.");
 }
-
-namespace
-{
-
-constexpr std::int32_t kLowEString = 0;
-constexpr std::int32_t kAString = 1;
-
-} // namespace
 
 TEST_CASE("a same-string hint names the notes and their string", "[fretboard-notes]")
 {

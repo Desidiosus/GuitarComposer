@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/guitar/FretboardLayout.h"
 
+#include "engine/guitar/instrument/Tuning.h"
 #include "engine/guitar/shapes/Shape.h"
 
 #include <algorithm>
@@ -22,6 +23,7 @@ constexpr float kAvailable = 1220.0f;
 constexpr float kNut = 34.0f;
 constexpr float kMinFret = 30.0f;
 constexpr std::int32_t kFullNeck = 24;
+constexpr std::int32_t kStandardNeck = 22;
 constexpr std::int32_t kCapo = 3;
 constexpr float kLayoutTolerance = 0.001f;
 
@@ -91,21 +93,21 @@ TEST_CASE("frets fill the width after the nut column", "[fretboard-layout]")
 
 TEST_CASE("capo as nut hides the frets behind the capo", "[fretboard-layout]")
 {
-    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Nut});
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = kStandardNeck, .capoLook = CapoLook::Nut});
     REQUIRE(layout.columns.size() == 20);
     CHECK(layout.columns.front().fret == kCapo);
     CHECK(layout.columns.front().isNut);
     CHECK(layout.columns.front().label == "Capo 3");
     CHECK(layout.columns[1].fret == 4);
     CHECK(layout.columns[1].label == "1");
-    CHECK(layout.columns.back().fret == 22);
+    CHECK(layout.columns.back().fret == kStandardNeck);
     CHECK(layout.columns.back().label == "19");
     CHECK_FALSE(layout.capoBarX.has_value());
 }
 
 TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
 {
-    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Nut});
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = kStandardNeck, .capoLook = CapoLook::Nut});
     CHECK(columnOf(layout, 5).label == "2");
     CHECK(columnOf(layout, 5).inlayDots == 1);
     CHECK(columnOf(layout, 12).label == "9");
@@ -115,10 +117,10 @@ TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
 
 TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-layout]")
 {
-    const auto layout = layoutOf({.capo = kCapo, .highestFret = 22, .capoLook = CapoLook::Bar});
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = kStandardNeck, .capoLook = CapoLook::Bar});
     REQUIRE(layout.columns.size() == 23);
     CHECK(layout.columns.front().label.empty());
-    for (std::int32_t fret = 1; fret <= 22; ++fret)
+    for (std::int32_t fret = 1; fret <= kStandardNeck; ++fret)
     {
         CHECK(columnOf(layout, fret).label == std::to_string(fret));
     }
@@ -149,7 +151,7 @@ TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layo
 
 TEST_CASE("a capo one below the highest fret leaves one fret", "[fretboard-layout]")
 {
-    const auto layout = layoutOf({.capo = 21, .highestFret = 22, .capoLook = CapoLook::Nut});
+    const auto layout = layoutOf({.capo = kStandardNeck - 1, .highestFret = kStandardNeck, .capoLook = CapoLook::Nut});
     REQUIRE(layout.columns.size() == 2);
     CHECK_THAT(layout.columns.back().width, WithinRel(kAvailable - kNut, kLayoutTolerance));
 }
@@ -197,6 +199,8 @@ const guitarcomposer::guitar::Shape kDShape{
     {guitarcomposer::guitar::kMutedString, guitarcomposer::guitar::kMutedString, 0, 2, 3, 2}};
 constexpr float kViewLeft = 100.0f;
 constexpr float kViewWidth = 500.0f;
+constexpr float kNarrowView = 200.0f;
+constexpr XRange kWideRange{.left = 50.0f, .right = 400.0f};
 
 } // namespace
 
@@ -229,7 +233,7 @@ TEST_CASE("a shape's area behind a capo bar leaves out muted strings", "[fretboa
 
 TEST_CASE("a shape with no sounding string has no area", "[fretboard-layout]")
 {
-    const auto silent = guitarcomposer::guitar::Shape::muted(6);
+    const auto silent = guitarcomposer::guitar::Shape::muted(guitarcomposer::guitar::standardTuning().stringCount());
     CHECK_FALSE(shapeRange(layoutOf({}), silent, 0).has_value());
 }
 
@@ -241,19 +245,20 @@ TEST_CASE("scrolling keeps a visible range where it is", "[fretboard-layout]")
 
 TEST_CASE("scrolling moves the least to show a range", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 50.0f, .right = 150.0f}),
-               WithinRel(50.0f, kLayoutTolerance));
-    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 550.0f, .right = 700.0f}),
-               WithinRel(200.0f, kLayoutTolerance));
+    constexpr XRange kLeftOfView{.left = 50.0f, .right = 150.0f};
+    constexpr XRange kRightOfView{.left = 550.0f, .right = 700.0f};
+    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, kLeftOfView), WithinRel(kLeftOfView.left, kLayoutTolerance));
+    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, kRightOfView),
+               WithinRel(kRightOfView.right - kViewWidth, kLayoutTolerance));
 }
 
 TEST_CASE("a range wider than the view shows its left edge", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, 200.0f, {.left = 50.0f, .right = 400.0f}), WithinRel(50.0f, kLayoutTolerance));
+    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange), WithinRel(kWideRange.left, kLayoutTolerance));
 }
 
 TEST_CASE("a wide range can keep its right edge in view", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, 200.0f, {.left = 50.0f, .right = 400.0f}, KeptEdge::Right),
-               WithinRel(200.0f, kLayoutTolerance));
+    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange, KeptEdge::Right),
+               WithinRel(kWideRange.right - kNarrowView, kLayoutTolerance));
 }
