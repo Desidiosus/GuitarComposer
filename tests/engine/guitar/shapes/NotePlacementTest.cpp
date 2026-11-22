@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 using namespace guitarcomposer::guitar;
@@ -66,22 +67,67 @@ TEST_CASE("a unison takes two strings", "[note-placement]")
 TEST_CASE("more notes than strings cannot be placed", "[note-placement]")
 {
     const auto result = placed({kE2, kA3, kB3, kC4, kD4, kE4, kGSharp4});
-    CHECK(result == std::unexpected(NoPlacement{.problem = PlacementProblem::TooManyNotes, .midi = 0}));
+    CHECK(result == std::unexpected(NoPlacement{.problem = PlacementProblem::TooManyNotes, .midi = 0, .clash = {}}));
 }
 
 TEST_CASE("a note below the lowest string cannot be placed", "[note-placement]")
 {
-    CHECK(placed({kD2, kA3}) == std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kD2}));
+    CHECK(placed({kD2, kA3}) ==
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kD2, .clash = {}}));
     CHECK(placed({kE2, kA3}, kCapoTwo) ==
-          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kE2}));
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kE2, .clash = {}}));
 }
 
 TEST_CASE("a note past the last fret cannot be placed", "[note-placement]")
 {
-    CHECK(placed({kE2, kE6}) == std::unexpected(NoPlacement{.problem = PlacementProblem::TooHigh, .midi = kE6}));
+    CHECK(placed({kE2, kE6}) ==
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooHigh, .midi = kE6, .clash = {}}));
 }
+
+namespace
+{
+
+constexpr std::int32_t kLowEString = 0;
+constexpr std::int32_t kAString = 1;
+
+NoPlacement sameString(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
+{
+    return {.problem = PlacementProblem::SameString,
+            .midi = 0,
+            .clash = {.notes = std::move(notes), .strings = std::move(strings)}};
+}
+
+} // namespace
 
 TEST_CASE("two notes that need the same string cannot be placed", "[note-placement]")
 {
-    CHECK(placed({kE2, kF2}) == std::unexpected(NoPlacement{.problem = PlacementProblem::SameString, .midi = 0}));
+    CHECK(placed({kE2, kF2}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
+}
+
+TEST_CASE("a same-string clash names only the notes that clash", "[note-placement]")
+{
+    CHECK(placed({kF2, kD3, kE2, kA3}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
+}
+
+TEST_CASE("a same-string clash picks the smallest group", "[note-placement]")
+{
+    CHECK(placed({kB2, kC3, kCSharp3, kE2, kF2}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
+}
+
+TEST_CASE("a unison below the A string clashes with itself", "[note-placement]")
+{
+    CHECK(placed({kE2, kE2}) == std::unexpected(sameString({kE2, kE2}, {kLowEString})));
+}
+
+TEST_CASE("three notes can clash on two strings", "[note-placement]")
+{
+    CHECK(placed({kCSharp3, kB2, kC3}) == std::unexpected(sameString({kB2, kC3, kCSharp3}, {kLowEString, kAString})));
+}
+
+TEST_CASE("a note between two strings' ranges clashes on no string", "[note-placement]")
+{
+    constexpr std::int32_t kShortNeck = 3;
+    Profile profile;
+    profile.highestFret = kShortNeck;
+    CHECK(placeNotes(std::vector{kGSharp2}, profile) == std::unexpected(sameString({kGSharp2}, {})));
 }

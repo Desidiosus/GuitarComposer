@@ -7,6 +7,9 @@
 #include "engine/theory/scales/Degrees.h"
 
 #include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstddef>
 #include <ranges>
 
 namespace guitarcomposer::plugin
@@ -37,25 +40,6 @@ bool soundsOn(const SelectedChord& selected, const std::int32_t string)
 bool isPlayedAt(const SelectedChord& selected, const std::int32_t string, const std::int32_t fretFromCapo)
 {
     return soundsOn(selected, string) && selected.played->fretOn(string) == fretFromCapo;
-}
-
-std::string problemText(const guitar::NoPlacement& problem, const std::optional<theory::Scale>& scale,
-                        const theory::DisplayOptions& display)
-{
-    switch (problem.problem)
-    {
-    case guitar::PlacementProblem::TooLow:
-        return pitchName(problem.midi, scale, display) +
-               " is lower than the lowest string, so this chord can't be changed here.";
-    case guitar::PlacementProblem::TooHigh:
-        return pitchName(problem.midi, scale, display) +
-               " is higher than the last fret, so this chord can't be changed here.";
-    case guitar::PlacementProblem::TooManyNotes:
-        return "This chord has more notes than the guitar has strings, so it can't be changed here.";
-    case guitar::PlacementProblem::SameString:
-        return "Some notes in this chord can only be played on the same string, so it can't be changed here.";
-    }
-    return {};
 }
 
 std::int32_t guitarStringNumber(const guitar::Tuning& tuning, const std::int32_t string)
@@ -89,6 +73,68 @@ std::string stringName(const guitar::Tuning& tuning, const std::int32_t string,
         return "middle " + name + " string";
     }
     return "string " + std::to_string(guitarStringNumber(tuning, string)) + " (" + name + ")";
+}
+
+std::string countWord(const std::size_t count)
+{
+    static constexpr std::array kWords{"no", "one", "two", "three", "four", "five", "six", "seven", "eight"};
+    return count < kWords.size() ? kWords[count] : std::to_string(count);
+}
+
+std::string capitalised(std::string text)
+{
+    text.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(text.front())));
+    return text;
+}
+
+std::string clashingNoteNames(const std::vector<std::int32_t>& notes, const std::optional<theory::Scale>& scale,
+                              const theory::DisplayOptions& display)
+{
+    const auto first = pitchName(notes.front(), scale, display);
+    if (notes.size() > 1 && notes.front() == notes.back())
+    {
+        return capitalised(countWord(notes.size())) + " " + first + " notes";
+    }
+    std::string names = first;
+    for (std::size_t index = 1; index < notes.size(); ++index)
+    {
+        names += (index + 1 == notes.size() ? " and " : ", ") + pitchName(notes[index], scale, display);
+    }
+    return names;
+}
+
+std::string clashText(const guitar::StringClash& clash, const guitar::Tuning& tuning,
+                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
+{
+    const auto notes = clashingNoteNames(clash.notes, scale, display);
+    if (clash.strings.empty())
+    {
+        return notes + " can't be played on any string";
+    }
+    if (clash.strings.size() == 1)
+    {
+        return notes + " can only be played on the " + stringName(tuning, clash.strings.front(), scale, display);
+    }
+    return notes + " can only be played on " + countWord(clash.strings.size()) + " strings";
+}
+
+std::string problemText(const guitar::NoPlacement& problem, const guitar::Tuning& tuning,
+                        const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
+{
+    switch (problem.problem)
+    {
+    case guitar::PlacementProblem::TooLow:
+        return pitchName(problem.midi, scale, display) +
+               " is lower than the lowest string, so this chord can't be changed here.";
+    case guitar::PlacementProblem::TooHigh:
+        return pitchName(problem.midi, scale, display) +
+               " is higher than the last fret, so this chord can't be changed here.";
+    case guitar::PlacementProblem::TooManyNotes:
+        return "This chord has more notes than the guitar has strings, so it can't be changed here.";
+    case guitar::PlacementProblem::SameString:
+        return clashText(problem.clash, tuning, scale, display) + ", so this chord can't be changed here.";
+    }
+    return {};
 }
 
 std::string moveText(const SelectedChord& selected, const FretClick& click, const std::optional<theory::Scale>& scale,
@@ -175,8 +221,8 @@ FretEdit fretEditAt(const std::optional<SelectedChord>& selected, const std::int
 }
 
 std::string editHint(const SelectedChord& selected, const FretClick& click, const std::string_view noteText,
-                     const std::string_view clickName, const std::optional<theory::Scale>& scale,
-                     const theory::DisplayOptions& display)
+                     const std::string_view clickName, const guitar::Tuning& tuning,
+                     const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
 {
     const auto lead = std::string(noteText) + ". " + std::string(clickName);
     switch (fretEditAt(selected, click.string, click.fret))
@@ -192,7 +238,7 @@ std::string editHint(const SelectedChord& selected, const FretClick& click, cons
     }
     if (selected.problem)
     {
-        return std::string(noteText) + ". " + problemText(*selected.problem, scale, display);
+        return std::string(noteText) + ". " + problemText(*selected.problem, tuning, scale, display);
     }
     return std::string(noteText);
 }

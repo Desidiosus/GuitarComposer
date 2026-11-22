@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -102,14 +103,26 @@ SelectedChord dMajor()
             .problem = std::nullopt};
 }
 
+SelectedChord unplaceable(guitar::NoPlacement problem)
+{
+    return {.midiNotes = {kD3}, .played = std::nullopt, .problem = std::move(problem)};
+}
+
 SelectedChord unplaceable(const guitar::PlacementProblem problem, const std::int32_t midi)
 {
-    return {.midiNotes = {kD3}, .played = std::nullopt, .problem = guitar::NoPlacement{problem, midi}};
+    return unplaceable({.problem = problem, .midi = midi, .clash = {}});
+}
+
+SelectedChord clashing(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
+{
+    return unplaceable({.problem = guitar::PlacementProblem::SameString,
+                        .midi = 0,
+                        .clash = {.notes = std::move(notes), .strings = std::move(strings)}});
 }
 
 std::string hintFor(const SelectedChord& selected, const FretClick& click)
 {
-    return editHint(selected, click, kNoteText, kCtrlClick, std::nullopt,
+    return editHint(selected, click, kNoteText, kCtrlClick, guitar::standardTuning(), std::nullopt,
                     spelledWith(theory::SpellingPolicy::ScaleAware));
 }
 
@@ -201,9 +214,41 @@ TEST_CASE("a chord that can't be placed says why", "[fretboard-notes]")
           "B2, A string, fret 2. E6 is higher than the last fret, so this chord can't be changed here.");
     CHECK(hintFor(unplaceable(TooManyNotes, 0), kFreeString) ==
           "B2, A string, fret 2. This chord has more notes than the guitar has strings, so it can't be changed here.");
-    CHECK(hintFor(unplaceable(SameString, 0), kFreeString) ==
-          "B2, A string, fret 2. Some notes in this chord can only be played on the same string, so it can't be "
+}
+
+namespace
+{
+
+constexpr std::int32_t kLowEString = 0;
+constexpr std::int32_t kAString = 1;
+
+} // namespace
+
+TEST_CASE("a same-string hint names the notes and their string", "[fretboard-notes]")
+{
+    CHECK(hintFor(clashing({kE2, kF2}, {kLowEString}), kFreeString) ==
+          "B2, A string, fret 2. E2 and F2 can only be played on the low E string, so this chord can't be changed "
+          "here.");
+}
+
+TEST_CASE("a same-string hint counts a unison", "[fretboard-notes]")
+{
+    CHECK(hintFor(clashing({kE2, kE2}, {kLowEString}), kFreeString) ==
+          "B2, A string, fret 2. Two E2 notes can only be played on the low E string, so this chord can't be "
           "changed here.");
+}
+
+TEST_CASE("a same-string hint counts the strings when there are several", "[fretboard-notes]")
+{
+    CHECK(hintFor(clashing({kB2, kC3, kCSharp3}, {kLowEString, kAString}), kFreeString) ==
+          "B2, A string, fret 2. B2, C3 and C♯3 can only be played on two strings, so this chord can't be changed "
+          "here.");
+}
+
+TEST_CASE("a note no string reaches says so", "[fretboard-notes]")
+{
+    CHECK(hintFor(clashing({kGSharp2}, {}), kFreeString) ==
+          "B2, A string, fret 2. A♭2 can't be played on any string, so this chord can't be changed here.");
 }
 
 TEST_CASE("with nothing to edit the hint is the note", "[fretboard-notes]")

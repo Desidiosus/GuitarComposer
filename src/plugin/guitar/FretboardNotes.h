@@ -67,8 +67,8 @@ FretEdit fretEditAt(const std::optional<SelectedChord>& selected, std::int32_t s
 
 /// \p noteText is the hint for the note itself. \p clickName is what the platform calls the edit click.
 std::string editHint(const SelectedChord& selected, const FretClick& click, std::string_view noteText,
-                     std::string_view clickName, const std::optional<theory::Scale>& scale,
-                     const theory::DisplayOptions& display);
+                     std::string_view clickName, const guitar::Tuning& tuning,
+                     const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display);
 
 std::string noteLabel(std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
                       const theory::DisplayOptions& display);

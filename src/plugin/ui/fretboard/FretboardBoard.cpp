@@ -193,7 +193,8 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
                          model_.display);
     if (model_.selected)
     {
-        text = editHint(*model_.selected, clickAt(*cell), text, kCommandClick, model_.scale, model_.display);
+        text = editHint(*model_.selected, clickAt(*cell), text, kCommandClick, model_.tuning, model_.scale,
+                        model_.display);
     }
     setHint(*this, {.label = "Note", .text = juce::String::fromUTF8(text.c_str())});
 }

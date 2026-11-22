@@ -165,7 +165,7 @@ TEST_CASE("a stored grip past the last fret gets a placed shape", "[sketch-chord
 TEST_CASE("a chord with a note below the strings has no shown shape", "[sketch-chord]")
 {
     CHECK(shownShape({.midiNotes = {kD2, kA3}}, board()) ==
-          std::unexpected(guitar::NoPlacement{.problem = guitar::PlacementProblem::TooLow, .midi = kD2}));
+          std::unexpected(guitar::NoPlacement{.problem = guitar::PlacementProblem::TooLow, .midi = kD2, .clash = {}}));
 }
 
 TEST_CASE("adding a note on a silent string", "[sketch-chord]")
