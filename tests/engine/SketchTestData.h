@@ -4,6 +4,7 @@
 #include "TestHelpers.h"
 #include "engine/guitar/Voicing.h"
 #include "engine/sketch/Section.h"
+#include "engine/sketch/Sketch.h"
 
 #include <catch2/catch_tostring.hpp>
 #include <cstddef>
@@ -39,6 +40,15 @@ inline guitarcomposer::sketch::ChordSlot noChord(const double length)
 inline guitarcomposer::sketch::Ending ending(const std::size_t slotCount, std::set<std::int32_t> passes)
 {
     return {.slotCount = slotCount, .passes = std::move(passes)};
+}
+
+inline guitarcomposer::sketch::Sketch withSectionIds(guitarcomposer::sketch::Sketch sketch)
+{
+    for (auto& section : sketch.sections)
+    {
+        section.id = guitarcomposer::sketch::newSectionId();
+    }
+    return sketch;
 }
 
 inline guitarcomposer::sketch::Section fourChords()

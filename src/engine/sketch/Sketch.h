@@ -18,6 +18,7 @@ inline constexpr std::size_t kMaxSections = 64;
 
 [[nodiscard]] std::string newSectionName(const std::vector<Section>& sections);
 
+/// A default sketch's section has no id. Start an edited sketch from sketch::newSketch().
 struct Sketch
 {
     std::optional<theory::Scale> scale{};
@@ -25,6 +26,8 @@ struct Sketch
 
     bool operator==(const Sketch&) const = default;
 };
+
+[[nodiscard]] Sketch newSketch();
 
 struct ChangedSection
 {

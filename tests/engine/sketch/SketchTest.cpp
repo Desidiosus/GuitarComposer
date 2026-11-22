@@ -19,7 +19,8 @@ namespace
 
 Sketch sketchOf(std::vector<Section> sections)
 {
-    return {.scale = key(theory::Letter::E, theory::kNatural, "aeolian"), .sections = std::move(sections)};
+    return withSectionIds(
+        {.scale = key(theory::Letter::E, theory::kNatural, "aeolian"), .sections = std::move(sections)});
 }
 
 std::vector<std::string> namesOf(const Sketch& sketch)
@@ -209,6 +210,19 @@ TEST_CASE("a key change reports no section", "[sketch]")
     after.scale.reset();
 
     CHECK_FALSE(changedSection(before, after).has_value());
+}
+
+TEST_CASE("only sections in an edited sketch get an id", "[sketch]")
+{
+    CHECK(Section{}.id == SectionId{});
+    CHECK(Sketch{}.sections.front().id == SectionId{});
+
+    auto sketch = newSketch();
+    addSection(sketch);
+
+    CHECK(sketch.sections[0].id != SectionId{});
+    CHECK(sketch.sections[1].id != SectionId{});
+    CHECK(sketch.sections[0].id != sketch.sections[1].id);
 }
 
 TEST_CASE("chords in chosen sections come in order without rests", "[sketch]")

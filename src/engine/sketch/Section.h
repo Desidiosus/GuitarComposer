@@ -94,7 +94,8 @@ enum class SectionId : std::uint64_t
 
 struct Section
 {
-    SectionId id = newSectionId();
+    /// Empty until the section is added to a sketch.
+    SectionId id{};
     std::string name{};
     std::optional<SectionRole> role{};
     std::vector<std::string> moods{};

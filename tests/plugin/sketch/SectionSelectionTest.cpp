@@ -32,7 +32,7 @@ Section withRests(const std::string& name)
 
 Sketch sketchOf(std::vector<Section> sections)
 {
-    return {.sections = std::move(sections)};
+    return withSectionIds({.sections = std::move(sections)});
 }
 
 SectionId idAt(const Sketch& sketch, const std::size_t index)

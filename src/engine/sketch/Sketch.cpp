@@ -119,6 +119,13 @@ bool isFull(const Sketch& sketch)
     return sketch.sections.size() >= kMaxSections;
 }
 
+Sketch newSketch()
+{
+    Sketch sketch;
+    sketch.sections.front().id = newSectionId();
+    return sketch;
+}
+
 std::optional<std::size_t> duplicateSection(Sketch& sketch, const std::size_t index)
 {
     if (index >= sketch.sections.size() || isFull(sketch))
@@ -139,7 +146,7 @@ std::optional<std::size_t> addSection(Sketch& sketch)
     {
         return std::nullopt;
     }
-    sketch.sections.push_back(Section{.name = newSectionName(sketch.sections)});
+    sketch.sections.push_back(Section{.id = newSectionId(), .name = newSectionName(sketch.sections)});
     return sketch.sections.size() - 1;
 }
 

@@ -17,7 +17,7 @@ namespace
 
 Section sectionOf(const std::initializer_list<std::string_view> symbols)
 {
-    Section section;
+    Section section{.id = newSectionId()};
     for (const auto symbol : symbols)
     {
         section.slots.push_back(slot(symbol, kCommonTimeBar));

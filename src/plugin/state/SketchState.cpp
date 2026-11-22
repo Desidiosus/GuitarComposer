@@ -406,11 +406,9 @@ sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalog
     for (const auto& section : childrenOfType(saved, sketchIds::kSection) | std::views::take(sketch::kMaxSections))
     {
         auto restoredSection = restoreSection(section, catalogue);
-        if (const auto id = sectionIdFrom(section.getProperty(sketchIds::kId));
-            id && !std::ranges::contains(sketch.sections, *id, &sketch::Section::id))
-        {
-            restoredSection.id = *id;
-        }
+        const auto id = sectionIdFrom(section.getProperty(sketchIds::kId));
+        restoredSection.id =
+            id && !std::ranges::contains(sketch.sections, *id, &sketch::Section::id) ? *id : sketch::newSectionId();
         if (restoredSection.name.empty())
         {
             restoredSection.name = sketch::newSectionName(sketch.sections);
@@ -419,7 +417,7 @@ sketch::Sketch restoreSketch(const juce::ValueTree& saved, const theory::Catalog
     }
     if (sketch.sections.empty())
     {
-        sketch.sections = sketch::Sketch{}.sections;
+        sketch.sections = sketch::newSketch().sections;
     }
     return sketch;
 }

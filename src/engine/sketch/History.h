@@ -32,7 +32,7 @@ struct Travelled
 class History
 {
   public:
-    explicit History(Sketch sketch = {});
+    explicit History(Sketch sketch = newSketch());
 
     [[nodiscard]] const Sketch& sketch() const;
     bool edit(std::string_view stepName, const std::function<void(Sketch&)>& change);

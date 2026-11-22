@@ -114,7 +114,7 @@ TEST_CASE("a new sketch saves and loads back as a new sketch", "[sketch-state]")
 
 TEST_CASE("section ids save and load back", "[sketch-state]")
 {
-    const Sketch sketch{.sections = {{.name = "Verse"}, {.name = "Chorus"}}};
+    const auto sketch = withSectionIds({.sections = {{.name = "Verse"}, {.name = "Chorus"}}});
 
     const auto loaded = roundTrip(sketch);
 
@@ -140,7 +140,7 @@ TEST_CASE("a saved id of zero loads with a new id", "[sketch-state]")
 
 TEST_CASE("a section repeating an earlier id loads with a new id", "[sketch-state]")
 {
-    const Sketch sketch{.sections = {{.name = "Verse"}, {.name = "Chorus"}}};
+    const auto sketch = withSectionIds({.sections = {{.name = "Verse"}, {.name = "Chorus"}}});
     auto tree = sketchTree(sketch);
     childrenOfType(tree, ids::sketch::kSection)[1].setProperty(ids::sketch::kId, sectionIdText(sketch.sections[0].id),
                                                                nullptr);

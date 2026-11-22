@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/PluginState.h"
 
+#include "SketchTestData.h"
 #include "StateTestData.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
@@ -77,7 +78,7 @@ TEST_CASE("the sketch round-trips through the saved state", "[state]")
 TEST_CASE("the open section loads back open", "[state]")
 {
     PluginState state;
-    state.sketch.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}};
+    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
     state.openSection = state.sketch.sections[1].id;
 
     const auto restored = testdata::restoredFrom(*stateXml(state));
