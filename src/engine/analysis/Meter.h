@@ -48,8 +48,16 @@ struct BarPosition
     }
 };
 
+struct BarStart
+{
+    /// Counted from 1
+    std::int32_t bar = 1;
+    double beats = 0.0;
+};
+
 bool isValid(const Meter& meter);
 BarPosition barPosition(const Meter& meter, double beat);
+BarStart barStartAt(const Meter& meter, double beat);
 TimeSignature signatureAt(const Meter& meter, double beat);
 double barLengthBeats(const TimeSignature& signature);
 

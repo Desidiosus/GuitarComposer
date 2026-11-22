@@ -18,40 +18,19 @@ float xOf(const double beats, const float beatWidth)
     return static_cast<float>(beats) * beatWidth;
 }
 
-std::vector<double> barStarts(const analysis::Meter& meter, const double untilBeats)
+void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
+                       const double from, const double until)
 {
-    std::vector<double> starts;
-    for (double beat = 0.0; beat <= untilBeats + analysis::kBeatTolerance;
-         beat += analysis::barLengthBeats(analysis::signatureAt(meter, beat)))
+    const double grid = layout.gridStepBeats;
+    for (auto step = static_cast<std::int64_t>(analysis::ceilSteps(std::max(barStart, from), grid));
+         static_cast<double>(step) * grid < until; ++step)
     {
-        starts.push_back(beat);
-    }
-    return starts;
-}
-
-std::vector<RowLine> rowLines(const analysis::Meter& meter, const double gridStepBeats, const double untilBeats,
-                              const float beatWidth)
-{
-    const auto bars = barStarts(meter, untilBeats);
-    std::vector<RowLine> lines;
-    for (std::size_t index = 0; index < bars.size(); ++index)
-    {
-        lines.push_back({.x = xOf(bars[index], beatWidth), .bar = static_cast<std::int32_t>(index) + 1});
-    }
-    const auto steps = static_cast<std::int32_t>(analysis::floorSteps(untilBeats, gridStepBeats));
-    auto nextBar = bars.begin();
-    for (std::int32_t step = 1; step <= steps; ++step)
-    {
-        const double beat = step * gridStepBeats;
-        nextBar = std::find_if(nextBar, bars.end(),
-                               [beat](const double bar) { return bar > beat - analysis::kBeatTolerance; });
-        if (nextBar == bars.end() || *nextBar - beat >= analysis::kBeatTolerance)
+        const double beat = static_cast<double>(step) * grid;
+        if (beat - barStart >= analysis::kBeatTolerance)
         {
-            lines.push_back({.x = xOf(beat, beatWidth), .bar = 0});
+            lines.push_back({.x = xOf(beat, layout.beatWidth), .bar = 0});
         }
     }
-    std::ranges::sort(lines, {}, &RowLine::x);
-    return lines;
 }
 
 std::size_t nearestBoundary(const ChordRowLayout& layout, const float x)
@@ -105,15 +84,34 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
     }
     const float contentEnd = layout.ghost ? layout.ghost->right() : layout.sectionEnd;
     layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
-
-    const double untilBeats = layout.width / beatWidth;
-    layout.lines = rowLines(sketch::sectionMeter(section, songMeter), gridStepBeats, untilBeats, beatWidth);
+    layout.meter = sketch::sectionMeter(section, songMeter);
+    layout.gridStepBeats = gridStepBeats;
     return layout;
 }
 
 double beatsAt(const ChordRowLayout& layout, const float x)
 {
     return x / layout.beatWidth;
+}
+
+std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left, const float right)
+{
+    const double from = std::max(0.0, beatsAt(layout, left));
+    const double until = std::min(beatsAt(layout, right), beatsAt(layout, layout.width)) + analysis::kBeatTolerance;
+    std::vector<RowLine> lines;
+    auto [bar, barStart] = analysis::barStartAt(layout.meter, from);
+    while (barStart <= until)
+    {
+        if (barStart >= from - analysis::kBeatTolerance)
+        {
+            lines.push_back({.x = xOf(barStart, layout.beatWidth), .bar = bar});
+        }
+        const double nextBar = barStart + analysis::barLengthBeats(analysis::signatureAt(layout.meter, barStart));
+        addGridLinesInBar(lines, layout, barStart, from, std::min(until, nextBar - analysis::kBeatTolerance));
+        barStart = nextBar;
+        ++bar;
+    }
+    return lines;
 }
 
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)

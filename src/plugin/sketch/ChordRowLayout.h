@@ -35,8 +35,8 @@ struct ChordRowLayout
     std::optional<RowSpan> ghost;
     float sectionEnd = 0.0f;
     float width = 0.0f;
-    /// In x order
-    std::vector<RowLine> lines;
+    analysis::Meter meter;
+    double gridStepBeats = 0.0;
 };
 
 enum class RowHit : std::uint8_t
@@ -86,6 +86,8 @@ struct RowReach
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter, double gridStepBeats,
                               float beatWidth, float visibleWidth);
 double beatsAt(const ChordRowLayout& layout, float x);
+/// In x order
+std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
 float boundaryX(const ChordRowLayout& layout, std::size_t boundary);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float reach);

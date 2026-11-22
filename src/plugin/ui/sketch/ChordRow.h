@@ -13,7 +13,6 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
-#include <span>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -141,7 +140,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     [[nodiscard]] bool isChipInsertAtEnd() const;
     void paintChipDrop(juce::Graphics& g) const;
 
-    [[nodiscard]] std::span<const RowLine> linesIn(float left, float right) const;
     void paintGrid(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;
     void paintBlocks(juce::Graphics& g) const;

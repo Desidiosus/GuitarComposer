@@ -23,6 +23,7 @@ constexpr float kBeatWidth = 36.0f;
 constexpr float kBarWidth = 144.0f;
 constexpr float kVisible = 1200.0f;
 constexpr double kEighth = 0.5;
+constexpr double kQuarter = 1.0;
 constexpr float kReach = 6.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
@@ -39,14 +40,14 @@ void checkSpan(const std::optional<RowSpan>& span, const float left, const float
     CHECK_THAT(span->width, WithinAbs(width, kTolerance));
 }
 
-std::vector<const RowLine*> barLines(const ChordRowLayout& layout)
+std::vector<RowLine> barLines(const ChordRowLayout& layout)
 {
-    std::vector<const RowLine*> bars;
-    for (const auto& line : layout.lines)
+    std::vector<RowLine> bars;
+    for (const auto& line : linesBetween(layout, 0.0f, layout.width))
     {
         if (line.bar > 0)
         {
-            bars.push_back(&line);
+            bars.push_back(line);
         }
     }
     return bars;
@@ -55,7 +56,7 @@ std::vector<const RowLine*> barLines(const ChordRowLayout& layout)
 std::vector<float> gridLinesBefore(const ChordRowLayout& layout, const float x)
 {
     std::vector<float> grid;
-    for (const auto& line : layout.lines)
+    for (const auto& line : linesBetween(layout, 0.0f, layout.width))
     {
         if (line.bar == 0 && line.x < x)
         {
@@ -112,8 +113,8 @@ TEST_CASE("bar lines follow a three four section meter", "[chord-row-layout]")
     REQUIRE(bars.size() >= 3);
     for (std::size_t index = 0; index < 3; ++index)
     {
-        CHECK_THAT(bars[index]->x, WithinAbs(static_cast<float>(index) * 3 * kBeatWidth, kTolerance));
-        CHECK(bars[index]->bar == static_cast<std::int32_t>(index) + 1);
+        CHECK_THAT(bars[index].x, WithinAbs(static_cast<float>(index) * 3 * kBeatWidth, kTolerance));
+        CHECK(bars[index].bar == static_cast<std::int32_t>(index) + 1);
     }
 }
 
@@ -125,6 +126,33 @@ TEST_CASE("grid lines split each bar at the grid step", "[chord-row-layout]")
     {
         CHECK_THAT(grid[index], WithinAbs(static_cast<float>(index + 1) * kBeatWidth / 2, kTolerance));
     }
+}
+
+TEST_CASE("lines from the middle of the row keep their bar numbers", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords(), kQuarter);
+
+    const auto lines = linesBetween(layout, 2.5f * kBarWidth, 3.5f * kBarWidth);
+
+    REQUIRE(lines.size() == 5);
+    CHECK_THAT(lines.front().x, WithinAbs(2.5f * kBarWidth, kTolerance));
+    CHECK(lines.front().bar == 0);
+    CHECK_THAT(lines[2].x, WithinAbs(3 * kBarWidth, kTolerance));
+    CHECK(lines[2].bar == 4);
+    CHECK_THAT(lines.back().x, WithinAbs(3.5f * kBarWidth, kTolerance));
+}
+
+TEST_CASE("lines from the middle of a three four row start at its bar", "[chord-row-layout]")
+{
+    auto section = fourChords();
+    section.meter = analysis::Meter{{{.numerator = 3, .denominator = 4}}};
+    const auto layout = layoutOf(section, kQuarter);
+
+    const auto lines = linesBetween(layout, 7 * kBeatWidth, 10 * kBeatWidth);
+
+    REQUIRE(lines.size() == 4);
+    CHECK_THAT(lines[2].x, WithinAbs(9 * kBeatWidth, kTolerance));
+    CHECK(lines[2].bar == 4);
 }
 
 TEST_CASE("x and beats convert both ways", "[chord-row-layout]")

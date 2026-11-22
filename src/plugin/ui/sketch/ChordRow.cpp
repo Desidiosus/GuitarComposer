@@ -732,13 +732,6 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     g.drawText(text, area, juce::Justification::centred, false);
 }
 
-std::span<const RowLine> ChordRow::linesIn(const float left, const float right) const
-{
-    const auto first = std::ranges::lower_bound(layout_.lines, left, {}, &RowLine::x);
-    const auto last = std::ranges::upper_bound(first, layout_.lines.end(), right, {}, &RowLine::x);
-    return {first, last};
-}
-
 void ChordRow::paintGrid(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
@@ -746,7 +739,7 @@ void ChordRow::paintGrid(juce::Graphics& g) const
     g.setColour(palette.background.withAlpha(kGridFillAlpha));
     g.fillRect(area);
     for (const auto clip = g.getClipBounds().toFloat();
-         const auto& line : linesIn(clip.getX() - kBarLineWidth, clip.getRight()))
+         const auto& line : linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight()))
     {
         const bool bar = line.bar > 0;
         g.setColour(bar ? palette.focus : palette.outline);
@@ -762,7 +755,7 @@ void ChordRow::paintRuler(juce::Graphics& g) const
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
     for (const auto clip = g.getClipBounds().toFloat();
-         const auto& [x, bar] : linesIn(clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
+         const auto& [x, bar] : linesBetween(layout_, clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
     {
         if (bar > 0)
         {

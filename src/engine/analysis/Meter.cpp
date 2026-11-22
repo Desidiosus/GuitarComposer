@@ -50,7 +50,7 @@ bool isValid(const Meter& meter)
                meter.changes.end();
 }
 
-BarPosition barPosition(const Meter& meter, const double beat)
+BarStart barStartAt(const Meter& meter, const double beat)
 {
     TimeSignature current;
     std::int32_t bar = 1;
@@ -60,10 +60,15 @@ BarPosition barPosition(const Meter& meter, const double beat)
         current = change;
     }
 
-    const double sinceChange = beat - current.startBeats;
-    const std::int32_t fullBars = static_cast<std::int32_t>(floorSteps(sinceChange, barLengthBeats(current)));
-    const double intoBar = sinceChange - fullBars * barLengthBeats(current);
-    return {.bar = bar + fullBars, .beatInBar = 1.0 + intoBar / beatLength(current)};
+    const double length = barLengthBeats(current);
+    const auto fullBars = static_cast<std::int32_t>(floorSteps(beat - current.startBeats, length));
+    return {.bar = bar + fullBars, .beats = current.startBeats + fullBars * length};
+}
+
+BarPosition barPosition(const Meter& meter, const double beat)
+{
+    const auto start = barStartAt(meter, beat);
+    return {.bar = start.bar, .beatInBar = 1.0 + (beat - start.beats) / beatLength(signatureAt(meter, beat))};
 }
 
 TimeSignature signatureAt(const Meter& meter, const double beat)
