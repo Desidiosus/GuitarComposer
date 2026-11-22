@@ -214,8 +214,8 @@ void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::His
     }
 }
 
-void GuitarComposerProcessor::editSketch(const std::string_view stepName,
-                                         const std::function<void(sketch::Sketch&)>& change)
+void GuitarComposerProcessor::editSketchWith(const std::string_view stepName,
+                                             const std::function<void(sketch::Sketch&)>& change)
 {
     changeHistory([stepName, &change](sketch::History& history) { return history.edit(stepName, change); });
 }

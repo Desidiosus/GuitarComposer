@@ -80,8 +80,9 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] LabelCallbacks labelCallbacks();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
-    void editSectionWithId(std::string_view stepName, sketch::SectionId id,
-                           const std::function<void(sketch::Sketch&, std::size_t)>& change) const;
+    template <typename Change>
+    auto editSectionWithId(std::string_view stepName, sketch::SectionId id, Change&& change) const;
+    template <typename Change> auto editSection(std::string_view stepName, Change&& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(sketch::Sketch&)>& add);
     void addSection();
     void renameSection(sketch::SectionId id, const std::string& name);
@@ -99,7 +100,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
                                                          const std::string& opened) const;
     [[nodiscard]] std::optional<std::string> type(std::size_t index, const std::string& typed,
                                                   const std::string& opened);
-    void editSection(std::string_view stepName, const std::function<void(sketch::Section&)>& change);
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);

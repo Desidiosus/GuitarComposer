@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <type_traits>
 
 namespace guitarcomposer::plugin
 {
@@ -82,7 +83,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     ScaleColour scaleColour() const;
     void setScaleColour(ScaleColour colour);
     std::shared_ptr<const sketch::Sketch> sketch() const;
-    void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
+    /// Returns the result of \p change, or a default value when a project load cancelled the gesture first.
+    template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
     void beginSketchGesture(std::string_view stepName);
     void endSketchGesture();
     /// Also empty when the step changed no section
@@ -106,6 +108,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
     void changeSaved(const std::function<bool()>& change);
     void markProjectChanged();
+    void editSketchWith(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     std::optional<sketch::ChangedSection>
     travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);
@@ -136,5 +139,20 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };
+
+template <typename Change> auto GuitarComposerProcessor::editSketch(const std::string_view stepName, Change&& change)
+{
+    using Result = std::invoke_result_t<Change&, sketch::Sketch&>;
+    if constexpr (std::is_void_v<Result>)
+    {
+        editSketchWith(stepName, change);
+    }
+    else
+    {
+        Result result{};
+        editSketchWith(stepName, [&change, &result](sketch::Sketch& sketch) { result = change(sketch); });
+        return result;
+    }
+}
 
 } // namespace guitarcomposer::plugin

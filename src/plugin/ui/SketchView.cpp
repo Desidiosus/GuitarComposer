@@ -17,6 +17,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -95,6 +96,35 @@ std::vector<std::string> sectionNames(const sketch::Sketch& sketch, const std::v
 
 } // namespace
 
+template <typename Change>
+auto SketchView::editSectionWithId(const std::string_view stepName, const sketch::SectionId id, Change&& change) const
+{
+    return processor_.editSketch(stepName,
+                                 [id, &change](sketch::Sketch& sketch)
+                                 {
+                                     using Result = std::invoke_result_t<Change&, sketch::Sketch&, std::size_t>;
+                                     const auto index = sketch::indexOf(sketch, id);
+                                     return index ? change(sketch, *index) : Result();
+                                 });
+}
+
+template <typename Change> auto SketchView::editSection(const std::string_view stepName, Change&& change)
+{
+    const auto changeOpen = [&change](sketch::Sketch& sketch, const std::size_t index)
+    { return change(sketch.sections[index]); };
+    if constexpr (std::is_void_v<std::invoke_result_t<Change&, sketch::Section&>>)
+    {
+        editSectionWithId(stepName, processor_.openSection(), changeOpen);
+        refresh();
+    }
+    else
+    {
+        const auto result = editSectionWithId(stepName, processor_.openSection(), changeOpen);
+        refresh();
+        return result;
+    }
+}
+
 SketchView::SketchView(GuitarComposerProcessor& processor)
     : processor_(processor),
       fretboard_(embeddedTunings(),
@@ -128,10 +158,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         .restAdded =
             [this](const std::size_t boundary)
         {
-            bool added = false;
-            editSection(kAddRestStep, [boundary, &added](sketch::Section& section)
-                        { added = sketch::insertNoChord(section, boundary, currentSongMeter()); });
-            return added;
+            return editSection(kAddRestStep, [boundary](sketch::Section& section)
+                               { return sketch::insertNoChord(section, boundary, currentSongMeter()); });
         },
         .deleted = [this](const std::size_t slot)
         { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
@@ -216,32 +244,17 @@ void SketchView::openSection(const sketch::SectionId id)
     refresh();
 }
 
-void SketchView::editSectionWithId(const std::string_view stepName, const sketch::SectionId id,
-                                   const std::function<void(sketch::Sketch&, std::size_t)>& change) const
-{
-    processor_.editSketch(stepName,
-                          [id, &change](sketch::Sketch& sketch)
-                          {
-                              if (const auto index = sketch::indexOf(sketch, id))
-                              {
-                                  change(sketch, *index);
-                              }
-                          });
-}
-
 void SketchView::addAndOpen(const std::string_view stepName,
                             const std::function<std::optional<std::size_t>(sketch::Sketch&)>& add)
 {
     editor_.finishTyping();
-    std::optional<sketch::SectionId> added;
-    processor_.editSketch(stepName,
-                          [&add, &added](sketch::Sketch& sketch)
-                          {
-                              if (const auto index = add(sketch))
+    const auto added =
+        processor_.editSketch(stepName,
+                              [&add](sketch::Sketch& sketch) -> std::optional<sketch::SectionId>
                               {
-                                  added = sketch.sections[*index].id;
-                              }
-                          });
+                                  const auto index = add(sketch);
+                                  return index ? std::optional(sketch.sections[*index].id) : std::nullopt;
+                              });
     if (added)
     {
         openSection(*added);
@@ -320,15 +333,9 @@ void SketchView::askToDelete(const sketch::SectionId id)
 void SketchView::deleteSection(const sketch::SectionId id)
 {
     editor_.finishTyping();
-    std::optional<std::size_t> removed;
-    editSectionWithId(kDeleteSectionStep, id,
-                      [&removed](sketch::Sketch& sketch, const std::size_t index)
-                      {
-                          if (sketch::deleteSection(sketch, index))
-                          {
-                              removed = index;
-                          }
-                      });
+    const auto removed =
+        editSectionWithId(kDeleteSectionStep, id, [](sketch::Sketch& sketch, const std::size_t index)
+                          { return sketch::deleteSection(sketch, index) ? std::optional(index) : std::nullopt; });
     if (removed && id == processor_.openSection())
     {
         processor_.setOpenSection(leftOfRemoved(*processor_.sketch(), *removed));
@@ -404,13 +411,6 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
                     { applyTyping(section, index, *chord, currentSongMeter()); });
     }
     return std::nullopt;
-}
-
-void SketchView::editSection(const std::string_view stepName, const std::function<void(sketch::Section&)>& change)
-{
-    editSectionWithId(stepName, processor_.openSection(),
-                      [&change](sketch::Sketch& sketch, const std::size_t index) { change(sketch.sections[index]); });
-    refresh();
 }
 
 void SketchView::audition(const std::size_t slot) const
@@ -682,9 +682,9 @@ void SketchView::dropChip(const RowDrop drop)
     {
         return;
     }
-    bool placed = false;
-    editSection(drop.kind == DropKind::Fill ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
-                { placed = placeDroppedChord(section, drop, *chord, currentSongMeter()); });
+    const bool placed =
+        editSection(drop.kind == DropKind::Fill ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
+                    { return placeDroppedChord(section, drop, *chord, currentSongMeter()); });
     if (placed)
     {
         editor_.selectAndShow(drop.index);
