@@ -3,6 +3,7 @@
 
 #include "engine/sketch/Section.h"
 #include "plugin/sketch/TabRowLayout.h"
+#include "plugin/ui/components/HoverScrollViewport.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -79,15 +80,6 @@ class SectionTabs final : public juce::Component
         std::optional<sketch::SectionId> pressed_;
     };
 
-    class TabViewport final : public juce::Viewport
-    {
-      public:
-        TabViewport();
-
-      protected:
-        juce::ScrollBar* createScrollBarComponent(bool isVertical) override;
-    };
-
     class AddTab final : public juce::Button
     {
       public:
@@ -124,7 +116,7 @@ class SectionTabs final : public juce::Component
     SectionTabsModel model_;
     TabRowLayout layout_;
     std::optional<sketch::SectionId> hovered_;
-    TabViewport viewport_;
+    HoverScrollViewport viewport_;
     Strip strip_{*this};
     AddTab add_{*this};
     juce::TextEditor nameField_;

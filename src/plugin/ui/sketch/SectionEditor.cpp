@@ -63,7 +63,6 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setHint(grid_, gridHint);
 
     viewport_.setViewedComponent(&row_, false);
-    viewport_.setScrollBarsShown(false, true);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(roleLabel_);
     addAndMakeVisible(role_);

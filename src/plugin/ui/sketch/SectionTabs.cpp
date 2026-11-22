@@ -70,35 +70,7 @@ juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, cons
     return palette.closedTab;
 }
 
-// The bar keeps its band when the tabs fit, so the tabs never move. It draws nothing then.
-class TabScrollBar final : public juce::ScrollBar
-{
-  public:
-    TabScrollBar() : ScrollBar(false) { setAutoHide(false); }
-
-    void paint(juce::Graphics& g) override
-    {
-        if (getRangeLimit().getLength() > getCurrentRangeSize())
-        {
-            ScrollBar::paint(g);
-        }
-    }
-};
-
 } // namespace
-
-SectionTabs::TabViewport::TabViewport()
-{
-    recreateScrollbars();
-    setScrollBarsShown(false, true);
-    setScrollBarPosition(true, false);
-    setSingleStepSizes(kWheelScrollStep, kWheelScrollStep);
-}
-
-juce::ScrollBar* SectionTabs::TabViewport::createScrollBarComponent(const bool isVertical)
-{
-    return isVertical ? Viewport::createScrollBarComponent(true) : new TabScrollBar();
-}
 
 SectionTabs::Strip::Strip(SectionTabs& owner) : owner_(owner)
 {
@@ -177,6 +149,8 @@ void SectionTabs::AddTab::paintButton(juce::Graphics& g, const bool highlighted,
 SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
 {
     viewport_.setWantsKeyboardFocus(false);
+    viewport_.setScrollBarPosition(true, false);
+    viewport_.setSingleStepSizes(kWheelScrollStep, kWheelScrollStep);
     viewport_.setViewedComponent(&strip_, false);
     addAndMakeVisible(viewport_);
     addAndMakeVisible(add_);

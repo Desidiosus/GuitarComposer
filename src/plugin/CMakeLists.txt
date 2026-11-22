@@ -87,6 +87,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/CapoMenu.cpp
     ui/components/ChordDiagram.cpp
     ui/components/ErrorPopup.cpp
+    ui/components/HoverScrollViewport.cpp
     ui/fretboard/EditCursors.cpp
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/NoteNameGlyphs.cpp

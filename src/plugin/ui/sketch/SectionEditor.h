@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/settings/UserSettings.h"
+#include "plugin/ui/components/HoverScrollViewport.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/MoodPicker.h"
@@ -50,7 +51,7 @@ class SectionEditor final : public juce::Component
     juce::Label gridLabel_;
     ValueMenu<GridStep> grid_;
     ChordRow row_;
-    juce::Viewport viewport_;
+    HoverScrollViewport viewport_;
     std::optional<sketch::SectionId> shownSection_;
 };
 
