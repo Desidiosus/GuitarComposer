@@ -21,9 +21,9 @@ namespace
 {
 
 constexpr auto kHintLabel = "Chords";
-constexpr auto kRowHint =
-    "Double-click a chord to type a new one. Drag a chord to move it, or hold Alt while dragging to copy it.";
-constexpr auto kAddHint = "Click to add a bar of rest. Double-click to type a chord.";
+constexpr auto kRowHint = "Click a chord to hear it. Press Enter or right-click to type a new one. Drag a chord to "
+                          "move it, or hold Alt while dragging to copy it.";
+constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
 constexpr auto kTypingHint =
@@ -343,7 +343,6 @@ void ChordRow::select(const std::optional<std::size_t> slot)
 
 void ChordRow::selectAddedRest(const std::size_t boundary)
 {
-    restJustAdded_ = boundary;
     if (callbacks_.restAdded(boundary))
     {
         select(boundary);
@@ -397,11 +396,6 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         }
         return;
     }
-    if (event.getNumberOfClicks() > 1)
-    {
-        return;
-    }
-    restJustAdded_.reset();
     switch (hit)
     {
     case RowHit::Gap:
@@ -570,23 +564,6 @@ void ChordRow::finishMove(const Drag& finished)
     {
         callbacks_.moved(finished.slot, finished.target);
         select(finished.target);
-    }
-}
-
-void ChordRow::mouseDoubleClick(const juce::MouseEvent& event)
-{
-    if (event.mods.isPopupMenu())
-    {
-        return;
-    }
-    if (const auto added = std::exchange(restJustAdded_, std::nullopt))
-    {
-        openField(*added);
-        return;
-    }
-    if (const auto block = blockAt(layout_, event.position.x); block && event.position.y >= rulerHeight())
-    {
-        openField(*block);
     }
 }
 

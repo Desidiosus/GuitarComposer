@@ -59,7 +59,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
-    void mouseDoubleClick(const juce::MouseEvent& event) override;
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
     bool keyPressed(const juce::KeyPress& key) override;
@@ -163,7 +162,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     std::optional<std::size_t> selected_;
     Hover hover_;
     ChordField field_;
-    std::optional<std::size_t> restJustAdded_;
     Drag drag_;
     std::optional<RowDrop> chipDrop_;
 };
