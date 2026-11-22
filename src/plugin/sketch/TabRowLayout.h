@@ -16,7 +16,6 @@ struct TabRowLayout
     float viewWidth = 0.0f;
     /// In row coordinates
     float addLeft = 0.0f;
-    bool scrolls = false;
 };
 
 TabRowLayout layoutTabRow(std::span<const float> tabWidths, float addWidth, float gap, float rowWidth);

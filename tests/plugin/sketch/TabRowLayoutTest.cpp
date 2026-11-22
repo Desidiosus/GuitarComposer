@@ -29,7 +29,6 @@ TEST_CASE("tabs sit side by side with the gap between them", "[tab-row-layout]")
     CHECK_THAT(layout.tabLefts[1], WithinAbs(82.0, kTolerance));
     CHECK_THAT(layout.stripWidth, WithinAbs(182.0, kTolerance));
     CHECK_THAT(layout.viewWidth, WithinAbs(182.0, kTolerance));
-    CHECK_FALSE(layout.scrolls);
 }
 
 TEST_CASE("the add tab follows the last tab when all fit", "[tab-row-layout]")
@@ -46,7 +45,6 @@ TEST_CASE("the add tab is pinned at the right end when tabs overflow", "[tab-row
 
     const auto layout = layoutTabRow(widths, kAddWidth, kGap, kNarrowRow);
 
-    CHECK(layout.scrolls);
     CHECK_THAT(layout.addLeft, WithinAbs(560.0, kTolerance));
     CHECK_THAT(layout.viewWidth, WithinAbs(558.0, kTolerance));
 }

@@ -2,6 +2,7 @@
 #include "plugin/ui/sketch/SectionTabs.h"
 
 #include "engine/sketch/Sketch.h"
+#include "plugin/ScrollRange.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -9,7 +10,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <format>
 #include <utility>
 
@@ -26,7 +26,7 @@ constexpr auto kAddHint = "Add an empty section.";
 const juce::String kFullHint{std::format("A sketch holds up to {} sections.", sketch::kMaxSections)};
 constexpr auto kAddLabel = "+";
 constexpr std::int32_t kAddTabWidth = 40;
-constexpr float kWheelScroll = 300.0f;
+constexpr std::int32_t kWheelScrollStep = 21;
 constexpr float kOutlineWidth = 1.0f;
 constexpr float kClosedLineMix = 0.5f;
 constexpr std::array kDash{4.0f, 3.0f};
@@ -70,7 +70,35 @@ juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, cons
     return palette.closedTab;
 }
 
+// The bar keeps its band when the tabs fit, so the tabs never move. It draws nothing then.
+class TabScrollBar final : public juce::ScrollBar
+{
+  public:
+    TabScrollBar() : ScrollBar(false) { setAutoHide(false); }
+
+    void paint(juce::Graphics& g) override
+    {
+        if (getRangeLimit().getLength() > getCurrentRangeSize())
+        {
+            ScrollBar::paint(g);
+        }
+    }
+};
+
 } // namespace
+
+SectionTabs::TabViewport::TabViewport()
+{
+    recreateScrollbars();
+    setScrollBarsShown(false, true);
+    setScrollBarPosition(true, false);
+    setSingleStepSizes(kWheelScrollStep, kWheelScrollStep);
+}
+
+juce::ScrollBar* SectionTabs::TabViewport::createScrollBarComponent(const bool isVertical)
+{
+    return isVertical ? Viewport::createScrollBarComponent(true) : new TabScrollBar();
+}
 
 SectionTabs::Strip::Strip(SectionTabs& owner) : owner_(owner)
 {
@@ -129,12 +157,6 @@ void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
     }
 }
 
-void SectionTabs::Strip::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
-{
-    const float delta = std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY;
-    owner_.scrollTo(owner_.offset_ - delta * kWheelScroll);
-}
-
 SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
 {
     setWantsKeyboardFocus(false);
@@ -154,13 +176,10 @@ void SectionTabs::AddTab::paintButton(juce::Graphics& g, const bool highlighted,
 
 SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
 {
-    clip_.setInterceptsMouseClicks(false, true);
-    clip_.addAndMakeVisible(strip_);
-    scrollBar_.addListener(this);
-    scrollBar_.setAutoHide(false);
-    addAndMakeVisible(clip_);
+    viewport_.setWantsKeyboardFocus(false);
+    viewport_.setViewedComponent(&strip_, false);
+    addAndMakeVisible(viewport_);
     addAndMakeVisible(add_);
-    addChildComponent(scrollBar_);
 
     nameField_.setMultiLine(false);
     nameField_.setInputRestrictions(sketch::kMaxSectionNameLength);
@@ -328,26 +347,10 @@ void SectionTabs::relayout()
 
     const auto band = lineBandHeight();
     const auto height = tabHeight();
-    clip_.setBounds(juce::Rectangle(0.0f, band, layout_.viewWidth, height).toNearestInt());
+    viewport_.setScrollBarThickness(juce::roundToInt(band));
+    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height).toNearestInt());
     add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
     strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height));
-    scrollBar_.setVisible(layout_.scrolls);
-    scrollBar_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band).toNearestInt());
-    scrollBar_.setRangeLimits(0.0, layout_.stripWidth, juce::dontSendNotification);
-    scrollTo(offset_);
-}
-
-void SectionTabs::scrollTo(const float offset)
-{
-    const float furthest = std::max(0.0f, layout_.stripWidth - layout_.viewWidth);
-    offset_ = std::clamp(offset, 0.0f, furthest);
-    strip_.setTopLeftPosition(-juce::roundToInt(offset_), 0);
-    scrollBar_.setCurrentRange(offset_, layout_.viewWidth, juce::dontSendNotification);
-}
-
-void SectionTabs::scrollBarMoved(juce::ScrollBar*, const double newRangeStart)
-{
-    scrollTo(static_cast<float>(newRangeStart));
 }
 
 void SectionTabs::scrollToShow(const std::size_t index)
@@ -356,14 +359,10 @@ void SectionTabs::scrollToShow(const std::size_t index)
     {
         return;
     }
-    if (const auto tab = tabBounds(index); tab.getX() < offset_)
-    {
-        scrollTo(tab.getX());
-    }
-    else if (tab.getRight() > offset_ + layout_.viewWidth)
-    {
-        scrollTo(tab.getRight() - layout_.viewWidth);
-    }
+    const auto tab = tabBounds(index);
+    const auto left = scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), layout_.viewWidth,
+                                     {.left = tab.getX(), .right = tab.getRight()});
+    viewport_.setViewPosition(juce::roundToInt(left), 0);
 }
 
 juce::Rectangle<float> SectionTabs::tabBounds(const std::size_t index) const

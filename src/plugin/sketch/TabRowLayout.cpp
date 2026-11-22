@@ -19,8 +19,7 @@ TabRowLayout layoutTabRow(const std::span<const float> tabWidths, const float ad
     }
     layout.stripWidth = tabWidths.empty() ? 0.0f : left - gap;
     const float fittingAddLeft = tabWidths.empty() ? 0.0f : layout.stripWidth + gap;
-    layout.scrolls = fittingAddLeft + addWidth > rowWidth;
-    if (layout.scrolls)
+    if (fittingAddLeft + addWidth > rowWidth)
     {
         layout.addLeft = std::max(0.0f, rowWidth - addWidth);
         layout.viewWidth = std::max(0.0f, layout.addLeft - gap);

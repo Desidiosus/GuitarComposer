@@ -37,7 +37,7 @@ struct SectionTabsModel
     bool operator==(const SectionTabsModel&) const = default;
 };
 
-class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
+class SectionTabs final : public juce::Component
 {
   public:
     struct Callbacks
@@ -60,7 +60,6 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
-    void scrollBarMoved(juce::ScrollBar* scrollBar, double newRangeStart) override;
 
   private:
     class Strip final : public Component
@@ -74,11 +73,19 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
         void mouseDown(const juce::MouseEvent& event) override;
         void mouseUp(const juce::MouseEvent& event) override;
         void mouseDoubleClick(const juce::MouseEvent& event) override;
-        void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
       private:
         SectionTabs& owner_;
         std::optional<sketch::SectionId> pressed_;
+    };
+
+    class TabViewport final : public juce::Viewport
+    {
+      public:
+        TabViewport();
+
+      protected:
+        juce::ScrollBar* createScrollBarComponent(bool isVertical) override;
     };
 
     class AddTab final : public juce::Button
@@ -94,7 +101,6 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     };
 
     void relayout();
-    void scrollTo(float offset);
     void scrollToShow(std::size_t index);
     [[nodiscard]] std::optional<std::size_t> tabAt(juce::Point<float> position) const;
     [[nodiscard]] std::optional<std::size_t> indexOf(sketch::SectionId id) const;
@@ -117,12 +123,10 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     Callbacks callbacks_;
     SectionTabsModel model_;
     TabRowLayout layout_;
-    float offset_ = 0.0f;
     std::optional<sketch::SectionId> hovered_;
-    Component clip_;
+    TabViewport viewport_;
     Strip strip_{*this};
     AddTab add_{*this};
-    juce::ScrollBar scrollBar_{false};
     juce::TextEditor nameField_;
     std::optional<sketch::SectionId> renaming_;
 };
