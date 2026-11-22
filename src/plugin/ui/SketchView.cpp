@@ -757,6 +757,11 @@ void SketchView::auditionScale(const theory::Scale& scale) const
     processor_.audition(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
 }
 
+void SketchView::lookAndFeelChanged()
+{
+    resized();
+}
+
 void SketchView::resized()
 {
     auto area = getLocalBounds();

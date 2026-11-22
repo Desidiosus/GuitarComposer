@@ -38,6 +38,7 @@ class SketchView final : public juce::Component, juce::ChangeListener
     void redo();
 
     void resized() override;
+    void lookAndFeelChanged() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
