@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -50,7 +51,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
         ChordNameSettings chordNames;
         ChordRowSettings chordRow;
         guitar::Profile profile;
-        sketch::Sketch sketch;
+        std::shared_ptr<const sketch::Sketch> sketch;
         std::optional<theory::Scale> scale;
         sketch::SectionId open{};
         std::vector<sketch::SectionId> selected;

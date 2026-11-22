@@ -272,7 +272,7 @@ void SketchView::duplicateSection(const sketch::SectionId id)
 
 const sketch::Section* SketchView::sectionWithId(const sketch::SectionId id) const
 {
-    const auto& sketch = state_->sketch;
+    const auto& sketch = *state_->sketch;
     const auto index = sketch::indexOf(sketch, id);
     return index ? &sketch.sections[*index] : nullptr;
 }
@@ -331,7 +331,7 @@ void SketchView::deleteSection(const sketch::SectionId id)
                       });
     if (removed && id == processor_.openSection())
     {
-        processor_.setOpenSection(leftOfRemoved(processor_.sketch(), *removed));
+        processor_.setOpenSection(leftOfRemoved(*processor_.sketch(), *removed));
     }
     refresh();
 }
@@ -380,21 +380,21 @@ std::optional<std::string> SketchView::problemIn(const CheckedEntry& entry)
 std::optional<std::string> SketchView::problemWith(const std::size_t index, const std::string& typed,
                                                    const std::string& opened) const
 {
-    return problemIn(checkEntry(processor_.sketch(), index, typed, opened));
+    return problemIn(checkEntry(*processor_.sketch(), index, typed, opened));
 }
 
 std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,
                                             const std::string& opened)
 {
     const auto sketch = processor_.sketch();
-    const auto entry = checkEntry(sketch, index, typed, opened);
+    const auto entry = checkEntry(*sketch, index, typed, opened);
     if (auto problem = problemIn(entry))
     {
         return problem;
     }
     if (std::holds_alternative<TypedRest>(entry))
     {
-        const auto step = index < sectionOpenIn(sketch).slots.size() ? kTypeChordStep : kAddRestStep;
+        const auto step = index < sectionOpenIn(*sketch).slots.size() ? kTypeChordStep : kAddRestStep;
         editSection(step, [index](sketch::Section& section)
                     { applyTyping(section, index, std::nullopt, currentSongMeter()); });
     }
@@ -416,7 +416,7 @@ void SketchView::editSection(const std::string_view stepName, const std::functio
 void SketchView::audition(const std::size_t slot) const
 {
     const auto sketch = processor_.sketch();
-    if (const auto& slots = sectionOpenIn(sketch).slots; slot < slots.size() && slots[slot].chord)
+    if (const auto& slots = sectionOpenIn(*sketch).slots; slot < slots.size() && slots[slot].chord)
     {
         processor_.audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
     }
@@ -441,7 +441,7 @@ void SketchView::travelHistory(const std::function<std::optional<sketch::Changed
     }
     editor_.finishTyping();
     const auto changed = travel();
-    processor_.setOpenSection(openAfterHistory(processor_.sketch(), processor_.openSection(), changed));
+    processor_.setOpenSection(openAfterHistory(*processor_.sketch(), processor_.openSection(), changed));
     refresh();
 }
 
@@ -479,7 +479,7 @@ SketchView::ViewState SketchView::readViewState() const
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
-    state.scale = songScaleOf(state.sketch);
+    state.scale = songScaleOf(*state.sketch);
     state.colour = processor_.scaleColour();
     return state;
 }
@@ -487,7 +487,7 @@ SketchView::ViewState SketchView::readViewState() const
 // Resizing a chord sends a change per mouse move, so detection runs only when the chords change.
 std::optional<theory::Scale> SketchView::songScaleOf(const sketch::Sketch& sketch) const
 {
-    if (state_ && detectsSameScale(state_->sketch, sketch))
+    if (state_ && detectsSameScale(*state_->sketch, sketch))
     {
         return state_->scale;
     }
@@ -534,7 +534,7 @@ guitar::Profile SketchView::boardOf(const ViewState& state)
 
 std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) const
 {
-    const auto& slots = sectionOpenIn(state.sketch).slots;
+    const auto& slots = sectionOpenIn(*state.sketch).slots;
     if (!selected_ || *selected_ >= slots.size())
     {
         return std::nullopt;
@@ -588,9 +588,9 @@ void SketchView::showSelectedChord()
 void SketchView::refresh()
 {
     auto state = readViewState();
-    state.open = stillOpen(state.sketch, processor_.openSection());
+    state.open = stillOpen(*state.sketch, processor_.openSection());
     processor_.setOpenSection(state.open);
-    dismissConfirmWithoutSection(state.sketch);
+    dismissConfirmWithoutSection(*state.sketch);
     keepSectionChoices(state);
     if (state == state_)
     {
@@ -599,8 +599,8 @@ void SketchView::refresh()
     const bool rowsChanged = !state_ || state_->rankedBy != state.rankedBy || rerankedByChords(state);
     state_ = std::move(state);
     editor_.setModel(
-        tabsModel(state_->sketch, state_->open, state_->selected),
-        chordRowModel(state_->scale, sectionOpenIn(state_->sketch), state_->chordNames, state_->chordRow.grid));
+        tabsModel(*state_->sketch, state_->open, state_->selected),
+        chordRowModel(state_->scale, sectionOpenIn(*state_->sketch), state_->chordNames, state_->chordRow.grid));
     scaleBar_.setModel(scaleBarModel(*state_));
     if (rowsChanged)
     {
@@ -617,13 +617,13 @@ void SketchView::refresh()
 // A picked scale keeps the list still while the chords change.
 bool SketchView::rerankedByChords(const ViewState& state) const
 {
-    return !state.sketch.scale && rankedChords_ != sketch::chordsIn(state.sketch, state.rankedBy);
+    return !state.sketch->scale && rankedChords_ != sketch::chordsIn(*state.sketch, state.rankedBy);
 }
 
 void SketchView::keepSectionChoices(ViewState& state)
 {
-    selectedSections_ = stillSelected(selectedSections_, state.sketch, state.open);
-    rankedBy_ = existingSections(rankedBy_, state.sketch);
+    selectedSections_ = stillSelected(selectedSections_, *state.sketch, state.open);
+    rankedBy_ = existingSections(rankedBy_, *state.sketch);
     state.selected = selectedSections_;
     state.rankedBy = rankedBy_;
 }
@@ -636,7 +636,7 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
     }
     const auto display = displayOptionsOf(state.chordNames);
     return {.scaleName = theory::formatKey(*state.scale, display.accidentals),
-            .detected = !state.sketch.scale,
+            .detected = !state.sketch->scale,
             .colour = state.colour,
             .chips = scaleChips(*state.scale, state.colour, embeddedCatalogue(), display)};
 }
@@ -712,9 +712,9 @@ void SketchView::showScaleRows()
         return;
     }
     const auto& catalogue = embeddedCatalogue();
-    rankedChords_ = sketch::chordsIn(state_->sketch, state_->rankedBy);
+    rankedChords_ = sketch::chordsIn(*state_->sketch, state_->rankedBy);
     scalesPanel_.setModel(
-        {.rows = scaleRows(sketch::materialOf(state_->sketch, state_->rankedBy, catalogue), scaleFilters_, catalogue),
+        {.rows = scaleRows(sketch::materialOf(*state_->sketch, state_->rankedBy, catalogue), scaleFilters_, catalogue),
          .current = state_->scale,
          .rankedBy = rankedByLine(),
          .detect = detectChoicesNow()});
@@ -722,19 +722,19 @@ void SketchView::showScaleRows()
 
 std::string SketchView::rankedByLine() const
 {
-    return rankedByText(sectionNames(state_->sketch, state_->rankedBy));
+    return rankedByText(sectionNames(*state_->sketch, state_->rankedBy));
 }
 
 DetectChoices SketchView::detectChoicesNow() const
 {
-    return detectChoices(state_->sketch, state_->open, state_->selected);
+    return detectChoices(*state_->sketch, state_->open, state_->selected);
 }
 
 void SketchView::detectScaleFrom(std::vector<sketch::SectionId> sections)
 {
     editor_.finishTyping();
     const auto& catalogue = embeddedCatalogue();
-    const auto scale = sketch::detectedScale(sketch::materialOf(processor_.sketch(), sections, catalogue), catalogue);
+    const auto scale = sketch::detectedScale(sketch::materialOf(*processor_.sketch(), sections, catalogue), catalogue);
     if (!scale)
     {
         return;

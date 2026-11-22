@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -35,6 +36,8 @@ class History
     explicit History(Sketch sketch = newSketch());
 
     [[nodiscard]] const Sketch& sketch() const;
+    /// Each edit makes a new sketch, so an unchanged pointer means an unchanged sketch.
+    [[nodiscard]] std::shared_ptr<const Sketch> shared() const;
     bool edit(std::string_view stepName, const std::function<void(Sketch&)>& change);
     void beginGesture(std::string_view stepName);
     bool endGesture();
@@ -48,13 +51,13 @@ class History
     struct Step
     {
         std::string name;
-        Sketch sketch;
+        std::shared_ptr<const Sketch> sketch;
     };
 
     void push(Step step);
     std::optional<Travelled> travel(std::deque<Step>& from, std::deque<Step>& to);
 
-    Sketch sketch_;
+    std::shared_ptr<const Sketch> sketch_;
     std::deque<Step> undo_;
     std::deque<Step> redo_;
     std::optional<Step> gesture_;

@@ -188,10 +188,10 @@ void GuitarComposerProcessor::userSettingsChanged()
     sendChangeMessage();
 }
 
-sketch::Sketch GuitarComposerProcessor::sketch() const
+std::shared_ptr<const sketch::Sketch> GuitarComposerProcessor::sketch() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return history_.sketch();
+    return history_.shared();
 }
 
 void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::History&)>& change)

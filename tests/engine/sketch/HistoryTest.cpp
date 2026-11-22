@@ -184,9 +184,36 @@ TEST_CASE("edits report whether listeners should refresh", "[history]")
     CHECK(history.edit("Insert chord", withChord("Em")));
     CHECK_FALSE(history.edit("Insert chord", [](Sketch&) {}));
     history.beginGesture("Resize chord");
-    CHECK(history.edit("Resize chord", [](Sketch&) {}));
+    CHECK_FALSE(history.edit("Resize chord", [](Sketch&) {}));
+    CHECK(history.edit("Resize chord", withChord("C")));
+    CHECK(history.endGesture());
     CHECK_FALSE(history.endGesture());
-    CHECK_FALSE(history.endGesture());
+}
+
+TEST_CASE("a shared sketch keeps its contents after later edits", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    const auto shared = history.shared();
+
+    history.beginGesture("Resize chord");
+    history.edit("Resize chord", withChord("C"));
+    history.endGesture();
+    history.undo();
+    history.reset(sketchWith("G"));
+
+    CHECK(*shared == sketchWith("Em"));
+}
+
+TEST_CASE("only a change gives a new shared sketch", "[history]")
+{
+    History history;
+    const auto before = history.shared();
+
+    history.edit("Nothing", [](Sketch&) {});
+    CHECK(history.shared() == before);
+    history.edit("Insert chord", withChord("Em"));
+    CHECK(history.shared() != before);
 }
 
 TEST_CASE("undo and redo with nothing to take back change nothing", "[history]")

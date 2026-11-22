@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <memory>
 #include <optional>
 #include <string_view>
 
@@ -80,7 +81,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching colours is not an undo step.
     ScaleColour scaleColour() const;
     void setScaleColour(ScaleColour colour);
-    sketch::Sketch sketch() const;
+    std::shared_ptr<const sketch::Sketch> sketch() const;
     void editSketch(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void beginSketchGesture(std::string_view stepName);
     void endSketchGesture();

@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/History.h"
 
+#include <memory>
 #include <utility>
 
 namespace guitarcomposer::sketch
 {
 
-History::History(Sketch sketch) : sketch_(std::move(sketch)) {}
+History::History(Sketch sketch) : sketch_(std::make_shared<const Sketch>(std::move(sketch))) {}
 
 const Sketch& History::sketch() const
+{
+    return *sketch_;
+}
+
+std::shared_ptr<const Sketch> History::shared() const
 {
     return sketch_;
 }
@@ -19,18 +25,17 @@ bool History::edit(const std::string_view stepName, const std::function<void(Ske
     {
         return false;
     }
-    if (gesture_)
-    {
-        change(sketch_);
-        return true;
-    }
-    Sketch before = sketch_;
-    change(sketch_);
-    if (sketch_ == before)
+    auto changed = std::make_shared<Sketch>(*sketch_);
+    change(*changed);
+    if (*changed == *sketch_)
     {
         return false;
     }
-    push({.name = std::string(stepName), .sketch = std::move(before)});
+    auto before = std::exchange(sketch_, std::move(changed));
+    if (!gesture_)
+    {
+        push({.name = std::string(stepName), .sketch = std::move(before)});
+    }
     return true;
 }
 
@@ -49,7 +54,7 @@ bool History::endGesture()
         return false;
     }
     auto started = *std::exchange(gesture_, std::nullopt);
-    if (started.sketch == sketch_)
+    if (*started.sketch == *sketch_)
     {
         return false;
     }
@@ -81,7 +86,7 @@ StepNames History::stepNames() const
 
 void History::reset(Sketch sketch)
 {
-    sketch_ = std::move(sketch);
+    sketch_ = std::make_shared<const Sketch>(std::move(sketch));
     undo_.clear();
     redo_.clear();
     if (gesture_)
@@ -110,7 +115,7 @@ std::optional<Travelled> History::travel(std::deque<Step>& from, std::deque<Step
     auto step = std::move(from.back());
     from.pop_back();
     std::swap(sketch_, step.sketch);
-    Travelled travelled{.section = changedSection(step.sketch, sketch_)};
+    Travelled travelled{.section = changedSection(*step.sketch, *sketch_)};
     to.push_back(std::move(step));
     return travelled;
 }
