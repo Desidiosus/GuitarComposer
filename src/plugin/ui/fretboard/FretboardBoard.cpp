@@ -284,6 +284,7 @@ void FretboardBoard::mouseMove(const juce::MouseEvent& event)
 void FretboardBoard::modifierKeysChanged(const juce::ModifierKeys& modifiers)
 {
     updateCursor(modifiers);
+    Component::modifierKeysChanged(modifiers);
 }
 
 void FretboardBoard::mouseExit(const juce::MouseEvent& event)
