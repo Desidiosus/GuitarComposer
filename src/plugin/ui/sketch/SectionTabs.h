@@ -105,6 +105,7 @@ class SectionTabs final : public juce::Component, juce::ScrollBar::Listener
     [[nodiscard]] bool full() const;
     [[nodiscard]] std::optional<sketch::SectionId> idAt(juce::Point<float> position) const;
     void setHover(std::optional<sketch::SectionId> id);
+    void repaintTab(std::optional<sketch::SectionId> id);
     void showHoverHint();
     void showTabMenu(std::size_t index);
     void startRename(sketch::SectionId id);

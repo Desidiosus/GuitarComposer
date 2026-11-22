@@ -408,9 +408,17 @@ void SectionTabs::setHover(const std::optional<sketch::SectionId> id)
     {
         return;
     }
-    hovered_ = id;
+    repaintTab(std::exchange(hovered_, id));
+    repaintTab(hovered_);
     showHoverHint();
-    strip_.repaint();
+}
+
+void SectionTabs::repaintTab(const std::optional<sketch::SectionId> id)
+{
+    if (const auto index = id ? indexOf(*id) : std::nullopt)
+    {
+        strip_.repaint(tabBounds(*index).getSmallestIntegerContainer());
+    }
 }
 
 void SectionTabs::showHoverHint()
