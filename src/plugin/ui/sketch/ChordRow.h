@@ -94,6 +94,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     {
         RowTarget target;
         std::optional<std::size_t> offeredGap;
+        bool dropping = false;
 
         bool operator==(const Hover&) const = default;
     };
@@ -106,9 +107,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     [[nodiscard]] juce::Rectangle<float> spanBounds(const RowSpan& span) const;
     [[nodiscard]] juce::Rectangle<float> blockBounds(std::size_t slot) const;
     [[nodiscard]] juce::Rectangle<float> ghostBounds() const;
-    [[nodiscard]] juce::Rectangle<float> addButtonBounds(std::size_t boundary) const;
     [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
+    [[nodiscard]] Hover dropHoverAt(float x) const;
     void refreshHover();
     void setHover(const Hover& hover);
     void showHint();
@@ -134,11 +135,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
     void paintResizeLabel(juce::Graphics& g) const;
-    void showChipDrop(float x);
-    void clearChipDrop();
-    [[nodiscard]] bool isChipFillTarget(std::size_t slot) const;
-    [[nodiscard]] bool isChipInsertAtEnd() const;
-    void paintChipDrop(juce::Graphics& g) const;
+    [[nodiscard]] bool isDropFillTarget(std::size_t slot) const;
 
     void paintGrid(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;
@@ -161,7 +158,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     Hover hover_;
     ChordField field_;
     Drag drag_;
-    std::optional<RowDrop> chipDrop_;
 };
 
 } // namespace guitarcomposer::plugin

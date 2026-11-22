@@ -155,10 +155,6 @@ void ChordRow::setModel(ChordRowModel model)
     {
         cancelMove();
     }
-    if (chipDrop_ && !isDragAndDropActiveIn(*this))
-    {
-        clearChipDrop();
-    }
     relayout();
     refreshHover();
 }
@@ -249,15 +245,6 @@ juce::Rectangle<float> ChordRow::ghostBounds() const
     return layout_.ghost ? spanBounds(*layout_.ghost) : juce::Rectangle<float>{};
 }
 
-juce::Rectangle<float> ChordRow::addButtonBounds(const std::size_t boundary) const
-{
-    if (boundary >= layout_.blocks.size())
-    {
-        return {};
-    }
-    return insertButtonBounds(layout_.blocks[boundary].left);
-}
-
 juce::Rectangle<float> ChordRow::insertButtonBounds(const float x) const
 {
     const auto size = static_cast<float>(widthForFont(*this, Metrics::kAddButtonSize));
@@ -284,7 +271,11 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
 
 void ChordRow::refreshHover()
 {
-    if (drag_.kind == DragKind::None && isMouseOver())
+    if (hover_.dropping)
+    {
+        setHover(isDragAndDropActiveIn(*this) ? dropHoverAt(static_cast<float>(getMouseXYRelative().x)) : Hover{});
+    }
+    else if (drag_.kind == DragKind::None && isMouseOver())
     {
         setHover(hoverAt(getMouseXYRelative().toFloat()));
     }
@@ -324,7 +315,7 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
-    setHint(*this, hoverHint(hover_.target, model_.slotTexts));
+    setHint(*this, hoverHint(hover_.dropping ? RowTarget{} : hover_.target, model_.slotTexts));
 }
 
 void ChordRow::select(const std::optional<std::size_t> slot)
@@ -689,7 +680,6 @@ void ChordRow::paint(juce::Graphics& g)
     paintBlocks(g);
     paintGhost(g);
     paintAddButton(g);
-    paintChipDrop(g);
     paintMove(g);
     paintResizeLabel(g);
 }
@@ -835,7 +825,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     }
     paintBlockText(g, slot, area, rest, colours.name, colours.numeral);
 
-    if (selected_ == slot || isChipFillTarget(slot))
+    if (selected_ == slot || isDropFillTarget(slot))
     {
         g.setColour(palette.selectedOutline);
         g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
@@ -871,33 +861,11 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     }
 }
 
-void ChordRow::paintChipDrop(juce::Graphics& g) const
-{
-    const bool full = sketch::isFull(model_.section);
-    if (!chipDrop_ || chipDrop_->kind != DropKind::Insert || (!full && isChipInsertAtEnd()))
-    {
-        return;
-    }
-    static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
-    const auto& palette = paletteOf(*this);
-    const auto x = boundaryX(layout_, chipDrop_->index);
-    const auto button = insertButtonBounds(x);
-    paintInsertLine(g, x, button, full ? palette.error : palette.text);
-    if (full)
-    {
-        g.setColour(palette.error);
-        fillIcon(g, kBlockedIcon, button);
-        return;
-    }
-    paintAddMarker(g, *this, button, true, kAddButtonPlusHeight);
-}
-
 void ChordRow::paintGhost(juce::Graphics& g) const
 {
     if (const auto& ghost = shownLayout().ghost)
     {
-        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost || isChipInsertAtEnd(),
-                       kGhostPlusHeight);
+        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost, kGhostPlusHeight);
     }
 }
 
@@ -908,9 +876,18 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
         return;
     }
     const auto& palette = paletteOf(*this);
+    const auto x = boundaryX(layout_, *hover_.offeredGap);
+    const auto button = insertButtonBounds(x);
+    if (hover_.dropping && sketch::isFull(model_.section))
+    {
+        static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
+        paintInsertLine(g, x, button, palette.error);
+        g.setColour(palette.error);
+        fillIcon(g, kBlockedIcon, button);
+        return;
+    }
     const bool hot = hover_.target.hit == RowHit::Gap;
-    const auto button = addButtonBounds(*hover_.offeredGap);
-    paintInsertLine(g, layout_.blocks[*hover_.offeredGap].left, button, hot ? palette.text : palette.dimText);
+    paintInsertLine(g, x, button, hot ? palette.text : palette.dimText);
     paintAddMarker(g, *this, button, hot, kAddButtonPlusHeight);
 }
 

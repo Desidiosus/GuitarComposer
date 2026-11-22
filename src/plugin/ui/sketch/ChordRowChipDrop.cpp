@@ -5,9 +5,23 @@
 namespace guitarcomposer::plugin
 {
 
-bool ChordRow::isChipFillTarget(const std::size_t slot) const
+ChordRow::Hover ChordRow::dropHoverAt(const float x) const
 {
-    return chipDrop_ && chipDrop_->kind == DropKind::Fill && chipDrop_->index == slot;
+    const auto [kind, index] = dropTargetAt(layout_, model_.section, x);
+    if (kind == DropKind::Fill)
+    {
+        return {.target = {.hit = RowHit::Block, .index = index}, .offeredGap = {}, .dropping = true};
+    }
+    if (index >= layout_.blocks.size() && layout_.ghost)
+    {
+        return {.target = {.hit = RowHit::Ghost, .index = index}, .offeredGap = {}, .dropping = true};
+    }
+    return {.target = {.hit = RowHit::Gap, .index = index}, .offeredGap = index, .dropping = true};
+}
+
+bool ChordRow::isDropFillTarget(const std::size_t slot) const
+{
+    return hover_.dropping && hover_.target == RowTarget{.hit = RowHit::Block, .index = slot};
 }
 
 bool ChordRow::isInterestedInDragSource(const SourceDetails& details)
@@ -17,53 +31,30 @@ bool ChordRow::isInterestedInDragSource(const SourceDetails& details)
 
 void ChordRow::itemDragEnter(const SourceDetails& details)
 {
-    showChipDrop(static_cast<float>(details.localPosition.x));
+    setHover(dropHoverAt(static_cast<float>(details.localPosition.x)));
 }
 
 void ChordRow::itemDragMove(const SourceDetails& details)
 {
-    showChipDrop(static_cast<float>(details.localPosition.x));
+    setHover(dropHoverAt(static_cast<float>(details.localPosition.x)));
     autoScrollAt(details.localPosition.toFloat());
 }
 
 void ChordRow::itemDragExit(const SourceDetails&)
 {
-    clearChipDrop();
+    setHover({});
 }
 
 void ChordRow::itemDropped(const SourceDetails& details)
 {
     const auto drop = dropTargetAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
-    clearChipDrop();
+    setHover({});
     if (callbacks_.chipDropped)
     {
         callbacks_.chipDropped(drop);
     }
     // The keys should act on the dropped chord.
     grabKeyboardFocus();
-}
-
-void ChordRow::showChipDrop(const float x)
-{
-    const auto drop = dropTargetAt(layout_, model_.section, x);
-    if (drop == chipDrop_)
-    {
-        return;
-    }
-    chipDrop_ = drop;
-    setHover({});
-    repaint();
-}
-
-void ChordRow::clearChipDrop()
-{
-    chipDrop_.reset();
-    repaint();
-}
-
-bool ChordRow::isChipInsertAtEnd() const
-{
-    return chipDrop_ && chipDrop_->kind == DropKind::Insert && chipDrop_->index >= layout_.blocks.size();
 }
 
 } // namespace guitarcomposer::plugin
