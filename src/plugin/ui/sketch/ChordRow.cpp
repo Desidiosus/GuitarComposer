@@ -690,7 +690,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    g.setColour(paletteOf(*this).accent);
+    g.setColour(paletteOf(*this).selectedOutline);
     strokeDashed(g, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.target]) : blockBounds(drag_.slot));
 
     const juce::Graphics::ScopedSaveState saved(g);
