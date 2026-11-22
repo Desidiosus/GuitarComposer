@@ -447,7 +447,10 @@ void SketchView::travelHistory(const std::function<std::optional<sketch::Changed
 
 void SketchView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
-    refresh();
+    if (processor_.changeCount() != refreshedAtChange_)
+    {
+        refresh();
+    }
 }
 
 void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
@@ -587,6 +590,7 @@ void SketchView::showSelectedChord()
 
 void SketchView::refresh()
 {
+    refreshedAtChange_ = processor_.changeCount();
     auto state = readViewState();
     state.open = stillOpen(*state.sketch, processor_.openSection());
     processor_.setOpenSection(state.open);

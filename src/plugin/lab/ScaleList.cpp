@@ -250,7 +250,7 @@ void ScaleList::useSelectedScale() const
                         {ids::kScaleId, scaleId},
                         {ids::kRomanTonic, scale->tonic().pitchClass()},
                         {ids::kRomanScale, scaleId}});
-    context_.processor.sendSynchronousChangeMessage();
+    context_.processor.notifyListenersNow();
 }
 
 void ScaleList::resized()

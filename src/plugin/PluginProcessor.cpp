@@ -168,7 +168,7 @@ void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(c
             const auto old = std::exchange(instrument_, change(instrument_));
             return old != instrument_;
         });
-    sendSynchronousChangeMessage();
+    notifyListenersNow();
 }
 
 guitar::Setup GuitarComposerProcessor::guitarSetup() const
@@ -185,7 +185,19 @@ theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
 
 void GuitarComposerProcessor::userSettingsChanged()
 {
+    notifyListeners();
+}
+
+void GuitarComposerProcessor::notifyListeners()
+{
+    ++changes_;
     sendChangeMessage();
+}
+
+void GuitarComposerProcessor::notifyListenersNow()
+{
+    ++changes_;
+    sendSynchronousChangeMessage();
 }
 
 std::shared_ptr<const sketch::Sketch> GuitarComposerProcessor::sketch() const
@@ -210,7 +222,7 @@ void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::His
         {
             markProjectChanged();
         }
-        sendChangeMessage();
+        notifyListeners();
     }
 }
 
@@ -349,7 +361,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         scaleColour_ = restored->scaleColour;
         previewSound_.store(restored->previewSound);
     }
-    sendChangeMessage();
+    notifyListeners();
 }
 
 juce::String GuitarComposerProcessor::formatName() const

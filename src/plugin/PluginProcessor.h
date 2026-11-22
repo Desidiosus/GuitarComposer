@@ -99,6 +99,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     guitar::Setup guitarSetup() const;
     guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
+    /// A listener that refreshed at this count can skip a queued change message.
+    std::uint64_t changeCount() const { return changes_.load(); }
+    void notifyListenersNow();
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
@@ -108,6 +111,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
     void changeSaved(const std::function<bool()>& change);
     void markProjectChanged();
+    /// Every change message must go through this or notifyListenersNow(), or changeCount() misses it.
+    void notifyListeners();
     void editSketchWith(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     std::optional<sketch::ChangedSection>
@@ -124,6 +129,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<double> currentBpm_{0.0};
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
+    std::atomic<std::uint64_t> changes_{0};
     bool previewWasOn_ = true;
     HeldNotes heldNotes_;
 

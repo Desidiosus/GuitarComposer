@@ -16,6 +16,7 @@
 #include "plugin/ui/sketch/SectionEditor.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
@@ -130,6 +131,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     ScalesPanel scalesPanel_;
     ConfirmPopup confirm_;
     std::optional<ViewState> state_;
+    std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;
     // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
     std::optional<sketch::SketchChord> draggedChord_;
