@@ -28,7 +28,7 @@
 namespace guitarcomposer::plugin
 {
 
-class SketchView final : public juce::Component, juce::ChangeListener
+class SketchView final : public juce::Component, public juce::DragAndDropContainer, juce::ChangeListener
 {
   public:
     explicit SketchView(GuitarComposerProcessor& processor);
