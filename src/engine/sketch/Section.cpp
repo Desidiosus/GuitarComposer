@@ -320,6 +320,15 @@ bool moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     return insertSlot(section, to, takeSlot(section, from), joins);
 }
 
+bool copySlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
+{
+    if (from >= section.slots.size() || isFull(section))
+    {
+        return false;
+    }
+    return insertSlot(section, to, section.slots[from], joins);
+}
+
 void resizeSlot(Section& section, const std::size_t index, const double lengthBeats, const double gridStepBeats)
 {
     if (index >= section.slots.size())

@@ -128,6 +128,8 @@ bool insertChord(Section& section, std::size_t index, SketchChord chord, const a
 bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
+/// \p to is the boundary the copy goes before, counted before the copy is made.
+bool copySlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
 void moveSlotStart(Section& section, std::size_t index, double startBeats, double gridStepBeats);
 

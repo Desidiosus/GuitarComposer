@@ -111,6 +111,44 @@ TEST_CASE("moving a chord to its own place changes nothing", "[sketch]")
     CHECK(section == original);
 }
 
+TEST_CASE("a copied chord keeps its length and leaves the original", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", 2.0), slot("G", 2.0)}};
+
+    CHECK(copySlot(section, 1, 0));
+
+    CHECK(section.slots == std::vector{slot("C", 2.0), slot("Em", kCommonTimeBar), slot("C", 2.0), slot("G", 2.0)});
+}
+
+TEST_CASE("a chord can be copied after the last one", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", 2.0)}};
+
+    CHECK(copySlot(section, 0, 2));
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", 2.0), slot("Em", kCommonTimeBar)});
+}
+
+TEST_CASE("a copy into a full section changes nothing", "[sketch]")
+{
+    const Section original{.slots = std::vector(kMaxSlotsPerSection, slot("Em", kCommonTimeBar))};
+    Section section = original;
+
+    CHECK_FALSE(copySlot(section, 0, 1));
+
+    CHECK(section == original);
+}
+
+TEST_CASE("a copy inside a repeat body makes the body longer", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 2, .endings = {}};
+
+    copySlot(section, 2, 1);
+
+    CHECK(section.repeat->bodySlotCount == 3);
+}
+
 TEST_CASE("resizing snaps the chord's end to the grid", "[sketch]")
 {
     Section section{.slots = {slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar)}};
