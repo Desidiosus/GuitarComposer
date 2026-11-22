@@ -29,6 +29,7 @@ namespace
 constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
+constexpr std::string_view kCopyChordStep = "Copy chord";
 constexpr std::string_view kAddSectionStep = "Add section";
 constexpr std::string_view kRenameSectionStep = "Rename section";
 constexpr std::string_view kDuplicateSectionStep = "Duplicate section";
@@ -140,6 +141,14 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         { return problemWith(index, typed, opened); },
         .moved = [this](const std::size_t from, const std::size_t to)
         { editSection("Move chord", [from, to](sketch::Section& section) { sketch::moveSlot(section, from, to); }); },
+        .copied =
+            [this](const std::size_t from, const std::size_t to)
+        {
+            bool copied = false;
+            editSection(kCopyChordStep, [from, to, &copied](sketch::Section& section)
+                        { copied = sketch::copySlot(section, from, to); });
+            return copied;
+        },
         .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
         .resizedTo =
             [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)

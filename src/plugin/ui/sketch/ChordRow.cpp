@@ -21,7 +21,8 @@ namespace
 {
 
 constexpr auto kHintLabel = "Chords";
-constexpr auto kRowHint = "Double-click a chord to type a new one. Drag a chord to move it.";
+constexpr auto kRowHint =
+    "Double-click a chord to type a new one. Drag a chord to move it, or hold Alt while dragging to copy it.";
 constexpr auto kAddHint = "Click to add a bar of rest. Double-click to type a chord.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
@@ -312,6 +313,11 @@ bool ChordRow::isResizing() const
 
 void ChordRow::updateCursor()
 {
+    if (drag_.copying)
+    {
+        setMouseCursor(juce::MouseCursor::CopyingCursor);
+        return;
+    }
     const bool resize = isResizing() || isEdge(hover_.target.hit);
     setMouseCursor(resize ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
 }
@@ -472,14 +478,24 @@ bool ChordRow::draggedLeavesRest() const
     return sketch::takingLeavesRest(model_.section, drag_.slot);
 }
 
+bool ChordRow::keepsDragged() const
+{
+    return drag_.copying || draggedLeavesRest();
+}
+
 void ChordRow::dragMove(const juce::MouseEvent& event)
 {
     const auto position = event.position;
     drag_.liftOffset = position.x - event.mouseDownPosition.x;
-    if (const auto target = moveTargetAt(layout_, drag_.slot, position.x, draggedLeavesRest()); target != drag_.target)
+    const bool copying = event.mods.isAltDown();
+    const auto target = copying ? copyTargetAt(layout_, position.x)
+                                : moveTargetAt(layout_, drag_.slot, position.x, draggedLeavesRest());
+    if (target != drag_.target || copying != drag_.copying)
     {
         drag_.target = target;
+        drag_.copying = copying;
         updateLanding();
+        updateCursor();
     }
     autoScrollAt(position);
     repaint();
@@ -504,12 +520,14 @@ void ChordRow::cancelMove()
 void ChordRow::updateLanding()
 {
     drag_.landing.reset();
-    if (drag_.kind != DragKind::Move || drag_.target == drag_.slot)
+    if (drag_.kind != DragKind::Move || (!drag_.copying && drag_.target == drag_.slot))
     {
         return;
     }
     auto landed = model_.section;
-    if (!sketch::moveSlot(landed, drag_.slot, drag_.target))
+    const bool placed = drag_.copying ? sketch::copySlot(landed, drag_.slot, drag_.target)
+                                      : sketch::moveSlot(landed, drag_.slot, drag_.target);
+    if (!placed)
     {
         return;
     }
@@ -530,14 +548,29 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
     {
         callbacks_.resizeEnded();
     }
-    else if (finished.kind == DragKind::Move && finished.target != finished.slot)
+    else if (finished.kind == DragKind::Move)
     {
-        callbacks_.moved(finished.slot, finished.target);
-        select(finished.target);
+        finishMove(finished);
     }
     refreshHover();
     updateCursor();
     repaint();
+}
+
+void ChordRow::finishMove(const Drag& finished)
+{
+    if (finished.copying)
+    {
+        if (callbacks_.copied(finished.slot, finished.target))
+        {
+            select(finished.target);
+        }
+    }
+    else if (finished.target != finished.slot)
+    {
+        callbacks_.moved(finished.slot, finished.target);
+        select(finished.target);
+    }
 }
 
 void ChordRow::mouseDoubleClick(const juce::MouseEvent& event)
@@ -781,12 +814,11 @@ std::optional<juce::Rectangle<float>> ChordRow::shownBlockBounds(const std::size
     {
         return blockBounds(slot);
     }
-    const bool leavesRest = draggedLeavesRest();
-    if (slot == drag_.slot && !leavesRest)
+    if (slot == drag_.slot && !keepsDragged())
     {
         return std::nullopt;
     }
-    return spanBounds(drag_.landing->blocks[indexAfterMove(slot, drag_.slot, drag_.target, leavesRest)]);
+    return spanBounds(drag_.landing->blocks[indexAfterMove(slot, drag_.slot, drag_.target, keepsDragged())]);
 }
 
 void ChordRow::paintBlocks(juce::Graphics& g) const
@@ -798,7 +830,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         {
             continue;
         }
-        if (drag_.kind == DragKind::Move && drag_.slot == slot)
+        if (drag_.kind == DragKind::Move && drag_.slot == slot && !drag_.copying)
         {
             paintFadedBlock(g, slot, *area, kLeftBehindAlpha);
         }

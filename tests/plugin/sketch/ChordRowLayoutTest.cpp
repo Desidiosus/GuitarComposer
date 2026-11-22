@@ -156,6 +156,13 @@ TEST_CASE("a chord that leaves a rest lands on the later boundary", "[chord-row-
     CHECK(moveTargetAt(layoutOf(fourChords()), 0, 430.0f, true) == 3);
 }
 
+TEST_CASE("a copy lands on the nearest boundary counted with the original", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    CHECK(copyTargetAt(layout, 430.0f) == 3);
+    CHECK(copyTargetAt(layout, 150.0f) == 1);
+}
+
 TEST_CASE("dropping a chord on its own place changes nothing", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());

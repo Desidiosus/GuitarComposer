@@ -38,6 +38,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
         ChordField::ProblemCheck typed;
         ChordField::ProblemCheck checked;
         std::function<void(std::size_t from, std::size_t to)> moved;
+        std::function<bool(std::size_t from, std::size_t to)> copied;
         std::function<void()> resizeStarted;
         std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
@@ -86,6 +87,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
         std::size_t slot = 0;
         float liftOffset = 0.0f;
         std::size_t target = 0;
+        bool copying = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<ChordRowLayout> landing{};
     };
@@ -124,6 +126,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     void openField(std::size_t index);
     void typeNext(std::size_t index);
     [[nodiscard]] bool draggedLeavesRest() const;
+    [[nodiscard]] bool keepsDragged() const;
+    void finishMove(const Drag& finished);
     void dragResize(float x);
     void dragMove(const juce::MouseEvent& event);
     void autoScrollAt(juce::Point<float> position) const;

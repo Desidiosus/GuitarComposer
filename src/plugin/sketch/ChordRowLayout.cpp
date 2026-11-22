@@ -148,6 +148,11 @@ std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, c
     return nearest > from && !leavesRest ? nearest - 1 : nearest;
 }
 
+std::size_t copyTargetAt(const ChordRowLayout& layout, const float x)
+{
+    return nearestBoundary(layout, x);
+}
+
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
 {
     if (const auto block = blockAt(layout, x); sketch::isRestAt(section, block))
@@ -157,9 +162,10 @@ RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& sectio
     return {.kind = DropKind::Insert, .index = nearestBoundary(layout, x)};
 }
 
-std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to, const bool leavesRest)
+std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to,
+                           const bool keepsDragged)
 {
-    if (leavesRest)
+    if (keepsDragged)
     {
         return index >= to ? index + 1 : index;
     }
