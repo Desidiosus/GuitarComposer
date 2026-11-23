@@ -92,7 +92,7 @@ float boundaryX(const ChordRowLayout& layout, std::size_t boundary);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float reach);
 std::size_t moveTargetAt(const ChordRowLayout& layout, std::size_t from, float x, bool leavesRest);
-std::size_t copyTargetAt(const ChordRowLayout& layout, float x);
+std::size_t insertBoundaryAt(const ChordRowLayout& layout, float x);
 /// A drop on a rest fills it. Anywhere else it inserts at the nearest block edge.
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, float x);
 std::size_t indexAfterMove(std::size_t index, std::size_t from, std::size_t to, bool keepsDragged);

@@ -4,12 +4,14 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/sketch/Sketch.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/midi/MidiImport.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleRows.h"
 #include "plugin/sketch/SectionSelection.h"
 #include "plugin/ui/components/ConfirmPopup.h"
+#include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/ScaleBar.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
@@ -116,6 +118,12 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
     void playChips(std::span<const ScaleChip> chips) const;
     void dropChip(RowDrop drop);
+    void startImport();
+    [[nodiscard]] std::optional<ImportedSlots> readImport(const juce::File& file, std::size_t room);
+    void importAsSection(const juce::File& file);
+    void importIntoRow(const juce::File& file, std::size_t boundary);
+    void reportLeftOut(std::size_t leftOut);
+    void showImportProblem(const juce::String& message);
     [[nodiscard]] ScalesPanel::Callbacks scalesPanelCallbacks();
     void showScaleRows();
     [[nodiscard]] bool rerankedByChords(const ViewState& state) const;
@@ -132,6 +140,12 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     SectionEditor editor_;
     ScalesPanel scalesPanel_;
     ConfirmPopup confirm_;
+    ErrorPopup importProblem_;
+    juce::TimedCallback importProblemTimeout_{[this]
+                                              {
+                                                  importProblemTimeout_.stopTimer();
+                                                  importProblem_.dismiss();
+                                              }};
     std::optional<ViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;

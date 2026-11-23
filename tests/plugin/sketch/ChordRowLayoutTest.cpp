@@ -187,8 +187,8 @@ TEST_CASE("a chord that leaves a rest lands on the later boundary", "[chord-row-
 TEST_CASE("a copy lands on the nearest boundary counted with the original", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
-    CHECK(copyTargetAt(layout, 430.0f) == 3);
-    CHECK(copyTargetAt(layout, 150.0f) == 1);
+    CHECK(insertBoundaryAt(layout, 430.0f) == 3);
+    CHECK(insertBoundaryAt(layout, 150.0f) == 1);
 }
 
 TEST_CASE("dropping a chord on its own place changes nothing", "[chord-row-layout]")
@@ -317,4 +317,13 @@ TEST_CASE("a drop past the end inserts at the end", "[chord-row-layout]")
 
     CHECK(dropTargetAt(layout, section, layout.sectionEnd + kBarWidth * 2.0f) ==
           RowDrop{.kind = DropKind::Insert, .index = section.slots.size()});
+}
+
+TEST_CASE("a file drop inserts at the nearest boundary even over a rest", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+
+    CHECK(insertBoundaryAt(layout, kBarWidth * 1.2f) == 1);
+    CHECK(insertBoundaryAt(layout, kBarWidth * 1.8f) == 2);
 }

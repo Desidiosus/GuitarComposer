@@ -3,6 +3,7 @@
 
 #include "engine/sketch/Sketch.h"
 #include "plugin/ScrollRange.h"
+#include "plugin/midi/MidiFileImport.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -404,8 +405,44 @@ void SectionTabs::showHoverHint()
 void SectionTabs::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
+    if (fileHovering_)
+    {
+        g.setColour(palette.controlHover);
+        g.fillRoundedRectangle(getLocalBounds().toFloat(), Metrics::kCornerRadius);
+    }
     g.setColour(palette.tabLine);
     g.fillRect(getLocalBounds().toFloat().removeFromBottom(kOutlineWidth));
+}
+
+bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
+{
+    return firstMidiFile(files).has_value();
+}
+
+void SectionTabs::setFileHovering(const bool hovering)
+{
+    fileHovering_ = hovering;
+    repaint();
+}
+
+void SectionTabs::fileDragEnter(const juce::StringArray&, const std::int32_t, const std::int32_t)
+{
+    setFileHovering(true);
+}
+
+void SectionTabs::fileDragExit(const juce::StringArray&)
+{
+    setFileHovering(false);
+}
+
+void SectionTabs::filesDropped(const juce::StringArray& files, const std::int32_t, const std::int32_t)
+{
+    setFileHovering(false);
+    const auto midi = firstMidiFile(files);
+    if (midi && callbacks_.fileDropped)
+    {
+        callbacks_.fileDropped(*midi);
+    }
 }
 
 void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const

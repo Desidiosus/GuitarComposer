@@ -33,19 +33,6 @@ void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout
     }
 }
 
-std::size_t nearestBoundary(const ChordRowLayout& layout, const float x)
-{
-    std::size_t nearest = 0;
-    for (std::size_t boundary = 1; boundary <= layout.blocks.size(); ++boundary)
-    {
-        if (std::abs(boundaryX(layout, boundary) - x) < std::abs(boundaryX(layout, nearest) - x))
-        {
-            nearest = boundary;
-        }
-    }
-    return nearest;
-}
-
 std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float reach)
 {
     const auto& block = layout.blocks[slot];
@@ -140,15 +127,23 @@ std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, co
     return std::nullopt;
 }
 
-std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, const float x, const bool leavesRest)
+std::size_t insertBoundaryAt(const ChordRowLayout& layout, const float x)
 {
-    const auto nearest = nearestBoundary(layout, x);
-    return nearest > from && !leavesRest ? nearest - 1 : nearest;
+    std::size_t nearest = 0;
+    for (std::size_t boundary = 1; boundary <= layout.blocks.size(); ++boundary)
+    {
+        if (std::abs(boundaryX(layout, boundary) - x) < std::abs(boundaryX(layout, nearest) - x))
+        {
+            nearest = boundary;
+        }
+    }
+    return nearest;
 }
 
-std::size_t copyTargetAt(const ChordRowLayout& layout, const float x)
+std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, const float x, const bool leavesRest)
 {
-    return nearestBoundary(layout, x);
+    const auto nearest = insertBoundaryAt(layout, x);
+    return nearest > from && !leavesRest ? nearest - 1 : nearest;
 }
 
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
@@ -157,7 +152,7 @@ RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& sectio
     {
         return {.kind = DropKind::Fill, .index = *block};
     }
-    return {.kind = DropKind::Insert, .index = nearestBoundary(layout, x)};
+    return {.kind = DropKind::Insert, .index = insertBoundaryAt(layout, x)};
 }
 
 std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to,

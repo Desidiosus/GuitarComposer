@@ -26,7 +26,7 @@ struct ChordRowModel
     GridStep grid = ChordRowSettings{}.grid;
 };
 
-class ChordRow final : public juce::Component, public juce::DragAndDropTarget
+class ChordRow final : public juce::Component, public juce::DragAndDropTarget, public juce::FileDragAndDropTarget
 {
   public:
     struct Callbacks
@@ -44,6 +44,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
         std::function<void()> resizeEnded;
         std::function<void(std::optional<std::size_t> slot)> selected;
         std::function<void(RowDrop drop)> chipDropped;
+        std::function<void(const juce::File& file, std::size_t boundary)> fileDropped;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -68,6 +69,11 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     void itemDragMove(const SourceDetails& details) override;
     void itemDragExit(const SourceDetails& details) override;
     void itemDropped(const SourceDetails& details) override;
+
+    bool isInterestedInFileDrag(const juce::StringArray& files) override;
+    void fileDragMove(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
+    void fileDragExit(const juce::StringArray& files) override;
+    void filesDropped(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
 
   private:
     enum class DragKind : std::uint8_t
@@ -110,6 +116,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget
     [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     [[nodiscard]] Hover dropHoverAt(float x) const;
+    [[nodiscard]] Hover insertHoverAt(std::size_t index) const;
     void refreshHover();
     void setHover(const Hover& hover);
     void showHint();

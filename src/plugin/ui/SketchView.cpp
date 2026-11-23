@@ -5,6 +5,7 @@
 #include "engine/sketch/SongScale.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/midi/MidiImport.h"
 #include "plugin/midi/ScaleRun.h"
 #include "plugin/midi/SectionClip.h"
 #include "plugin/sketch/ChordPlacement.h"
@@ -44,6 +45,11 @@ constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
 constexpr std::string_view kChangeScaleStep = "Change scale";
 constexpr std::string_view kDetectScaleStep = "Detect scale";
+constexpr std::string_view kImportMidiStep = "Import MIDI";
+constexpr auto kNoChordsInFile = "This file has no chords to import.";
+constexpr auto kNoRoomForSection = "There's no room for another section.";
+constexpr auto kSectionFull = "The section is full, so nothing was added.";
+constexpr std::int32_t kImportProblemShownMs = 6000;
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
                             const analysis::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
@@ -188,7 +194,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         },
         .resizeEnded = [this] { processor_.endSketchGesture(); },
         .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
-        .chipDropped = [this](const RowDrop drop) { dropChip(drop); }};
+        .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
+        .fileDropped = [this](const juce::File& file, const std::size_t boundary) { importIntoRow(file, boundary); }};
 }
 
 SectionTabs::Callbacks SketchView::tabCallbacks()
@@ -205,7 +212,8 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
             .renamed = [this](const sketch::SectionId id, const std::string& name) { renameSection(id, name); },
             .duplicated = [this](const sketch::SectionId id) { duplicateSection(id); },
             .clearAsked = [this](const sketch::SectionId id) { askToClear(id); },
-            .deleteAsked = [this](const sketch::SectionId id) { askToDelete(id); }};
+            .deleteAsked = [this](const sketch::SectionId id) { askToDelete(id); },
+            .fileDropped = [this](const juce::File& file) { importAsSection(file); }};
 }
 
 SectionDragButton::Callbacks SketchView::sectionDragCallbacks()
@@ -681,6 +689,87 @@ void SketchView::playChips(const std::span<const ScaleChip> chips) const
         clip.chords.push_back(chipChord(chip).midiNotes);
     }
     processor_.audition(clip);
+}
+
+void SketchView::showImportProblem(const juce::String& message)
+{
+    importProblem_.show(editor_, message);
+    importProblemTimeout_.startTimer(kImportProblemShownMs);
+}
+
+void SketchView::startImport()
+{
+    importProblem_.dismiss();
+    editor_.finishTyping();
+}
+
+std::optional<ImportedSlots> SketchView::readImport(const juce::File& file, const std::size_t room)
+{
+    const auto contents = readMidiFile(file);
+    if (!contents)
+    {
+        showImportProblem(contents.error());
+        return std::nullopt;
+    }
+    auto imported = importedSlots(*contents, gridStepBeats(state_->chordRow.grid), room, embeddedCatalogue(),
+                                  processor_.displayOptions(), processor_.guitarSetup());
+    if (imported.slots.empty())
+    {
+        showImportProblem(kNoChordsInFile);
+        return std::nullopt;
+    }
+    return imported;
+}
+
+void SketchView::importAsSection(const juce::File& file)
+{
+    startImport();
+    if (sketch::isFull(*processor_.sketch()))
+    {
+        showImportProblem(kNoRoomForSection);
+        return;
+    }
+    const auto imported = readImport(file, sketch::kMaxSlotsPerSection);
+    if (!imported)
+    {
+        return;
+    }
+    const auto ownMeter = sectionMeterFor(imported->meter, state_->songMeter);
+    addAndOpen(kImportMidiStep,
+               [&](sketch::Sketch& sketch)
+               {
+                   sketch::Section section{.name = sectionNameFor(file), .meter = ownMeter};
+                   sketch::insertSlots(section, 0, imported->slots);
+                   return sketch::addSection(sketch, std::move(section));
+               });
+    reportLeftOut(imported->leftOut);
+}
+
+void SketchView::importIntoRow(const juce::File& file, const std::size_t boundary)
+{
+    startImport();
+    const auto& open = sectionOpenIn(*processor_.sketch());
+    if (sketch::isFull(open))
+    {
+        showImportProblem(kSectionFull);
+        return;
+    }
+    const auto imported = readImport(file, sketch::freeSlots(open));
+    if (!imported)
+    {
+        return;
+    }
+    editSection(kImportMidiStep,
+                [&](sketch::Section& section) { return sketch::insertSlots(section, boundary, imported->slots); });
+    reportLeftOut(imported->leftOut);
+}
+
+void SketchView::reportLeftOut(const std::size_t leftOut)
+{
+    if (leftOut > 0)
+    {
+        showImportProblem(leftOutMessage(leftOut));
+    }
 }
 
 void SketchView::dropChip(const RowDrop drop)

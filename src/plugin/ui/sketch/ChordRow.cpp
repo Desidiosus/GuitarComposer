@@ -473,7 +473,7 @@ void ChordRow::dragMove(const juce::MouseEvent& event)
     const auto position = event.position;
     drag_.liftOffset = position.x - event.mouseDownPosition.x;
     const bool copying = event.mods.isAltDown();
-    const auto target = copying ? copyTargetAt(layout_, position.x)
+    const auto target = copying ? insertBoundaryAt(layout_, position.x)
                                 : moveTargetAt(layout_, drag_.slot, position.x, draggedLeavesRest());
     if (target != drag_.target || copying != drag_.copying)
     {

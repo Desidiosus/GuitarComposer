@@ -100,7 +100,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/ChordColours.cpp
     ui/sketch/ChordField.cpp
     ui/sketch/ChordRow.cpp
-    ui/sketch/ChordRowChipDrop.cpp
+    ui/sketch/ChordRowDrop.cpp
     ui/sketch/SectionTabs.cpp
     ui/sketch/SectionEditor.cpp
     ui/sketch/SectionDragButton.cpp

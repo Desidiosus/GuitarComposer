@@ -38,7 +38,7 @@ struct SectionTabsModel
     bool operator==(const SectionTabsModel&) const = default;
 };
 
-class SectionTabs final : public juce::Component
+class SectionTabs final : public juce::Component, public juce::FileDragAndDropTarget
 {
   public:
     struct Callbacks
@@ -51,6 +51,7 @@ class SectionTabs final : public juce::Component
         std::function<void(sketch::SectionId)> duplicated;
         std::function<void(sketch::SectionId)> clearAsked;
         std::function<void(sketch::SectionId)> deleteAsked;
+        std::function<void(const juce::File&)> fileDropped;
     };
 
     explicit SectionTabs(Callbacks callbacks);
@@ -61,6 +62,11 @@ class SectionTabs final : public juce::Component
     void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
+
+    bool isInterestedInFileDrag(const juce::StringArray& files) override;
+    void fileDragEnter(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
+    void fileDragExit(const juce::StringArray& files) override;
+    void filesDropped(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
 
   private:
     class Strip final : public Component
@@ -103,6 +109,7 @@ class SectionTabs final : public juce::Component
     [[nodiscard]] bool full() const;
     [[nodiscard]] std::optional<sketch::SectionId> idAt(juce::Point<float> position) const;
     void setHover(std::optional<sketch::SectionId> id);
+    void setFileHovering(bool hovering);
     void repaintTab(std::optional<sketch::SectionId> id);
     void showHoverHint();
     void showTabMenu(std::size_t index);
@@ -116,6 +123,7 @@ class SectionTabs final : public juce::Component
     SectionTabsModel model_;
     TabRowLayout layout_;
     std::optional<sketch::SectionId> hovered_;
+    bool fileHovering_ = false;
     HoverScrollViewport viewport_;
     Strip strip_{*this};
     AddTab add_{*this};
