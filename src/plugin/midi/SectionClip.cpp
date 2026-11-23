@@ -2,6 +2,7 @@
 #include "plugin/midi/SectionClip.h"
 
 #include "engine/sketch/Unroll.h"
+#include "plugin/Utf8Text.h"
 
 namespace guitarcomposer::plugin
 {
@@ -9,7 +10,7 @@ namespace guitarcomposer::plugin
 MidiClip sectionClip(const sketch::Section& section, const analysis::Meter& songMeter)
 {
     const auto unrolled = sketch::unrollSection(section, songMeter);
-    MidiClip clip{.name = juce::String::fromUTF8(section.name.c_str()),
+    MidiClip clip{.name = textOf(section.name),
                   .chords = {},
                   .spans = {},
                   .meter = unrolled.meter,

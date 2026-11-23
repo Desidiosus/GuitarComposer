@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/fretboard/NoteNameGlyphs.h"
 
+#include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Theme.h"
 
@@ -22,8 +23,8 @@ NoteNameGlyphs NoteNameGlyphs::build(const juce::Component& component, const std
         const auto label = noteLabel(pitchClass, scale, display);
         // ReSharper disable once CppUseStructuredBinding
         auto& name = glyphs.byPitchClass_[static_cast<std::size_t>(pitchClass)];
-        name.letter = juce::String::fromUTF8(label.data(), 1);
-        name.accidental = juce::String::fromUTF8(label.data() + 1, static_cast<std::int32_t>(label.size()) - 1);
+        name.letter = textOf(label.substr(0, 1));
+        name.accidental = textOf(label.substr(1));
         name.letterWidth = static_cast<float>(textWidth(glyphs.letterFont_, name.letter));
         name.accidentalWidth =
             name.accidental.isEmpty() ? 0.0f : static_cast<float>(textWidth(glyphs.accidentalFont_, name.accidental));

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/ChordField.h"
 
+#include "plugin/Utf8Text.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/Theme.h"
 
@@ -36,7 +37,7 @@ void ChordField::open(const std::size_t index, const std::string& opened, const 
     opened_ = opened;
     pause_.stopTimer();
     clearProblem();
-    setText(juce::String::fromUTF8(opened_.c_str()), juce::dontSendNotification);
+    setText(textOf(opened_), juce::dontSendNotification);
     place(bounds);
     setVisible(true);
     enterModalState();
@@ -173,7 +174,7 @@ void ChordField::checkAfterPause()
 void ChordField::showProblem(const std::string& message)
 {
     style(true);
-    popup_.show(*this, juce::String::fromUTF8(message.c_str()));
+    popup_.show(*this, textOf(message));
 }
 
 void ChordField::clearProblem()

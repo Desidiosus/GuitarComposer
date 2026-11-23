@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/ClipExport.h"
 
+#include "plugin/Utf8Text.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 using namespace guitarcomposer::plugin;
@@ -10,7 +12,7 @@ TEST_CASE("dragged file names avoid characters hosts mishandle", "[clipexport]")
     CHECK(safeFileName("Cmaj7") == "Cmaj7");
     CHECK(safeFileName("C maj7 / E") == "C-maj7-E");
     CHECK(safeFileName("F#m7b5") == "Fsm7b5");
-    CHECK(safeFileName(juce::String::fromUTF8("E♭△7")) == "Eb-7");
+    CHECK(safeFileName(textOf("E♭△7")) == "Eb-7");
     CHECK(safeFileName("   ") == "clip");
     CHECK(safeFileName("--a--b--") == "a-b");
 }

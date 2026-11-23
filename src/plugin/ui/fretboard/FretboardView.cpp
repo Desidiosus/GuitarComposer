@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/fretboard/FretboardView.h"
 
+#include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
@@ -21,7 +22,7 @@ constexpr std::int32_t kCapoMenuWidth = 100;
 
 juce::String tuningName(const guitar::Tuning& tuning)
 {
-    return tuning.id == guitar::kCustomTuningId ? juce::String("Custom") : juce::String::fromUTF8(tuning.name.c_str());
+    return tuning.id == guitar::kCustomTuningId ? juce::String("Custom") : textOf(tuning.name);
 }
 
 } // namespace

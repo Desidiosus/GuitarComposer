@@ -123,7 +123,7 @@ ChordRow::ChordRow(Callbacks callbacks)
 {
     setWantsKeyboardFocus(true);
     setHint(*this, {.label = kHintLabel, .text = kRowHint});
-    setHint(field_, {.label = kHintLabel, .text = juce::String::fromUTF8(kTypingHint)});
+    setHint(field_, {.label = kHintLabel, .text = textOf(kTypingHint)});
     addChildComponent(field_);
 }
 
@@ -705,9 +705,8 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
         return;
     }
     const auto& section = model_.section;
-    const auto text = juce::String::fromUTF8(
-        lengthLabel(section.slots[drag_.slot].lengthBeats, sketch::oneBarAt(section, drag_.slot, model_.songMeter))
-            .c_str());
+    const auto text = textOf(
+        lengthLabel(section.slots[drag_.slot].lengthBeats, sketch::oneBarAt(section, drag_.slot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
     const auto font = smallFont(*this);

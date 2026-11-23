@@ -3,6 +3,7 @@
 
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/theory/DisplayOptions.h"
+#include "plugin/Utf8Text.h"
 #include "plugin/ui/components/ChipChoice.h"
 #include "plugin/ui/components/SearchField.h"
 #include "plugin/ui/components/ValueChoice.h"
@@ -55,11 +56,11 @@ class LibraryFilters final : public juce::Component
         {{.value = guitar::NeckPosition::Any, .option = "Any"},
          {.value = guitar::NeckPosition::Open, .option = "Open"},
          {.value = guitar::NeckPosition::FirstFrets,
-          .option = juce::String::fromUTF8("Frets 1\xe2\x80\x93"
-                                           "5")},
+          .option = textOf("Frets 1\xe2\x80\x93"
+                           "5")},
          {.value = guitar::NeckPosition::MiddleFrets,
-          .option = juce::String::fromUTF8("5\xe2\x80\x93"
-                                           "9")},
+          .option = textOf("5\xe2\x80\x93"
+                           "9")},
          {.value = guitar::NeckPosition::HighFrets, .option = "9+"}}};
     ValueChoice<guitar::KnownFilter, ChipChoice> known_{{{.value = guitar::KnownFilter::All, .option = "All"},
                                                          {.value = guitar::KnownFilter::Known, .option = "Known only"},

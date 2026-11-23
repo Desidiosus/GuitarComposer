@@ -196,7 +196,7 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
         text = editHint(*model_.selected, clickAt(*cell), text, kCommandClick, model_.tuning, model_.scale,
                         model_.display);
     }
-    setHint(*this, {.label = "Note", .text = juce::String::fromUTF8(text.c_str())});
+    setHint(*this, {.label = "Note", .text = textOf(text)});
 }
 
 juce::Rectangle<float> FretboardBoard::cellArea(const FretColumn& column, const std::int32_t string) const

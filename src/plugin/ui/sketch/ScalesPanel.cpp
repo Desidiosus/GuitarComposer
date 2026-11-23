@@ -24,7 +24,7 @@ namespace
 constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
-const juce::String kDetectLabel = juce::String::fromUTF8("Detect from\xe2\x80\xa6");
+const juce::String kDetectLabel = textOf("Detect from\xe2\x80\xa6");
 
 constexpr std::int32_t kSearchWidth = 240;
 constexpr std::int32_t kRootMenuWidth = 72;
@@ -387,7 +387,7 @@ void ScalesPanel::paint(juce::Graphics& g)
     drawInColumn(g, "Notes that fit", columns.notesFit);
     drawInColumn(g, "Chords that fit", columns.chordsFit);
     drawInColumn(g, "Mode", columns.mode);
-    drawInColumn(g, juce::String::fromUTF8("Dark \xe2\x80\x93 bright"), columns.brightness);
+    drawInColumn(g, textOf("Dark \xe2\x80\x93 bright"), columns.brightness);
 
     g.setColour(palette.outline);
     g.fillRect(header_.withTop(header_.getBottom() - kHeaderLineThickness));
