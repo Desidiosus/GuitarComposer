@@ -48,6 +48,8 @@ struct ChangedSection
 bool isFull(const Sketch& sketch);
 std::optional<std::size_t> duplicateSection(Sketch& sketch, std::size_t index);
 std::optional<std::size_t> addSection(Sketch& sketch);
+/// A name already in use gets the next free number, as a duplicate does.
+std::optional<std::size_t> addSection(Sketch& sketch, Section section);
 bool deleteSection(Sketch& sketch, std::size_t index);
 
 } // namespace guitarcomposer::sketch

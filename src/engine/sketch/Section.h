@@ -120,6 +120,7 @@ double oneBarAt(const Section& section, std::size_t index, const analysis::Meter
 bool isValidSlotLength(double lengthBeats);
 bool isValidSectionMeter(const analysis::Meter& meter);
 bool isFull(const Section& section);
+std::size_t freeSlots(const Section& section);
 bool isRestAt(const Section& section, std::optional<std::size_t> index);
 bool takingLeavesRest(const Section& section, std::size_t index);
 bool canMoveSlot(const Section& section, std::size_t from);
@@ -127,6 +128,8 @@ bool canMoveSlot(const Section& section, std::size_t from);
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
 bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
+/// Returns how many slots went in. The ones that don't fit are left out from the end.
+std::size_t insertSlots(Section& section, std::size_t index, std::span<const ChordSlot> slots);
 void deleteSlot(Section& section, std::size_t index);
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 /// \p to is the boundary the copy goes before, counted before the copy is made.

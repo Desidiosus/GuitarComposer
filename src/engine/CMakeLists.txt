@@ -28,6 +28,7 @@ add_library(guitarcomposer_engine STATIC
         sketch/Sketch.cpp
         sketch/History.cpp
         sketch/Unroll.cpp
+        sketch/Import.cpp
         sketch/Moods.cpp
         sketch/SongScale.cpp
         guitar/instrument/Tuning.cpp

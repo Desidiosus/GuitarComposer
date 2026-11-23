@@ -23,4 +23,19 @@ inline double roundSteps(const double span, const double step)
     return std::round(span / step + kBeatTolerance);
 }
 
+inline double firstGridLineFrom(const double beat, const double gridStep)
+{
+    return ceilSteps(beat, gridStep) * gridStep;
+}
+
+inline double nearestGridLine(const double beat, const double gridStep)
+{
+    return roundSteps(beat, gridStep) * gridStep;
+}
+
+inline double lastGridLineUpTo(const double beat, const double gridStep)
+{
+    return floorSteps(beat, gridStep) * gridStep;
+}
+
 } // namespace guitarcomposer::analysis

@@ -237,3 +237,17 @@ TEST_CASE("chords in chosen sections come in order without rests", "[sketch]")
                                               *slot("G", kCommonTimeBar).chord});
     CHECK(chordsIn(sketch, chorus) == std::vector{*slot("G", kCommonTimeBar).chord});
 }
+
+TEST_CASE("an added section with a taken name gets the next number", "[sketch]")
+{
+    Sketch sketch;
+
+    const auto first = addSection(sketch, Section{.name = "riff"});
+    const auto second = addSection(sketch, Section{.name = "riff"});
+
+    REQUIRE(first.has_value());
+    REQUIRE(second.has_value());
+    CHECK(sketch.sections[*second].name == "riff 2");
+    CHECK(sketch.sections[*first].id != SectionId{});
+    CHECK(sketch.sections[*first].id != sketch.sections[*second].id);
+}

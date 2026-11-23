@@ -142,11 +142,21 @@ std::optional<std::size_t> duplicateSection(Sketch& sketch, const std::size_t in
 
 std::optional<std::size_t> addSection(Sketch& sketch)
 {
+    return addSection(sketch, Section{.name = newSectionName(sketch.sections)});
+}
+
+std::optional<std::size_t> addSection(Sketch& sketch, Section section)
+{
     if (isFull(sketch))
     {
         return std::nullopt;
     }
-    sketch.sections.push_back(Section{.id = newSectionId(), .name = newSectionName(sketch.sections)});
+    section.id = newSectionId();
+    if (std::ranges::contains(sketch.sections, section.name, &Section::name))
+    {
+        section.name = duplicateName(sketch.sections, section.name);
+    }
+    sketch.sections.push_back(std::move(section));
     return sketch.sections.size() - 1;
 }
 

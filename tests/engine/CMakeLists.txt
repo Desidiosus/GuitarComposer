@@ -28,6 +28,7 @@ add_executable(guitarcomposer_engine_tests
         sketch/HistoryTest.cpp
         sketch/SketchChordTest.cpp
         sketch/UnrollTest.cpp
+        sketch/ImportTest.cpp
         sketch/MoodsTest.cpp
         sketch/SongScaleTest.cpp
         theory/chords/NamingTest.cpp

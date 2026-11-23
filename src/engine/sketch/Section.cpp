@@ -159,21 +159,6 @@ bool staysInPlace(const Section& section, const std::size_t index)
     return !section.repeat || isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
 }
 
-double firstGridLineFrom(const double beat, const double gridStep)
-{
-    return analysis::ceilSteps(beat, gridStep) * gridStep;
-}
-
-double nearestGridLine(const double beat, const double gridStep)
-{
-    return analysis::roundSteps(beat, gridStep) * gridStep;
-}
-
-double lastGridLineUpTo(const double beat, const double gridStep)
-{
-    return analysis::floorSteps(beat, gridStep) * gridStep;
-}
-
 } // namespace
 
 std::size_t Repeat::bodyEnd() const
@@ -261,6 +246,11 @@ bool isFull(const Section& section)
     return section.slots.size() >= kMaxSlotsPerSection;
 }
 
+std::size_t freeSlots(const Section& section)
+{
+    return isFull(section) ? 0 : kMaxSlotsPerSection - section.slots.size();
+}
+
 bool isRestAt(const Section& section, const std::optional<std::size_t> index)
 {
     return index && *index < section.slots.size() && !section.slots[*index].chord;
@@ -286,6 +276,20 @@ bool insertChord(Section& section, const std::size_t index, SketchChord chord, c
                  const Joins joins)
 {
     return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, joins);
+}
+
+std::size_t insertSlots(Section& section, const std::size_t index, const std::span<const ChordSlot> slots)
+{
+    if (index > section.slots.size())
+    {
+        return 0;
+    }
+    const std::size_t fitting = std::min(slots.size(), freeSlots(section));
+    for (const auto& slot : slots.first(fitting) | std::views::reverse)
+    {
+        insertSlot(section, index, slot, Joins::Next);
+    }
+    return fitting;
 }
 
 bool insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter, const Joins joins)
@@ -340,14 +344,14 @@ void resizeSlot(Section& section, const std::size_t index, const double lengthBe
         return;
     }
     const double startBeats = section.startBeatsOf(index);
-    const double earliestEnd = firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
-    const double latestEnd = lastGridLineUpTo(startBeats + kMaxSlotBeats, gridStepBeats);
+    const double earliestEnd = analysis::firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
+    const double latestEnd = analysis::lastGridLineUpTo(startBeats + kMaxSlotBeats, gridStepBeats);
     if (earliestEnd > latestEnd)
     {
         return;
     }
     const double endBeats =
-        std::clamp(nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
+        std::clamp(analysis::nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
     section.slots[index].lengthBeats = endBeats - startBeats;
 }
 
@@ -363,15 +367,16 @@ void moveSlotStart(Section& section, const std::size_t index, const double start
     }
     const double previousStart = section.startBeatsOf(index - 1);
     const double endBeats = section.startBeatsOf(index + 1);
-    const double earliestStart = std::max(firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
-                                          firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
-    const double latestStart = std::min(lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
-                                        lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
+    const double earliestStart = std::max(analysis::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
+                                          analysis::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
+    const double latestStart = std::min(analysis::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
+                                        analysis::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
     if (earliestStart > latestStart)
     {
         return;
     }
-    const double newStart = std::clamp(nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
+    const double newStart =
+        std::clamp(analysis::nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
     section.slots[index - 1].lengthBeats = newStart - previousStart;
     section.slots[index].lengthBeats = endBeats - newStart;
 }
