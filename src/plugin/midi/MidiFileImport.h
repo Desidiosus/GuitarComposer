@@ -7,10 +7,13 @@
 #include <cstddef>
 #include <expected>
 #include <juce_core/juce_core.h>
+#include <optional>
 #include <vector>
 
 namespace guitarcomposer::plugin
 {
+
+inline constexpr auto kMidiExtensions = "mid;midi";
 
 struct MidiTrack
 {
@@ -31,5 +34,6 @@ MidiFileResult readMidiFile(const juce::File& file);
 
 std::size_t busiestTrack(const MidiFileContents& contents);
 std::vector<analysis::NoteEvent> allTrackEvents(const MidiFileContents& contents);
+std::optional<juce::File> firstMidiFile(const juce::StringArray& paths);
 
 } // namespace guitarcomposer::plugin

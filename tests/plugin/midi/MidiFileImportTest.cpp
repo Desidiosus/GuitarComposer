@@ -238,3 +238,11 @@ TEST_CASE("data that is not a MIDI file is refused", "[midifile]")
     REQUIRE_FALSE(contents.has_value());
     CHECK(contents.error() == "Couldn't read this MIDI file.");
 }
+
+TEST_CASE("the first midi file in a drop is picked by its extension", "[midifile]")
+{
+    CHECK(firstMidiFile({"/home/me/riff.wav", "/home/me/RIFF.MIDI", "/home/me/a.mid"}) ==
+          juce::File("/home/me/RIFF.MIDI"));
+    CHECK(firstMidiFile({"/home/me/a.midi"}) == juce::File("/home/me/a.midi"));
+    CHECK_FALSE(firstMidiFile({"/home/me/riff.wav", "/home/me/mid"}).has_value());
+}

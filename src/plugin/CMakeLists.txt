@@ -46,6 +46,7 @@ target_sources(GuitarComposer PRIVATE
     midi/MidiClip.cpp
     midi/MidiFileImport.cpp
     midi/SectionClip.cpp
+    midi/MidiImport.cpp
     audio/PreviewSynth.cpp
     audio/AuditionPlayer.cpp
     audio/HostMeter.cpp

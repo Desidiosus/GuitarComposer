@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/midi/MidiImport.h"
+
+#include "SketchTestData.h"
+#include "engine/math/FloatCompare.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cstdint>
+#include <initializer_list>
+#include <vector>
+
+using namespace guitarcomposer;
+using namespace guitarcomposer::plugin;
+using testdata::shippedCatalogue;
+
+namespace
+{
+
+constexpr double kQuarterGrid = 1.0;
+
+void addBlock(MidiTrack& track, const double start, const double length,
+              const std::initializer_list<std::int32_t> notes)
+{
+    for (const std::int32_t note : notes)
+    {
+        track.events.push_back({.startBeats = start, .durationBeats = length, .note = note});
+    }
+}
+
+std::vector<sketch::ChordSlot> slotsOf(const MidiFileContents& contents)
+{
+    return importedSlots(contents, kQuarterGrid, sketch::kMaxSlotsPerSection, shippedCatalogue(), {}, guitar::Setup{})
+        .slots;
+}
+
+MidiTrack cThenG()
+{
+    MidiTrack track;
+    addBlock(track, 0.0, 4.0, {48, 52, 55, 60, 64});
+    addBlock(track, 4.0, 4.0, {43, 47, 50, 55, 59, 67});
+    return track;
+}
+
+} // namespace
+
+TEST_CASE("a chord strummed on every beat imports as one slot", "[midiimport]")
+{
+    MidiTrack track;
+    for (const double beat : {0.0, 1.0, 2.0, 3.0})
+    {
+        addBlock(track, beat, 0.5, {48, 52, 55, 60, 64});
+    }
+    addBlock(track, 4.0, 4.0, {43, 47, 50, 55, 59, 67});
+
+    const auto slots = slotsOf({.tracks = {track}, .meter = {}});
+
+    REQUIRE(slots.size() == 2);
+    CHECK(math::almostEqual(slots[0].lengthBeats, 4.0));
+    CHECK(math::almostEqual(slots[1].lengthBeats, 4.0));
+}
+
+TEST_CASE("imported rests follow the file meter", "[midiimport]")
+{
+    MidiTrack track;
+    addBlock(track, 0.0, 1.0, {48, 52, 55, 60, 64});
+    addBlock(track, 6.0, 3.0, {43, 47, 50, 55, 59, 67});
+    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+
+    const auto slots = slotsOf({.tracks = {track}, .meter = threeFour});
+
+    REQUIRE(slots.size() == 3);
+    CHECK_FALSE(slots[1].chord.has_value());
+    CHECK(math::almostEqual(slots[1].lengthBeats, 3.0));
+}
+
+TEST_CASE("imported chords keep their snapped timing", "[midiimport]")
+{
+    const auto slots = slotsOf({.tracks = {cThenG()}, .meter = {}});
+
+    REQUIRE(slots.size() == 2);
+    CHECK(slots[0].chord.has_value());
+    CHECK(math::almostEqual(slots[0].lengthBeats, 4.0));
+    CHECK(math::almostEqual(slots[1].lengthBeats, 4.0));
+}
+
+TEST_CASE("imported chords use the busiest track", "[midiimport]")
+{
+    MidiTrack quiet;
+    addBlock(quiet, 0.0, 8.0, {40});
+
+    CHECK(slotsOf({.tracks = {quiet, cThenG()}, .meter = {}}).size() == 2);
+}
+
+TEST_CASE("imported chords get the voicing closest to the file", "[midiimport]")
+{
+    MidiTrack barre;
+    addBlock(barre, 0.0, 4.0, {48, 55, 60, 64, 67, 72});
+
+    const auto slots = slotsOf({.tracks = {barre}, .meter = {}});
+
+    REQUIRE(slots.size() == 1);
+    REQUIRE(slots[0].chord.has_value());
+    CHECK(slots[0].chord->midiNotes == std::vector<std::int32_t>{48, 55, 60, 64, 67, 72});
+    CHECK(slots[0].chord->shape.has_value());
+    CHECK(slots[0].chord->name.has_value());
+}
+
+TEST_CASE("imported single notes keep the played note", "[midiimport]")
+{
+    MidiTrack melody;
+    addBlock(melody, 0.0, 1.0, {64});
+    addBlock(melody, 1.0, 1.0, {67});
+
+    const auto slots = slotsOf({.tracks = {melody}, .meter = {}});
+
+    REQUIRE(slots.size() == 2);
+    REQUIRE(slots[0].chord.has_value());
+    CHECK(slots[0].chord->midiNotes == std::vector<std::int32_t>{64});
+    REQUIRE(slots[1].chord.has_value());
+    CHECK(slots[1].chord->midiNotes == std::vector<std::int32_t>{67});
+}
+
+TEST_CASE("imported chords past the room are counted as left out", "[midiimport]")
+{
+    MidiTrack track = cThenG();
+    addBlock(track, 12.0, 4.0, {45, 52, 57, 60, 64});
+
+    const auto imported =
+        importedSlots({.tracks = {track}, .meter = {}}, kQuarterGrid, 2, shippedCatalogue(), {}, guitar::Setup{});
+
+    CHECK(imported.slots.size() == 2);
+    CHECK(imported.leftOut == 2);
+}
+
+TEST_CASE("a section from a file is named after it", "[midiimport]")
+{
+    CHECK(sectionNameFor(juce::File("/tmp/My Riff.mid")) == "My Riff");
+    CHECK(sectionNameFor(juce::File("/tmp/   .mid")) == "Imported");
+}
+
+TEST_CASE("the left out message counts what didn't fit", "[midiimport]")
+{
+    CHECK(leftOutMessage(1) == "The section is full, so the last chord or rest was left out.");
+    CHECK(leftOutMessage(3) == "The section is full, so the last 3 chords and rests were left out.");
+}
+
+TEST_CASE("a file in common time keeps the song meter", "[midiimport]")
+{
+    const analysis::Meter commonTime{.changes = {{.startBeats = 0.0, .numerator = 4, .denominator = 4}}};
+
+    CHECK_FALSE(sectionMeterFor(commonTime, {}).has_value());
+}
+
+TEST_CASE("a file meter that differs from the song becomes the section meter", "[midiimport]")
+{
+    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+
+    CHECK(sectionMeterFor(threeFour, {}) == threeFour);
+}
+
+TEST_CASE("a file without a time signature keeps the song meter", "[midiimport]")
+{
+    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+
+    CHECK_FALSE(sectionMeterFor({}, threeFour).has_value());
+}

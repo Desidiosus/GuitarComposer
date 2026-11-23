@@ -19,7 +19,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kMidiExtensions = "mid;midi";
 constexpr auto kMidiPatterns = "*.mid;*.midi";
 constexpr auto kEmptyText = "Open a MIDI file or drop one here.";
 constexpr std::int32_t kAllTracksId = 1;

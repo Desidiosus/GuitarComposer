@@ -215,4 +215,15 @@ std::vector<analysis::NoteEvent> allTrackEvents(const MidiFileContents& contents
     return events;
 }
 
+std::optional<juce::File> firstMidiFile(const juce::StringArray& paths)
+{
+    const auto* midi = std::ranges::find_if(paths, [](const juce::String& path)
+                                            { return juce::File(path).hasFileExtension(kMidiExtensions); });
+    if (midi == paths.end())
+    {
+        return std::nullopt;
+    }
+    return juce::File(*midi);
+}
+
 } // namespace guitarcomposer::plugin

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/ClipExport.h"
 
+#include "plugin/midi/MidiFileImport.h"
+
 namespace guitarcomposer::plugin
 {
 namespace
@@ -71,7 +73,7 @@ juce::String percentEncodedFileUri(const juce::File& file)
 
 juce::File withMidiExtension(const juce::File& file)
 {
-    return file.hasFileExtension("mid;midi") ? file : file.withFileExtension("mid");
+    return file.hasFileExtension(kMidiExtensions) ? file : file.withFileExtension("mid");
 }
 
 juce::File dragFileFor(const MidiClip& clip)
