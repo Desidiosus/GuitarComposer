@@ -44,6 +44,7 @@ target_sources(GuitarComposer PRIVATE
     midi/HeldNotes.cpp
     midi/MidiClip.cpp
     midi/MidiFileImport.cpp
+    midi/SectionClip.cpp
     audio/PreviewSynth.cpp
     audio/AuditionPlayer.cpp
     state/PluginState.cpp

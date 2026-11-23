@@ -30,6 +30,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         sketch/ScaleTextTest.cpp
         sketch/ScaleRowsTest.cpp
         midi/ScaleRunTest.cpp
+        midi/SectionClipTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp
@@ -37,6 +38,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardNotes.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiFileImport.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/midi/SectionClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/PluginState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/SketchState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/InstrumentState.cpp
