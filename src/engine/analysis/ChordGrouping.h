@@ -26,6 +26,8 @@ struct DetectedChord
     double startBeats = 0.0;
     double lengthBeats = 0.0;
     theory::ChordName name;
+    /// In ascending order
+    std::vector<std::int32_t> notes;
 };
 
 struct Detection

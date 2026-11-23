@@ -202,7 +202,8 @@ Detection detectChords(const std::span<const NoteEvent> events, const theory::Ca
     {
         detection.chords.push_back({.startBeats = group.startBeats,
                                     .lengthBeats = group.lengthBeats,
-                                    .name = nameOf(group, catalogue, key, options)});
+                                    .name = nameOf(group, catalogue, key, options),
+                                    .notes = group.notes});
     }
     return detection;
 }

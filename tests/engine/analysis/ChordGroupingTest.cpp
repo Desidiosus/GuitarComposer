@@ -65,7 +65,7 @@ std::vector<DetectedChord> grouped(const std::vector<NoteEvent>& events)
 std::vector<Grouped> summary(const std::vector<NoteEvent>& events)
 {
     std::vector<Grouped> chords;
-    for (const auto& [startBeats, lengthBeats, name] : grouped(events))
+    for (const auto& [startBeats, lengthBeats, name, notes] : grouped(events))
     {
         chords.push_back({.startBeats = startBeats, .lengthBeats = lengthBeats, .name = name.text});
     }
@@ -219,4 +219,13 @@ TEST_CASE("chords are spelled in the detected key", "[chord-grouping]")
 
     CHECK(summary(events) ==
           std::vector<Grouped>{{0.0, 2.0, "E"}, {2.0, 2.0, "G#m"}, {4.0, 2.0, "A"}, {6.0, 2.0, "B"}});
+}
+
+TEST_CASE("detected chords keep the notes that were played", "[chord-grouping]")
+{
+    const auto chords = grouped(joined({block(0, 1, {48, 52, 55, 60}), block(1, 1, {43, 59, 62, 67})}));
+
+    REQUIRE(chords.size() == 2);
+    CHECK(chords[0].notes == std::vector<std::int32_t>{48, 52, 55, 60});
+    CHECK(chords[1].notes == std::vector<std::int32_t>{43, 59, 62, 67});
 }

@@ -52,7 +52,7 @@ std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const
 {
     std::string text = padded("Start", kPositionWidth) + padded("Beats", kLengthWidth) + "Chord\n";
     std::vector<std::string> names;
-    for (const auto& [start, length, name] : chords)
+    for (const auto& [start, length, name, notes] : chords)
     {
         names.push_back(name.text);
         text += padded(positionText(analysis::barPosition(meter, start)), kPositionWidth) +
