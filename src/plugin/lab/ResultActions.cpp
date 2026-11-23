@@ -3,6 +3,7 @@
 
 #include "plugin/PluginProcessor.h"
 #include "plugin/midi/ClipExport.h"
+#include "plugin/ui/ClipDrag.h"
 
 #include <cstdint>
 
@@ -29,7 +30,7 @@ void DragMidiSource::mouseDown(const juce::MouseEvent&)
 
 void DragMidiSource::mouseDrag(const juce::MouseEvent& event)
 {
-    if (dragStarted_ || event.getDistanceFromDragStart() < 6)
+    if (dragStarted_ || event.getDistanceFromDragStart() < kDragStartDistance)
     {
         return;
     }
@@ -41,36 +42,26 @@ void DragMidiSource::mouseDrag(const juce::MouseEvent& event)
         return;
     }
 
-    const auto file = dragFileFor(*clip);
-    if (!writeMidiFile(toMidiFile(*clip, bpm_()), file))
-    {
-        showStatus("Couldn't write file");
-        return;
-    }
-    dragFile(file);
+    dragClipOut(*clip, bpm_(), *this, [this](const ClipDragEvent dragEvent) { showDragEvent(dragEvent); });
 }
 
-void DragMidiSource::dragFile(const juce::File& file)
+void DragMidiSource::showDragEvent(const ClipDragEvent dragEvent)
 {
-    dragging_ = true;
-    showStatus("Dragging...");
-
-    const auto started =
-        juce::DragAndDropContainer::performExternalDragDropOfFiles({percentEncodedFileUri(file)}, false, this,
-                                                                   [safe = SafePointer(this)]
-                                                                   {
-                                                                       if (safe == nullptr)
-                                                                       {
-                                                                           return;
-                                                                       }
-                                                                       safe->dragging_ = false;
-                                                                       safe->showStatus("Dropped");
-                                                                   });
-
-    if (!started)
+    dragging_ = dragEvent == ClipDragEvent::Started;
+    switch (dragEvent)
     {
-        dragging_ = false;
+    case ClipDragEvent::Started:
+        showStatus("Dragging...");
+        break;
+    case ClipDragEvent::Finished:
+        showStatus("Dropped");
+        break;
+    case ClipDragEvent::WriteFailed:
+        showStatus("Couldn't write file");
+        break;
+    case ClipDragEvent::NotStarted:
         showStatus("Drag didn't work. Try Export instead.");
+        break;
     }
 }
 

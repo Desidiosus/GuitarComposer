@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/lab/LabTab.h"
+#include "plugin/ui/ClipDrag.h"
 
 #include <memory>
 #include <optional>
@@ -19,7 +20,7 @@ class DragMidiSource final : public juce::Component
     void mouseDrag(const juce::MouseEvent& event) override;
 
   private:
-    void dragFile(const juce::File& file);
+    void showDragEvent(ClipDragEvent dragEvent);
     void showStatus(const juce::String& text);
 
     std::function<std::optional<MidiClip>()> provider_;
