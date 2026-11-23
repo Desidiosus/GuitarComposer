@@ -112,7 +112,7 @@ TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
         const Scale key = goldenKey(entry);
         const Chord chord = goldenChord(entry);
         const auto numeral = romanNumeral(chord, key, shippedCatalogue(), {});
-        CHECK(numeral.text == figure);
+        CHECK(numeral.text() == figure);
         REQUIRE(numeral.secondary.has_value());
         CHECK(numeral.secondary->degree == entry["targetDegree"].get<std::int32_t>());
         CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<std::int32_t>());

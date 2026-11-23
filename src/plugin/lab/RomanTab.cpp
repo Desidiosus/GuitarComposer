@@ -37,7 +37,7 @@ std::string numeralFor(const std::string& symbol, const theory::Scale& key, cons
         return "no chord";
     }
     const auto numeral = theory::romanNumeral(std::get<theory::Chord>(*parsed), key, catalogue, options);
-    return numeral.text + "  (" + functionLabel(numeral) + ")" +
+    return numeral.text() + "  (" + functionLabel(numeral) + ")" +
            (numeral.fellBack ? "  (relative to the major scale)" : "");
 }
 

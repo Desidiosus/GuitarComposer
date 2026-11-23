@@ -169,8 +169,8 @@ TransformTab::Analysis TransformTab::analyse(const Request& request, const theor
     for (const auto& chord : result->chords)
     {
         names.push_back(theory::describeChord(chord, catalogue, options).text);
-        text +=
-            "  " + padded(names.back(), 12) + theory::romanNumeral(chord, result->key, catalogue, options).text + "\n";
+        text += "  " + padded(names.back(), 12) + theory::romanNumeral(chord, result->key, catalogue, options).text() +
+                "\n";
     }
     auto [notes, unplaced] = guitar::voiceChords(result->chords, catalogue, setup);
     return {.text = text + noPositionLine("  ", names, unplaced), .chords = std::move(notes)};

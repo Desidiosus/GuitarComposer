@@ -548,13 +548,13 @@ RomanNumeral numeralFields(const Chord& chord, const Scale& key, const DisplayOp
     return result;
 }
 
-std::string plainNumeralText(const RomanNumeral& numeral, const Chord& chord, const Shape shape,
-                             const Catalogue& catalogue, const DisplayOptions& options)
+NumeralText plainNumeralParts(const RomanNumeral& numeral, const Chord& chord, const Shape shape,
+                              const Catalogue& catalogue, const DisplayOptions& options)
 {
     const bool figured = options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, numeral.inversion);
-    return numeralText(numeral, options.accidentals) +
-           (figured ? figuredSuffix(shape, numeral.inversion, options.symbolStyle)
-                    : slashSuffix(chord, shape, numeral.upperCase, catalogue, options));
+    return {.base = numeralText(numeral, options.accidentals),
+            .raised = figured ? figuredSuffix(shape, numeral.inversion, options.symbolStyle)
+                              : slashSuffix(chord, shape, numeral.upperCase, catalogue, options)};
 }
 
 bool isPlainTonicOrSubdominantTriad(const Chord& chord, const Scale& key, const Shape shape)
@@ -569,8 +569,8 @@ bool isPlainTonicOrSubdominantTriad(const Chord& chord, const Scale& key, const 
 
 struct Secondary
 {
-    std::string text;
-    SecondaryTarget target;
+    NumeralText parts;
+    SecondaryTarget targetDegree;
 };
 
 std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape, const Scale& key,
@@ -604,9 +604,10 @@ std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape,
     const auto appliedNumeral = numeralFields(chord, *tonicised, applied);
 
     const auto targetNumeral = numeralFields(target->triad, key, options);
-    return Secondary{.text = plainNumeralText(appliedNumeral, chord, shape, catalogue, applied) + "/" +
-                             numeralText(targetNumeral, options.accidentals),
-                     .target = {.degree = targetNumeral.degree, .alteration = targetNumeral.alteration}};
+    auto parts = plainNumeralParts(appliedNumeral, chord, shape, catalogue, applied);
+    parts.target = "/" + numeralText(targetNumeral, options.accidentals);
+    return Secondary{.parts = std::move(parts),
+                     .targetDegree = {.degree = targetNumeral.degree, .alteration = targetNumeral.alteration}};
 }
 
 } // namespace
@@ -642,11 +643,11 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
     const Shape shape = shapeOf(chord);
     if (auto secondary = secondaryNumeral(chord, shape, key, catalogue, options))
     {
-        result.text = std::move(secondary->text);
-        result.secondary = secondary->target;
+        result.parts = std::move(secondary->parts);
+        result.secondary = secondary->targetDegree;
         return result;
     }
-    result.text = plainNumeralText(result, chord, shape, catalogue, options);
+    result.parts = plainNumeralParts(result, chord, shape, catalogue, options);
     return result;
 }
 

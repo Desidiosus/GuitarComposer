@@ -40,7 +40,7 @@ std::string stackedChordLine(const std::int32_t degree, const std::string& name,
                              const theory::DisplayOptions& options)
 {
     const auto numeral = theory::romanNumeral(chord, key, catalogue, options);
-    return "  " + std::to_string(degree) + "  " + padded(name, 14) + padded(numeral.text, 10) +
+    return "  " + std::to_string(degree) + "  " + padded(name, 14) + padded(numeral.text(), 10) +
            std::string(theory::functionNameText(numeral.function)) +
            (numeral.fellBack ? "  (relative to the major scale)" : "") + "\n";
 }

@@ -68,8 +68,8 @@ TEST_CASE("transposing keeps every chord's roman numeral", "[transposition]")
         const auto moved = transpose(original, cMajor, semitones);
         for (std::size_t index = 0; index < original.size(); ++index)
         {
-            const auto before = romanNumeral(original[index], cMajor, shippedCatalogue(), {}).text;
-            const auto after = romanNumeral(moved.chords[index], moved.key, shippedCatalogue(), {}).text;
+            const auto before = romanNumeral(original[index], cMajor, shippedCatalogue(), {}).text();
+            const auto after = romanNumeral(moved.chords[index], moved.key, shippedCatalogue(), {}).text();
             INFO(semitones << " semitones: " << before << " became " << after);
             CHECK(after == before);
         }

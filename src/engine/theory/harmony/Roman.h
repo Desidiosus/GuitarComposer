@@ -39,9 +39,21 @@ struct SecondaryTarget
     bool operator==(const SecondaryTarget&) const = default;
 };
 
+struct NumeralText
+{
+    std::string base{};
+    std::string raised{};
+    std::string target{};
+
+    std::string text() const { return base + raised + target; }
+    bool empty() const { return base.empty(); }
+
+    bool operator==(const NumeralText&) const = default;
+};
+
 struct RomanNumeral
 {
-    std::string text;
+    NumeralText parts;
     std::int32_t degree = 1;
     std::int32_t alteration = 0;
     std::int32_t inversion = 0;
@@ -49,6 +61,8 @@ struct RomanNumeral
     FunctionName function = FunctionName::Tonic;
     bool fellBack = false;
     std::optional<SecondaryTarget> secondary;
+
+    std::string text() const { return parts.text(); }
 };
 
 RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue& catalogue,
