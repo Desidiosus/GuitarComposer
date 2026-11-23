@@ -50,6 +50,14 @@ TEST_CASE("muted strings above the highest sounding string are counted", "[shape
     CHECK(Shape::muted(6).mutedTopCount() == 0);
 }
 
+TEST_CASE("muted strings below the lowest sounding string are counted", "[shape]")
+{
+    CHECK(Shape{{kMutedString, 3, 5, kMutedString, kMutedString, kMutedString}}.mutedBassCount() == 1);
+    CHECK(Shape{{kMutedString, kMutedString, 0, 2, 3, 2}}.mutedBassCount() == 2);
+    CHECK(Shape{{0, 2, 2, 1, 0, 0}}.mutedBassCount() == 0);
+    CHECK(Shape::muted(6).mutedBassCount() == 0);
+}
+
 TEST_CASE("shapes print like tab", "[shape]")
 {
     CHECK(formatShape(Shape{{kMutedString, 3, 2, 0, 1, 0}}) == "x32010");

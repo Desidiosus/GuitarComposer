@@ -47,6 +47,7 @@ struct Shape
     [[nodiscard]] std::int32_t span() const;
     [[nodiscard]] std::int32_t innerMutedCount() const;
     [[nodiscard]] std::int32_t mutedTopCount() const;
+    [[nodiscard]] std::int32_t mutedBassCount() const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Tuning& tuning, std::int32_t capo) const;
     [[nodiscard]] std::vector<std::int32_t> midiNotes(const Profile& profile) const;
     [[nodiscard]] std::optional<std::int32_t> bassPitchClass(const Profile& profile) const;

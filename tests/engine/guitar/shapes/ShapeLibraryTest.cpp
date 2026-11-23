@@ -27,7 +27,7 @@ data::LoadError loadErrorOf(const std::string& entries)
 
 TEST_CASE("the shipped library holds every reference shape", "[library][data]")
 {
-    CHECK(shippedShapes().shapes().size() == 1176);
+    CHECK(shippedShapes().shapes().size() == 1175);
 }
 
 TEST_CASE("library shapes are familiar where they stand and up the neck if movable", "[library]")

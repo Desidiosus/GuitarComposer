@@ -11,6 +11,8 @@ namespace guitarcomposer::guitar
 namespace
 {
 
+constexpr std::int32_t kDyadRootStrings = 2;
+
 class Tally
 {
   public:
@@ -83,6 +85,21 @@ void addDifficultyTerms(Tally& tally, const Shape& shape, const Fingering& finge
     tally.add("position", weights.positionFret * fretsAboveNut(shape));
 }
 
+// Power chords and other dyads are played with the root on one of the lowest strings.
+// Their muted strings belong at the top.
+void addMutedOuterStrings(Tally& tally, const Shape& shape, const ShapeFacts& facts, const RankingWeights& weights)
+{
+    if (facts.dyad)
+    {
+        tally.add("high bass string",
+                  weights.dyadHighBassString * std::max(0, shape.mutedBassCount() - (kDyadRootStrings - 1)));
+    }
+    else
+    {
+        tally.add("muted top strings", weights.mutedTopString * shape.mutedTopCount());
+    }
+}
+
 ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
                  const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
 {
@@ -96,7 +113,7 @@ ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFact
     tally.add("omitted tones", weights.omittedTone * static_cast<double>(omittedTones));
     tally.add("omitted root", omittedRoots > 0 ? weights.omittedRoot : 0.0);
     tally.add("unplayed strings", weights.unplayedString * (shape.stringCount() - shape.soundingCount()));
-    tally.add("muted top strings", weights.mutedTopString * shape.mutedTopCount());
+    addMutedOuterStrings(tally, shape, facts, weights);
     tally.add("away from the nut", weights.nutDistanceFret * fretsAboveNut(shape));
     tally.add("style", againstStyle(shape, profile.preferences.style) ? weights.againstStyle : 0.0);
     tally.add("region", weights.outsideRegionFret * fretsOutside(shape, profile));
@@ -106,6 +123,11 @@ ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFact
 }
 
 } // namespace
+
+bool isDyad(const theory::ChordTones& tones)
+{
+    return tones.allowed.size() <= kDyadTones;
+}
 
 ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
                       const RankingWeights& weights)

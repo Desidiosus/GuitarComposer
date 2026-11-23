@@ -105,8 +105,10 @@ std::vector<Shape> knownPlacements(const ShapeKey& key, const theory::ChordTones
 ShapeFacts knownFacts(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
 {
     const auto sounding = theory::NoteInput::fromMidi(shape.midiNotes(profile)).pitchClasses;
-    return {
-        .rootInBass = true, .omitted = theory::omittedIntervals(tones, sounding), .familiarity = Familiarity::Known};
+    return {.rootInBass = true,
+            .dyad = isDyad(tones),
+            .omitted = theory::omittedIntervals(tones, sounding),
+            .familiarity = Familiarity::Known};
 }
 
 std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const Setup& setup,

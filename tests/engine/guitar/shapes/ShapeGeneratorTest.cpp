@@ -364,6 +364,28 @@ TEST_CASE("barre shapes are easier than medium only when they are not", "[genera
     CHECK(shapesFor("G").front().level == Difficulty::Easy);
 }
 
+TEST_CASE("power chords take the three-finger grip near the nut", "[generator]")
+{
+    const std::vector<std::pair<std::string, Shape>> grips{
+        {"C5", Shape{{kMutedString, 3, 5, 5, kMutedString, kMutedString}}},
+        {"Db5", Shape{{kMutedString, 4, 6, 6, kMutedString, kMutedString}}},
+        {"D5", Shape{{kMutedString, 5, 7, 7, kMutedString, kMutedString}}},
+        {"Eb5", Shape{{kMutedString, 6, 8, 8, kMutedString, kMutedString}}},
+        {"E5", Shape{{0, 2, 2, kMutedString, kMutedString, kMutedString}}},
+        {"F5", Shape{{1, 3, 3, kMutedString, kMutedString, kMutedString}}},
+        {"F#5", Shape{{2, 4, 4, kMutedString, kMutedString, kMutedString}}},
+        {"G5", Shape{{3, 5, 5, kMutedString, kMutedString, kMutedString}}},
+        {"Ab5", Shape{{4, 6, 6, kMutedString, kMutedString, kMutedString}}},
+        {"A5", Shape{{kMutedString, 0, 2, 2, kMutedString, kMutedString}}},
+        {"Bb5", Shape{{kMutedString, 1, 3, 3, kMutedString, kMutedString}}},
+        {"B5", Shape{{kMutedString, 2, 4, 4, kMutedString, kMutedString}}}};
+    for (const auto& [symbol, shape] : grips)
+    {
+        INFO(symbol);
+        CHECK(shapesFor(symbol).front().shape == shape);
+    }
+}
+
 TEST_CASE("an E-shape barre stays medium up to the 12th fret", "[generator][preferences]")
 {
     const Shape barre{{12, 14, 14, 13, 12, 12}};

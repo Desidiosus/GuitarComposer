@@ -5,13 +5,17 @@
 #include "engine/guitar/shapes/Fingering.h"
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/guitar/shapes/ShapeLibrary.h"
+#include "engine/theory/chords/ChordTones.h"
 #include "engine/theory/pitch/Interval.h"
 
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
 namespace guitarcomposer::guitar
 {
+
+inline constexpr std::int32_t kDyadTones = 2;
 
 struct RankingWeights
 {
@@ -27,6 +31,7 @@ struct RankingWeights
     double omittedRoot = 3.0;
     double unplayedString = 0.4;
     double mutedTopString = 1.0;
+    double dyadHighBassString = 1.0;
     double nutDistanceFret = 0.1;
     double againstStyle = 3.0;
     double outsideRegionFret = 0.5;
@@ -48,6 +53,7 @@ struct ScoreTerm
 struct ShapeFacts
 {
     bool rootInBass = true;
+    bool dyad = false;
     std::vector<theory::Interval> omitted;
     Familiarity familiarity = Familiarity::None;
 };
@@ -69,6 +75,7 @@ struct ShapeScore
     double score = 0.0;
 };
 
+bool isDyad(const theory::ChordTones& tones);
 ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
                       const RankingWeights& weights);
 double shapeDifficulty(const Shape& shape, const Fingering& fingering, const RankingWeights& weights);

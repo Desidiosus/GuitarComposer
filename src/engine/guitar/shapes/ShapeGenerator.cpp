@@ -21,15 +21,13 @@ namespace
 using theory::pitchClassOf;
 using theory::PitchClassSet;
 
-constexpr std::int32_t kDyadTones = 2;
-
 class Search
 {
   public:
     Search(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources)
         : profile_(profile), sources_(sources), tones_(theory::chordTones(chord, sources.catalogue)),
           strings_(profile.tuning.stringCount()),
-          minSounding_(tones_.allowed.size() <= kDyadTones ? kDyadTones : profile.minSoundingStrings()),
+          minSounding_(isDyad(tones_) ? kDyadTones : profile.minSoundingStrings()),
           frets_(static_cast<std::size_t>(strings_), kMutedString), stringIntervals_(profile.tuning.intervals())
     {
         for (std::int32_t string = 0; string < strings_; ++string)
@@ -226,6 +224,7 @@ class Search
         ShapeFacts facts;
         facts.rootInBass = tones_.bass.has_value() || bass == tones_.root;
         facts.omitted = theory::omittedIntervals(tones_, state.covered);
+        facts.dyad = isDyad(tones_);
         if (sources_.known != nullptr && sources_.known->contains(key))
         {
             facts.familiarity = Familiarity::Known;
