@@ -66,15 +66,15 @@ std::vector<std::string> omittedTokens(const RankedShape& ranked)
 
 TEST_CASE("open chords come first in standard tuning", "[generator]")
 {
-    const std::vector<std::pair<std::string, Shape>> openChords{
-        {"C", Shape{{kMutedString, 3, 2, 0, 1, 0}}},
-        {"G", Shape{{3, 2, 0, 0, 0, 3}}},
-        {"D", Shape{{kMutedString, kMutedString, 0, 2, 3, 2}}},
-        {"A", Shape{{kMutedString, 0, 2, 2, 2, 0}}},
-        {"E", Shape{{0, 2, 2, 1, 0, 0}}},
-        {"Am", Shape{{kMutedString, 0, 2, 2, 1, 0}}},
-        {"Em", Shape{{0, 2, 2, 0, 0, 0}}},
-        {"Dm", Shape{{kMutedString, kMutedString, 0, 2, 3, 1}}}};
+    const std::vector<std::pair<std::string, Shape>> openChords{{"C", Shape{{kMutedString, 3, 2, 0, 1, 0}}},
+                                                                {"G", Shape{{3, 2, 0, 0, 0, 3}}},
+                                                                {"D", Shape{{kMutedString, kMutedString, 0, 2, 3, 2}}},
+                                                                {"A", Shape{{kMutedString, 0, 2, 2, 2, 0}}},
+                                                                {"E", Shape{{0, 2, 2, 1, 0, 0}}},
+                                                                {"Am", Shape{{kMutedString, 0, 2, 2, 1, 0}}},
+                                                                {"Em", Shape{{0, 2, 2, 0, 0, 0}}},
+                                                                {"Dm", Shape{{kMutedString, kMutedString, 0, 2, 3, 1}}},
+                                                                {"C#m7", Shape{{kMutedString, 4, 2, 1, 0, 0}}}};
     for (const auto& [symbol, shape] : openChords)
     {
         INFO(symbol);
@@ -90,7 +90,21 @@ TEST_CASE("Am7 starts with the open chord that rings the top string", "[generato
 TEST_CASE("chords without open shapes start with their barre shapes", "[generator]")
 {
     CHECK(shapesFor("F").front().shape == Shape{{1, 3, 3, 2, 1, 1}});
-    CHECK(shapesFor("Bm").front().shape == Shape{{kMutedString, 2, 4, 4, 3, kMutedString}});
+    CHECK(shapesFor("B").front().shape == Shape{{kMutedString, 2, 4, 4, 4, 2}});
+    CHECK(shapesFor("F#").front().shape == Shape{{2, 4, 4, 3, 2, 2}});
+    CHECK(shapesFor("Bb").front().shape == Shape{{kMutedString, 1, 3, 3, 3, 1}});
+}
+
+TEST_CASE("minor chords start with their full barre near the nut", "[generator]")
+{
+    const std::vector<std::pair<std::string, Shape>> barres{{"Bm", Shape{{kMutedString, 2, 4, 4, 3, 2}}},
+                                                            {"Bbm", Shape{{kMutedString, 1, 3, 3, 2, 1}}},
+                                                            {"F#m", Shape{{2, 4, 4, 2, 2, 2}}}};
+    for (const auto& [symbol, shape] : barres)
+    {
+        INFO(symbol);
+        CHECK(shapesFor(symbol).front().shape == shape);
+    }
 }
 
 TEST_CASE("the generator finds the chords-db shapes for their chords", "[generator][chords-db]")
@@ -345,6 +359,15 @@ TEST_CASE("barre shapes are easier than medium only when they are not", "[genera
 {
     CHECK(shapesFor("F").front().level == Difficulty::Medium);
     CHECK(shapesFor("G").front().level == Difficulty::Easy);
+}
+
+TEST_CASE("an E-shape barre stays medium up to the 12th fret", "[generator][preferences]")
+{
+    const Shape barre{{12, 14, 14, 13, 12, 12}};
+    const auto fingering = fingerShape(barre, kHandFingers);
+    REQUIRE(fingering);
+    const RankingWeights weights;
+    CHECK(difficultyLevel(shapeDifficulty(barre, *fingering, weights), weights) == Difficulty::Medium);
 }
 
 TEST_CASE("the open or barre preference reorders shapes", "[generator][preferences]")

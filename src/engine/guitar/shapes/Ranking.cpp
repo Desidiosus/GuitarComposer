@@ -63,6 +63,11 @@ std::int32_t fretsOutside(const Shape& shape, const Profile& profile)
     return std::max(0, region->low - low) + std::max(0, high - region->high);
 }
 
+std::int32_t fretsAboveNut(const Shape& shape)
+{
+    return std::max(0, shape.lowestFret().value_or(1) - 1);
+}
+
 bool isRoot(const theory::Interval interval)
 {
     return interval.pitchClassOffset() == 0;
@@ -75,7 +80,7 @@ void addDifficultyTerms(Tally& tally, const Shape& shape, const Fingering& finge
     tally.add("index barre", fingering.hasIndexBarre() ? weights.indexBarre : 0.0);
     tally.add("shared fingers", weights.sharedFinger * sharedFingerCount(fingering));
     tally.add("muted inner strings", weights.innerMutedString * shape.innerMutedCount());
-    tally.add("position", weights.positionFret * std::max(0, shape.lowestFret().value_or(1) - 1));
+    tally.add("position", weights.positionFret * fretsAboveNut(shape));
 }
 
 ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
@@ -91,6 +96,8 @@ ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFact
     tally.add("omitted tones", weights.omittedTone * static_cast<double>(omittedTones));
     tally.add("omitted root", omittedRoots > 0 ? weights.omittedRoot : 0.0);
     tally.add("unplayed strings", weights.unplayedString * (shape.stringCount() - shape.soundingCount()));
+    tally.add("muted top strings", weights.mutedTopString * shape.mutedTopCount());
+    tally.add("away from the nut", weights.nutDistanceFret * fretsAboveNut(shape));
     tally.add("style", againstStyle(shape, profile.preferences.style) ? weights.againstStyle : 0.0);
     tally.add("region", weights.outsideRegionFret * fretsOutside(shape, profile));
     tally.add("familiar", facts.familiarity == Familiarity::Familiar ? -weights.familiar : 0.0);

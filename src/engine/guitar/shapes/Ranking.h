@@ -17,7 +17,7 @@ struct RankingWeights
 {
     double spanFret = 0.75;
     double finger = 0.5;
-    double indexBarre = 1.5;
+    double indexBarre = 1.25;
     double sharedFinger = 1.0;
     double innerMutedString = 1.5;
     double positionFret = 0.1;
@@ -26,6 +26,8 @@ struct RankingWeights
     double omittedTone = 1.0;
     double omittedRoot = 3.0;
     double unplayedString = 0.4;
+    double mutedTopString = 1.0;
+    double nutDistanceFret = 0.1;
     double againstStyle = 3.0;
     double outsideRegionFret = 0.5;
     double familiar = 2.0;

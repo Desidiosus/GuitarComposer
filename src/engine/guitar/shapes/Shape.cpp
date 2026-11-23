@@ -162,6 +162,12 @@ std::int32_t Shape::innerMutedCount() const
                                                 kMutedString));
 }
 
+std::int32_t Shape::mutedTopCount() const
+{
+    const auto range = soundingRange(frets);
+    return range ? stringCount() - 1 - static_cast<std::int32_t>(range->last) : 0;
+}
+
 std::vector<std::int32_t> Shape::midiNotes(const Tuning& tuning, const std::int32_t capo) const
 {
     std::vector<std::int32_t> notes;
