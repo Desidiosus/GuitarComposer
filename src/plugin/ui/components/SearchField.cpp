@@ -11,7 +11,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kClearCrossInset = 0.3f;
+constexpr float kClearCrossInset = 0.15f;
 
 } // namespace
 

@@ -16,7 +16,7 @@ struct IconButtonStyle
 };
 
 inline constexpr IconButtonStyle kToolbarButtonStyle{
-    .cornerRadius = Metrics::kCornerRadius - 1, .iconScale = 0.5f, .showsPressed = true};
+    .cornerRadius = Metrics::kCornerRadius - 1, .iconScale = 0.75f, .showsPressed = true};
 
 struct IconButtonState
 {

@@ -3,6 +3,7 @@
 
 #include "BinaryData.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -330,12 +331,19 @@ std::int32_t textWidth(const juce::Font& font, const juce::String& text)
 
 juce::Path iconPath(const char* svgData, const std::int32_t size)
 {
-    return juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size))->getOutlineAsPath();
+    const auto drawable = juce::Drawable::createFromImageData(svgData, static_cast<std::size_t>(size));
+    const auto canvas = drawable->getContentBounds();
+    auto path = drawable->getOutlineAsPath();
+    path.applyTransform(juce::AffineTransform::translation(-canvas.getX(), -canvas.getY())
+                            .scaled(1.0f / canvas.getWidth(), 1.0f / canvas.getHeight()));
+    return path;
 }
 
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Rectangle<float> area)
 {
-    g.fillPath(icon, icon.getTransformToScaleToFit(area, true));
+    const auto side = std::min(area.getWidth(), area.getHeight());
+    const auto square = area.withSizeKeepingCentre(side, side);
+    g.fillPath(icon, juce::AffineTransform::scale(side).translated(square.getPosition()));
 }
 
 void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)

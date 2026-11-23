@@ -39,7 +39,7 @@ constexpr std::int32_t kBrightnessMarkHeight = 12;
 constexpr float kBrightnessMarkCornerRadius = 1.0f;
 constexpr double kDarkest = -1.0;
 constexpr double kBrightest = 1.0;
-constexpr float kPlayIconScale = 0.55f;
+constexpr float kPlayIconScale = 0.95f;
 constexpr std::int32_t kHeaderLineThickness = 1;
 
 bool hasAnyChoice(const DetectChoices& detect)

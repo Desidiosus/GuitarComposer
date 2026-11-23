@@ -18,10 +18,10 @@ constexpr std::int32_t kFirstItemId = 1;
 constexpr std::int32_t kSwatchSize = 13;
 constexpr std::int32_t kButtonSwatchSize = 9;
 constexpr std::int32_t kTickColumnWidth = 22;
-constexpr std::int32_t kTickSize = 16;
+constexpr std::int32_t kTickSize = 24;
 constexpr std::int32_t kItemHeight = 26;
 constexpr std::int32_t kItemWidth = 150;
-constexpr std::int32_t kChevronSize = 8;
+constexpr std::int32_t kChevronSize = 16;
 constexpr float kSwatchCornerRadius = 2.0f;
 
 const juce::Path& tickIcon()
@@ -155,7 +155,7 @@ void SwatchMenu::Face::paintButton(juce::Graphics& g, const bool isMouseOver, bo
     area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
     g.setColour(palette.text);
     const auto chevronSize = static_cast<float>(widthForFont(*this, kChevronSize));
-    fillIcon(g, chevronIcon(), area.removeFromRight(chevronSize * 2).withSizeKeepingCentre(chevronSize, chevronSize));
+    fillIcon(g, chevronIcon(), area.removeFromRight(chevronSize));
     if (menu_.selected_ >= menu_.options_.size())
     {
         return;

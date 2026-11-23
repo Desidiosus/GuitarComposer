@@ -14,7 +14,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kCloseIconSize = 10.0f;
+constexpr float kCloseIconSize = 17.0f;
 constexpr IconButtonStyle kCloseButtonStyle{.cornerRadius = Metrics::kCornerRadius - 2,
                                             .iconScale = kCloseIconSize / Metrics::kSmallButtonSize};
 constexpr std::int32_t kInactiveTabDrop = 3;

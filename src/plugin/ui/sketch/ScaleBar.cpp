@@ -47,7 +47,7 @@ constexpr float kNameFontHeight = 15.0f;
 constexpr float kTagHeightPerFontHeight = 1.6f;
 constexpr float kChipCornerRadius = 4.0f;
 constexpr float kChipHoverBrightness = 0.15f;
-constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.55f};
+constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.95f};
 
 juce::String colourText(const ScaleColour colour)
 {

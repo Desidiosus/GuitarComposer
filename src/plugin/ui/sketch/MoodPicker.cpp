@@ -22,7 +22,7 @@ const juce::String kLimitNote{std::format("up to {}", sketch::kMaxMoods)};
 constexpr std::int32_t kListWidth = 400;
 
 constexpr auto kEditText = "Edit";
-constexpr float kEditIconScale = 0.85f;
+constexpr float kEditIconScale = 1.15f;
 constexpr std::int32_t kChipInset = 2;
 constexpr float kChipTint = 0.3f;
 
