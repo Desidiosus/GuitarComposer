@@ -39,6 +39,25 @@ double endBeat(const std::span<const TimedChord> chords)
     return end;
 }
 
+void addTimeSignature(juce::MidiMessageSequence& track, const analysis::TimeSignature& signature)
+{
+    track.addEvent(juce::MidiMessage::timeSignatureMetaEvent(signature.numerator, signature.denominator),
+                   signature.startBeats * kTicksPerQuarter);
+}
+
+void addTimeSignatures(juce::MidiMessageSequence& track, const analysis::Meter& meter)
+{
+    const auto start = analysis::signatureAt(meter, 0.0);
+    addTimeSignature(track, start);
+    for (const auto& change : meter.changes)
+    {
+        if (change != start)
+        {
+            addTimeSignature(track, change);
+        }
+    }
+}
+
 } // namespace
 
 std::vector<std::int32_t> playableNotes(const std::vector<std::int32_t>& notes)
@@ -92,7 +111,7 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
     juce::MidiMessageSequence track;
     track.addEvent(juce::MidiMessage::textMetaEvent(kTrackNameMetaEvent, clip.name), 0);
     track.addEvent(juce::MidiMessage::tempoMetaEvent(juce::roundToInt(kMicrosecondsPerMinute / bpm)), 0);
-    track.addEvent(juce::MidiMessage::timeSignatureMetaEvent(4, 4), 0);
+    addTimeSignatures(track, clip.meter);
 
     const auto chords = timedChords(clip);
     for (const auto& [beat, message] : noteEvents(chords))
@@ -100,7 +119,7 @@ juce::MidiFile toMidiFile(const MidiClip& clip, const double bpm)
         track.addEvent(message, beat * kTicksPerQuarter);
     }
 
-    track.addEvent(juce::MidiMessage::endOfTrack(), endBeat(chords) * kTicksPerQuarter);
+    track.addEvent(juce::MidiMessage::endOfTrack(), std::max(endBeat(chords), clip.lengthBeats) * kTicksPerQuarter);
     track.updateMatchedPairs();
 
     juce::MidiFile file;

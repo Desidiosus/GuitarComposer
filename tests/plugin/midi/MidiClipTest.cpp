@@ -11,7 +11,66 @@
 #include <vector>
 
 using namespace guitarcomposer::plugin;
+namespace analysis = guitarcomposer::analysis;
 namespace theory = guitarcomposer::theory;
+
+namespace
+{
+
+struct WrittenSignature
+{
+    std::int32_t tick = 0;
+    std::int32_t numerator = 0;
+    std::int32_t denominator = 0;
+
+    bool operator==(const WrittenSignature&) const = default;
+};
+
+const MidiClip kOneBarChord{.name = "test", .chords = {{60}}, .beatsPerChord = 4.0};
+
+MidiClip withMeter(const analysis::Meter& meter)
+{
+    auto clip = kOneBarChord;
+    clip.meter = meter;
+    return clip;
+}
+
+MidiClip withLength(const double lengthBeats)
+{
+    auto clip = kOneBarChord;
+    clip.lengthBeats = lengthBeats;
+    return clip;
+}
+
+std::vector<WrittenSignature> timeSignaturesIn(const juce::MidiFile& file)
+{
+    std::vector<WrittenSignature> signatures;
+    for (const auto* holder : *file.getTrack(0))
+    {
+        if (const auto& message = holder->message; message.isTimeSignatureMetaEvent())
+        {
+            WrittenSignature signature{.tick = juce::roundToInt(message.getTimeStamp())};
+            message.getTimeSignatureInfo(signature.numerator, signature.denominator);
+            signatures.push_back(signature);
+        }
+    }
+    return signatures;
+}
+
+std::int32_t trackEndTick(const juce::MidiFile& file)
+{
+    std::int32_t end = -1;
+    for (const auto* holder : *file.getTrack(0))
+    {
+        if (holder->message.isEndOfTrackMetaEvent())
+        {
+            end = juce::roundToInt(holder->message.getTimeStamp());
+        }
+    }
+    return end;
+}
+
+} // namespace
 
 TEST_CASE("clips become one-track MIDI files at the given tempo", "[midiclip]")
 {
@@ -80,7 +139,6 @@ TEST_CASE("clips with spans keep each chord's start and length", "[midiclip]")
         120.0);
 
     std::vector<std::pair<std::int32_t, std::int32_t>> noteTicks;
-    double end = 0.0;
     for (const auto* holder : *file.getTrack(0))
     {
         const auto& message = holder->message;
@@ -88,13 +146,53 @@ TEST_CASE("clips with spans keep each chord's start and length", "[midiclip]")
         {
             noteTicks.emplace_back(message.getNoteNumber(), juce::roundToInt(message.getTimeStamp()));
         }
-        if (message.isEndOfTrackMetaEvent())
-        {
-            end = message.getTimeStamp();
-        }
     }
     const std::int32_t beat = file.getTimeFormat();
     CHECK(noteTicks == std::vector<std::pair<std::int32_t, std::int32_t>>{
                            {60, beat}, {60, beat * 3 / 2}, {62, beat * 3}, {62, beat * 5}});
-    CHECK(juce::roundToInt(end) == beat * 5);
+    CHECK(trackEndTick(file) == beat * 5);
+}
+
+TEST_CASE("clips write every meter change at its own tick", "[midiclip]")
+{
+    const auto file = toMidiFile(withMeter({.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4},
+                                                        {.startBeats = 6.0, .numerator = 6, .denominator = 8}}}),
+                                 120.0);
+
+    const std::int32_t beat = file.getTimeFormat();
+    CHECK(timeSignaturesIn(file) ==
+          std::vector<WrittenSignature>{{.tick = 0, .numerator = 3, .denominator = 4},
+                                        {.tick = 6 * beat, .numerator = 6, .denominator = 8}});
+}
+
+TEST_CASE("clips without a meter are written in common time", "[midiclip]")
+{
+    const auto file = toMidiFile(kOneBarChord, 120.0);
+
+    CHECK(timeSignaturesIn(file) == std::vector<WrittenSignature>{{.tick = 0, .numerator = 4, .denominator = 4}});
+}
+
+TEST_CASE("a meter starting after the clip start begins in common time", "[midiclip]")
+{
+    const auto file =
+        toMidiFile(withMeter({.changes = {{.startBeats = 4.0, .numerator = 3, .denominator = 4}}}), 120.0);
+
+    const std::int32_t beat = file.getTimeFormat();
+    CHECK(timeSignaturesIn(file) ==
+          std::vector<WrittenSignature>{{.tick = 0, .numerator = 4, .denominator = 4},
+                                        {.tick = 4 * beat, .numerator = 3, .denominator = 4}});
+}
+
+TEST_CASE("the clip length moves the track end past the last note", "[midiclip]")
+{
+    const auto file = toMidiFile(withLength(8.0), 120.0);
+
+    CHECK(trackEndTick(file) == 8 * file.getTimeFormat());
+}
+
+TEST_CASE("a clip length shorter than its notes leaves the track end at the last note", "[midiclip]")
+{
+    const auto file = toMidiFile(withLength(2.0), 120.0);
+
+    CHECK(trackEndTick(file) == 4 * file.getTimeFormat());
 }
