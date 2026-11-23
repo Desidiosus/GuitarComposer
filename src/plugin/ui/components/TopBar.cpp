@@ -16,8 +16,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr IconButtonStyle kBarButtonStyle{
-    .cornerRadius = Metrics::kCornerRadius - 1, .iconScale = 0.7f, .showsPressed = true};
 constexpr std::int32_t kHistoryButtonCount = 2;
 
 Hint historyHint(const juce::String& label, const juce::String& verb, const std::optional<std::string>& stepName)
@@ -44,10 +42,10 @@ void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::S
 
 TopBar::TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen,
                std::function<void()> onUndo, std::function<void()> onRedo)
-    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize), kBarButtonStyle),
+    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize), kToolbarButtonStyle),
       tabs_(std::move(onViewChosen)),
-      undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize), kBarButtonStyle),
-      redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize), kBarButtonStyle)
+      undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize), kToolbarButtonStyle),
+      redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize), kToolbarButtonStyle)
 {
     settings_.onClick = std::move(onSettings);
     undo_.onClick = std::move(onUndo);

@@ -80,6 +80,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] LabelCallbacks labelCallbacks();
+    [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     template <typename Change>

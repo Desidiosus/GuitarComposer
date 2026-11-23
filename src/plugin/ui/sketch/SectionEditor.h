@@ -7,6 +7,7 @@
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/MoodPicker.h"
 #include "plugin/ui/sketch/RoleButton.h"
+#include "plugin/ui/sketch/SectionDragButton.h"
 #include "plugin/ui/sketch/SectionTabs.h"
 
 #include <cstdint>
@@ -27,7 +28,7 @@ class SectionEditor final : public juce::Component
 {
   public:
     SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
-                  std::function<void(GridStep)> gridChosen);
+                  SectionDragButton::Callbacks drag, std::function<void(GridStep)> gridChosen);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void finishTyping();
@@ -50,6 +51,8 @@ class SectionEditor final : public juce::Component
     MoodPicker mood_;
     juce::Label gridLabel_;
     ValueMenu<GridStep> grid_;
+    SectionDragButton drag_;
+    juce::Label dragStatus_;
     ChordRow row_;
     HoverScrollViewport viewport_;
     std::optional<sketch::SectionId> shownSection_;

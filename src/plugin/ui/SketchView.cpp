@@ -6,6 +6,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/midi/ScaleRun.h"
+#include "plugin/midi/SectionClip.h"
 #include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleChips.h"
@@ -129,7 +130,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
       scaleBar_(scaleBarCallbacks()),
-      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), [this](const GridStep grid)
+      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), [this](const GridStep grid)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); }),
       scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue())
 {
@@ -205,6 +206,12 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
             .duplicated = [this](const sketch::SectionId id) { duplicateSection(id); },
             .clearAsked = [this](const sketch::SectionId id) { askToClear(id); },
             .deleteAsked = [this](const sketch::SectionId id) { askToDelete(id); }};
+}
+
+SectionDragButton::Callbacks SketchView::sectionDragCallbacks()
+{
+    return {.clip = [this] { return sectionClip(sectionOpenIn(*state_->sketch), state_->songMeter); },
+            .bpm = [this] { return playbackBpm(processor_.hostBpm()); }};
 }
 
 LabelCallbacks SketchView::labelCallbacks()

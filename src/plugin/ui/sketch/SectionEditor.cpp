@@ -42,9 +42,9 @@ void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label&
 } // namespace
 
 SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
-                             std::function<void(GridStep)> gridChosen)
+                             SectionDragButton::Callbacks drag, std::function<void(GridStep)> gridChosen)
     : tabs_(std::move(tabs)), roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel),
-      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), row_(std::move(row))
+      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), row_(std::move(row))
 {
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
@@ -62,6 +62,10 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setHint(gridLabel_, gridHint);
     setHint(grid_, gridHint);
 
+    dragStatus_.setBorderSize({});
+    dragStatus_.setJustificationType(juce::Justification::centredLeft);
+    drag_.onStatus = [this](const juce::String& status) { dragStatus_.setText(status, juce::dontSendNotification); };
+
     viewport_.setViewedComponent(&row_, false);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(roleLabel_);
@@ -70,6 +74,8 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     addAndMakeVisible(mood_);
     addAndMakeVisible(gridLabel_);
     addAndMakeVisible(grid_);
+    addAndMakeVisible(drag_);
+    addAndMakeVisible(dragStatus_);
     addAndMakeVisible(viewport_);
 }
 
@@ -87,6 +93,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     }
     tabs_.setModel(std::move(tabs));
     grid_.setValue(row.grid);
+    drag_.setCanDrag(sketch::hasChords(row.section));
     row_.setModel(std::move(row));
     resized();
     if (otherSection)
@@ -135,10 +142,11 @@ void SectionEditor::paint(juce::Graphics& g)
 
 void SectionEditor::lookAndFeelChanged()
 {
-    for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_})
+    for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_, &dragStatus_})
     {
         label->setFont(textFont(*this));
     }
+    dragStatus_.setColour(juce::Label::textColourId, paletteOf(*this).dimText);
     resized();
 }
 
@@ -148,11 +156,15 @@ void SectionEditor::resized()
     viewport_.setScrollBarThickness(scrollBarThickness());
     auto area = panelArea().reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
+    drag_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
+    toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
+    toolbar.removeFromRight(2 * Metrics::kGutter);
+    dragStatus_.setBounds(toolbar);
     area.removeFromTop(Metrics::kGap);
     viewport_.setBounds(area);
     row_.setVisibleWidth(area.getWidth());
