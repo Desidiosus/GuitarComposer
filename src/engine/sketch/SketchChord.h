@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <expected>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::sketch
@@ -54,5 +55,8 @@ std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, Fre
                                     const guitar::Profile& board, const theory::Catalogue& catalogue);
 
 SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::Setup& setup);
+/// Takes the shape that sounds closest to \p played. Without one, the played notes stay as they are when they can.
+SketchChord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
+                            const theory::Catalogue& catalogue, const guitar::Setup& setup);
 
 } // namespace guitarcomposer::sketch

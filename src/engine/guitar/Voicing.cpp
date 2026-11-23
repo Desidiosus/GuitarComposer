@@ -8,9 +8,13 @@
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/pitch/Arithmetic.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <optional>
+#include <ranges>
+#include <span>
 #include <tuple>
 #include <utility>
 
@@ -146,6 +150,23 @@ std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Ca
     return std::move(best).transform([](KnownCandidate&& found) { return std::move(found.shape); });
 }
 
+std::ptrdiff_t sharedNoteCount(const std::span<const std::int32_t> notes, const std::span<const std::int32_t> others)
+{
+    return std::ranges::count_if(notes,
+                                 [others](const std::int32_t note) { return std::ranges::contains(others, note); });
+}
+
+std::int32_t nearestGapSum(const std::span<const std::int32_t> notes, const std::span<const std::int32_t> others)
+{
+    std::int32_t sum = 0;
+    for (const std::int32_t note : notes)
+    {
+        sum += std::ranges::min(
+            others | std::views::transform([note](const std::int32_t other) { return std::abs(note - other); }));
+    }
+    return sum;
+}
+
 std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
                                       const Setup& setup)
 {
@@ -169,6 +190,35 @@ VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& cata
         return {.notes = blockVoicing(chord), .shape = std::nullopt};
     }
     return {.notes = best->midiNotes(setup.profile.clamped()), .shape = std::move(best)};
+}
+
+std::size_t closestCandidate(const std::span<const std::vector<std::int32_t>> candidates,
+                             const std::span<const std::int32_t> played)
+{
+    const auto closeness = [played](const std::vector<std::int32_t>& candidate)
+    {
+        return std::tuple{std::ranges::min(candidate) != std::ranges::min(played), -sharedNoteCount(candidate, played),
+                          nearestGapSum(played, candidate) + nearestGapSum(candidate, played)};
+    };
+    const auto closest = std::ranges::min_element(candidates, {}, closeness);
+    return static_cast<std::size_t>(closest - candidates.begin());
+}
+
+std::optional<VoicedChord> closestVoicing(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                                          const theory::Catalogue& catalogue, const Setup& setup)
+{
+    auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kDefaultShapeLimit));
+    if (shapes.empty())
+    {
+        return std::nullopt;
+    }
+    const auto profile = setup.profile.clamped();
+    const auto candidates =
+        shapes |
+        std::views::transform([&profile](const RankedShape& ranked) { return ranked.shape.midiNotes(profile); }) |
+        std::ranges::to<std::vector>();
+    const std::size_t closest = closestCandidate(candidates, played);
+    return VoicedChord{.notes = candidates[closest], .shape = std::move(shapes[closest].shape)};
 }
 
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,

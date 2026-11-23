@@ -4,6 +4,7 @@
 #include "GuitarTestData.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <vector>
 
 using namespace guitarcomposer::guitar;
@@ -108,4 +109,51 @@ TEST_CASE("voicing several chords reports the ones without a shape", "[voicing]"
     CHECK(unplaced == std::vector<std::size_t>{1});
     REQUIRE(notes.size() == 2);
     CHECK(notes[1] == blockVoicing(cSharp));
+}
+
+TEST_CASE("the closest candidate shares the played bass note", "[voicing]")
+{
+    const std::vector<std::vector<std::int32_t>> candidates{{40, 47, 52}, {45, 52, 57}};
+
+    CHECK(closestCandidate(candidates, std::vector{45, 52}) == 1);
+}
+
+TEST_CASE("the closest candidate shares the most played notes", "[voicing]")
+{
+    const std::vector<std::vector<std::int32_t>> candidates{{48, 55, 64}, {48, 52, 55, 60}};
+
+    CHECK(closestCandidate(candidates, std::vector{48, 52, 60}) == 1);
+}
+
+TEST_CASE("the closest candidate sits nearest the played notes", "[voicing]")
+{
+    const std::vector<std::vector<std::int32_t>> candidates{{48, 60, 79}, {48, 53, 65}};
+
+    CHECK(closestCandidate(candidates, std::vector{48, 52, 64}) == 1);
+}
+
+TEST_CASE("equally close candidates keep their ranking order", "[voicing]")
+{
+    const std::vector<std::vector<std::int32_t>> candidates{{48, 52, 55}, {48, 52, 55}};
+
+    CHECK(closestCandidate(candidates, std::vector{48, 52, 55}) == 0);
+}
+
+TEST_CASE("a playable voicing comes back as played", "[voicing]")
+{
+    const std::vector<std::int32_t> barreC{48, 55, 60, 64, 67, 72};
+
+    const auto voiced = closestVoicing(chordOf("C"), barreC, shippedCatalogue(), Setup{});
+
+    REQUIRE(voiced.has_value());
+    REQUIRE(voiced->shape.has_value());
+    CHECK(voiced->notes == barreC);
+}
+
+TEST_CASE("a shapeless chord has no closest voicing", "[voicing]")
+{
+    Setup openStringsOnly;
+    openStringsOnly.profile.highestFret = 0;
+
+    CHECK_FALSE(closestVoicing(chordOf("C#"), std::vector{53, 56, 61}, shippedCatalogue(), openStringsOnly));
 }

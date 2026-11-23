@@ -10,6 +10,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <optional>
+#include <ranges>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -57,6 +60,8 @@ std::expected<guitar::Shape, guitar::NoPlacement> shownShape(const SketchChord& 
 namespace
 {
 
+constexpr std::size_t kMinChordNotes = 2;
+
 std::optional<guitar::Shape> editableShape(const std::optional<SketchChord>& chord, const guitar::Profile& board)
 {
     if (!chord)
@@ -98,6 +103,21 @@ SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& c
     auto [notes, shape] = guitar::voiceChord(chord, catalogue, setup);
     std::ranges::sort(notes);
     return {.midiNotes = std::move(notes), .shape = std::move(shape), .name = chord};
+}
+
+SketchChord chordFromPlayed(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                            const theory::Catalogue& catalogue, const guitar::Setup& setup)
+{
+    auto voiced =
+        played.size() < kMinChordNotes ? std::nullopt : guitar::closestVoicing(chord, played, catalogue, setup);
+    if (voiced)
+    {
+        std::ranges::sort(voiced->notes);
+        return {.midiNotes = std::move(voiced->notes), .shape = std::move(voiced->shape), .name = chord};
+    }
+    SketchChord asPlayed{.midiNotes = std::ranges::to<std::vector>(played), .shape = std::nullopt, .name = chord};
+    std::ranges::sort(asPlayed.midiNotes);
+    return hasPlayableNotes(asPlayed) ? asPlayed : chordFromName(chord, catalogue, setup);
 }
 
 } // namespace guitarcomposer::sketch

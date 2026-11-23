@@ -111,6 +111,51 @@ TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[sketch
     CHECK(hasPlayableNotes(named));
 }
 
+TEST_CASE("a chord from played notes takes the closest shape", "[sketch-chord]")
+{
+    const std::vector<std::int32_t> barreC{kC3, kG3, kC4, kE4, kG4, kC5};
+
+    const auto played = chordFromPlayed(chordOf("C"), barreC, shippedCatalogue(), guitar::Setup{});
+
+    CHECK(played.name == chordOf("C"));
+    REQUIRE(played.shape.has_value());
+    CHECK(played.midiNotes == barreC);
+}
+
+TEST_CASE("a chord from a single played note keeps its note", "[sketch-chord]")
+{
+    const auto played = chordFromPlayed(chordOf("E"), std::vector{kE4}, shippedCatalogue(), guitar::Setup{});
+
+    CHECK(played.midiNotes == std::vector{kE4});
+    CHECK_FALSE(played.shape.has_value());
+}
+
+TEST_CASE("a shapeless chord from played notes keeps them sorted", "[sketch-chord]")
+{
+    guitar::Setup openStringsOnly;
+    openStringsOnly.profile.highestFret = 0;
+
+    const auto played =
+        chordFromPlayed(chordOf("C#"), std::vector{kCSharp4, kF3, kGSharp3}, shippedCatalogue(), openStringsOnly);
+
+    CHECK_FALSE(played.shape.has_value());
+    CHECK(played.midiNotes == std::vector{kF3, kGSharp3, kCSharp4});
+}
+
+TEST_CASE("a shapeless chord with more notes than strings gets a block voicing", "[sketch-chord]")
+{
+    guitar::Setup openStringsOnly;
+    openStringsOnly.profile.highestFret = 0;
+    const std::vector<std::int32_t> cluster{37, 41, 44, 49, 53, 56, 61, 65, 68, 73};
+    auto plainNotes = guitar::blockVoicing(chordOf("C#"));
+    std::ranges::sort(plainNotes);
+
+    const auto played = chordFromPlayed(chordOf("C#"), cluster, shippedCatalogue(), openStringsOnly);
+
+    CHECK_FALSE(played.shape.has_value());
+    CHECK(played.midiNotes == plainNotes);
+}
+
 namespace
 {
 
