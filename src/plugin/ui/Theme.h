@@ -125,7 +125,9 @@ struct Metrics
     static constexpr std::int32_t kChordRowRulerHeight = 22;
     static constexpr std::int32_t kChordBlockHeight = 72;
     static constexpr float kChordNameFontHeight = 16.0f;
-    static constexpr float kNumeralFontHeight = 13.0f;
+    static constexpr float kNumeralFontHeight = 14.0f;
+    static constexpr float kRaisedNumeralScale = 0.85f;
+    static constexpr float kRaisedNumeralGapScale = 0.15f;
     static constexpr float kOnFillNumeralAlpha = 0.75f;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;

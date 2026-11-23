@@ -5,6 +5,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
@@ -125,8 +126,8 @@ class ScaleBar::Chip final : public Component
         g.setFont(textFont(*this).boldened());
         g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
         g.setColour(numeral);
-        g.setFont(fontOfHeight(*this, Metrics::kNumeralFontHeight));
-        g.drawText(textOf(chip().numeral.text()), area, juce::Justification::centredLeft, true);
+        paintNumeral(g, chip().numeral, area, fontOfHeight(*this, Metrics::kNumeralFontHeight),
+                     juce::Justification::centredLeft);
     }
 
     void mouseDown(const juce::MouseEvent&) override

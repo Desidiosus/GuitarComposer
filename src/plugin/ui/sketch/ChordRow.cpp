@@ -7,6 +7,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
@@ -855,8 +856,8 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     {
         text.removeFromTop(nameFont.getHeight() + widthForFont(*this, kNumeralGap));
         g.setColour(numeralColour);
-        g.setFont(fontOfHeight(*this, Metrics::kNumeralFontHeight));
-        g.drawText(textOf(texts.numeral.text()), text, juce::Justification::topLeft, false);
+        paintNumeral(g, texts.numeral, text, fontOfHeight(*this, Metrics::kNumeralFontHeight),
+                     juce::Justification::topLeft);
     }
 }
 

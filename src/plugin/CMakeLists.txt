@@ -84,6 +84,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/SearchField.cpp
     ui/components/Switch.cpp
     ui/components/NumberStepper.cpp
+    ui/components/NumeralPaint.cpp
     ui/components/FretRegionChoice.cpp
     ui/components/Chip.cpp
     ui/components/ChipChoice.cpp
