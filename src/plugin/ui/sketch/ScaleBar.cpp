@@ -126,7 +126,7 @@ class ScaleBar::Chip final : public Component
         g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
         g.setColour(numeral);
         g.setFont(fontOfHeight(*this, Metrics::kNumeralFontHeight));
-        g.drawText(textOf(chip().numeral), area, juce::Justification::centredLeft, true);
+        g.drawText(textOf(chip().numeral.text()), area, juce::Justification::centredLeft, true);
     }
 
     void mouseDown(const juce::MouseEvent&) override

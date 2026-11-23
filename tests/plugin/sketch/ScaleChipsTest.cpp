@@ -27,7 +27,8 @@ std::vector<std::string> namesOf(const std::vector<ScaleChip>& chips)
 
 std::vector<std::string> numeralsOf(const std::vector<ScaleChip>& chips)
 {
-    return chips | std::views::transform(&ScaleChip::numeral) | std::ranges::to<std::vector>();
+    return chips | std::views::transform([](const ScaleChip& chip) { return chip.numeral.text(); }) |
+           std::ranges::to<std::vector>();
 }
 
 std::vector<theory::Chord> chordsOf(const std::vector<ScaleChip>& chips)

@@ -78,7 +78,7 @@ std::vector<ScaleChip> scaleChips(const theory::Scale& scale, const ScaleColour 
     {
         chips.push_back({.chord = chord,
                          .name = theory::describeChord(chord, catalogue, options).text,
-                         .numeral = theory::romanNumeral(chord, chordScale, catalogue, options).text,
+                         .numeral = theory::romanNumeral(chord, chordScale, catalogue, options).parts,
                          .fit = scaleFitOf(chord.pitchClasses(), scale)});
     }
     return chips;

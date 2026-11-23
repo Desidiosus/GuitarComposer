@@ -80,15 +80,16 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
     return name.text + (unison ? " unison" : " octave");
 }
 
-std::string slotNumeral(const std::optional<theory::Chord>& shown, const std::optional<theory::Scale>& chordScale,
-                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+theory::NumeralText slotNumeral(const std::optional<theory::Chord>& shown,
+                                const std::optional<theory::Scale>& chordScale, const theory::Catalogue& catalogue,
+                                const theory::DisplayOptions& options)
 {
     // A single pitch has no chord quality to number.
     if (!shown || !chordScale || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
     {
         return {};
     }
-    return theory::romanNumeral(*shown, *chordScale, catalogue, options).text;
+    return theory::romanNumeral(*shown, *chordScale, catalogue, options).parts;
 }
 
 ScaleFit fitIn(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)

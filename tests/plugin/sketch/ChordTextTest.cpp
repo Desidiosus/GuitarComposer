@@ -30,7 +30,7 @@ std::string labelOf(const ChordSlot& slot)
 
 std::string numeralOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
 {
-    return slotText(slot, scale, shippedCatalogue(), {}).numeral;
+    return slotText(slot, scale, shippedCatalogue(), {}).numeral.text();
 }
 
 ScaleFit fitOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
@@ -73,6 +73,14 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
 
     CHECK_FALSE(label.empty());
     CHECK(label != "N.C.");
+}
+
+TEST_CASE("a slot numeral raises its quality", "[chord-text]")
+{
+    const auto numeral =
+        slotText(slot("G7", kCommonTimeBar), key(theory::Letter::C, 0, "major"), shippedCatalogue(), {}).numeral;
+    CHECK(numeral.base == "V");
+    CHECK(numeral.raised == "7");
 }
 
 TEST_CASE("a chord shows its numeral in the scale", "[chord-text]")

@@ -4,6 +4,7 @@
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/chords/Chord.h"
+#include "engine/theory/harmony/Roman.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/sketch/ScaleFit.h"
@@ -18,7 +19,7 @@ struct ScaleChip
 {
     theory::Chord chord;
     std::string name;
-    std::string numeral;
+    theory::NumeralText numeral;
     ScaleFit fit = ScaleFit::Inside;
 
     bool operator==(const ScaleChip&) const = default;

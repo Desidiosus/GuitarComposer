@@ -7,6 +7,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/Errors.h"
 #include "engine/theory/chords/Chord.h"
+#include "engine/theory/harmony/Roman.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/sketch/ScaleFit.h"
 
@@ -26,7 +27,7 @@ inline constexpr std::string_view kTooManyNotesMessage = "This chord has too man
 struct SlotText
 {
     std::string label;
-    std::string numeral;
+    theory::NumeralText numeral;
     ScaleFit fit = ScaleFit::Inside;
 };
 
