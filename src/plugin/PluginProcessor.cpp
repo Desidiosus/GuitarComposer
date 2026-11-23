@@ -50,7 +50,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     buffer.clear();
     processCalls_.fetch_add(1, std::memory_order_relaxed);
 
-    updateTempoFromHost();
+    readHostPosition();
     heldNotes_.track(midi);
 
     const bool panicNow = panicRequested_.exchange(false);
@@ -70,17 +70,25 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     renderPreview(buffer, midi);
 }
 
-void GuitarComposerProcessor::updateTempoFromHost()
+void GuitarComposerProcessor::readHostPosition()
 {
-    if (const auto* head = getPlayHead())
+    const auto* head = getPlayHead();
+    if (head == nullptr)
     {
-        if (const auto position = head->getPosition())
-        {
-            if (const auto bpm = position->getBpm())
-            {
-                currentBpm_.store(*bpm);
-            }
-        }
+        return;
+    }
+    const auto position = head->getPosition();
+    if (!position)
+    {
+        return;
+    }
+    if (const auto bpm = position->getBpm())
+    {
+        currentBpm_.store(*bpm);
+    }
+    if (const auto signature = position->getTimeSignature())
+    {
+        hostSignature_.store({.numerator = signature->numerator, .denominator = signature->denominator});
     }
 }
 
@@ -128,6 +136,16 @@ void GuitarComposerProcessor::panic()
 void GuitarComposerProcessor::collectGarbage()
 {
     player_.collectGarbage();
+}
+
+void GuitarComposerProcessor::checkHostMeter()
+{
+    const auto signature = hostSignature_.load();
+    if (signature != reportedSignature_)
+    {
+        reportedSignature_ = signature;
+        notifyListeners();
+    }
 }
 
 #if GUITARCOMPOSER_LAB

@@ -47,6 +47,7 @@ target_sources(GuitarComposer PRIVATE
     midi/SectionClip.cpp
     audio/PreviewSynth.cpp
     audio/AuditionPlayer.cpp
+    audio/HostMeter.cpp
     state/PluginState.cpp
     state/SketchState.cpp
     state/InstrumentState.cpp

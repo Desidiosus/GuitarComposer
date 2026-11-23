@@ -44,16 +44,11 @@ constexpr std::string_view kAddChordStep = "Add chord";
 constexpr std::string_view kChangeScaleStep = "Change scale";
 constexpr std::string_view kDetectScaleStep = "Detect scale";
 
-analysis::Meter currentSongMeter()
-{
-    return {};
-}
-
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
-                            const ChordNameSettings& chordNames, const GridStep grid)
+                            const analysis::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
 {
     const auto display = displayOptionsOf(chordNames);
-    ChordRowModel model{.section = section, .songMeter = currentSongMeter(), .slotTexts = {}, .grid = grid};
+    ChordRowModel model{.section = section, .songMeter = songMeter, .slotTexts = {}, .grid = grid};
     for (const auto& slot : section.slots)
     {
         model.slotTexts.push_back(slotText(slot, scale, embeddedCatalogue(), display));
@@ -158,8 +153,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
         .restAdded =
             [this](const std::size_t boundary)
         {
-            return editSection(kAddRestStep, [boundary](sketch::Section& section)
-                               { return sketch::insertNoChord(section, boundary, currentSongMeter()); });
+            return editSection(kAddRestStep, [this, boundary](sketch::Section& section)
+                               { return sketch::insertNoChord(section, boundary, state_->songMeter); });
         },
         .deleted = [this](const std::size_t slot)
         { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
@@ -402,13 +397,13 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
     if (std::holds_alternative<TypedRest>(entry))
     {
         const auto step = index < sectionOpenIn(*sketch).slots.size() ? kTypeChordStep : kAddRestStep;
-        editSection(step, [index](sketch::Section& section)
-                    { applyTyping(section, index, std::nullopt, currentSongMeter()); });
+        editSection(step, [this, index](sketch::Section& section)
+                    { applyTyping(section, index, std::nullopt, state_->songMeter); });
     }
     else if (const auto* chord = std::get_if<sketch::SketchChord>(&entry))
     {
-        editSection(kTypeChordStep, [index, chord](sketch::Section& section)
-                    { applyTyping(section, index, *chord, currentSongMeter()); });
+        editSection(kTypeChordStep, [this, index, chord](sketch::Section& section)
+                    { applyTyping(section, index, *chord, state_->songMeter); });
     }
     return std::nullopt;
 }
@@ -478,12 +473,14 @@ SketchView::ViewState SketchView::readViewState() const
                              .open = {},
                              .selected = {},
                              .rankedBy = {},
-                             .colour = {}};
+                             .colour = {},
+                             .songMeter = {}};
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
     state.scale = songScaleOf(*state.sketch);
     state.colour = processor_.scaleColour();
+    state.songMeter = processor_.songMeter();
     return state;
 }
 
@@ -602,9 +599,9 @@ void SketchView::refresh()
     }
     const bool rowsChanged = !state_ || state_->rankedBy != state.rankedBy || rerankedByChords(state);
     state_ = std::move(state);
-    editor_.setModel(
-        tabsModel(*state_->sketch, state_->open, state_->selected),
-        chordRowModel(state_->scale, sectionOpenIn(*state_->sketch), state_->chordNames, state_->chordRow.grid));
+    editor_.setModel(tabsModel(*state_->sketch, state_->open, state_->selected),
+                     chordRowModel(state_->scale, sectionOpenIn(*state_->sketch), state_->songMeter, state_->chordNames,
+                                   state_->chordRow.grid));
     scaleBar_.setModel(scaleBarModel(*state_));
     if (rowsChanged)
     {
@@ -688,7 +685,7 @@ void SketchView::dropChip(const RowDrop drop)
     }
     const bool placed =
         editSection(drop.kind == DropKind::Fill ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
-                    { return placeDroppedChord(section, drop, *chord, currentSongMeter()); });
+                    { return placeDroppedChord(section, drop, *chord, state_->songMeter); });
     if (placed)
     {
         editor_.selectAndShow(drop.index);

@@ -6,6 +6,7 @@
 #include "engine/sketch/History.h"
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
+#include "plugin/audio/HostMeter.h"
 #include "plugin/audio/PreviewSynth.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
@@ -62,9 +63,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void stopAudition();
     void panic();
     void collectGarbage();
+    void checkHostMeter();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     double hostBpm() const { return currentBpm_.load(); }
+    analysis::Meter songMeter() const { return meterOf(hostSignature_.load()); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
 
 #if GUITARCOMPOSER_LAB
@@ -117,7 +120,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     std::optional<sketch::ChangedSection>
     travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);
-    void updateTempoFromHost();
+    void readHostPosition();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     void emitPanic(juce::MidiBuffer& output);
     juce::AudioProcessorEditor* createEditor() override;
@@ -127,9 +130,12 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     std::atomic<std::uint32_t> processCalls_{0};
     std::atomic<double> currentBpm_{0.0};
+    std::atomic<HostSignature> hostSignature_{};
+    static_assert(std::atomic<HostSignature>::is_always_lock_free);
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
     std::atomic<std::uint64_t> changes_{0};
+    HostSignature reportedSignature_{};
     bool previewWasOn_ = true;
     HeldNotes heldNotes_;
 

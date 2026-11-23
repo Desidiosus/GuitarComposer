@@ -58,6 +58,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
         std::vector<sketch::SectionId> selected;
         std::vector<sketch::SectionId> rankedBy;
         ScaleColour colour = kDefaultScaleColour;
+        analysis::Meter songMeter;
 
         bool operator==(const ViewState&) const = default;
     };

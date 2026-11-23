@@ -231,6 +231,7 @@ void MainEditor::userSettingsChanged()
 void MainEditor::timerCallback()
 {
     processor_.collectGarbage();
+    processor_.checkHostMeter();
     if (!shown_ && isShowing())
     {
         finishOpening();

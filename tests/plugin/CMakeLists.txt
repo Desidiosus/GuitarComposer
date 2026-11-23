@@ -3,6 +3,7 @@ juce_add_console_app(guitarcomposer_plugin_tests PRODUCT_NAME "GuitarComposer Pl
 
 target_sources(guitarcomposer_plugin_tests PRIVATE
         audio/AuditionPlayerTest.cpp
+        audio/HostMeterTest.cpp
         midi/ClipExportTest.cpp
         midi/HeldNotesTest.cpp
         guitar/FretboardLayoutTest.cpp
@@ -32,6 +33,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         midi/ScaleRunTest.cpp
         midi/SectionClipTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/audio/HostMeter.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardLayout.cpp
