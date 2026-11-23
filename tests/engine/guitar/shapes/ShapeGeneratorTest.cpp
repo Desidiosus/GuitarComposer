@@ -98,7 +98,10 @@ TEST_CASE("chords without open shapes start with their barre shapes", "[generato
 TEST_CASE("minor chords start with their full barre near the nut", "[generator]")
 {
     const std::vector<std::pair<std::string, Shape>> barres{{"Bm", Shape{{kMutedString, 2, 4, 4, 3, 2}}},
+                                                            {"C#m", Shape{{kMutedString, 4, 6, 6, 5, 4}}},
                                                             {"Bbm", Shape{{kMutedString, 1, 3, 3, 2, 1}}},
+                                                            {"Cm", Shape{{kMutedString, 3, 5, 5, 4, 3}}},
+                                                            {"Gm", Shape{{3, 5, 5, 3, 3, 3}}},
                                                             {"F#m", Shape{{2, 4, 4, 2, 2, 2}}}};
     for (const auto& [symbol, shape] : barres)
     {
