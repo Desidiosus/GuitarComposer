@@ -48,6 +48,8 @@ SectionTimeline sectionTimeline(const sketch::Section& section, const analysis::
 
 /// Leaves out the chord that starts at \p beat.
 NoteSet notesSpanning(const SectionTimeline& timeline, double beat);
+/// Like notesSpanning(), plus the chord starting at \p beat.
+NoteSet notesAt(const SectionTimeline& timeline, double beat);
 
 struct NoteEdge
 {

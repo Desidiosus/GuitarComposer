@@ -46,8 +46,6 @@ class SectionTransport
   public:
     TransportStep advance(const HostTransport& host, TransportCommands commands, double blockSeconds,
                           double lengthBeats, bool loop);
-    /// Section beat at the start of the next block.
-    [[nodiscard]] double position() const;
     [[nodiscard]] bool sounding(double lengthBeats, bool loop) const;
 
   private:

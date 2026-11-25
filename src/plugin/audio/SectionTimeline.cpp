@@ -52,4 +52,11 @@ NoteSet notesSpanning(const SectionTimeline& timeline, const double beat)
                          [beat](const PlayedChord& chord) { return chord.startBeats < beat && beat < chord.endBeats; });
 }
 
+
+NoteSet notesAt(const SectionTimeline& timeline, const double beat)
+{
+    return notesOfChords(timeline, [beat](const PlayedChord& chord)
+                         { return chord.startBeats <= beat && beat < chord.endBeats; });
+}
+
 } // namespace guitarcomposer::plugin
