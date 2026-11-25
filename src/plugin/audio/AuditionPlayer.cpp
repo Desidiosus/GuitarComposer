@@ -38,16 +38,9 @@ AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
     return snapshot;
 }
 
-AuditionPlayer::~AuditionPlayer()
-{
-    delete pending_.exchange(nullptr);
-    delete current_;
-    collectGarbage();
-}
-
 void AuditionPlayer::publish(AuditionSnapshot snapshot)
 {
-    delete pending_.exchange(new Node{.snapshot = std::move(snapshot)});
+    slot_.publish(std::move(snapshot));
 }
 
 void AuditionPlayer::requestStop()
@@ -57,10 +50,7 @@ void AuditionPlayer::requestStop()
 
 void AuditionPlayer::collectGarbage()
 {
-    for (auto* node = retired_.exchange(nullptr); node != nullptr;)
-    {
-        delete std::exchange(node, node->nextRetired);
-    }
+    slot_.collectGarbage();
 }
 
 void AuditionPlayer::prepare(const double newSampleRate)
@@ -70,9 +60,9 @@ void AuditionPlayer::prepare(const double newSampleRate)
 
 void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamples, const double bpm)
 {
-    if (auto* incoming = pending_.exchange(nullptr))
+    if (slot_.takeNew() != nullptr)
     {
-        start(incoming, output, bpm);
+        start(output, bpm);
     }
     if (stopRequested_.exchange(false))
     {
@@ -90,14 +80,12 @@ void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSam
 
 bool AuditionPlayer::hasEventsLeft() const
 {
-    return current_ != nullptr && nextEvent_ < current_->snapshot.events.size();
+    return slot_.current() != nullptr && nextEvent_ < slot_.current()->events.size();
 }
 
-void AuditionPlayer::start(Node* node, juce::MidiBuffer& output, const double bpm)
+void AuditionPlayer::start(juce::MidiBuffer& output, const double bpm)
 {
     releaseSoundingNotes(output);
-    retire(current_);
-    current_ = node;
     position_ = 0;
     nextEvent_ = 0;
     playbackBpm_ = playbackBpm(bpm);
@@ -106,16 +94,16 @@ void AuditionPlayer::start(Node* node, juce::MidiBuffer& output, const double bp
 void AuditionPlayer::stop(juce::MidiBuffer& output)
 {
     releaseSoundingNotes(output);
-    if (current_ != nullptr)
+    if (const auto* snapshot = slot_.current())
     {
-        nextEvent_ = current_->snapshot.events.size();
+        nextEvent_ = snapshot->events.size();
     }
 }
 
 void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuffer& output)
 {
     const double samplesPerBeat = sampleRate_ * kSecondsPerMinute / playbackBpm_;
-    for (const auto& events = current_->snapshot.events; nextEvent_ < events.size(); ++nextEvent_)
+    for (const auto& events = slot_.current()->events; nextEvent_ < events.size(); ++nextEvent_)
     {
         const auto eventSample = static_cast<std::int64_t>(events[nextEvent_].beat * samplesPerBeat);
         if (eventSample >= blockEnd)
@@ -139,19 +127,6 @@ void AuditionPlayer::trackSounding(const juce::MidiMessage& message)
     else if (message.isNoteOff() && sounding_[note] > 0)
     {
         --sounding_[note];
-    }
-}
-
-void AuditionPlayer::retire(Node* node)
-{
-    if (node == nullptr)
-    {
-        return;
-    }
-
-    node->nextRetired = retired_.load();
-    while (!retired_.compare_exchange_weak(node->nextRetired, node))
-    {
     }
 }
 
