@@ -11,8 +11,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr double kSecondsPerMinute = 60.0;
-
 bool playsBefore(const TimedMidiEvent& a, const TimedMidiEvent& b)
 {
     if (a.beat < b.beat || b.beat < a.beat)

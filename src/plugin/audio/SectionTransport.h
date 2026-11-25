@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/analysis/Meter.h"
+
+#include <cstdint>
+#include <optional>
+
+namespace guitarcomposer::plugin
+{
+
+inline constexpr double kJumpToleranceBeats = 0.01;
+
+struct HostTransport
+{
+    bool playing = false;
+    std::optional<double> ppq{};
+    std::optional<double> barStartPpq{};
+    std::optional<double> loopStartPpq{};
+    double bpm = 0.0;
+    analysis::TimeSignature signature{};
+};
+
+struct TransportCommands
+{
+    bool play = false;
+    bool stop = false;
+};
+
+struct BeatWindow
+{
+    double fromBeats = 0.0;
+    double toBeats = 0.0;
+};
+
+struct TransportStep
+{
+    bool releaseAll = false;
+    bool chase = false;
+    /// toBeats may pass the section length when looping. The player wraps it.
+    std::optional<BeatWindow> window{};
+};
+
+class SectionTransport
+{
+  public:
+    TransportStep advance(const HostTransport& host, TransportCommands commands, double blockSeconds,
+                          double lengthBeats, bool loop);
+    /// Section beat at the start of the next block.
+    [[nodiscard]] double position() const;
+    [[nodiscard]] bool sounding(double lengthBeats, bool loop) const;
+
+  private:
+    enum class Mode : std::uint8_t
+    {
+        Stopped,
+        Own,
+        Host,
+        Silenced
+    };
+
+    void followCommandsAndHost(const HostTransport& host, TransportCommands commands, double lengthBeats, bool loop,
+                               TransportStep& step);
+    void stopAtEnd(BeatWindow window, double lengthBeats, bool loop);
+    void moveToEndOf(BeatWindow window, double lengthBeats, bool loop);
+    void stop(TransportStep& step);
+    void play(const HostTransport& host, double lengthBeats, bool loop, TransportStep& step);
+    void startWithHost(const HostTransport& host, TransportStep& step);
+    void stopWithHost(TransportStep& step);
+    void jumpTo(double ppq, TransportStep& step);
+    void restartAt(double anchor, std::optional<double> ppq);
+    [[nodiscard]] bool followsHost() const;
+    [[nodiscard]] bool jumped(double ppq, double bpm) const;
+    void wrapBy(double beats);
+    [[nodiscard]] BeatWindow nextWindow(const HostTransport& host, double blockBeats, double lengthBeats, bool loop);
+    [[nodiscard]] bool soundsAt(double beat, double lengthBeats, bool loop) const;
+
+    Mode mode_ = Mode::Stopped;
+    double anchor_ = 0.0;
+    double position_ = 0.0;
+    std::optional<double> lastPpq_;
+    double lastBlockBeats_ = 0.0;
+    double lastBlockSeconds_ = 0.0;
+    bool hostWasPlaying_ = false;
+    bool hadWindow_ = false;
+};
+
+} // namespace guitarcomposer::plugin
