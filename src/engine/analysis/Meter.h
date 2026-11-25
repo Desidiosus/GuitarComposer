@@ -55,6 +55,7 @@ struct BarStart
     double beats = 0.0;
 };
 
+bool isValid(const TimeSignature& signature);
 bool isValid(const Meter& meter);
 BarPosition barPosition(const Meter& meter, double beat);
 BarStart barStartAt(const Meter& meter, double beat);

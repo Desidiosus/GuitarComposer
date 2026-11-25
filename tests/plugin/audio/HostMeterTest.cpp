@@ -35,3 +35,15 @@ TEST_CASE("a host time signature that isn't a real meter is ignored", "[hostmete
     CHECK(playsInCommonTime(meterOf({.numerator = 0, .denominator = 4})));
     CHECK(playsInCommonTime(meterOf({.numerator = 64, .denominator = 4})));
 }
+
+TEST_CASE("a valid host time signature is used as it is", "[hostmeter]")
+{
+    CHECK(signatureOf({.numerator = 6, .denominator = 8}) ==
+          analysis::TimeSignature{.startBeats = 0.0, .numerator = 6, .denominator = 8});
+}
+
+TEST_CASE("an unset or invalid host time signature reads as common time", "[hostmeter]")
+{
+    CHECK(signatureOf({}) == analysis::TimeSignature{});
+    CHECK(signatureOf({.numerator = 5, .denominator = 3}) == analysis::TimeSignature{});
+}

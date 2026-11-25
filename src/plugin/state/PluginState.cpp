@@ -40,6 +40,10 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
     {
         writeChoice(tree, ids::kScaleColour, kScaleColourIds, state.scaleColour);
     }
+    if (state.loopSection)
+    {
+        tree.setProperty(ids::kLoopSection, true, nullptr);
+    }
     return tree.createXml();
 }
 
@@ -70,6 +74,10 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
         state.openSection = *open;
     }
     state.scaleColour = findChoice(saved.getProperty(ids::kScaleColour), kScaleColourIds).value_or(kDefaultScaleColour);
+    if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
+    {
+        state.loopSection = loopSection;
+    }
     return state;
 }
 

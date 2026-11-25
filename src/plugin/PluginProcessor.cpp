@@ -13,10 +13,23 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace guitarcomposer::plugin
 {
+
+namespace
+{
+
+constexpr std::int32_t kUpkeepPerSecond = 10;
+
+std::optional<double> toStd(const juce::Optional<double>& value)
+{
+    return value ? std::optional<double>{*value} : std::nullopt;
+}
+
+} // namespace
 
 GuitarComposerProcessor::GuitarComposerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
@@ -25,6 +38,8 @@ GuitarComposerProcessor::GuitarComposerProcessor()
     labSettings_ = makeDefaultLabSettings();
 #endif
     userSettings_->addListener(*this);
+    publishOpenSection();
+    upkeep_.startTimerHz(kUpkeepPerSecond);
 }
 
 GuitarComposerProcessor::~GuitarComposerProcessor()
@@ -35,6 +50,7 @@ GuitarComposerProcessor::~GuitarComposerProcessor()
 void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_t)
 {
     player_.prepare(sampleRate);
+    sectionPlayer_.prepare(sampleRate);
     synth_.prepare(sampleRate);
 }
 
@@ -50,16 +66,18 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     buffer.clear();
     processCalls_.fetch_add(1, std::memory_order_relaxed);
 
-    readHostPosition();
+    const auto transport = readHostPosition();
     heldNotes_.track(midi);
 
     const bool panicNow = panicRequested_.exchange(false);
     if (panicNow)
     {
         player_.requestStop();
+        sectionPlayer_.requestStop();
         heldNotes_.releaseAll();
     }
 
+    sectionPlayer_.process(midi, buffer.getNumSamples(), transport, loopSection_.load());
     player_.process(midi, buffer.getNumSamples(), currentBpm_.load());
 
     if (panicNow)
@@ -70,17 +88,17 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     renderPreview(buffer, midi);
 }
 
-void GuitarComposerProcessor::readHostPosition()
+HostTransport GuitarComposerProcessor::readHostPosition()
 {
     const auto* head = getPlayHead();
     if (head == nullptr)
     {
-        return;
+        return {.bpm = currentBpm_.load()};
     }
     const auto position = head->getPosition();
     if (!position)
     {
-        return;
+        return {.bpm = currentBpm_.load()};
     }
     if (const auto bpm = position->getBpm())
     {
@@ -90,6 +108,21 @@ void GuitarComposerProcessor::readHostPosition()
     {
         hostSignature_.store({.numerator = signature->numerator, .denominator = signature->denominator});
     }
+
+    std::optional<double> loopStartPpq;
+    if (position->getIsLooping())
+    {
+        if (const auto loop = position->getLoopPoints())
+        {
+            loopStartPpq = loop->ppqStart;
+        }
+    }
+    return {.playing = position->getIsPlaying(),
+            .ppq = toStd(position->getPpqPosition()),
+            .barStartPpq = toStd(position->getPpqPositionOfLastBarStart()),
+            .loopStartPpq = loopStartPpq,
+            .bpm = currentBpm_.load(),
+            .signature = signatureOf(hostSignature_.load())};
 }
 
 void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi)
@@ -136,6 +169,7 @@ void GuitarComposerProcessor::panic()
 void GuitarComposerProcessor::collectGarbage()
 {
     player_.collectGarbage();
+    sectionPlayer_.collectGarbage();
 }
 
 void GuitarComposerProcessor::checkHostMeter()
@@ -144,6 +178,7 @@ void GuitarComposerProcessor::checkHostMeter()
     if (signature != reportedSignature_)
     {
         reportedSignature_ = signature;
+        publishOpenSection();
         notifyListeners();
     }
 }
@@ -240,6 +275,7 @@ void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::His
         {
             markProjectChanged();
         }
+        publishOpenSection();
         notifyListeners();
     }
 }
@@ -299,8 +335,46 @@ sketch::SectionId GuitarComposerProcessor::openSection() const
 
 void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
 {
+    {
+        const juce::ScopedLock lock(stateLock_);
+        if (std::exchange(openSection_, id) == id)
+        {
+            return;
+        }
+    }
+    publishOpenSection();
+}
+
+void GuitarComposerProcessor::setLoopSection(const bool loop)
+{
+    if (loopSection_.exchange(loop) != loop)
+    {
+        markProjectChanged();
+    }
+}
+
+void GuitarComposerProcessor::publishOpenSection()
+{
+    const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
-    openSection_ = id;
+    const auto& sketch = history_.sketch();
+    // Undo and delete remove the open section before the view opens the next one.
+    // Until then, keep playing the old section, or the first one would sound for a moment.
+    std::optional<SectionTimeline> timeline;
+    if (const auto open = sketch::indexOf(sketch, openSection_))
+    {
+        timeline = sectionTimeline(sketch.sections[*open], meter);
+    }
+    else if (!publishedTimeline_ && !sketch.sections.empty())
+    {
+        timeline = sectionTimeline(sketch.sections.front(), meter);
+    }
+    if (!timeline || timeline == publishedTimeline_)
+    {
+        return;
+    }
+    sectionPlayer_.publish(*timeline);
+    publishedTimeline_ = std::move(timeline);
 }
 
 ScaleColour GuitarComposerProcessor::scaleColour() const
@@ -350,6 +424,7 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
         state.sketch = history_.sketch();
         state.openSection = openSection_;
         state.scaleColour = scaleColour_;
+        state.loopSection = loopSection_.load();
     }
     if (const auto xml = stateXml(state); xml != nullptr)
     {
@@ -376,9 +451,12 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         instrument_ = restored->instrument;
         history_.reset(std::move(restored->sketch));
         openSection_ = restored->openSection;
+        publishedTimeline_.reset();
         scaleColour_ = restored->scaleColour;
         previewSound_.store(restored->previewSound);
+        loopSection_.store(restored->loopSection);
     }
+    publishOpenSection();
     notifyListeners();
 }
 

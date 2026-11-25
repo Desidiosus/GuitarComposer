@@ -102,6 +102,19 @@ TEST_CASE("triads is not saved as a scale colour", "[state]")
     CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleColour"));
 }
 
+TEST_CASE("the section loop round-trips through the saved state", "[state]")
+{
+    PluginState state;
+    state.loopSection = true;
+
+    CHECK(testdata::restoredFrom(*stateXml(state)).loopSection);
+}
+
+TEST_CASE("a section that plays once saves no loop attribute", "[state]")
+{
+    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("loopSection"));
+}
+
 TEST_CASE("an unknown or missing scale colour loads as triads", "[state]")
 {
     auto unknown = testdata::savedState(kCurrentStateVersion);

@@ -33,7 +33,9 @@ std::span<const TimeSignature> changesUpTo(const Meter& meter, const double beat
     return {meter.changes.begin(), next};
 }
 
-bool isValidSignature(const TimeSignature& signature)
+} // namespace
+
+bool isValid(const TimeSignature& signature)
 {
     return std::isfinite(signature.startBeats) && signature.startBeats >= 0.0 && signature.numerator > 0 &&
            signature.numerator <= kMaxNumerator && signature.denominator > 0 &&
@@ -41,11 +43,9 @@ bool isValidSignature(const TimeSignature& signature)
            std::has_single_bit(static_cast<std::uint32_t>(signature.denominator));
 }
 
-} // namespace
-
 bool isValid(const Meter& meter)
 {
-    return std::ranges::all_of(meter.changes, isValidSignature) &&
+    return std::ranges::all_of(meter.changes, [](const TimeSignature& signature) { return isValid(signature); }) &&
            std::ranges::adjacent_find(meter.changes, std::greater_equal{}, &TimeSignature::startBeats) ==
                meter.changes.end();
 }

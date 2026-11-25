@@ -16,6 +16,7 @@ struct HostSignature
     bool operator==(const HostSignature&) const = default;
 };
 
+analysis::TimeSignature signatureOf(HostSignature signature);
 analysis::Meter meterOf(HostSignature signature);
 
 } // namespace guitarcomposer::plugin

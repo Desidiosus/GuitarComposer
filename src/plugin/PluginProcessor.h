@@ -8,6 +8,9 @@
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/HostMeter.h"
 #include "plugin/audio/PreviewSynth.h"
+#include "plugin/audio/SectionPlayer.h"
+#include "plugin/audio/SectionTimeline.h"
+#include "plugin/audio/SectionTransport.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
@@ -62,8 +65,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void audition(const MidiClip& clip);
     void stopAudition();
     void panic();
-    void collectGarbage();
-    void checkHostMeter();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     double hostBpm() const { return currentBpm_.load(); }
@@ -85,6 +86,12 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching colours is not an undo step.
     ScaleColour scaleColour() const;
     void setScaleColour(ScaleColour colour);
+    void playSection() { sectionPlayer_.requestPlay(); }
+    void stopSection() { sectionPlayer_.requestStop(); }
+    bool sectionPlaying() const { return sectionPlayer_.playing(); }
+    /// Saved with the project. Switching the loop is not an undo step.
+    bool loopSection() const { return loopSection_.load(); }
+    void setLoopSection(bool loop);
     std::shared_ptr<const sketch::Sketch> sketch() const;
     /// Returns the result of \p change, or a default value when a project load cancelled the gesture first.
     template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
@@ -120,12 +127,16 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void changeHistory(const std::function<bool(sketch::History&)>& change);
     std::optional<sketch::ChangedSection>
     travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);
-    void readHostPosition();
+    void collectGarbage();
+    void checkHostMeter();
+    HostTransport readHostPosition();
+    void publishOpenSection();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     void emitPanic(juce::MidiBuffer& output);
     juce::AudioProcessorEditor* createEditor() override;
 
     AuditionPlayer player_;
+    SectionPlayer sectionPlayer_;
     PreviewSynth synth_;
 
     std::atomic<std::uint32_t> processCalls_{0};
@@ -134,6 +145,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     static_assert(std::atomic<HostSignature>::is_always_lock_free);
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
+    std::atomic<bool> loopSection_{false};
     std::atomic<std::uint64_t> changes_{0};
     HostSignature reportedSignature_{};
     bool previewWasOn_ = true;
@@ -145,9 +157,17 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     sketch::History history_;
     sketch::SectionId openSection_{};
     ScaleColour scaleColour_ = kDefaultScaleColour;
+    std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif
+
+    // Runs whether or not the editor is open, because the host's meter changes what plays.
+    juce::TimedCallback upkeep_{[this]
+                                {
+                                    collectGarbage();
+                                    checkHostMeter();
+                                }};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };
