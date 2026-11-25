@@ -38,7 +38,9 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/chevron_left.svg
         ${PROJECT_SOURCE_DIR}/data/icons/chevron_right.svg
         ${PROJECT_SOURCE_DIR}/data/icons/block.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/north_east.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/north_east.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/stop.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/repeat.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp
@@ -108,6 +110,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/SectionTabs.cpp
     ui/sketch/SectionEditor.cpp
     ui/sketch/SectionDragButton.cpp
+    ui/sketch/PlaybackButtons.cpp
     ui/sketch/ScaleBar.cpp
     ui/sketch/ScalesPanel.cpp
     ui/sketch/RoleButton.cpp

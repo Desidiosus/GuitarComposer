@@ -23,6 +23,7 @@ struct IconButtonState
     bool enabled = true;
     bool highlighted = false;
     bool pressed = false;
+    bool on = false;
 };
 
 void paintIconButton(juce::Graphics& g, const juce::Component& button, const juce::Path& icon,
@@ -32,6 +33,8 @@ class IconButton final : public juce::Button
 {
   public:
     IconButton(const juce::String& name, juce::Path icon, const IconButtonStyle& style);
+
+    void setIcon(juce::Path icon);
 
   protected:
     void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;

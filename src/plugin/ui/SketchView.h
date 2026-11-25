@@ -83,6 +83,8 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] LabelCallbacks labelCallbacks();
     [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks();
+    [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks();
+    void showPlayback();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     template <typename Change>
@@ -146,6 +148,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
                                                   importProblemTimeout_.stopTimer();
                                                   importProblem_.dismiss();
                                               }};
+    juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<ViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;

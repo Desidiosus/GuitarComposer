@@ -50,6 +50,7 @@ constexpr auto kNoChordsInFile = "This file has no chords to import.";
 constexpr auto kNoRoomForSection = "There's no room for another section.";
 constexpr auto kSectionFull = "The section is full, so nothing was added.";
 constexpr std::int32_t kImportProblemShownMs = 6000;
+constexpr std::int32_t kPlaybackChecksPerSecond = 10;
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
                             const analysis::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
@@ -136,7 +137,8 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
       scaleBar_(scaleBarCallbacks()),
-      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), [this](const GridStep grid)
+      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
+              [this](const GridStep grid)
               { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); }),
       scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue())
 {
@@ -146,6 +148,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
     addAndMakeVisible(scalesPanel_);
     processor_.addChangeListener(this);
     refresh();
+    playbackCheck_.startTimerHz(kPlaybackChecksPerSecond);
 }
 
 SketchView::~SketchView()
@@ -220,6 +223,18 @@ SectionDragButton::Callbacks SketchView::sectionDragCallbacks()
 {
     return {.clip = [this] { return sectionClip(sectionOpenIn(*state_->sketch), state_->songMeter); },
             .bpm = [this] { return playbackBpm(processor_.hostBpm()); }};
+}
+
+PlaybackButtons::Callbacks SketchView::playbackCallbacks()
+{
+    return {.play = [this] { processor_.playSection(); },
+            .stop = [this] { processor_.stopSection(); },
+            .loopChanged = [this](const bool loop) { processor_.setLoopSection(loop); }};
+}
+
+void SketchView::showPlayback()
+{
+    editor_.showPlayback(processor_.sectionPlaying(), processor_.loopSection());
 }
 
 LabelCallbacks SketchView::labelCallbacks()
@@ -603,6 +618,7 @@ void SketchView::showSelectedChord()
 void SketchView::refresh()
 {
     refreshedAtChange_ = processor_.changeCount();
+    showPlayback();
     auto state = readViewState();
     state.open = stillOpen(*state.sketch, processor_.openSection());
     processor_.setOpenSection(state.open);

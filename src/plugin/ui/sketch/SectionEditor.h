@@ -6,6 +6,7 @@
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/MoodPicker.h"
+#include "plugin/ui/sketch/PlaybackButtons.h"
 #include "plugin/ui/sketch/RoleButton.h"
 #include "plugin/ui/sketch/SectionDragButton.h"
 #include "plugin/ui/sketch/SectionTabs.h"
@@ -28,9 +29,11 @@ class SectionEditor final : public juce::Component
 {
   public:
     SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
-                  SectionDragButton::Callbacks drag, std::function<void(GridStep)> gridChosen);
+                  SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
+                  std::function<void(GridStep)> gridChosen);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
+    void showPlayback(bool playing, bool loop);
     void finishTyping();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
@@ -52,6 +55,7 @@ class SectionEditor final : public juce::Component
     juce::Label gridLabel_;
     ValueMenu<GridStep> grid_;
     SectionDragButton drag_;
+    PlaybackButtons playback_;
     juce::Label dragStatus_;
     ChordRow row_;
     HoverScrollViewport viewport_;

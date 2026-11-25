@@ -42,9 +42,11 @@ void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label&
 } // namespace
 
 SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
-                             SectionDragButton::Callbacks drag, std::function<void(GridStep)> gridChosen)
+                             SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
+                             std::function<void(GridStep)> gridChosen)
     : tabs_(std::move(tabs)), roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel),
-      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), row_(std::move(row))
+      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)),
+      playback_(std::move(playback)), row_(std::move(row))
 {
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
@@ -75,6 +77,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     addAndMakeVisible(gridLabel_);
     addAndMakeVisible(grid_);
     addAndMakeVisible(drag_);
+    addAndMakeVisible(playback_);
     addAndMakeVisible(dragStatus_);
     addAndMakeVisible(viewport_);
 }
@@ -93,13 +96,20 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     }
     tabs_.setModel(std::move(tabs));
     grid_.setValue(row.grid);
-    drag_.setCanDrag(sketch::hasChords(row.section));
+    const bool playable = sketch::hasChords(row.section);
+    drag_.setCanDrag(playable);
+    playback_.setCanPlay(playable);
     row_.setModel(std::move(row));
     resized();
     if (otherSection)
     {
         viewport_.setViewPositionProportionately(0.0, 0.0);
     }
+}
+
+void SectionEditor::showPlayback(const bool playing, const bool loop)
+{
+    playback_.show(playing, loop);
 }
 
 void SectionEditor::finishTyping()
@@ -156,6 +166,8 @@ void SectionEditor::resized()
     viewport_.setScrollBarThickness(scrollBarThickness());
     auto area = panelArea().reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
+    playback_.setBounds(toolbar.removeFromLeft(PlaybackButtons::preferredWidth(toolbar.getHeight())));
+    toolbar.removeFromLeft(2 * Metrics::kGutter);
     drag_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
