@@ -145,7 +145,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
     addAndMakeVisible(fretboard_);
     addAndMakeVisible(scaleBar_);
     addAndMakeVisible(editor_);
-    addAndMakeVisible(scalesPanel_);
+    addAndMakeVisible(bottomPanel_);
     processor_.addChangeListener(this);
     refresh();
     playbackCheck_.startTimerHz(kPlaybackChecksPerSecond);
@@ -677,7 +677,12 @@ ScaleBar::Callbacks SketchView::scaleBarCallbacks()
 {
     return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
             .cards = chordCardCallbacks(),
-            .nameClicked = [this] { scalesPanel_.showScales(); },
+            .nameClicked =
+                [this]
+            {
+                bottomPanel_.show(BottomTab::Scales);
+                scalesPanel_.scrollToCurrentScale();
+            },
             .colourChosen =
                 [this](const ScaleColour colour)
             {
@@ -898,7 +903,7 @@ void SketchView::resized()
     area.removeFromTop(Metrics::kGutter);
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
-    scalesPanel_.setBounds(area);
+    bottomPanel_.setBounds(area);
 }
 
 } // namespace guitarcomposer::plugin

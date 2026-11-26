@@ -6,7 +6,6 @@
 #include "plugin/sketch/ScaleRows.h"
 #include "plugin/sketch/SectionSelection.h"
 #include "plugin/ui/components/SearchField.h"
-#include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/ValueMenu.h"
 
 #include <cstdint>
@@ -42,7 +41,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
 
     void setModel(Model model);
     void setStatus(std::optional<theory::Scale> current, std::string rankedBy, DetectChoices detect);
-    void showScales();
+    void scrollToCurrentScale();
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -55,12 +54,6 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void listBoxItemClicked(std::int32_t row, const juce::MouseEvent& event) override;
 
   private:
-    enum class Tab : std::uint8_t
-    {
-        Scales,
-        Voicings
-    };
-
     struct Columns
     {
         juce::Rectangle<std::int32_t> play;
@@ -71,7 +64,6 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
         juce::Rectangle<std::int32_t> brightness;
     };
 
-    void showTab(Tab tab);
     void notifyFilters() const;
     void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
@@ -84,9 +76,6 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     Model model_;
     std::optional<std::int32_t> currentRow_;
     theory::ScaleFilters filters_;
-    Tab tab_ = Tab::Scales;
-    ValueChoice<Tab> panelChoice_{{{.value = Tab::Scales, .option = juce::String("Scales")},
-                                   {.value = Tab::Voicings, .option = juce::String("Voicings")}}};
     SearchField search_{"Search scales",
                         {.label = "Search", .text = "Find scales by name, like Dorian or blues."},
                         [this](const juce::String& text)

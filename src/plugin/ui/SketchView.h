@@ -13,6 +13,7 @@
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
+#include "plugin/ui/sketch/BottomPanel.h"
 #include "plugin/ui/sketch/ScaleBar.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SectionEditor.h"
@@ -142,6 +143,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     ScaleBar scaleBar_;
     SectionEditor editor_;
     ScalesPanel scalesPanel_;
+    BottomPanel bottomPanel_{scalesPanel_};
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]

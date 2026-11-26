@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <initializer_list>
 #include <utility>
 #include <vector>
 
@@ -90,11 +89,6 @@ std::int32_t columnWidth(const std::int32_t width, const float share)
 ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue)
     : callbacks_(std::move(callbacks)), playIcon_(iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize))
 {
-    panelChoice_.setValue(tab_);
-    panelChoice_.onChange = [this](const Tab tab) { showTab(tab); };
-    setHint(panelChoice_, {.label = "Panel", .text = "Show the scales or the voicings."});
-    addAndMakeVisible(panelChoice_);
-
     addAndMakeVisible(search_);
 
     root_.setItems(rootEntries());
@@ -176,25 +170,12 @@ void ScalesPanel::showDetectMenu()
                        });
 }
 
-void ScalesPanel::showScales()
+void ScalesPanel::scrollToCurrentScale()
 {
-    panelChoice_.setValue(Tab::Scales);
-    showTab(Tab::Scales);
     if (currentRow_)
     {
         list_.scrollToEnsureRowIsOnscreen(*currentRow_);
     }
-}
-
-void ScalesPanel::showTab(const Tab tab)
-{
-    tab_ = tab;
-    const bool showsScales = tab == Tab::Scales;
-    for (auto* control : std::initializer_list<Component*>{&search_, &root_, &family_, &detect_, &list_})
-    {
-        control->setVisible(showsScales);
-    }
-    repaint();
 }
 
 void ScalesPanel::notifyFilters() const
@@ -341,10 +322,6 @@ void ScalesPanel::resized()
     const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
     auto area = getLocalBounds().reduced(gap);
 
-    auto switchRow = area.removeFromTop(controlHeight);
-    panelChoice_.setBounds(switchRow.removeFromLeft(panelChoice_.preferredSize().x));
-    area.removeFromTop(gap);
-
     auto filterRow = area.removeFromTop(controlHeight);
     search_.setBounds(filterRow.removeFromLeft(widthForFont(*this, kSearchWidth)));
     const auto placeLabelled = [&](juce::Rectangle<std::int32_t>& label, const juce::String& text, Component& menu,
@@ -369,12 +346,6 @@ void ScalesPanel::resized()
 void ScalesPanel::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    fillPanel(g, *this, getLocalBounds().toFloat());
-    if (tab_ != Tab::Scales)
-    {
-        return;
-    }
-
     g.setFont(textFont(*this));
     g.setColour(palette.dimText);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);
