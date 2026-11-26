@@ -53,6 +53,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
     void selectAndShow(std::size_t slot);
+    void showPlayhead(std::optional<double> writtenBeats);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
@@ -105,6 +106,12 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         bool operator==(const Hover&) const = default;
     };
 
+    struct Playhead
+    {
+        juce::Rectangle<float> line;
+        juce::Rectangle<float> head;
+    };
+
     void relayout();
     [[nodiscard]] double gridStepBeats() const;
     [[nodiscard]] float rulerHeight() const;
@@ -142,6 +149,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
     void paintResizeLabel(juce::Graphics& g) const;
+    [[nodiscard]] std::optional<Playhead> playhead() const;
+    void repaintPlayhead();
+    void paintPlayhead(juce::Graphics& g) const;
     [[nodiscard]] bool isDropFillTarget(std::size_t slot) const;
 
     void paintGrid(juce::Graphics& g) const;
@@ -165,6 +175,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     Hover hover_;
     ChordField field_;
     Drag drag_;
+    std::optional<double> playheadBeats_;
 };
 
 } // namespace guitarcomposer::plugin

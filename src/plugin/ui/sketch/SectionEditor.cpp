@@ -112,6 +112,11 @@ void SectionEditor::showPlayback(const bool playing, const bool loop)
     playback_.show(playing, loop);
 }
 
+void SectionEditor::showPlayhead(const std::optional<double> writtenBeats)
+{
+    row_.showPlayhead(writtenBeats);
+}
+
 void SectionEditor::finishTyping()
 {
     row_.finishTyping();

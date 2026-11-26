@@ -3,6 +3,7 @@
 
 #include "engine/sketch/Moods.h"
 #include "engine/sketch/SongScale.h"
+#include "engine/sketch/Unroll.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/midi/MidiImport.h"
@@ -50,7 +51,7 @@ constexpr auto kNoChordsInFile = "This file has no chords to import.";
 constexpr auto kNoRoomForSection = "There's no room for another section.";
 constexpr auto kSectionFull = "The section is full, so nothing was added.";
 constexpr std::int32_t kImportProblemShownMs = 6000;
-constexpr std::int32_t kPlaybackChecksPerSecond = 10;
+constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
                             const analysis::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
@@ -235,6 +236,13 @@ PlaybackButtons::Callbacks SketchView::playbackCallbacks()
 void SketchView::showPlayback()
 {
     editor_.showPlayback(processor_.sectionPlaying(), processor_.loopSection());
+    const auto beat = processor_.sectionPlayingBeat();
+    if (!beat || !state_)
+    {
+        editor_.showPlayhead(std::nullopt);
+        return;
+    }
+    editor_.showPlayhead(sketch::writtenBeatAt(sectionOpenIn(*state_->sketch), state_->songMeter, *beat));
 }
 
 LabelCallbacks SketchView::labelCallbacks()

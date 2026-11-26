@@ -81,6 +81,11 @@ double beatsAt(const ChordRowLayout& layout, const float x)
     return x / layout.beatWidth;
 }
 
+float xAt(const ChordRowLayout& layout, const double beats)
+{
+    return xOf(beats, layout.beatWidth);
+}
+
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left, const float right)
 {
     const double from = std::max(0.0, beatsAt(layout, left));

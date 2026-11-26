@@ -34,6 +34,7 @@ class SectionEditor final : public juce::Component
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void showPlayback(bool playing, bool loop);
+    void showPlayhead(std::optional<double> writtenBeats);
     void finishTyping();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;

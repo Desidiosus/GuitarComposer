@@ -86,6 +86,7 @@ struct RowReach
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter, double gridStepBeats,
                               float beatWidth, float visibleWidth);
 double beatsAt(const ChordRowLayout& layout, float x);
+float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
 float boundaryX(const ChordRowLayout& layout, std::size_t boundary);

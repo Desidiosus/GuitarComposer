@@ -35,6 +35,9 @@ constexpr std::int32_t kTypeChordId = 1;
 constexpr std::int32_t kDeleteId = 2;
 
 constexpr float kBlockInset = 2.0f;
+constexpr float kPlayheadWidth = 2.0f;
+constexpr float kPlayheadHeadWidth = 10.0f;
+constexpr float kPlayheadHeadHeight = 7.0f;
 constexpr float kGapSpread = 3.0f;
 constexpr float kBlockPadding = 8.0f;
 constexpr std::int32_t kNumeralGap = 6;
@@ -683,6 +686,51 @@ void ChordRow::paint(juce::Graphics& g)
     paintAddButton(g);
     paintMove(g);
     paintResizeLabel(g);
+    paintPlayhead(g);
+}
+
+void ChordRow::showPlayhead(const std::optional<double> writtenBeats)
+{
+    if (writtenBeats == playheadBeats_)
+    {
+        return;
+    }
+    repaintPlayhead();
+    playheadBeats_ = writtenBeats;
+    repaintPlayhead();
+}
+
+std::optional<ChordRow::Playhead> ChordRow::playhead() const
+{
+    if (!playheadBeats_)
+    {
+        return std::nullopt;
+    }
+    const float x = xAt(layout_, *playheadBeats_);
+    const float top = rulerArea().getY();
+    return Playhead{.line = {leftInside(*this, x, kPlayheadWidth), top, kPlayheadWidth, gridArea().getBottom() - top},
+                    .head = {leftInside(*this, x, kPlayheadHeadWidth), top, kPlayheadHeadWidth, kPlayheadHeadHeight}};
+}
+
+void ChordRow::repaintPlayhead()
+{
+    if (const auto shown = playhead())
+    {
+        repaint(shown->line.getUnion(shown->head).expanded(1.0f, 0.0f).getSmallestIntegerContainer());
+    }
+}
+
+void ChordRow::paintPlayhead(juce::Graphics& g) const
+{
+    if (const auto shown = playhead())
+    {
+        const auto head = shown->head;
+        juce::Path triangle;
+        triangle.addTriangle(head.getTopLeft(), head.getTopRight(), {head.getCentreX(), head.getBottom()});
+        g.setColour(paletteOf(*this).accent);
+        g.fillRect(shown->line);
+        g.fillPath(triangle);
+    }
 }
 
 void ChordRow::paintMove(juce::Graphics& g) const
@@ -786,7 +834,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
     for (std::size_t slot = 0; slot < layout_.blocks.size(); ++slot)
     {
         const auto area = shownBlockBounds(slot);
-        if (!area)
+        if (!area || !g.clipRegionIntersects(area->expanded(kSelectionWidth).getSmallestIntegerContainer()))
         {
             continue;
         }
