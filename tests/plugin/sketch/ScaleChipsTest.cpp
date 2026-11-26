@@ -2,13 +2,13 @@
 #include "plugin/sketch/ScaleChips.h"
 
 #include "GuitarTestData.h"
+#include "ScaleChipHelpers.h"
 #include "TestHelpers.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "plugin/sketch/ScaleColour.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
-#include <initializer_list>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -20,36 +20,9 @@ using namespace testdata;
 namespace
 {
 
-std::vector<std::string> namesOf(const std::vector<ScaleChip>& chips)
-{
-    return chips | std::views::transform(&ScaleChip::name) | std::ranges::to<std::vector>();
-}
-
-std::vector<std::string> numeralsOf(const std::vector<ScaleChip>& chips)
-{
-    return chips | std::views::transform([](const ScaleChip& chip) { return chip.numeral.text(); }) |
-           std::ranges::to<std::vector>();
-}
-
-std::vector<theory::Chord> chordsOf(const std::vector<ScaleChip>& chips)
-{
-    return chips | std::views::transform(&ScaleChip::chord) | std::ranges::to<std::vector>();
-}
-
 std::vector<ScaleFit> fitsOf(const std::vector<ScaleChip>& chips)
 {
     return chips | std::views::transform(&ScaleChip::fit) | std::ranges::to<std::vector>();
-}
-
-std::vector<std::string> namesOfChords(const std::initializer_list<std::string_view> symbols)
-{
-    return symbols | std::views::transform([](const std::string_view symbol) { return nameOf(chordOf(symbol)); }) |
-           std::ranges::to<std::vector>();
-}
-
-theory::Scale cMajor()
-{
-    return key(theory::Letter::C, 0, "major");
 }
 
 } // namespace

@@ -27,6 +27,10 @@ struct ScaleChip
 
 inline constexpr auto kScaleChipDragDescription = "scale-chip";
 
+/// \p chordScale is chordScaleOf() of \p scale.
+ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const theory::Scale& chordScale,
+                 const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+
 /// A scale with fewer than seven notes takes the chords of the major or natural minor scale that holds it.
 /// ScaleChip::fit still counts the notes of \p scale itself.
 /// Sus chords sit on every degree, even where the sus note is outside the scale.

@@ -69,19 +69,23 @@ std::vector<theory::Chord> chordsInColour(const theory::Scale& chordScale, const
 
 } // namespace
 
+ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const theory::Scale& chordScale,
+                 const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    return {.chord = chord,
+            .name = theory::describeChord(chord, catalogue, options).text,
+            .numeral = theory::romanNumeral(chord, chordScale, catalogue, options).parts,
+            .fit = scaleFitOf(chord.pitchClasses(), scale)};
+}
+
 std::vector<ScaleChip> scaleChips(const theory::Scale& scale, const ScaleColour colour,
                                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     const auto chordScale = theory::chordScaleOf(scale, catalogue);
-    std::vector<ScaleChip> chips;
-    for (const auto& chord : chordsInColour(chordScale, colour))
-    {
-        chips.push_back({.chord = chord,
-                         .name = theory::describeChord(chord, catalogue, options).text,
-                         .numeral = theory::romanNumeral(chord, chordScale, catalogue, options).parts,
-                         .fit = scaleFitOf(chord.pitchClasses(), scale)});
-    }
-    return chips;
+    return chordsInColour(chordScale, colour) |
+           std::views::transform([&](const theory::Chord& chord)
+                                 { return chipOf(chord, scale, chordScale, catalogue, options); }) |
+           std::ranges::to<std::vector>();
 }
 
 } // namespace guitarcomposer::plugin
