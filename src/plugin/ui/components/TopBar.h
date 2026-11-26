@@ -15,12 +15,22 @@ namespace guitarcomposer::plugin
 class TopBar final : public juce::Component
 {
   public:
-    TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen,
-           std::function<void()> onUndo, std::function<void()> onRedo, std::function<void()> onPanic);
+    struct Callbacks
+    {
+        std::function<void()> settings;
+        std::function<void(std::int32_t)> viewChosen;
+        std::function<void()> undo;
+        std::function<void()> redo;
+        std::function<void(bool)> previewSoundChanged;
+        std::function<void()> panic;
+    };
+
+    explicit TopBar(Callbacks callbacks);
 
     void addView(const juce::String& name, const juce::String& hintText);
     void showHistory(const sketch::StepNames& names);
     void showHistoryButtons(bool shown);
+    void showPreviewSound(bool on);
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -46,6 +56,10 @@ class TopBar final : public juce::Component
     ViewTabs tabs_;
     IconButton undo_;
     IconButton redo_;
+    juce::Path soundOnIcon_;
+    juce::Path soundOffIcon_;
+    IconButton previewSound_;
+    bool previewSoundOn_ = true;
     IconButton panic_;
 };
 

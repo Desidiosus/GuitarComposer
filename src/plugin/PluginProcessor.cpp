@@ -365,6 +365,7 @@ void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
     if (previewSound_.exchange(enabled) != enabled)
     {
         markProjectChanged();
+        notifyListeners();
     }
 }
 

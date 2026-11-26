@@ -61,8 +61,12 @@ class MainEditor final : public juce::AudioProcessorEditor,
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;
-    TopBar topBar_{[this] { settingsPopup_.open(); }, [this](const std::int32_t index) { showView(index); },
-                   [this] { sketchView_.undo(); }, [this] { sketchView_.redo(); }, [this] { processor_.panic(); }};
+    TopBar topBar_{{.settings = [this] { settingsPopup_.open(); },
+                    .viewChosen = [this](const std::int32_t index) { showView(index); },
+                    .undo = [this] { sketchView_.undo(); },
+                    .redo = [this] { sketchView_.redo(); },
+                    .previewSoundChanged = [this](const bool on) { processor_.setPreviewSoundEnabled(on); },
+                    .panic = [this] { processor_.panic(); }}};
     SketchView sketchView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB

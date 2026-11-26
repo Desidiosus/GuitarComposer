@@ -41,7 +41,9 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/north_east.svg
         ${PROJECT_SOURCE_DIR}/data/icons/stop.svg
         ${PROJECT_SOURCE_DIR}/data/icons/repeat.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/priority_high.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/priority_high.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/volume_up.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/volume_off.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp

@@ -43,6 +43,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     processor_.userSettings().addListener(*this);
     processor_.addChangeListener(this);
     showHistory();
+    topBar_.showPreviewSound(processor_.previewSoundEnabled());
     setWantsKeyboardFocus(true);
     setResizable(true, drawsOwnResizeCorner(processor_));
     setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension, kMaxWindowDimension);
@@ -63,6 +64,7 @@ MainEditor::~MainEditor()
 void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     showHistory();
+    topBar_.showPreviewSound(processor_.previewSoundEnabled());
 }
 
 void MainEditor::showHistory()
