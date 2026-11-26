@@ -4,6 +4,7 @@
 #include "plugin/sketch/ScaleChips.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/sketch/ChordCards.h"
 
 #include <array>
 #include <cstdint>
@@ -34,8 +35,7 @@ class ScaleBar final : public juce::Component
     struct Callbacks
     {
         std::function<void(std::span<const ScaleChip> chips)> played;
-        std::function<void(const ScaleChip& chip)> chipClicked;
-        std::function<void(const ScaleChip& chip)> dragStarted;
+        ChordCards::Callbacks cards;
         std::function<void()> nameClicked;
         std::function<void(ScaleColour colour)> colourChosen;
     };
@@ -50,7 +50,6 @@ class ScaleBar final : public juce::Component
     void resized() override;
 
   private:
-    class Chip;
     class TextLink;
 
     struct LinkLook
@@ -75,22 +74,19 @@ class ScaleBar final : public juce::Component
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
     [[nodiscard]] LinkLook chipTypeLook() const;
-    void showChips();
     void showColourMenu();
     void clickName() const;
     void chooseColour(ScaleColour colour) const;
     [[nodiscard]] TextAreas textAreas() const;
-    void layOutChips() const;
 
     Callbacks callbacks_;
     Model model_;
     std::unique_ptr<TextLink> name_;
     IconButton play_;
-    std::vector<std::unique_ptr<Chip>> chips_;
+    ChordCards cards_;
     std::unique_ptr<TextLink> chipType_;
     IconButton previousType_;
     IconButton nextType_;
-    juce::Rectangle<std::int32_t> chipArea_;
 };
 
 } // namespace guitarcomposer::plugin

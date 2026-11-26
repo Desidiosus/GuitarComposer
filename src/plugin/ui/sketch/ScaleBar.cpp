@@ -5,8 +5,6 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/NumeralPaint.h"
-#include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
 #include <array>
@@ -29,25 +27,20 @@ constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in
 constexpr auto kNameHint = "Click to see the scales that match.";
 constexpr auto kNoScaleNameHint = "Click to pick a scale in the Scales tab.";
 constexpr auto kPlayHint = "Play the scale's chords.";
-constexpr auto kChipHint = "Click to play. Drag onto the chords to add it.";
 constexpr auto kChipTypeHint = "Click to pick a chord type.";
 constexpr auto kPreviousTypeHint = "Show the previous chord type.";
 constexpr auto kNextTypeHint = "Show the next chord type.";
 
 constexpr std::int32_t kItemGap = 10;
-constexpr std::int32_t kChipGap = 4;
+constexpr std::int32_t kTypeButtonGap = 4;
 // Fits the extension names. Inversion names end in an ellipsis.
 constexpr std::int32_t kChipTypeTextWidth = 56;
-constexpr std::int32_t kChipTextInset = 8;
 constexpr std::int32_t kTagPadding = 8;
-constexpr std::int32_t kDragThreshold = 4;
 constexpr float kTagLineWidth = 1.0f;
 constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
 constexpr float kNameFontHeight = 15.0f;
 constexpr float kTagHeightPerFontHeight = 1.6f;
-constexpr float kChipCornerRadius = 4.0f;
-constexpr float kChipHoverBrightness = 0.15f;
 constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.95f};
 
 juce::String colourText(const ScaleColour colour)
@@ -97,74 +90,6 @@ juce::Rectangle<std::int32_t> squareAt(const juce::Rectangle<std::int32_t> colum
 
 } // namespace
 
-class ScaleBar::Chip final : public Component
-{
-  public:
-    Chip(ScaleBar& bar, const std::size_t index) : bar_(bar), index_(index)
-    {
-        setRepaintsOnMouseActivity(true);
-        showChip();
-    }
-
-    void showChip()
-    {
-        setHint(*this, {.label = textOf(chip().name), .text = kChipHint});
-        repaint();
-    }
-
-    void paint(juce::Graphics& g) override
-    {
-        const auto [fill, name, numeral] = chordColours(paletteOf(*this), chip().fit);
-        auto area = getLocalBounds().toFloat();
-        g.setColour(isMouseOver() ? fill.brighter(kChipHoverBrightness) : fill);
-        g.fillRoundedRectangle(area, kChipCornerRadius);
-
-        area = area.reduced(static_cast<float>(widthForFont(*this, kChipTextInset)),
-                            static_cast<float>(widthForFont(*this, Metrics::kTwoLineInset)));
-        const auto nameArea = area.removeFromTop(area.getHeight() / 2.0f);
-        g.setColour(name);
-        g.setFont(textFont(*this).boldened());
-        g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
-        g.setColour(numeral);
-        paintNumeral(g, chip().numeral, area, fontOfHeight(*this, Metrics::kNumeralFontHeight),
-                     juce::Justification::centredLeft);
-    }
-
-    void mouseDown(const juce::MouseEvent&) override
-    {
-        if (bar_.callbacks_.chipClicked)
-        {
-            bar_.callbacks_.chipClicked(chip());
-        }
-    }
-
-    void mouseDrag(const juce::MouseEvent& event) override
-    {
-        if (event.getDistanceFromDragStart() < kDragThreshold)
-        {
-            return;
-        }
-        if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this);
-            container != nullptr && !container->isDragAndDropActive())
-        {
-            // Start the drag before dragStarted, which may commit typing and change the chips.
-            container->startDragging(kScaleChipDragDescription, this);
-            if (bar_.callbacks_.dragStarted)
-            {
-                bar_.callbacks_.dragStarted(chip());
-            }
-            // Repeated drag events let the chord row keep scrolling while the pointer rests at its edge.
-            beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-        }
-    }
-
-  private:
-    [[nodiscard]] const ScaleChip& chip() const { return bar_.model_.chips[index_]; }
-
-    ScaleBar& bar_;
-    std::size_t index_;
-};
-
 class ScaleBar::TextLink final : public Component
 {
   public:
@@ -206,6 +131,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
       play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kBarButtonStyle),
+      cards_(callbacks_.cards),
       chipType_(std::make_unique<TextLink>([this] { return chipTypeLook(); }, [this] { showColourMenu(); })),
       previousType_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
                     kBarButtonStyle),
@@ -235,6 +161,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
         button->setWantsKeyboardFocus(false);
     }
     addChildComponent(play_);
+    addAndMakeVisible(cards_);
     addAndMakeVisible(*name_);
     updateHint();
 }
@@ -257,7 +184,7 @@ void ScaleBar::setModel(Model model)
     updateHint();
     if (chipsChanged)
     {
-        showChips();
+        cards_.setChips(model_.chips);
     }
     resized();
     repaint();
@@ -302,25 +229,6 @@ ScaleBar::LinkLook ScaleBar::chipTypeLook() const
             .colour = paletteOf(*this).dimText,
             .justification = juce::Justification::centred,
             .inset = widthForFont(*this, Metrics::kGap)};
-}
-
-// Deleting the dragged chip would cancel its drag, so spare chips are hidden and kept.
-void ScaleBar::showChips()
-{
-    while (chips_.size() < model_.chips.size())
-    {
-        chips_.push_back(std::make_unique<Chip>(*this, chips_.size()));
-        addChildComponent(*chips_.back());
-    }
-    for (std::size_t index = 0; index < chips_.size(); ++index)
-    {
-        const bool shown = index < model_.chips.size();
-        if (shown)
-        {
-            chips_[index]->showChip();
-        }
-        chips_[index]->setVisible(shown);
-    }
 }
 
 void ScaleBar::showColourMenu()
@@ -398,9 +306,9 @@ void ScaleBar::resized()
         control->setVisible(hasScale);
     }
     play_.setVisible(hasScale && !model_.chips.empty());
-    chipArea_ = {};
     if (!hasScale)
     {
+        cards_.setBounds({});
         return;
     }
 
@@ -411,7 +319,7 @@ void ScaleBar::resized()
     area.removeFromRight(widthForFont(*this, Metrics::kTextInset));
 
     nextType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
-    area.removeFromRight(widthForFont(*this, kChipGap));
+    area.removeFromRight(widthForFont(*this, kTypeButtonGap));
     previousType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
     chipType_->setBounds(area.removeFromRight(widthForFont(*this, kChipTypeTextWidth + 2 * Metrics::kGap)));
     area.removeFromRight(gap);
@@ -419,21 +327,7 @@ void ScaleBar::resized()
     play_.setBounds(squareAt(area.removeFromLeft(buttonSize), buttonSize));
     area.removeFromLeft(gap);
 
-    chipArea_ = area.reduced(0, widthForFont(*this, Metrics::kGap) / 2);
-    layOutChips();
-}
-
-void ScaleBar::layOutChips() const
-{
-    const auto chipGap = widthForFont(*this, kChipGap);
-    const auto count = static_cast<std::int32_t>(model_.chips.size());
-    const auto span = chipArea_.getWidth() + chipGap;
-    for (std::int32_t index = 0; index < count; ++index)
-    {
-        const auto left = chipArea_.getX() + span * index / count;
-        const auto right = chipArea_.getX() + span * (index + 1) / count - chipGap;
-        chips_[static_cast<std::size_t>(index)]->setBounds(chipArea_.withLeft(left).withRight(right));
-    }
+    cards_.setBounds(area.reduced(0, widthForFont(*this, Metrics::kGap) / 2));
 }
 
 void ScaleBar::paint(juce::Graphics& g)
@@ -446,9 +340,9 @@ void ScaleBar::paint(juce::Graphics& g)
     g.setColour(palette.dimText);
     g.drawText(kScaleLabel, areas.label, juce::Justification::centredLeft, false);
 
-    if (model_.chips.empty() && !chipArea_.isEmpty())
+    if (model_.chips.empty() && !cards_.getBounds().isEmpty())
     {
-        g.drawText(noChipsText(model_.colour), chipArea_.toFloat(), juce::Justification::centredLeft, true);
+        g.drawText(noChipsText(model_.colour), cards_.getBounds().toFloat(), juce::Justification::centredLeft, true);
     }
 
     if (areas.tag.isEmpty())

@@ -676,19 +676,24 @@ ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
 ScaleBar::Callbacks SketchView::scaleBarCallbacks()
 {
     return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
-            .chipClicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); },
-            .dragStarted =
-                [this](const ScaleChip& chip)
-            {
-                draggedChord_ = chipChord(chip);
-                editor_.finishTyping();
-            },
+            .cards = chordCardCallbacks(),
             .nameClicked = [this] { scalesPanel_.showScales(); },
             .colourChosen =
                 [this](const ScaleColour colour)
             {
                 processor_.setScaleColour(colour);
                 refresh();
+            }};
+}
+
+ChordCards::Callbacks SketchView::chordCardCallbacks()
+{
+    return {.clicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); },
+            .dragStarted =
+                [this](const ScaleChip& chip)
+            {
+                draggedChord_ = chipChord(chip);
+                editor_.finishTyping();
             }};
 }
 

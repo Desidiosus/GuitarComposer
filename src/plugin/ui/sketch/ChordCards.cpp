@@ -1,0 +1,141 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/sketch/ChordCards.h"
+
+#include "plugin/Utf8Text.h"
+#include "plugin/ui/Hint.h"
+#include "plugin/ui/Theme.h"
+#include "plugin/ui/components/NumeralPaint.h"
+#include "plugin/ui/sketch/ChordColours.h"
+
+#include <cstddef>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
+constexpr std::int32_t kCardTextInset = 8;
+constexpr std::int32_t kDragThreshold = 4;
+constexpr float kCardCornerRadius = 4.0f;
+constexpr float kCardHoverBrightness = 0.15f;
+
+} // namespace
+
+class ChordCards::Card final : public Component
+{
+  public:
+    Card(ChordCards& cards, const std::size_t index) : cards_(cards), index_(index)
+    {
+        setRepaintsOnMouseActivity(true);
+        showChip();
+    }
+
+    void showChip()
+    {
+        setHint(*this, {.label = textOf(chip().name), .text = kCardHint});
+        repaint();
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto [fill, name, numeral] = chordColours(paletteOf(*this), chip().fit);
+        auto area = getLocalBounds().toFloat();
+        g.setColour(isMouseOver() ? fill.brighter(kCardHoverBrightness) : fill);
+        g.fillRoundedRectangle(area, kCardCornerRadius);
+
+        area = area.reduced(static_cast<float>(widthForFont(*this, kCardTextInset)),
+                            static_cast<float>(widthForFont(*this, Metrics::kTwoLineInset)));
+        const auto nameArea = area.removeFromTop(area.getHeight() / 2.0f);
+        g.setColour(name);
+        g.setFont(textFont(*this).boldened());
+        g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
+        g.setColour(numeral);
+        paintNumeral(g, chip().numeral, area, fontOfHeight(*this, Metrics::kNumeralFontHeight),
+                     juce::Justification::centredLeft);
+    }
+
+    void mouseDown(const juce::MouseEvent&) override
+    {
+        if (cards_.callbacks_.clicked)
+        {
+            cards_.callbacks_.clicked(chip());
+        }
+    }
+
+    void mouseDrag(const juce::MouseEvent& event) override
+    {
+        if (event.getDistanceFromDragStart() < kDragThreshold)
+        {
+            return;
+        }
+        if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this);
+            container != nullptr && !container->isDragAndDropActive())
+        {
+            // Start the drag before dragStarted, which may commit typing and change the cards.
+            container->startDragging(kScaleChipDragDescription, this);
+            if (cards_.callbacks_.dragStarted)
+            {
+                cards_.callbacks_.dragStarted(chip());
+            }
+            // Keeps the chord row scrolling while the pointer rests at its edge.
+            beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+        }
+    }
+
+  private:
+    [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
+
+    ChordCards& cards_;
+    std::size_t index_;
+};
+
+ChordCards::ChordCards(Callbacks callbacks) : callbacks_(std::move(callbacks))
+{
+    setInterceptsMouseClicks(false, true);
+}
+
+ChordCards::~ChordCards() = default;
+
+// Spare cards are hidden and kept, since one of them may be mid-drag.
+void ChordCards::setChips(std::vector<ScaleChip> chips)
+{
+    if (chips == chips_)
+    {
+        return;
+    }
+    chips_ = std::move(chips);
+    while (cards_.size() < chips_.size())
+    {
+        cards_.push_back(std::make_unique<Card>(*this, cards_.size()));
+        addChildComponent(*cards_.back());
+    }
+    for (std::size_t index = 0; index < cards_.size(); ++index)
+    {
+        const bool shown = index < chips_.size();
+        if (shown)
+        {
+            cards_[index]->showChip();
+        }
+        cards_[index]->setVisible(shown);
+    }
+    resized();
+}
+
+void ChordCards::resized()
+{
+    const auto area = getLocalBounds();
+    const auto gap = widthForFont(*this, kChordCardGap);
+    const auto span = area.getWidth() + gap;
+    const auto count = static_cast<std::int32_t>(chips_.size());
+    for (std::int32_t index = 0; index < count; ++index)
+    {
+        const auto left = area.getX() + span * index / count;
+        const auto right = area.getX() + span * (index + 1) / count - gap;
+        cards_[static_cast<std::size_t>(index)]->setBounds(area.withLeft(left).withRight(right));
+    }
+}
+
+} // namespace guitarcomposer::plugin
