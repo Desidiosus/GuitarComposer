@@ -83,7 +83,7 @@ bool AuditionPlayer::hasEventsLeft() const
 
 void AuditionPlayer::start(juce::MidiBuffer& output, const double bpm)
 {
-    releaseSoundingNotes(output);
+    notes_.stopAll(output);
     position_ = 0;
     nextEvent_ = 0;
     bpm_ = bpm;
@@ -91,7 +91,7 @@ void AuditionPlayer::start(juce::MidiBuffer& output, const double bpm)
 
 void AuditionPlayer::stop(juce::MidiBuffer& output)
 {
-    releaseSoundingNotes(output);
+    notes_.stopAll(output);
     if (const auto* snapshot = slot_.current())
     {
         nextEvent_ = snapshot->events.size();
@@ -109,33 +109,20 @@ void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuf
             break;
         }
 
-        const auto& message = events[nextEvent_].message;
-        output.addEvent(message, static_cast<std::int32_t>(std::max<std::int64_t>(0, eventSample - position_)));
-        trackSounding(message);
+        const auto sample = static_cast<std::int32_t>(std::max<std::int64_t>(0, eventSample - position_));
+        emit(output, events[nextEvent_].message, sample);
     }
 }
 
-void AuditionPlayer::trackSounding(const juce::MidiMessage& message)
+void AuditionPlayer::emit(juce::MidiBuffer& output, const juce::MidiMessage& message, const std::int32_t sample)
 {
-    const auto note = static_cast<std::size_t>(message.getNoteNumber());
     if (message.isNoteOn())
     {
-        ++sounding_[note];
+        notes_.start(output, message.getNoteNumber(), sample);
     }
-    else if (message.isNoteOff() && sounding_[note] > 0)
+    else
     {
-        --sounding_[note];
-    }
-}
-
-void AuditionPlayer::releaseSoundingNotes(juce::MidiBuffer& output)
-{
-    for (std::size_t note = 0; note < sounding_.size(); ++note)
-    {
-        for (; sounding_[note] > 0; --sounding_[note])
-        {
-            output.addEvent(juce::MidiMessage::noteOff(kClipChannel, static_cast<std::int32_t>(note)), 0);
-        }
+        notes_.stop(output, message.getNoteNumber(), sample);
     }
 }
 

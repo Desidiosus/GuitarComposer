@@ -55,6 +55,7 @@ target_sources(GuitarComposer PRIVATE
     audio/SectionPlayer.cpp
     audio/SectionTimeline.cpp
     audio/SectionTransport.cpp
+    audio/SoundingNotes.cpp
     state/PluginState.cpp
     state/SketchState.cpp
     state/InstrumentState.cpp

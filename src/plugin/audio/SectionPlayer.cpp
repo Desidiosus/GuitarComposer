@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/SectionPlayer.h"
 
-#include "plugin/midi/MidiClip.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -68,7 +66,7 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
         transport_.advance(host, commands, static_cast<double>(numSamples) / sampleRate_, lengthBeats, loop);
     if (timeline == nullptr || !step.window)
     {
-        release(output, sounding_);
+        notes_.stopAll(output);
     }
     else
     {
@@ -79,7 +77,7 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
         }
         else if (step.releaseAll)
         {
-            release(output, sounding_);
+            notes_.stopAll(output);
         }
         emitWindow(output, *timeline, *step.window, numSamples, loop, heldAtStart);
     }
@@ -88,10 +86,10 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
 
 NoteSet SectionPlayer::moveTo(juce::MidiBuffer& output, const SectionTimeline& timeline, const double beat)
 {
-    release(output, sounding_ & ~notesAt(timeline, beat));
+    notes_.stop(output, notes_.notes() & ~notesAt(timeline, beat));
     const NoteSet spanning = notesSpanning(timeline, beat);
-    const NoteSet kept = sounding_;
-    sound(output, spanning & ~kept);
+    const NoteSet kept = notes_.notes();
+    notes_.start(output, spanning & ~kept);
     return kept & ~spanning;
 }
 
@@ -110,11 +108,11 @@ void SectionPlayer::emitWindow(juce::MidiBuffer& output, const SectionTimeline& 
                         const auto sample = sampleAt(edge.beat + passOffset, window, numSamples);
                         if (edge.on)
                         {
-                            startNote(output, edge.note, sample);
+                            notes_.start(output, edge.note, sample);
                         }
                         else
                         {
-                            stopNote(output, edge.note, sample);
+                            notes_.stop(output, edge.note, sample);
                         }
                     });
     };
@@ -133,33 +131,6 @@ void SectionPlayer::emitWindow(juce::MidiBuffer& output, const SectionTimeline& 
         }
     }
     emitPass(from, window.toBeats - windowOffset, windowOffset, held);
-}
-
-void SectionPlayer::sound(juce::MidiBuffer& output, const NoteSet notes)
-{
-    forEachNote(notes, [&](const std::int32_t note) { startNote(output, note, 0); });
-}
-
-void SectionPlayer::release(juce::MidiBuffer& output, const NoteSet notes)
-{
-    forEachNote(notes, [&](const std::int32_t note) { stopNote(output, note, 0); });
-}
-
-void SectionPlayer::startNote(juce::MidiBuffer& output, const std::int32_t note, const std::int32_t sample)
-{
-    stopNote(output, note, sample);
-    output.addEvent(juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity), sample);
-    sounding_.set(static_cast<std::size_t>(note));
-}
-
-void SectionPlayer::stopNote(juce::MidiBuffer& output, const std::int32_t note, const std::int32_t sample)
-{
-    if (!sounding_.test(static_cast<std::size_t>(note)))
-    {
-        return;
-    }
-    output.addEvent(juce::MidiMessage::noteOff(kClipChannel, note), sample);
-    sounding_.reset(static_cast<std::size_t>(note));
 }
 
 } // namespace guitarcomposer::plugin

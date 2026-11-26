@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/theory/Constants.h"
 #include "plugin/audio/SnapshotSlot.h"
+#include "plugin/audio/SoundingNotes.h"
 #include "plugin/audio/Tempo.h"
 #include "plugin/midi/MidiClip.h"
 
-#include <array>
 #include <atomic>
 #include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -44,13 +43,12 @@ class AuditionPlayer
     void stop(juce::MidiBuffer& output);
     [[nodiscard]] bool hasEventsLeft() const;
     void emitEventsBefore(std::int64_t blockEnd, juce::MidiBuffer& output);
-    void trackSounding(const juce::MidiMessage& message);
-    void releaseSoundingNotes(juce::MidiBuffer& output);
+    void emit(juce::MidiBuffer& output, const juce::MidiMessage& message, std::int32_t sample);
 
     SnapshotSlot<AuditionSnapshot> slot_;
     std::atomic<bool> stopRequested_{false};
 
-    std::array<std::uint8_t, theory::kMidiNoteCount> sounding_{};
+    SoundingNotes notes_;
     double sampleRate_ = 44100.0;
     double bpm_ = kFallbackBpm;
     std::int64_t position_ = 0;

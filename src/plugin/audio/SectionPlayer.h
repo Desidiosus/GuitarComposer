@@ -4,6 +4,7 @@
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/SectionTransport.h"
 #include "plugin/audio/SnapshotSlot.h"
+#include "plugin/audio/SoundingNotes.h"
 
 #include <atomic>
 #include <cstdint>
@@ -30,10 +31,6 @@ class SectionPlayer
     NoteSet moveTo(juce::MidiBuffer& output, const SectionTimeline& timeline, double beat);
     void emitWindow(juce::MidiBuffer& output, const SectionTimeline& timeline, BeatWindow window,
                     std::int32_t numSamples, bool loop, NoteSet heldAtStart);
-    void sound(juce::MidiBuffer& output, NoteSet notes);
-    void release(juce::MidiBuffer& output, NoteSet notes);
-    void startNote(juce::MidiBuffer& output, std::int32_t note, std::int32_t sample);
-    void stopNote(juce::MidiBuffer& output, std::int32_t note, std::int32_t sample);
 
     SnapshotSlot<SectionTimeline> slot_;
     std::atomic<bool> playRequested_{false};
@@ -41,7 +38,7 @@ class SectionPlayer
     std::atomic<bool> playing_{false};
 
     SectionTransport transport_;
-    NoteSet sounding_{};
+    SoundingNotes notes_;
     double sampleRate_ = 44100.0;
 };
 

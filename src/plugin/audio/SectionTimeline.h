@@ -4,10 +4,9 @@
 #include "engine/analysis/Meter.h"
 #include "engine/math/FloatCompare.h"
 #include "engine/sketch/Section.h"
-#include "engine/theory/Constants.h"
+#include "plugin/audio/NoteSet.h"
 
 #include <algorithm>
-#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -16,8 +15,6 @@
 
 namespace guitarcomposer::plugin
 {
-
-using NoteSet = std::bitset<theory::kMidiNoteCount>;
 
 struct PlayedChord
 {
@@ -59,17 +56,6 @@ struct NoteEdge
 
     bool operator==(const NoteEdge&) const = default;
 };
-
-template <typename Visit> void forEachNote(const NoteSet& notes, Visit&& visit)
-{
-    for (std::size_t note = 0; note < notes.size(); ++note)
-    {
-        if (notes.test(note))
-        {
-            visit(static_cast<std::int32_t>(note));
-        }
-    }
-}
 
 /// Note-offs at ends in (\p from, \p to], note-ons at starts in [\p from, \p to), in beat order with offs first.
 template <typename Visit> void forEachEdge(const SectionTimeline& timeline, double from, double to, Visit&& visit)
