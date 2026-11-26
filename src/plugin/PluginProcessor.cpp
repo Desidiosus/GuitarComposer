@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PluginProcessor.h"
 
+#include "engine/math/FloatCompare.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/state/InstrumentState.h"
@@ -97,15 +98,20 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
 HostTransport GuitarComposerProcessor::readHostPosition()
 {
+    return followedTransport(readDawPosition(), followHost_.load(), internalBpm_.load());
+}
+
+HostTransport GuitarComposerProcessor::readDawPosition()
+{
     const auto* head = getPlayHead();
     if (head == nullptr)
     {
-        return {.bpm = playbackTempo()};
+        return {.bpm = dawTempo()};
     }
     const auto position = head->getPosition();
     if (!position)
     {
-        return {.bpm = playbackTempo()};
+        return {.bpm = dawTempo()};
     }
     if (const auto bpm = position->getBpm())
     {
@@ -128,8 +134,23 @@ HostTransport GuitarComposerProcessor::readHostPosition()
             .ppq = toStd(position->getPpqPosition()),
             .barStartPpq = toStd(position->getPpqPositionOfLastBarStart()),
             .loopStartPpq = loopStartPpq,
-            .bpm = playbackTempo(),
+            .bpm = dawTempo(),
             .signature = signatureOf(hostSignature_.load())};
+}
+
+double GuitarComposerProcessor::dawTempo() const
+{
+    return playbackBpm(currentBpm_.load());
+}
+
+double GuitarComposerProcessor::playbackTempo() const
+{
+    return followHost_.load() ? dawTempo() : internalBpm_.load();
+}
+
+analysis::TimeSignature GuitarComposerProcessor::songSignature() const
+{
+    return signatureOf(followHost_.load() ? hostSignature_.load() : internalSignature_.load());
 }
 
 void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi)
@@ -169,9 +190,9 @@ void GuitarComposerProcessor::collectGarbage()
     sectionPlayer_.collectGarbage();
 }
 
-void GuitarComposerProcessor::checkHostMeter()
+void GuitarComposerProcessor::checkSongMeter()
 {
-    const auto signature = hostSignature_.load();
+    const auto signature = songSignature();
     if (signature != reportedSignature_)
     {
         reportedSignature_ = signature;
@@ -336,6 +357,40 @@ void GuitarComposerProcessor::setLoopSection(const bool loop)
     }
 }
 
+void GuitarComposerProcessor::setFollowHost(const bool follow)
+{
+    if (followHost_.exchange(follow) != follow)
+    {
+        markProjectChanged();
+        checkSongMeter();
+    }
+}
+
+void GuitarComposerProcessor::setInternalTempo(const double bpm)
+{
+    if (!isInternalTempo(bpm))
+    {
+        return;
+    }
+    if (const double before = internalBpm_.exchange(bpm); !math::almostEqual(before, bpm))
+    {
+        markProjectChanged();
+    }
+}
+
+void GuitarComposerProcessor::setInternalSignature(const analysis::TimeSignature& signature)
+{
+    if (!analysis::isValid(signature))
+    {
+        return;
+    }
+    if (const auto raw = rawOf(signature); internalSignature_.exchange(raw) != raw)
+    {
+        markProjectChanged();
+        checkSongMeter();
+    }
+}
+
 void GuitarComposerProcessor::publishOpenSection()
 {
     const auto meter = songMeter();
@@ -398,6 +453,9 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
         state.openSection = session_.openSection();
         state.scaleColour = scaleColour_;
         state.loopSection = loopSection_.load();
+        state.followHost = followHost_.load();
+        state.internalBpm = internalBpm_.load();
+        state.internalSignature = signatureOf(internalSignature_.load());
     }
     if (const auto xml = stateXml(state); xml != nullptr)
     {
@@ -426,6 +484,9 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         scaleColour_ = restored->scaleColour;
         previewSound_.store(restored->previewSound);
         loopSection_.store(restored->loopSection);
+        followHost_.store(restored->followHost);
+        internalBpm_.store(restored->internalBpm);
+        internalSignature_.store(rawOf(restored->internalSignature));
     }
     publishOpenSection();
     notifyListeners();

@@ -6,6 +6,7 @@
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/HostMeter.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/audio/NoteMerge.h"
 #include "plugin/audio/PreviewSynth.h"
 #include "plugin/audio/SectionPlayer.h"
@@ -69,8 +70,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void panic();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
-    double playbackTempo() const { return playbackBpm(currentBpm_.load()); }
-    analysis::Meter songMeter() const { return meterOf(hostSignature_.load()); }
+    double playbackTempo() const;
+    analysis::TimeSignature songSignature() const;
+    analysis::Meter songMeter() const { return {.changes = {songSignature()}}; }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
 
 #if GUITARCOMPOSER_LAB
@@ -95,6 +97,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching the loop is not an undo step.
     bool loopSection() const { return loopSection_.load(); }
     void setLoopSection(bool loop);
+    /// Saved with the project. Not an undo step.
+    bool followHost() const { return followHost_.load(); }
+    void setFollowHost(bool follow);
+    void setInternalTempo(double bpm);
+    void setInternalSignature(const analysis::TimeSignature& signature);
     std::shared_ptr<const sketch::Sketch> sketch() const;
     /// Returns the result of \p change, or a default value when a project load cancelled the gesture first.
     template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
@@ -128,8 +135,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void editSketchWith(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
     void changeSession(const std::function<bool(ProjectSession&)>& change);
     void collectGarbage();
-    void checkHostMeter();
+    void checkSongMeter();
     HostTransport readHostPosition();
+    HostTransport readDawPosition();
+    [[nodiscard]] double dawTempo() const;
     void publishOpenSection();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     juce::AudioProcessorEditor* createEditor() override;
@@ -149,8 +158,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
     std::atomic<bool> loopSection_{false};
+    std::atomic<bool> followHost_{true};
+    std::atomic<double> internalBpm_{kDefaultInternalBpm};
+    std::atomic<RawSignature> internalSignature_{rawOf({})};
     std::atomic<std::uint64_t> changes_{0};
-    HostSignature reportedSignature_{};
+    analysis::TimeSignature reportedSignature_{};
     bool previewWasOn_ = true;
     HeldNotes heldNotes_;
 
@@ -168,7 +180,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::TimedCallback upkeep_{[this]
                                 {
                                     collectGarbage();
-                                    checkHostMeter();
+                                    checkSongMeter();
                                 }};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
