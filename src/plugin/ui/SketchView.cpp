@@ -12,7 +12,6 @@
 #include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleChips.h"
-#include "plugin/sketch/SectionFocus.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
 
@@ -366,13 +365,8 @@ void SketchView::askToDelete(const sketch::SectionId id)
 void SketchView::deleteSection(const sketch::SectionId id)
 {
     editor_.finishTyping();
-    const auto removed =
-        editSectionWithId(kDeleteSectionStep, id, [](sketch::Sketch& sketch, const std::size_t index)
-                          { return sketch::deleteSection(sketch, index) ? std::optional(index) : std::nullopt; });
-    if (removed && id == processor_.openSection())
-    {
-        processor_.setOpenSection(leftOfRemoved(*processor_.sketch(), *removed));
-    }
+    editSectionWithId(kDeleteSectionStep, id, [](sketch::Sketch& sketch, const std::size_t index)
+                      { return sketch::deleteSection(sketch, index); });
     refresh();
 }
 
@@ -457,15 +451,15 @@ void SketchView::audition(const std::size_t slot) const
 
 void SketchView::undo()
 {
-    travelHistory([this] { return processor_.undo(); });
+    travelHistory([this] { processor_.undo(); });
 }
 
 void SketchView::redo()
 {
-    travelHistory([this] { return processor_.redo(); });
+    travelHistory([this] { processor_.redo(); });
 }
 
-void SketchView::travelHistory(const std::function<std::optional<sketch::ChangedSection>()>& travel)
+void SketchView::travelHistory(const std::function<void()>& travel)
 {
     // Undoing mid-drag would change the chips and the chord row under the pointer.
     if (isDragAndDropActiveIn(*this))
@@ -473,8 +467,7 @@ void SketchView::travelHistory(const std::function<std::optional<sketch::Changed
         return;
     }
     editor_.finishTyping();
-    const auto changed = travel();
-    processor_.setOpenSection(openAfterHistory(*processor_.sketch(), processor_.openSection(), changed));
+    travel();
     refresh();
 }
 
@@ -516,6 +509,7 @@ SketchView::ViewState SketchView::readViewState() const
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
+    state.open = processor_.openSection();
     state.scale = songScaleOf(*state.sketch);
     state.colour = processor_.scaleColour();
     state.songMeter = processor_.songMeter();
@@ -628,8 +622,6 @@ void SketchView::refresh()
     refreshedAtChange_ = processor_.changeCount();
     showPlayback();
     auto state = readViewState();
-    state.open = stillOpen(*state.sketch, processor_.openSection());
-    processor_.setOpenSection(state.open);
     dismissConfirmWithoutSection(*state.sketch);
     keepSectionChoices(state);
     if (state == state_)

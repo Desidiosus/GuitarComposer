@@ -3,7 +3,6 @@
 
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
-#include "engine/sketch/History.h"
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/HostMeter.h"
@@ -16,6 +15,7 @@
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
+#include "plugin/sketch/ProjectSession.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
 
@@ -100,9 +100,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
     void beginSketchGesture(std::string_view stepName);
     void endSketchGesture();
-    /// Also empty when the step changed no section
-    std::optional<sketch::ChangedSection> undo();
-    std::optional<sketch::ChangedSection> redo();
+    void undo();
+    void redo();
     sketch::StepNames stepNames() const;
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
@@ -127,9 +126,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Every change message must go through this or notifyListenersNow(), or changeCount() misses it.
     void notifyListeners();
     void editSketchWith(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
-    void changeHistory(const std::function<bool(sketch::History&)>& change);
-    std::optional<sketch::ChangedSection>
-    travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel);
+    void changeSession(const std::function<bool(ProjectSession&)>& change);
     void collectGarbage();
     void checkHostMeter();
     HostTransport readHostPosition();
@@ -160,8 +157,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
-    sketch::History history_;
-    sketch::SectionId openSection_{};
+    ProjectSession session_;
     ScaleColour scaleColour_ = kDefaultScaleColour;
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB

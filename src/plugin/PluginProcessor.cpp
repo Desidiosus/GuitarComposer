@@ -253,17 +253,17 @@ void GuitarComposerProcessor::notifyListenersNow()
 std::shared_ptr<const sketch::Sketch> GuitarComposerProcessor::sketch() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return history_.shared();
+    return session_.shared();
 }
 
-void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::History&)>& change)
+void GuitarComposerProcessor::changeSession(const std::function<bool(ProjectSession&)>& change)
 {
     bool changed = false;
     bool settled = false;
     {
         const juce::ScopedLock lock(stateLock_);
-        changed = change(history_);
-        settled = !history_.inGesture();
+        changed = change(session_);
+        settled = !session_.inGesture();
     }
     if (changed)
     {
@@ -280,61 +280,47 @@ void GuitarComposerProcessor::changeHistory(const std::function<bool(sketch::His
 void GuitarComposerProcessor::editSketchWith(const std::string_view stepName,
                                              const std::function<void(sketch::Sketch&)>& change)
 {
-    changeHistory([stepName, &change](sketch::History& history) { return history.edit(stepName, change); });
+    changeSession([stepName, &change](ProjectSession& session) { return session.edit(stepName, change); });
 }
 
 void GuitarComposerProcessor::beginSketchGesture(const std::string_view stepName)
 {
     const juce::ScopedLock lock(stateLock_);
-    history_.beginGesture(stepName);
+    session_.beginGesture(stepName);
 }
 
 void GuitarComposerProcessor::endSketchGesture()
 {
-    changeHistory([](sketch::History& history) { return history.endGesture(); });
+    changeSession([](ProjectSession& session) { return session.endGesture(); });
 }
 
-std::optional<sketch::ChangedSection> GuitarComposerProcessor::undo()
+void GuitarComposerProcessor::undo()
 {
-    return travelHistory([](sketch::History& history) { return history.undo(); });
+    changeSession([](ProjectSession& session) { return session.undo(); });
 }
 
-std::optional<sketch::ChangedSection> GuitarComposerProcessor::redo()
+void GuitarComposerProcessor::redo()
 {
-    return travelHistory([](sketch::History& history) { return history.redo(); });
-}
-
-std::optional<sketch::ChangedSection>
-GuitarComposerProcessor::travelHistory(const std::function<std::optional<sketch::Travelled>(sketch::History&)>& travel)
-{
-    std::optional<sketch::ChangedSection> changed;
-    changeHistory(
-        [&travel, &changed](sketch::History& history)
-        {
-            const auto travelled = travel(history);
-            changed = travelled ? travelled->section : std::nullopt;
-            return travelled.has_value();
-        });
-    return changed;
+    changeSession([](ProjectSession& session) { return session.redo(); });
 }
 
 sketch::StepNames GuitarComposerProcessor::stepNames() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return history_.stepNames();
+    return session_.stepNames();
 }
 
 sketch::SectionId GuitarComposerProcessor::openSection() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return openSection_;
+    return session_.openSection();
 }
 
 void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
 {
     {
         const juce::ScopedLock lock(stateLock_);
-        if (std::exchange(openSection_, id) == id)
+        if (!session_.open(id))
         {
             return;
         }
@@ -354,23 +340,12 @@ void GuitarComposerProcessor::publishOpenSection()
 {
     const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
-    const auto& sketch = history_.sketch();
-    // Undo and delete remove the open section before the view opens the next one.
-    // Until then, keep playing the old section, or the first one would sound for a moment.
-    std::optional<SectionTimeline> timeline;
-    if (const auto open = sketch::indexOf(sketch, openSection_))
-    {
-        timeline = sectionTimeline(sketch.sections[*open], meter);
-    }
-    else if (!publishedTimeline_ && !sketch.sections.empty())
-    {
-        timeline = sectionTimeline(sketch.sections.front(), meter);
-    }
-    if (!timeline || timeline == publishedTimeline_)
+    auto timeline = sectionTimeline(session_.sectionOpen(), meter);
+    if (timeline == publishedTimeline_)
     {
         return;
     }
-    sectionPlayer_.publish(*timeline);
+    sectionPlayer_.publish(timeline);
     publishedTimeline_ = std::move(timeline);
 }
 
@@ -418,8 +393,8 @@ void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination
         const juce::ScopedLock lock(stateLock_);
         state.previewSound = previewSound_.load();
         state.instrument = instrument_;
-        state.sketch = history_.sketch();
-        state.openSection = openSection_;
+        state.sketch = session_.sketch();
+        state.openSection = session_.openSection();
         state.scaleColour = scaleColour_;
         state.loopSection = loopSection_.load();
     }
@@ -446,9 +421,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
     {
         const juce::ScopedLock lock(stateLock_);
         instrument_ = restored->instrument;
-        history_.reset(std::move(restored->sketch));
-        openSection_ = restored->openSection;
-        publishedTimeline_.reset();
+        session_.reset(std::move(restored->sketch), restored->openSection);
         scaleColour_ = restored->scaleColour;
         previewSound_.store(restored->previewSound);
         loopSection_.store(restored->loopSection);

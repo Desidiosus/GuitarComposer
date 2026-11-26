@@ -99,7 +99,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void askToClear(sketch::SectionId id);
     void askToDelete(sketch::SectionId id);
     void deleteSection(sketch::SectionId id);
-    void travelHistory(const std::function<std::optional<sketch::ChangedSection>()>& travel);
+    void travelHistory(const std::function<void()>& travel);
     [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
