@@ -3,19 +3,32 @@
 
 #include "SketchTestData.h"
 #include "StateTestData.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
 
 using namespace guitarcomposer::plugin;
+using Catch::Matchers::WithinAbs;
 
 namespace
 {
 
 constexpr std::int32_t kVersionBeforeUserSettings = 2;
 constexpr std::uint64_t kSavedSectionId = 1234;
+constexpr double kTolerance = 1e-9;
+constexpr double kTypedBpm = 92.5;
+constexpr guitarcomposer::analysis::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
+
+void checkDefaultTransport(const PluginState& state)
+{
+    CHECK(state.followHost);
+    CHECK_THAT(state.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
+    CHECK(state.internalSignature == guitarcomposer::analysis::TimeSignature{});
+}
 
 } // namespace
 
@@ -138,4 +151,45 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
           R"( scaleColour="second-inversion">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
           R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
+}
+
+TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[state]")
+{
+    PluginState state;
+    state.followHost = false;
+    state.internalBpm = kTypedBpm;
+    state.internalSignature = kSevenEight;
+
+    const auto restored = testdata::restoredFrom(*stateXml(state));
+
+    CHECK_FALSE(restored.followHost);
+    CHECK_THAT(restored.internalBpm, WithinAbs(kTypedBpm, kTolerance));
+    CHECK(restored.internalSignature == kSevenEight);
+}
+
+TEST_CASE("default transport settings save no attributes", "[state]")
+{
+    const auto xml = stateXml(PluginState{});
+
+    CHECK_FALSE(xml->hasAttribute("followHost"));
+    CHECK_FALSE(xml->hasAttribute("internalTempo"));
+    CHECK_FALSE(xml->hasAttribute("internalTimeSignature"));
+}
+
+TEST_CASE("an older project follows the host at 120 BPM in 4/4", "[state]")
+{
+    checkDefaultTransport(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)));
+}
+
+TEST_CASE("an invalid internal tempo or time signature loads as the default", "[state]")
+{
+    auto outOfRange = testdata::savedState(kCurrentStateVersion);
+    outOfRange.setAttribute("internalTempo", "500");
+    outOfRange.setAttribute("internalTimeSignature", "7/9");
+    checkDefaultTransport(testdata::restoredFrom(outOfRange));
+
+    auto junk = testdata::savedState(kCurrentStateVersion);
+    junk.setAttribute("internalTempo", "fast");
+    junk.setAttribute("followHost", "maybe");
+    checkDefaultTransport(testdata::restoredFrom(junk));
 }

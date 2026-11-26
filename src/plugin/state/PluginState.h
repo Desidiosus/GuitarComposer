@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/analysis/Meter.h"
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "engine/sketch/Sketch.h"
 #include "engine/theory/Catalogue.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
 
@@ -23,6 +25,9 @@ inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kOpenSection{"openSection"};
 inline const juce::Identifier kScaleColour{"scaleColour"};
 inline const juce::Identifier kLoopSection{"loopSection"};
+inline const juce::Identifier kFollowHost{"followHost"};
+inline const juce::Identifier kInternalTempo{"internalTempo"};
+inline const juce::Identifier kInternalTimeSignature{"internalTimeSignature"};
 } // namespace ids
 
 // Bump this whenever the stored layout changes, and migrate older documents in restoreState().
@@ -36,6 +41,9 @@ struct PluginState
     sketch::SectionId openSection{};
     ScaleColour scaleColour = kDefaultScaleColour;
     bool loopSection = false;
+    bool followHost = true;
+    double internalBpm = kDefaultInternalBpm;
+    analysis::TimeSignature internalSignature{};
 };
 
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/PluginState.h"
 
+#include "engine/math/FloatCompare.h"
 #include "plugin/state/SketchState.h"
 #include "plugin/state/StateValues.h"
 
@@ -24,6 +25,39 @@ constexpr Names<ScaleColour, 9> kScaleColourIds{{
     {ScaleColour::SecondInversion, "second-inversion"},
 }};
 
+void writeTransport(juce::ValueTree& tree, const PluginState& state)
+{
+    if (!state.followHost)
+    {
+        tree.setProperty(ids::kFollowHost, false, nullptr);
+    }
+    if (!math::almostEqual(state.internalBpm, kDefaultInternalBpm))
+    {
+        tree.setProperty(ids::kInternalTempo, juce::String(tempoText(state.internalBpm)), nullptr);
+    }
+    if (state.internalSignature != analysis::TimeSignature{})
+    {
+        tree.setProperty(ids::kInternalTimeSignature, juce::String(signatureText(state.internalSignature)), nullptr);
+    }
+}
+
+void restoreTransport(const juce::ValueTree& saved, PluginState& state)
+{
+    if (const auto& followHost = saved.getProperty(ids::kFollowHost); isBoolean(followHost))
+    {
+        state.followHost = followHost;
+    }
+    if (const auto bpm = parseTempo(saved.getProperty(ids::kInternalTempo).toString().toStdString()))
+    {
+        state.internalBpm = *bpm;
+    }
+    if (const auto signature =
+            parseTimeSignature(saved.getProperty(ids::kInternalTimeSignature).toString().toStdString()))
+    {
+        state.internalSignature = *signature;
+    }
+}
+
 } // namespace
 
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
@@ -44,6 +78,7 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
     {
         tree.setProperty(ids::kLoopSection, true, nullptr);
     }
+    writeTransport(tree, state);
     return tree.createXml();
 }
 
@@ -78,6 +113,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     {
         state.loopSection = loopSection;
     }
+    restoreTransport(saved, state);
     return state;
 }
 
