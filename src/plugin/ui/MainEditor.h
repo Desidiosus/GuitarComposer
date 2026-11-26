@@ -45,6 +45,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     [[nodiscard]] WindowSize screenSize() const;
     [[nodiscard]] WindowSize displaySize() const;
     void showHistory();
+    void showTransport();
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
     void showView(std::int32_t index);
     void layoutContent();
@@ -66,7 +67,11 @@ class MainEditor final : public juce::AudioProcessorEditor,
                     .undo = [this] { sketchView_.undo(); },
                     .redo = [this] { sketchView_.redo(); },
                     .previewSoundChanged = [this](const bool on) { processor_.setPreviewSoundEnabled(on); },
-                    .panic = [this] { processor_.panic(); }}};
+                    .panic = [this] { processor_.panic(); },
+                    .followHostChanged = [this](const bool follow) { processor_.setFollowHost(follow); },
+                    .tempoTyped = [this](const double bpm) { processor_.setInternalTempo(bpm); },
+                    .signatureTyped = [this](const analysis::TimeSignature& signature)
+                    { processor_.setInternalSignature(signature); }}};
     SketchView sketchView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB

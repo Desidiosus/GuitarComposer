@@ -44,6 +44,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     processor_.addChangeListener(this);
     showHistory();
     topBar_.showPreviewSound(processor_.previewSoundEnabled());
+    showTransport();
     setWantsKeyboardFocus(true);
     setResizable(true, drawsOwnResizeCorner(processor_));
     setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension, kMaxWindowDimension);
@@ -65,6 +66,12 @@ void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     showHistory();
     topBar_.showPreviewSound(processor_.previewSoundEnabled());
+    showTransport();
+}
+
+void MainEditor::showTransport()
+{
+    topBar_.showTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
 }
 
 void MainEditor::showHistory()
@@ -237,6 +244,7 @@ void MainEditor::timerCallback()
         finishOpening();
     }
     rememberSize(sizeTracker_.settled(juce::Time::getMillisecondCounter()));
+    showTransport();
 }
 
 } // namespace guitarcomposer::plugin

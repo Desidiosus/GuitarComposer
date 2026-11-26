@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/analysis/Meter.h"
 #include "engine/sketch/History.h"
 #include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/TypedField.h"
 
 #include <cstdint>
 #include <functional>
@@ -23,6 +25,9 @@ class TopBar final : public juce::Component
         std::function<void()> redo;
         std::function<void(bool)> previewSoundChanged;
         std::function<void()> panic;
+        std::function<void(bool)> followHostChanged;
+        std::function<void(double)> tempoTyped;
+        std::function<void(const analysis::TimeSignature&)> signatureTyped;
     };
 
     explicit TopBar(Callbacks callbacks);
@@ -31,6 +36,7 @@ class TopBar final : public juce::Component
     void showHistory(const sketch::StepNames& names);
     void showHistoryButtons(bool shown);
     void showPreviewSound(bool on);
+    void showTransport(bool followHost, double bpm, const analysis::TimeSignature& signature);
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -51,6 +57,9 @@ class TopBar final : public juce::Component
     };
 
     [[nodiscard]] std::int32_t tabsRight() const;
+    void showFollowHost(bool on);
+    void placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,
+                   std::int32_t gapAfter);
 
     IconButton settings_;
     ViewTabs tabs_;
@@ -61,6 +70,13 @@ class TopBar final : public juce::Component
     IconButton previewSound_;
     bool previewSoundOn_ = true;
     IconButton panic_;
+    juce::Path followOnIcon_;
+    juce::Path followOffIcon_;
+    IconButton followHost_;
+    bool followHostOn_ = true;
+    TypedField tempo_;
+    juce::Label tempoUnit_;
+    TypedField signature_;
 };
 
 } // namespace guitarcomposer::plugin

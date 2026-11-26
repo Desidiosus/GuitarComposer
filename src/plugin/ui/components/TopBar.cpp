@@ -2,13 +2,18 @@
 #include "plugin/ui/components/TopBar.h"
 
 #include "BinaryData.h"
+#include "plugin/Utf8Text.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -19,6 +24,11 @@ namespace
 constexpr std::int32_t kHistoryButtonCount = 2;
 constexpr auto kPanicLabel = "Stop all notes";
 constexpr auto kPreviewSoundLabel = "Preview sound";
+constexpr auto kFollowHostLabel = "Follow host";
+constexpr auto kWidestSignature = "12/16";
+constexpr auto kTempoLabel = "Tempo";
+constexpr auto kSignatureLabel = "Time signature";
+constexpr auto kSignatureRule = "a time signature such as 3/4 or 6/8.";
 
 Hint historyHint(const juce::String& label, const juce::String& verb, const std::optional<std::string>& stepName)
 {
@@ -43,6 +53,28 @@ void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& butto
     take(Metrics::kGap);
 }
 
+template <typename Value, typename Typed>
+TypedField::Callbacks fieldCallbacks(std::optional<Value> (*parse)(std::string_view), Typed typed,
+                                     const juce::String& problem)
+{
+    return {.problem = [parse, problem](const juce::String& text)
+            { return parse(text.toStdString()) ? std::nullopt : std::optional(problem); },
+            .committed =
+                [parse, typed = std::move(typed)](const juce::String& text)
+            {
+                if (const auto value = parse(text.toStdString()))
+                {
+                    typed(*value);
+                }
+            }};
+}
+
+juce::String tempoRule()
+{
+    return "a tempo from " + juce::String(tempoText(kMinInternalBpm)) + " to " + tempoText(kMaxInternalBpm) + " " +
+           textOf(kTempoUnit) + ".";
+}
+
 } // namespace
 
 void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::String&)
@@ -59,7 +91,14 @@ TopBar::TopBar(Callbacks callbacks)
       soundOffIcon_(iconPath(BinaryData::volume_off_svg, BinaryData::volume_off_svgSize)),
       previewSound_(kPreviewSoundLabel, soundOnIcon_, kToolbarButtonStyle),
       panic_(kPanicLabel, iconPath(BinaryData::priority_high_svg, BinaryData::priority_high_svgSize),
-             kToolbarButtonStyle)
+             kToolbarButtonStyle),
+      followOnIcon_(iconPath(BinaryData::sync_svg, BinaryData::sync_svgSize)),
+      followOffIcon_(iconPath(BinaryData::sync_disabled_svg, BinaryData::sync_disabled_svgSize)),
+      followHost_(kFollowHostLabel, followOnIcon_, kToolbarButtonStyle),
+      tempo_(fieldCallbacks(parseTempo, std::move(callbacks.tempoTyped), "Type " + tempoRule())),
+      tempoUnit_({}, textOf(kTempoUnit)),
+      signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.signatureTyped),
+                                juce::String("Type ") + kSignatureRule))
 {
     settings_.onClick = std::move(callbacks.settings);
     undo_.onClick = std::move(callbacks.undo);
@@ -70,6 +109,11 @@ TopBar::TopBar(Callbacks callbacks)
         changed(previewSoundOn_);
     };
     panic_.onClick = std::move(callbacks.panic);
+    followHost_.onClick = [this, changed = std::move(callbacks.followHostChanged)]
+    {
+        showFollowHost(!followHostOn_);
+        changed(followHostOn_);
+    };
     setHint(settings_, {.label = "Settings", .text = "Window size, colours, chord names and your guitar."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
     showHistory({});
@@ -80,6 +124,12 @@ TopBar::TopBar(Callbacks callbacks)
     addAndMakeVisible(redo_);
     addAndMakeVisible(previewSound_);
     addAndMakeVisible(panic_);
+    addAndMakeVisible(followHost_);
+    addAndMakeVisible(tempo_);
+    tempoUnit_.setBorderSize({});
+    addAndMakeVisible(tempoUnit_);
+    addAndMakeVisible(signature_);
+    showFollowHost(followHostOn_);
 }
 
 void TopBar::showHistory(const sketch::StepNames& names)
@@ -103,6 +153,34 @@ void TopBar::showPreviewSound(const bool on)
     setHint(previewSound_, {.label = kPreviewSoundLabel,
                             .text = on ? "Mute the plugin's own sound. Your DAW instrument still plays."
                                        : "Play the plugin's own sound again."});
+}
+
+void TopBar::showTransport(const bool followHost, const double bpm, const analysis::TimeSignature& signature)
+{
+    if (followHost != followHostOn_)
+    {
+        showFollowHost(followHost);
+    }
+    tempo_.show(tempoText(bpm));
+    signature_.show(signatureText(signature));
+}
+
+void TopBar::showFollowHost(const bool on)
+{
+    followHostOn_ = on;
+    followHost_.setIcon(on ? followOnIcon_ : followOffIcon_);
+    setHint(followHost_,
+            {.label = kFollowHostLabel,
+             .text = on ? "Playing with your DAW's tempo and time signature. Click to use the plugin's own."
+                        : "Playing on the plugin's own tempo and time signature. Click to follow your DAW again."});
+    tempo_.setEnabled(!on);
+    signature_.setEnabled(!on);
+    setHint(tempo_, {.label = kTempoLabel,
+                     .text = on ? juce::String("Your DAW's tempo. Turn off Follow host to type your own.")
+                                : "Double-click to type " + tempoRule()});
+    setHint(signature_, {.label = kSignatureLabel,
+                         .text = on ? juce::String("Your DAW's time signature. Turn off Follow host to type your own.")
+                                    : juce::String("Double-click to type ") + kSignatureRule});
 }
 
 std::int32_t TopBar::tabsRight() const
@@ -132,6 +210,10 @@ void TopBar::resized()
     placeIconButton(area, settings_);
     placeIconButton(area, panic_, Edge::Right);
     placeIconButton(area, previewSound_, Edge::Right);
+    placeText(area, signature_, kWidestSignature, Metrics::kGap);
+    placeText(area, tempoUnit_, tempoUnit_.getText(), Metrics::kGap / 2);
+    placeText(area, tempo_, std::format("{:.2f}", kMaxInternalBpm), Metrics::kGap);
+    placeIconButton(area, followHost_, Edge::Right);
     const std::int32_t historyLength = kHistoryButtonCount * (area.getHeight() + Metrics::kGap);
     tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - historyLength)));
     area.setLeft(tabsRight() + Metrics::kGap);
@@ -139,8 +221,18 @@ void TopBar::resized()
     placeIconButton(area, redo_);
 }
 
+void TopBar::placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,
+                       const std::int32_t gapAfter)
+{
+    const std::int32_t width = textWidth(textFont(*this), widestText) + 2 * Metrics::kGap;
+    text.setBounds(area.removeFromRight(width).reduced(0, Metrics::kGap / 2));
+    area.removeFromRight(gapAfter);
+}
+
 void TopBar::lookAndFeelChanged()
 {
+    tempoUnit_.setFont(textFont(*this));
+    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).dimText);
     tabs_.resized();
     resized();
 }

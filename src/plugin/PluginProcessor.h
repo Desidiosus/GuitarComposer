@@ -97,7 +97,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching the loop is not an undo step.
     bool loopSection() const { return loopSection_.load(); }
     void setLoopSection(bool loop);
-    /// Saved with the project. Not an undo step.
+    /// Saved with the project. Switching Follow host is not an undo step.
     bool followHost() const { return followHost_.load(); }
     void setFollowHost(bool follow);
     void setInternalTempo(double bpm);
