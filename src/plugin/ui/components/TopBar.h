@@ -16,7 +16,7 @@ class TopBar final : public juce::Component
 {
   public:
     TopBar(std::function<void()> onSettings, std::function<void(std::int32_t)> onViewChosen,
-           std::function<void()> onUndo, std::function<void()> onRedo);
+           std::function<void()> onUndo, std::function<void()> onRedo, std::function<void()> onPanic);
 
     void addView(const juce::String& name, const juce::String& hintText);
     void showHistory(const sketch::StepNames& names);
@@ -46,6 +46,7 @@ class TopBar final : public juce::Component
     ViewTabs tabs_;
     IconButton undo_;
     IconButton redo_;
+    IconButton panic_;
 };
 
 } // namespace guitarcomposer::plugin
