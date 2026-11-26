@@ -54,6 +54,15 @@ bool SectionPlayer::playing() const
     return playing_.load();
 }
 
+std::optional<double> SectionPlayer::playingBeat() const
+{
+    if (!playing_.load())
+    {
+        return std::nullopt;
+    }
+    return playingBeat_.load();
+}
+
 void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamples, const HostTransport& host,
                             const bool loop)
 {
@@ -81,6 +90,7 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
         }
         emitWindow(output, *timeline, *step.window, numSamples, loop, heldAtStart);
     }
+    playingBeat_.store(transport_.position());
     playing_.store(transport_.sounding(lengthBeats, loop));
 }
 

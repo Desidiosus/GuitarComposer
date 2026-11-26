@@ -49,6 +49,8 @@ class SectionTransport
     TransportStep advance(const HostTransport& host, TransportCommands commands, double blockSeconds,
                           double lengthBeats, bool loop);
     [[nodiscard]] bool sounding(double lengthBeats, bool loop) const;
+    /// Section beat at the start of the next block.
+    [[nodiscard]] double position() const;
 
   private:
     enum class Mode : std::uint8_t

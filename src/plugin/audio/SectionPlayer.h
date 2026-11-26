@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -25,6 +26,8 @@ class SectionPlayer
     void process(juce::MidiBuffer& output, std::int32_t numSamples, const HostTransport& host, bool loop);
     /// Safe to read from any thread.
     [[nodiscard]] bool playing() const;
+    /// Safe to read from any thread.
+    [[nodiscard]] std::optional<double> playingBeat() const;
 
   private:
     /// Returns the kept notes whose chord starts at \p beat, so the window doesn't strike them again.
@@ -36,6 +39,8 @@ class SectionPlayer
     std::atomic<bool> playRequested_{false};
     std::atomic<bool> stopRequested_{false};
     std::atomic<bool> playing_{false};
+    std::atomic<double> playingBeat_{0.0};
+    static_assert(std::atomic<double>::is_always_lock_free);
 
     SectionTransport transport_;
     SoundingNotes notes_;

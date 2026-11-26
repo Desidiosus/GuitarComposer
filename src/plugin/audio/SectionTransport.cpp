@@ -119,6 +119,11 @@ void SectionTransport::moveToEndOf(const BeatWindow window, const double lengthB
     }
 }
 
+double SectionTransport::position() const
+{
+    return position_;
+}
+
 bool SectionTransport::sounding(const double lengthBeats, const bool loop) const
 {
     return soundsAt(position_, lengthBeats, loop);

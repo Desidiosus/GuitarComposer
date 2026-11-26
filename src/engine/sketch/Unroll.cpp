@@ -1,43 +1,61 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Unroll.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace guitarcomposer::sketch
 {
 namespace
 {
 
-void play(const Section& section, const std::size_t first, const std::size_t end, const std::int32_t pass,
-          UnrolledSection& unrolled)
+struct PlayedSpan
 {
-    for (std::size_t index = first; index < end; ++index)
-    {
-        const auto& [chord, lengthBeats] = section.slots[index];
-        if (chord)
-        {
-            unrolled.chords.push_back({.startBeats = unrolled.lengthBeats,
-                                       .lengthBeats = lengthBeats,
-                                       .chord = *chord,
-                                       .slotIndex = index,
-                                       .pass = pass});
-        }
-        unrolled.lengthBeats += lengthBeats;
-    }
-}
+    double startBeats = 0.0;
+    double lengthBeats = 0.0;
+    /// Empty for the rest bar of a pass without an ending.
+    std::optional<std::size_t> slotIndex{};
+    std::int32_t pass = 1;
+};
 
-void playEndingOrRest(const Section& section, const std::int32_t pass, const double restBeats,
-                      UnrolledSection& unrolled)
+template <typename Visit> void forEachPlayedSpan(const Section& section, const analysis::Meter& songMeter, Visit visit)
 {
+    double playedBeats = 0.0;
+    const auto emit = [&](const double lengthBeats, const std::optional<std::size_t> slotIndex, const std::int32_t pass)
+    {
+        visit(PlayedSpan{.startBeats = playedBeats, .lengthBeats = lengthBeats, .slotIndex = slotIndex, .pass = pass});
+        playedBeats += lengthBeats;
+    };
+    const auto play = [&](const std::size_t first, const std::size_t end, const std::int32_t pass)
+    {
+        for (std::size_t index = first; index < end; ++index)
+        {
+            emit(section.slots[index].lengthBeats, index, pass);
+        }
+    };
+
+    if (!section.repeat)
+    {
+        play(0, section.slots.size(), 1);
+        return;
+    }
     const auto& repeat = *section.repeat;
-    if (const auto ending = repeat.endingHolding(pass))
+    const double restBeats = oneBarAt(section, repeat.bodyEnd(), songMeter);
+    play(0, repeat.startSlot, 1);
+    for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {
-        play(section, repeat.endingStart(*ending), repeat.endingEnd(*ending), pass, unrolled);
+        play(repeat.startSlot, repeat.bodyEnd(), pass);
+        if (const auto ending = repeat.endingHolding(pass))
+        {
+            play(repeat.endingStart(*ending), repeat.endingEnd(*ending), pass);
+        }
+        else if (!repeat.endings.empty() && pass < repeat.passCount)
+        {
+            emit(restBeats, std::nullopt, pass);
+        }
     }
-    else if (!repeat.endings.empty() && pass < repeat.passCount)
-    {
-        unrolled.lengthBeats += restBeats;
-    }
+    play(repeat.end(), section.slots.size(), 1);
 }
 
 } // namespace
@@ -46,21 +64,41 @@ UnrolledSection unrollSection(const Section& section, const analysis::Meter& son
 {
     UnrolledSection unrolled{.meter = sectionMeter(section, songMeter)};
     unrolled.chords.reserve(section.slots.size());
-    if (!section.repeat)
-    {
-        play(section, 0, section.slots.size(), 1, unrolled);
-        return unrolled;
-    }
-    const auto& repeat = *section.repeat;
-    const double restBeats = oneBarAt(section, repeat.bodyEnd(), songMeter);
-    play(section, 0, repeat.startSlot, 1, unrolled);
-    for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
-    {
-        play(section, repeat.startSlot, repeat.bodyEnd(), pass, unrolled);
-        playEndingOrRest(section, pass, restBeats, unrolled);
-    }
-    play(section, repeat.end(), section.slots.size(), 1, unrolled);
+    forEachPlayedSpan(section, songMeter,
+                      [&](const PlayedSpan& span)
+                      {
+                          unrolled.lengthBeats = span.startBeats + span.lengthBeats;
+                          if (!span.slotIndex)
+                          {
+                              return;
+                          }
+                          if (const auto& chord = section.slots[*span.slotIndex].chord)
+                          {
+                              unrolled.chords.push_back({.startBeats = span.startBeats,
+                                                         .lengthBeats = span.lengthBeats,
+                                                         .chord = *chord,
+                                                         .slotIndex = *span.slotIndex,
+                                                         .pass = span.pass});
+                          }
+                      });
     return unrolled;
+}
+
+double writtenBeatAt(const Section& section, const analysis::Meter& songMeter, const double playedBeats)
+{
+    std::optional<double> written;
+    forEachPlayedSpan(section, songMeter,
+                      [&](const PlayedSpan& span)
+                      {
+                          if (written || playedBeats >= span.startBeats + span.lengthBeats)
+                          {
+                              return;
+                          }
+                          written = span.slotIndex
+                                        ? section.startBeatsOf(*span.slotIndex) + playedBeats - span.startBeats
+                                        : section.startBeatsOf(section.repeat->end());
+                      });
+    return written.value_or(section.lengthBeats());
 }
 
 } // namespace guitarcomposer::sketch

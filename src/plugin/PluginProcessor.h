@@ -91,6 +91,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void playSection() { sectionPlayer_.requestPlay(); }
     void stopSection() { sectionPlayer_.requestStop(); }
     bool sectionPlaying() const { return sectionPlayer_.playing(); }
+    std::optional<double> sectionPlayingBeat() const { return sectionPlayer_.playingBeat(); }
     /// Saved with the project. Switching the loop is not an undo step.
     bool loopSection() const { return loopSection_.load(); }
     void setLoopSection(bool loop);

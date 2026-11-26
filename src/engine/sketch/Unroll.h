@@ -43,5 +43,8 @@ struct UnrolledSection
 
 /// \p songMeter counts from the section's start.
 UnrolledSection unrollSection(const Section& section, const analysis::Meter& songMeter);
+/// Maps a beat of unrollSection() back to the written section. A pass that plays the rest bar maps to the end of
+/// the repeat.
+double writtenBeatAt(const Section& section, const analysis::Meter& songMeter, double playedBeats);
 
 } // namespace guitarcomposer::sketch

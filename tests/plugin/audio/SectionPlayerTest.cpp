@@ -4,6 +4,7 @@
 #include "plugin/midi/MidiClip.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +16,7 @@
 #include <vector>
 
 using namespace guitarcomposer::plugin;
+using Catch::Matchers::WithinAbs;
 
 namespace
 {
@@ -25,6 +27,7 @@ constexpr double kBpm = 120.0;
 constexpr double kBlockBeats = kBlockSize / kSampleRate * kBpm / kSecondsPerMinute;
 constexpr auto kOneSecond = static_cast<std::int64_t>(kSampleRate);
 constexpr std::int64_t kTwoSeconds = 2 * kOneSecond;
+constexpr double kTolerance = 1e-9;
 
 struct Event
 {
@@ -402,4 +405,33 @@ TEST_CASE("a chase just before the end still starts the next pass", "[section-pl
     session.dawPpq = kSectionBeats - kLastChordBeats;
 
     CHECK(session.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
+}
+
+TEST_CASE("the playing beat follows playback", "[section-player]")
+{
+    constexpr double kBeatsPerSecond = kBpm / kSecondsPerMinute;
+    const std::int32_t blocks = blocksFor(1.0);
+    Session session;
+    session.player.publish(twoChordSection());
+    session.player.requestPlay();
+
+    session.run(blocks);
+
+    REQUIRE(session.player.playingBeat());
+    CHECK_THAT(*session.player.playingBeat(),
+               WithinAbs(static_cast<double>(samplesIn(blocks)) / kSampleRate * kBeatsPerSecond, kTolerance));
+}
+
+TEST_CASE("a stopped player has no playing beat", "[section-player]")
+{
+    Session session;
+    session.player.publish(twoChordSection());
+    CHECK_FALSE(session.player.playingBeat());
+
+    session.player.requestPlay();
+    session.run(1);
+    session.player.requestStop();
+    session.run(1);
+
+    CHECK_FALSE(session.player.playingBeat());
 }
