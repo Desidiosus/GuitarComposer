@@ -55,6 +55,7 @@ target_sources(GuitarComposer PRIVATE
     audio/PreviewSynth.cpp
     audio/AuditionPlayer.cpp
     audio/HostMeter.cpp
+    audio/InternalTransport.cpp
     audio/NoteMerge.cpp
     audio/SectionPlayer.cpp
     audio/SectionTimeline.cpp

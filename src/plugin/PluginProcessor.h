@@ -144,8 +144,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     std::atomic<std::uint32_t> processCalls_{0};
     std::atomic<double> currentBpm_{0.0};
-    std::atomic<HostSignature> hostSignature_{};
-    static_assert(std::atomic<HostSignature>::is_always_lock_free);
+    std::atomic<RawSignature> hostSignature_{};
+    static_assert(std::atomic<RawSignature>::is_always_lock_free);
     std::atomic<bool> panicRequested_{false};
     std::atomic<bool> previewSound_{true};
     std::atomic<bool> loopSection_{false};

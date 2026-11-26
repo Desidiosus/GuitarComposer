@@ -8,15 +8,16 @@
 namespace guitarcomposer::plugin
 {
 
-struct HostSignature
+struct RawSignature
 {
     std::int32_t numerator = 0;
     std::int32_t denominator = 0;
 
-    bool operator==(const HostSignature&) const = default;
+    bool operator==(const RawSignature&) const = default;
 };
 
-analysis::TimeSignature signatureOf(HostSignature signature);
-analysis::Meter meterOf(HostSignature signature);
+RawSignature rawOf(const analysis::TimeSignature& signature);
+analysis::TimeSignature signatureOf(RawSignature signature);
+analysis::Meter meterOf(RawSignature signature);
 
 } // namespace guitarcomposer::plugin
