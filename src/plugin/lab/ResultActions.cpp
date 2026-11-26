@@ -93,7 +93,7 @@ ResultActions::ResultActions(LabContext& labContext, std::function<std::optional
 
 double ResultActions::currentBpm() const
 {
-    return playbackBpm(context_.processor.hostBpm());
+    return context_.processor.playbackTempo();
 }
 
 void ResultActions::exportMidi()

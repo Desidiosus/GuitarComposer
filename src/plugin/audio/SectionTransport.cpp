@@ -2,7 +2,7 @@
 #include "plugin/audio/SectionTransport.h"
 
 #include "engine/analysis/Beats.h"
-#include "plugin/midi/MidiClip.h"
+#include "plugin/audio/Tempo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@ namespace
 
 double beatsIn(const double seconds, const double bpm)
 {
-    return seconds * playbackBpm(bpm) / kSecondsPerMinute;
+    return seconds * bpm / kSecondsPerMinute;
 }
 
 double barLineAtOrBefore(const double ppq, const analysis::TimeSignature& signature)

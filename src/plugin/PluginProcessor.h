@@ -11,6 +11,7 @@
 #include "plugin/audio/SectionPlayer.h"
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/SectionTransport.h"
+#include "plugin/audio/Tempo.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
@@ -67,7 +68,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void panic();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
-    double hostBpm() const { return currentBpm_.load(); }
+    double playbackTempo() const { return playbackBpm(currentBpm_.load()); }
     analysis::Meter songMeter() const { return meterOf(hostSignature_.load()); }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
 

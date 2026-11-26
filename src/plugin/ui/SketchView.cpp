@@ -222,7 +222,7 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
 SectionDragButton::Callbacks SketchView::sectionDragCallbacks()
 {
     return {.clip = [this] { return sectionClip(sectionOpenIn(*state_->sketch), state_->songMeter); },
-            .bpm = [this] { return playbackBpm(processor_.hostBpm()); }};
+            .bpm = [this] { return processor_.playbackTempo(); }};
 }
 
 PlaybackButtons::Callbacks SketchView::playbackCallbacks()

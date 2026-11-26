@@ -78,7 +78,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     }
 
     sectionPlayer_.process(midi, buffer.getNumSamples(), transport, loopSection_.load());
-    player_.process(midi, buffer.getNumSamples(), currentBpm_.load());
+    player_.process(midi, buffer.getNumSamples(), transport.bpm);
 
     if (panicNow)
     {
@@ -93,12 +93,12 @@ HostTransport GuitarComposerProcessor::readHostPosition()
     const auto* head = getPlayHead();
     if (head == nullptr)
     {
-        return {.bpm = currentBpm_.load()};
+        return {.bpm = playbackTempo()};
     }
     const auto position = head->getPosition();
     if (!position)
     {
-        return {.bpm = currentBpm_.load()};
+        return {.bpm = playbackTempo()};
     }
     if (const auto bpm = position->getBpm())
     {
@@ -121,7 +121,7 @@ HostTransport GuitarComposerProcessor::readHostPosition()
             .ppq = toStd(position->getPpqPosition()),
             .barStartPpq = toStd(position->getPpqPositionOfLastBarStart()),
             .loopStartPpq = loopStartPpq,
-            .bpm = currentBpm_.load(),
+            .bpm = playbackTempo(),
             .signature = signatureOf(hostSignature_.load())};
 }
 

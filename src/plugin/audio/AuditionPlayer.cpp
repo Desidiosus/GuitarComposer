@@ -86,7 +86,7 @@ void AuditionPlayer::start(juce::MidiBuffer& output, const double bpm)
     releaseSoundingNotes(output);
     position_ = 0;
     nextEvent_ = 0;
-    playbackBpm_ = playbackBpm(bpm);
+    bpm_ = bpm;
 }
 
 void AuditionPlayer::stop(juce::MidiBuffer& output)
@@ -100,7 +100,7 @@ void AuditionPlayer::stop(juce::MidiBuffer& output)
 
 void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuffer& output)
 {
-    const double samplesPerBeat = sampleRate_ * kSecondsPerMinute / playbackBpm_;
+    const double samplesPerBeat = sampleRate_ * kSecondsPerMinute / bpm_;
     for (const auto& events = slot_.current()->events; nextEvent_ < events.size(); ++nextEvent_)
     {
         const auto eventSample = static_cast<std::int64_t>(events[nextEvent_].beat * samplesPerBeat);

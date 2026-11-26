@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/analysis/Meter.h"
+#include "plugin/audio/Tempo.h"
 
 #include <cstdint>
 #include <optional>
@@ -17,7 +18,8 @@ struct HostTransport
     std::optional<double> ppq{};
     std::optional<double> barStartPpq{};
     std::optional<double> loopStartPpq{};
-    double bpm = 0.0;
+    /// Above 0. A DAW without a tempo gets kFallbackBpm.
+    double bpm = kFallbackBpm;
     analysis::TimeSignature signature{};
 };
 
