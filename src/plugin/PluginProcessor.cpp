@@ -23,6 +23,8 @@ namespace
 {
 
 constexpr std::int32_t kUpkeepPerSecond = 10;
+// Room for a dense block of notes from one source without the audio thread growing its buffer.
+constexpr std::int32_t kMidiBufferBytes = 4096;
 
 std::optional<double> toStd(const juce::Optional<double>& value)
 {
@@ -52,6 +54,10 @@ void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_
     player_.prepare(sampleRate);
     sectionPlayer_.prepare(sampleRate);
     synth_.prepare(sampleRate);
+    for (auto* buffer : {&inputMidi_, &sectionMidi_, &auditionMidi_})
+    {
+        buffer->ensureSize(kMidiBufferBytes);
+    }
 }
 
 bool GuitarComposerProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -68,22 +74,23 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     const auto transport = readHostPosition();
     heldNotes_.track(midi);
+    inputMidi_.clear();
+    inputMidi_.swapWith(midi);
+    sectionMidi_.clear();
+    auditionMidi_.clear();
 
-    const bool panicNow = panicRequested_.exchange(false);
-    if (panicNow)
+    if (panicRequested_.exchange(false))
     {
         player_.requestStop();
         sectionPlayer_.requestStop();
         heldNotes_.releaseAll();
+        noteMerge_.panic(midi);
+        synth_.allNotesOff();
     }
 
-    sectionPlayer_.process(midi, buffer.getNumSamples(), transport, loopSection_.load());
-    player_.process(midi, buffer.getNumSamples(), transport.bpm);
-
-    if (panicNow)
-    {
-        emitPanic(midi);
-    }
+    sectionPlayer_.process(sectionMidi_, buffer.getNumSamples(), transport, loopSection_.load());
+    player_.process(auditionMidi_, buffer.getNumSamples(), transport.bpm);
+    noteMerge_.merge(inputMidi_, sectionMidi_, auditionMidi_, midi);
 
     renderPreview(buffer, midi);
 }
@@ -139,16 +146,6 @@ void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, co
     }
 
     synth_.render(buffer, midi);
-}
-
-void GuitarComposerProcessor::emitPanic(juce::MidiBuffer& output)
-{
-    for (std::int32_t channel = 1; channel <= kMidiChannelCount; ++channel)
-    {
-        output.addEvent(juce::MidiMessage::allNotesOff(channel), 0);
-        output.addEvent(juce::MidiMessage::allSoundOff(channel), 0);
-    }
-    synth_.allNotesOff();
 }
 
 void GuitarComposerProcessor::audition(const MidiClip& clip)

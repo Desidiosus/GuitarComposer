@@ -4,6 +4,7 @@ juce_add_console_app(guitarcomposer_plugin_tests PRODUCT_NAME "GuitarComposer Pl
 target_sources(guitarcomposer_plugin_tests PRIVATE
         audio/AuditionPlayerTest.cpp
         audio/HostMeterTest.cpp
+        audio/NoteMergeTest.cpp
         audio/SectionPlayerTest.cpp
         audio/SectionTimelineTest.cpp
         audio/SectionTransportTest.cpp
@@ -39,6 +40,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         midi/MidiImportTest.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/AuditionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/HostMeter.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/audio/NoteMerge.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionTimeline.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionTransport.cpp

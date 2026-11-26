@@ -7,6 +7,7 @@
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/HostMeter.h"
+#include "plugin/audio/NoteMerge.h"
 #include "plugin/audio/PreviewSynth.h"
 #include "plugin/audio/SectionPlayer.h"
 #include "plugin/audio/SectionTimeline.h"
@@ -133,11 +134,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     HostTransport readHostPosition();
     void publishOpenSection();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
-    void emitPanic(juce::MidiBuffer& output);
     juce::AudioProcessorEditor* createEditor() override;
 
     AuditionPlayer player_;
     SectionPlayer sectionPlayer_;
+    NoteMerge noteMerge_;
+    juce::MidiBuffer inputMidi_;
+    juce::MidiBuffer sectionMidi_;
+    juce::MidiBuffer auditionMidi_;
     PreviewSynth synth_;
 
     std::atomic<std::uint32_t> processCalls_{0};
