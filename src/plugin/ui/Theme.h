@@ -27,6 +27,7 @@ struct Palette
     juce::Colour raised;
     juce::Colour rowStripe;
     juce::Colour outline;
+    juce::Colour popupOutline;
     juce::Colour text;
     juce::Colour dimText;
     juce::Colour accent;
@@ -78,6 +79,7 @@ struct Metrics
     static constexpr std::int32_t kGap = 6;
     static constexpr std::int32_t kTextInset = 12;
     static constexpr float kCornerRadius = 6.0f;
+    static constexpr float kPopupOutlineWidth = 1.0f;
     static constexpr float kTabUnderlineHeight = 2.0f;
     static constexpr std::int32_t kControlHeight = 26;
     static constexpr std::int32_t kTwoLineControlHeight = 44;
@@ -186,7 +188,10 @@ juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Component& popupHostOf(const juce::Component& component);
 bool isDragAndDropActiveIn(juce::Component& component);
+void leaveFocusAlone(juce::Component& component);
 
+juce::DropShadow popupShadow();
+void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area, bool isMouseOver);
 

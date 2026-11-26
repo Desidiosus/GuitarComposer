@@ -45,7 +45,8 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/volume_up.svg
         ${PROJECT_SOURCE_DIR}/data/icons/volume_off.svg
         ${PROJECT_SOURCE_DIR}/data/icons/sync.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/sync_disabled.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/sync_disabled.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/lightbulb_2.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp
@@ -123,6 +124,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/PlaybackButtons.cpp
     ui/sketch/BottomPanel.cpp
     ui/sketch/ChordCards.cpp
+    ui/sketch/NextChordPopup.cpp
     ui/sketch/ScaleBar.cpp
     ui/sketch/ScalesPanel.cpp
     ui/sketch/RoleButton.cpp

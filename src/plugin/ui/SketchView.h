@@ -14,6 +14,7 @@
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/BottomPanel.h"
+#include "plugin/ui/sketch/NextChordPopup.h"
 #include "plugin/ui/sketch/ScaleBar.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SectionEditor.h"
@@ -112,8 +113,13 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
     [[nodiscard]] static guitar::Profile boardOf(const ViewState& state);
+    [[nodiscard]] const sketch::ChordSlot* selectedSlot(const ViewState& state) const;
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const ViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ViewState& state) const;
+    [[nodiscard]] NextChordPopup::Model nextChordModel(const ViewState& state) const;
+    [[nodiscard]] NextChordPopup::Callbacks nextChordCallbacks();
+    void setNextChordIdeasOpen(bool open);
+    void refreshNextChordIdeas();
     void showSelectedChord();
     [[nodiscard]] static ScaleBar::Model scaleBarModel(const ViewState& state);
     [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
@@ -144,6 +150,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     SectionEditor editor_;
     ScalesPanel scalesPanel_;
     BottomPanel bottomPanel_{scalesPanel_};
+    NextChordPopup nextChordPopup_;
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]
@@ -155,6 +162,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     std::optional<ViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;
+    theory::SuggestionPool suggestionPool_ = theory::SuggestionPool::InScale;
     // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
     std::optional<sketch::SketchChord> draggedChord_;
     std::optional<sketch::SectionId> confirming_;

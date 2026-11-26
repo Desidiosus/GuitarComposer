@@ -41,7 +41,6 @@ constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
 constexpr float kNameFontHeight = 15.0f;
 constexpr float kTagHeightPerFontHeight = 1.6f;
-constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.95f};
 
 juce::String colourText(const ScaleColour colour)
 {

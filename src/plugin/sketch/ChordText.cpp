@@ -60,26 +60,6 @@ std::string countOf(const double amount, const std::string_view unit)
     return std::format("{} {}{}", amount, unit, one ? "" : "s");
 }
 
-std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& shown,
-                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
-{
-    if (!slot.chord)
-    {
-        return std::string(kRestLabel);
-    }
-    if (!shown)
-    {
-        return {};
-    }
-    const auto name = theory::describeChord(*shown, catalogue, options);
-    if (name.rule != theory::NameRule::SingleNote)
-    {
-        return name.text;
-    }
-    const bool unison = theory::NoteInput::fromMidi(slot.chord->midiNotes).pitchCount == 1;
-    return name.text + (unison ? " unison" : " octave");
-}
-
 theory::NumeralText slotNumeral(const std::optional<theory::Chord>& shown,
                                 const std::optional<theory::Scale>& chordScale, const theory::Catalogue& catalogue,
                                 const theory::DisplayOptions& options)
@@ -107,6 +87,26 @@ std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& sc
 }
 
 } // namespace
+
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& shown,
+                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    if (!slot.chord)
+    {
+        return std::string(kRestLabel);
+    }
+    if (!shown)
+    {
+        return {};
+    }
+    const auto name = theory::describeChord(*shown, catalogue, options);
+    if (name.rule != theory::NameRule::SingleNote)
+    {
+        return name.text;
+    }
+    const bool unison = theory::NoteInput::fromMidi(slot.chord->midiNotes).pitchCount == 1;
+    return name.text + (unison ? " unison" : " octave");
+}
 
 SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)

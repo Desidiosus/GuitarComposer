@@ -31,6 +31,10 @@ struct SlotText
     ScaleFit fit = ScaleFit::Inside;
 };
 
+/// \p shown is the chord sketch::shownChord() gives for \p slot.
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& shown,
+                      const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
+
 SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 

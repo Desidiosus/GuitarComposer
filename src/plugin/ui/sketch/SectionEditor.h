@@ -3,6 +3,7 @@
 
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/components/HoverScrollViewport.h"
+#include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/MoodPicker.h"
@@ -30,11 +31,12 @@ class SectionEditor final : public juce::Component
   public:
     SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
                   SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
-                  std::function<void(GridStep)> gridChosen);
+                  std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void showPlayback(bool playing, bool loop);
     void showPlayhead(std::optional<double> writtenBeats);
+    void showIdeasOpen(bool open);
     void finishTyping();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
@@ -49,6 +51,7 @@ class SectionEditor final : public juce::Component
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     SectionTabs tabs_;
+    IconButton ideas_;
     juce::Label roleLabel_;
     RoleButton role_{roleEntries()};
     juce::Label moodLabel_;

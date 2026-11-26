@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/SectionEditor.h"
 
+#include "BinaryData.h"
 #include "engine/sketch/Moods.h"
 #include "engine/text/Join.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/sketch/NextChordPopup.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -43,10 +45,12 @@ void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label&
 
 SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
                              SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
-                             std::function<void(GridStep)> gridChosen)
-    : tabs_(std::move(tabs)), roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel),
-      mood_(std::move(labels.mood)), gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)),
-      playback_(std::move(playback)), row_(std::move(row))
+                             std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled)
+    : tabs_(std::move(tabs)),
+      ideas_(kNextChordIdeasLabel, iconPath(BinaryData::lightbulb_2_svg, BinaryData::lightbulb_2_svgSize),
+             kToolbarButtonStyle),
+      roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel), mood_(std::move(labels.mood)),
+      gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)), row_(std::move(row))
 {
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
@@ -64,12 +68,24 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setHint(gridLabel_, gridHint);
     setHint(grid_, gridHint);
 
+    ideas_.setClickingTogglesState(true);
+    leaveFocusAlone(ideas_);
+    ideas_.onClick = [this, toggled = std::move(ideasToggled)]
+    {
+        if (toggled)
+        {
+            toggled(ideas_.getToggleState());
+        }
+    };
+    setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
+
     dragStatus_.setBorderSize({});
     dragStatus_.setJustificationType(juce::Justification::centredLeft);
     drag_.onStatus = [this](const juce::String& status) { dragStatus_.setText(status, juce::dontSendNotification); };
 
     viewport_.setViewedComponent(&row_, false);
     addAndMakeVisible(tabs_);
+    addAndMakeVisible(ideas_);
     addAndMakeVisible(roleLabel_);
     addAndMakeVisible(role_);
     addAndMakeVisible(moodLabel_);
@@ -115,6 +131,11 @@ void SectionEditor::showPlayback(const bool playing, const bool loop)
 void SectionEditor::showPlayhead(const std::optional<double> writtenBeats)
 {
     row_.showPlayhead(writtenBeats);
+}
+
+void SectionEditor::showIdeasOpen(const bool open)
+{
+    ideas_.setToggleState(open, juce::dontSendNotification);
 }
 
 void SectionEditor::finishTyping()
@@ -180,6 +201,8 @@ void SectionEditor::resized()
     placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
+    toolbar.removeFromRight(2 * Metrics::kGutter);
+    ideas_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     dragStatus_.setBounds(toolbar);
     area.removeFromTop(Metrics::kGap);

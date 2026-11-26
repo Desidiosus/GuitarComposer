@@ -3,6 +3,7 @@
 
 #include "plugin/sketch/ScaleChips.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -11,8 +12,6 @@
 
 namespace guitarcomposer::plugin
 {
-
-inline constexpr std::int32_t kChordCardGap = 4;
 
 class ChordCards final : public juce::Component
 {
@@ -27,6 +26,7 @@ class ChordCards final : public juce::Component
     ~ChordCards() override;
 
     void setChips(std::vector<ScaleChip> chips);
+    [[nodiscard]] std::int32_t widthFor(std::size_t count, std::int32_t cardWidth) const;
 
     void resized() override;
 

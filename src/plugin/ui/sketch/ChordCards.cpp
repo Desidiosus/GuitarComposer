@@ -7,6 +7,7 @@
 #include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <utility>
 
@@ -17,6 +18,7 @@ namespace
 {
 
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
+constexpr std::int32_t kChordCardGap = 4;
 constexpr std::int32_t kCardTextInset = 8;
 constexpr std::int32_t kDragThreshold = 4;
 constexpr float kCardCornerRadius = 4.0f;
@@ -30,6 +32,7 @@ class ChordCards::Card final : public Component
     Card(ChordCards& cards, const std::size_t index) : cards_(cards), index_(index)
     {
         setRepaintsOnMouseActivity(true);
+        setMouseClickGrabsKeyboardFocus(false);
         showChip();
     }
 
@@ -122,6 +125,13 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
         cards_[index]->setVisible(shown);
     }
     resized();
+}
+
+std::int32_t ChordCards::widthFor(const std::size_t count, const std::int32_t cardWidth) const
+{
+    const auto cards = static_cast<std::int32_t>(count);
+    const auto gap = widthForFont(*this, kChordCardGap);
+    return std::max(0, cards * (cardWidth + gap) - gap);
 }
 
 void ChordCards::resized()

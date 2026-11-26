@@ -89,6 +89,7 @@ const Palette kDarkPalette{.background = juce::Colour(0xff1e2126),
                            .raised = juce::Colour(0xff2a2e35),
                            .rowStripe = juce::Colour(0xff30353d),
                            .outline = juce::Colour(0xff3a404a),
+                           .popupOutline = juce::Colour(0xff9a9996),
                            .text = juce::Colour(0xffd8dde3),
                            .dimText = juce::Colour(0xff8a94a3),
                            .accent = juce::Colour(0xffe0a33a),
@@ -130,6 +131,7 @@ const Palette kLightPalette{.background = juce::Colour(0xfff4f5f7),
                             .raised = juce::Colour(0xffffffff),
                             .rowStripe = juce::Colour(0xfff1f3f6),
                             .outline = juce::Colour(0xffc4c9d1),
+                            .popupOutline = juce::Colour(0xff8b929c),
                             .text = juce::Colour(0xff1f2329),
                             .dimText = juce::Colour(0xff5d6672),
                             .accent = juce::Colour(0xffc7841a),
@@ -273,15 +275,11 @@ void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Gr
     {
         cachedImage = juce::Image(juce::Image::ARGB, box.getWidth(), box.getHeight(), true);
         juce::Graphics shadow(cachedImage);
-        juce::DropShadow(juce::Colours::black.withAlpha(kPopupShadowAlpha), kPopupShadowRadius, {0, kPopupShadowOffset})
-            .drawForPath(shadow, path);
+        popupShadow().drawForPath(shadow, path);
     }
     g.setOpacity(1.0f);
     g.drawImageAt(cachedImage, 0, 0);
-    g.setColour(current_->raised);
-    g.fillPath(path);
-    g.setColour(current_->outline);
-    g.strokePath(path, juce::PathStrokeType(1.0f));
+    paintPopupBody(g, *current_, path);
 }
 
 juce::Font ThemedLookAndFeel::getPopupMenuFont()
@@ -387,6 +385,29 @@ bool isDragAndDropActiveIn(juce::Component& component)
 {
     const auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&component);
     return container != nullptr && container->isDragAndDropActive();
+}
+
+void leaveFocusAlone(juce::Component& component)
+{
+    component.setWantsKeyboardFocus(false);
+    component.setMouseClickGrabsKeyboardFocus(false);
+    for (auto* child : component.getChildren())
+    {
+        leaveFocusAlone(*child);
+    }
+}
+
+juce::DropShadow popupShadow()
+{
+    return {juce::Colours::black.withAlpha(kPopupShadowAlpha), kPopupShadowRadius, {0, kPopupShadowOffset}};
+}
+
+void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body)
+{
+    g.setColour(palette.raised);
+    g.fillPath(body);
+    g.setColour(palette.popupOutline);
+    g.strokePath(body, juce::PathStrokeType(Metrics::kPopupOutlineWidth));
 }
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)

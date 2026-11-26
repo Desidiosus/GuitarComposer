@@ -12,6 +12,7 @@
 #include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/ScaleChips.h"
+#include "plugin/sketch/Suggestions.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
 
@@ -137,15 +138,18 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
       scaleBar_(scaleBarCallbacks()),
-      editor_(tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
-              [this](const GridStep grid)
-              { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); }),
-      scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue())
+      editor_(
+          tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
+          [this](const GridStep grid)
+          { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); },
+          [this](const bool open) { setNextChordIdeasOpen(open); }),
+      scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue()), nextChordPopup_(nextChordCallbacks())
 {
     addAndMakeVisible(fretboard_);
     addAndMakeVisible(scaleBar_);
     addAndMakeVisible(editor_);
     addAndMakeVisible(bottomPanel_);
+    addChildComponent(nextChordPopup_);
     processor_.addChangeListener(this);
     refresh();
     playbackCheck_.startTimerHz(kPlaybackChecksPerSecond);
@@ -564,22 +568,78 @@ guitar::Profile SketchView::boardOf(const ViewState& state)
     return board;
 }
 
-std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) const
+const sketch::ChordSlot* SketchView::selectedSlot(const ViewState& state) const
 {
     const auto& slots = sectionOpenIn(*state.sketch).slots;
-    if (!selected_ || *selected_ >= slots.size())
+    return selected_ && *selected_ < slots.size() ? &slots[*selected_] : nullptr;
+}
+
+std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) const
+{
+    const auto* slot = selectedSlot(state);
+    if (!slot)
     {
         return std::nullopt;
     }
-    const auto& slot = slots[*selected_];
-    if (!slot.chord)
+    if (!slot->chord)
     {
         return SelectedChord{};
     }
-    const auto shape = sketch::shownShape(*slot.chord, boardOf(state));
-    return SelectedChord{.midiNotes = slot.chord->midiNotes,
+    const auto shape = sketch::shownShape(*slot->chord, boardOf(state));
+    return SelectedChord{.midiNotes = slot->chord->midiNotes,
                          .played = shape ? std::optional(*shape) : std::nullopt,
                          .problem = shape ? std::nullopt : std::optional(shape.error())};
+}
+
+NextChordPopup::Model SketchView::nextChordModel(const ViewState& state) const
+{
+    NextChordPopup::Model model{
+        .seedName = {}, .pool = suggestionPool_, .chips = {}, .hasScale = state.scale.has_value()};
+    const auto* slot = selectedSlot(state);
+    if (!slot || !slot->chord)
+    {
+        return model;
+    }
+    const auto& catalogue = embeddedCatalogue();
+    const auto display = displayOptionsOf(state.chordNames);
+    const auto seed = sketch::shownChord(*slot->chord, state.scale, catalogue, display);
+    if (!seed)
+    {
+        return model;
+    }
+    model.seedName = slotLabel(*slot, seed, catalogue, display);
+    if (state.scale)
+    {
+        model.chips = suggestionChips(*seed, *state.scale, suggestionPool_, catalogue, display);
+    }
+    return model;
+}
+
+NextChordPopup::Callbacks SketchView::nextChordCallbacks()
+{
+    return {.poolChosen =
+                [this](const theory::SuggestionPool pool)
+            {
+                suggestionPool_ = pool;
+                refreshNextChordIdeas();
+            },
+            .closed = [this] { setNextChordIdeasOpen(false); },
+            .cards = chordCardCallbacks()};
+}
+
+void SketchView::setNextChordIdeasOpen(const bool open)
+{
+    nextChordPopup_.setVisible(open);
+    refreshNextChordIdeas();
+    editor_.showIdeasOpen(open);
+}
+
+void SketchView::refreshNextChordIdeas()
+{
+    if (nextChordPopup_.isVisible())
+    {
+        nextChordPopup_.setModel(nextChordModel(*state_));
+    }
 }
 
 // ReSharper disable CppUseStructuredBinding
@@ -603,6 +663,7 @@ FretboardModel SketchView::fretboardModel(const ViewState& state) const
 
 void SketchView::showSelectedChord()
 {
+    refreshNextChordIdeas();
     const auto model = fretboardModel(*state_);
     fretboard_.setModel(model);
     if (!model.selected || !model.selected->played)
@@ -904,6 +965,9 @@ void SketchView::resized()
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
     bottomPanel_.setBounds(area);
+    const auto popupSize = nextChordPopup_.preferredSize();
+    nextChordPopup_.setBounds(area.getX(), area.getY(), std::min(popupSize.x, area.getWidth()),
+                              std::min(popupSize.y, area.getHeight()));
 }
 
 } // namespace guitarcomposer::plugin
