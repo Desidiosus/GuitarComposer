@@ -30,7 +30,8 @@ struct Suggestion
     SuggestionSource source = SuggestionSource::Diatonic;
 };
 
-std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& scale, SuggestionPool pool,
+/// A \p songScale with fewer than seven notes suggests from its chordScaleOf().
+std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songScale, SuggestionPool pool,
                                           const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

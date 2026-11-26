@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
+#include <initializer_list>
 #include <ranges>
 #include <string_view>
 #include <vector>
@@ -153,10 +154,14 @@ TEST_CASE("mixolydian skips a borrowed chord it already has", "[suggest]")
     CHECK(borrowedOf(suggestions) == chordsOf({"Bb", "Cm", "Eb"}));
 }
 
-TEST_CASE("a pentatonic scale gets no chromatic extras", "[suggest]")
+TEST_CASE("a minor pentatonic suggests like natural minor", "[suggest]")
 {
-    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "minor-pentatonic"), SuggestionPool::Chromatic);
-    CHECK(suggestedChords(suggestions) == chordsOf({"C"}));
+    const auto pentatonic = key(Letter::A, kNatural, "minor-pentatonic");
+    const auto naturalMinor = key(Letter::A, kNatural, "aeolian");
+    for (const auto pool : {SuggestionPool::InScale, SuggestionPool::Chromatic})
+    {
+        CHECK(suggestedChords(suggest("Am", pentatonic, pool)) == suggestedChords(suggest("Am", naturalMinor, pool)));
+    }
 }
 
 TEST_CASE("chromatic adds nothing without the parallel scale in the catalogue", "[suggest]")

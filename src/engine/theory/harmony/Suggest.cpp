@@ -157,9 +157,10 @@ std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const Stack stac
 
 } // namespace
 
-std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& scale, const SuggestionPool pool,
+std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songScale, const SuggestionPool pool,
                                           const Catalogue& catalogue)
 {
+    const Scale scale = chordScaleOf(songScale, catalogue);
     const Chord plainSeed = seed.withoutBass();
     const auto seedPitchClasses = plainSeed.pitchClasses();
     const auto seedGroup =
