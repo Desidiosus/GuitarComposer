@@ -39,7 +39,6 @@ const ScaleChip& chipFor(const std::vector<ScaleChip>& chips, const std::string_
 
 TEST_CASE("ideas are the top eight suggested chords in order", "[suggestions]")
 {
-    constexpr std::size_t kShownIdeas = 8;
     const auto suggestions =
         theory::suggestNextChords(chordOf("G"), cMajor(), theory::SuggestionPool::Chromatic, shippedCatalogue());
     const auto chips = chromaticAfterGInCMajor();
@@ -65,7 +64,7 @@ TEST_CASE("pentatonic ideas get the parent scale's numerals", "[suggestions]")
     const auto chips = afterAmInAMinorPentatonic();
 
     CHECK(chipFor(chips, "G").numeral.text() == "VII");
-    CHECK(chipFor(chips, "Bdim").numeral.text() == "ii°");
+    CHECK(chipFor(chips, "Dm").numeral.text() == "iv");
 }
 
 TEST_CASE("pentatonic ideas count outside notes against the pentatonic", "[suggestions]")
@@ -74,5 +73,5 @@ TEST_CASE("pentatonic ideas count outside notes against the pentatonic", "[sugge
 
     CHECK(chipFor(chips, "C").fit == ScaleFit::Inside);
     CHECK(chipFor(chips, "Dm").fit == ScaleFit::OneNoteOutside);
-    CHECK(chipFor(chips, "Bdim").fit == ScaleFit::Outside);
+    CHECK(chipFor(chips, "G7").fit == ScaleFit::Outside);
 }

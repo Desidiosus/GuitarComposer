@@ -4,10 +4,12 @@
 #include "TestCatalogueJson.h"
 #include "TestHelpers.h"
 #include "engine/theory/Constants.h"
+#include "engine/theory/pitch/Interval.h"
 #include "engine/theory/scales/Degrees.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <ranges>
@@ -19,6 +21,10 @@ using namespace testdata;
 
 namespace
 {
+
+constexpr std::size_t kIdeasAfterAScaleChord = 13;
+constexpr std::int32_t kSameSizeIdeasBeforeFlatFives = 5;
+constexpr std::int32_t kOtherSizeIdeasBeforeFlatFives = 6;
 
 std::vector<Suggestion> suggest(const std::string_view seed, const Scale& scale, const SuggestionPool pool)
 {
@@ -55,6 +61,29 @@ std::vector<Chord> borrowedOf(const std::vector<Suggestion>& suggestions)
     return suggestedChords(borrowed);
 }
 
+bool hasSeventh(const Chord& chord)
+{
+    return std::ranges::contains(chord.formula(), kSeventh, &Interval::number);
+}
+
+std::vector<Chord> triadsOf(const std::vector<Chord>& chords)
+{
+    return chords | std::views::filter([](const Chord& chord) { return !hasSeventh(chord); }) |
+           std::ranges::to<std::vector>();
+}
+
+std::vector<Chord> seventhsOf(const std::vector<Chord>& chords)
+{
+    return chords | std::views::filter(hasSeventh) | std::ranges::to<std::vector>();
+}
+
+std::vector<Suggestion> triadSuggestionsOf(const std::vector<Suggestion>& suggestions)
+{
+    return suggestions |
+           std::views::filter([](const Suggestion& suggestion) { return !hasSeventh(suggestion.chord); }) |
+           std::ranges::to<std::vector>();
+}
+
 std::vector<std::int32_t> degreesOf(const std::vector<Suggestion>& suggestions)
 {
     return suggestions | std::views::transform(&Suggestion::degree) | std::ranges::to<std::vector>();
@@ -64,23 +93,23 @@ std::vector<std::int32_t> degreesOf(const std::vector<Suggestion>& suggestions)
 
 TEST_CASE("in scale after C", "[suggest]")
 {
-    CHECK(inCMajor("C") == chordsOf({"F", "Dm", "G", "Em", "Am", "Bdim"}));
+    CHECK(triadsOf(inCMajor("C")) == chordsOf({"F", "Dm", "G", "Em", "Am", "Bdim"}));
 }
 
 TEST_CASE("in scale after F the flat-five chord comes last", "[suggest]")
 {
-    CHECK(inCMajor("F") == chordsOf({"G", "Dm", "Am", "C", "Em", "Bdim"}));
+    CHECK(triadsOf(inCMajor("F")) == chordsOf({"G", "Dm", "Am", "C", "Em", "Bdim"}));
 }
 
 TEST_CASE("diminished chords come last in a minor key", "[suggest]")
 {
     const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionPool::InScale);
-    CHECK(suggestedChords(suggestions) == chordsOf({"Dm", "Em", "G", "C", "F", "Bdim"}));
+    CHECK(triadsOf(suggestedChords(suggestions)) == chordsOf({"Dm", "Em", "G", "C", "F", "Bdim"}));
 }
 
 TEST_CASE("a seventh seed gets seventh candidates", "[suggest]")
 {
-    CHECK(inCMajor("G7") == chordsOf({"Cmaj7", "Am7", "Em7", "Dm7", "Fmaj7", "Bm7b5"}));
+    CHECK(seventhsOf(inCMajor("G7")) == chordsOf({"Cmaj7", "Am7", "Em7", "Dm7", "Fmaj7", "Bm7b5"}));
 }
 
 TEST_CASE("a slash seed is suggested like its plain chord", "[suggest]")
@@ -88,23 +117,52 @@ TEST_CASE("a slash seed is suggested like its plain chord", "[suggest]")
     CHECK(inCMajor("C/E") == inCMajor("C"));
 }
 
-TEST_CASE("candidates contained in the seed are left out", "[suggest]")
+TEST_CASE("only chords with the seed's own notes are left out", "[suggest]")
 {
-    CHECK_FALSE(containsChord(inCMajor("Cadd9"), "C"));
-    const auto afterNinth = inCMajor("G9");
-    CHECK_FALSE(containsChord(afterNinth, "G7"));
-    CHECK_FALSE(containsChord(afterNinth, "Bm7b5"));
+    CHECK(containsChord(inCMajor("Cadd9"), "C"));
+    CHECK(containsChord(inCMajor("G9"), "G7"));
+    CHECK_FALSE(containsChord(inCMajor("C"), "C"));
+    CHECK_FALSE(containsChord(inCMajor("G7"), "G7"));
     CHECK(containsChord(inCMajor("Csus4"), "C"));
+}
+
+TEST_CASE("a chord holding every scale note still gets ideas", "[suggest]")
+{
+    CHECK(inCMajor("Dm13").size() == 14);
+}
+
+TEST_CASE("sevenths fill in after the triads of a triad seed", "[suggest]")
+{
+    const auto ideas = inCMajor("C");
+    REQUIRE(ideas.size() == kIdeasAfterAScaleChord);
+    CHECK(std::vector(ideas.begin(), ideas.begin() + kSameSizeIdeasBeforeFlatFives) ==
+          chordsOf({"F", "Dm", "G", "Em", "Am"}));
+    CHECK(std::ranges::all_of(ideas | std::views::drop(kSameSizeIdeasBeforeFlatFives) |
+                                  std::views::take(kOtherSizeIdeasBeforeFlatFives),
+                              hasSeventh));
+    CHECK(std::vector(ideas.end() - 2, ideas.end()) == chordsOf({"Bdim", "Bm7b5"}));
+}
+
+TEST_CASE("triads fill in after the sevenths of a seventh seed", "[suggest]")
+{
+    const auto ideas = inCMajor("G7");
+    REQUIRE(ideas.size() == kIdeasAfterAScaleChord);
+    CHECK(std::vector(ideas.begin(), ideas.begin() + kSameSizeIdeasBeforeFlatFives) ==
+          chordsOf({"Cmaj7", "Am7", "Em7", "Dm7", "Fmaj7"}));
+    CHECK(std::ranges::none_of(ideas | std::views::drop(kSameSizeIdeasBeforeFlatFives) |
+                                   std::views::take(kOtherSizeIdeasBeforeFlatFives),
+                               hasSeventh));
+    CHECK(std::vector(ideas.end() - 2, ideas.end()) == chordsOf({"Bm7b5", "Bdim"}));
 }
 
 TEST_CASE("an off-scale seed skips function flow", "[suggest]")
 {
-    CHECK(inCMajor("Bb") == chordsOf({"C", "Dm", "G", "F", "Am", "Em", "Bdim"}));
+    CHECK(triadsOf(inCMajor("Bb")) == chordsOf({"C", "Dm", "G", "F", "Am", "Em", "Bdim"}));
 }
 
 TEST_CASE("a seed with an outside note is off-scale", "[suggest]")
 {
-    CHECK(inCMajor("C7") == chordsOf({"Fmaj7", "Dm7", "Em7", "Am7", "G7", "Cmaj7", "Bm7b5"}));
+    CHECK(seventhsOf(inCMajor("C7")) == chordsOf({"Fmaj7", "Dm7", "Em7", "Am7", "G7", "Cmaj7", "Bm7b5"}));
 }
 
 TEST_CASE("degrees and sources are reported", "[suggest]")
@@ -118,8 +176,9 @@ TEST_CASE("degrees and sources are reported", "[suggest]")
 TEST_CASE("chromatic after G in C major", "[suggest]")
 {
     const auto suggestions = suggest("G", key(Letter::C, kNatural, "major"), SuggestionPool::Chromatic);
-    CHECK(suggestedChords(suggestions) == chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
-    const auto borrowed = borrowedSuggestions(suggestions);
+    CHECK(triadsOf(suggestedChords(suggestions)) ==
+          chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
+    const auto borrowed = borrowedSuggestions(triadSuggestionsOf(suggestions));
     CHECK(suggestedChords(borrowed) == chordsOf({"Eb", "Ab", "Bb", "Fm"}));
     CHECK(degreesOf(borrowed) == std::vector{kMediant, kSubmediant, kSubtonic, kSubdominant});
 }
@@ -127,31 +186,31 @@ TEST_CASE("chromatic after G in C major", "[suggest]")
 TEST_CASE("a subtonic seed without a leading tone gets no pull to the tonic", "[suggest]")
 {
     const auto suggestions = suggest("G", key(Letter::A, kNatural, "aeolian"), SuggestionPool::InScale);
-    CHECK(suggestedChords(suggestions) == chordsOf({"C", "Am", "Em", "Dm", "F", "Bdim"}));
+    CHECK(triadsOf(suggestedChords(suggestions)) == chordsOf({"C", "Am", "Em", "Dm", "F", "Bdim"}));
 }
 
 TEST_CASE("chromatic in A minor borrows ii IV and V", "[suggest]")
 {
     const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
-    CHECK(borrowedOf(suggestions) == chordsOf({"Bm", "D", "E"}));
+    CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Bm", "D", "E"}));
 }
 
 TEST_CASE("chromatic sevenths in A minor", "[suggest]")
 {
     const auto suggestions = suggest("Am7", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
-    CHECK(borrowedOf(suggestions) == chordsOf({"Bm7", "Dmaj7", "E7"}));
+    CHECK(seventhsOf(borrowedOf(suggestions)) == chordsOf({"Bm7", "Dmaj7", "E7"}));
 }
 
 TEST_CASE("chromatic in C altered borrows from major", "[suggest]")
 {
     const auto suggestions = suggest("C", key(Letter::C, kNatural, "altered"), SuggestionPool::Chromatic);
-    CHECK(borrowedOf(suggestions) == chordsOf({"Dm", "F", "G"}));
+    CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Dm", "F", "G"}));
 }
 
 TEST_CASE("mixolydian skips a borrowed chord it already has", "[suggest]")
 {
     const auto suggestions = suggest("G", key(Letter::G, kNatural, "mixolydian"), SuggestionPool::Chromatic);
-    CHECK(borrowedOf(suggestions) == chordsOf({"Bb", "Cm", "Eb"}));
+    CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Bb", "Cm", "Eb"}));
 }
 
 TEST_CASE("a minor pentatonic suggests like natural minor", "[suggest]")

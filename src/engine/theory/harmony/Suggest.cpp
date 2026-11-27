@@ -56,6 +56,7 @@ struct Candidate
 {
     Suggestion suggestion;
     double score = 0.0;
+    bool fromOtherStack = false;
 };
 
 bool hasLeadingTone(const Chord& chord, const Scale& scale)
@@ -87,6 +88,11 @@ Stack stackFor(const Chord& seed)
 {
     const bool hasSeventh = std::ranges::contains(seed.formula(), kSeventh, &Interval::number);
     return hasSeventh ? Stack::Sevenths : Stack::Triads;
+}
+
+Stack otherStackOf(const Stack stack)
+{
+    return stack == Stack::Triads ? Stack::Sevenths : Stack::Triads;
 }
 
 std::optional<std::int32_t> inScaleDegree(const Chord& seed, const Scale& scale)
@@ -121,7 +127,7 @@ double scoreOf(const Suggestion& candidate, const Chord& seed, const std::option
 auto rankKey(const Candidate& candidate)
 {
     const auto& [chord, degree, source] = candidate.suggestion;
-    return std::tuple{chord.hasInterval(kDiminishedFifth), -candidate.score, source, degree};
+    return std::tuple{chord.hasInterval(kDiminishedFifth), candidate.fromOtherStack, -candidate.score, source, degree};
 }
 
 std::vector<Suggestion> suggestionsFrom(const Scale& scale, const Stack stack, const SuggestionSource source)
@@ -155,6 +161,17 @@ std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const Stack stac
     return result;
 }
 
+std::vector<Suggestion> poolSuggestions(const Scale& scale, const Stack stack, const SuggestionPool pool,
+                                        const Catalogue& catalogue)
+{
+    auto result = suggestionsFrom(scale, stack, SuggestionSource::Diatonic);
+    if (pool == SuggestionPool::Chromatic && scale.isHeptatonic())
+    {
+        std::ranges::move(borrowedSuggestions(scale, stack, catalogue), std::back_inserter(result));
+    }
+    return result;
+}
+
 } // namespace
 
 std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songScale, const SuggestionPool pool,
@@ -166,23 +183,22 @@ std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songSc
     const auto seedGroup =
         inScaleDegree(plainSeed, scale)
             .transform([&](const std::int32_t degree) { return functionGroupOf(degree, plainSeed, scale); });
-    const Stack stack = stackFor(plainSeed);
-
-    auto suggestions = suggestionsFrom(scale, stack, SuggestionSource::Diatonic);
-    if (pool == SuggestionPool::Chromatic && scale.isHeptatonic())
-    {
-        std::ranges::move(borrowedSuggestions(scale, stack, catalogue), std::back_inserter(suggestions));
-    }
+    const Stack seedStack = stackFor(plainSeed);
 
     std::vector<Candidate> candidates;
-    for (auto& suggestion : suggestions)
+    for (const Stack stack : {seedStack, otherStackOf(seedStack)})
     {
-        if (suggestion.chord.pitchClasses().isSubsetOf(seedPitchClasses))
+        const bool fromOtherStack = stack != seedStack;
+        for (auto& suggestion : poolSuggestions(scale, stack, pool, catalogue))
         {
-            continue;
+            if (suggestion.chord.pitchClasses() == seedPitchClasses)
+            {
+                continue;
+            }
+            const double score = scoreOf(suggestion, plainSeed, seedGroup, scale);
+            candidates.push_back(
+                {.suggestion = std::move(suggestion), .score = score, .fromOtherStack = fromOtherStack});
         }
-        const double score = scoreOf(suggestion, plainSeed, seedGroup, scale);
-        candidates.push_back({.suggestion = std::move(suggestion), .score = score});
     }
     std::ranges::stable_sort(candidates, {}, rankKey);
 
