@@ -83,7 +83,7 @@ TEST_CASE("a chord respelled in a key takes the key's root spelling", "[spelling
 
 TEST_CASE("a respelled slash bass keeps its spelling as a chord tone", "[spelling]")
 {
-    const SpellingContext cMajor{testdata::key(Letter::C, kNatural, "major")};
+    const SpellingContext cMajor{testdata::cMajor()};
 
     CHECK(respell(testdata::chordOf("E/G#"), cMajor) == testdata::chordOf("E/G#"));
 }

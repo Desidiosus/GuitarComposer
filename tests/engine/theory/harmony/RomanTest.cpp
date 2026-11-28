@@ -51,7 +51,7 @@ RomanNumeral checkRoundTrip(const Chord& chord, const Scale& scale, const Displa
 
 TEST_CASE("diatonic chords get case and quality marks and degrees", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("C", cMajor).text() == "I");
     CHECK(numeral("Dm", cMajor).text() == "ii");
     CHECK(numeral("G7", cMajor).text() == "V7");
@@ -69,7 +69,7 @@ TEST_CASE("diatonic chords get case and quality marks and degrees", "[roman]")
 
 TEST_CASE("the major-of-tonic reference measures borrowed chords against major", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     constexpr DisplayOptions kOptions{.numeralReference = NumeralReference::MajorOfTonic};
     const auto flatSeven = numeral("Bb", cMajor, kOptions);
     CHECK(flatSeven.text() == "bVII");
@@ -104,7 +104,7 @@ TEST_CASE("the current-scale reference measures against the key's own scale", "[
 
 TEST_CASE("inversions use figured bass or slash degrees", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("C/E", cMajor).text() == "I6");
     CHECK(numeral("C/E", cMajor).inversion == 1);
     CHECK(numeral("C/G", cMajor).text() == "I64");
@@ -124,7 +124,7 @@ TEST_CASE("inversions use figured bass or slash degrees", "[roman]")
 
 TEST_CASE("degrees have function names", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("G", cMajor).function == FunctionName::Dominant);
     CHECK(numeral("Bdim", cMajor).function == FunctionName::LeadingTone);
     CHECK(numeral("F", cMajor).function == FunctionName::Subdominant);
@@ -134,7 +134,7 @@ TEST_CASE("degrees have function names", "[roman]")
 
 TEST_CASE("roman numerals parse into chords", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     const auto chords = parseNumerals("ii7 V7 Imaj7", cMajor, {});
     REQUIRE(chords.has_value());
     REQUIRE(chords->size() == 3);
@@ -162,7 +162,7 @@ TEST_CASE("roman numerals parse into chords", "[roman]")
 
 TEST_CASE("roman numeral parse errors point at the token", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(parseNumerals("X", cMajor, {}).error().position == 0);
     CHECK(parseNumerals("ii7 Q", cMajor, {}).error().position == 4);
     CHECK(parseNumerals("V7/x", cMajor, {}).error().position == 3);
@@ -172,7 +172,7 @@ TEST_CASE("roman numeral parse errors point at the token", "[roman]")
 
 TEST_CASE("rendered numerals parse back to the same chord", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     for (const std::string text :
          {"I",   "ii",  "iii",   "IV",    "V7",    "vi",  "vii°",   "bVII", "I6",   "I64", "V65",
           "V43", "V42", "Imaj7", "viiø7", "vii°7", "ii9", "V7sus4", "iv",   "bIII", "I+"})
@@ -186,7 +186,7 @@ TEST_CASE("rendered numerals parse back to the same chord", "[roman]")
 
 TEST_CASE("sixth chords are written so they do not read as inversions", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("C6", cMajor).text() == "I(6)");
     CHECK(numeral("Cm6", cMajor).text() == "i(6)");
 
@@ -205,7 +205,6 @@ TEST_CASE("sixth chords are written so they do not read as inversions", "[roman]
 
 TEST_CASE("seventh-chord inversion figures accept every major marker", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
     for (const std::string marker : {"maj", "Maj", "MAJ", "ma", "Ma", "M", "Δ", "△", "^"})
     {
         for (const auto& [figure, symbol] : std::array<std::pair<std::string_view, std::string_view>, 3>{
@@ -213,7 +212,7 @@ TEST_CASE("seventh-chord inversion figures accept every major marker", "[roman]"
         {
             const auto text = "V" + marker + std::string(figure);
             INFO(text);
-            const auto chords = parseNumerals(text, cMajor, {});
+            const auto chords = parseNumerals(text, cMajor(), {});
             REQUIRE(chords.has_value());
             CHECK(chords->front() == chordOf(symbol));
         }
@@ -222,7 +221,7 @@ TEST_CASE("seventh-chord inversion figures accept every major marker", "[roman]"
 
 TEST_CASE("two-note chords on every degree render numerals that parse back", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("G5", cMajor).text() == "V5");
     CHECK(numeral("Cno5", cMajor).text() == "Ino5");
     CHECK(numeral("Dmno5", cMajor).text() == "iino5");
@@ -276,7 +275,7 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
             {
                 const DisplayOptions options{
                     .symbolStyle = symbolStyle, .accidentals = accidentals, .numeralReference = reference};
-                roundTrips(key(Letter::C, 0, "major"), options);
+                roundTrips(cMajor(), options);
                 roundTrips(key(Letter::A, 0, "aeolian"), options);
             }
         }
@@ -285,7 +284,7 @@ TEST_CASE("every catalogue quality on every degree renders a numeral that parses
 
 TEST_CASE("chords without a catalogue quality are written as changes that parse back", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     const auto& catalogue = testCatalogue();
     constexpr DisplayOptions kOptions{.secondaryNumerals = false};
     for (const auto& [symbol, text] :
@@ -308,17 +307,16 @@ TEST_CASE("chords without a catalogue quality are written as changes that parse 
 
 TEST_CASE("chords with an uncatalogued spelling render numerals that parse back", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
     for (const std::string_view symbol : {"C7#5b5", "Cdim7#5", "Cdim7(add4)(add6)", "Cm9b11#5b9"})
     {
         INFO(symbol);
-        checkRoundTrip(chordOf(symbol), cMajor);
+        checkRoundTrip(chordOf(symbol), cMajor());
     }
 }
 
 TEST_CASE("secondary numerals parse in the key of their target", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(parseNumerals("V7/V", cMajor, {}).value().front() == chordOf("D7"));
     CHECK(parseNumerals("V/vi", cMajor, {}).value().front() == chordOf("E"));
     CHECK(parseNumerals("V/#iv", cMajor, {}).value().front() == chordOf("C#"));
@@ -335,21 +333,21 @@ TEST_CASE("secondary numerals parse in the key of their target", "[roman]")
 
 TEST_CASE("errors inside a secondary numeral report the whole token", "[roman]")
 {
-    const auto error = parseNumerals("ii V7x/V", key(Letter::C, 0, "major"), {}).error();
+    const auto error = parseNumerals("ii V7x/V", cMajor(), {}).error();
     CHECK(error.token == "V7x/V");
     CHECK(error.position == 4);
 }
 
 TEST_CASE("secondary numerals allow one slash level", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(parseNumerals("V/V/V", cMajor, {}).error().position == 2);
     CHECK(parseNumerals("ii V/x", cMajor, {}).error().position == 5);
 }
 
 TEST_CASE("applied dominants and leading-tone chords render as secondary numerals", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("D7", cMajor).text() == "V7/V");
     CHECK(numeral("E", cMajor).text() == "V/vi");
     CHECK(numeral("A7", cMajor).text() == "V7/ii");
@@ -370,7 +368,7 @@ TEST_CASE("applied dominants and leading-tone chords render as secondary numeral
 
 TEST_CASE("chords that are diatonic or not applied keep their plain numerals", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("G7", cMajor).text() == "V7");
     CHECK_FALSE(numeral("G7", cMajor).secondary.has_value());
     CHECK(numeral("Bdim", cMajor).text() == "vii°");
@@ -390,6 +388,7 @@ TEST_CASE("chords that are diatonic or not applied keep their plain numerals", "
 
 TEST_CASE("secondary targets follow the key and the reference convention", "[roman]")
 {
+    const auto cMajor = testdata::cMajor();
     const auto cMinor = key(Letter::C, 0, "aeolian");
     CHECK(numeral("D7", cMinor).text() == "V7/v");
     CHECK(numeral("F7", cMinor).text() == "V7/VII");
@@ -402,9 +401,9 @@ TEST_CASE("secondary targets follow the key and the reference convention", "[rom
     CHECK(numeral("F7", cMinor, kUnicode).text() == "V7/♭VII");
 
     constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
-    CHECK(numeral("D7/F#", key(Letter::C, 0, "major"), kSlash).text() == "V7/3/V");
-    CHECK(numeral("D/A", key(Letter::C, 0, "major"), kSlash).text() == "V/5/V");
-    CHECK(parseNumerals("V7/3/V", key(Letter::C, 0, "major"), kSlash).value().front() == chordOf("D7/F#"));
+    CHECK(numeral("D7/F#", cMajor, kSlash).text() == "V7/3/V");
+    CHECK(numeral("D/A", cMajor, kSlash).text() == "V/5/V");
+    CHECK(parseNumerals("V7/3/V", cMajor, kSlash).value().front() == chordOf("D7/F#"));
 }
 
 TEST_CASE("major triads on the tonic and the fourth stay plain in minor keys", "[roman]")
@@ -424,7 +423,7 @@ TEST_CASE("applied chords on chromatic roots render numerals that parse back", "
 {
     std::int32_t secondaryCount = 0;
 
-    for (const auto& scale : {key(Letter::C, 0, "major"), key(Letter::A, 0, "aeolian")})
+    for (const auto& scale : {cMajor(), key(Letter::A, 0, "aeolian")})
     {
         for (const auto reference : {NumeralReference::MajorOfTonic, NumeralReference::CurrentScale})
         {
@@ -471,7 +470,7 @@ TEST_CASE("diatonic chords never render as secondary numerals", "[roman]")
 
 TEST_CASE("numeral parts split the degree from its quality", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("Cmaj7", cMajor).parts == NumeralText{.base = "I", .raised = "maj7"});
     CHECK(numeral("Bm7b5", cMajor).parts == NumeralText{.base = "vii", .raised = "ø7"});
     CHECK(numeral("Bdim", cMajor).parts == NumeralText{.base = "vii", .raised = "°"});
@@ -479,14 +478,14 @@ TEST_CASE("numeral parts split the degree from its quality", "[roman]")
 
 TEST_CASE("a numeral without a quality has no raised part", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("Am", cMajor).parts == NumeralText{.base = "vi"});
     CHECK(numeral("Bb", cMajor).parts == NumeralText{.base = "bVII"});
 }
 
 TEST_CASE("inversions are raised", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
     CHECK(numeral("C/E", cMajor).parts == NumeralText{.base = "I", .raised = "6"});
     CHECK(numeral("G7/B", cMajor).parts == NumeralText{.base = "V", .raised = "65"});
@@ -495,7 +494,7 @@ TEST_CASE("inversions are raised", "[roman]")
 
 TEST_CASE("a secondary target follows the raised part", "[roman]")
 {
-    const auto cMajor = key(Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeral("D7", cMajor).parts == NumeralText{.base = "V", .raised = "7", .target = "/V"});
     constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
     CHECK(numeral("D7/F#", cMajor, kSlash).parts == NumeralText{.base = "V", .raised = "7/3", .target = "/V"});

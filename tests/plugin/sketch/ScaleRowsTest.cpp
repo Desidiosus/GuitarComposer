@@ -36,17 +36,17 @@ TEST_CASE("chords rank the rows and count what fits", "[scale-rows]")
     CHECK(rows.front().notesFit == "7 of 7");
     CHECK(rows.front().chordsFit == "4 of 4");
     CHECK(rows.front().mode == "Major 1st");
-    CHECK(rows.front().scale == key(theory::Letter::C, 0, "major"));
+    CHECK(rows.front().scale == cMajor());
 }
 
 TEST_CASE("a note outside the scale counts against it", "[scale-rows]")
 {
     const auto rows = scaleRows(materialOf({"C", "F", "G", "Bb"}), {}, shippedCatalogue());
 
-    const auto cMajor = std::ranges::find(rows, key(theory::Letter::C, 0, "major"), &ScaleRow::scale);
-    REQUIRE(cMajor != rows.end());
-    CHECK(cMajor->notesFit == "7 of 8");
-    CHECK(cMajor->chordsFit == "3 of 4");
+    const auto cMajorRow = std::ranges::find(rows, cMajor(), &ScaleRow::scale);
+    REQUIRE(cMajorRow != rows.end());
+    CHECK(cMajorRow->notesFit == "7 of 8");
+    CHECK(cMajorRow->chordsFit == "3 of 4");
 }
 
 TEST_CASE("without chords every scale is listed with blank counts", "[scale-rows]")

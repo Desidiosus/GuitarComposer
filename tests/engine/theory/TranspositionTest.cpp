@@ -30,11 +30,12 @@ std::vector<std::string> namesOf(const std::vector<Chord>& chords)
 
 TEST_CASE("transposing moves the key and respells chords in it", "[transposition]")
 {
-    const auto moved = transpose(chordsOf({"C", "Am", "F", "G7"}), key(Letter::C, kNatural, "major"), 2);
+    const auto cMajor = testdata::cMajor();
+    const auto moved = transpose(chordsOf({"C", "Am", "F", "G7"}), cMajor, 2);
     CHECK(moved.key.tonic() == Note(Letter::D, kNatural));
     CHECK(moved.chords == chordsOf({"D", "Bm", "G", "A7"}));
 
-    const auto flatKey = transpose(chordsOf({"C", "G7/B", "Bb"}), key(Letter::C, kNatural, "major"), 1);
+    const auto flatKey = transpose(chordsOf({"C", "G7/B", "Bb"}), cMajor, 1);
     CHECK(flatKey.key.tonic() == Note(Letter::D, kFlat));
     CHECK(flatKey.chords == chordsOf({"Db", "Ab7/C", "Cb"}));
 
@@ -46,7 +47,7 @@ TEST_CASE("transposing moves the key and respells chords in it", "[transposition
 
 TEST_CASE("transposing up and back down restores the progression", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     const auto original = chordsOf({"C", "Em7/B", "F#dim7", "Bb", "G7sus4", "Fm/C"});
     for (std::int32_t semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
     {
@@ -60,7 +61,7 @@ TEST_CASE("transposing up and back down restores the progression", "[transpositi
 
 TEST_CASE("transposing keeps every chord's roman numeral", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     const auto original =
         chordsOf({"C", "Dm", "Em", "F", "G7", "Am", "Bb", "Fm", "D7", "E7/G#", "A7", "F#dim7", "C#dim7", "Bdim"});
     for (std::int32_t semitones = -kLargestTransposition; semitones <= kLargestTransposition; ++semitones)
@@ -78,7 +79,7 @@ TEST_CASE("transposing keeps every chord's roman numeral", "[transposition]")
 
 TEST_CASE("transposing avoids double accidentals by respelling in the key", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(transpose(chordsOf({"Eb"}), cMajor, 6).chords == chordsOf({"A"}));
     CHECK(transpose(chordsOf({"G#dim7"}), cMajor, -1).chords == chordsOf({"Gdim7"}));
     CHECK(transpose(chordsOf({"E7/G#"}), cMajor, -1).chords == chordsOf({"D#7/G"}));
@@ -87,7 +88,7 @@ TEST_CASE("transposing avoids double accidentals by respelling in the key", "[tr
 
 TEST_CASE("a bass in the key takes the key's spelling", "[transposition]")
 {
-    CHECK(transpose(chordsOf({"Ab/C"}), key(Letter::C, kNatural, "major"), 1).chords == chordsOf({"A/Db"}));
+    CHECK(transpose(chordsOf({"Ab/C"}), cMajor(), 1).chords == chordsOf({"A/Db"}));
     CHECK(changeKey(chordsOf({"E/G#"}), key(Letter::E, kNatural, "major"), key(Letter::A, kFlat, "major"),
                     KeyChange::Relabel)
               .chords == chordsOf({"E/Ab"}));
@@ -110,8 +111,8 @@ TEST_CASE("a key change either transposes or only relabels", "[transposition]")
         CHECK(relabelled.chords[index].pitchClasses() == chords[index].pitchClasses());
     }
 
-    const auto toMinor = changeKey(chordsOf({"C", "G"}), key(Letter::C, kNatural, "major"),
-                                   key(Letter::A, kNatural, "aeolian"), KeyChange::Transpose);
+    const auto toMinor =
+        changeKey(chordsOf({"C", "G"}), cMajor(), key(Letter::A, kNatural, "aeolian"), KeyChange::Transpose);
     CHECK(toMinor.chords == chordsOf({"A", "E"}));
 }
 
@@ -124,7 +125,7 @@ TEST_CASE("transposed notes stay in the MIDI range", "[transposition]")
 
 TEST_CASE("mapping to another scale moves notes by degree", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     const auto cMinor = key(Letter::C, kNatural, "aeolian");
     CHECK(mapNotesToScale(std::vector{60, 62, 64, 65, 67, 69, 71, 72}, cMajor, cMinor).value() ==
           std::vector{60, 62, 63, 65, 67, 68, 70, 72});
@@ -136,14 +137,13 @@ TEST_CASE("mapping to another scale moves notes by degree", "[transposition]")
 
 TEST_CASE("mapped notes stay within half an octave of the original", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
     const auto fSharpMajor = key(Letter::F, kSharp, "major");
     std::vector<std::int32_t> notes;
     for (std::int32_t note = 40; note < 90; ++note)
     {
         notes.push_back(note);
     }
-    const auto mapped = mapNotesToScale(notes, cMajor, fSharpMajor).value();
+    const auto mapped = mapNotesToScale(notes, cMajor(), fSharpMajor).value();
     for (std::size_t index = 0; index < notes.size(); ++index)
     {
         INFO(notes[index] << " -> " << mapped[index]);
@@ -154,8 +154,8 @@ TEST_CASE("mapped notes stay within half an octave of the original", "[transposi
 
 TEST_CASE("mapping chords renames them in the target scale", "[transposition]")
 {
-    const auto mapped = mapChordsToScale(chordsOf({"C", "Am", "F", "G7", "G/B"}), key(Letter::C, kNatural, "major"),
-                                         key(Letter::C, kNatural, "aeolian"));
+    const auto mapped =
+        mapChordsToScale(chordsOf({"C", "Am", "F", "G7", "G/B"}), cMajor(), key(Letter::C, kNatural, "aeolian"));
     REQUIRE(mapped.has_value());
     CHECK(mapped->key.tonic() == Note(Letter::C, kNatural));
     CHECK(namesOf(mapped->chords) == std::vector<std::string>{"Cm", "Ab", "Fm", "Gm7", "Gm/Bb"});
@@ -163,9 +163,8 @@ TEST_CASE("mapping chords renames them in the target scale", "[transposition]")
 
 TEST_CASE("mapping chords keeps their roots and extensions", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
     const auto cMinor = key(Letter::C, kNatural, "aeolian");
-    const auto mapped = mapChordsToScale(chordsOf({"C6", "C9"}), cMajor, cMinor);
+    const auto mapped = mapChordsToScale(chordsOf({"C6", "C9"}), cMajor(), cMinor);
     REQUIRE(mapped.has_value());
     CHECK(mapped->chords ==
           std::vector{Chord(Note(Letter::C, kNatural), {kMinorThird, kPerfectFifth, kMinorSixth}), chordOf("Cm9")});
@@ -173,13 +172,13 @@ TEST_CASE("mapping chords keeps their roots and extensions", "[transposition]")
 
 TEST_CASE("mapping refuses to merge two notes of a chord", "[transposition]")
 {
-    CHECK(mapChordsToScale(chordsOf({"C7#9"}), key(Letter::C, kNatural, "major"), key(Letter::C, kNatural, "aeolian"))
-              .error() == MappingError::ChordTonesMerge);
+    CHECK(mapChordsToScale(chordsOf({"C7#9"}), cMajor(), key(Letter::C, kNatural, "aeolian")).error() ==
+          MappingError::ChordTonesMerge);
 }
 
 TEST_CASE("mapping needs scales of the same size", "[transposition]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     const auto pentatonic = key(Letter::C, kNatural, "major-pentatonic");
     CHECK(mapNotesToScale(std::vector{60}, cMajor, pentatonic).error() == MappingError::ScaleSizesDiffer);
     CHECK(mapChordsToScale(chordsOf({"C"}), cMajor, pentatonic).error() == MappingError::ScaleSizesDiffer);

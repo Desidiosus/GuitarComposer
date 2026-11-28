@@ -33,6 +33,11 @@ inline guitarcomposer::theory::Scale key(const guitarcomposer::theory::Letter le
     return {guitarcomposer::theory::Note(letter, alteration), *shippedCatalogue().scale(scaleId)};
 }
 
+inline guitarcomposer::theory::Scale cMajor()
+{
+    return key(guitarcomposer::theory::Letter::C, 0, "major");
+}
+
 inline guitarcomposer::theory::Chord chordOf(const std::string_view text)
 {
     const auto parsed = guitarcomposer::theory::parseChord(text);

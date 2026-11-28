@@ -36,9 +36,4 @@ inline std::vector<std::string> namesOfChords(const std::initializer_list<std::s
            std::ranges::to<std::vector>();
 }
 
-inline guitarcomposer::theory::Scale cMajor()
-{
-    return key(guitarcomposer::theory::Letter::C, 0, "major");
-}
-
 } // namespace testdata

@@ -24,7 +24,7 @@ std::optional<TwoFive> twoFiveOf(const Scale& scale, const std::int32_t targetDe
 
 TEST_CASE("ii-V7 of a minor degree in C major", "[secondary]")
 {
-    const auto twoFive = twoFiveOf(key(Letter::C, kNatural, "major"), kSupertonic, Stack::Sevenths);
+    const auto twoFive = twoFiveOf(cMajor(), kSupertonic, Stack::Sevenths);
     REQUIRE(twoFive);
     CHECK(twoFive->preDominant == chordOf("Em7"));
     CHECK(twoFive->dominant == chordOf("A7"));
@@ -64,12 +64,12 @@ TEST_CASE("ii-V7 is respelled as a pair to avoid double accidentals", "[secondar
 
 TEST_CASE("no ii-V7 for a diminished target", "[secondary]")
 {
-    CHECK_FALSE(twoFiveOf(key(Letter::C, kNatural, "major"), kLeadingTone, Stack::Sevenths));
+    CHECK_FALSE(twoFiveOf(cMajor(), kLeadingTone, Stack::Sevenths));
 }
 
 TEST_CASE("no ii-V7 outside degrees one to seven", "[secondary]")
 {
-    const auto cMajor = key(Letter::C, kNatural, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK_FALSE(twoFiveOf(cMajor, kTonic - 1, Stack::Sevenths));
     CHECK_FALSE(twoFiveOf(cMajor, kLeadingTone + 1, Stack::Sevenths));
 }

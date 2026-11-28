@@ -38,7 +38,7 @@ std::vector<Chord> suggestedChords(const std::vector<Suggestion>& suggestions)
 
 std::vector<Chord> inCMajor(const std::string_view seed)
 {
-    return suggestedChords(suggest(seed, key(Letter::C, kNatural, "major"), SuggestionPool::InScale));
+    return suggestedChords(suggest(seed, cMajor(), SuggestionPool::InScale));
 }
 
 bool containsChord(const std::vector<Chord>& chords, const std::string_view symbol)
@@ -167,7 +167,7 @@ TEST_CASE("a seed with an outside note is off-scale", "[suggest]")
 
 TEST_CASE("degrees and sources are reported", "[suggest]")
 {
-    const auto suggestions = suggest("C", key(Letter::C, kNatural, "major"), SuggestionPool::InScale);
+    const auto suggestions = suggest("C", cMajor(), SuggestionPool::InScale);
     REQUIRE_FALSE(suggestions.empty());
     CHECK(suggestions.front().degree == kSubdominant);
     CHECK(suggestions.front().source == SuggestionSource::Diatonic);
@@ -175,7 +175,7 @@ TEST_CASE("degrees and sources are reported", "[suggest]")
 
 TEST_CASE("chromatic after G in C major", "[suggest]")
 {
-    const auto suggestions = suggest("G", key(Letter::C, kNatural, "major"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("G", cMajor(), SuggestionPool::Chromatic);
     CHECK(triadsOf(suggestedChords(suggestions)) ==
           chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
     const auto borrowed = borrowedSuggestions(triadSuggestionsOf(suggestions));

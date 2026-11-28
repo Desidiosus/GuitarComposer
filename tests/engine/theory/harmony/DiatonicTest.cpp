@@ -115,7 +115,7 @@ TEST_CASE("pentatonic and blues scales take their parent's chords", "[diatonic]"
     const auto aMinor = key(Letter::A, 0, "aeolian");
     CHECK(chordScaleOf(key(Letter::A, 0, "minor-pentatonic"), shippedCatalogue()) == aMinor);
     CHECK(chordScaleOf(key(Letter::A, 0, "blues"), shippedCatalogue()) == aMinor);
-    CHECK(chordScaleOf(key(Letter::C, 0, "major-pentatonic"), shippedCatalogue()) == key(Letter::C, 0, "major"));
+    CHECK(chordScaleOf(key(Letter::C, 0, "major-pentatonic"), shippedCatalogue()) == cMajor());
 }
 
 TEST_CASE("a pentatonic with a non-blue outside note keeps its own chords", "[diatonic]")

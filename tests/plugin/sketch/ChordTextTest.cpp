@@ -77,29 +77,27 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
 
 TEST_CASE("a slot numeral raises its quality", "[chord-text]")
 {
-    const auto numeral =
-        slotText(slot("G7", kCommonTimeBar), key(theory::Letter::C, 0, "major"), shippedCatalogue(), {}).numeral;
+    const auto numeral = slotText(slot("G7", kCommonTimeBar), cMajor(), shippedCatalogue(), {}).numeral;
     CHECK(numeral.base == "V");
     CHECK(numeral.raised == "7");
 }
 
 TEST_CASE("a chord shows its numeral in the scale", "[chord-text]")
 {
-    const auto cMajor = key(theory::Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     CHECK(numeralOf(slot("Am", kCommonTimeBar), cMajor) == "vi");
     CHECK(numeralOf(slot("G7", kCommonTimeBar), cMajor) == "V7");
 }
 
 TEST_CASE("rests and missing scales show no numeral", "[chord-text]")
 {
-    const auto cMajor = key(theory::Letter::C, 0, "major");
-    CHECK(numeralOf(noChord(kCommonTimeBar), cMajor).empty());
+    CHECK(numeralOf(noChord(kCommonTimeBar), cMajor()).empty());
     CHECK(numeralOf(slot("Am", kCommonTimeBar), std::nullopt).empty());
 }
 
 TEST_CASE("a single pitch shows no numeral", "[chord-text]")
 {
-    const auto cMajor = key(theory::Letter::C, 0, "major");
+    const auto cMajor = testdata::cMajor();
     const ChordSlot unison{.chord = SketchChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBar};
     const ChordSlot octave{.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar};
 

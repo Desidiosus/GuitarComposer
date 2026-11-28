@@ -30,7 +30,6 @@ Sketch sketchOf(const std::initializer_list<Section> sections)
     return {.scale = std::nullopt, .sections = sections};
 }
 
-const theory::Scale kCMajor = key(theory::Letter::C, 0, "major");
 const theory::Scale kAMinor = key(theory::Letter::A, 0, "aeolian");
 const theory::Scale kDDorian = key(theory::Letter::D, 0, "dorian");
 
@@ -43,7 +42,7 @@ TEST_CASE("an empty sketch has no song scale", "[song-scale]")
 
 TEST_CASE("C F G C detects C major", "[song-scale]")
 {
-    CHECK(songScale(sketchOf({sectionOf({"C", "F", "G", "C"})}), shippedCatalogue()) == kCMajor);
+    CHECK(songScale(sketchOf({sectionOf({"C", "F", "G", "C"})}), shippedCatalogue()) == cMajor());
 }
 
 TEST_CASE("Am F C G detects A minor", "[song-scale]")
@@ -86,7 +85,7 @@ TEST_CASE("rests are skipped", "[song-scale]")
 {
     auto withRest = sectionOf({"C", "F", "G", "C"});
     withRest.slots.insert(withRest.slots.begin() + 1, noChord(kCommonTimeBar));
-    CHECK(songScale(sketchOf({withRest}), shippedCatalogue()) == kCMajor);
+    CHECK(songScale(sketchOf({withRest}), shippedCatalogue()) == cMajor());
 
     const auto restsOnly = sketchOf({Section{.slots = {noChord(kCommonTimeBar), noChord(kCommonTimeBar)}}});
     CHECK_FALSE(songScale(restsOnly, shippedCatalogue()).has_value());
@@ -99,5 +98,5 @@ TEST_CASE("material can come from chosen sections", "[song-scale]")
     const auto sketch = sketchOf({minor, major});
     const std::array chosen{major.id};
 
-    CHECK(detectedScale(materialOf(sketch, chosen, shippedCatalogue()), shippedCatalogue()) == kCMajor);
+    CHECK(detectedScale(materialOf(sketch, chosen, shippedCatalogue()), shippedCatalogue()) == cMajor());
 }

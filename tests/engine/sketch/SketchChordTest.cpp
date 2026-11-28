@@ -67,7 +67,7 @@ TEST_CASE("a sketch chord follows the flats spelling setting", "[sketch-chord]")
 
 TEST_CASE("a chord without an agreeing name is named from its notes", "[sketch-chord]")
 {
-    const auto cMajor = key(theory::Letter::C, theory::kNatural, "major");
+    const auto cMajor = testdata::cMajor();
 
     CHECK(shownChord({.midiNotes = {kC3, kE3, kG3}}, cMajor, shippedCatalogue(), theory::DisplayOptions{}) ==
           chordOf("C"));
