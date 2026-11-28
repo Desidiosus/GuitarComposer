@@ -107,6 +107,16 @@ TEST_CASE("the long symbol style reads as pop", "[user-settings]")
     CHECK(settings->chordNames.symbolStyle == theory::SymbolStyle::Pop);
 }
 
+TEST_CASE("settings saved with removed choices still load", "[user-settings]")
+{
+    const auto settings = userSettingsFromJson(R"({
+        "chordNames": {"symbolStyle": "harte", "spelling": "flats", "numeralReference": "major"},
+        "hand": {"shapeStyle": "open"}
+    })");
+    REQUIRE(settings.has_value());
+    CHECK(*settings == UserSettings{});
+}
+
 TEST_CASE("chord names always use unicode slash bass c4 and slash degrees", "[user-settings]")
 {
     const auto display = displayOptionsOf({.symbolStyle = theory::SymbolStyle::Jazz});
