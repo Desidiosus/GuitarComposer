@@ -17,8 +17,8 @@ class ChordNameSettingsPage final : public SettingsPage
 
   private:
     ValueChoice<theory::SymbolStyle> symbolStyle_{
-        {{.value = theory::SymbolStyle::Pop, .option = {"Pop", textOf("Cmaj7 · Cm7♭5")}},
-         {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", textOf("CΔ7 · Cø7")}}}};
+        {{.value = theory::SymbolStyle::Pop, .option = {"Pop", textOf("Cmaj7, Cm7♭5")}},
+         {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", textOf("CΔ7, Cø7")}}}};
     Switch secondaryNumerals_;
 };
 
