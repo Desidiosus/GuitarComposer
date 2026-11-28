@@ -138,7 +138,6 @@ target_sources(GuitarComposer PRIVATE
     ui/settings/SettingRow.cpp
     ui/settings/SettingsPage.cpp
     ui/settings/GeneralSettingsPage.cpp
-    ui/settings/ChordNameSettingsPage.cpp
     ui/settings/GuitarSettingsPage.cpp
     ui/settings/SettingsPopup.cpp
     ui/MainEditor.cpp)

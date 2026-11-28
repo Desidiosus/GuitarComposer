@@ -2,7 +2,6 @@
 #pragma once
 
 #include "plugin/ui/components/IconButton.h"
-#include "plugin/ui/settings/ChordNameSettingsPage.h"
 #include "plugin/ui/settings/GeneralSettingsPage.h"
 #include "plugin/ui/settings/GuitarSettingsPage.h"
 
@@ -55,7 +54,6 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
 
     SharedUserSettings& settings_;
     GeneralSettingsPage general_;
-    ChordNameSettingsPage chordNames_;
     GuitarSettingsPage guitar_;
     PageTabs tabs_;
     Dialog dialog_{tabs_};

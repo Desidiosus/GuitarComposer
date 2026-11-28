@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/Utf8Text.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/ui/components/Switch.h"
 #include "plugin/ui/components/ValueChoice.h"
@@ -37,7 +38,11 @@ class GeneralSettingsPage final : public SettingsPage
     ValueChoice<ColourTheme> theme_{
         {{.value = ColourTheme::Dark, .option = {"Dark"}}, {.value = ColourTheme::Light, .option = {"Light"}}}};
     Switch statusBar_;
-    SettingRow& windowSizeRow_;
+    ValueChoice<theory::SymbolStyle> symbolStyle_{
+        {{.value = theory::SymbolStyle::Pop, .option = {"Pop", textOf("Cmaj7, Cm7♭5")}},
+         {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", textOf("CΔ7, Cø7")}}}};
+    Switch secondaryNumerals_;
+    SettingRow* windowSizeRow_ = nullptr;
 };
 
 } // namespace guitarcomposer::plugin

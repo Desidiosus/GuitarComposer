@@ -101,7 +101,7 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 }
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
-    : settings_(settings), general_(settings, std::move(window)), chordNames_(settings), guitar_(settings),
+    : settings_(settings), general_(settings, std::move(window)), guitar_(settings),
       closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kCloseButtonStyle)
 {
     settings_.addListener(*this);
@@ -111,7 +111,6 @@ SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window
     tabs_.setTabBarDepth(Metrics::kDialogTabBarHeight);
     tabs_.setIndent(Metrics::kDialogPadding);
     tabs_.addTab("General", juce::Colours::transparentBlack, &general_, false);
-    tabs_.addTab("Chord names", juce::Colours::transparentBlack, &chordNames_, false);
     tabs_.addTab("Guitar", juce::Colours::transparentBlack, &guitar_, false);
     closeButton_.onClick = [this] { close(); };
     title_.setBorderSize({});
@@ -159,7 +158,6 @@ void SettingsPopup::close()
 void SettingsPopup::refresh()
 {
     general_.refresh();
-    chordNames_.refresh();
     guitar_.refresh();
     resized();
 }
@@ -171,8 +169,7 @@ void SettingsPopup::paint(juce::Graphics& g)
 
 juce::Rectangle<std::int32_t> SettingsPopup::dialogBounds() const
 {
-    const std::int32_t pageHeight =
-        std::max({general_.preferredHeight(), chordNames_.preferredHeight(), guitar_.preferredHeight()});
+    const std::int32_t pageHeight = std::max(general_.preferredHeight(), guitar_.preferredHeight());
     const std::int32_t height =
         Metrics::kDialogHeaderHeight + Metrics::kDialogTabBarHeight + pageHeight + 4 * Metrics::kDialogPadding;
     return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());

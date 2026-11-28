@@ -32,11 +32,9 @@ std::vector<ValueChoice<FretboardColour, SwatchMenu>::Entry> fretboardColourEntr
 GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
     : SettingsPage(settings), fretboardColour_(fretboardColourEntries())
 {
-    addGroup("Hand");
+    addGroup("Fretboard");
     addRow("Left-handed", leftHanded_, "Flip fretboard and chord diagrams for a left-handed guitar.",
            [](auto& stored) -> auto& { return stored.leftHanded; });
-    addRow("Highest fret", highestFret_, "Shapes never go above this fret.",
-           [](auto& stored) -> auto& { return stored.hand.highestFret; });
     addRow("Frets on the neck", neckFrets_, "How many frets the fretboard shows.",
            [](auto& stored) -> auto& { return stored.fretboard.frets; });
     addRow("Fret spacing", fretSpacing_, "How fret widths shrink up the neck, like a real guitar or all the same.",
@@ -46,6 +44,8 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
     addRow("Fretboard colour", fretboardColour_, "The colour of scale and chord notes on the fretboard.",
            [](auto& stored) -> auto& { return stored.fretboard.colour; });
     addGroup("Shapes");
+    addRow("Highest fret", highestFret_, "Shapes never go above this fret.",
+           [](auto& stored) -> auto& { return stored.hand.highestFret; });
     addRow("Fret region", fretRegion_, "Prefer shapes between these frets.",
            [](auto& stored) -> auto& { return stored.hand.preferences.region; });
     addRow("Difficulty", difficulty_, "Which shape difficulties to suggest.",

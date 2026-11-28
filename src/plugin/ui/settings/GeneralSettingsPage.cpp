@@ -26,15 +26,22 @@ std::vector<ValueChoice<std::int32_t>::Entry> fontSizeEntries()
 
 GeneralSettingsPage::GeneralSettingsPage(SharedUserSettings& settings, WindowControls window)
     : SettingsPage(settings), window_(std::move(window)),
-      windowSize_([this](const WindowSize size) { window_.chooseSize(size); }), fontSize_(fontSizeEntries()),
-      windowSizeRow_(
-          addRow("Window size", windowSize_, "Resizes the plugin window. You can also drag the window's edge."))
+      windowSize_([this](const WindowSize size) { window_.chooseSize(size); }), fontSize_(fontSizeEntries())
 {
+    addGroup("Window");
+    windowSizeRow_ =
+        &addRow("Window size", windowSize_, "Resizes the plugin window. You can also drag the window's edge.");
     addRow("Font size", fontSize_, "Makes the text bigger or smaller.",
            [](auto& stored) -> auto& { return stored.window.fontPercent; });
     addRow("Theme", theme_, "Dark or light colours.", [](auto& stored) -> auto& { return stored.window.theme; });
     addRow("Status bar", statusBar_, "Shows a short hint here for whatever you point at.",
            [](auto& stored) -> auto& { return stored.window.statusBar; });
+    addGroup("Chord names");
+    addRow("Symbol style", symbolStyle_, "How chord names are written.",
+           [](auto& stored) -> auto& { return stored.chordNames.symbolStyle; });
+    addRow("Secondary numerals (V7/V)", secondaryNumerals_,
+           Hint{.label = "Secondary numerals", .text = "Write chords like D7 in C major as V7/V."},
+           [](auto& stored) -> auto& { return stored.chordNames.secondaryNumerals; });
 }
 
 void GeneralSettingsPage::refresh()
@@ -52,9 +59,9 @@ void GeneralSettingsPage::refreshCurrentSize()
 void GeneralSettingsPage::refreshWindowSizes()
 {
     const auto offered = offeredWindowSizes(window_.displaySize());
-    if (const bool anyOffered = !offered.empty(); windowSizeRow_.isVisible() != anyOffered)
+    if (const bool anyOffered = !offered.empty(); windowSizeRow_->isVisible() != anyOffered)
     {
-        windowSizeRow_.setVisible(anyOffered);
+        windowSizeRow_->setVisible(anyOffered);
         resized();
     }
     windowSize_.setOffered(offered);

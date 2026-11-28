@@ -21,7 +21,6 @@ class GuitarSettingsPage final : public SettingsPage
 
   private:
     Switch leftHanded_;
-    NumberStepper highestFret_{1, guitar::kFretLimit};
     NumberStepper neckFrets_{kMinNeckFrets, guitar::kFretLimit};
     ValueChoice<FretSpacing> fretSpacing_{{{.value = FretSpacing::Realistic, .option = {"Realistic"}},
                                            {.value = FretSpacing::Gentle, .option = {"Gentle"}},
@@ -29,6 +28,7 @@ class GuitarSettingsPage final : public SettingsPage
     ValueChoice<CapoLook> capoLook_{
         {{.value = CapoLook::Nut, .option = {"Nut"}}, {.value = CapoLook::Bar, .option = {"Bar on the neck"}}}};
     ValueChoice<FretboardColour, SwatchMenu> fretboardColour_;
+    NumberStepper highestFret_{1, guitar::kFretLimit};
     FretRegionChoice fretRegion_;
     DifficultyChips difficulty_;
     Switch partialShapes_;
