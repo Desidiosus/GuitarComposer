@@ -25,7 +25,6 @@ class ConfirmPopup final : public ModalPopup
     void close() override;
 
     void paint(juce::Graphics& g) override;
-    void focusOfChildComponentChanged(FocusChangeType cause) override;
     void resized() override;
     void parentSizeChanged() override;
 
@@ -33,7 +32,6 @@ class ConfirmPopup final : public ModalPopup
     [[nodiscard]] juce::Rectangle<std::int32_t> dialogArea() const override;
     bool dialogKeyPressed(const juce::KeyPress& key) override;
     void confirm();
-    void paintFocusRing(juce::Graphics& g) const;
 
     juce::String message_;
     std::function<void()> onConfirm_;

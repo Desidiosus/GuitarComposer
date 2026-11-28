@@ -14,8 +14,6 @@ namespace
 {
 
 constexpr std::int32_t kButtonWidth = 88;
-constexpr float kFocusRingGap = 2.0f;
-constexpr float kFocusRingWidth = 1.5f;
 
 } // namespace
 
@@ -105,25 +103,6 @@ void ConfirmPopup::paint(juce::Graphics& g)
     g.setFont(font);
     g.drawText(message_, box.reduced(padding).removeFromTop(juce::roundToInt(font.getHeight())),
                juce::Justification::centredLeft, true);
-    paintFocusRing(g);
-}
-
-void ConfirmPopup::paintFocusRing(juce::Graphics& g) const
-{
-    for (const auto* button : {&action_, &cancel_})
-    {
-        if (button->hasKeyboardFocus(false))
-        {
-            g.setColour(paletteOf(*this).selection);
-            g.drawRoundedRectangle(button->getBounds().toFloat().expanded(kFocusRingGap), Metrics::kCornerRadius,
-                                   kFocusRingWidth);
-        }
-    }
-}
-
-void ConfirmPopup::focusOfChildComponentChanged(FocusChangeType)
-{
-    repaint(dialogArea());
 }
 
 bool ConfirmPopup::dialogKeyPressed(const juce::KeyPress& key)
