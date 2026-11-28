@@ -18,13 +18,6 @@ inline constexpr std::int32_t kDefaultHighestFret = 12;
 inline constexpr std::int32_t kMinSoundingStrings = 3;
 inline constexpr std::int32_t kUnplayedStringsAllowed = 2;
 
-enum class ShapeStyle : std::uint8_t
-{
-    Either,
-    Open,
-    Barre
-};
-
 enum class Difficulty : std::uint8_t
 {
     Easy,
@@ -84,7 +77,6 @@ struct FretRegion
 
 struct ShapePreferences
 {
-    ShapeStyle style = ShapeStyle::Either;
     std::optional<FretRegion> region = {};
     DifficultySet difficulties = DifficultySet::all();
     bool partialShapes = false;

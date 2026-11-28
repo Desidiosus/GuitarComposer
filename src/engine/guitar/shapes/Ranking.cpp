@@ -39,20 +39,6 @@ std::int32_t sharedFingerCount(const Fingering& fingering)
         std::ranges::count_if(fingering.barres, [](const Barre& barre) { return barre.finger != 1; }));
 }
 
-bool againstStyle(const Shape& shape, const ShapeStyle style)
-{
-    switch (style)
-    {
-    case ShapeStyle::Open:
-        return !shape.usesOpenStrings();
-    case ShapeStyle::Barre:
-        return shape.usesOpenStrings();
-    case ShapeStyle::Either:
-        break;
-    }
-    return false;
-}
-
 std::int32_t fretsOutside(const Shape& shape, const Profile& profile)
 {
     const auto& region = profile.preferences.region;
@@ -115,7 +101,6 @@ ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFact
     tally.add("unplayed strings", weights.unplayedString * (shape.stringCount() - shape.soundingCount()));
     addMutedOuterStrings(tally, shape, facts, weights);
     tally.add("away from the nut", weights.nutDistanceFret * fretsAboveNut(shape));
-    tally.add("style", againstStyle(shape, profile.preferences.style) ? weights.againstStyle : 0.0);
     tally.add("region", weights.outsideRegionFret * fretsOutside(shape, profile));
     tally.add("familiar", facts.familiarity == Familiarity::Familiar ? -weights.familiar : 0.0);
     tally.add("known", facts.familiarity == Familiarity::Known ? -weights.known : 0.0);

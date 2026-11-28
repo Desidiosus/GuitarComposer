@@ -26,8 +26,6 @@ constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingP
                                                               {theory::SpellingPolicy::Flats, "flats"}}};
 constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
     {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
-constexpr Names<guitar::ShapeStyle, 3> kShapeStyles{
-    {{guitar::ShapeStyle::Either, "either"}, {guitar::ShapeStyle::Open, "open"}, {guitar::ShapeStyle::Barre, "barre"}}};
 constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
                                                          {guitar::Difficulty::Medium, "medium"},
                                                          {guitar::Difficulty::Hard, "hard"},
@@ -184,8 +182,7 @@ HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
     hand.highestFret = integerIn(object, "highestFret", 1, guitar::kFretLimit).value_or(hand.highestFret);
-    auto& [style, region, difficulties, partialShapes] = hand.preferences;
-    style = choice(object, "shapeStyle", kShapeStyles).value_or(style);
+    auto& [region, difficulties, partialShapes] = hand.preferences;
     difficulties = difficultiesFrom(object).value_or(difficulties);
     partialShapes = boolean(object, "partialShapes").value_or(partialShapes);
     region = regionFrom(object);
@@ -244,7 +241,7 @@ OrderedJson chordRowJson(const ChordRowSettings& chordRow)
 
 OrderedJson handJson(const HandSettings& hand)
 {
-    const auto& [style, region, difficulties, partialShapes] = hand.preferences;
+    const auto& [region, difficulties, partialShapes] = hand.preferences;
     auto names = OrderedJson::array();
     for (const auto& [level, name] : kDifficultyNames)
     {
@@ -259,7 +256,6 @@ OrderedJson handJson(const HandSettings& hand)
         regionJson = {{"low", region->low}, {"high", region->high}};
     }
     return {{"highestFret", hand.highestFret},
-            {"shapeStyle", nameOf(kShapeStyles, style)},
             {"difficulties", names},
             {"partialShapes", partialShapes},
             {"region", regionJson}};

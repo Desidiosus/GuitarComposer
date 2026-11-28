@@ -46,8 +46,6 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
     addRow("Fretboard colour", fretboardColour_, "The colour of scale and chord notes on the fretboard.",
            [](auto& stored) -> auto& { return stored.fretboard.colour; });
     addGroup("Shapes");
-    addRow("Shape style", shapeStyle_, "Prefer open chords, barre chords, or either.",
-           [](auto& stored) -> auto& { return stored.hand.preferences.style; });
     addRow("Fret region", fretRegion_, "Prefer shapes between these frets.",
            [](auto& stored) -> auto& { return stored.hand.preferences.region; });
     addRow("Difficulty", difficulty_, "Which shape difficulties to suggest.",

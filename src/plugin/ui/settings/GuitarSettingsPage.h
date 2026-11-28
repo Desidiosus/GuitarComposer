@@ -29,9 +29,6 @@ class GuitarSettingsPage final : public SettingsPage
     ValueChoice<CapoLook> capoLook_{
         {{.value = CapoLook::Nut, .option = {"Nut"}}, {.value = CapoLook::Bar, .option = {"Bar on the neck"}}}};
     ValueChoice<FretboardColour, SwatchMenu> fretboardColour_;
-    ValueChoice<guitar::ShapeStyle> shapeStyle_{{{.value = guitar::ShapeStyle::Either, .option = {"No preference"}},
-                                                 {.value = guitar::ShapeStyle::Open, .option = {"Open"}},
-                                                 {.value = guitar::ShapeStyle::Barre, .option = {"Barre"}}}};
     FretRegionChoice fretRegion_;
     DifficultyChips difficulty_;
     Switch partialShapes_;

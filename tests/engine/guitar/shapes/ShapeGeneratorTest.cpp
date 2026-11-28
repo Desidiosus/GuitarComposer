@@ -395,15 +395,6 @@ TEST_CASE("an E-shape barre stays medium up to the 12th fret", "[generator][pref
     CHECK(difficultyLevel(shapeDifficulty(barre, *fingering, weights), weights) == Difficulty::Medium);
 }
 
-TEST_CASE("the open or barre preference reorders shapes", "[generator][preferences]")
-{
-    const Profile barre{.preferences = {.style = ShapeStyle::Barre}};
-    CHECK_FALSE(shapesFor("C", barre).front().shape.usesOpenStrings());
-
-    const Profile open{.preferences = {.style = ShapeStyle::Open}};
-    CHECK(shapesFor("Bm", open).front().shape.usesOpenStrings());
-}
-
 TEST_CASE("a preferred region pulls shapes towards it", "[generator][preferences]")
 {
     const Profile region{.preferences = {.region = FretRegion{.low = 7, .high = 10}}};

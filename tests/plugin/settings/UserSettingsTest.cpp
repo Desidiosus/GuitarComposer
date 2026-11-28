@@ -85,7 +85,7 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     const auto settings = userSettingsFromJson(R"({
         "chordNames": {"symbolStyle": "jazz", "spelling": 3},
         "leftHanded": 1,
-        "hand": {"highestFret": "15", "shapeStyle": "barre", "difficulties": [], "region": {"low": 9, "high": 4}},
+        "hand": {"highestFret": "15", "partialShapes": true, "difficulties": [], "region": {"low": 9, "high": 4}},
         "knownShapes": ["nonsense", 5]
     })");
     REQUIRE(settings.has_value());
@@ -94,7 +94,7 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->chordNames.spelling == defaults.chordNames.spelling);
     CHECK(settings->leftHanded == defaults.leftHanded);
     CHECK(settings->hand.highestFret == defaults.hand.highestFret);
-    CHECK(settings->hand.preferences.style == guitar::ShapeStyle::Barre);
+    CHECK(settings->hand.preferences.partialShapes);
     CHECK(settings->hand.preferences.difficulties == defaults.hand.preferences.difficulties);
     CHECK(settings->hand.preferences.region == guitar::FretRegion{.low = 9, .high = 9 + guitar::kMinRegionFrets - 1});
     CHECK(settings->knownShapes.empty());

@@ -33,7 +33,6 @@ struct RankingWeights
     double mutedTopString = 1.0;
     double dyadHighBassString = 1.0;
     double nutDistanceFret = 0.1;
-    double againstStyle = 3.0;
     double outsideRegionFret = 0.5;
     double familiar = 2.0;
     double known = 4.0;
