@@ -66,14 +66,9 @@ void DifficultyChips::toggled(Chip& chip) const
     }
 }
 
-void DifficultyChips::Chip::paintButton(juce::Graphics& g, bool, bool)
+void DifficultyChips::Chip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
 {
-    const auto& palette = paletteOf(*this);
-    const bool on = getToggleState();
-    paintChip(g, *this,
-              {.fill = on ? palette.scaleNote : palette.raised,
-               .outline = on ? palette.scaleRoot : palette.outline,
-               .text = on ? palette.text : palette.dimText});
+    paintToggleChip(g, *this, isMouseOver);
 }
 
 } // namespace guitarcomposer::plugin
