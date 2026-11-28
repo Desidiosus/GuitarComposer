@@ -17,12 +17,6 @@ enum class SymbolStyle : std::uint8_t
     Harte
 };
 
-enum class NumeralReference : std::uint8_t
-{
-    MajorOfTonic,
-    CurrentScale
-};
-
 enum class InversionStyle : std::uint8_t
 {
     FiguredBass,
@@ -35,7 +29,6 @@ struct DisplayOptions
     Accidentals accidentals = Accidentals::Ascii;
     bool showSlashBass = true;
     OctaveConvention octaves = OctaveConvention::MiddleC4;
-    NumeralReference numeralReference = NumeralReference::CurrentScale;
     InversionStyle inversionStyle = InversionStyle::FiguredBass;
     bool secondaryNumerals = true;
 

@@ -10,9 +10,6 @@ ChordNameSettingsPage::ChordNameSettingsPage(SharedUserSettings& settings) : Set
     addRow("Symbol style", symbolStyle_, "How chord names are written.",
            [](auto& stored) -> auto& { return stored.chordNames.symbolStyle; });
     addGroup("Roman numerals");
-    addRow("Count from", numerals_,
-           Hint{.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."},
-           [](auto& stored) -> auto& { return stored.chordNames.numeralReference; });
     addRow("Secondary numerals (V7/V)", secondaryNumerals_,
            Hint{.label = "Secondary numerals", .text = "Write chords like D7 in C major as V7/V."},
            [](auto& stored) -> auto& { return stored.chordNames.secondaryNumerals; });

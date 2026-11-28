@@ -85,9 +85,7 @@ TEST_CASE("roman numerals agree with music21's analysis", "[golden]")
         const Scale key = goldenKey(entry);
         const Chord chord = goldenChord(entry);
 
-        const DisplayOptions options{.numeralReference =
-                                         major ? NumeralReference::MajorOfTonic : NumeralReference::CurrentScale};
-        const auto numeral = romanNumeral(chord, key, shippedCatalogue(), options);
+        const auto numeral = romanNumeral(chord, key, shippedCatalogue(), {});
 
         CHECK(numeral.degree == entry["degree"].get<std::int32_t>());
         CHECK(numeral.inversion == entry["inversion"].get<std::int32_t>());
@@ -117,12 +115,7 @@ TEST_CASE("secondary dominants agree with music21's analysis", "[golden]")
         CHECK(numeral.secondary->degree == entry["targetDegree"].get<std::int32_t>());
         CHECK(numeral.secondary->alteration == entry["targetAlteration"].get<std::int32_t>());
 
-        constexpr DisplayOptions kMajorOfTonic{.numeralReference = NumeralReference::MajorOfTonic};
-        const auto fromMajor = romanNumeral(chord, key, shippedCatalogue(), kMajorOfTonic);
-        const Interval toTarget = intervalBetween(key.tonic(), noteOf(entry["targetRoot"]));
-        CHECK(fromMajor.secondary == SecondaryTarget{.degree = toTarget.number(), .alteration = toTarget.alteration()});
-
-        const auto parsed = parseRoman(figure, key, shippedCatalogue(), {});
+        const auto parsed = parseRoman(figure, key, shippedCatalogue());
         REQUIRE(parsed.has_value());
         CHECK(parsed->front() == chord);
     }

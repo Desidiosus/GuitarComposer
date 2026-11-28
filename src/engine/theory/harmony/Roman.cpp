@@ -227,11 +227,6 @@ std::string_view figureText(const std::int32_t inversion, const bool seventh)
     return found == kFigures.end() ? "" : found->text;
 }
 
-bool measuresFromScale(const Scale& key, const DisplayOptions& options)
-{
-    return options.numeralReference == NumeralReference::CurrentScale && key.isHeptatonic();
-}
-
 struct NumeralDegree
 {
     std::int32_t degree;
@@ -284,10 +279,9 @@ std::string qualitySymbol(const std::string_view text, const bool upperCase, con
     return base + body;
 }
 
-Note numeralRoot(const Scale& key, const std::int32_t degree, const std::int32_t alteration,
-                 const DisplayOptions& options)
+Note numeralRoot(const Scale& key, const std::int32_t degree, const std::int32_t alteration)
 {
-    const std::int32_t scaleOffset = measuresFromScale(key, options) ? scaleAlteration(key, degree) : 0;
+    const std::int32_t scaleOffset = key.isHeptatonic() ? scaleAlteration(key, degree) : 0;
     return transpose(key.tonic(), Interval(degree, alteration + scaleOffset));
 }
 
@@ -328,13 +322,6 @@ std::optional<Scale> tonicisedKey(const Catalogue& catalogue, const Note tonic, 
         return std::nullopt;
     }
     return Scale(tonic, *type);
-}
-
-DisplayOptions appliedOptions(const DisplayOptions& options)
-{
-    DisplayOptions applied = options;
-    applied.numeralReference = NumeralReference::CurrentScale;
-    return applied;
 }
 
 struct TonicisableTriad
@@ -399,8 +386,7 @@ std::optional<SecondarySplit> splitSecondary(const std::string_view token)
                               .degree = numeral->degree, .alteration = alteration, .upperCase = numeral->upperCase}};
 }
 
-std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token, const Scale& key,
-                                                   const DisplayOptions& options)
+std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token, const Scale& key)
 {
     const auto [alteration, length] = detail::parseAccidentals(token);
     std::size_t position = length;
@@ -430,7 +416,7 @@ std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token,
         return parseFailure(position, token, "an inversion figure and a bass degree both set the bass");
     }
 
-    const Note root = numeralRoot(key, numeral->degree, alteration, options);
+    const Note root = numeralRoot(key, numeral->degree, alteration);
     const auto chord = detail::parseQuality(root, qualitySymbol(rest, numeral->upperCase, figure));
     if (!chord)
     {
@@ -454,12 +440,12 @@ std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token,
 }
 
 std::expected<Chord, ParseError> parseNumeral(const std::string_view token, const Scale& key,
-                                              const Catalogue& catalogue, const DisplayOptions& options)
+                                              const Catalogue& catalogue)
 {
     const auto secondary = splitSecondary(token);
     if (!secondary)
     {
-        return parsePlainNumeral(token, key, options);
+        return parsePlainNumeral(token, key);
     }
     const auto& target = secondary->target;
     if (!target)
@@ -472,13 +458,13 @@ std::expected<Chord, ParseError> parseNumeral(const std::string_view token, cons
         return parseFailure(inner->slash + 1, token, "a secondary numeral has one slash level");
     }
 
-    const Note targetRoot = numeralRoot(key, target->degree, target->alteration, options);
+    const Note targetRoot = numeralRoot(key, target->degree, target->alteration);
     const auto tonicised = tonicisedKey(catalogue, targetRoot, target->upperCase);
     if (!tonicised)
     {
         return parseFailure(secondary->slash + 1, token, "the catalogue has no scale to tonicise");
     }
-    auto chord = parsePlainNumeral(applied, *tonicised, appliedOptions(options));
+    auto chord = parsePlainNumeral(applied, *tonicised);
     if (!chord)
     {
         chord.error().token = std::string(token);
@@ -533,11 +519,11 @@ std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperC
     return suffix;
 }
 
-RomanNumeral numeralFields(const Chord& chord, const Scale& key, const DisplayOptions& options)
+RomanNumeral numeralFields(const Chord& chord, const Scale& key)
 {
     RomanNumeral result;
-    const bool fromScale = measuresFromScale(key, options);
-    result.fellBack = options.numeralReference == NumeralReference::CurrentScale && !fromScale;
+    const bool fromScale = key.isHeptatonic();
+    result.fellBack = !fromScale;
 
     const Interval fromTonic = intervalBetween(key.tonic(), chord.root());
     result.degree = fromTonic.number();
@@ -600,11 +586,10 @@ std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape,
     {
         return std::nullopt;
     }
-    const auto applied = appliedOptions(options);
-    const auto appliedNumeral = numeralFields(chord, *tonicised, applied);
+    const auto appliedNumeral = numeralFields(chord, *tonicised);
 
-    const auto targetNumeral = numeralFields(target->triad, key, options);
-    auto parts = plainNumeralParts(appliedNumeral, chord, shape, catalogue, applied);
+    const auto targetNumeral = numeralFields(target->triad, key);
+    auto parts = plainNumeralParts(appliedNumeral, chord, shape, catalogue, options);
     parts.target = "/" + numeralText(targetNumeral, options.accidentals);
     return Secondary{.parts = std::move(parts),
                      .targetDegree = {.degree = targetNumeral.degree, .alteration = targetNumeral.alteration}};
@@ -639,7 +624,7 @@ std::string_view functionNameText(const FunctionName name)
 RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue& catalogue,
                           const DisplayOptions& options)
 {
-    RomanNumeral result = numeralFields(chord, key, options);
+    RomanNumeral result = numeralFields(chord, key);
     const Shape shape = shapeOf(chord);
     if (auto secondary = secondaryNumeral(chord, shape, key, catalogue, options))
     {
@@ -652,10 +637,10 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
 }
 
 std::expected<std::vector<Chord>, ParseError> parseRoman(const std::string_view text, const Scale& key,
-                                                         const Catalogue& catalogue, const DisplayOptions& options)
+                                                         const Catalogue& catalogue)
 {
-    auto chords = parseTokens<Chord>(text, " ,", [&](const std::string_view token)
-                                     { return parseNumeral(token, key, catalogue, options); });
+    auto chords = parseTokens<Chord>(text, " ,",
+                                     [&](const std::string_view token) { return parseNumeral(token, key, catalogue); });
     if (chords && chords->empty())
     {
         return parseFailure(0, "", "no roman numerals");

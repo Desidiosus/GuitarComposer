@@ -20,9 +20,6 @@ class ChordNameSettingsPage final : public SettingsPage
         {{.value = theory::SymbolStyle::Pop, .option = {"Pop", textOf("Cmaj7 · Cm7♭5")}},
          {.value = theory::SymbolStyle::Jazz, .option = {"Jazz", textOf("CΔ7 · Cø7")}},
          {.value = theory::SymbolStyle::Harte, .option = {"Harte", textOf("C:maj7 · C:hdim7")}}}};
-    ValueChoice<theory::NumeralReference> numerals_{
-        {{.value = theory::NumeralReference::CurrentScale, .option = {"The current scale"}},
-         {.value = theory::NumeralReference::MajorOfTonic, .option = {"The major scale"}}}};
     Switch secondaryNumerals_;
 };
 

@@ -21,8 +21,6 @@ constexpr std::int32_t kJsonIndent = 2;
 
 constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{
     {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}, {theory::SymbolStyle::Harte, "harte"}}};
-constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
-    {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
 constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
                                                          {guitar::Difficulty::Medium, "medium"},
                                                          {guitar::Difficulty::Hard, "hard"},
@@ -124,7 +122,6 @@ ChordNameSettings chordNamesFrom(const Json& object)
 {
     ChordNameSettings names;
     names.symbolStyle = choice(object, "symbolStyle", kSymbolStyles).value_or(names.symbolStyle);
-    names.numeralReference = choice(object, "numeralReference", kNumeralReferences).value_or(names.numeralReference);
     names.secondaryNumerals = boolean(object, "secondaryNumerals").value_or(names.secondaryNumerals);
     return names;
 }
@@ -208,9 +205,7 @@ guitar::KnownShapes knownShapesFrom(const Json& object)
 
 OrderedJson chordNamesJson(const ChordNameSettings& names)
 {
-    return {{"symbolStyle", nameOf(kSymbolStyles, names.symbolStyle)},
-            {"numeralReference", nameOf(kNumeralReferences, names.numeralReference)},
-            {"secondaryNumerals", names.secondaryNumerals}};
+    return {{"symbolStyle", nameOf(kSymbolStyles, names.symbolStyle)}, {"secondaryNumerals", names.secondaryNumerals}};
 }
 
 OrderedJson windowJson(const WindowSettings& window)
@@ -326,7 +321,6 @@ theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)
             .accidentals = theory::Accidentals::Unicode,
             .showSlashBass = true,
             .octaves = theory::OctaveConvention::MiddleC4,
-            .numeralReference = names.numeralReference,
             .inversionStyle = theory::InversionStyle::SlashDegree,
             .secondaryNumerals = names.secondaryNumerals};
 }

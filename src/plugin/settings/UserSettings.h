@@ -20,7 +20,6 @@ namespace guitarcomposer::plugin
 struct ChordNameSettings
 {
     theory::SymbolStyle symbolStyle = theory::DisplayOptions{}.symbolStyle;
-    theory::NumeralReference numeralReference = theory::DisplayOptions{}.numeralReference;
     bool secondaryNumerals = theory::DisplayOptions{}.secondaryNumerals;
 
     bool operator==(const ChordNameSettings&) const = default;

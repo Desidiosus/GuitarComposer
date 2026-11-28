@@ -118,7 +118,7 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
     Analysis analysis;
     std::string text = "Key: " + theory::formatKey(key, options.accidentals) + "\n\nNumerals to chords:\n";
 
-    if (const auto numerals = theory::parseRoman(numeralsText, key, catalogue, options); !numerals)
+    if (const auto numerals = theory::parseRoman(numeralsText, key, catalogue); !numerals)
     {
         text += "  " + describeError(numerals.error()) + "\n";
     }
