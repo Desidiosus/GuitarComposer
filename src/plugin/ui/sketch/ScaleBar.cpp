@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <array>
 #include <functional>
-#include <string>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -44,7 +43,7 @@ constexpr float kTagHeightPerFontHeight = 1.6f;
 
 juce::String colourText(const ScaleColour colour)
 {
-    return juce::String(std::string(colourName(colour)));
+    return textOf(colourName(colour));
 }
 
 juce::String noChipsText(const ScaleColour colour)
@@ -239,8 +238,7 @@ void ScaleBar::showColourMenu()
                 colours.addItem(menuIdOf(colour), colourText(colour), true, colour == model_.colour);
             }
         }
-        menu.addSubMenu(juce::String(std::string(familyName(family))), colours, true, nullptr,
-                        familyOf(model_.colour) == family);
+        menu.addSubMenu(textOf(familyName(family)), colours, true, nullptr, familyOf(model_.colour) == family);
     }
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(chipType_.get()),
                        [safe = SafePointer(this)](const std::int32_t chosen)

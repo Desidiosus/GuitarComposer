@@ -3,6 +3,7 @@
 
 #include "BinaryData.h"
 #include "engine/sketch/Moods.h"
+#include "plugin/Utf8Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/Chip.h"
 
@@ -62,7 +63,7 @@ class MoodPicker::MoodList final : public Component
     {
         for (const auto word : sketch::kMoodWords)
         {
-            auto& chip = *chips_.emplace_back(std::make_unique<MoodChip>(juce::String(std::string(word))));
+            auto& chip = *chips_.emplace_back(std::make_unique<MoodChip>(textOf(word)));
             chip.onClick = [this, text = std::string(word)]
             {
                 if (owner_ != nullptr && owner_->callbacks_.toggled)

@@ -54,7 +54,7 @@ void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
         if (tuning.category != category)
         {
             category = tuning.category;
-            heading = juce::String(std::string(guitar::categoryName(tuning.category)));
+            heading = textOf(guitar::categoryName(tuning.category));
         }
         entries.push_back({.value = tuning, .label = tuningName(tuning), .heading = heading});
     }
