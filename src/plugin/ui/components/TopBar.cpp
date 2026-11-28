@@ -22,6 +22,7 @@ namespace
 {
 
 constexpr std::int32_t kHistoryButtonCount = 2;
+constexpr auto kMenuLabel = "Menu";
 constexpr auto kPanicLabel = "Stop all notes";
 constexpr auto kPreviewSoundLabel = "Preview sound";
 constexpr auto kFollowHostLabel = "Follow host";
@@ -83,7 +84,7 @@ void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::S
 }
 
 TopBar::TopBar(Callbacks callbacks)
-    : settings_("Settings", iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize), kToolbarButtonStyle),
+    : menu_(kMenuLabel, iconPath(BinaryData::menu_svg, BinaryData::menu_svgSize), kToolbarButtonStyle),
       tabs_(std::move(callbacks.viewChosen)),
       undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize), kToolbarButtonStyle),
       redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize), kToolbarButtonStyle),
@@ -100,7 +101,7 @@ TopBar::TopBar(Callbacks callbacks)
       signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.signatureTyped),
                                 juce::String("Type ") + kSignatureRule))
 {
-    settings_.onClick = std::move(callbacks.settings);
+    menu_.onClick = [this, settings = std::move(callbacks.settings)] { showMenu(settings); };
     undo_.onClick = std::move(callbacks.undo);
     redo_.onClick = std::move(callbacks.redo);
     previewSound_.onClick = [this, changed = std::move(callbacks.previewSoundChanged)]
@@ -114,11 +115,11 @@ TopBar::TopBar(Callbacks callbacks)
         showFollowHost(!followHostOn_);
         changed(followHostOn_);
     };
-    setHint(settings_, {.label = "Settings", .text = "Window size, colours, chord names and your guitar."});
+    setHint(menu_, {.label = kMenuLabel, .text = "Window size, colours, chord names and your guitar."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
     showHistory({});
     showPreviewSound(previewSoundOn_);
-    addAndMakeVisible(settings_);
+    addAndMakeVisible(menu_);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(undo_);
     addAndMakeVisible(redo_);
@@ -130,6 +131,13 @@ TopBar::TopBar(Callbacks callbacks)
     addAndMakeVisible(tempoUnit_);
     addAndMakeVisible(signature_);
     showFollowHost(followHostOn_);
+}
+
+void TopBar::showMenu(const std::function<void()>& settings)
+{
+    juce::PopupMenu menu;
+    menu.addItem("Settings", settings);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_));
 }
 
 void TopBar::showHistory(const sketch::StepNames& names)
@@ -207,7 +215,7 @@ void TopBar::paint(juce::Graphics& g)
 void TopBar::resized()
 {
     auto area = getLocalBounds().reduced(Metrics::kGap, Metrics::kGap / 2);
-    placeIconButton(area, settings_);
+    placeIconButton(area, menu_);
     placeIconButton(area, panic_, Edge::Right);
     placeIconButton(area, previewSound_, Edge::Right);
     placeText(area, signature_, kWidestSignature, Metrics::kGap);

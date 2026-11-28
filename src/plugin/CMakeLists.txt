@@ -29,7 +29,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/close.svg
         ${PROJECT_SOURCE_DIR}/data/icons/edit.svg
         ${PROJECT_SOURCE_DIR}/data/icons/expand_more.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/settings.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/menu.svg
         ${PROJECT_SOURCE_DIR}/data/icons/undo.svg
         ${PROJECT_SOURCE_DIR}/data/icons/redo.svg
         ${PROJECT_SOURCE_DIR}/data/icons/star.svg

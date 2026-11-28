@@ -56,12 +56,13 @@ class TopBar final : public juce::Component
         std::function<void(std::int32_t)> onChosen_;
     };
 
+    void showMenu(const std::function<void()>& settings);
     [[nodiscard]] std::int32_t tabsRight() const;
     void showFollowHost(bool on);
     void placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,
                    std::int32_t gapAfter);
 
-    IconButton settings_;
+    IconButton menu_;
     ViewTabs tabs_;
     IconButton undo_;
     IconButton redo_;
