@@ -19,6 +19,7 @@
 #include "plugin/sketch/ProjectSession.h"
 #include "plugin/sketch/ScaleColour.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/state/PluginState.h"
 
 #include <array>
 #include <atomic>
@@ -126,6 +127,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
+    [[nodiscard]] PluginState currentState() const;
+    void applyState(PluginState state);
     void setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
     /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
     void changeSaved(const std::function<bool()>& change);

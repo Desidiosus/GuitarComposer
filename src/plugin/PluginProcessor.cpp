@@ -444,20 +444,7 @@ void GuitarComposerProcessor::markProjectChanged()
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
-    PluginState state;
-    {
-        const juce::ScopedLock lock(stateLock_);
-        state.previewSound = previewSound_.load();
-        state.instrument = instrument_;
-        state.sketch = session_.sketch();
-        state.openSection = session_.openSection();
-        state.scaleColour = scaleColour_;
-        state.loopSection = loopSection_.load();
-        state.followHost = followHost_.load();
-        state.internalBpm = internalBpm_.load();
-        state.internalSignature = signatureOf(internalSignature_.load());
-    }
-    if (const auto xml = stateXml(state); xml != nullptr)
+    if (const auto xml = stateXml(currentState()); xml != nullptr)
     {
         copyXmlToBinary(*xml, destination);
     }
@@ -471,22 +458,40 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         return;
     }
 
-    auto restored = restoreState(*xml, embeddedTunings(), embeddedCatalogue());
-    if (!restored)
+    if (auto restored = restoreState(*xml, embeddedTunings(), embeddedCatalogue()))
     {
-        return;
+        applyState(std::move(*restored));
     }
+}
 
+PluginState GuitarComposerProcessor::currentState() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    PluginState state;
+    state.previewSound = previewSound_.load();
+    state.instrument = instrument_;
+    state.sketch = session_.sketch();
+    state.openSection = session_.openSection();
+    state.scaleColour = scaleColour_;
+    state.loopSection = loopSection_.load();
+    state.followHost = followHost_.load();
+    state.internalBpm = internalBpm_.load();
+    state.internalSignature = signatureOf(internalSignature_.load());
+    return state;
+}
+
+void GuitarComposerProcessor::applyState(PluginState state)
+{
     {
         const juce::ScopedLock lock(stateLock_);
-        instrument_ = restored->instrument;
-        session_.reset(std::move(restored->sketch), restored->openSection);
-        scaleColour_ = restored->scaleColour;
-        previewSound_.store(restored->previewSound);
-        loopSection_.store(restored->loopSection);
-        followHost_.store(restored->followHost);
-        internalBpm_.store(restored->internalBpm);
-        internalSignature_.store(rawOf(restored->internalSignature));
+        instrument_ = std::move(state.instrument);
+        session_.reset(std::move(state.sketch), state.openSection);
+        scaleColour_ = state.scaleColour;
+        previewSound_.store(state.previewSound);
+        loopSection_.store(state.loopSection);
+        followHost_.store(state.followHost);
+        internalBpm_.store(state.internalBpm);
+        internalSignature_.store(rawOf(state.internalSignature));
     }
     publishOpenSection();
     notifyListeners();
