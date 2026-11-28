@@ -9,6 +9,7 @@ namespace guitarcomposer::plugin
 ModalPopup::ModalPopup()
 {
     setWantsKeyboardFocus(true);
+    setFocusContainerType(FocusContainerType::keyboardFocusContainer);
 }
 
 void ModalPopup::showOnTop()
@@ -16,6 +17,15 @@ void ModalPopup::showOnTop()
     setVisible(true);
     toFront(true);
     grabKeyboardFocus();
+}
+
+void ModalPopup::moveFocusIntoDialog(const bool forwards)
+{
+    const auto controls = createKeyboardFocusTraverser()->getAllComponents(this);
+    if (!controls.empty())
+    {
+        (forwards ? controls.front() : controls.back())->grabKeyboardFocus();
+    }
 }
 
 void ModalPopup::close()
@@ -49,7 +59,12 @@ bool ModalPopup::keyPressed(const juce::KeyPress& key)
     }
     if (key.getKeyCode() == juce::KeyPress::tabKey)
     {
-        return false;
+        if (!hasKeyboardFocus(false))
+        {
+            return false;
+        }
+        moveFocusIntoDialog(!key.getModifiers().isShiftDown());
+        return true;
     }
     // Every other key stops here so nothing edits the sketch behind the popup.
     return true;

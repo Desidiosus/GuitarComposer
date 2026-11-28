@@ -22,6 +22,9 @@ class ModalPopup : public juce::Component
     void showOnTop();
     [[nodiscard]] virtual juce::Rectangle<std::int32_t> dialogArea() const = 0;
     virtual bool dialogKeyPressed(const juce::KeyPress&) { return false; }
+
+  private:
+    void moveFocusIntoDialog(bool forwards);
 };
 
 } // namespace guitarcomposer::plugin

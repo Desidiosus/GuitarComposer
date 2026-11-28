@@ -105,7 +105,6 @@ SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window
       closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kCloseButtonStyle)
 {
     settings_.addListener(*this);
-    setFocusContainerType(FocusContainerType::keyboardFocusContainer);
     tabs_.setOutline(0);
     tabs_.setTabBarDepth(Metrics::kDialogTabBarHeight);
     tabs_.setIndent(Metrics::kDialogPadding);
