@@ -111,11 +111,6 @@ bool ConfirmPopup::dialogKeyPressed(const juce::KeyPress& key)
         confirm();
         return true;
     }
-    if (key.getKeyCode() == juce::KeyPress::tabKey)
-    {
-        (action_.hasKeyboardFocus(false) ? cancel_ : action_).grabKeyboardFocus();
-        return true;
-    }
     return false;
 }
 
