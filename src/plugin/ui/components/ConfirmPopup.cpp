@@ -129,6 +129,14 @@ void ConfirmPopup::focusOfChildComponentChanged(FocusChangeType)
     repaint(boxArea());
 }
 
+void ConfirmPopup::mouseDown(const juce::MouseEvent& event)
+{
+    if (!boxArea().contains(event.getPosition()))
+    {
+        dismiss();
+    }
+}
+
 bool ConfirmPopup::keyPressed(const juce::KeyPress& key)
 {
     if (key == juce::KeyPress::escapeKey)

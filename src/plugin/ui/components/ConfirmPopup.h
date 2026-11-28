@@ -25,6 +25,7 @@ class ConfirmPopup final : public juce::Component
     void focusOfChildComponentChanged(FocusChangeType cause) override;
     void resized() override;
     bool keyPressed(const juce::KeyPress& key) override;
+    void mouseDown(const juce::MouseEvent& event) override;
     void parentSizeChanged() override;
 
   private:
