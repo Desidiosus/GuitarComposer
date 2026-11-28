@@ -492,24 +492,24 @@ void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
     }
 }
 
-SketchView::ViewState SketchView::readViewState() const
+SketchViewState SketchView::readViewState() const
 {
     auto state = processor_.userSettings().read(
         [](const UserSettings& stored)
         {
-            return ViewState{.hand = stored.hand,
-                             .fretboard = stored.fretboard,
-                             .leftHanded = stored.leftHanded,
-                             .chordNames = stored.chordNames,
-                             .chordRow = stored.chordRow,
-                             .profile = {},
-                             .sketch = {},
-                             .scale = {},
-                             .open = {},
-                             .selected = {},
-                             .rankedBy = {},
-                             .colour = {},
-                             .songMeter = {}};
+            return SketchViewState{.hand = stored.hand,
+                                   .fretboard = stored.fretboard,
+                                   .leftHanded = stored.leftHanded,
+                                   .chordNames = stored.chordNames,
+                                   .chordRow = stored.chordRow,
+                                   .profile = {},
+                                   .sketch = {},
+                                   .scale = {},
+                                   .open = {},
+                                   .selected = {},
+                                   .rankedBy = {},
+                                   .colour = {},
+                                   .songMeter = {}};
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
@@ -561,20 +561,20 @@ void SketchView::editNotesAt(const FretClick& click)
     audition(slot);
 }
 
-guitar::Profile SketchView::boardOf(const ViewState& state)
+guitar::Profile SketchView::boardOf(const SketchViewState& state)
 {
     auto board = state.profile;
     board.highestFret = state.fretboard.frets;
     return board;
 }
 
-const sketch::ChordSlot* SketchView::selectedSlot(const ViewState& state) const
+const sketch::ChordSlot* SketchView::selectedSlot(const SketchViewState& state) const
 {
     const auto& slots = sectionOpenIn(*state.sketch).slots;
     return selected_ && *selected_ < slots.size() ? &slots[*selected_] : nullptr;
 }
 
-std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) const
+std::optional<SelectedChord> SketchView::selectedChord(const SketchViewState& state) const
 {
     const auto* slot = selectedSlot(state);
     if (!slot)
@@ -591,7 +591,7 @@ std::optional<SelectedChord> SketchView::selectedChord(const ViewState& state) c
                          .problem = shape ? std::nullopt : std::optional(shape.error())};
 }
 
-NextChordPopup::Model SketchView::nextChordModel(const ViewState& state) const
+NextChordPopup::Model SketchView::nextChordModel(const SketchViewState& state) const
 {
     NextChordPopup::Model model{
         .seedName = {}, .pool = suggestionPool_, .chips = {}, .hasScale = state.scale.has_value()};
@@ -643,7 +643,7 @@ void SketchView::refreshNextChordIdeas()
 }
 
 // ReSharper disable CppUseStructuredBinding
-FretboardModel SketchView::fretboardModel(const ViewState& state) const
+FretboardModel SketchView::fretboardModel(const SketchViewState& state) const
 {
     const auto& profile = state.profile;
     const auto& look = state.fretboard;
@@ -708,12 +708,12 @@ void SketchView::refresh()
 }
 
 // A picked scale keeps the list still while the chords change.
-bool SketchView::rerankedByChords(const ViewState& state) const
+bool SketchView::rerankedByChords(const SketchViewState& state) const
 {
     return !state.sketch->scale && rankedChords_ != sketch::chordsIn(*state.sketch, state.rankedBy);
 }
 
-void SketchView::keepSectionChoices(ViewState& state)
+void SketchView::keepSectionChoices(SketchViewState& state)
 {
     selectedSections_ = stillSelected(selectedSections_, *state.sketch, state.open);
     rankedBy_ = existingSections(rankedBy_, *state.sketch);
@@ -721,7 +721,7 @@ void SketchView::keepSectionChoices(ViewState& state)
     state.rankedBy = rankedBy_;
 }
 
-ScaleBar::Model SketchView::scaleBarModel(const ViewState& state)
+ScaleBar::Model SketchView::scaleBarModel(const SketchViewState& state)
 {
     if (!state.scale)
     {

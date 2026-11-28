@@ -18,12 +18,12 @@
 #include "plugin/ui/sketch/ScaleBar.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SectionEditor.h"
+#include "plugin/ui/sketch/SketchViewState.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -48,25 +48,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    struct ViewState
-    {
-        HandSettings hand;
-        FretboardSettings fretboard;
-        bool leftHanded = false;
-        ChordNameSettings chordNames;
-        ChordRowSettings chordRow;
-        guitar::Profile profile;
-        std::shared_ptr<const sketch::Sketch> sketch;
-        std::optional<theory::Scale> scale;
-        sketch::SectionId open{};
-        std::vector<sketch::SectionId> selected;
-        std::vector<sketch::SectionId> rankedBy;
-        ScaleColour colour = kDefaultScaleColour;
-        analysis::Meter songMeter;
-
-        bool operator==(const ViewState&) const = default;
-    };
-
     struct Selection
     {
         sketch::SectionId open{};
@@ -78,9 +59,9 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
 
     void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
-    [[nodiscard]] ViewState readViewState() const;
+    [[nodiscard]] SketchViewState readViewState() const;
     void refresh();
-    void keepSectionChoices(ViewState& state);
+    void keepSectionChoices(SketchViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] LabelCallbacks labelCallbacks();
@@ -112,16 +93,16 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
-    [[nodiscard]] static guitar::Profile boardOf(const ViewState& state);
-    [[nodiscard]] const sketch::ChordSlot* selectedSlot(const ViewState& state) const;
-    [[nodiscard]] std::optional<SelectedChord> selectedChord(const ViewState& state) const;
-    [[nodiscard]] FretboardModel fretboardModel(const ViewState& state) const;
-    [[nodiscard]] NextChordPopup::Model nextChordModel(const ViewState& state) const;
+    [[nodiscard]] static guitar::Profile boardOf(const SketchViewState& state);
+    [[nodiscard]] const sketch::ChordSlot* selectedSlot(const SketchViewState& state) const;
+    [[nodiscard]] std::optional<SelectedChord> selectedChord(const SketchViewState& state) const;
+    [[nodiscard]] FretboardModel fretboardModel(const SketchViewState& state) const;
+    [[nodiscard]] NextChordPopup::Model nextChordModel(const SketchViewState& state) const;
     [[nodiscard]] NextChordPopup::Callbacks nextChordCallbacks();
     void setNextChordIdeasOpen(bool open);
     void refreshNextChordIdeas();
     void showSelectedChord();
-    [[nodiscard]] static ScaleBar::Model scaleBarModel(const ViewState& state);
+    [[nodiscard]] static ScaleBar::Model scaleBarModel(const SketchViewState& state);
     [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
     [[nodiscard]] ChordCards::Callbacks chordCardCallbacks();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
@@ -136,7 +117,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void showImportProblem(const juce::String& message);
     [[nodiscard]] ScalesPanel::Callbacks scalesPanelCallbacks();
     void showScaleRows();
-    [[nodiscard]] bool rerankedByChords(const ViewState& state) const;
+    [[nodiscard]] bool rerankedByChords(const SketchViewState& state) const;
     [[nodiscard]] std::string rankedByLine() const;
     [[nodiscard]] DetectChoices detectChoicesNow() const;
     void detectScaleFrom(std::vector<sketch::SectionId> sections);
@@ -159,7 +140,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
                                                   importProblem_.dismiss();
                                               }};
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
-    std::optional<ViewState> state_;
+    std::optional<SketchViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;
     theory::SuggestionPool suggestionPool_ = theory::SuggestionPool::InScale;
