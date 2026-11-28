@@ -32,6 +32,14 @@ void checkDefaultTransport(const PluginState& state)
 
 } // namespace
 
+TEST_CASE("a new project starts with one section that has an id", "[state]")
+{
+    const auto state = newProjectState();
+
+    REQUIRE(state.sketch.sections.size() == 1);
+    CHECK(state.sketch.sections.front().id != guitarcomposer::sketch::SectionId{});
+}
+
 TEST_CASE("the default state is versioned and never empty", "[state]")
 {
     const auto xml = stateXml({});

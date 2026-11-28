@@ -60,6 +60,13 @@ void restoreTransport(const juce::ValueTree& saved, PluginState& state)
 
 } // namespace
 
+PluginState newProjectState()
+{
+    PluginState state;
+    state.sketch = sketch::newSketch();
+    return state;
+}
+
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
 {
     juce::ValueTree tree(ids::kState,

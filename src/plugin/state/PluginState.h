@@ -46,6 +46,7 @@ struct PluginState
     analysis::TimeSignature internalSignature{};
 };
 
+PluginState newProjectState();
 std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state);
 std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
                                         const theory::Catalogue& catalogue);

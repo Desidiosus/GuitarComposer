@@ -4,6 +4,7 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/ui/SketchView.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/StatusBar.h"
 #include "plugin/ui/components/TopBar.h"
 #include "plugin/ui/library/ChordLibraryView.h"
@@ -44,6 +45,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     [[nodiscard]] WindowSize displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const;
     [[nodiscard]] WindowSize screenSize() const;
     [[nodiscard]] WindowSize displaySize() const;
+    void askToStartNewSketch();
     void showHistory();
     void showTransport();
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
@@ -62,7 +64,8 @@ class MainEditor final : public juce::AudioProcessorEditor,
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;
-    TopBar topBar_{{.settings = [this] { settingsPopup_.open(); },
+    TopBar topBar_{{.newSketch = [this] { askToStartNewSketch(); },
+                    .settings = [this] { settingsPopup_.open(); },
                     .viewChosen = [this](const std::int32_t index) { showView(index); },
                     .undo = [this] { sketchView_.undo(); },
                     .redo = [this] { sketchView_.redo(); },
@@ -79,6 +82,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
 #endif
     std::vector<Component*> views_;
     SettingsPopup settingsPopup_{processor_.userSettings(), windowControls()};
+    ConfirmPopup confirm_;
     StatusBar statusBar_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainEditor)

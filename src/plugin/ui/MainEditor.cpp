@@ -74,6 +74,15 @@ void MainEditor::showTransport()
     topBar_.showTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
 }
 
+void MainEditor::askToStartNewSketch()
+{
+    confirm_.show(
+        *this,
+        {.message = "Start a new sketch? Everything starts over, tuning and tempo included. You can't undo this.",
+         .action = "New sketch"},
+        [this] { processor_.startNewSketch(); });
+}
+
 void MainEditor::showHistory()
 {
     topBar_.showHistory(processor_.stepNames());

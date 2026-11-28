@@ -3,6 +3,7 @@
 
 #include "engine/math/FloatCompare.h"
 #include "plugin/EmbeddedData.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
@@ -41,7 +42,7 @@ GuitarComposerProcessor::GuitarComposerProcessor()
     labSettings_ = makeDefaultLabSettings();
 #endif
     userSettings_->addListener(*this);
-    publishOpenSection();
+    applyState(newProjectState());
     upkeep_.startTimerHz(kUpkeepPerSecond);
 }
 
@@ -462,6 +463,13 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
     {
         applyState(std::move(*restored));
     }
+}
+
+void GuitarComposerProcessor::startNewSketch()
+{
+    stopSection();
+    applyState(newProjectState());
+    markProjectChanged();
 }
 
 PluginState GuitarComposerProcessor::currentState() const

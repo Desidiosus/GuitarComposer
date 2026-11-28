@@ -6,7 +6,6 @@
 #include "engine/theory/Constants.h"
 #include "plugin/audio/AuditionPlayer.h"
 #include "plugin/audio/HostMeter.h"
-#include "plugin/audio/InternalTransport.h"
 #include "plugin/audio/NoteMerge.h"
 #include "plugin/audio/PreviewSynth.h"
 #include "plugin/audio/SectionPlayer.h"
@@ -111,6 +110,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void undo();
     void redo();
     sketch::StepNames stepNames() const;
+    /// Resets the whole project and clears the undo history.
+    void startNewSketch();
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
@@ -159,21 +160,21 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<RawSignature> hostSignature_{};
     static_assert(std::atomic<RawSignature>::is_always_lock_free);
     std::atomic<bool> panicRequested_{false};
-    std::atomic<bool> previewSound_{true};
-    std::atomic<bool> loopSection_{false};
-    std::atomic<bool> followHost_{true};
-    std::atomic<double> internalBpm_{kDefaultInternalBpm};
-    std::atomic<RawSignature> internalSignature_{rawOf({})};
+    std::atomic<bool> previewSound_;
+    std::atomic<bool> loopSection_;
+    std::atomic<bool> followHost_;
+    std::atomic<double> internalBpm_;
+    std::atomic<RawSignature> internalSignature_;
     std::atomic<std::uint64_t> changes_{0};
     analysis::TimeSignature reportedSignature_{};
-    bool previewWasOn_ = true;
+    bool previewWasOn_{};
     HeldNotes heldNotes_;
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     ProjectSession session_;
-    ScaleColour scaleColour_ = kDefaultScaleColour;
+    ScaleColour scaleColour_{};
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;

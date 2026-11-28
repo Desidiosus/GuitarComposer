@@ -19,6 +19,7 @@ class TopBar final : public juce::Component
   public:
     struct Callbacks
     {
+        std::function<void()> newSketch;
         std::function<void()> settings;
         std::function<void(std::int32_t)> viewChosen;
         std::function<void()> undo;
@@ -56,7 +57,6 @@ class TopBar final : public juce::Component
         std::function<void(std::int32_t)> onChosen_;
     };
 
-    void showMenu(const std::function<void()>& settings);
     [[nodiscard]] std::int32_t tabsRight() const;
     void showFollowHost(bool on);
     void placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,

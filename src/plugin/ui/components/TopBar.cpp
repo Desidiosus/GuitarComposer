@@ -101,7 +101,13 @@ TopBar::TopBar(Callbacks callbacks)
       signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.signatureTyped),
                                 juce::String("Type ") + kSignatureRule))
 {
-    menu_.onClick = [this, settings = std::move(callbacks.settings)] { showMenu(settings); };
+    menu_.onClick = [this, newSketch = std::move(callbacks.newSketch), settings = std::move(callbacks.settings)]
+    {
+        juce::PopupMenu menu;
+        menu.addItem("New sketch", newSketch);
+        menu.addItem("Settings", settings);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_));
+    };
     undo_.onClick = std::move(callbacks.undo);
     redo_.onClick = std::move(callbacks.redo);
     previewSound_.onClick = [this, changed = std::move(callbacks.previewSoundChanged)]
@@ -115,7 +121,7 @@ TopBar::TopBar(Callbacks callbacks)
         showFollowHost(!followHostOn_);
         changed(followHostOn_);
     };
-    setHint(menu_, {.label = kMenuLabel, .text = "Window size, colours, chord names and your guitar."});
+    setHint(menu_, {.label = kMenuLabel, .text = "Start a new sketch or open the settings."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
     showHistory({});
     showPreviewSound(previewSoundOn_);
@@ -131,13 +137,6 @@ TopBar::TopBar(Callbacks callbacks)
     addAndMakeVisible(tempoUnit_);
     addAndMakeVisible(signature_);
     showFollowHost(followHostOn_);
-}
-
-void TopBar::showMenu(const std::function<void()>& settings)
-{
-    juce::PopupMenu menu;
-    menu.addItem("Settings", settings);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_));
 }
 
 void TopBar::showHistory(const sketch::StepNames& names)
