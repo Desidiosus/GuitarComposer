@@ -27,7 +27,6 @@ struct SketchViewState
     std::optional<theory::Scale> scale;
     sketch::SectionId open{};
     std::vector<sketch::SectionId> selected;
-    std::vector<sketch::SectionId> rankedBy;
     ScaleColour colour = kDefaultScaleColour;
     analysis::Meter songMeter;
 

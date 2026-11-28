@@ -8,14 +8,12 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
-#include "plugin/sketch/ScaleRows.h"
-#include "plugin/sketch/SectionSelection.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/BottomPanel.h"
 #include "plugin/ui/sketch/ChordIdeas.h"
-#include "plugin/ui/sketch/ScalesPanel.h"
+#include "plugin/ui/sketch/ScaleChoices.h"
 #include "plugin/ui/sketch/SectionEditor.h"
 #include "plugin/ui/sketch/SketchViewState.h"
 
@@ -24,7 +22,6 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -67,6 +64,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks();
     [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks();
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
+    [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
     void showPlayback();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
@@ -106,22 +104,13 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void importIntoRow(const juce::File& file, std::size_t boundary);
     void reportLeftOut(std::size_t leftOut);
     void showImportProblem(const juce::String& message);
-    [[nodiscard]] ScalesPanel::Callbacks scalesPanelCallbacks();
-    void showScaleRows();
-    [[nodiscard]] bool rerankedByChords(const SketchViewState& state) const;
-    [[nodiscard]] std::string rankedByLine() const;
-    [[nodiscard]] DetectChoices detectChoicesNow() const;
-    void detectScaleFrom(std::vector<sketch::SectionId> sections);
-    void pickScale(const theory::Scale& scale);
-    void setSongScale(std::string_view stepName, const theory::Scale& scale);
-    void auditionScale(const theory::Scale& scale) const;
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
     ChordIdeas chordIdeas_;
     SectionEditor editor_;
-    ScalesPanel scalesPanel_;
-    BottomPanel bottomPanel_{scalesPanel_};
+    ScaleChoices scaleChoices_;
+    BottomPanel bottomPanel_{scaleChoices_.panel()};
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]
@@ -132,13 +121,10 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<SketchViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
-    theory::ScaleFilters scaleFilters_;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
     // View state, outside undo and not saved.
     std::vector<sketch::SectionId> selectedSections_;
-    std::vector<sketch::SectionId> rankedBy_;
-    std::optional<std::vector<sketch::SketchChord>> rankedChords_;
     std::optional<Selection> scrolledSelection_;
 };
 

@@ -7,16 +7,15 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/midi/MidiImport.h"
-#include "plugin/midi/ScaleRun.h"
 #include "plugin/midi/SectionClip.h"
 #include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/sketch/SectionSelection.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
 #include <optional>
-#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -42,8 +41,6 @@ constexpr std::string_view kChangeMoodStep = "Change mood";
 constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
 constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
-constexpr std::string_view kChangeScaleStep = "Change scale";
-constexpr std::string_view kDetectScaleStep = "Detect scale";
 constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr auto kNoChordsInFile = "This file has no chords to import.";
 constexpr auto kNoRoomForSection = "There's no room for another section.";
@@ -81,19 +78,6 @@ SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId
                               .hasChords = sketch::hasChords(section)});
     }
     return model;
-}
-
-std::vector<std::string> sectionNames(const sketch::Sketch& sketch, const std::vector<sketch::SectionId>& ids)
-{
-    std::vector<std::string> names;
-    for (const auto& section : sketch.sections)
-    {
-        if (std::ranges::contains(ids, section.id))
-        {
-            names.push_back(section.name);
-        }
-    }
-    return names;
 }
 
 } // namespace
@@ -141,7 +125,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
           [this](const GridStep grid)
           { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); },
           [this](const bool open) { chordIdeas_.setPopupOpen(open); }),
-      scalesPanel_(scalesPanelCallbacks(), embeddedCatalogue())
+      scaleChoices_(processor, scaleChoicesCallbacks())
 {
     addAndMakeVisible(fretboard_);
     addAndMakeVisible(chordIdeas_.scaleBar());
@@ -212,7 +196,7 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
                 selectedSections_ = toggledSelection(selectedSections_, id, processor_.openSection());
                 refresh();
             },
-            .detectAsked = [this](const sketch::SectionId id) { detectScaleFrom({id}); },
+            .detectAsked = [this](const sketch::SectionId id) { scaleChoices_.detectFrom({id}); },
             .added = [this] { addSection(); },
             .renamed = [this](const sketch::SectionId id, const std::string& name) { renameSection(id, name); },
             .duplicated = [this](const sketch::SectionId id) { duplicateSection(id); },
@@ -242,9 +226,14 @@ ChordIdeas::Callbacks SketchView::chordIdeasCallbacks()
                 [this]
             {
                 bottomPanel_.show(BottomTab::Scales);
-                scalesPanel_.scrollToCurrentScale();
+                scaleChoices_.panel().scrollToCurrentScale();
             },
             .popupOpenChanged = [this](const bool open) { editor_.showIdeasOpen(open); }};
+}
+
+ScaleChoices::Callbacks SketchView::scaleChoicesCallbacks()
+{
+    return {.editStarted = [this] { editor_.finishTyping(); }, .edited = [this] { refresh(); }};
 }
 
 void SketchView::showPlayback()
@@ -518,7 +507,6 @@ SketchViewState SketchView::readViewState() const
                                    .scale = {},
                                    .open = {},
                                    .selected = {},
-                                   .rankedBy = {},
                                    .colour = {},
                                    .songMeter = {}};
         });
@@ -649,36 +637,20 @@ void SketchView::refresh()
     {
         return;
     }
-    const bool rowsChanged = !state_ || state_->rankedBy != state.rankedBy || rerankedByChords(state);
     state_ = std::move(state);
     editor_.setModel(tabsModel(*state_->sketch, state_->open, state_->selected),
                      chordRowModel(state_->scale, sectionOpenIn(*state_->sketch), state_->songMeter, state_->chordNames,
                                    state_->chordRow.grid));
     chordIdeas_.show(*state_, selectedSlot(*state_));
-    if (rowsChanged)
-    {
-        showScaleRows();
-    }
-    else
-    {
-        scalesPanel_.setStatus(state_->scale, rankedByLine(), detectChoicesNow());
-    }
+    scaleChoices_.show(*state_);
     showSelectedChord();
     resized();
-}
-
-// A picked scale keeps the list still while the chords change.
-bool SketchView::rerankedByChords(const SketchViewState& state) const
-{
-    return !state.sketch->scale && rankedChords_ != sketch::chordsIn(*state.sketch, state.rankedBy);
 }
 
 void SketchView::keepSectionChoices(SketchViewState& state)
 {
     selectedSections_ = stillSelected(selectedSections_, *state.sketch, state.open);
-    rankedBy_ = existingSections(rankedBy_, *state.sketch);
     state.selected = selectedSections_;
-    state.rankedBy = rankedBy_;
 }
 
 void SketchView::showImportProblem(const juce::String& message)
@@ -776,81 +748,6 @@ void SketchView::dropChip(const RowDrop drop)
     {
         editor_.selectAndShow(drop.index);
     }
-}
-
-ScalesPanel::Callbacks SketchView::scalesPanelCallbacks()
-{
-    return {.filtersChanged =
-                [this](const theory::ScaleFilters& filters)
-            {
-                scaleFilters_ = filters;
-                showScaleRows();
-            },
-            .picked = [this](const theory::Scale& scale) { pickScale(scale); },
-            .auditioned = [this](const theory::Scale& scale) { auditionScale(scale); },
-            .detect = [this](const DetectSource source)
-            { detectScaleFrom(detectSections(source, processor_.openSection(), selectedSections_)); }};
-}
-
-void SketchView::showScaleRows()
-{
-    if (!state_)
-    {
-        return;
-    }
-    const auto& catalogue = embeddedCatalogue();
-    rankedChords_ = sketch::chordsIn(*state_->sketch, state_->rankedBy);
-    scalesPanel_.setModel(
-        {.rows = scaleRows(sketch::materialOf(*state_->sketch, state_->rankedBy, catalogue), scaleFilters_, catalogue),
-         .current = state_->scale,
-         .rankedBy = rankedByLine(),
-         .detect = detectChoicesNow()});
-}
-
-std::string SketchView::rankedByLine() const
-{
-    return rankedByText(sectionNames(*state_->sketch, state_->rankedBy));
-}
-
-DetectChoices SketchView::detectChoicesNow() const
-{
-    return detectChoices(*state_->sketch, state_->open, state_->selected);
-}
-
-void SketchView::detectScaleFrom(std::vector<sketch::SectionId> sections)
-{
-    editor_.finishTyping();
-    const auto& catalogue = embeddedCatalogue();
-    const auto scale = sketch::detectedScale(sketch::materialOf(*processor_.sketch(), sections, catalogue), catalogue);
-    if (!scale)
-    {
-        return;
-    }
-    rankedBy_ = std::move(sections);
-    rankedChords_.reset();
-    setSongScale(kDetectScaleStep, *scale);
-    // Detect re-ranks even when a picked scale keeps the list still.
-    if (!rankedChords_)
-    {
-        showScaleRows();
-    }
-}
-
-void SketchView::pickScale(const theory::Scale& scale)
-{
-    editor_.finishTyping();
-    setSongScale(kChangeScaleStep, scale);
-}
-
-void SketchView::setSongScale(const std::string_view stepName, const theory::Scale& scale)
-{
-    processor_.editSketch(stepName, [&scale](sketch::Sketch& sketch) { sketch.scale = scale; });
-    refresh();
-}
-
-void SketchView::auditionScale(const theory::Scale& scale) const
-{
-    processor_.audition(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
 }
 
 void SketchView::lookAndFeelChanged()

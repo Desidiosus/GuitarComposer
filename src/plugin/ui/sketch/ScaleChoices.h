@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/sketch/Sketch.h"
+#include "engine/sketch/SketchChord.h"
+#include "engine/theory/scales/Scale.h"
+#include "engine/theory/scales/ScaleFinder.h"
+#include "plugin/PluginProcessor.h"
+#include "plugin/sketch/SectionSelection.h"
+#include "plugin/ui/sketch/ScalesPanel.h"
+#include "plugin/ui/sketch/SketchViewState.h"
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+class ScaleChoices
+{
+  public:
+    struct Callbacks
+    {
+        std::function<void()> editStarted;
+        std::function<void()> edited;
+    };
+
+    ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks);
+
+    [[nodiscard]] ScalesPanel& panel();
+
+    void show(const SketchViewState& state);
+    void detectFrom(std::vector<sketch::SectionId> sections);
+
+  private:
+    [[nodiscard]] ScalesPanel::Callbacks panelCallbacks();
+    void showRows();
+    [[nodiscard]] bool rerankedByChords(const SketchViewState& state) const;
+    [[nodiscard]] std::string rankedByLine() const;
+    [[nodiscard]] DetectChoices detectChoicesNow() const;
+    void pick(const theory::Scale& scale);
+    void setSongScale(std::string_view stepName, const theory::Scale& scale);
+    void audition(const theory::Scale& scale) const;
+
+    GuitarComposerProcessor& processor_;
+    Callbacks callbacks_;
+    ScalesPanel panel_;
+    std::optional<SketchViewState> state_;
+    theory::ScaleFilters filters_;
+    // View state, outside undo and not saved.
+    std::vector<sketch::SectionId> rankedBy_;
+    std::optional<std::vector<sketch::SketchChord>> rankedChords_;
+};
+
+} // namespace guitarcomposer::plugin
