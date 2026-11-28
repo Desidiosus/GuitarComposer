@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/sketch/Section.h"
+#include "engine/sketch/SketchChord.h"
+#include "engine/theory/DisplayOptions.h"
+#include "engine/theory/harmony/Suggest.h"
+#include "engine/theory/scales/Scale.h"
+#include "plugin/PluginProcessor.h"
+#include "plugin/sketch/ScaleChips.h"
+#include "plugin/ui/sketch/ChordCards.h"
+#include "plugin/ui/sketch/NextChordPopup.h"
+#include "plugin/ui/sketch/ScaleBar.h"
+#include "plugin/ui/sketch/SketchViewState.h"
+
+#include <functional>
+#include <optional>
+#include <span>
+
+namespace guitarcomposer::plugin
+{
+
+class ChordIdeas
+{
+  public:
+    struct Callbacks
+    {
+        std::function<void()> editStarted;
+        std::function<void()> edited;
+        std::function<void()> scaleNameClicked;
+        std::function<void(bool open)> popupOpenChanged;
+    };
+
+    ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks);
+
+    [[nodiscard]] ScaleBar& scaleBar();
+    [[nodiscard]] NextChordPopup& popup();
+
+    void show(const SketchViewState& state, const sketch::ChordSlot* selected);
+    void showSelected(const sketch::ChordSlot* slot);
+    void setPopupOpen(bool open);
+    [[nodiscard]] std::optional<sketch::SketchChord> takeDraggedChord();
+
+  private:
+    [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
+    [[nodiscard]] ScaleBar::Model scaleBarModel(const SketchViewState& state) const;
+    [[nodiscard]] NextChordPopup::Callbacks popupCallbacks();
+    [[nodiscard]] ChordCards::Callbacks cardCallbacks();
+    [[nodiscard]] NextChordPopup::Model popupModel() const;
+    void refreshPopup();
+    [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
+    void playChips(std::span<const ScaleChip> chips) const;
+
+    GuitarComposerProcessor& processor_;
+    Callbacks callbacks_;
+    ScaleBar scaleBar_;
+    NextChordPopup popup_;
+    theory::SuggestionPool pool_ = theory::SuggestionPool::InScale;
+    std::optional<theory::Scale> scale_;
+    theory::DisplayOptions display_;
+    std::optional<sketch::ChordSlot> selected_;
+    // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
+    std::optional<sketch::SketchChord> draggedChord_;
+};
+
+} // namespace guitarcomposer::plugin

@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/sketch/ChordIdeas.h"
+
+#include "plugin/EmbeddedData.h"
+#include "plugin/midi/MidiClip.h"
+#include "plugin/sketch/ChordText.h"
+#include "plugin/sketch/Suggestions.h"
+
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+ChordIdeas::ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks)
+    : processor_(processor), callbacks_(std::move(callbacks)), scaleBar_(scaleBarCallbacks()), popup_(popupCallbacks())
+{
+}
+
+ScaleBar& ChordIdeas::scaleBar()
+{
+    return scaleBar_;
+}
+
+NextChordPopup& ChordIdeas::popup()
+{
+    return popup_;
+}
+
+void ChordIdeas::show(const SketchViewState& state, const sketch::ChordSlot* selected)
+{
+    scale_ = state.scale;
+    display_ = displayOptionsOf(state.chordNames);
+    scaleBar_.setModel(scaleBarModel(state));
+    showSelected(selected);
+}
+
+void ChordIdeas::showSelected(const sketch::ChordSlot* slot)
+{
+    selected_ = slot ? std::optional(*slot) : std::nullopt;
+    refreshPopup();
+}
+
+void ChordIdeas::setPopupOpen(const bool open)
+{
+    popup_.setVisible(open);
+    refreshPopup();
+    callbacks_.popupOpenChanged(open);
+}
+
+std::optional<sketch::SketchChord> ChordIdeas::takeDraggedChord()
+{
+    return std::exchange(draggedChord_, std::nullopt);
+}
+
+ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
+{
+    return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
+            .cards = cardCallbacks(),
+            .nameClicked = [this] { callbacks_.scaleNameClicked(); },
+            .colourChosen =
+                [this](const ScaleColour colour)
+            {
+                processor_.setScaleColour(colour);
+                callbacks_.edited();
+            }};
+}
+
+ScaleBar::Model ChordIdeas::scaleBarModel(const SketchViewState& state) const
+{
+    if (!state.scale)
+    {
+        return {};
+    }
+    return {.scaleName = theory::formatKey(*state.scale, display_.accidentals),
+            .detected = !state.sketch->scale,
+            .colour = state.colour,
+            .chips = scaleChips(*state.scale, state.colour, embeddedCatalogue(), display_)};
+}
+
+NextChordPopup::Callbacks ChordIdeas::popupCallbacks()
+{
+    return {.poolChosen =
+                [this](const theory::SuggestionPool pool)
+            {
+                pool_ = pool;
+                refreshPopup();
+            },
+            .closed = [this] { setPopupOpen(false); },
+            .cards = cardCallbacks()};
+}
+
+ChordCards::Callbacks ChordIdeas::cardCallbacks()
+{
+    return {.clicked = [this](const ScaleChip& chip) { playChips(std::span(&chip, 1)); },
+            .dragStarted =
+                [this](const ScaleChip& chip)
+            {
+                draggedChord_ = chipChord(chip);
+                callbacks_.editStarted();
+            }};
+}
+
+NextChordPopup::Model ChordIdeas::popupModel() const
+{
+    NextChordPopup::Model model{.seedName = {}, .pool = pool_, .chips = {}, .hasScale = scale_.has_value()};
+    if (!selected_ || !selected_->chord)
+    {
+        return model;
+    }
+    const auto& catalogue = embeddedCatalogue();
+    const auto seed = sketch::shownChord(*selected_->chord, scale_, catalogue, display_);
+    if (!seed)
+    {
+        return model;
+    }
+    model.seedName = slotLabel(*selected_, seed, catalogue, display_);
+    if (scale_)
+    {
+        model.chips = suggestionChips(*seed, *scale_, pool_, catalogue, display_);
+    }
+    return model;
+}
+
+void ChordIdeas::refreshPopup()
+{
+    if (popup_.isVisible())
+    {
+        popup_.setModel(popupModel());
+    }
+}
+
+sketch::SketchChord ChordIdeas::chipChord(const ScaleChip& chip) const
+{
+    return sketch::chordFromName(chip.chord, embeddedCatalogue(), processor_.guitarSetup());
+}
+
+void ChordIdeas::playChips(const std::span<const ScaleChip> chips) const
+{
+    MidiClip clip{.name = {}, .chords = {}};
+    for (const auto& chip : chips)
+    {
+        clip.chords.push_back(chipChord(chip).midiNotes);
+    }
+    processor_.audition(clip);
+}
+
+} // namespace guitarcomposer::plugin

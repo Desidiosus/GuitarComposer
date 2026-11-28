@@ -125,6 +125,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/BottomPanel.cpp
     ui/sketch/ChordCards.cpp
     ui/sketch/NextChordPopup.cpp
+    ui/sketch/ChordIdeas.cpp
     ui/sketch/ScaleBar.cpp
     ui/sketch/ScalesPanel.cpp
     ui/sketch/RoleButton.cpp

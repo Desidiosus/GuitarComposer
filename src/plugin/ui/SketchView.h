@@ -14,8 +14,7 @@
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/BottomPanel.h"
-#include "plugin/ui/sketch/NextChordPopup.h"
-#include "plugin/ui/sketch/ScaleBar.h"
+#include "plugin/ui/sketch/ChordIdeas.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SectionEditor.h"
 #include "plugin/ui/sketch/SketchViewState.h"
@@ -67,6 +66,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] LabelCallbacks labelCallbacks();
     [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks();
     [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks();
+    [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
     void showPlayback();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
@@ -97,17 +97,8 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] const sketch::ChordSlot* selectedSlot(const SketchViewState& state) const;
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const SketchViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const SketchViewState& state) const;
-    [[nodiscard]] NextChordPopup::Model nextChordModel(const SketchViewState& state) const;
-    [[nodiscard]] NextChordPopup::Callbacks nextChordCallbacks();
-    void setNextChordIdeasOpen(bool open);
-    void refreshNextChordIdeas();
     void showSelectedChord();
-    [[nodiscard]] static ScaleBar::Model scaleBarModel(const SketchViewState& state);
-    [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
-    [[nodiscard]] ChordCards::Callbacks chordCardCallbacks();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
-    [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
-    void playChips(std::span<const ScaleChip> chips) const;
     void dropChip(RowDrop drop);
     void startImport();
     [[nodiscard]] std::optional<ImportedSlots> readImport(const juce::File& file, std::size_t room);
@@ -127,11 +118,10 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
-    ScaleBar scaleBar_;
+    ChordIdeas chordIdeas_;
     SectionEditor editor_;
     ScalesPanel scalesPanel_;
     BottomPanel bottomPanel_{scalesPanel_};
-    NextChordPopup nextChordPopup_;
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]
@@ -143,9 +133,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     std::optional<SketchViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     theory::ScaleFilters scaleFilters_;
-    theory::SuggestionPool suggestionPool_ = theory::SuggestionPool::InScale;
-    // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
-    std::optional<sketch::SketchChord> draggedChord_;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
     // View state, outside undo and not saved.
