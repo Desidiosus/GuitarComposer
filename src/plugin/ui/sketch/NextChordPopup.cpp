@@ -127,8 +127,7 @@ void NextChordPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     juce::Path body;
-    body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kPopupOutlineWidth / 2),
-                             Metrics::kCornerRadius);
+    body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
     paintPopupBody(g, palette, body);
 
     g.setColour(palette.text);

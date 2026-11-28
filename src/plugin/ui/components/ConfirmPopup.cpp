@@ -14,7 +14,6 @@ namespace
 {
 
 constexpr std::int32_t kButtonWidth = 88;
-constexpr float kOutlineWidth = 1.0f;
 constexpr float kFocusRingGap = 2.0f;
 constexpr float kFocusRingWidth = 1.5f;
 
@@ -101,7 +100,8 @@ void ConfirmPopup::paint(juce::Graphics& g)
     g.setColour(palette.raised);
     g.fillRoundedRectangle(box.toFloat(), Metrics::kCornerRadius);
     g.setColour(palette.outline);
-    g.drawRoundedRectangle(box.toFloat().reduced(kOutlineWidth / 2), Metrics::kCornerRadius, kOutlineWidth);
+    g.drawRoundedRectangle(box.toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius,
+                           Metrics::kOutlineWidth);
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
     const auto font = textFont(*this);
     g.setColour(palette.text);

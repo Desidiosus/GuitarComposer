@@ -14,7 +14,6 @@ namespace
 
 constexpr std::int32_t kPadding = 10;
 constexpr std::int32_t kGap = 8;
-constexpr float kOutlineWidth = 1.0f;
 constexpr float kFillDarkening = 0.75f;
 
 juce::Rectangle<std::int32_t> visibleAreaIn(const juce::Component& host, const juce::Component& anchor)
@@ -113,11 +112,11 @@ void ErrorPopup::place()
 void ErrorPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat().reduced(kOutlineWidth / 2);
+    const auto area = getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2);
     g.setColour(palette.error.interpolatedWith(palette.panel, kFillDarkening));
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
     g.setColour(palette.error);
-    g.drawRoundedRectangle(area, Metrics::kCornerRadius, kOutlineWidth);
+    g.drawRoundedRectangle(area, Metrics::kCornerRadius, Metrics::kOutlineWidth);
     g.setColour(palette.text);
     g.setFont(smallFont(*this));
     g.drawText(message_, getLocalBounds(), juce::Justification::centred, false);

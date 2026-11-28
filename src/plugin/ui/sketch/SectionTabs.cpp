@@ -28,7 +28,6 @@ const juce::String kFullHint{std::format("A sketch holds up to {} sections.", sk
 constexpr auto kAddLabel = "+";
 constexpr std::int32_t kAddTabWidth = 40;
 constexpr std::int32_t kWheelScrollStep = 21;
-constexpr float kOutlineWidth = 1.0f;
 constexpr float kClosedLineMix = 0.5f;
 constexpr std::array kDash{4.0f, 3.0f};
 
@@ -55,7 +54,7 @@ juce::Path topRoundedTab(const juce::Rectangle<float> area)
 
 juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area)
 {
-    return area.reduced(kOutlineWidth / 2, 0.0f).withTrimmedTop(kOutlineWidth / 2);
+    return area.reduced(Metrics::kOutlineWidth / 2, 0.0f).withTrimmedTop(Metrics::kOutlineWidth / 2);
 }
 
 juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, const sketch::SectionId id)
@@ -219,7 +218,8 @@ void SectionTabs::startRename(const sketch::SectionId id)
     renaming_ = id;
     nameField_.setFont(textFont(*this).boldened());
     nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
-    nameField_.setBounds(tabBounds(*index).withTrimmedTop(roleLineHeight()).reduced(kOutlineWidth * 2).toNearestInt());
+    nameField_.setBounds(
+        tabBounds(*index).withTrimmedTop(roleLineHeight()).reduced(Metrics::kOutlineWidth * 2).toNearestInt());
     nameField_.setVisible(true);
     nameField_.grabKeyboardFocus();
     nameField_.selectAll();
@@ -411,7 +411,7 @@ void SectionTabs::paint(juce::Graphics& g)
         g.fillRoundedRectangle(getLocalBounds().toFloat(), Metrics::kCornerRadius);
     }
     g.setColour(palette.tabLine);
-    g.fillRect(getLocalBounds().toFloat().removeFromBottom(kOutlineWidth));
+    g.fillRect(getLocalBounds().toFloat().removeFromBottom(Metrics::kOutlineWidth));
 }
 
 bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
@@ -453,14 +453,14 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     auto area = tabBounds(index);
     if (!open)
     {
-        area.removeFromBottom(kOutlineWidth);
+        area.removeFromBottom(Metrics::kOutlineWidth);
     }
     const auto shape = topRoundedTab(area);
     const auto fill = tabFill(palette, model_, tab.id);
     g.setColour(fill);
     g.fillPath(shape);
     g.setColour(palette.tabLine);
-    g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(kOutlineWidth));
+    g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(Metrics::kOutlineWidth));
 
     const auto role = roleColour(palette, tab.role);
     const auto lineHeight = roleLineHeight();
@@ -482,9 +482,10 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
 {
     const auto& palette = paletteOf(*this);
-    const auto tab = outlineArea(area.withTrimmedBottom(kOutlineWidth));
+    const auto tab = outlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth));
     juce::Path dashed;
-    juce::PathStrokeType(kOutlineWidth).createDashedStroke(dashed, topRoundedEdge(tab), kDash.data(), kDash.size());
+    juce::PathStrokeType(Metrics::kOutlineWidth)
+        .createDashedStroke(dashed, topRoundedEdge(tab), kDash.data(), kDash.size());
     const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
     g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
     g.fillPath(dashed);

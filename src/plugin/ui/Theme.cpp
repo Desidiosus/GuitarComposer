@@ -407,7 +407,7 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
     g.setColour(palette.raised);
     g.fillPath(body);
     g.setColour(palette.popupOutline);
-    g.strokePath(body, juce::PathStrokeType(Metrics::kPopupOutlineWidth));
+    g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));
 }
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)

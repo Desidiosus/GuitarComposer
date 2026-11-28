@@ -79,7 +79,7 @@ struct Metrics
     static constexpr std::int32_t kGap = 6;
     static constexpr std::int32_t kTextInset = 12;
     static constexpr float kCornerRadius = 6.0f;
-    static constexpr float kPopupOutlineWidth = 1.0f;
+    static constexpr float kOutlineWidth = 1.0f;
     static constexpr float kTabUnderlineHeight = 2.0f;
     static constexpr std::int32_t kControlHeight = 26;
     static constexpr std::int32_t kTwoLineControlHeight = 44;
