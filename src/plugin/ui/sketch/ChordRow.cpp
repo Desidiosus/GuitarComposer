@@ -11,7 +11,6 @@
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <utility>
 
@@ -47,7 +46,6 @@ constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
 constexpr float kDashedLineWidth = 1.5f;
-constexpr std::array kDashLengths{5.0f, 4.0f};
 constexpr float kGhostPlusHeight = 22.0f;
 constexpr float kAddButtonPlusHeight = 14.0f;
 constexpr float kAddLineWidth = 1.0f;
@@ -62,14 +60,11 @@ constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
 
-void strokeDashed(const juce::Graphics& g, const juce::Rectangle<float> area)
+void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     juce::Path outline;
     outline.addRoundedRectangle(area, Metrics::kCornerRadius);
-    juce::Path dashed;
-    juce::PathStrokeType(kDashedLineWidth)
-        .createDashedStroke(dashed, outline, kDashLengths.data(), kDashLengths.size());
-    g.fillPath(dashed);
+    strokeDashed(g, outline, kDashedLineWidth);
 }
 
 void paintAddMarker(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
@@ -79,7 +74,7 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const j
     g.setColour(palette.control.withAlpha(hot ? kHotGhostFillAlpha : kGhostFillAlpha));
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
     g.setColour(hot ? palette.text : palette.dimText);
-    strokeDashed(g, area);
+    strokeDashedBox(g, area);
     g.setFont(fontOfHeight(component, plusHeight));
     g.drawText("+", area, juce::Justification::centred, false);
 }
@@ -740,7 +735,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
         return;
     }
     g.setColour(paletteOf(*this).selectedOutline);
-    strokeDashed(g, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.target]) : blockBounds(drag_.slot));
+    strokeDashedBox(g, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.target]) : blockBounds(drag_.slot));
 
     const juce::Graphics::ScopedSaveState saved(g);
     g.addTransform(juce::AffineTransform::translation(drag_.liftOffset, -kLiftHeight));

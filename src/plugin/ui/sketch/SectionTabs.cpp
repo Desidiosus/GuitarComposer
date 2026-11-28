@@ -10,7 +10,6 @@
 #include "plugin/ui/sketch/RoleColours.h"
 
 #include <algorithm>
-#include <array>
 #include <format>
 #include <utility>
 
@@ -29,7 +28,6 @@ constexpr auto kAddLabel = "+";
 constexpr std::int32_t kAddTabWidth = 40;
 constexpr std::int32_t kWheelScrollStep = 21;
 constexpr float kClosedLineMix = 0.5f;
-constexpr std::array kDash{4.0f, 3.0f};
 
 enum class TabMenuItem : std::int32_t
 {
@@ -483,12 +481,9 @@ void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> ar
 {
     const auto& palette = paletteOf(*this);
     const auto tab = outlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth));
-    juce::Path dashed;
-    juce::PathStrokeType(Metrics::kOutlineWidth)
-        .createDashedStroke(dashed, topRoundedEdge(tab), kDash.data(), kDash.size());
     const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
     g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
-    g.fillPath(dashed);
+    strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
     const bool bright = highlighted && !full();
     g.setColour((bright ? palette.text : palette.dimText).withMultipliedAlpha(alpha));
     g.setFont(textFont(*this).boldened());

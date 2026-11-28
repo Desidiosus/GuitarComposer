@@ -363,6 +363,14 @@ juce::Path topRoundedEdge(const juce::Rectangle<float> area)
     return edge;
 }
 
+void strokeDashed(const juce::Graphics& g, const juce::Path& path, const float lineWidth)
+{
+    constexpr std::array kDashLengths{5.0f, 4.0f};
+    juce::Path dashed;
+    juce::PathStrokeType(lineWidth).createDashedStroke(dashed, path, kDashLengths.data(), kDashLengths.size());
+    g.fillPath(dashed);
+}
+
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juce::Rectangle<float> area,
                   const bool isMouseOver)
 {
