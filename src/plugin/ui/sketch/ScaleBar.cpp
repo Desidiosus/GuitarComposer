@@ -178,13 +178,9 @@ void ScaleBar::setModel(Model model)
     {
         return;
     }
-    const bool chipsChanged = model.chips != model_.chips;
     model_ = std::move(model);
     updateHint();
-    if (chipsChanged)
-    {
-        cards_.setChips(model_.chips);
-    }
+    cards_.setChips(model_.chips);
     resized();
     repaint();
     name_->repaint();
