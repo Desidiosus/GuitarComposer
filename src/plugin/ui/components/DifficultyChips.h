@@ -3,6 +3,7 @@
 
 #include "engine/guitar/instrument/Profile.h"
 #include "plugin/guitar/DifficultyLabels.h"
+#include "plugin/ui/components/Chip.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <array>
@@ -27,16 +28,10 @@ class DifficultyChips final : public SettingControl
     void lookAndFeelChanged() override { resized(); }
 
   private:
-    class Chip final : public juce::ToggleButton
-    {
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-    };
-
-    void toggled(Chip& chip) const;
+    void toggled(ToggleChip& chip) const;
     [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> chipBounds() const;
 
-    std::array<Chip, kDifficultyLabels.size()> chips_;
+    std::array<ToggleChip, kDifficultyLabels.size()> chips_;
 };
 
 } // namespace guitarcomposer::plugin

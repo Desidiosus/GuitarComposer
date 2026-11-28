@@ -2,7 +2,6 @@
 #include "plugin/ui/components/DifficultyChips.h"
 
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/Chip.h"
 
 #include <cstdint>
 #include <vector>
@@ -45,7 +44,7 @@ juce::Point<std::int32_t> DifficultyChips::preferredSize() const
     return chipBounds().back().getBottomRight();
 }
 
-void DifficultyChips::toggled(Chip& chip) const
+void DifficultyChips::toggled(ToggleChip& chip) const
 {
     guitar::DifficultySet chosen;
     for (std::size_t index = 0; index < chips_.size(); ++index)
@@ -64,11 +63,6 @@ void DifficultyChips::toggled(Chip& chip) const
     {
         onChange(chosen);
     }
-}
-
-void DifficultyChips::Chip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    paintToggleChip(g, *this, isMouseOver);
 }
 
 } // namespace guitarcomposer::plugin

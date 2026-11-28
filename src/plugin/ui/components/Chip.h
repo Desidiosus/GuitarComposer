@@ -11,15 +11,17 @@
 namespace guitarcomposer::plugin
 {
 
-struct ChipColours
+class ToggleChip final : public juce::Button
 {
-    juce::Colour fill;
-    juce::Colour outline;
-    juce::Colour text;
-};
+  public:
+    explicit ToggleChip(const juce::String& label = {});
 
-void paintChip(juce::Graphics& g, const juce::Button& chip, const ChipColours& colours);
-void paintToggleChip(juce::Graphics& g, const juce::Button& chip, bool isMouseOver);
+  protected:
+    void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
+
+  private:
+    void paintChip(juce::Graphics& g, bool isMouseOver) const;
+};
 
 std::int32_t chipWidth(const juce::Component& component, const juce::String& text);
 

@@ -9,26 +9,37 @@
 namespace guitarcomposer::plugin
 {
 
-void paintToggleChip(juce::Graphics& g, const juce::Button& chip, const bool isMouseOver)
+ToggleChip::ToggleChip(const juce::String& label) : Button(label)
 {
-    const auto& palette = paletteOf(chip);
-    const bool on = chip.getToggleState();
-    paintChip(g, chip,
-              {.fill = on ? palette.selection : (isMouseOver ? palette.controlHover : palette.raised),
-               .outline = on ? palette.selection : palette.outline,
-               .text = on ? palette.onSelection : palette.text});
+    setClickingTogglesState(true);
 }
 
-void paintChip(juce::Graphics& g, const juce::Button& chip, const ChipColours& colours)
+void ToggleChip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
 {
-    const auto area = chip.getLocalBounds().toFloat().reduced(0.5f);
-    g.setColour(colours.fill);
+    if (isEnabled())
+    {
+        paintChip(g, isMouseOver);
+        return;
+    }
+    g.beginTransparencyLayer(Metrics::kDisabledAlpha);
+    paintChip(g, isMouseOver);
+    g.endTransparencyLayer();
+}
+
+void ToggleChip::paintChip(juce::Graphics& g, const bool isMouseOver) const
+{
+    const auto& palette = paletteOf(*this);
+    const bool on = getToggleState();
+    const auto offFill = isMouseOver ? palette.controlHover : palette.raised;
+    const auto outline = on ? palette.selection : palette.outline;
+    const auto area = getLocalBounds().toFloat().reduced(0.5f);
+    g.setColour(on ? palette.selection : offFill);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
-    g.setColour(chip.hasKeyboardFocus(false) ? paletteOf(chip).focus : colours.outline);
+    g.setColour(hasKeyboardFocus(false) ? palette.focus : outline);
     g.drawRoundedRectangle(area, Metrics::kCornerRadius - 2, 1.0f);
-    g.setColour(colours.text);
-    g.setFont(textFont(chip));
-    g.drawText(chip.getButtonText(), area, juce::Justification::centred);
+    g.setColour(on ? palette.onSelection : palette.text);
+    g.setFont(textFont(*this));
+    g.drawText(getButtonText(), area, juce::Justification::centred);
 }
 
 std::int32_t chipWidth(const juce::Component& component, const juce::String& text)

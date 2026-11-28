@@ -2,7 +2,6 @@
 #include "plugin/ui/components/ChipChoice.h"
 
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/Chip.h"
 
 #include <cstdint>
 #include <memory>
@@ -11,18 +10,11 @@
 namespace guitarcomposer::plugin
 {
 
-ChipChoice::Chip::Chip(const juce::String& name) : Button(name) {}
-
-void ChipChoice::Chip::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    paintToggleChip(g, *this, isMouseOver);
-}
-
 ChipChoice::ChipChoice(const std::vector<Option>& options)
 {
     for (const auto& option : options)
     {
-        addOption(*chips_.emplace_back(std::make_unique<Chip>(option)));
+        addOption(*chips_.emplace_back(std::make_unique<ToggleChip>(option)));
     }
     setSelectedIndex(0);
 }

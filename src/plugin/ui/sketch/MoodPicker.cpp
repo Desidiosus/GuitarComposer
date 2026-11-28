@@ -33,27 +33,6 @@ const juce::Path& editIcon()
     return kIcon;
 }
 
-class MoodChip final : public juce::Button
-{
-  public:
-    explicit MoodChip(const juce::String& word) : Button(word) {}
-
-  protected:
-    void paintButton(juce::Graphics& g, const bool isMouseOver, bool) override
-    {
-        const bool dimmed = !isEnabled();
-        if (dimmed)
-        {
-            g.beginTransparencyLayer(Metrics::kDisabledAlpha);
-        }
-        paintToggleChip(g, *this, isMouseOver);
-        if (dimmed)
-        {
-            g.endTransparencyLayer();
-        }
-    }
-};
-
 } // namespace
 
 class MoodPicker::MoodList final : public Component
@@ -63,7 +42,7 @@ class MoodPicker::MoodList final : public Component
     {
         for (const auto word : sketch::kMoodWords)
         {
-            auto& chip = *chips_.emplace_back(std::make_unique<MoodChip>(textOf(word)));
+            auto& chip = *chips_.emplace_back(std::make_unique<ToggleChip>(textOf(word)));
             chip.onClick = [this, text = std::string(word)]
             {
                 if (owner_ != nullptr && owner_->callbacks_.toggled)
@@ -141,7 +120,7 @@ class MoodPicker::MoodList final : public Component
     }
 
     SafePointer<MoodPicker> owner_;
-    std::vector<std::unique_ptr<MoodChip>> chips_;
+    std::vector<std::unique_ptr<ToggleChip>> chips_;
 };
 
 MoodPicker::EditButton::EditButton() : Button(kEditText) {}
