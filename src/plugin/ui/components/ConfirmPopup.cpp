@@ -92,8 +92,7 @@ void ConfirmPopup::paint(juce::Graphics& g)
     ModalPopup::paint(g);
     const auto& palette = paletteOf(*this);
     const auto box = dialogArea();
-    g.setColour(palette.raised);
-    g.fillRoundedRectangle(box.toFloat(), Metrics::kCornerRadius);
+    fillPanel(g, *this, box.toFloat());
     g.setColour(palette.outline);
     g.drawRoundedRectangle(box.toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius,
                            Metrics::kOutlineWidth);
