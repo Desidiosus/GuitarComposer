@@ -9,9 +9,6 @@ ChordNameSettingsPage::ChordNameSettingsPage(SharedUserSettings& settings) : Set
     addGroup("Chords");
     addRow("Symbol style", symbolStyle_, "How chord names are written.",
            [](auto& stored) -> auto& { return stored.chordNames.symbolStyle; });
-    addGroup("Notes");
-    addRow("Spelling", spelling_, "Whether notes are written with sharps or flats.",
-           [](auto& stored) -> auto& { return stored.chordNames.spelling; });
     addGroup("Roman numerals");
     addRow("Count from", numerals_,
            Hint{.label = "Roman numerals", .text = "Which scale the Roman numerals are counted from."},

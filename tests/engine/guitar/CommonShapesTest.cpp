@@ -25,10 +25,8 @@ using namespace testdata;
 namespace
 {
 
-constexpr std::size_t kOpenAIndex = 2;
 constexpr std::size_t kOpenAmIndex = 3;
 constexpr std::size_t kSlashChordIndex = 8;
-constexpr std::int32_t kCapoOne = 1;
 constexpr std::int32_t kCapoTwo = 2;
 constexpr std::int32_t kCapoFour = 4;
 constexpr std::size_t kFirstDropDGrips = 3;
@@ -49,11 +47,10 @@ CommonShapeList generatedFor(const std::string& tuningId)
         .first->second;
 }
 
-std::string nameOf(const CommonShape& shape, const std::string& tuningId, const std::int32_t capo = 0,
-                   const theory::DisplayOptions& options = {})
+std::string nameOf(const CommonShape& shape, const std::string& tuningId, const std::int32_t capo = 0)
 {
-    const auto chord = commonShapeChord(shape, tuningNamed("standard"), tuningNamed(tuningId), capo, options);
-    return theory::describeChord(chord, shippedCatalogue(), options).text;
+    const auto chord = commonShapeChord(shape, tuningNamed("standard"), tuningNamed(tuningId), capo);
+    return theory::describeChord(chord, shippedCatalogue(), {}).text;
 }
 
 Profile generatorProfile(const Tuning& tuning)
@@ -113,13 +110,6 @@ TEST_CASE("eb standard uses the standard list", "[common-shapes]")
 TEST_CASE("common names follow the capo", "[common-shapes]")
 {
     CHECK(nameOf(shippedCommonShapes().standard().shapes.front(), "standard", kCapoTwo) == "F#");
-}
-
-TEST_CASE("common names follow the sharps spelling setting", "[common-shapes]")
-{
-    constexpr theory::DisplayOptions kSharps{.spelling = theory::SpellingPolicy::Sharps};
-
-    CHECK(nameOf(shippedCommonShapes().standard().shapes[kOpenAIndex], "standard", kCapoOne, kSharps) == "A#");
 }
 
 TEST_CASE("common names are spelled like the notes they play", "[common-shapes]")

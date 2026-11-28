@@ -42,7 +42,6 @@ class LibraryFilters final : public juce::Component
 
     std::function<void(const guitar::LibraryFilter&)> changed_;
     guitar::LibraryFilter filter_;
-    theory::DisplayOptions options_;
     guitar::KnownCounts counts_;
 
     SearchField search_;

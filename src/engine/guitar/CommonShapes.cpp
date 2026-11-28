@@ -141,8 +141,7 @@ std::optional<theory::Chord> chordForCandidate(const Candidate& candidate, const
     const auto fromNotes = chordFromNotes(shape, profile, catalogue);
     if (fromNotes && fromNotes->root().pitchClass() == rootPitchClass)
     {
-        return candidate.chord.withBass(
-            theory::spellBass(candidate.chord, bassPitchClass, {}, theory::SpellingPolicy::ScaleAware));
+        return candidate.chord.withBass(theory::spellBass(candidate.chord, bassPitchClass, {}));
     }
     return fromNotes;
 }
@@ -203,12 +202,12 @@ const CommonShapeList* findListFor(const std::span<const CommonShapeList> lists,
 }
 
 theory::Chord commonShapeChord(const CommonShape& shape, const Tuning& listTuning, const Tuning& tuning,
-                               const std::int32_t capo, const theory::DisplayOptions& options)
+                               const std::int32_t capo)
 {
     const auto lowest = std::ranges::find_if(shape.shape.frets, isSounding);
     const auto string = static_cast<std::int32_t>(lowest - shape.shape.frets.begin());
     const std::int32_t offset = tuning.openMidi(string) + capo - listTuning.openMidi(string);
-    return theory::spelledChord(shape.chord.transposed(theory::intervalForSemitones(offset)), {}, options.spelling);
+    return theory::spelledChord(shape.chord.transposed(theory::intervalForSemitones(offset)), {});
 }
 
 CommonShapeList generateCommonShapes(const Tuning& tuning, const CommonShapeList& standard,
@@ -237,7 +236,7 @@ CommonShapeList generateCommonShapes(const Tuning& tuning, const CommonShapeList
         {
             continue;
         }
-        auto chord = commonShapeChord(grip, standard.tuning, tuning, 0, {});
+        auto chord = commonShapeChord(grip, standard.tuning, tuning, 0);
         auto name = theory::describeChord(chord, catalogue, {}).text;
         addUnlisted({.name = std::move(name), .chord = std::move(chord), .shape = grip.shape});
     }

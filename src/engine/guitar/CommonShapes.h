@@ -65,7 +65,7 @@ class CommonShapes
 const CommonShapeList* findListFor(std::span<const CommonShapeList> lists, const Tuning& tuning);
 
 theory::Chord commonShapeChord(const CommonShape& shape, const Tuning& listTuning, const Tuning& tuning,
-                               std::int32_t capo, const theory::DisplayOptions& options);
+                               std::int32_t capo);
 
 CommonShapeList generateCommonShapes(
     const Tuning& tuning, const CommonShapeList& standard, const theory::Catalogue& catalogue,

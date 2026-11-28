@@ -141,7 +141,7 @@ void ChordLibraryView::requestCommonShapes()
 
 void ChordLibraryView::requestGeneratedGrips()
 {
-    const auto chord = guitar::searchedChord(filter_.search, context_.options);
+    const auto chord = guitar::searchedChord(filter_.search);
     if (chord == searched_)
     {
         return;

@@ -222,16 +222,9 @@ std::int32_t notesRoot(const Shape& shape)
 std::vector<LibraryCard> cardsWithGenerated(const LibraryFilter& filter, const LibraryContext& context,
                                             const std::vector<Grip>& grips)
 {
-    const auto chord = searchedChord(filter.search, context.options);
+    const auto chord = searchedChord(filter.search);
     const auto generated = chord ? generatedGrips(*chord, context) : std::vector<Grip>{};
     return libraryCards(grips, generated, filter, {}, context);
-}
-
-LibraryContext contextSpelling(const theory::SpellingPolicy spelling)
-{
-    auto context = standardContext();
-    context.options.spelling = spelling;
-    return context;
 }
 
 bool hasDoubleAccidental(const std::string& name)
@@ -673,11 +666,9 @@ TEST_CASE("search text narrows a root and chord group filter", "[chord-library]"
     CHECK(std::ranges::all_of(cards, [](const LibraryCard& card) { return notesRoot(card.shape) == kPitchClassB; }));
 }
 
-TEST_CASE("root c sharp names cards with the spelling setting", "[chord-library]")
+TEST_CASE("root c sharp names every card c sharp", "[chord-library]")
 {
-    const auto [spelling, root] = GENERATE(table<theory::SpellingPolicy, std::string>(
-        {{theory::SpellingPolicy::Flats, "Db"}, {theory::SpellingPolicy::Sharps, "C#"}}));
-    const auto context = contextSpelling(spelling);
+    const auto context = standardContext();
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassCSharp,
                                               .chordGroups = chordGroupsOf({theory::ChordGroup::MajorMinor})},
                                 context, standardGrips(context));
@@ -686,20 +677,20 @@ TEST_CASE("root c sharp names cards with the spelling setting", "[chord-library]
     for (const auto& card : cards)
     {
         INFO(card.name);
-        CHECK(namesRoot(card.name, root));
+        CHECK(namesRoot(card.name, "C#"));
     }
 }
 
-TEST_CASE("root alone names placed grips with the spelling setting", "[chord-library]")
+TEST_CASE("root alone names placed grips b flat", "[chord-library]")
 {
-    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
+    const auto context = standardContext();
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassBFlat}, context, standardGrips(context));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::placed));
     for (const auto& card : cards | std::views::filter(&LibraryCard::placed))
     {
         INFO(card.name);
-        CHECK(namesRoot(card.name, "A#"));
+        CHECK(namesRoot(card.name, "Bb"));
     }
 }
 
@@ -714,7 +705,7 @@ TEST_CASE("search ignores surrounding spaces", "[chord-library]")
 
 TEST_CASE("a lowercase note letter starts a chord search", "[chord-library]")
 {
-    CHECK(searchedChord("bm9", {}) == chordOf("Bm9"));
+    CHECK(searchedChord("bm9") == chordOf("Bm9"));
     CHECK(shapesOf(cardsFor(LibraryFilter{.search = "bm9"})) == shapesOf(cardsFor(LibraryFilter{.search = "Bm9"})));
 }
 
@@ -813,9 +804,9 @@ TEST_CASE("movable grips sound at least four strings", "[chord-library]")
     }
 }
 
-TEST_CASE("c sharp add sharp nine with sharps has no double accidental", "[chord-library]")
+TEST_CASE("c sharp add sharp nine has no double accidental", "[chord-library]")
 {
-    const auto context = contextSpelling(theory::SpellingPolicy::Sharps);
+    const auto context = standardContext();
     const auto cards = cardsWithGenerated(LibraryFilter{.search = "C#add#9"}, context, standardGrips(context));
 
     REQUIRE_FALSE(cards.empty());
@@ -848,11 +839,11 @@ TEST_CASE("a chord search names a card without the root in the bass as a slash c
 
 TEST_CASE("library names never use double accidentals", "[chord-library]")
 {
-    for (const auto spelling : {theory::SpellingPolicy::Sharps, theory::SpellingPolicy::Flats})
+    const auto context = standardContext();
+    const auto grips = standardGrips(context);
+    for (std::int32_t root = 0; root < theory::kSemitonesPerOctave; ++root)
     {
-        const auto context = contextSpelling(spelling);
-        const auto grips = standardGrips(context);
-        for (std::int32_t root = 0; root < theory::kSemitonesPerOctave; ++root)
+        for (const auto spelling : {theory::SpellingPolicy::Sharps, theory::SpellingPolicy::Flats})
         {
             const auto rootName = theory::formatNote(theory::spell(root, {}, spelling));
             for (const auto* symbol : {"", "m", "7", "m7", "add9", "sus4"})
@@ -863,16 +854,16 @@ TEST_CASE("library names never use double accidentals", "[chord-library]")
                     CHECK_FALSE(hasDoubleAccidental(card.name));
                 }
             }
-            for (const auto& card : cardsFor(LibraryFilter{.rootPitchClass = root}, context, grips))
-            {
-                INFO(root << " " << card.name << " " << formatShape(card.shape));
-                CHECK_FALSE(hasDoubleAccidental(card.name));
-            }
+        }
+        for (const auto& card : cardsFor(LibraryFilter{.rootPitchClass = root}, context, grips))
+        {
+            INFO(root << " " << card.name << " " << formatShape(card.shape));
+            CHECK_FALSE(hasDoubleAccidental(card.name));
         }
     }
 }
 
 TEST_CASE("a typed double accidental searches by the simpler name", "[chord-library]")
 {
-    CHECK(searchedChord("C##m", {}) == chordOf("Dm"));
+    CHECK(searchedChord("C##m") == chordOf("Dm"));
 }

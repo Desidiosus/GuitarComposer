@@ -116,7 +116,7 @@ struct LibraryCard
 
 bool movesFreely(const LibraryCard& card);
 
-std::optional<theory::Chord> searchedChord(std::string_view search, const theory::DisplayOptions& options);
+std::optional<theory::Chord> searchedChord(std::string_view search);
 
 bool playsChord(const Shape& shape, const theory::Chord& chord, const LibraryContext& context);
 

@@ -18,16 +18,15 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-theory::Note spelled(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
-                     const theory::DisplayOptions& display)
+theory::Note spelled(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale)
 {
-    return theory::spell(pitchClass, theory::SpellingContext{.key = scale}, display.spelling);
+    return theory::spell(pitchClass, theory::SpellingContext{.key = scale});
 }
 
 std::string pitchName(const std::int32_t midi, const std::optional<theory::Scale>& scale,
                       const theory::DisplayOptions& display)
 {
-    const auto pitch = theory::Pitch::fromMidi(midi, spelled(theory::pitchClassOf(midi), scale, display));
+    const auto pitch = theory::Pitch::fromMidi(midi, spelled(theory::pitchClassOf(midi), scale));
     return theory::formatPitch(pitch, display.accidentals, display.octaves);
 }
 
@@ -145,7 +144,7 @@ std::string moveText(const SelectedChord& selected, const FretClick& click, cons
     const auto name = [&](const std::int32_t midi)
     {
         return sameNote ? pitchName(midi, scale, display)
-                        : theory::formatNote(spelled(theory::pitchClassOf(midi), scale, display), display.accidentals);
+                        : theory::formatNote(spelled(theory::pitchClassOf(midi), scale), display.accidentals);
     };
     return name(click.midi) + " instead of " + name(replaced);
 }
@@ -168,7 +167,7 @@ NoteRole noteRole(const std::int32_t pitchClass, const std::optional<theory::Sca
 std::string noteLabel(const std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
                       const theory::DisplayOptions& display)
 {
-    return theory::formatNote(spelled(pitchClass, scale, display), display.accidentals);
+    return theory::formatNote(spelled(pitchClass, scale), display.accidentals);
 }
 
 std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, const std::int32_t boardFret,

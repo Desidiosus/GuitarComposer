@@ -32,7 +32,7 @@ std::optional<theory::Chord> shownChord(const SketchChord& chord, const std::opt
     const theory::SpellingContext context{scale};
     if (chord.name && theory::agreesWithNotes(*chord.name, chord.midiNotes, catalogue))
     {
-        return theory::respell(*chord.name, context, options.spelling);
+        return theory::respell(*chord.name, context);
     }
     const auto named = theory::nameNotes(theory::NoteInput::fromMidi(chord.midiNotes), catalogue, context, options);
     return named ? std::optional(named->chord) : std::nullopt;

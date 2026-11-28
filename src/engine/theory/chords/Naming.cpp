@@ -144,13 +144,13 @@ ChordName make(Chord chord, const ChordQuality* quality, const NameRule rule, co
 }
 
 std::optional<Note> slashBass(const Note root, const std::vector<Interval>& formula, const std::int32_t bassPitchClass,
-                              const SpellingContext& context, const SpellingPolicy policy)
+                              const SpellingContext& context)
 {
     if (bassPitchClass == root.pitchClass())
     {
         return std::nullopt;
     }
-    return spellBass(Chord(root, formula), bassPitchClass, context, policy);
+    return spellBass(Chord(root, formula), bassPitchClass, context);
 }
 
 struct DictionaryMatch
@@ -219,7 +219,7 @@ ChordName dictionaryName(const DictionaryMatch& match, const Note root, const No
         }
     }
 
-    const auto bass = slashBass(root, present, input.bassPitchClass, context, options.spelling);
+    const auto bass = slashBass(root, present, input.bassPitchClass, context);
     return make(Chord(root, present, bass), match.quality, NameRule::Dictionary, match.exact, options);
 }
 
@@ -247,10 +247,10 @@ dyadSpellingScore(const Note lower, const Note upper, const Note preferredLower,
 }
 
 std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::int32_t upperPitchClass,
-                                const SpellingContext& context, const SpellingPolicy policy)
+                                const SpellingContext& context)
 {
-    const Note preferredLower = spell(lowerPitchClass, context, policy);
-    const Note preferredUpper = spell(upperPitchClass, context, policy);
+    const Note preferredLower = spell(lowerPitchClass, context);
+    const Note preferredUpper = spell(upperPitchClass, context);
     const std::int32_t semitones = pitchClassOf(upperPitchClass - lowerPitchClass);
 
     const auto score = [&](const std::pair<Note, Note>& dyad)
@@ -272,7 +272,7 @@ std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::i
 
 ChordName singleNoteName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
-    return make(Chord(spell(input.bassPitchClass, context, options.spelling), {}), nullptr,
+    return make(Chord(spell(input.bassPitchClass, context), {}), nullptr,
                 input.pitchCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
 }
 
@@ -283,7 +283,7 @@ std::int32_t upperPitchClassOf(const NoteInput& input)
 
 ChordName fallbackDyadName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
-    const auto [lower, upper] = spellDyad(input.bassPitchClass, upperPitchClassOf(input), context, options.spelling);
+    const auto [lower, upper] = spellDyad(input.bassPitchClass, upperPitchClassOf(input), context);
     return dyadName(lower, upper, options);
 }
 
@@ -332,8 +332,8 @@ std::optional<ChordName> triadPlusExtrasName(const NoteInput& input, const Spell
         }
 
         const auto formula = triadPlusExtrasFormula(relative, *shape);
-        const Note root = spell(rootPitchClass, context, options.spelling);
-        const auto bass = slashBass(root, formula, input.bassPitchClass, context, options.spelling);
+        const Note root = spell(rootPitchClass, context);
+        const auto bass = slashBass(root, formula, input.bassPitchClass, context);
         return make(Chord(root, formula, bass), nullptr, NameRule::TriadPlusExtras, true, options);
     }
     return std::nullopt;
@@ -348,8 +348,7 @@ ChordName unknownName(const NoteInput& input, const SpellingContext& context, co
         formula.push_back(extensionFor(offset, relative.contains(kMajorThird.pitchClassOffset()),
                                        relative.contains(kMinorThird.pitchClassOffset())));
     }
-    return make(Chord(spell(input.bassPitchClass, context, options.spelling), formula), nullptr, NameRule::Unknown,
-                true, options);
+    return make(Chord(spell(input.bassPitchClass, context), formula), nullptr, NameRule::Unknown, true, options);
 }
 
 ChordName fallbackName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
@@ -470,7 +469,7 @@ std::optional<ChordName> nameNotes(const NoteInput& input, const Catalogue& cata
     }
     if (const auto match = bestDictionaryMatch(input, catalogue))
     {
-        return dictionaryName(*match, spell(match->root, context, options.spelling), input, context, options);
+        return dictionaryName(*match, spell(match->root, context), input, context, options);
     }
     return fallbackName(input, context, options);
 }

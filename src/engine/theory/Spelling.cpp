@@ -111,42 +111,41 @@ Note spell(const std::int32_t pitchClass, const SpellingContext& context, const 
     return spellOutsideScale(pitchClass, *context.key);
 }
 
-Note withoutDoubleAccidental(const Note note, const SpellingContext& context, const SpellingPolicy policy)
+Note withoutDoubleAccidental(const Note note, const SpellingContext& context)
 {
     if (hasDoubleAccidental(note))
     {
-        return spell(note.pitchClass(), context, policy);
+        return spell(note.pitchClass(), context);
     }
     return note;
 }
 
-Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const SpellingContext& context,
-               const SpellingPolicy policy)
+Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const SpellingContext& context)
 {
     const auto notes = chord.notes();
     const auto chordTone = std::ranges::find(notes, bassPitchClass, &Note::pitchClass);
     if (chordTone == notes.end())
     {
-        return spell(bassPitchClass, context, policy);
+        return spell(bassPitchClass, context);
     }
-    return withoutDoubleAccidental(*chordTone, context, policy);
+    return withoutDoubleAccidental(*chordTone, context);
 }
 
-Chord spelledChord(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
+Chord spelledChord(const Chord& chord, const SpellingContext& context)
 {
-    const Note root = spell(chord.root().pitchClass(), context, policy);
+    const Note root = spell(chord.root().pitchClass(), context);
     const auto bass = chord.bass().transform(
-        [&](const Note note) { return spellBass(Chord(root, chord.formula()), note.pitchClass(), context, policy); });
+        [&](const Note note) { return spellBass(Chord(root, chord.formula()), note.pitchClass(), context); });
     return {root, chord.formula(), bass};
 }
 
-Chord respell(const Chord& chord, const SpellingContext& context, const SpellingPolicy policy)
+Chord respell(const Chord& chord, const SpellingContext& context)
 {
-    if (policy == SpellingPolicy::ScaleAware && !context.key)
+    if (!context.key)
     {
         return chord;
     }
-    return spelledChord(chord, context, policy);
+    return spelledChord(chord, context);
 }
 
 } // namespace guitarcomposer::theory

@@ -21,9 +21,6 @@ constexpr std::int32_t kJsonIndent = 2;
 
 constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{
     {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}, {theory::SymbolStyle::Harte, "harte"}}};
-constexpr Names<theory::SpellingPolicy, 3> kSpellingPolicies{{{theory::SpellingPolicy::ScaleAware, "scale"},
-                                                              {theory::SpellingPolicy::Sharps, "sharps"},
-                                                              {theory::SpellingPolicy::Flats, "flats"}}};
 constexpr Names<theory::NumeralReference, 2> kNumeralReferences{
     {{theory::NumeralReference::MajorOfTonic, "major"}, {theory::NumeralReference::CurrentScale, "scale"}}};
 constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
@@ -127,7 +124,6 @@ ChordNameSettings chordNamesFrom(const Json& object)
 {
     ChordNameSettings names;
     names.symbolStyle = choice(object, "symbolStyle", kSymbolStyles).value_or(names.symbolStyle);
-    names.spelling = choice(object, "spelling", kSpellingPolicies).value_or(names.spelling);
     names.numeralReference = choice(object, "numeralReference", kNumeralReferences).value_or(names.numeralReference);
     names.secondaryNumerals = boolean(object, "secondaryNumerals").value_or(names.secondaryNumerals);
     return names;
@@ -213,7 +209,6 @@ guitar::KnownShapes knownShapesFrom(const Json& object)
 OrderedJson chordNamesJson(const ChordNameSettings& names)
 {
     return {{"symbolStyle", nameOf(kSymbolStyles, names.symbolStyle)},
-            {"spelling", nameOf(kSpellingPolicies, names.spelling)},
             {"numeralReference", nameOf(kNumeralReferences, names.numeralReference)},
             {"secondaryNumerals", names.secondaryNumerals}};
 }
@@ -330,7 +325,6 @@ theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)
     return {.symbolStyle = names.symbolStyle,
             .accidentals = theory::Accidentals::Unicode,
             .showSlashBass = true,
-            .spelling = names.spelling,
             .octaves = theory::OctaveConvention::MiddleC4,
             .numeralReference = names.numeralReference,
             .inversionStyle = theory::InversionStyle::SlashDegree,

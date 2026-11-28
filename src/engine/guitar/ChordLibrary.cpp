@@ -98,9 +98,9 @@ Grip commonGrip(const CommonShape& common, const Tuning& listTuning, const Libra
 {
     auto grip =
         unnamedGrip(common.shape, ShapeKey::of(common.shape, context.profile.tuning), CardSection::Common, context);
-    auto named = theory::describeChord(
-        commonShapeChord(common, listTuning, context.profile.tuning, context.profile.capo, context.options),
-        *context.catalogue, context.options);
+    auto named =
+        theory::describeChord(commonShapeChord(common, listTuning, context.profile.tuning, context.profile.capo),
+                              *context.catalogue, context.options);
     grip.chord = std::move(named.chord);
     grip.quality = named.quality;
     grip.name = std::move(named.text);
@@ -467,14 +467,13 @@ struct NamedChord
 
 std::optional<NamedChord> namedSearch(const std::string_view search, const LibraryContext& context)
 {
-    return searchedChord(search, context.options)
-        .transform(
-            [&](theory::Chord searched)
-            {
-                auto name = theory::describeChord(searched, *context.catalogue, context.options).text;
-                auto notes = theory::chordTones(searched, context.catalogue);
-                return NamedChord{.chord = std::move(searched), .name = std::move(name), .notes = std::move(notes)};
-            });
+    return searchedChord(search).transform(
+        [&](theory::Chord searched)
+        {
+            auto name = theory::describeChord(searched, *context.catalogue, context.options).text;
+            auto notes = theory::chordTones(searched, context.catalogue);
+            return NamedChord{.chord = std::move(searched), .name = std::move(name), .notes = std::move(notes)};
+        });
 }
 
 std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const LibraryContext& context)
@@ -484,7 +483,7 @@ std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const
     {
         return searched.name;
     }
-    const auto bass = theory::spellBass(searched.chord, *bassPitchClass, {}, context.options.spelling);
+    const auto bass = theory::spellBass(searched.chord, *bassPitchClass, {});
     return theory::describeChord(searched.chord.withBass(bass), *context.catalogue, context.options).text;
 }
 
@@ -513,8 +512,7 @@ std::optional<LibraryCard> cardForChord(const Grip& grip, const NamedChord& sear
 
 std::string movedGripName(const Grip& grip, const std::int32_t distance, const LibraryContext& context)
 {
-    const auto moved = theory::spelledChord(grip.chord->transposed(theory::intervalForSemitones(distance)), {},
-                                            context.options.spelling);
+    const auto moved = theory::spelledChord(grip.chord->transposed(theory::intervalForSemitones(distance)), {});
     return theory::describeChord(moved, *context.catalogue, context.options).text;
 }
 
@@ -782,10 +780,9 @@ KnownCounts countKnown(const KnownShapes& known, const Tuning& tuning)
     return counts;
 }
 
-std::optional<theory::Chord> searchedChord(const std::string_view search, const theory::DisplayOptions& options)
+std::optional<theory::Chord> searchedChord(const std::string_view search)
 {
-    const auto readable = [&](const theory::Note note)
-    { return theory::withoutDoubleAccidental(note, {}, options.spelling); };
+    const auto readable = [](const theory::Note note) { return theory::withoutDoubleAccidental(note, {}); };
     return chordInSearch(search).transform(
         [&](const theory::Chord& chord)
         { return theory::Chord(readable(chord.root()), chord.formula(), chord.bass().transform(readable)); });

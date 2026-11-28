@@ -88,15 +88,9 @@ TEST_CASE("a respelled slash bass keeps its spelling as a chord tone", "[spellin
     CHECK(respell(testdata::chordOf("E/G#"), cMajor) == testdata::chordOf("E/G#"));
 }
 
-TEST_CASE("a chord respelled with flats takes a flat root", "[spelling]")
-{
-    CHECK(respell(testdata::chordOf("C#/F"), {}, SpellingPolicy::Flats) == testdata::chordOf("Db/F"));
-}
-
 TEST_CASE("a note that needs a double accidental takes the simpler name", "[spelling]")
 {
-    CHECK(withoutDoubleAccidental(Note(Letter::F, kDoubleSharp), {}, SpellingPolicy::Sharps) ==
-          Note(Letter::G, kNatural));
-    CHECK(withoutDoubleAccidental(Note(Letter::C, kDoubleFlat), {}, SpellingPolicy::Flats) == Note(Letter::B, kFlat));
-    CHECK(withoutDoubleAccidental(Note(Letter::E, kSharp), {}, SpellingPolicy::Flats) == Note(Letter::E, kSharp));
+    CHECK(withoutDoubleAccidental(Note(Letter::F, kDoubleSharp), {}) == Note(Letter::G, kNatural));
+    CHECK(withoutDoubleAccidental(Note(Letter::C, kDoubleFlat), {}) == Note(Letter::B, kFlat));
+    CHECK(withoutDoubleAccidental(Note(Letter::E, kSharp), {}) == Note(Letter::E, kSharp));
 }

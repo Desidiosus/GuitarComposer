@@ -55,16 +55,6 @@ TEST_CASE("an agreeing name keeps its spelling without a key", "[sketch-chord]")
     CHECK(shownChord(gSharpMinor(), std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("G#m"));
 }
 
-TEST_CASE("a sketch chord follows the flats spelling setting", "[sketch-chord]")
-{
-    constexpr theory::DisplayOptions kFlats{.spelling = theory::SpellingPolicy::Flats};
-    const std::vector cSharpNotes{kCSharp3, kF3, kGSharp3};
-
-    CHECK(shownChord({.midiNotes = cSharpNotes}, std::nullopt, shippedCatalogue(), kFlats) == chordOf("Db"));
-    CHECK(shownChord({.midiNotes = cSharpNotes, .name = chordOf("C#")}, std::nullopt, shippedCatalogue(), kFlats) ==
-          chordOf("Db"));
-}
-
 TEST_CASE("a chord without an agreeing name is named from its notes", "[sketch-chord]")
 {
     const auto cMajor = testdata::cMajor();

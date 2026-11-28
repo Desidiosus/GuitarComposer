@@ -38,10 +38,7 @@ std::optional<theory::Scale> gMinor()
                          *testdata::testCatalogue().scale("aeolian"));
 }
 
-theory::DisplayOptions spelledWith(const theory::SpellingPolicy spelling)
-{
-    return {.accidentals = theory::Accidentals::Unicode, .spelling = spelling};
-}
+constexpr theory::DisplayOptions kUnicode{.accidentals = theory::Accidentals::Unicode};
 
 } // namespace
 
@@ -59,47 +56,39 @@ TEST_CASE("with no scale every note is plain", "[fretboard-notes]")
 
 TEST_CASE("labels take the scale spelling", "[fretboard-notes]")
 {
-    CHECK(noteLabel(kPitchClassBFlat, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "B♭");
-    CHECK(noteLabel(kPitchClassEFlat, gMinor(), spelledWith(theory::SpellingPolicy::ScaleAware)) == "E♭");
-}
-
-TEST_CASE("labels follow the sharps setting", "[fretboard-notes]")
-{
-    CHECK(noteLabel(kPitchClassBFlat, std::nullopt, spelledWith(theory::SpellingPolicy::Sharps)) == "A♯");
+    CHECK(noteLabel(kPitchClassBFlat, gMinor(), kUnicode) == "B♭");
+    CHECK(noteLabel(kPitchClassEFlat, gMinor(), kUnicode) == "E♭");
 }
 
 TEST_CASE("hints name the note string and fret", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), kLowEString, 3, kG2, std::nullopt,
-                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "G2, low E string, fret 3");
+    CHECK(noteHint(guitar::standardTuning(), kLowEString, 3, kG2, std::nullopt, kUnicode) ==
+          "G2, low E string, fret 3");
 }
 
 TEST_CASE("hints call the thinnest e the high E string", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), kHighEString, kOpenFret, kE4, std::nullopt,
-                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "E4, high E string, open");
+    CHECK(noteHint(guitar::standardTuning(), kHighEString, kOpenFret, kE4, std::nullopt, kUnicode) ==
+          "E4, high E string, open");
 }
 
 TEST_CASE("hints name strings with a unique letter plainly", "[fretboard-notes]")
 {
-    CHECK(noteHint(guitar::standardTuning(), kBString, kOpenFret, kB3, std::nullopt,
-                   spelledWith(theory::SpellingPolicy::ScaleAware)) == "B3, B string, open");
+    CHECK(noteHint(guitar::standardTuning(), kBString, kOpenFret, kB3, std::nullopt, kUnicode) == "B3, B string, open");
 }
 
 TEST_CASE("hints call the middle of three same-letter strings the middle string", "[fretboard-notes]")
 {
     const auto* openD = testdata::shippedTunings().find("open-d");
     REQUIRE(openD != nullptr);
-    CHECK(noteHint(*openD, kDString, kOpenFret, kD3, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
-          "D3, middle D string, open");
+    CHECK(noteHint(*openD, kDString, kOpenFret, kD3, std::nullopt, kUnicode) == "D3, middle D string, open");
 }
 
 TEST_CASE("hints number a string when four strings share its letter", "[fretboard-notes]")
 {
     const auto tuning = guitar::parseTuning("C2 C3 G3 C4 E4 C5");
     REQUIRE(tuning.has_value());
-    CHECK(noteHint(*tuning, 3, kOpenFret, kC4, std::nullopt, spelledWith(theory::SpellingPolicy::ScaleAware)) ==
-          "C4, string 3 (C), open");
+    CHECK(noteHint(*tuning, 3, kOpenFret, kC4, std::nullopt, kUnicode) == "C4, string 3 (C), open");
 }
 
 namespace
@@ -134,8 +123,7 @@ SelectedChord clashing(std::vector<std::int32_t> notes, std::vector<std::int32_t
 
 std::string hintFor(const SelectedChord& selected, const FretClick& click)
 {
-    return editHint(selected, click, kNoteText, kCtrlClick, guitar::standardTuning(), std::nullopt,
-                    spelledWith(theory::SpellingPolicy::ScaleAware));
+    return editHint(selected, click, kNoteText, kCtrlClick, guitar::standardTuning(), std::nullopt, kUnicode);
 }
 
 constexpr FretClick kFreeString{.string = kAString, .fret = 2, .midi = kB2};

@@ -28,10 +28,7 @@ std::string spelledIn(const theory::Scale& scale, const theory::PitchClassSet no
 {
     const std::int32_t tonic = scale.tonic().pitchClass();
     const auto spelled = [&](const std::int32_t interval)
-    {
-        return theory::formatNote(theory::spell(tonic + interval, {.key = scale}, options.spelling),
-                                  options.accidentals);
-    };
+    { return theory::formatNote(theory::spell(tonic + interval, {.key = scale}), options.accidentals); };
     const auto names = text::joined(notes.transposed(-tonic).pitchClasses() | std::views::transform(spelled), " ");
     return names.empty() ? "-" : names;
 }

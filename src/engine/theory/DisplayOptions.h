@@ -17,13 +17,6 @@ enum class SymbolStyle : std::uint8_t
     Harte
 };
 
-enum class SpellingPolicy : std::uint8_t
-{
-    ScaleAware,
-    Sharps,
-    Flats
-};
-
 enum class NumeralReference : std::uint8_t
 {
     MajorOfTonic,
@@ -41,7 +34,6 @@ struct DisplayOptions
     SymbolStyle symbolStyle = SymbolStyle::Pop;
     Accidentals accidentals = Accidentals::Ascii;
     bool showSlashBass = true;
-    SpellingPolicy spelling = SpellingPolicy::ScaleAware;
     OctaveConvention octaves = OctaveConvention::MiddleC4;
     NumeralReference numeralReference = NumeralReference::CurrentScale;
     InversionStyle inversionStyle = InversionStyle::FiguredBass;

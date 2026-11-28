@@ -99,16 +99,13 @@ TEST_CASE("the spelling context decides enharmonic roots", "[naming]")
     const auto& catalogue = testCatalogue();
     const SpellingContext eMajor{Scale(Note(Letter::E, kNatural), *catalogue.scale("major"))};
     CHECK(named({63, 66, 70}, {}, eMajor).text == "D#m");
-
-    constexpr DisplayOptions kSharps{.spelling = SpellingPolicy::Sharps};
-    CHECK(named({63, 67, 70}, kSharps).text == "D#");
 }
 
 TEST_CASE("a slash bass that needs a double accidental takes the simpler name", "[naming]")
 {
-    constexpr DisplayOptions kSharps{.spelling = SpellingPolicy::Sharps};
+    const SpellingContext eMajor{Scale(Note(Letter::E, kNatural), *testCatalogue().scale("major"))};
 
-    CHECK(named({55, 63, 70, 73}, kSharps, {}, shippedCatalogue()).text == "D#7/G");
+    CHECK(named({55, 63, 70, 73}, {}, eMajor, shippedCatalogue()).text == "D#7/G");
 }
 
 TEST_CASE("single notes and octaves and dyads without a match have fallback names", "[naming]")
@@ -141,10 +138,7 @@ TEST_CASE("dyads spell the upper note from the lower one", "[naming]")
     CHECK(named({63, 64}, {}, {}, catalogue).text == "D#–E (minor second)");
     CHECK(named({60, 66}, {}, {}, catalogue).text == "C–F# (augmented fourth)");
     CHECK(named({70, 77}, {}, {}, testCatalogue()).text == "Bb5");
-
-    constexpr DisplayOptions kFlats{.spelling = SpellingPolicy::Flats};
-    CHECK(named({60, 66}, kFlats, {}, catalogue).text == "C–Gb (diminished fifth)");
-    CHECK(named({61, 62}, kFlats, {}, catalogue).text == "C#–D (minor second)");
+    CHECK(named({61, 62}, {}, {}, catalogue).text == "C#–D (minor second)");
 }
 
 TEST_CASE("two-note sets are named from the catalogue before an interval fallback", "[naming]")

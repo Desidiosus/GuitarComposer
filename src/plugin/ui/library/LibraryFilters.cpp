@@ -71,7 +71,6 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
 
 void LibraryFilters::setDisplayOptions(const theory::DisplayOptions& options)
 {
-    options_ = options;
     std::vector<ValueMenu<std::optional<std::int32_t>>::Entry> roots{{.value = std::nullopt, .label = "All"}};
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
@@ -110,7 +109,7 @@ void LibraryFilters::searchChanged(const juce::String& text)
 
 void LibraryFilters::followSearchedChord()
 {
-    const bool searchPicksChord = guitar::searchedChord(filter_.search, options_).has_value();
+    const bool searchPicksChord = guitar::searchedChord(filter_.search).has_value();
     root_.setEnabled(!searchPicksChord);
     setHint(root_, searchPicksChord ? kSearchedRootHint : kRootHint);
     chordType_.setEnabled(!searchPicksChord);

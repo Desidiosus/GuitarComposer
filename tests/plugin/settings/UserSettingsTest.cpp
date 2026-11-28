@@ -83,7 +83,7 @@ TEST_CASE("grid steps are measured in quarter note beats", "[user-settings]")
 TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
 {
     const auto settings = userSettingsFromJson(R"({
-        "chordNames": {"symbolStyle": "jazz", "spelling": 3},
+        "chordNames": {"symbolStyle": "jazz", "secondaryNumerals": "yes"},
         "leftHanded": 1,
         "hand": {"highestFret": "15", "partialShapes": true, "difficulties": [], "region": {"low": 9, "high": 4}},
         "knownShapes": ["nonsense", 5]
@@ -91,7 +91,7 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     REQUIRE(settings.has_value());
     const UserSettings defaults;
     CHECK(settings->chordNames.symbolStyle == theory::SymbolStyle::Jazz);
-    CHECK(settings->chordNames.spelling == defaults.chordNames.spelling);
+    CHECK(settings->chordNames.secondaryNumerals == defaults.chordNames.secondaryNumerals);
     CHECK(settings->leftHanded == defaults.leftHanded);
     CHECK(settings->hand.highestFret == defaults.hand.highestFret);
     CHECK(settings->hand.preferences.partialShapes);

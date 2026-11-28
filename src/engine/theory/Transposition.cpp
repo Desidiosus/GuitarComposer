@@ -21,7 +21,7 @@ Note spelledForKey(const Note note, const Scale& key)
     {
         return spell(note.pitchClass(), context);
     }
-    return withoutDoubleAccidental(note, context, SpellingPolicy::ScaleAware);
+    return withoutDoubleAccidental(note, context);
 }
 
 Note movedRoot(const Note root, const Scale& from, const Scale& to, const KeyChange change)
