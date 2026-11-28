@@ -4,7 +4,6 @@
 #include "engine/text/Characters.h"
 #include "engine/text/Join.h"
 #include "engine/theory/Constants.h"
-#include "engine/theory/chords/Harte.h"
 #include "engine/theory/pitch/Arithmetic.h"
 
 #include <algorithm>
@@ -129,7 +128,6 @@ std::string_view triadSymbol(const TriadShape& shape, const SymbolStyle style)
     case SymbolStyle::Long:
         return shape.longName;
     case SymbolStyle::Pop:
-    case SymbolStyle::Harte:
         break;
     }
     return shape.pop;
@@ -506,11 +504,6 @@ ChordName describeChord(const Chord& chord, const Catalogue& catalogue, const Di
 std::string renderName(const ChordName& name, const DisplayOptions& options)
 {
     const auto& chord = name.chord;
-    if (options.symbolStyle == SymbolStyle::Harte)
-    {
-        return detail::harteSymbol(options.showSlashBass ? chord : chord.withoutBass());
-    }
-
     auto root = formatNote(chord.root(), options.accidentals);
     const bool longStyle = options.symbolStyle == SymbolStyle::Long;
 

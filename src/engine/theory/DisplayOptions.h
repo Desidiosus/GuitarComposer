@@ -13,8 +13,7 @@ enum class SymbolStyle : std::uint8_t
 {
     Pop,
     Jazz,
-    Long,
-    Harte
+    Long
 };
 
 enum class InversionStyle : std::uint8_t

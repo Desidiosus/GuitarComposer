@@ -2,13 +2,11 @@
 #include "engine/theory/chords/Harte.h"
 
 #include "engine/text/Characters.h"
-#include "engine/text/Join.h"
 #include "engine/theory/Tokens.h"
 
 #include <algorithm>
 #include <array>
 #include <optional>
-#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::theory::detail
@@ -143,23 +141,6 @@ std::expected<std::optional<Note>, ParseError> parseBass(const std::string_view 
     return transpose(root, *degree);
 }
 
-std::string degreeList(const std::vector<Interval>& formula)
-{
-    const auto isDegree = [](const Interval& interval) { return interval != kPerfectUnison; };
-    const auto token = [](const Interval& interval) { return interval.token(); };
-    return "(" + text::joined(formula | std::views::filter(isDegree) | std::views::transform(token), ",") + ")";
-}
-
-std::string harteQuality(const std::vector<Interval>& formula)
-{
-    const auto& formulas = shorthandFormulas();
-    if (const auto found = std::ranges::find(formulas, formula); found != formulas.end())
-    {
-        return std::string(kShorthands[static_cast<std::size_t>(found - formulas.begin())].name);
-    }
-    return degreeList(formula);
-}
-
 } // namespace
 
 std::expected<Chord, ParseError> parseHarte(const std::string_view text, const NotePrefix& root)
@@ -201,16 +182,6 @@ std::expected<Chord, ParseError> parseHarte(const std::string_view text, const N
         return std::unexpected(bass.error());
     }
     return Chord(root.note, formula, *bass);
-}
-
-std::string harteSymbol(const Chord& chord)
-{
-    std::string result = formatNote(chord.root(), Accidentals::Ascii) + ":" + harteQuality(chord.formula());
-    if (const auto bassInterval = chord.bassInterval())
-    {
-        result += "/" + bassInterval->token();
-    }
-    return result;
 }
 
 } // namespace guitarcomposer::theory::detail

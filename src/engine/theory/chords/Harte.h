@@ -12,6 +12,5 @@ namespace guitarcomposer::theory::detail
 {
 
 std::expected<Chord, ParseError> parseHarte(std::string_view text, const NotePrefix& root);
-std::string harteSymbol(const Chord& chord);
 
 } // namespace guitarcomposer::theory::detail

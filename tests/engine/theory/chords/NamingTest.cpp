@@ -81,9 +81,7 @@ TEST_CASE("names render in every symbol style", "[naming]")
     CHECK(named(cMajorSeventh, style(SymbolStyle::Pop)).text == "Cmaj7");
     CHECK(named(cMajorSeventh, style(SymbolStyle::Jazz)).text == "CΔ7");
     CHECK(named(cMajorSeventh, style(SymbolStyle::Long)).text == "C major seventh");
-    CHECK(named(cMajorSeventh, style(SymbolStyle::Harte)).text == "C:maj7");
     CHECK(named({64, 67, 71, 72}, style(SymbolStyle::Long)).text == "C major seventh over E");
-    CHECK(named({64, 67, 72}, style(SymbolStyle::Harte)).text == "C:maj/3");
 }
 
 TEST_CASE("Unicode accidentals apply to roots and alterations", "[naming]")
@@ -175,7 +173,7 @@ TEST_CASE("two-note sets are named from the catalogue before an interval fallbac
 TEST_CASE("two-note sets get the same name from notes and from a chord", "[naming]")
 {
     const std::vector styles{style(SymbolStyle::Pop), style(SymbolStyle::Jazz), style(SymbolStyle::Long),
-                             style(SymbolStyle::Harte), style(SymbolStyle::Pop, Accidentals::Unicode)};
+                             style(SymbolStyle::Pop, Accidentals::Unicode)};
     for (std::int32_t lowest = 0; lowest < kSemitonesPerOctave; ++lowest)
     {
         for (std::int32_t semitones = 1; semitones < kSemitonesPerOctave; ++semitones)
@@ -231,7 +229,7 @@ TEST_CASE("names of every quality on every root parse back to the same notes", "
                             Note(Letter::E, kFlat),    Note(Letter::E, kNatural), Note(Letter::F, kNatural),
                             Note(Letter::F, kSharp),   Note(Letter::G, kNatural), Note(Letter::A, kFlat),
                             Note(Letter::A, kNatural), Note(Letter::B, kFlat),    Note(Letter::B, kNatural)};
-    const std::vector styles{style(SymbolStyle::Pop), style(SymbolStyle::Jazz), style(SymbolStyle::Harte),
+    const std::vector styles{style(SymbolStyle::Pop), style(SymbolStyle::Jazz),
                              style(SymbolStyle::Pop, Accidentals::Unicode),
                              style(SymbolStyle::Jazz, Accidentals::Unicode)};
 

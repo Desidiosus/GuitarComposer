@@ -19,8 +19,8 @@ using OrderedJson = nlohmann::ordered_json;
 
 constexpr std::int32_t kJsonIndent = 2;
 
-constexpr Names<theory::SymbolStyle, 3> kSymbolStyles{
-    {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}, {theory::SymbolStyle::Harte, "harte"}}};
+constexpr Names<theory::SymbolStyle, 2> kSymbolStyles{
+    {{theory::SymbolStyle::Pop, "pop"}, {theory::SymbolStyle::Jazz, "jazz"}}};
 constexpr Names<guitar::Difficulty, 4> kDifficultyNames{{{guitar::Difficulty::Easy, "easy"},
                                                          {guitar::Difficulty::Medium, "medium"},
                                                          {guitar::Difficulty::Hard, "hard"},

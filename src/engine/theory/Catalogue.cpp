@@ -168,7 +168,6 @@ const std::string& ChordQuality::symbol(const SymbolStyle style) const
     case SymbolStyle::Long:
         return symbols.longName;
     case SymbolStyle::Pop:
-    case SymbolStyle::Harte:
         break;
     }
     return symbols.pop;

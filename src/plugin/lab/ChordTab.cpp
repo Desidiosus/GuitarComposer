@@ -17,11 +17,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 4> kStyles{{
+constexpr std::array<std::pair<theory::SymbolStyle, const char*>, 3> kStyles{{
     {theory::SymbolStyle::Pop, "Pop:      "},
     {theory::SymbolStyle::Jazz, "Jazz:     "},
     {theory::SymbolStyle::Long, "Long:     "},
-    {theory::SymbolStyle::Harte, "Harte:    "},
 }};
 
 std::string chordFacts(const theory::Chord& chord, const guitar::VoicedChord& voiced,
