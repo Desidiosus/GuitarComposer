@@ -105,7 +105,6 @@ SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window
       closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kCloseButtonStyle)
 {
     settings_.addListener(*this);
-    setWantsKeyboardFocus(true);
     setFocusContainerType(FocusContainerType::keyboardFocusContainer);
     tabs_.setOutline(0);
     tabs_.setTabBarDepth(Metrics::kDialogTabBarHeight);
@@ -137,9 +136,7 @@ void SettingsPopup::userSettingsChanged()
 void SettingsPopup::open()
 {
     refresh();
-    setVisible(true);
-    toFront(true);
-    grabKeyboardFocus();
+    showOnTop();
 }
 
 void SettingsPopup::windowResized()
@@ -150,11 +147,6 @@ void SettingsPopup::windowResized()
     }
 }
 
-void SettingsPopup::close()
-{
-    setVisible(false);
-}
-
 void SettingsPopup::refresh()
 {
     general_.refresh();
@@ -162,12 +154,7 @@ void SettingsPopup::refresh()
     resized();
 }
 
-void SettingsPopup::paint(juce::Graphics& g)
-{
-    g.fillAll(paletteOf(*this).dim);
-}
-
-juce::Rectangle<std::int32_t> SettingsPopup::dialogBounds() const
+juce::Rectangle<std::int32_t> SettingsPopup::dialogArea() const
 {
     const std::int32_t pageHeight = std::max(general_.preferredHeight(), guitar_.preferredHeight());
     const std::int32_t height =
@@ -183,32 +170,13 @@ void SettingsPopup::lookAndFeelChanged()
 
 void SettingsPopup::resized()
 {
-    dialog_.setBounds(dialogBounds());
+    dialog_.setBounds(dialogArea());
     auto area = dialog_.getLocalBounds();
     auto header = area.removeFromTop(Metrics::kDialogHeaderHeight);
     closeButton_.setBounds(header.removeFromRight(Metrics::kDialogHeaderHeight)
                                .withSizeKeepingCentre(Metrics::kSmallButtonSize, Metrics::kSmallButtonSize));
     title_.setBounds(header.withTrimmedLeft(Metrics::kDialogPadding));
     tabs_.setBounds(area.reduced(Metrics::kDialogPadding, 0).withTrimmedBottom(Metrics::kDialogPadding));
-}
-
-void SettingsPopup::mouseDown(const juce::MouseEvent& event)
-{
-    if (!dialog_.getBounds().contains(event.getPosition()))
-    {
-        close();
-    }
-}
-
-bool SettingsPopup::keyPressed(const juce::KeyPress& key)
-{
-    if (key == juce::KeyPress::escapeKey)
-    {
-        close();
-        return true;
-    }
-    // Tab moves the focus between controls. Every other key stops here so nothing edits the sketch behind the popup.
-    return key.getKeyCode() != juce::KeyPress::tabKey;
 }
 
 } // namespace guitarcomposer::plugin

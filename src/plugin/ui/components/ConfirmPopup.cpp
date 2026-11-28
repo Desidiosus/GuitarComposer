@@ -21,9 +21,8 @@ constexpr float kFocusRingWidth = 1.5f;
 
 ConfirmPopup::ConfirmPopup()
 {
-    setWantsKeyboardFocus(true);
     action_.onClick = [this] { confirm(); };
-    cancel_.onClick = [this] { dismiss(); };
+    cancel_.onClick = [this] { close(); };
     addAndMakeVisible(action_);
     addAndMakeVisible(cancel_);
 }
@@ -39,7 +38,7 @@ void ConfirmPopup::parentSizeChanged()
 void ConfirmPopup::confirm()
 {
     const auto confirmed = std::move(onConfirm_);
-    dismiss();
+    close();
     if (confirmed)
     {
         confirmed();
@@ -57,20 +56,18 @@ void ConfirmPopup::show(const Component& anchor, Confirmation confirmation, std:
         host.addChildComponent(this);
     }
     setBounds(host.getLocalBounds());
-    setVisible(true);
-    toFront(true);
-    grabKeyboardFocus();
+    showOnTop();
     resized();
     repaint();
 }
 
-void ConfirmPopup::dismiss()
+void ConfirmPopup::close()
 {
     onConfirm_ = nullptr;
-    setVisible(false);
+    ModalPopup::close();
 }
 
-juce::Rectangle<std::int32_t> ConfirmPopup::boxArea() const
+juce::Rectangle<std::int32_t> ConfirmPopup::dialogArea() const
 {
     const auto font = textFont(*this);
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
@@ -85,7 +82,7 @@ juce::Rectangle<std::int32_t> ConfirmPopup::boxArea() const
 void ConfirmPopup::resized()
 {
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
-    auto buttons = boxArea().reduced(padding).removeFromBottom(widthForFont(*this, Metrics::kControlHeight));
+    auto buttons = dialogArea().reduced(padding).removeFromBottom(widthForFont(*this, Metrics::kControlHeight));
     const std::int32_t buttonWidth = widthForFont(*this, kButtonWidth);
     cancel_.setBounds(buttons.removeFromRight(buttonWidth));
     buttons.removeFromRight(Metrics::kGap);
@@ -94,9 +91,9 @@ void ConfirmPopup::resized()
 
 void ConfirmPopup::paint(juce::Graphics& g)
 {
+    ModalPopup::paint(g);
     const auto& palette = paletteOf(*this);
-    g.fillAll(palette.dim);
-    const auto box = boxArea();
+    const auto box = dialogArea();
     g.setColour(palette.raised);
     g.fillRoundedRectangle(box.toFloat(), Metrics::kCornerRadius);
     g.setColour(palette.outline);
@@ -126,35 +123,22 @@ void ConfirmPopup::paintFocusRing(juce::Graphics& g) const
 
 void ConfirmPopup::focusOfChildComponentChanged(FocusChangeType)
 {
-    repaint(boxArea());
+    repaint(dialogArea());
 }
 
-void ConfirmPopup::mouseDown(const juce::MouseEvent& event)
+bool ConfirmPopup::dialogKeyPressed(const juce::KeyPress& key)
 {
-    if (!boxArea().contains(event.getPosition()))
-    {
-        dismiss();
-    }
-}
-
-bool ConfirmPopup::keyPressed(const juce::KeyPress& key)
-{
-    if (key == juce::KeyPress::escapeKey)
-    {
-        dismiss();
-        return true;
-    }
     if (key == juce::KeyPress::returnKey)
     {
-        cancel_.hasKeyboardFocus(false) ? dismiss() : confirm();
+        cancel_.hasKeyboardFocus(false) ? close() : confirm();
         return true;
     }
     if (key.getKeyCode() == juce::KeyPress::tabKey)
     {
         (action_.hasKeyboardFocus(false) ? cancel_ : action_).grabKeyboardFocus();
+        return true;
     }
-    // Every other key stops here so nothing edits the sketch while the question is open.
-    return true;
+    return false;
 }
 
 } // namespace guitarcomposer::plugin

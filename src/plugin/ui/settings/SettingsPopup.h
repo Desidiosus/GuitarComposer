@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/ModalPopup.h"
 #include "plugin/ui/settings/GeneralSettingsPage.h"
 #include "plugin/ui/settings/GuitarSettingsPage.h"
 
@@ -11,7 +12,7 @@
 namespace guitarcomposer::plugin
 {
 
-class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
+class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
 {
   public:
     SettingsPopup(SharedUserSettings& settings, WindowControls window);
@@ -20,11 +21,8 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
     void open();
     void windowResized();
 
-    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
-    void mouseDown(const juce::MouseEvent& event) override;
-    bool keyPressed(const juce::KeyPress& key) override;
     void userSettingsChanged() override;
 
   private:
@@ -48,9 +46,8 @@ class SettingsPopup final : public juce::Component, SharedUserSettings::Listener
         const PageTabs& tabs_;
     };
 
-    void close();
     void refresh();
-    [[nodiscard]] juce::Rectangle<std::int32_t> dialogBounds() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> dialogArea() const override;
 
     SharedUserSettings& settings_;
     GeneralSettingsPage general_;

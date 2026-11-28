@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/components/ModalPopup.h"
+
+#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -13,23 +16,22 @@ struct Confirmation
     juce::String action;
 };
 
-class ConfirmPopup final : public juce::Component
+class ConfirmPopup final : public ModalPopup
 {
   public:
     ConfirmPopup();
 
     void show(const Component& anchor, Confirmation confirmation, std::function<void()> onConfirm);
-    void dismiss();
+    void close() override;
 
     void paint(juce::Graphics& g) override;
     void focusOfChildComponentChanged(FocusChangeType cause) override;
     void resized() override;
-    bool keyPressed(const juce::KeyPress& key) override;
-    void mouseDown(const juce::MouseEvent& event) override;
     void parentSizeChanged() override;
 
   private:
-    [[nodiscard]] juce::Rectangle<std::int32_t> boxArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> dialogArea() const override;
+    bool dialogKeyPressed(const juce::KeyPress& key) override;
     void confirm();
     void paintFocusRing(juce::Graphics& g) const;
 

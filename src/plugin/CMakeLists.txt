@@ -94,6 +94,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/TopBar.cpp
     ui/components/TypedField.cpp
     ui/components/StatusBar.cpp
+    ui/components/ModalPopup.cpp
     ui/components/ConfirmPopup.cpp
     ui/components/SegmentedChoice.cpp
     ui/components/SwatchMenu.cpp

@@ -488,7 +488,7 @@ void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
     if (confirming_ && !sketch::indexOf(sketch, *confirming_))
     {
         confirming_.reset();
-        confirm_.dismiss();
+        confirm_.close();
     }
 }
 
