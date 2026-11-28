@@ -202,12 +202,13 @@ void SettingsPopup::mouseDown(const juce::MouseEvent& event)
 
 bool SettingsPopup::keyPressed(const juce::KeyPress& key)
 {
-    if (key != juce::KeyPress::escapeKey)
+    if (key == juce::KeyPress::escapeKey)
     {
-        return false;
+        close();
+        return true;
     }
-    close();
-    return true;
+    // Tab moves the focus between controls. Every other key stops here so nothing edits the sketch behind the popup.
+    return key.getKeyCode() != juce::KeyPress::tabKey;
 }
 
 } // namespace guitarcomposer::plugin
