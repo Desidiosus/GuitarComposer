@@ -59,6 +59,11 @@ bool isReplacedAt(const ChordRowLayout& layout, const sketch::Section& section, 
     return sketch::isRestAt(section, slot) || isInMiddle(layout, layout.blocks[slot], x);
 }
 
+bool eitherIsRest(const sketch::Section& section, const std::size_t first, const std::size_t second)
+{
+    return sketch::isRestAt(section, first) || sketch::isRestAt(section, second);
+}
+
 } // namespace
 
 float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
@@ -159,12 +164,6 @@ std::size_t insertBoundaryAt(const ChordRowLayout& layout, const float x)
     return nearest;
 }
 
-std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, const float x, const bool leavesRest)
-{
-    const auto nearest = insertBoundaryAt(layout, x);
-    return nearest > from && !leavesRest ? nearest - 1 : nearest;
-}
-
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
 {
     if (const auto block = blockAt(layout, x); block && isReplacedAt(layout, section, *block, x))
@@ -172,6 +171,22 @@ RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& sectio
         return {.kind = DropKind::Replace, .index = *block};
     }
     return {.kind = DropKind::Insert, .index = insertBoundaryAt(layout, x)};
+}
+
+std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t from,
+                                  const float x, const bool copying)
+{
+    const auto drop = dropTargetAt(layout, section, x);
+    if (drop == RowDrop{.kind = DropKind::Replace, .index = from})
+    {
+        return std::nullopt;
+    }
+    if (copying || (drop.kind == DropKind::Replace && eitherIsRest(section, from, drop.index)))
+    {
+        return drop;
+    }
+    const auto target = sketch::indexAfterTaking(section, from, insertBoundaryAt(layout, x));
+    return target == from ? std::nullopt : std::optional(RowDrop{.kind = DropKind::Insert, .index = target});
 }
 
 std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to,

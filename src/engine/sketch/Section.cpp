@@ -218,11 +218,6 @@ bool takingLeavesRest(const Section& section, const std::size_t index)
     return isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
 }
 
-bool canMoveSlot(const Section& section, const std::size_t from)
-{
-    return from < section.slots.size() && !(takingLeavesRest(section, from) && isFull(section));
-}
-
 std::size_t indexAfterTaking(const Section& section, const std::size_t from, const std::size_t index)
 {
     return index > from && !takingLeavesRest(section, from) ? index - 1 : index;
@@ -313,11 +308,15 @@ void deleteSlot(Section& section, const std::size_t index)
 
 bool moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
 {
-    if (!canMoveSlot(section, from))
+    if (from >= section.slots.size())
     {
         return false;
     }
     const bool leavesRest = takingLeavesRest(section, from);
+    if (leavesRest && isFull(section))
+    {
+        return false;
+    }
     if (const std::size_t slotCountAfterTaking = section.slots.size() - (leavesRest ? 0 : 1); to > slotCountAfterTaking)
     {
         return false;

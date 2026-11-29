@@ -123,7 +123,6 @@ bool isFull(const Section& section);
 std::size_t freeSlots(const Section& section);
 bool isRestAt(const Section& section, std::optional<std::size_t> index);
 bool takingLeavesRest(const Section& section, std::size_t index);
-bool canMoveSlot(const Section& section, std::size_t from);
 std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,

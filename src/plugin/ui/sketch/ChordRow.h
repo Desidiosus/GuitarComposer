@@ -36,8 +36,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::size_t slot)> deleted;
         ChordField::ProblemCheck typed;
         ChordField::ProblemCheck checked;
-        std::function<void(std::size_t from, std::size_t to)> moved;
-        std::function<bool(std::size_t from, std::size_t to)> copied;
+        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> moved;
+        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> copied;
         std::function<void()> resizeStarted;
         std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
@@ -91,7 +91,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         DragKind kind = DragKind::None;
         std::size_t slot = 0;
         float liftOffset = 0.0f;
-        std::size_t target = 0;
+        std::optional<RowDrop> drop{};
         bool copying = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<ChordRowLayout> landing{};
@@ -148,11 +148,12 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void updateLanding();
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
+    void paintLifted(juce::Graphics& g, float alpha) const;
     void paintResizeLabel(juce::Graphics& g) const;
     [[nodiscard]] std::optional<Playhead> playhead() const;
     void repaintPlayhead();
     void paintPlayhead(juce::Graphics& g) const;
-    [[nodiscard]] bool isReplaceTarget(std::size_t slot) const;
+    [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
 
     void paintGrid(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;

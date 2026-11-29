@@ -3,7 +3,9 @@
 #include "plugin/sketch/ScaleChips.h"
 #include "plugin/ui/sketch/ChordRow.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -27,9 +29,17 @@ ChordRow::Hover ChordRow::insertHoverAt(const std::size_t index) const
     return {.target = {.hit = RowHit::Gap, .index = index}, .offeredGap = index, .dropping = true};
 }
 
-bool ChordRow::isReplaceTarget(const std::size_t slot) const
+std::optional<std::size_t> ChordRow::replacedSlot() const
 {
-    return hover_.dropping && hover_.target == RowTarget{.hit = RowHit::Block, .index = slot};
+    if (drag_.drop && drag_.drop->kind == DropKind::Replace)
+    {
+        return drag_.drop->index;
+    }
+    if (hover_.dropping && hover_.target.hit == RowHit::Block)
+    {
+        return hover_.target.index;
+    }
+    return std::nullopt;
 }
 
 bool ChordRow::isInterestedInDragSource(const SourceDetails& details)

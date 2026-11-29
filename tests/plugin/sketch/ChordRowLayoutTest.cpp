@@ -27,10 +27,17 @@ constexpr double kQuarter = 1.0;
 constexpr float kReach = 6.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
+constexpr bool kMoving = false;
+constexpr bool kCopying = true;
 
 ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
 {
     return layoutChordRow(section, kCommonTime, grid, kBeatWidth, kVisible);
+}
+
+Section restBetweenChords()
+{
+    return {.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
 }
 
 void checkSpan(const std::optional<RowSpan>& span, const float left, const float width)
@@ -169,33 +176,11 @@ TEST_CASE("a gap is found only near a boundary between chords", "[chord-row-layo
     CHECK_FALSE(gapAt(layout, 4 * kBarWidth, kReach).has_value());
 }
 
-TEST_CASE("dropping a chord on an earlier boundary moves it there", "[chord-row-layout]")
-{
-    CHECK(moveTargetAt(layoutOf(fourChords()), 3, 140.0f, false) == 1);
-}
-
-TEST_CASE("dropping a chord on a later boundary counts it as taken out", "[chord-row-layout]")
-{
-    CHECK(moveTargetAt(layoutOf(fourChords()), 0, 430.0f, false) == 2);
-}
-
-TEST_CASE("a chord that leaves a rest lands on the later boundary", "[chord-row-layout]")
-{
-    CHECK(moveTargetAt(layoutOf(fourChords()), 0, 430.0f, true) == 3);
-}
-
 TEST_CASE("a copy lands on the nearest boundary counted with the original", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
     CHECK(insertBoundaryAt(layout, 430.0f) == 3);
     CHECK(insertBoundaryAt(layout, 150.0f) == 1);
-}
-
-TEST_CASE("dropping a chord on its own place changes nothing", "[chord-row-layout]")
-{
-    const auto layout = layoutOf(fourChords());
-    CHECK(moveTargetAt(layout, 1, 150.0f, false) == 1);
-    CHECK(moveTargetAt(layout, 1, 285.0f, false) == 1);
 }
 
 TEST_CASE("the selected chord's edges reach both sides of a boundary", "[chord-row-layout]")
@@ -294,7 +279,7 @@ TEST_CASE("a click past the last chord hits no block", "[chord-row-layout]")
 
 TEST_CASE("a drop on a rest fills it", "[chord-row-layout]")
 {
-    const Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    const auto section = restBetweenChords();
     const auto layout = layoutOf(section);
 
     CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Replace, .index = 1});
@@ -373,9 +358,102 @@ TEST_CASE("a drop past the end inserts at the end", "[chord-row-layout]")
 
 TEST_CASE("a file drop inserts at the nearest boundary even over a rest", "[chord-row-layout]")
 {
-    const Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
+    const auto section = restBetweenChords();
     const auto layout = layoutOf(section);
 
     CHECK(insertBoundaryAt(layout, kBarWidth * 1.2f) == 1);
     CHECK(insertBoundaryAt(layout, kBarWidth * 1.8f) == 2);
+}
+
+TEST_CASE("a copy dragged to the middle of a chord replaces it", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+
+    CHECK(slotDropAt(layoutOf(section), section, 0, kBarWidth * 2.5f, kCopying) ==
+          RowDrop{.kind = DropKind::Replace, .index = 2});
+}
+
+TEST_CASE("a chord moved over the middle of another lands at its nearer edge", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    CHECK(slotDropAt(layout, section, 0, kBarWidth * 2.4f, kMoving) == RowDrop{.kind = DropKind::Insert, .index = 1});
+    CHECK(slotDropAt(layout, section, 0, kBarWidth * 2.6f, kMoving) == RowDrop{.kind = DropKind::Insert, .index = 2});
+    CHECK(slotDropAt(layout, section, 3, kBarWidth * 1.4f, kMoving) == RowDrop{.kind = DropKind::Insert, .index = 1});
+}
+
+TEST_CASE("a chord moved onto a rest replaces it", "[chord-row-layout]")
+{
+    const auto section = restBetweenChords();
+
+    CHECK(slotDropAt(layoutOf(section), section, 0, kBarWidth * 1.5f, kMoving) ==
+          RowDrop{.kind = DropKind::Replace, .index = 1});
+}
+
+TEST_CASE("a chord dragged to a later edge counts it as taken out", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    CHECK(slotDropAt(layout, section, 0, kBarWidth * 3, kMoving) == RowDrop{.kind = DropKind::Insert, .index = 2});
+    CHECK(slotDropAt(layout, section, 0, kBarWidth * 3, kCopying) == RowDrop{.kind = DropKind::Insert, .index = 3});
+}
+
+TEST_CASE("a chord dropped on its own place has no drop", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    for (const float bars : {1.1f, 1.5f, 1.9f})
+    {
+        CHECK_FALSE(slotDropAt(layout, section, 1, kBarWidth * bars, kMoving).has_value());
+    }
+}
+
+TEST_CASE("a copy on its own middle has no drop", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    CHECK_FALSE(slotDropAt(layout, section, 1, kBarWidth * 1.5f, kCopying).has_value());
+    CHECK(slotDropAt(layout, section, 1, kBarWidth * 1.1f, kCopying) == RowDrop{.kind = DropKind::Insert, .index = 1});
+}
+
+TEST_CASE("a rest dragged over itself has no drop", "[chord-row-layout]")
+{
+    const auto section = restBetweenChords();
+    const auto layout = layoutOf(section);
+
+    for (const float bars : {1.1f, 1.5f})
+    {
+        CHECK_FALSE(slotDropAt(layout, section, 1, kBarWidth * bars, kMoving).has_value());
+        CHECK_FALSE(slotDropAt(layout, section, 1, kBarWidth * bars, kCopying).has_value());
+    }
+}
+
+TEST_CASE("a rest dragged to the middle of a chord replaces it", "[chord-row-layout]")
+{
+    const auto section = restBetweenChords();
+
+    CHECK(slotDropAt(layoutOf(section), section, 1, kBarWidth * 0.5f, kMoving) ==
+          RowDrop{.kind = DropKind::Replace, .index = 0});
+}
+
+TEST_CASE("a rest moved to a later edge counts it as taken out", "[chord-row-layout]")
+{
+    const auto section = restBetweenChords();
+
+    CHECK(slotDropAt(layoutOf(section), section, 1, kBarWidth * 3, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2});
+}
+
+TEST_CASE("an ending's only chord moved to a later edge leaves its slot behind", "[chord-row-layout]")
+{
+    const auto section =
+        withRepeat(fourChords(),
+                   {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
+
+    CHECK(slotDropAt(layoutOf(section), section, 1, kBarWidth * 4, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 4});
 }

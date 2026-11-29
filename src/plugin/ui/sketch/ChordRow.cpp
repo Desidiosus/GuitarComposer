@@ -4,6 +4,7 @@
 #include "BinaryData.h"
 #include "engine/analysis/Beats.h"
 #include "plugin/ScrollRange.h"
+#include "plugin/sketch/ChordPlacement.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -21,9 +22,8 @@ namespace
 {
 
 constexpr auto kHintLabel = "Chords";
-constexpr auto kRowHint =
-    "Click a chord to hear it. Press Enter or right-click to type a new one. Drag a chord to "
-    "move it, or hold Alt while dragging to copy it. Drop it on another chord to replace that one.";
+constexpr auto kRowHint = "Click a chord to hear it. Press Enter or right-click to type a new one. Drag to move it. "
+                          "Alt-drag to copy it or replace another chord.";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
@@ -57,6 +57,7 @@ constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kLeftBehindAlpha = 0.3f;
 constexpr float kReplacedAlpha = 0.4f;
 constexpr float kLiftedAlpha = 0.85f;
+constexpr float kLiftedOverReplacedAlpha = 0.5f;
 constexpr float kLiftHeight = 6.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
@@ -401,7 +402,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         callbacks_.resizeStarted();
         return;
     case RowHit::Block:
-        drag_ = {.kind = DragKind::Pressed, .slot = index, .target = index};
+        drag_ = {.kind = DragKind::Pressed, .slot = index};
         beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
         select(index);
         if (hasChordAt(index))
@@ -425,7 +426,7 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
         autoScrollAt(event.position);
         return;
     case DragKind::Pressed:
-        if (event.mouseWasDraggedSinceMouseDown() && sketch::canMoveSlot(model_.section, drag_.slot))
+        if (event.mouseWasDraggedSinceMouseDown())
         {
             drag_.kind = DragKind::Move;
             setHover({});
@@ -474,11 +475,10 @@ void ChordRow::dragMove(const juce::MouseEvent& event)
     const auto position = event.position;
     drag_.liftOffset = position.x - event.mouseDownPosition.x;
     const bool copying = event.mods.isAltDown();
-    const auto target = copying ? insertBoundaryAt(layout_, position.x)
-                                : moveTargetAt(layout_, drag_.slot, position.x, draggedLeavesRest());
-    if (target != drag_.target || copying != drag_.copying)
+    const auto drop = slotDropAt(layout_, model_.section, drag_.slot, position.x, copying);
+    if (drop != drag_.drop || copying != drag_.copying)
     {
-        drag_.target = target;
+        drag_.drop = drop;
         drag_.copying = copying;
         updateLanding();
         updateCursor();
@@ -506,14 +506,13 @@ void ChordRow::cancelMove()
 void ChordRow::updateLanding()
 {
     drag_.landing.reset();
-    if (drag_.kind != DragKind::Move || (!drag_.copying && drag_.target == drag_.slot))
+    if (drag_.kind != DragKind::Move || !drag_.drop || replacedSlot())
     {
         return;
     }
     auto landed = model_.section;
-    const bool placed = drag_.copying ? sketch::copySlot(landed, drag_.slot, drag_.target)
-                                      : sketch::moveSlot(landed, drag_.slot, drag_.target);
-    if (!placed)
+    const auto place = drag_.copying ? copyToDrop : moveToDrop;
+    if (!place(landed, drag_.slot, *drag_.drop))
     {
         return;
     }
@@ -545,17 +544,14 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
 
 void ChordRow::finishMove(const Drag& finished)
 {
-    if (finished.copying)
+    if (!finished.drop)
     {
-        if (callbacks_.copied(finished.slot, finished.target))
-        {
-            select(finished.target);
-        }
+        return;
     }
-    else if (finished.target != finished.slot)
+    const auto& place = finished.copying ? callbacks_.copied : callbacks_.moved;
+    if (const auto landed = place(finished.slot, *finished.drop))
     {
-        callbacks_.moved(finished.slot, finished.target);
-        select(finished.target);
+        select(*landed);
     }
 }
 
@@ -736,12 +732,25 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    g.setColour(paletteOf(*this).selectedOutline);
-    strokeDashedBox(g, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.target]) : blockBounds(drag_.slot));
+    if (const auto replaced = replacedSlot())
+    {
+        paintLifted(g, kLiftedOverReplacedAlpha);
+        paintOutline(g, blockBounds(*replaced));
+    }
+    else
+    {
+        g.setColour(paletteOf(*this).selectedOutline);
+        strokeDashedBox(g,
+                        drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
+        paintLifted(g, kLiftedAlpha);
+    }
+}
 
+void ChordRow::paintLifted(juce::Graphics& g, const float alpha) const
+{
     const juce::Graphics::ScopedSaveState saved(g);
     g.addTransform(juce::AffineTransform::translation(drag_.liftOffset, -kLiftHeight));
-    paintFadedBlock(g, drag_.slot, blockBounds(drag_.slot), kLiftedAlpha);
+    paintFadedBlock(g, drag_.slot, blockBounds(drag_.slot), alpha);
 }
 
 void ChordRow::paintResizeLabel(juce::Graphics& g) const
@@ -823,7 +832,7 @@ std::optional<juce::Rectangle<float>> ChordRow::shownBlockBounds(const std::size
     {
         return std::nullopt;
     }
-    return spanBounds(drag_.landing->blocks[indexAfterMove(slot, drag_.slot, drag_.target, keepsDragged())]);
+    return spanBounds(drag_.landing->blocks[indexAfterMove(slot, drag_.slot, drag_.drop->index, keepsDragged())]);
 }
 
 void ChordRow::paintBlocks(juce::Graphics& g) const
@@ -835,7 +844,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         {
             continue;
         }
-        const bool replaced = isReplaceTarget(slot);
+        const bool replaced = slot == replacedSlot();
         if (drag_.kind == DragKind::Move && drag_.slot == slot && !drag_.copying)
         {
             paintFadedBlock(g, slot, *area, kLeftBehindAlpha);

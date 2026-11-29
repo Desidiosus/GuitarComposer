@@ -69,3 +69,53 @@ TEST_CASE("a replacing drop past the last chord is refused", "[chord-placement]"
                                   sketchChord("Am"), kCommonTime));
     CHECK(section == fourChords());
 }
+
+TEST_CASE("a move onto a later rest lands one slot earlier", "[chord-placement]")
+{
+    auto section = fourChords();
+    section.slots[2] = noChord(kCommonTimeBar);
+
+    CHECK(moveToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}) == 1);
+    CHECK(section.slots ==
+          std::vector{slot("C", kCommonTimeBar), slot("Em", kCommonTimeBar), slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("a move to an edge lands at that slot", "[chord-placement]")
+{
+    auto section = fourChords();
+
+    CHECK(moveToDrop(section, 0, {.kind = DropKind::Insert, .index = 2}) == 2);
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("G", kCommonTimeBar), slot("Em", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("a copy onto a chord lands in its slot", "[chord-placement]")
+{
+    auto section = fourChords();
+
+    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}) == 2);
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar),
+                                       slot("Em", kCommonTimeBar), slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("a full section refuses a copy at an edge but not onto a chord", "[chord-placement]")
+{
+    auto section = fullSection();
+    section.slots[0] = slot("Em", kCommonTimeBar);
+    const auto original = section;
+
+    CHECK_FALSE(copyToDrop(section, 0, {.kind = DropKind::Insert, .index = 1}).has_value());
+    CHECK(section == original);
+    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 1}) == 1);
+    CHECK(section.slots[1].chord == sketchChord("Em"));
+}
+
+TEST_CASE("a full section refuses to insert a chord that would leave a rest", "[chord-placement]")
+{
+    const auto original =
+        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
+    auto section = original;
+
+    CHECK_FALSE(moveToDrop(section, 1, {.kind = DropKind::Insert, .index = 3}).has_value());
+    CHECK(section == original);
+}

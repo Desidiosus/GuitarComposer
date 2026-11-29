@@ -14,4 +14,20 @@ bool placeDroppedChord(sketch::Section& section, const RowDrop drop, const sketc
     return sketch::replaceChord(section, drop.index, chord);
 }
 
+std::optional<std::size_t> moveToDrop(sketch::Section& section, const std::size_t from, const RowDrop drop)
+{
+    if (drop.kind == DropKind::Replace)
+    {
+        return sketch::moveSlotOnto(section, from, drop.index);
+    }
+    return sketch::moveSlot(section, from, drop.index) ? std::optional(drop.index) : std::nullopt;
+}
+
+std::optional<std::size_t> copyToDrop(sketch::Section& section, const std::size_t from, const RowDrop drop)
+{
+    const bool copied = drop.kind == DropKind::Replace ? sketch::copySlotOnto(section, from, drop.index)
+                                                       : sketch::copySlot(section, from, drop.index);
+    return copied ? std::optional(drop.index) : std::nullopt;
+}
+
 } // namespace guitarcomposer::plugin

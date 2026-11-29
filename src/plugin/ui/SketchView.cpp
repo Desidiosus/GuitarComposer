@@ -144,47 +144,49 @@ SketchView::~SketchView()
 
 ChordRow::Callbacks SketchView::chordRowCallbacks()
 {
-    return {
-        .auditioned = [this](const std::size_t slot) { audition(slot); },
-        .restAdded =
-            [this](const std::size_t boundary)
-        {
-            return editSection(kAddRestStep, [this, boundary](sketch::Section& section)
-                               { return sketch::insertNoChord(section, boundary, state_->songMeter); });
-        },
-        .deleted = [this](const std::size_t slot)
-        { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
-        .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return type(index, typed, opened); },
-        .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return problemWith(index, typed, opened); },
-        .moved = [this](const std::size_t from, const std::size_t to)
-        { editSection("Move chord", [from, to](sketch::Section& section) { sketch::moveSlot(section, from, to); }); },
-        .copied =
-            [this](const std::size_t from, const std::size_t to)
-        {
-            bool copied = false;
-            editSection(kCopyChordStep, [from, to, &copied](sketch::Section& section)
-                        { copied = sketch::copySlot(section, from, to); });
-            return copied;
-        },
-        .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
-        .resizedTo =
-            [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
-        {
-            editSection(kResizeChordStep, [slot, lengthBeats, gridStepBeats](sketch::Section& section)
-                        { sketch::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
-        },
-        .startMovedTo =
-            [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
-        {
-            editSection(kResizeChordStep, [slot, startBeats, gridStepBeats](sketch::Section& section)
-                        { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
-        },
-        .resizeEnded = [this] { processor_.endSketchGesture(); },
-        .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
-        .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
-        .fileDropped = [this](const juce::File& file, const std::size_t boundary) { importIntoRow(file, boundary); }};
+    return {.auditioned = [this](const std::size_t slot) { audition(slot); },
+            .restAdded =
+                [this](const std::size_t boundary)
+            {
+                return editSection(kAddRestStep, [this, boundary](sketch::Section& section)
+                                   { return sketch::insertNoChord(section, boundary, state_->songMeter); });
+            },
+            .deleted = [this](const std::size_t slot)
+            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
+            .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            { return type(index, typed, opened); },
+            .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            { return problemWith(index, typed, opened); },
+            .moved =
+                [this](const std::size_t from, const RowDrop drop)
+            {
+                return editSection("Move chord",
+                                   [from, drop](sketch::Section& section) { return moveToDrop(section, from, drop); });
+            },
+            .copied =
+                [this](const std::size_t from, const RowDrop drop)
+            {
+                return editSection(kCopyChordStep,
+                                   [from, drop](sketch::Section& section) { return copyToDrop(section, from, drop); });
+            },
+            .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
+            .resizedTo =
+                [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
+            {
+                editSection(kResizeChordStep, [slot, lengthBeats, gridStepBeats](sketch::Section& section)
+                            { sketch::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
+            },
+            .startMovedTo =
+                [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
+            {
+                editSection(kResizeChordStep, [slot, startBeats, gridStepBeats](sketch::Section& section)
+                            { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
+            },
+            .resizeEnded = [this] { processor_.endSketchGesture(); },
+            .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
+            .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
+            .fileDropped = [this](const juce::File& file, const std::size_t boundary)
+            { importIntoRow(file, boundary); }};
 }
 
 SectionTabs::Callbacks SketchView::tabCallbacks()

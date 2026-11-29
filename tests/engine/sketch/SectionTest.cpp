@@ -632,12 +632,11 @@ TEST_CASE("a move that would leave a rest in a full section changes nothing", "[
     CHECK(section == original);
 }
 
-TEST_CASE("only a chord that would leave a rest in a full section can't move", "[sketch]")
+TEST_CASE("a move that closes its slot works in a full section", "[sketch]")
 {
-    const auto section = fullWithChordInOnlyEndingSlot();
+    auto section = fullWithChordInOnlyEndingSlot();
 
-    CHECK_FALSE(canMoveSlot(section, 1));
-    CHECK(canMoveSlot(section, 2));
+    CHECK(moveSlot(section, 2, 3));
 }
 
 TEST_CASE("a resized chord is at most 256 beats long", "[sketch]")
