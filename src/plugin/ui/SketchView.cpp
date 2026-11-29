@@ -222,12 +222,7 @@ ChordIdeas::Callbacks SketchView::chordIdeasCallbacks()
 {
     return {.editStarted = [this] { editor_.finishTyping(); },
             .edited = [this] { refresh(); },
-            .scaleNameClicked =
-                [this]
-            {
-                bottomPanel_.show(BottomTab::Scales);
-                scaleChoices_.panel().scrollToCurrentScale();
-            },
+            .scaleNameClicked = [this] { scaleChoices_.panel().scrollToCurrentScale(); },
             .popupOpenChanged = [this](const bool open) { editor_.showIdeasOpen(open); }};
 }
 
