@@ -188,6 +188,7 @@ juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, float lineWidth);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Component& popupHostOf(const juce::Component& component);
+juce::PopupMenu themedMenu(const juce::Component& owner);
 bool isDragAndDropActiveIn(juce::Component& component);
 void leaveFocusAlone(juce::Component& component);
 

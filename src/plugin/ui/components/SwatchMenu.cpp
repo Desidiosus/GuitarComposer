@@ -124,7 +124,7 @@ void SwatchMenu::choose(const std::size_t index)
 
 void SwatchMenu::openMenu()
 {
-    juce::PopupMenu menu;
+    auto menu = themedMenu(*this);
     for (std::size_t index = 0; index < options_.size(); ++index)
     {
         menu.addCustomItem(kFirstItemId + static_cast<std::int32_t>(index),

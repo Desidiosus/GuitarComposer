@@ -557,7 +557,7 @@ void ChordRow::finishMove(const Drag& finished)
 
 void ChordRow::showBlockMenu(const std::size_t slot)
 {
-    juce::PopupMenu menu;
+    auto menu = themedMenu(*this);
     menu.addItem(kTypeChordId, kTypeChordItem);
     menu.addItem(kDeleteId, kDeleteItem);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),

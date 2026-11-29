@@ -103,7 +103,7 @@ TopBar::TopBar(Callbacks callbacks)
 {
     menu_.onClick = [this, newSketch = std::move(callbacks.newSketch), settings = std::move(callbacks.settings)]
     {
-        juce::PopupMenu menu;
+        auto menu = themedMenu(*this);
         menu.addItem("New sketch", newSketch);
         menu.addItem("Settings", settings);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_));

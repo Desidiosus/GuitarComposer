@@ -183,7 +183,7 @@ SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
 void SectionTabs::showTabMenu(const std::size_t index)
 {
     const bool onlyTab = model_.tabs.size() == 1;
-    juce::PopupMenu menu;
+    auto menu = themedMenu(*this);
     menu.addItem(idOf(TabMenuItem::Detect), "Detect scale from this section", model_.tabs[index].hasChords);
     menu.addSeparator();
     menu.addItem(idOf(TabMenuItem::Rename), "Rename");

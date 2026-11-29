@@ -156,7 +156,7 @@ void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ra
 
 void ScalesPanel::showDetectMenu()
 {
-    juce::PopupMenu menu;
+    auto menu = themedMenu(*this);
     menu.addItem(menuIdOf(DetectSource::Current), "Current section", model_.detect.current);
     menu.addItem(menuIdOf(DetectSource::Selected), "Selected sections", model_.detect.selected);
     menu.addItem(menuIdOf(DetectSource::All), "All sections", model_.detect.all);

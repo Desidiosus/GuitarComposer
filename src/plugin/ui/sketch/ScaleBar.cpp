@@ -227,7 +227,7 @@ ScaleBar::LinkLook ScaleBar::chipTypeLook() const
 
 void ScaleBar::showColourMenu()
 {
-    juce::PopupMenu menu;
+    auto menu = themedMenu(*this);
     for (const auto family : kColourFamilies)
     {
         juce::PopupMenu colours;

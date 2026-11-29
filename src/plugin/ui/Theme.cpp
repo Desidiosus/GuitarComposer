@@ -389,6 +389,13 @@ juce::Component& popupHostOf(const juce::Component& component)
     return *component.getTopLevelComponent();
 }
 
+juce::PopupMenu themedMenu(const juce::Component& owner)
+{
+    juce::PopupMenu menu;
+    menu.setLookAndFeel(&owner.getLookAndFeel());
+    return menu;
+}
+
 bool isDragAndDropActiveIn(juce::Component& component)
 {
     const auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&component);
