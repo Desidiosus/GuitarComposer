@@ -26,6 +26,7 @@ if(GUITARCOMPOSER_BUILD_PLUGIN)
         PATCH_COMMAND git checkout -- .
         COMMAND git apply ${PROJECT_SOURCE_DIR}/patches/juce-9.0.5-linux-external-drag.patch
                 ${PROJECT_SOURCE_DIR}/patches/juce-9.0.5-linux-xwayland-resize.patch
+                ${PROJECT_SOURCE_DIR}/patches/juce-9.0.5-linux-size-hints.patch
         UPDATE_DISCONNECTED TRUE)
 
     # No tagged release supports JUCE 9, so this pins a commit on main.

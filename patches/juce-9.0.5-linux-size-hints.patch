@@ -1,0 +1,18 @@
+diff --git a/modules/juce_gui_basics/native/juce_Windowing_linux.cpp b/modules/juce_gui_basics/native/juce_Windowing_linux.cpp
+index e29b5306c..a14033383 100644
+--- a/modules/juce_gui_basics/native/juce_Windowing_linux.cpp
++++ b/modules/juce_gui_basics/native/juce_Windowing_linux.cpp
+@@ -204,7 +204,13 @@ public:
+                                                         .withPosition (position);
+ 
+         if (correctedNewBounds == physicalBounds && isNowFullScreen == fullScreen)
++        {
++            // The constrainer's limits can change while the bounds stay the same.
++            if (isConstrainedNativeWindow())
++                XWindowSystem::getInstance()->updateSizeHints (windowH, *this, physicalBounds);
++
+             return;
++        }
+ 
+         updateScaleFactorFromNewBounds (correctedNewBounds, true);
+         physicalBounds = correctedNewBounds;

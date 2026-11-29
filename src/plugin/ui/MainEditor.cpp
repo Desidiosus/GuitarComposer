@@ -173,6 +173,15 @@ void MainEditor::applyMinimumSize()
     const juce::ScopedValueSetter forSettings(resizingForSettings_, true);
     const auto minimum = minimumSize();
     setResizeLimits(minimum.width, minimum.height, kMaxWindowDimension, kMaxWindowDimension);
+    updateNativeLimits();
+}
+
+void MainEditor::updateNativeLimits() const
+{
+    if (auto* peer = getPeer(); peer != nullptr && !peer->isFullScreen())
+    {
+        peer->updateBounds();
+    }
 }
 
 WindowControls MainEditor::windowControls()
