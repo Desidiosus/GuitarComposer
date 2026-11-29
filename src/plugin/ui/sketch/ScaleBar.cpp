@@ -19,12 +19,12 @@ namespace
 
 constexpr auto kScaleLabel = "Scale";
 constexpr auto kDetectedTag = "Detected";
-constexpr auto kNoScaleText = "No scale yet: add a chord or pick one in the Scales tab";
+constexpr auto kNoScaleText = "No scale yet: add a chord or pick one in the Scales panel";
 constexpr auto kDetectedHint = "Worked out from the chords.";
 constexpr auto kPickedHint = "The scale the song uses.";
-constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales tab.";
+constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales panel.";
 constexpr auto kNameHint = "Click to see the scales that match.";
-constexpr auto kNoScaleNameHint = "Click to pick a scale in the Scales tab.";
+constexpr auto kNoScaleNameHint = "Pick a scale in the Scales panel.";
 constexpr auto kPlayHint = "Play the scale's chords.";
 constexpr auto kChipTypeHint = "Click to pick a chord type.";
 constexpr auto kPreviousTypeHint = "Show the previous chord type.";

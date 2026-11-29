@@ -17,7 +17,7 @@ namespace
 {
 
 constexpr auto kNoSeedText = "Select a chord to see what could come next.";
-constexpr auto kNoScaleText = "No scale yet. Pick one in the Scales tab to get ideas.";
+constexpr auto kNoScaleText = "No scale yet. Pick one in the Scales panel to get ideas.";
 constexpr std::int32_t kSideInset = 20;
 constexpr std::int32_t kCloseInset = 8;
 constexpr std::int32_t kCardWidth = 132;
