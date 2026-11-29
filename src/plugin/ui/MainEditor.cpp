@@ -47,8 +47,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     showTransport();
     setWantsKeyboardFocus(true);
     setResizable(true, drawsOwnResizeCorner(processor_));
-    const auto minimum = minimumSize();
-    setResizeLimits(minimum.width, minimum.height, kMaxWindowDimension, kMaxWindowDimension);
+    applyMinimumSize();
     openingSize_ = fittedSize(applied_.size);
     setSize(openingSize_.width, openingSize_.height);
     startTimerHz(kUpkeepPerSecond);
@@ -169,6 +168,13 @@ void MainEditor::resizeForSettings(const WindowSize size)
     setSize(size.width, size.height);
 }
 
+void MainEditor::applyMinimumSize()
+{
+    const juce::ScopedValueSetter forSettings(resizingForSettings_, true);
+    const auto minimum = minimumSize();
+    setResizeLimits(minimum.width, minimum.height, kMaxWindowDimension, kMaxWindowDimension);
+}
+
 WindowControls MainEditor::windowControls()
 {
     return {.chooseSize = [this](const WindowSize size) { chooseWindowSize(size); },
@@ -247,7 +253,8 @@ void MainEditor::layoutContent()
 void MainEditor::userSettingsChanged()
 {
     const auto settings = processor_.userSettings().windowSettings();
-    if (settings.theme != applied_.theme || settings.fontPercent != applied_.fontPercent)
+    const bool fontChanged = settings.fontPercent != applied_.fontPercent;
+    if (fontChanged || settings.theme != applied_.theme)
     {
         lookAndFeel_.setLook(settings);
         sendLookAndFeelChange();
@@ -256,6 +263,10 @@ void MainEditor::userSettingsChanged()
     applied_ = settings;
     statusBar_.setVisible(settings.statusBar);
     layoutContent();
+    if (fontChanged)
+    {
+        applyMinimumSize();
+    }
 }
 
 void MainEditor::timerCallback()

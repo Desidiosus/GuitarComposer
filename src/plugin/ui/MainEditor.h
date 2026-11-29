@@ -55,6 +55,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     void layoutContent();
     void trackSize();
     void finishOpening();
+    void applyMinimumSize();
     void resizeForSettings(WindowSize size);
     void rememberSize(const std::optional<WindowSize>& size) const;
 
