@@ -251,9 +251,9 @@ std::size_t freeSlots(const Section& section)
     return isFull(section) ? 0 : kMaxSlotsPerSection - section.slots.size();
 }
 
-bool isRestAt(const Section& section, const std::optional<std::size_t> index)
+bool isRestAt(const Section& section, const std::size_t index)
 {
-    return index && *index < section.slots.size() && !section.slots[*index].chord;
+    return index < section.slots.size() && !section.slots[index].chord;
 }
 
 namespace

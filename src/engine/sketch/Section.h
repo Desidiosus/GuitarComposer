@@ -121,7 +121,7 @@ bool isValidSlotLength(double lengthBeats);
 bool isValidSectionMeter(const analysis::Meter& meter);
 bool isFull(const Section& section);
 std::size_t freeSlots(const Section& section);
-bool isRestAt(const Section& section, std::optional<std::size_t> index);
+bool isRestAt(const Section& section, std::size_t index);
 bool takingLeavesRest(const Section& section, std::size_t index);
 std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
 
