@@ -132,6 +132,7 @@ SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
     setWantsKeyboardFocus(false);
     onClick = [this]
     {
+        owner_.commitRename();
         if (!owner_.full() && owner_.callbacks_.added)
         {
             owner_.callbacks_.added();
@@ -139,9 +140,26 @@ SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
     };
 }
 
+void SectionTabs::AddTab::mouseUp(const juce::MouseEvent& event)
+{
+    Button::mouseUp(event);
+    owner_.commitRename();
+}
+
 void SectionTabs::AddTab::paintButton(juce::Graphics& g, const bool highlighted, bool)
 {
     owner_.paintAddTab(g, getLocalBounds().toFloat(), highlighted);
+}
+
+// Committing can resize the tabs, so the strip and the add button get the click first.
+bool SectionTabs::NameField::canModalEventBeSentToComponent(const Component* target)
+{
+    return target == &owner_.strip_ || target == &owner_.add_;
+}
+
+void SectionTabs::NameField::inputAttemptWhenModal()
+{
+    owner_.commitRename();
 }
 
 SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
@@ -219,7 +237,7 @@ void SectionTabs::startRename(const sketch::SectionId id)
     nameField_.setBounds(
         tabBounds(*index).withTrimmedTop(roleLineHeight()).reduced(Metrics::kOutlineWidth * 2).toNearestInt());
     nameField_.setVisible(true);
-    nameField_.grabKeyboardFocus();
+    nameField_.enterModalState();
     nameField_.selectAll();
 }
 
@@ -228,6 +246,7 @@ std::optional<sketch::SectionId> SectionTabs::endRename()
     const auto id = std::exchange(renaming_, std::nullopt);
     if (id)
     {
+        nameField_.exitModalState();
         nameField_.setVisible(false);
     }
     return id;

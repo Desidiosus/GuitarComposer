@@ -91,8 +91,22 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
       public:
         explicit AddTab(SectionTabs& owner);
 
+        void mouseUp(const juce::MouseEvent& event) override;
+
       protected:
         void paintButton(juce::Graphics& g, bool highlighted, bool down) override;
+
+      private:
+        SectionTabs& owner_;
+    };
+
+    class NameField final : public juce::TextEditor
+    {
+      public:
+        explicit NameField(SectionTabs& owner) : owner_(owner) {}
+
+        bool canModalEventBeSentToComponent(const Component* target) override;
+        void inputAttemptWhenModal() override;
 
       private:
         SectionTabs& owner_;
@@ -127,7 +141,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     HoverScrollViewport viewport_;
     Strip strip_{*this};
     AddTab add_{*this};
-    juce::TextEditor nameField_;
+    NameField nameField_{*this};
     std::optional<sketch::SectionId> renaming_;
 };
 
