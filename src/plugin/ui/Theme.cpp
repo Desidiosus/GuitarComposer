@@ -424,6 +424,14 @@ void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
 }
 
+void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
+               const juce::Rectangle<std::int32_t> area)
+{
+    g.setColour(paletteOf(component).text);
+    g.setFont(textFont(component).boldened());
+    g.drawText(title, area, juce::Justification::centredLeft, false);
+}
+
 void fillControl(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
                  const bool isMouseOver)
 {

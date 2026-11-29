@@ -130,9 +130,7 @@ void NextChordPopup::paint(juce::Graphics& g)
     body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
     paintPopupBody(g, palette, body);
 
-    g.setColour(palette.text);
-    g.setFont(textFont(*this).boldened());
-    g.drawText(kNextChordIdeasLabel, titleArea_, juce::Justification::centredLeft, false);
+    drawTitle(g, *this, kNextChordIdeasLabel, titleArea_);
     if (model_.chips.empty())
     {
         g.setColour(palette.dimText);
