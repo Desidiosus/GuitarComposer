@@ -28,7 +28,6 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
 {
     applied_ = processor_.userSettings().windowSettings();
     lookAndFeel_.setLook(applied_);
-    setLookAndFeel(&lookAndFeel_);
 
     addAndMakeVisible(topBar_);
     addView(sketchView_, "Sketch", "Write a song's chords section by section.");
@@ -39,6 +38,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     addChildComponent(settingsPopup_);
     addChildComponent(statusBar_);
     statusBar_.setVisible(applied_.statusBar);
+    setLookAndFeel(&lookAndFeel_);
 
     processor_.userSettings().addListener(*this);
     processor_.addChangeListener(this);
