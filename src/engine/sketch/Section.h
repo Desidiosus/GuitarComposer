@@ -124,6 +124,7 @@ std::size_t freeSlots(const Section& section);
 bool isRestAt(const Section& section, std::optional<std::size_t> index);
 bool takingLeavesRest(const Section& section, std::size_t index);
 bool canMoveSlot(const Section& section, std::size_t from);
+std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
@@ -134,6 +135,10 @@ void deleteSlot(Section& section, std::size_t index);
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 /// \p to is the boundary the copy goes before, counted before the copy is made.
 bool copySlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
+/// Returns where the replaced slot ends up.
+std::optional<std::size_t> moveSlotOnto(Section& section, std::size_t from, std::size_t to);
+bool copySlotOnto(Section& section, std::size_t from, std::size_t to);
+bool replaceChord(Section& section, std::size_t index, std::optional<SketchChord> chord);
 void resizeSlot(Section& section, std::size_t index, double lengthBeats, double gridStepBeats);
 void moveSlotStart(Section& section, std::size_t index, double startBeats, double gridStepBeats);
 

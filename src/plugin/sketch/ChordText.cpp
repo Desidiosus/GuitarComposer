@@ -185,9 +185,8 @@ bool applyTyping(sketch::Section& section, const std::size_t index, const std::o
     {
         return false;
     }
-    if (index < section.slots.size())
+    if (sketch::replaceChord(section, index, chord))
     {
-        section.slots[index].chord = chord;
         return true;
     }
     if (index > section.slots.size())

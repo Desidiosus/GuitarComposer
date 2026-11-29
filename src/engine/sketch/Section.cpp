@@ -223,6 +223,11 @@ bool canMoveSlot(const Section& section, const std::size_t from)
     return from < section.slots.size() && !(takingLeavesRest(section, from) && isFull(section));
 }
 
+std::size_t indexAfterTaking(const Section& section, const std::size_t from, const std::size_t index)
+{
+    return index > from && !takingLeavesRest(section, from) ? index - 1 : index;
+}
+
 double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
 {
     const auto meter = sectionMeter(section, songMeter);
@@ -331,6 +336,32 @@ bool copySlot(Section& section, const std::size_t from, const std::size_t to, co
         return false;
     }
     return insertSlot(section, to, section.slots[from], joins);
+}
+
+std::optional<std::size_t> moveSlotOnto(Section& section, const std::size_t from, const std::size_t to)
+{
+    if (!copySlotOnto(section, from, to))
+    {
+        return std::nullopt;
+    }
+    const auto landed = indexAfterTaking(section, from, to);
+    takeSlot(section, from);
+    return landed;
+}
+
+bool copySlotOnto(Section& section, const std::size_t from, const std::size_t to)
+{
+    return from != to && from < section.slots.size() && replaceChord(section, to, section.slots[from].chord);
+}
+
+bool replaceChord(Section& section, const std::size_t index, std::optional<SketchChord> chord)
+{
+    if (index >= section.slots.size())
+    {
+        return false;
+    }
+    section.slots[index].chord = std::move(chord);
+    return true;
 }
 
 void resizeSlot(Section& section, const std::size_t index, const double lengthBeats, const double gridStepBeats)
