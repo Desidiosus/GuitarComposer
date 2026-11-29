@@ -51,11 +51,6 @@ class RaisedTabButton final : public juce::TabBarButton
         g.fillPath(face);
         g.setColour(palette.outline);
         g.strokePath(edge, juce::PathStrokeType(1.0f));
-        if (front)
-        {
-            g.setColour(palette.accent);
-            g.fillRect(area.withHeight(Metrics::kTabUnderlineHeight).reduced(Metrics::kCornerRadius / 2, 0.0f));
-        }
     }
 };
 
