@@ -11,7 +11,7 @@ namespace guitarcomposer::plugin
 ChordRow::Hover ChordRow::dropHoverAt(const float x) const
 {
     const auto [kind, index] = dropTargetAt(layout_, model_.section, x);
-    if (kind == DropKind::Fill)
+    if (kind == DropKind::Replace)
     {
         return {.target = {.hit = RowHit::Block, .index = index}, .offeredGap = {}, .dropping = true};
     }
@@ -27,7 +27,7 @@ ChordRow::Hover ChordRow::insertHoverAt(const std::size_t index) const
     return {.target = {.hit = RowHit::Gap, .index = index}, .offeredGap = index, .dropping = true};
 }
 
-bool ChordRow::isDropFillTarget(const std::size_t slot) const
+bool ChordRow::isReplaceTarget(const std::size_t slot) const
 {
     return hover_.dropping && hover_.target == RowTarget{.hit = RowHit::Block, .index = slot};
 }

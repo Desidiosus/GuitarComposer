@@ -21,8 +21,9 @@ namespace
 {
 
 constexpr auto kHintLabel = "Chords";
-constexpr auto kRowHint = "Click a chord to hear it. Press Enter or right-click to type a new one. Drag a chord to "
-                          "move it, or hold Alt while dragging to copy it.";
+constexpr auto kRowHint =
+    "Click a chord to hear it. Press Enter or right-click to type a new one. Drag a chord to "
+    "move it, or hold Alt while dragging to copy it. Drop it on another chord to replace that one.";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
@@ -54,6 +55,7 @@ constexpr float kGridFillAlpha = 0.5f;
 constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kLeftBehindAlpha = 0.3f;
+constexpr float kReplacedAlpha = 0.4f;
 constexpr float kLiftedAlpha = 0.85f;
 constexpr float kLiftHeight = 6.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
@@ -833,13 +835,22 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         {
             continue;
         }
+        const bool replaced = isReplaceTarget(slot);
         if (drag_.kind == DragKind::Move && drag_.slot == slot && !drag_.copying)
         {
             paintFadedBlock(g, slot, *area, kLeftBehindAlpha);
         }
+        else if (replaced && hasChordAt(slot))
+        {
+            paintFadedBlock(g, slot, *area, kReplacedAlpha);
+        }
         else
         {
             paintBlock(g, slot, *area);
+        }
+        if (replaced)
+        {
+            paintOutline(g, *area);
         }
     }
 }
@@ -868,13 +879,10 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     }
     paintBlockText(g, slot, area, rest, colours.name, colours.numeral);
 
-    if (selected_ == slot || isDropFillTarget(slot))
-    {
-        g.setColour(palette.selectedOutline);
-        g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
-    }
     if (selected_ == slot)
     {
+        paintOutline(g, area);
+        g.setColour(palette.selectedOutline);
         const auto handle = area.reduced(0.0f, kHandleInset);
         g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
         if (slot > 0)
@@ -882,6 +890,12 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
             g.fillRoundedRectangle(handle.withWidth(kHandleWidth), kHandleWidth / 2);
         }
     }
+}
+
+void ChordRow::paintOutline(juce::Graphics& g, const juce::Rectangle<float> area) const
+{
+    g.setColour(paletteOf(*this).selectedOutline);
+    g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,

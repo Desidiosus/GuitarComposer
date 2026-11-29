@@ -13,6 +13,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr float kInsertEdgeShare = 0.25f;
+constexpr float kMaxInsertEdgeBeats = 1.0f;
+
 float xOf(const double beats, const float beatWidth)
 {
     return static_cast<float>(beats) * beatWidth;
@@ -43,6 +46,17 @@ std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t 
         return std::nullopt;
     }
     return RowTarget{.hit = toEnd <= toStart ? RowHit::EndEdge : RowHit::StartEdge, .index = slot};
+}
+
+bool isInMiddle(const ChordRowLayout& layout, const RowSpan& block, const float x)
+{
+    const float edge = std::min(block.width * kInsertEdgeShare, kMaxInsertEdgeBeats * layout.beatWidth);
+    return x >= block.left + edge && x < block.right() - edge;
+}
+
+bool isReplacedAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t slot, const float x)
+{
+    return sketch::isRestAt(section, slot) || isInMiddle(layout, layout.blocks[slot], x);
 }
 
 } // namespace
@@ -153,9 +167,9 @@ std::size_t moveTargetAt(const ChordRowLayout& layout, const std::size_t from, c
 
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
 {
-    if (const auto block = blockAt(layout, x); sketch::isRestAt(section, block))
+    if (const auto block = blockAt(layout, x); block && isReplacedAt(layout, section, *block, x))
     {
-        return {.kind = DropKind::Fill, .index = *block};
+        return {.kind = DropKind::Replace, .index = *block};
     }
     return {.kind = DropKind::Insert, .index = insertBoundaryAt(layout, x)};
 }

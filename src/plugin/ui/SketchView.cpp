@@ -737,7 +737,7 @@ void SketchView::dropChip(const RowDrop drop)
         return;
     }
     const bool placed =
-        editSection(drop.kind == DropKind::Fill ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
+        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep, [&](sketch::Section& section)
                     { return placeDroppedChord(section, drop, *chord, state_->songMeter); });
     if (placed)
     {

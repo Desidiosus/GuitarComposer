@@ -297,17 +297,69 @@ TEST_CASE("a drop on a rest fills it", "[chord-row-layout]")
     const Section section{.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
     const auto layout = layoutOf(section);
 
-    CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Fill, .index = 1});
-    CHECK(dropTargetAt(layout, section, kBarWidth * 1.8f) == RowDrop{.kind = DropKind::Fill, .index = 1});
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Replace, .index = 1});
+    CHECK(dropTargetAt(layout, section, kBarWidth * 1.8f) == RowDrop{.kind = DropKind::Replace, .index = 1});
 }
 
-TEST_CASE("a drop on a chord lands at its nearer edge", "[chord-row-layout]")
+TEST_CASE("a drop near a chord edge inserts there", "[chord-row-layout]")
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
 
     CHECK(dropTargetAt(layout, section, kBarWidth * 1.2f) == RowDrop{.kind = DropKind::Insert, .index = 1});
     CHECK(dropTargetAt(layout, section, kBarWidth * 1.8f) == RowDrop{.kind = DropKind::Insert, .index = 2});
+}
+
+TEST_CASE("a drop on the middle of a chord replaces it", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+
+    for (const float bars : {1.3f, 1.5f, 1.7f})
+    {
+        CHECK(dropTargetAt(layout, section, kBarWidth * bars) == RowDrop{.kind = DropKind::Replace, .index = 1});
+    }
+}
+
+TEST_CASE("a long chord's edge zone is one beat wide", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", 4 * kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+
+    CHECK(dropTargetAt(layout, section, kBeatWidth * 0.9f) == RowDrop{.kind = DropKind::Insert, .index = 0});
+    CHECK(dropTargetAt(layout, section, kBeatWidth * 1.1f) == RowDrop{.kind = DropKind::Replace, .index = 0});
+    CHECK(dropTargetAt(layout, section, kBeatWidth * 14.9f) == RowDrop{.kind = DropKind::Replace, .index = 0});
+    CHECK(dropTargetAt(layout, section, kBeatWidth * 15.1f) == RowDrop{.kind = DropKind::Insert, .index = 1});
+}
+
+TEST_CASE("a two-beat chord's edge zone is a quarter of its width", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar / 2)}};
+    const auto layout = layoutOf(section);
+    const float width = layout.blocks.front().width;
+
+    CHECK(dropTargetAt(layout, section, width * 0.2f) == RowDrop{.kind = DropKind::Insert, .index = 0});
+    CHECK(dropTargetAt(layout, section, width * 0.3f) == RowDrop{.kind = DropKind::Replace, .index = 0});
+}
+
+TEST_CASE("a short chord can still be replaced", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar), slot("G", kEighth), slot("D", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+    const auto& shortBlock = layout.blocks[1];
+    const float middle = shortBlock.left + shortBlock.width / 2;
+
+    CHECK(dropTargetAt(layout, section, middle) == RowDrop{.kind = DropKind::Replace, .index = 1});
+    CHECK(dropTargetAt(layout, section, shortBlock.left + 2) == RowDrop{.kind = DropKind::Insert, .index = 1});
+    CHECK(dropTargetAt(layout, section, shortBlock.right() - 2) == RowDrop{.kind = DropKind::Insert, .index = 2});
+}
+
+TEST_CASE("a full section's chords can be replaced", "[chord-row-layout]")
+{
+    const auto section = fullSection();
+
+    CHECK(dropTargetAt(layoutOf(section), section, kBeatWidth * 1.5f) ==
+          RowDrop{.kind = DropKind::Replace, .index = 1});
 }
 
 TEST_CASE("a drop past the end inserts at the end", "[chord-row-layout]")

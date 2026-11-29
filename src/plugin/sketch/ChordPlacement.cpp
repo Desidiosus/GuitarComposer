@@ -7,12 +7,11 @@ namespace guitarcomposer::plugin
 bool placeDroppedChord(sketch::Section& section, const RowDrop drop, const sketch::SketchChord& chord,
                        const analysis::Meter& songMeter)
 {
-    if (drop.kind == DropKind::Fill && sketch::isRestAt(section, drop.index))
+    if (drop.kind == DropKind::Insert)
     {
-        section.slots[drop.index].chord = chord;
-        return true;
+        return sketch::insertChord(section, drop.index, chord, songMeter);
     }
-    return sketch::insertChord(section, drop.index, chord, songMeter);
+    return sketch::replaceChord(section, drop.index, chord);
 }
 
 } // namespace guitarcomposer::plugin
