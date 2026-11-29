@@ -28,6 +28,7 @@ const juce::String kDetectLabel = textOf("Detect from\xe2\x80\xa6");
 constexpr std::int32_t kSearchWidth = 240;
 constexpr std::int32_t kRootMenuWidth = 72;
 constexpr std::int32_t kFamilyMenuWidth = 150;
+constexpr std::int32_t kGapBelowFilters = 4;
 constexpr float kScaleColumnShare = 0.28f;
 constexpr float kFitColumnShare = 0.14f;
 constexpr float kModeColumnShare = 0.2f;
@@ -337,7 +338,7 @@ void ScalesPanel::resized()
     filterRow.removeFromRight(gap);
     filterRow.removeFromLeft(widthForFont(*this, Metrics::kGutter));
     rankedByArea_ = filterRow;
-    area.removeFromTop(gap);
+    area.removeFromTop(widthForFont(*this, kGapBelowFilters));
 
     header_ = area.removeFromTop(juce::roundToInt(smallFont(*this).getHeight()) + gap);
     list_.setBounds(area);

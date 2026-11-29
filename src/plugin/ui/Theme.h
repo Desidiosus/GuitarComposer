@@ -122,7 +122,7 @@ struct Metrics
     static constexpr float kBlockedNoteAlpha = 0.35f;
     static constexpr float kCellFillRadius = 3.0f;
     static constexpr float kDisabledAlpha = 0.4f;
-    // 32 beats, 8 bars of 4/4, fit in the panel at the 1280 px minimum window width.
+    // 8 bars of 4/4 fit in the panel at every font size's minimum window width.
     static constexpr std::int32_t kChordRowBeatWidth = 36;
     static constexpr std::int32_t kChordRowRulerHeight = 22;
     static constexpr std::int32_t kChordBlockHeight = 72;
