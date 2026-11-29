@@ -24,6 +24,7 @@ constexpr std::int32_t kListWidth = 400;
 
 constexpr auto kEditText = "Edit";
 constexpr float kEditIconScale = 1.15f;
+constexpr std::int32_t kEditIconGap = Metrics::kGap / 2;
 constexpr std::int32_t kChipInset = 2;
 constexpr float kChipTint = 0.3f;
 
@@ -125,14 +126,14 @@ class MoodPicker::MoodList final : public Component
 
 MoodPicker::EditButton::EditButton() : Button(kEditText) {}
 
-float MoodPicker::EditButton::iconSize() const
+std::int32_t MoodPicker::EditButton::iconSize() const
 {
-    return textFont(*this).getHeight() * kEditIconScale;
+    return juce::roundToInt(textFont(*this).getHeight() * kEditIconScale);
 }
 
 std::int32_t MoodPicker::EditButton::preferredWidth() const
 {
-    return 2 * Metrics::kGap + juce::roundToInt(iconSize()) + Metrics::kGap / 2 + textWidth(textFont(*this), kEditText);
+    return 2 * Metrics::kGap + iconSize() + kEditIconGap + textWidth(textFont(*this), kEditText);
 }
 
 void MoodPicker::EditButton::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
@@ -140,10 +141,10 @@ void MoodPicker::EditButton::paintButton(juce::Graphics& g, const bool isMouseOv
     auto area = getLocalBounds().toFloat();
     fillControl(g, *this, area, isMouseOver);
     area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
-    const auto icon = iconSize();
+    const auto icon = static_cast<float>(iconSize());
     g.setColour(paletteOf(*this).text);
     fillIcon(g, editIcon(), area.removeFromLeft(icon).withSizeKeepingCentre(icon, icon));
-    area.removeFromLeft(static_cast<float>(Metrics::kGap) / 2);
+    area.removeFromLeft(static_cast<float>(kEditIconGap));
     g.setFont(textFont(*this));
     g.drawText(kEditText, area, juce::Justification::centredLeft, false);
 }

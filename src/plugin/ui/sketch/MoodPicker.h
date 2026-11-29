@@ -43,7 +43,7 @@ class MoodPicker final : public juce::Component
         void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
 
       private:
-        [[nodiscard]] float iconSize() const;
+        [[nodiscard]] std::int32_t iconSize() const;
     };
 
     void openList();
