@@ -19,6 +19,7 @@ class ChipChoice : public SingleChoice<juce::Component>
 
     [[nodiscard]] std::int32_t heightFor(std::int32_t width) const;
     void resized() override;
+    void lookAndFeelChanged() override { resized(); }
 
   protected:
     explicit ChipChoice(const std::vector<Option>& options);
