@@ -18,6 +18,7 @@ struct WindowControls
 {
     std::function<void(WindowSize)> chooseSize;
     std::function<WindowSize()> displaySize;
+    std::function<WindowSize()> minimumSize;
     std::function<WindowSize()> currentSize;
 };
 

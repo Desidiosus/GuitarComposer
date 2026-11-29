@@ -45,6 +45,8 @@ class MainEditor final : public juce::AudioProcessorEditor,
     [[nodiscard]] WindowSize displayAreaSize(juce::Rectangle<float> juce::Displays::Display::* area) const;
     [[nodiscard]] WindowSize screenSize() const;
     [[nodiscard]] WindowSize displaySize() const;
+    [[nodiscard]] WindowSize minimumSize() const;
+    [[nodiscard]] WindowSize fittedSize(WindowSize wanted) const;
     void askToStartNewSketch();
     void showHistory();
     void showTransport();
@@ -60,7 +62,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     SharedUserSettings::OpenEditor openEditor_{processor_.userSettings()};
     ThemedLookAndFeel lookAndFeel_;
     WindowSettings applied_;
-    WindowSizeTracker sizeTracker_{kMinimumWindowSize};
+    WindowSizeTracker sizeTracker_{kDefaultWindowSize};
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool shown_ = false;

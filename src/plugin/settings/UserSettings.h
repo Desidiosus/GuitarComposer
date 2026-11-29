@@ -97,7 +97,7 @@ inline constexpr std::int32_t kWholePercent = 100;
 
 struct WindowSettings
 {
-    WindowSize size = kMinimumWindowSize;
+    WindowSize size = kDefaultWindowSize;
     std::int32_t fontPercent = kWholePercent;
     ColourTheme theme = ColourTheme::Dark;
     bool statusBar = true;

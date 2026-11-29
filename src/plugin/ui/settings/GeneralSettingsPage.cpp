@@ -58,7 +58,7 @@ void GeneralSettingsPage::refreshCurrentSize()
 
 void GeneralSettingsPage::refreshWindowSizes()
 {
-    const auto offered = offeredWindowSizes(window_.displaySize());
+    const auto offered = offeredWindowSizes(window_.minimumSize(), window_.displaySize());
     if (const bool anyOffered = !offered.empty(); windowSizeRow_->isVisible() != anyOffered)
     {
         windowSizeRow_->setVisible(anyOffered);

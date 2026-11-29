@@ -18,8 +18,8 @@ struct WindowSize
     bool operator==(const WindowSize&) const = default;
 };
 
-inline constexpr WindowSize kMinimumWindowSize{.width = 1280, .height = 800};
-inline constexpr std::array<WindowSize, 6> kWindowSizePresets{{{.width = 1280, .height = 800},
+inline constexpr WindowSize kDefaultWindowSize{.width = 1280, .height = 800};
+inline constexpr std::array<WindowSize, 6> kWindowSizePresets{{kDefaultWindowSize,
                                                                {.width = 1440, .height = 900},
                                                                {.width = 1600, .height = 1000},
                                                                {.width = 1920, .height = 1080},
@@ -28,11 +28,13 @@ inline constexpr std::array<WindowSize, 6> kWindowSizePresets{{{.width = 1280, .
 inline constexpr std::int32_t kMaxWindowDimension = 16384;
 inline constexpr std::uint32_t kResizeSettleMs = 500;
 
-std::vector<WindowSize> offeredWindowSizes(WindowSize screen);
+WindowSize minimumWindowSize(std::int32_t fontPercent);
+
+std::vector<WindowSize> offeredWindowSizes(WindowSize minimum, WindowSize screen);
 
 std::optional<WindowSize> nearestWindowSize(WindowSize size, const std::vector<WindowSize>& offered);
 
-WindowSize fittedWindowSize(WindowSize wanted, WindowSize screen);
+WindowSize fittedWindowSize(WindowSize wanted, WindowSize minimum, WindowSize screen);
 
 std::string windowSizeLabel(WindowSize size);
 

@@ -47,8 +47,9 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     showTransport();
     setWantsKeyboardFocus(true);
     setResizable(true, drawsOwnResizeCorner(processor_));
-    setResizeLimits(kMinimumWindowSize.width, kMinimumWindowSize.height, kMaxWindowDimension, kMaxWindowDimension);
-    openingSize_ = fittedWindowSize(applied_.size, screenSize());
+    const auto minimum = minimumSize();
+    setResizeLimits(minimum.width, minimum.height, kMaxWindowDimension, kMaxWindowDimension);
+    openingSize_ = fittedSize(applied_.size);
     setSize(openingSize_.width, openingSize_.height);
     startTimerHz(kUpkeepPerSecond);
 }
@@ -157,7 +158,7 @@ void MainEditor::finishOpening()
     shown_ = true;
     if (currentSize() == openingSize_)
     {
-        resizeForSettings(fittedWindowSize(applied_.size, screenSize()));
+        resizeForSettings(fittedSize(applied_.size));
     }
     sizeTracker_.expectSettling(juce::Time::getMillisecondCounter());
 }
@@ -172,12 +173,13 @@ WindowControls MainEditor::windowControls()
 {
     return {.chooseSize = [this](const WindowSize size) { chooseWindowSize(size); },
             .displaySize = [this] { return displaySize(); },
+            .minimumSize = [this] { return minimumSize(); },
             .currentSize = [this] { return currentSize(); }};
 }
 
 void MainEditor::chooseWindowSize(const WindowSize size)
 {
-    const auto fitted = fittedWindowSize(size, screenSize());
+    const auto fitted = fittedSize(size);
     resizeForSettings(fitted);
     rememberSize(fitted);
 }
@@ -191,7 +193,7 @@ WindowSize MainEditor::displayAreaSize(juce::Rectangle<float> juce::Displays::Di
 {
     const auto& displays = juce::Desktop::getInstance().getDisplays();
     const auto* display = isShowing() ? displays.getDisplayForRect(getScreenBounds()) : displays.getPrimaryDisplay();
-    return display == nullptr ? kMinimumWindowSize : sizeOf(display->*area);
+    return display == nullptr ? minimumSize() : sizeOf(display->*area);
 }
 
 WindowSize MainEditor::screenSize() const
@@ -202,6 +204,16 @@ WindowSize MainEditor::screenSize() const
 WindowSize MainEditor::displaySize() const
 {
     return displayAreaSize(&juce::Displays::Display::logicalBounds);
+}
+
+WindowSize MainEditor::minimumSize() const
+{
+    return minimumWindowSize(processor_.userSettings().windowSettings().fontPercent);
+}
+
+WindowSize MainEditor::fittedSize(const WindowSize wanted) const
+{
+    return fittedWindowSize(wanted, minimumSize(), screenSize());
 }
 
 void MainEditor::rememberSize(const std::optional<WindowSize>& size) const

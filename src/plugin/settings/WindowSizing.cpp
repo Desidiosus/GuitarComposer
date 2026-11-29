@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/settings/WindowSizing.h"
 
+#include "plugin/settings/UserSettings.h"
+
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <iterator>
 
@@ -10,6 +13,21 @@ namespace guitarcomposer::plugin
 
 namespace
 {
+
+struct FontMinimum
+{
+    std::int32_t fontPercent = 0;
+    WindowSize size;
+};
+
+// The smallest 16:10 sizes that show Sketch with four scale rows and the status bar on a six-string tuning.
+constexpr std::array<FontMinimum, 5> kFontMinimums{{{.fontPercent = 90, .size = {.width = 1176, .height = 735}},
+                                                    {.fontPercent = 100, .size = kDefaultWindowSize},
+                                                    {.fontPercent = 110, .size = {.width = 1392, .height = 870}},
+                                                    {.fontPercent = 125, .size = {.width = 1528, .height = 955}},
+                                                    {.fontPercent = 150, .size = {.width = 1776, .height = 1110}}}};
+
+static_assert(std::ranges::equal(kFontMinimums, kFontPercents, {}, &FontMinimum::fontPercent));
 
 bool fits(const WindowSize inner, const WindowSize outer)
 {
@@ -25,11 +43,17 @@ std::int64_t squaredDistance(const WindowSize from, const WindowSize to)
 
 } // namespace
 
-std::vector<WindowSize> offeredWindowSizes(const WindowSize screen)
+WindowSize minimumWindowSize(const std::int32_t fontPercent)
+{
+    const auto found = std::ranges::find(kFontMinimums, fontPercent, &FontMinimum::fontPercent);
+    return found == kFontMinimums.end() ? kDefaultWindowSize : found->size;
+}
+
+std::vector<WindowSize> offeredWindowSizes(const WindowSize minimum, const WindowSize screen)
 {
     std::vector<WindowSize> sizes;
-    std::ranges::copy_if(kWindowSizePresets, std::back_inserter(sizes),
-                         [screen](const WindowSize size) { return fits(size, screen); });
+    std::ranges::copy_if(kWindowSizePresets, std::back_inserter(sizes), [minimum, screen](const WindowSize size)
+                         { return fits(minimum, size) && fits(size, screen); });
     return sizes;
 }
 
@@ -42,10 +66,10 @@ std::optional<WindowSize> nearestWindowSize(const WindowSize size, const std::ve
     return std::ranges::min(offered, {}, [size](const WindowSize preset) { return squaredDistance(size, preset); });
 }
 
-WindowSize fittedWindowSize(const WindowSize wanted, const WindowSize screen)
+WindowSize fittedWindowSize(const WindowSize wanted, const WindowSize minimum, const WindowSize screen)
 {
-    return {.width = std::max(std::min(wanted.width, screen.width), kMinimumWindowSize.width),
-            .height = std::max(std::min(wanted.height, screen.height), kMinimumWindowSize.height)};
+    return {.width = std::max(std::min(wanted.width, screen.width), minimum.width),
+            .height = std::max(std::min(wanted.height, screen.height), minimum.height)};
 }
 
 std::string windowSizeLabel(const WindowSize size)
