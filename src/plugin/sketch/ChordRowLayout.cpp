@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <ranges>
 
 namespace guitarcomposer::plugin
 {
@@ -81,6 +82,17 @@ bool eitherIsRest(const sketch::Section& section, const std::size_t first, const
     return sketch::isRestAt(section, first) || sketch::isRestAt(section, second);
 }
 
+float distanceToBoundary(const ChordRowLayout& layout, const std::size_t boundary, const float x)
+{
+    return std::abs(boundaryX(layout, boundary) - x);
+}
+
+std::size_t nearestBoundary(const ChordRowLayout& layout, const std::size_t first, const std::size_t end, const float x)
+{
+    const auto distance = [&](const std::size_t boundary) { return distanceToBoundary(layout, boundary, x); };
+    return *std::ranges::min_element(std::views::iota(first, end), {}, distance);
+}
+
 } // namespace
 
 float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
@@ -154,31 +166,17 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)
 
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, const float reach)
 {
-    if (!layout.ghost)
+    if (!layout.ghost || layout.blocks.size() < 2)
     {
         return std::nullopt;
     }
-    for (std::size_t boundary = 1; boundary < layout.blocks.size(); ++boundary)
-    {
-        if (std::abs(layout.blocks[boundary].left - x) <= reach)
-        {
-            return boundary;
-        }
-    }
-    return std::nullopt;
+    const auto nearest = nearestBoundary(layout, 1, layout.blocks.size(), x);
+    return distanceToBoundary(layout, nearest, x) <= reach ? std::optional(nearest) : std::nullopt;
 }
 
 std::size_t insertBoundaryAt(const ChordRowLayout& layout, const float x)
 {
-    std::size_t nearest = 0;
-    for (std::size_t boundary = 1; boundary <= layout.blocks.size(); ++boundary)
-    {
-        if (std::abs(boundaryX(layout, boundary) - x) < std::abs(boundaryX(layout, nearest) - x))
-        {
-            nearest = boundary;
-        }
-    }
-    return nearest;
+    return nearestBoundary(layout, 0, layout.blocks.size() + 1, x);
 }
 
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)

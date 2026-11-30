@@ -279,6 +279,18 @@ TEST_CASE("a narrow chord's edges reach a quarter of its width", "[chord-row-lay
     CHECK(hit(start + width + quarter + kTolerance) == RowTarget{.hit = RowHit::Block, .index = 2});
 }
 
+TEST_CASE("the nearest boundary in reach takes the gap", "[chord-row-layout]")
+{
+    Section section;
+    section.slots.assign(4, slot("C", kSixteenth));
+    const auto layout = layoutOf(section);
+    const float width = kBeatWidth / 4;
+
+    CHECK(gapAt(layout, 2 * width - 1, width) == 2);
+    CHECK(gapAt(layout, 3 * width - 1, 2 * width) == 3);
+    CHECK(gapAt(layout, 2 * width - 1, 2 * width) == 2);
+}
+
 TEST_CASE("blocks and the ghost chord are hit away from boundaries", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
