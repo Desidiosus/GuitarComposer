@@ -31,7 +31,7 @@ std::int32_t SettingRow::preferredHeight() const
 
 void SettingRow::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).raised);
+    g.setColour(paletteOf(*this).panel);
     g.fillRect(getLocalBounds().removeFromBottom(1));
 }
 

@@ -129,7 +129,7 @@ void MainEditor::showView(const std::int32_t index)
 
 void MainEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(lookAndFeel_.palette().background);
+    g.fillAll(lookAndFeel_.palette().rosewood);
 }
 
 void MainEditor::resized()

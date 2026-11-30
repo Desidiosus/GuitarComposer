@@ -47,7 +47,7 @@ class RaisedTabButton final : public juce::TabBarButton
         auto face = edge;
         face.closeSubPath();
 
-        g.setColour(front ? palette.raised : palette.background);
+        g.setColour(front ? palette.panel : palette.rosewood);
         g.fillPath(face);
         g.setColour(palette.outline);
         g.strokePath(edge, juce::PathStrokeType(1.0f));
@@ -73,7 +73,7 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat();
-    g.setColour(palette.panel);
+    g.setColour(palette.ebony);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius + 2);
     g.setColour(palette.outline);
     g.drawRoundedRectangle(area.reduced(0.5f), Metrics::kCornerRadius + 2, 1.0f);
@@ -83,14 +83,14 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
     juce::Path page;
     page.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(), Metrics::kCornerRadius,
                              Metrics::kCornerRadius, false, false, true, true);
-    g.setColour(palette.raised);
+    g.setColour(palette.panel);
     g.fillPath(page);
     g.setColour(palette.outline);
     g.strokePath(page, juce::PathStrokeType(1.0f));
     if (const auto* front = tabs_.getTabbedButtonBar().getTabButton(tabs_.getCurrentTabIndex()))
     {
         const auto tab = getLocalArea(front, front->getLocalBounds()).toFloat().reduced(1.5f, 0.0f);
-        g.setColour(palette.raised);
+        g.setColour(palette.panel);
         g.fillRect(tab.getX(), box.getY() - 0.5f, tab.getWidth(), 1.5f);
     }
 }

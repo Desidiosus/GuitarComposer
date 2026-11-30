@@ -182,7 +182,7 @@ void SectionEditor::lookAndFeelChanged()
     {
         label->setFont(textFont(*this));
     }
-    dragStatus_.setColour(juce::Label::textColourId, paletteOf(*this).dimText);
+    dragStatus_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     resized();
 }
 

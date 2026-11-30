@@ -11,8 +11,8 @@ namespace guitarcomposer::plugin
 
 struct FretboardColours
 {
-    juce::Colour scaleText;
-    juce::Colour rootText;
+    juce::Colour scaleNote;
+    juce::Colour rootNote;
     juce::Colour chordFill;
     juce::Colour onChordFill;
     juce::Colour playedFill;
@@ -21,15 +21,15 @@ struct FretboardColours
 
 struct Palette
 {
-    juce::Colour background;
+    juce::Colour rosewood;
+    juce::Colour ebony;
     juce::Colour panel;
-    juce::Colour raised;
     juce::Colour rowStripe;
     juce::Colour outline;
     juce::Colour popupOutline;
-    juce::Colour text;
-    juce::Colour dimText;
-    juce::Colour accent;
+    juce::Colour bone;
+    juce::Colour parchment;
+    juce::Colour amber;
     juce::Colour focus;
     juce::Colour selection;
     juce::Colour onSelection;
@@ -41,21 +41,21 @@ struct Palette
     juce::Colour onScaleRoot;
     juce::Colour outsideNote;
     juce::Colour fretWire;
-    juce::Colour nut;
+    juce::Colour boneNut;
     juce::Colour capoBar;
     juce::Colour blockedFret;
     juce::Colour inlay;
     juce::Colour hoverCell;
     juce::Colour onHoverCell;
     juce::Colour known;
-    juce::Colour inScaleChord;
-    juce::Colour onInScaleChord;
-    juce::Colour oneNoteOutsideChord;
-    juce::Colour outsideScaleChord;
+    juce::Colour cream;
+    juce::Colour onCream;
+    juce::Colour tan;
+    juce::Colour umber;
     juce::Colour onChordCard;
-    juce::Colour selectedOutline;
+    juce::Colour selectionRing;
     juce::Colour pastSectionShade;
-    juce::Colour error;
+    juce::Colour errorRed;
     juce::Colour sectionPanel;
     juce::Colour closedTab;
     juce::Colour selectedTab;

@@ -239,7 +239,7 @@ void TopBar::placeText(juce::Rectangle<std::int32_t>& area, juce::Component& tex
 void TopBar::lookAndFeelChanged()
 {
     tempoUnit_.setFont(textFont(*this));
-    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).dimText);
+    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     tabs_.resized();
     resized();
 }

@@ -108,7 +108,7 @@ void ChordGroupMenu::GroupList::showGroups()
 
 void ChordGroupMenu::GroupList::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).text);
+    g.setColour(paletteOf(*this).bone);
     g.setFont(textFont(*this));
     for (std::size_t index = 0; index < switches_.size(); ++index)
     {

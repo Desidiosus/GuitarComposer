@@ -94,7 +94,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
                   const bool isMouseOver)
 {
     const auto& palette = paletteOf(button);
-    g.setColour(button.isFrontTab() || isMouseOver ? palette.text : palette.dimText);
+    g.setColour(button.isFrontTab() || isMouseOver ? palette.bone : palette.parchment);
     g.setFont(textFont(button));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
 }
@@ -144,7 +144,7 @@ juce::DropShadow popupShadow()
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body)
 {
-    g.setColour(palette.raised);
+    g.setColour(palette.panel);
     g.fillPath(body);
     g.setColour(palette.popupOutline);
     g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));
@@ -152,14 +152,14 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
 
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
-    g.setColour(paletteOf(component).raised);
+    g.setColour(paletteOf(component).panel);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
 }
 
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                const juce::Rectangle<std::int32_t> area)
 {
-    g.setColour(paletteOf(component).text);
+    g.setColour(paletteOf(component).bone);
     g.setFont(titleFont(component));
     g.drawText(title, area, juce::Justification::centredLeft, false);
 }

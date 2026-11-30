@@ -35,19 +35,19 @@ void StatusBar::visibilityChanged()
 void StatusBar::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    g.fillAll(palette.panel);
+    g.fillAll(palette.ebony);
     g.setColour(palette.outline);
     g.fillRect(getLocalBounds().removeFromTop(1));
 
     const auto font = scaledFont(*this, Metrics::kStatusFontSize);
     juce::AttributedString text;
     text.setJustification(juce::Justification::centredLeft);
-    text.append(shown_.label, scaledFont(*this, Metrics::kStatusFontSize, FontWeight::Bold), palette.accent);
+    text.append(shown_.label, scaledFont(*this, Metrics::kStatusFontSize, FontWeight::Bold), palette.amber);
     if (shown_.label.isNotEmpty())
     {
-        text.append("  ", font, palette.dimText);
+        text.append("  ", font, palette.parchment);
     }
-    text.append(shown_.text, font, palette.dimText);
+    text.append(shown_.text, font, palette.parchment);
     text.draw(g, getLocalBounds().withTrimmedLeft(Metrics::kTextInset).toFloat());
 }
 

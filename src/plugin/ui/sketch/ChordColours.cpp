@@ -21,11 +21,11 @@ ChordColours chordColours(const Palette& palette, const ScaleFit fit)
     switch (fit)
     {
     case ScaleFit::Inside:
-        return onFill(palette.inScaleChord, palette.onInScaleChord);
+        return onFill(palette.cream, palette.onCream);
     case ScaleFit::OneNoteOutside:
-        return onFill(palette.oneNoteOutsideChord, palette.onChordCard);
+        return onFill(palette.tan, palette.onChordCard);
     case ScaleFit::Outside:
-        return onFill(palette.outsideScaleChord, palette.onChordCard);
+        return onFill(palette.umber, palette.onChordCard);
     }
     std::unreachable();
 }

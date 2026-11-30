@@ -32,15 +32,15 @@ NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardCo
     switch (role)
     {
     case NoteRole::Plain:
-        return {.fill = std::nullopt, .text = palette.dimText};
+        return {.fill = std::nullopt, .text = palette.parchment};
     case NoteRole::Outside:
         return {.fill = std::nullopt, .text = palette.outsideNote};
     case NoteRole::InScale:
-        return {.fill = std::nullopt, .text = colours.scaleText};
+        return {.fill = std::nullopt, .text = colours.scaleNote};
     case NoteRole::Root:
-        return {.fill = std::nullopt, .text = colours.rootText, .bold = true};
+        return {.fill = std::nullopt, .text = colours.rootNote, .bold = true};
     }
-    return {.fill = std::nullopt, .text = palette.text};
+    return {.fill = std::nullopt, .text = palette.bone};
 }
 
 NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& palette, const FretboardColours& colours)
@@ -339,7 +339,7 @@ void FretboardBoard::paintColumns(juce::Graphics& g) const
         }
         const float wireWidth = column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth;
         const float wireX = wireOnRight ? area.getRight() - wireWidth : area.getX();
-        g.setColour(column.isNut ? palette.nut : palette.fretWire);
+        g.setColour(column.isNut ? palette.boneNut : palette.fretWire);
         g.fillRect(juce::Rectangle(wireX, 0.0f, wireWidth, height));
     }
 }
@@ -433,7 +433,7 @@ void FretboardBoard::paintFretNumbers(juce::Graphics& g) const
     for (const auto& column : layout_.columns)
     {
         const bool capoLabel = column.isNut && !column.label.empty();
-        g.setColour(capoLabel ? palette.accent : palette.inlay);
+        g.setColour(capoLabel ? palette.amber : palette.inlay);
         const auto text = juce::String(column.label);
         const auto width = std::max(column.width, static_cast<float>(textWidth(font, text)));
         const auto area = juce::Rectangle(column.left, top, column.width, height)

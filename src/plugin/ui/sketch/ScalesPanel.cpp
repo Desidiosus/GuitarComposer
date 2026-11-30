@@ -246,8 +246,8 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, co
     }
 
     const auto [play, scale, notesFit, chordsFit, mode, brightness] = columnsIn(area);
-    const auto textColour = isCurrent ? palette.onSelection : palette.text;
-    g.setColour(isCurrent ? palette.onSelection : palette.dimText);
+    const auto textColour = isCurrent ? palette.onSelection : palette.bone;
+    g.setColour(isCurrent ? palette.onSelection : palette.parchment);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
     fillIcon(g, playIcon_, play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 
@@ -283,7 +283,7 @@ void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::
     const auto markWidth = static_cast<float>(widthForFont(*this, kBrightnessMarkWidth));
     const auto markHeight = static_cast<float>(widthForFont(*this, kBrightnessMarkHeight));
     const auto markX = bar.getX() + share * (bar.getWidth() - markWidth);
-    g.setColour(palette.text);
+    g.setColour(palette.bone);
     g.fillRoundedRectangle(juce::Rectangle(markX, bar.getCentreY() - markHeight / 2.0f, markWidth, markHeight),
                            kBrightnessMarkCornerRadius);
 }
@@ -347,7 +347,7 @@ void ScalesPanel::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     g.setFont(textFont(*this));
-    g.setColour(palette.dimText);
+    g.setColour(palette.parchment);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);
     g.drawText(kFamilyLabel, familyLabel_, juce::Justification::centredLeft, false);
     g.drawText(textOf(model_.rankedBy), rankedByArea_, juce::Justification::centredRight, true);

@@ -98,7 +98,7 @@ void ConfirmPopup::paint(juce::Graphics& g)
                            Metrics::kOutlineWidth);
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
     const auto font = textFont(*this);
-    g.setColour(palette.text);
+    g.setColour(palette.bone);
     g.setFont(font);
     g.drawText(message_, box.reduced(padding).removeFromTop(juce::roundToInt(font.getHeight())),
                juce::Justification::centredLeft, true);

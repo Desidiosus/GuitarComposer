@@ -204,7 +204,7 @@ void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const
 void ChordLibraryView::layOutIntro(juce::Rectangle<std::int32_t>& area)
 {
     juce::AttributedString text;
-    text.append(kIntroText, textFont(*this), paletteOf(*this).dimText);
+    text.append(kIntroText, textFont(*this), paletteOf(*this).parchment);
     intro_.createLayout(text, static_cast<float>(area.getWidth() - 2 * Metrics::kTextInset));
     introArea_ = area.removeFromTop(juce::roundToInt(intro_.getHeight()) + 2 * Metrics::kGap);
 }

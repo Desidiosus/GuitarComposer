@@ -114,7 +114,7 @@ void TypedField::style()
 {
     const auto& palette = paletteOf(*this);
     setFont(textFont(*this));
-    setColour(textColourId, isEnabled() ? palette.text : palette.dimText);
+    setColour(textColourId, isEnabled() ? palette.bone : palette.parchment);
 }
 
 } // namespace guitarcomposer::plugin

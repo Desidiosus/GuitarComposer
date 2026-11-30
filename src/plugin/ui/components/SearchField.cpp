@@ -21,7 +21,7 @@ void SearchField::ClearButton::paintButton(juce::Graphics& g, const bool isMouse
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat();
-    g.setColour(isMouseOver ? palette.text : palette.dimText);
+    g.setColour(isMouseOver ? palette.bone : palette.parchment);
     drawCloseIcon(g, area.reduced(area.getWidth() * kClearCrossInset));
 }
 
@@ -51,7 +51,7 @@ void SearchField::resized()
 void SearchField::lookAndFeelChanged()
 {
     editor_.applyFontToAllText(textFont(*this));
-    editor_.setTextToShowWhenEmpty(placeholder_, paletteOf(*this).dimText);
+    editor_.setTextToShowWhenEmpty(placeholder_, paletteOf(*this).parchment);
 }
 
 void SearchField::parentHierarchyChanged()

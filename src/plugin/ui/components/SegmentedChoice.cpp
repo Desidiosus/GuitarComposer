@@ -40,7 +40,7 @@ void SegmentedChoice::Segment::paintButton(juce::Graphics& g, bool, bool)
         g.setColour(palette.focus);
         g.drawRoundedRectangle(area.toFloat().reduced(1.5f), Metrics::kCornerRadius - 2, 1.0f);
     }
-    const auto textColour = chosen ? palette.onSelection : palette.text;
+    const auto textColour = chosen ? palette.onSelection : palette.bone;
     g.setColour(textColour);
     g.setFont(textFont(*this));
     if (examples_.isEmpty())
@@ -92,7 +92,7 @@ void SegmentedChoice::resized()
 
 void SegmentedChoice::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).raised);
+    g.setColour(paletteOf(*this).panel);
     g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), Metrics::kCornerRadius - 1);
 }
 

@@ -161,7 +161,7 @@ void LibraryFilters::resized()
 void LibraryFilters::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    g.setColour(palette.dimText);
+    g.setColour(palette.parchment);
     g.setFont(smallFont(*this));
     for (const auto& [heading, area] : headings_)
     {

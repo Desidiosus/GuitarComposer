@@ -113,11 +113,11 @@ void ErrorPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2);
-    g.setColour(palette.error.interpolatedWith(palette.panel, kFillDarkening));
+    g.setColour(palette.errorRed.interpolatedWith(palette.ebony, kFillDarkening));
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
-    g.setColour(palette.error);
+    g.setColour(palette.errorRed);
     g.drawRoundedRectangle(area, Metrics::kCornerRadius, Metrics::kOutlineWidth);
-    g.setColour(palette.text);
+    g.setColour(palette.bone);
     g.setFont(smallFont(*this));
     g.drawText(message_, getLocalBounds(), juce::Justification::centred, false);
 }

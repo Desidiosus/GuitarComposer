@@ -211,7 +211,7 @@ ScaleBar::LinkLook ScaleBar::nameLook() const
     const auto& palette = paletteOf(*this);
     return {.font = nameFont(),
             .text = nameText(),
-            .colour = model_.scaleName ? palette.text : palette.dimText,
+            .colour = model_.scaleName ? palette.bone : palette.parchment,
             .justification = juce::Justification::centredLeft};
 }
 
@@ -219,7 +219,7 @@ ScaleBar::LinkLook ScaleBar::chipTypeLook() const
 {
     return {.font = textFont(*this),
             .text = colourText(model_.colour),
-            .colour = paletteOf(*this).dimText,
+            .colour = paletteOf(*this).parchment,
             .justification = juce::Justification::centred,
             .inset = widthForFont(*this, Metrics::kGap)};
 }
@@ -329,7 +329,7 @@ void ScaleBar::paint(juce::Graphics& g)
 
     const auto areas = textAreas();
     g.setFont(textFont(*this));
-    g.setColour(palette.dimText);
+    g.setColour(palette.parchment);
     g.drawText(kScaleLabel, areas.label, juce::Justification::centredLeft, false);
 
     if (model_.chips.empty() && !cards_.getBounds().isEmpty())
@@ -345,7 +345,7 @@ void ScaleBar::paint(juce::Graphics& g)
     g.setColour(palette.outline);
     g.drawRoundedRectangle(areas.tag, areas.tag.getHeight() / 2.0f, kTagLineWidth);
     g.setFont(smallFont(*this));
-    g.setColour(palette.dimText);
+    g.setColour(palette.parchment);
     g.drawText(kDetectedTag, areas.tag, juce::Justification::centred, false);
 }
 

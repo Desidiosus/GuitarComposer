@@ -22,7 +22,7 @@ void paintIconButton(juce::Graphics& g, const juce::Component& button, const juc
     g.fillRoundedRectangle(area, style.cornerRadius);
 
     const float iconSize = std::min(area.getWidth(), area.getHeight()) * style.iconScale;
-    g.setColour(on ? palette.onSelection : state.enabled ? palette.text : palette.dimText);
+    g.setColour(on ? palette.onSelection : state.enabled ? palette.bone : palette.parchment);
     fillIcon(g, icon, area.withSizeKeepingCentre(iconSize, iconSize));
 }
 

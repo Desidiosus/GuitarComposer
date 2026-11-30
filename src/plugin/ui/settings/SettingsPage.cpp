@@ -64,7 +64,7 @@ void SettingsPage::lookAndFeelChanged()
     for (const auto& heading : headings_)
     {
         heading->setFont(smallBoldFont(*this));
-        heading->setColour(juce::Label::textColourId, paletteOf(*this).dimText);
+        heading->setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     }
     resized();
 }

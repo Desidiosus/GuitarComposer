@@ -61,7 +61,7 @@ class SwatchMenuItem final : public juce::PopupMenu::CustomComponent
             g.setColour(palette.controlHover);
             g.fillRect(area);
         }
-        g.setColour(palette.text);
+        g.setColour(palette.bone);
         g.setFont(textFont(*this));
         const auto tick = area.removeFromLeft(widthForFont(*this, kTickColumnWidth)).toFloat();
         if (ticked_)
@@ -78,7 +78,7 @@ class SwatchMenuItem final : public juce::PopupMenu::CustomComponent
             fillSwatch(g, swatch, swatchSize);
         }
         area.removeFromLeft(Metrics::kGap);
-        g.setColour(palette.text);
+        g.setColour(palette.bone);
         g.drawText(item_.label, area, juce::Justification::centredLeft);
     }
 
@@ -153,7 +153,7 @@ void SwatchMenu::Face::paintButton(juce::Graphics& g, const bool isMouseOver, bo
     auto area = getLocalBounds().toFloat();
     fillControl(g, *this, area, isMouseOver);
     area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
-    g.setColour(palette.text);
+    g.setColour(palette.bone);
     const auto chevronSize = static_cast<float>(widthForFont(*this, kChevronSize));
     fillIcon(g, chevronIcon(), area.removeFromRight(chevronSize));
     if (menu_.selected_ >= menu_.options_.size())
@@ -168,7 +168,7 @@ void SwatchMenu::Face::paintButton(juce::Graphics& g, const bool isMouseOver, bo
         fillSwatch(g, area.removeFromLeft(swatchSize), swatchSize);
         area.removeFromLeft(static_cast<float>(Metrics::kGap));
     }
-    g.setColour(item.swatch ? palette.text : palette.dimText);
+    g.setColour(item.swatch ? palette.bone : palette.parchment);
     g.setFont(textFont(*this));
     g.drawText(item.label, area, juce::Justification::centredLeft, true);
 }

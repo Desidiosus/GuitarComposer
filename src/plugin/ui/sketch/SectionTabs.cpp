@@ -492,7 +492,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     }
 
     const bool bright = open || hovered_ == tab.id;
-    g.setColour(bright ? palette.text : palette.dimText);
+    g.setColour(bright ? palette.bone : palette.parchment);
     g.setFont(open ? boldFont(*this) : textFont(*this));
     const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
     g.drawText(juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f),
@@ -507,7 +507,7 @@ void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> ar
     g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
     strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
     const bool bright = highlighted && !full();
-    g.setColour((bright ? palette.text : palette.dimText).withMultipliedAlpha(alpha));
+    g.setColour((bright ? palette.bone : palette.parchment).withMultipliedAlpha(alpha));
     g.setFont(boldFont(*this));
     g.drawText(kAddLabel, tab, juce::Justification::centred);
 }

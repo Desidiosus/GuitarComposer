@@ -89,7 +89,7 @@ class MoodPicker::MoodList final : public Component
         auto heading = getLocalBounds().reduced(Metrics::kGap).removeFromTop(headingHeight(*this));
         const auto font = smallBoldFont(*this);
         g.setFont(font);
-        g.setColour(palette.dimText);
+        g.setColour(palette.parchment);
         const auto headingText = juce::String(kHeading).toUpperCase();
         g.drawText(headingText, heading.removeFromLeft(textWidth(font, headingText)), juce::Justification::centredLeft);
         heading.removeFromLeft(Metrics::kGap);
@@ -142,7 +142,7 @@ void MoodPicker::EditButton::paintButton(juce::Graphics& g, const bool isMouseOv
     fillControl(g, *this, area, isMouseOver);
     area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
     const auto icon = static_cast<float>(iconSize());
-    g.setColour(paletteOf(*this).text);
+    g.setColour(paletteOf(*this).bone);
     fillIcon(g, editIcon(), area.removeFromLeft(icon).withSizeKeepingCentre(icon, icon));
     area.removeFromLeft(static_cast<float>(kEditIconGap));
     g.setFont(textFont(*this));
@@ -221,7 +221,7 @@ void MoodPicker::paint(juce::Graphics& g)
         g.fillRoundedRectangle(chip, radius);
         g.setColour(palette.selection);
         g.drawRoundedRectangle(chip, radius, 1.0f);
-        g.setColour(palette.text);
+        g.setColour(palette.bone);
         g.drawText(word, chip, juce::Justification::centred, true);
     }
 }

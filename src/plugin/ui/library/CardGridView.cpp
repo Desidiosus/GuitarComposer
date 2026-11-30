@@ -115,7 +115,7 @@ void CardGridView::paint(juce::Graphics& g)
 
 void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const
 {
-    g.setColour(paletteOf(*this).text);
+    g.setColour(paletteOf(*this).bone);
     g.setFont(boldFont(*this));
     g.drawText(sections_.headings[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
 }
@@ -132,13 +132,13 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
 
     const auto star = rectangleOf(starBounds(item.bounds));
     const auto& icon = starIcon(card.known);
-    g.setColour(card.known ? palette.known : palette.dimText);
+    g.setColour(card.known ? palette.known : palette.parchment);
     g.fillPath(icon, icon.getTransformToScaleToFit(star.toFloat(), true));
 
     auto area = bounds.reduced(kCardInset);
     auto header = area.removeFromTop(kStarSize);
     header.removeFromRight(kStarSize + kCardInset);
-    g.setColour(palette.text);
+    g.setColour(palette.bone);
     g.setFont(boldFont(*this));
     g.drawFittedText(card.name, header.withTrimmedLeft(kCardInset), juce::Justification::centredLeft, 1,
                      kNarrowestName);
@@ -146,8 +146,8 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     area.removeFromTop(kDiagramMargin);
     area.removeFromBottom(kDiagramMargin);
     drawChordDiagram(g, area.toFloat(), card.shape, card.fingering,
-                     {.ink = palette.text,
-                      .background = palette.raised,
+                     {.ink = palette.bone,
+                      .background = palette.panel,
                       .mirrored = mirrored_,
                       .showPosition = !guitar::movesFreely(card),
                       .roots = {.strings = card.rootStrings, .ink = palette.scaleRoot, .text = palette.onScaleRoot}});

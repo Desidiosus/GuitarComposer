@@ -16,8 +16,8 @@ namespace
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
-    return {palette.background, palette.raised,      palette.raised,    palette.outline, palette.text,
-            palette.selection,  palette.onSelection, palette.selection, palette.text};
+    return {palette.rosewood,  palette.panel,       palette.panel,     palette.outline, palette.bone,
+            palette.selection, palette.onSelection, palette.selection, palette.bone};
 }
 
 constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
@@ -64,7 +64,7 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
 {
     current_ = &paletteFor(theme);
     setColourScheme(schemeFor(*current_));
-    setColour(juce::Label::backgroundWhenEditingColourId, current_->background);
+    setColour(juce::Label::backgroundWhenEditingColourId, current_->rosewood);
     setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
     setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
     setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
@@ -164,7 +164,7 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
     drawTabLabel(g, button, area, isMouseOver);
     if (button.isFrontTab())
     {
-        g.setColour(current_->accent);
+        g.setColour(current_->amber);
         g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
     }
 }

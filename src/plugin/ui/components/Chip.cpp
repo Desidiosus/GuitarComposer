@@ -30,14 +30,14 @@ void ToggleChip::paintChip(juce::Graphics& g, const bool isMouseOver) const
 {
     const auto& palette = paletteOf(*this);
     const bool on = getToggleState();
-    const auto offFill = isMouseOver ? palette.controlHover : palette.raised;
+    const auto offFill = isMouseOver ? palette.controlHover : palette.panel;
     const auto outline = on ? palette.selection : palette.outline;
     const auto area = getLocalBounds().toFloat().reduced(0.5f);
     g.setColour(on ? palette.selection : offFill);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
     g.setColour(hasKeyboardFocus(false) ? palette.focus : outline);
     g.drawRoundedRectangle(area, Metrics::kCornerRadius - 2, 1.0f);
-    g.setColour(on ? palette.onSelection : palette.text);
+    g.setColour(on ? palette.onSelection : palette.bone);
     g.setFont(textFont(*this));
     g.drawText(getButtonText(), area, juce::Justification::centred);
 }

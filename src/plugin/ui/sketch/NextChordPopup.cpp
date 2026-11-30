@@ -133,7 +133,7 @@ void NextChordPopup::paint(juce::Graphics& g)
     drawTitle(g, *this, kNextChordIdeasLabel, titleArea_);
     if (model_.chips.empty())
     {
-        g.setColour(palette.dimText);
+        g.setColour(palette.parchment);
         g.setFont(textFont(*this));
         g.drawText(emptyText(), cardRow_, juce::Justification::centredLeft, true);
     }
