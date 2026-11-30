@@ -217,9 +217,9 @@ void MoodPicker::paint(juce::Graphics& g)
         const auto chip = area.removeFromLeft(chipWidth(*this, word)).toFloat().reduced(0.5f);
         area.removeFromLeft(Metrics::kGap);
         const auto radius = chip.getHeight() / 2;
-        g.setColour(palette.selection.interpolatedWith(palette.sectionPanel, 1.0f - kChipTint));
+        g.setColour(palette.choiceOn.interpolatedWith(palette.sectionPanel, 1.0f - kChipTint));
         g.fillRoundedRectangle(chip, radius);
-        g.setColour(palette.selection);
+        g.setColour(palette.choiceOn);
         g.drawRoundedRectangle(chip, radius, 1.0f);
         g.setColour(palette.bone);
         g.drawText(word, chip, juce::Justification::centred, true);

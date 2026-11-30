@@ -23,9 +23,9 @@ ChordColours chordColours(const Palette& palette, const ScaleFit fit)
     case ScaleFit::Inside:
         return onFill(palette.cream, palette.onCream);
     case ScaleFit::OneNoteOutside:
-        return onFill(palette.tan, palette.onChordCard);
+        return onFill(palette.tan, palette.onTan);
     case ScaleFit::Outside:
-        return onFill(palette.umber, palette.onChordCard);
+        return onFill(palette.umber, palette.onUmber);
     }
     std::unreachable();
 }

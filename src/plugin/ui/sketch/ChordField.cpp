@@ -186,7 +186,7 @@ void ChordField::clearProblem()
 void ChordField::style(const bool problem)
 {
     const auto& palette = paletteOf(*this);
-    const auto frame = problem ? palette.errorRed : palette.selection;
+    const auto frame = problem ? palette.errorRed : palette.choiceOn;
     setColour(backgroundColourId, palette.ebony);
     setColour(textColourId, palette.bone);
     setColour(outlineColourId, frame);

@@ -27,7 +27,7 @@ void SegmentedChoice::Segment::paintButton(juce::Graphics& g, bool, bool)
     const bool chosen = getToggleState();
     if (chosen)
     {
-        g.setColour(palette.selection);
+        g.setColour(palette.choiceOn);
         g.fillRoundedRectangle(area.toFloat().reduced(1.0f), Metrics::kCornerRadius - 2);
     }
     else if (hasDivider_)
@@ -40,7 +40,7 @@ void SegmentedChoice::Segment::paintButton(juce::Graphics& g, bool, bool)
         g.setColour(palette.focus);
         g.drawRoundedRectangle(area.toFloat().reduced(1.5f), Metrics::kCornerRadius - 2, 1.0f);
     }
-    const auto textColour = chosen ? palette.onSelection : palette.bone;
+    const auto textColour = chosen ? palette.onChoiceOn : palette.bone;
     g.setColour(textColour);
     g.setFont(textFont(*this));
     if (examples_.isEmpty())

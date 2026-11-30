@@ -241,13 +241,13 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, co
     const auto area = juce::Rectangle(width, height);
     if (isCurrent || row % 2 == 1)
     {
-        g.setColour(isCurrent ? palette.selection : palette.rowStripe);
+        g.setColour(isCurrent ? palette.selectedRow : palette.rowStripe);
         g.fillRect(area);
     }
 
     const auto [play, scale, notesFit, chordsFit, mode, brightness] = columnsIn(area);
-    const auto textColour = isCurrent ? palette.onSelection : palette.bone;
-    g.setColour(isCurrent ? palette.onSelection : palette.parchment);
+    const auto textColour = isCurrent ? palette.onSelectedRow : palette.bone;
+    g.setColour(isCurrent ? palette.onSelectedRow : palette.parchment);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
     fillIcon(g, playIcon_, play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 

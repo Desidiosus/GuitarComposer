@@ -31,8 +31,12 @@ struct Palette
     juce::Colour parchment;
     juce::Colour amber;
     juce::Colour focus;
-    juce::Colour selection;
-    juce::Colour onSelection;
+    juce::Colour selectedRow;
+    juce::Colour onSelectedRow;
+    juce::Colour toggleOn;
+    juce::Colour onToggleOn;
+    juce::Colour choiceOn;
+    juce::Colour onChoiceOn;
     juce::Colour control;
     juce::Colour controlHover;
     juce::Colour dim;
@@ -51,9 +55,11 @@ struct Palette
     juce::Colour cream;
     juce::Colour onCream;
     juce::Colour tan;
+    juce::Colour onTan;
     juce::Colour umber;
-    juce::Colour onChordCard;
+    juce::Colour onUmber;
     juce::Colour selectionRing;
+    juce::Colour dropTarget;
     juce::Colour pastSectionShade;
     juce::Colour errorRed;
     juce::Colour sectionPanel;

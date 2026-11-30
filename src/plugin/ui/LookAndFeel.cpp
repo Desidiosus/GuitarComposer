@@ -16,8 +16,8 @@ namespace
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
-    return {palette.rosewood,  palette.panel,       palette.panel,     palette.outline, palette.bone,
-            palette.selection, palette.onSelection, palette.selection, palette.bone};
+    return {palette.rosewood, palette.panel,      palette.panel,    palette.outline, palette.bone,
+            palette.choiceOn, palette.onChoiceOn, palette.choiceOn, palette.bone};
 }
 
 constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
@@ -90,13 +90,13 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
                            .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
     g.setColour(current_->control);
     g.fillRoundedRectangle(track, Metrics::kRangeTrackHeight / 2);
-    g.setColour(current_->selection);
+    g.setColour(current_->choiceOn);
     g.fillRect(track.withLeft(minSliderPos).withRight(maxSliderPos));
     for (const float position : {minSliderPos, maxSliderPos})
     {
         const auto thumb = juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
                                .withCentre({position, track.getCentreY()});
-        g.setColour(current_->onSelection);
+        g.setColour(current_->onChoiceOn);
         g.fillEllipse(thumb);
         g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
         g.drawEllipse(thumb.reduced(0.5f), 1.0f);

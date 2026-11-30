@@ -161,7 +161,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area) const;
-    void paintOutline(juce::Graphics& g, juce::Rectangle<float> area) const;
     void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, bool rest,
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;

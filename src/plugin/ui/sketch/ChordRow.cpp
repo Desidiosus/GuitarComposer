@@ -82,6 +82,12 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const j
     g.drawText("+", area, juce::Justification::centred, false);
 }
 
+void paintOutline(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Colour colour)
+{
+    g.setColour(colour);
+    g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
+}
+
 ChordColours restColours(const Palette& palette)
 {
     return {.fill = palette.rosewood, .name = palette.parchment, .numeral = palette.parchment};
@@ -732,14 +738,15 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
+    const auto& palette = paletteOf(*this);
     if (const auto replaced = replacedSlot())
     {
         paintLifted(g, kLiftedOverReplacedAlpha);
-        paintOutline(g, blockBounds(*replaced));
+        paintOutline(g, blockBounds(*replaced), palette.dropTarget);
     }
     else
     {
-        g.setColour(paletteOf(*this).selectionRing);
+        g.setColour(palette.dropTarget);
         strokeDashedBox(g,
                         drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
         paintLifted(g, kLiftedAlpha);
@@ -859,7 +866,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         }
         if (replaced)
         {
-            paintOutline(g, *area);
+            paintOutline(g, *area, paletteOf(*this).dropTarget);
         }
     }
 }
@@ -890,7 +897,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 
     if (selected_ == slot)
     {
-        paintOutline(g, area);
+        paintOutline(g, area, palette.selectionRing);
         g.setColour(palette.selectionRing);
         const auto handle = area.reduced(0.0f, kHandleInset);
         g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
@@ -899,12 +906,6 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
             g.fillRoundedRectangle(handle.withWidth(kHandleWidth), kHandleWidth / 2);
         }
     }
-}
-
-void ChordRow::paintOutline(juce::Graphics& g, const juce::Rectangle<float> area) const
-{
-    g.setColour(paletteOf(*this).selectionRing);
-    g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
