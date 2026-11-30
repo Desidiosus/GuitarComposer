@@ -100,6 +100,12 @@ The icons in `data/icons` are from [Google Material Symbols](https://fonts.googl
 are licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); see
 `data/icons/LICENSE`.
 
+### M PLUS 1p
+
+The font files in `data/fonts` are subsets of [M PLUS 1p](https://mplusfonts.github.io/), in which
+"…" is drawn as three full stops on the baseline. The font is licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org); see `data/fonts/OFL.txt`.
+
 ### Build dependencies
 
 CMake fetches these when it configures the project; none of them are stored in this repository.

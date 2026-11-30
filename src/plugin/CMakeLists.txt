@@ -25,6 +25,9 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/guitar/tunings.json
         ${PROJECT_SOURCE_DIR}/data/guitar/shapes.json
         ${PROJECT_SOURCE_DIR}/data/guitar/common-shapes.json
+        ${PROJECT_SOURCE_DIR}/data/fonts/MPLUS1p-Regular.ttf
+        ${PROJECT_SOURCE_DIR}/data/fonts/MPLUS1p-Medium.ttf
+        ${PROJECT_SOURCE_DIR}/data/fonts/MPLUS1p-Bold.ttf
         ${PROJECT_SOURCE_DIR}/data/icons/check.svg
         ${PROJECT_SOURCE_DIR}/data/icons/close.svg
         ${PROJECT_SOURCE_DIR}/data/icons/edit.svg
