@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/LookAndFeel.h"
+
+#include "BinaryData.h"
+#include "plugin/ui/Theme.h"
+
+#include <array>
+#include <cstddef>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
+{
+    return {palette.background, palette.raised,      palette.raised,    palette.outline, palette.text,
+            palette.selection,  palette.onSelection, palette.selection, palette.text};
+}
+
+constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
+
+juce::Typeface::Ptr typefaceFrom(const char* data, const std::int32_t size)
+{
+    return juce::Typeface::createSystemTypefaceFor(data, static_cast<std::size_t>(size));
+}
+
+} // namespace
+
+struct Typefaces
+{
+    Typefaces();
+
+    std::array<juce::Typeface::Ptr, kFontWeightCount> faces;
+};
+
+Typefaces::Typefaces()
+    : faces{typefaceFrom(BinaryData::MPLUS1pRegular_ttf, BinaryData::MPLUS1pRegular_ttfSize),
+            typefaceFrom(BinaryData::MPLUS1pMedium_ttf, BinaryData::MPLUS1pMedium_ttfSize),
+            typefaceFrom(BinaryData::MPLUS1pBold_ttf, BinaryData::MPLUS1pBold_ttfSize)}
+{
+}
+
+juce::Font fontOf(const float emPixels, const FontWeight weight)
+{
+    const juce::SharedResourcePointer<Typefaces> typefaces;
+    return juce::FontOptions(typefaces->faces.at(std::to_underlying(weight))).withPointHeight(emPixels);
+}
+
+ThemedLookAndFeel::ThemedLookAndFeel()
+{
+    setTheme(ColourTheme::Dark);
+}
+
+void ThemedLookAndFeel::setLook(const WindowSettings& window)
+{
+    setTheme(window.theme);
+    fontScale_ = static_cast<float>(window.fontPercent) / kWholePercent;
+}
+
+void ThemedLookAndFeel::setTheme(const ColourTheme theme)
+{
+    current_ = &paletteFor(theme);
+    setColourScheme(schemeFor(*current_));
+    setColour(juce::Label::backgroundWhenEditingColourId, current_->background);
+    setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
+    setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
+    setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
+}
+
+std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
+{
+    return slider.isTwoValue() ? Metrics::kRangeThumbRadius : LookAndFeel_V4::getSliderThumbRadius(slider);
+}
+
+void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
+                                         const std::int32_t width, const std::int32_t height, const float sliderPos,
+                                         const float minSliderPos, const float maxSliderPos,
+                                         const juce::Slider::SliderStyle style, juce::Slider& slider)
+{
+    if (!slider.isTwoValue())
+    {
+        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minSliderPos, maxSliderPos, style, slider);
+        return;
+    }
+    const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+                                       static_cast<float>(height))
+                           .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
+    g.setColour(current_->control);
+    g.fillRoundedRectangle(track, Metrics::kRangeTrackHeight / 2);
+    g.setColour(current_->selection);
+    g.fillRect(track.withLeft(minSliderPos).withRight(maxSliderPos));
+    for (const float position : {minSliderPos, maxSliderPos})
+    {
+        const auto thumb = juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
+                               .withCentre({position, track.getCentreY()});
+        g.setColour(current_->onSelection);
+        g.fillEllipse(thumb);
+        g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
+        g.drawEllipse(thumb.reduced(0.5f), 1.0f);
+    }
+}
+
+juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
+{
+    return fontOf(Metrics::kFontSize * fontScale_, weight);
+}
+
+juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
+{
+    auto* box = LookAndFeel_V4::createSliderTextBox(slider);
+    box->setFont(controlFont());
+    box->onEditorShow = [box] { centreTextVertically(*box->getCurrentTextEditor(), juce::Justification::centred); };
+    return box;
+}
+
+juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)
+{
+    return controlFont();
+}
+
+void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
+                                                 juce::Image& cachedImage)
+{
+    if (cachedImage.isNull())
+    {
+        cachedImage = juce::Image(juce::Image::ARGB, box.getWidth(), box.getHeight(), true);
+        juce::Graphics shadow(cachedImage);
+        popupShadow().drawForPath(shadow, path);
+    }
+    g.setOpacity(1.0f);
+    g.drawImageAt(cachedImage, 0, 0);
+    paintPopupBody(g, *current_, path);
+}
+
+juce::Font ThemedLookAndFeel::getPopupMenuFont()
+{
+    return controlFont();
+}
+
+void ThemedLookAndFeel::drawPopupMenuSectionHeader(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
+                                                   const juce::String& name)
+{
+    g.setFont(controlFont(FontWeight::Bold));
+    g.setColour(findColour(juce::PopupMenu::headerTextColourId));
+    g.drawText(name, area.withTrimmedLeft(Metrics::kTextInset), juce::Justification::centredLeft);
+}
+
+juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton&, std::int32_t)
+{
+    return controlFont();
+}
+
+std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t)
+{
+    return textWidth(controlFont(), button.getButtonText()) + 2 * widthForFont(button, Metrics::kTabPadding);
+}
+
+void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver, bool)
+{
+    const auto area = button.getLocalBounds().toFloat();
+    drawTabLabel(g, button, area, isMouseOver);
+    if (button.isFrontTab())
+    {
+        g.setColour(current_->accent);
+        g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
+    }
+}
+
+} // namespace guitarcomposer::plugin

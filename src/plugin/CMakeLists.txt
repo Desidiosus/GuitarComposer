@@ -90,6 +90,8 @@ target_sources(GuitarComposer PRIVATE
     sketch/ScaleRows.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
+    ui/LookAndFeel.cpp
+    ui/Palette.cpp
     ui/Theme.cpp
     ui/Hint.cpp
     ui/ClipDrag.cpp

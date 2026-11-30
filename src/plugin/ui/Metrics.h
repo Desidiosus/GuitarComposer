@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <cstdint>
+
+namespace guitarcomposer::plugin
+{
+
+struct Metrics
+{
+    static constexpr float kFontSize = 13.0f;
+    static constexpr float kSmallFontSize = 11.0f;
+    static constexpr float kStatusFontSize = 12.0f;
+    static constexpr float kTitleFontSize = 15.0f;
+    static constexpr std::int32_t kTopBarHeight = 38;
+    static constexpr std::int32_t kStatusBarHeight = 24;
+    static constexpr std::int32_t kGutter = 10;
+    static constexpr std::int32_t kGap = 6;
+    static constexpr std::int32_t kTextInset = 12;
+    static constexpr float kCornerRadius = 6.0f;
+    static constexpr float kOutlineWidth = 1.0f;
+    static constexpr std::int32_t kTabPadding = 13;
+    static constexpr float kTabUnderlineHeight = 2.0f;
+    static constexpr std::int32_t kSmallHeadingHeight = 17;
+    static constexpr std::int32_t kControlHeight = 26;
+    static constexpr std::int32_t kTwoLineControlHeight = 44;
+    static constexpr std::int32_t kTwoLineInset = 3;
+    static constexpr std::int32_t kExamplesGap = 4;
+    static constexpr std::int32_t kSmallButtonSize = 24;
+    static constexpr std::int32_t kScrollBarThickness = 8;
+    static constexpr std::int32_t kAutoScrollMilliseconds = 40;
+    static constexpr std::int32_t kWideMenuWidth = 150;
+    static constexpr std::int32_t kFretSliderWidth = 216;
+    static constexpr std::int32_t kRangeThumbRadius = 7;
+    static constexpr float kRangeTrackHeight = 4.0f;
+    static constexpr std::int32_t kFretFieldWidth = 36;
+    static constexpr std::int32_t kSegmentPadding = 14;
+    static constexpr std::int32_t kChipPadding = 10;
+    static constexpr std::int32_t kChipGap = 8;
+    static constexpr std::int32_t kSwitchWidth = 34;
+    static constexpr std::int32_t kSwitchHeight = 18;
+    static constexpr std::int32_t kStepperValueWidth = 36;
+    static constexpr std::int32_t kLabelColumnWidth = 200;
+    static constexpr std::int32_t kRowPadding = 5;
+    static constexpr std::int32_t kHeadingHeight = 24;
+    static constexpr std::int32_t kDialogWidth = 640;
+    static constexpr std::int32_t kDialogHeaderHeight = 40;
+    static constexpr std::int32_t kDialogTabBarHeight = 32;
+    static constexpr std::int32_t kDialogPadding = 16;
+    static constexpr std::int32_t kFretRowHeight = 26;
+    static constexpr std::int32_t kNutColumnWidth = 34;
+    static constexpr std::int32_t kNoteCellWidth = 26;
+    static constexpr std::int32_t kNoteCellInset = 3;
+    static constexpr std::int32_t kFretMinPadding = 4;
+    static constexpr float kNoteFontSize = 11.0f;
+    static constexpr float kFretWireWidth = 2.0f;
+    static constexpr float kNutWidth = 5.0f;
+    static constexpr std::int32_t kCapoBarWidth = 12;
+    static constexpr std::int32_t kInlayRowHeight = 12;
+    static constexpr std::int32_t kFretNumberHeight = 15;
+    static constexpr float kInlayDotSize = 6.0f;
+    static constexpr float kInlayDotGap = 4.0f;
+    static constexpr float kBlockedNoteAlpha = 0.35f;
+    static constexpr float kCellFillRadius = 3.0f;
+    static constexpr float kDisabledAlpha = 0.4f;
+    // 8 bars of 4/4 fit in the panel at every font size's minimum window width.
+    static constexpr std::int32_t kChordRowBeatWidth = 36;
+    static constexpr std::int32_t kChordRowRulerHeight = 22;
+    static constexpr std::int32_t kChordBlockHeight = 72;
+    static constexpr float kChordNameFontSize = 15.0f;
+    static constexpr float kNumeralFontSize = 12.0f;
+    static constexpr float kRaisedNumeralScale = 0.85f;
+    static constexpr float kRaisedNumeralGapScale = 0.175f;
+    static constexpr float kOnFillNumeralAlpha = 0.75f;
+    static constexpr std::int32_t kAddButtonOfferReach = 12;
+    static constexpr std::int32_t kAddButtonSize = 16;
+    static constexpr std::int32_t kEdgeReach = 6;
+    static constexpr std::int32_t kMinTypingWidth = 96;
+    static constexpr std::int32_t kSectionTabHeight = 28;
+    static constexpr std::int32_t kSectionTabGap = 2;
+    static constexpr std::int32_t kSectionTabMinWidth = 64;
+    static constexpr std::int32_t kSectionTabMaxWidth = 160;
+    static constexpr std::int32_t kSectionTabLineHeight = 3;
+};
+
+} // namespace guitarcomposer::plugin
