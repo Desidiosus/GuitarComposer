@@ -27,7 +27,7 @@ ShapedRun shapedRun(const std::string_view text, const juce::Font& font)
 
 float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
 {
-    return numeral.raised.empty() ? 0.0f : font.getHeight() * Metrics::kRaisedNumeralGapScale;
+    return numeral.raised.empty() ? 0.0f : font.getHeightInPoints() * Metrics::kRaisedNumeralGapScale;
 }
 
 } // namespace
@@ -35,7 +35,7 @@ float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
 void paintNumeral(juce::Graphics& g, const theory::NumeralText& numeral, const juce::Rectangle<float> area,
                   const juce::Font& font, const juce::Justification justification)
 {
-    const auto raisedFont = font.withHeight(font.getHeight() * Metrics::kRaisedNumeralScale);
+    const auto raisedFont = font.withPointHeight(font.getHeightInPoints() * Metrics::kRaisedNumeralScale);
     const auto base = shapedRun(numeral.base, font);
     const auto raised = shapedRun(numeral.raised, raisedFont);
     const auto target = shapedRun(numeral.target, font);

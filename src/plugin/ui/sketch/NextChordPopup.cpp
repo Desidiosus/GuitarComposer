@@ -110,7 +110,7 @@ void NextChordPopup::resized()
     const auto buttonSize = header.getHeight();
     close_.setBounds(header.removeFromRight(buttonSize));
     header.setLeft(sideInset);
-    titleArea_ = header.removeFromLeft(textWidth(textFont(*this).boldened(), kNextChordIdeasLabel));
+    titleArea_ = header.removeFromLeft(textWidth(titleFont(*this), kNextChordIdeasLabel));
     header.removeFromLeft(widthForFont(*this, kTitleGap));
     pool_.setBounds(header.removeFromLeft(pool_.preferredSize().x));
 

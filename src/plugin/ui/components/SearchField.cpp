@@ -28,6 +28,8 @@ void SearchField::ClearButton::paintButton(juce::Graphics& g, const bool isMouse
 SearchField::SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> changed)
     : placeholder_(std::move(placeholder)), changed_(std::move(changed))
 {
+    editor_.setJustification(juce::Justification::centredLeft);
+    editor_.setIndents(Metrics::kGap, 0);
     editor_.onTextChange = [this] { textChanged(); };
     editor_.onEscapeKey = [this] { clear(); };
     setHint(editor_, hint);

@@ -39,10 +39,10 @@ void StatusBar::paint(juce::Graphics& g)
     g.setColour(palette.outline);
     g.fillRect(getLocalBounds().removeFromTop(1));
 
-    const auto font = fontOfHeight(*this, Metrics::kStatusFontHeight);
+    const auto font = scaledFont(*this, Metrics::kStatusFontSize);
     juce::AttributedString text;
     text.setJustification(juce::Justification::centredLeft);
-    text.append(shown_.label, font.boldened(), palette.accent);
+    text.append(shown_.label, scaledFont(*this, Metrics::kStatusFontSize, FontWeight::Bold), palette.accent);
     if (shown_.label.isNotEmpty())
     {
         text.append("  ", font, palette.dimText);

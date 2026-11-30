@@ -172,6 +172,7 @@ SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
     addAndMakeVisible(add_);
 
     nameField_.setMultiLine(false);
+    centreTextVertically(nameField_, juce::Justification::centredLeft);
     nameField_.setInputRestrictions(sketch::kMaxSectionNameLength);
     nameField_.setSelectAllWhenFocused(true);
     nameField_.onReturnKey = [this] { commitRename(); };
@@ -232,10 +233,12 @@ void SectionTabs::startRename(const sketch::SectionId id)
     }
     scrollToShow(*index);
     renaming_ = id;
-    nameField_.setFont(textFont(*this).boldened());
+    nameField_.setFont(boldFont(*this));
     nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
-    nameField_.setBounds(
-        tabBounds(*index).withTrimmedTop(roleLineHeight()).reduced(Metrics::kOutlineWidth * 2).toNearestInt());
+    nameField_.setBounds(tabBounds(*index)
+                             .withTrimmedTop(roleLineHeight())
+                             .reduced(Metrics::kOutlineWidth * 2, Metrics::kOutlineWidth)
+                             .toNearestInt());
     nameField_.setVisible(true);
     nameField_.enterModalState();
     nameField_.selectAll();
@@ -323,7 +326,7 @@ void SectionTabs::resized()
 
 void SectionTabs::relayout()
 {
-    const auto font = textFont(*this).boldened();
+    const auto font = boldFont(*this);
     const auto inset = static_cast<float>(2 * widthForFont(*this, Metrics::kTextInset));
     const auto minWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMinWidth));
     const auto maxWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMaxWidth));
@@ -490,7 +493,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 
     const bool bright = open || hovered_ == tab.id;
     g.setColour(bright ? palette.text : palette.dimText);
-    g.setFont(open ? textFont(*this).boldened() : textFont(*this));
+    g.setFont(open ? boldFont(*this) : textFont(*this));
     const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
     g.drawText(juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f),
                juce::Justification::centred, true);
@@ -505,7 +508,7 @@ void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> ar
     strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
     const bool bright = highlighted && !full();
     g.setColour((bright ? palette.text : palette.dimText).withMultipliedAlpha(alpha));
-    g.setFont(textFont(*this).boldened());
+    g.setFont(boldFont(*this));
     g.drawText(kAddLabel, tab, juce::Justification::centred);
 }
 

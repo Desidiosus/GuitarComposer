@@ -158,7 +158,7 @@ juce::Rectangle<std::int32_t> SettingsPopup::dialogArea() const
 
 void SettingsPopup::lookAndFeelChanged()
 {
-    title_.setFont(fontOfHeight(*this, Metrics::kTitleFontHeight).boldened());
+    title_.setFont(titleFont(*this));
     resized();
 }
 

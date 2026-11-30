@@ -23,7 +23,7 @@ const juce::String kLimitNote{std::format("up to {}", sketch::kMaxMoods)};
 constexpr std::int32_t kListWidth = 400;
 
 constexpr auto kEditText = "Edit";
-constexpr float kEditIconScale = 1.15f;
+constexpr std::int32_t kEditIconSize = 17;
 constexpr std::int32_t kEditIconGap = Metrics::kGap / 2;
 constexpr std::int32_t kChipInset = 2;
 constexpr float kChipTint = 0.3f;
@@ -87,7 +87,7 @@ class MoodPicker::MoodList final : public Component
     {
         const auto& palette = paletteOf(*this);
         auto heading = getLocalBounds().reduced(Metrics::kGap).removeFromTop(headingHeight(*this));
-        const auto font = smallFont(*this).boldened();
+        const auto font = smallBoldFont(*this);
         g.setFont(font);
         g.setColour(palette.dimText);
         const auto headingText = juce::String(kHeading).toUpperCase();
@@ -117,7 +117,7 @@ class MoodPicker::MoodList final : public Component
 
     [[nodiscard]] static std::int32_t headingHeight(const Component& scaled)
     {
-        return juce::roundToInt(smallFont(scaled).getHeight()) + Metrics::kGap;
+        return widthForFont(scaled, Metrics::kSmallHeadingHeight);
     }
 
     SafePointer<MoodPicker> owner_;
@@ -128,7 +128,7 @@ MoodPicker::EditButton::EditButton() : Button(kEditText) {}
 
 std::int32_t MoodPicker::EditButton::iconSize() const
 {
-    return juce::roundToInt(textFont(*this).getHeight() * kEditIconScale);
+    return widthForFont(*this, kEditIconSize);
 }
 
 std::int32_t MoodPicker::EditButton::preferredWidth() const

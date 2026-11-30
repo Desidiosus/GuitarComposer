@@ -49,7 +49,7 @@ void FretRegionChoice::setUpField(juce::Label& field, std::function<void(std::in
         if (auto* editor = field.getCurrentTextEditor())
         {
             editor->setInputRestrictions(kFretDigits, "0123456789");
-            editor->setJustification(juce::Justification::centred);
+            centreTextVertically(*editor, juce::Justification::centred);
         }
     };
     field.onTextChange = [this, &field, commitFret = std::move(commitFret)] { commitTyped(field, commitFret); };

@@ -123,7 +123,7 @@ void LibraryFilters::notify() const
 
 std::int32_t LibraryFilters::headingHeight() const
 {
-    return juce::roundToInt(smallFont(*this).getHeight()) + Metrics::kGap;
+    return widthForFont(*this, Metrics::kSmallHeadingHeight);
 }
 
 void LibraryFilters::lookAndFeelChanged()

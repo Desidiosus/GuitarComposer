@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/ChordDiagram.h"
 
+#include "plugin/ui/Theme.h"
 #include "plugin/ui/components/DiagramLayout.h"
 
 #include <algorithm>
@@ -15,12 +16,11 @@ namespace
 constexpr float kMarkerHeight = 14.0f;
 constexpr float kFretNumberWidth = 24.0f;
 constexpr float kFretNumberGap = 3.0f;
-constexpr float kFretNumberFontHeight = 12.0f;
 constexpr float kPadding = 4.0f;
 constexpr float kNutThickness = 4.0f;
 constexpr float kFretThickness = 1.0f;
 constexpr float kDotScale = 0.7f;
-constexpr float kFingerFontScale = 0.8f;
+constexpr float kFingerFontScale = 0.69f;
 constexpr float kMarkerInset = 3.0f;
 constexpr float kOpenMarkerThickness = 1.2f;
 constexpr float kOpenRootMarkerThickness = 2.0f;
@@ -109,7 +109,7 @@ void drawBaseFret(juce::Graphics& g, const DiagramGrid& grid)
     {
         return;
     }
-    g.setFont(juce::FontOptions(kFretNumberFontHeight));
+    g.setFont(fontOf(Metrics::kSmallFontSize, FontWeight::Regular));
     const float numberRight = grid.area.getX() - grid.dotSize() / 2.0f - kFretNumberGap;
     g.drawText(juce::String(grid.baseFret),
                grid.fretNumbers.withRight(numberRight).withY(grid.area.getY()).withHeight(grid.rowHeight()),
@@ -173,7 +173,7 @@ void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Sh
                     const guitar::Fingering& fingering, const DiagramStyle& style)
 {
     const auto& roots = style.roots;
-    g.setFont(juce::FontOptions(grid.dotSize() * kFingerFontScale, juce::Font::bold));
+    g.setFont(fontOf(grid.dotSize() * kFingerFontScale, FontWeight::Bold));
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
         const std::int32_t fret = shape.fretOn(string);

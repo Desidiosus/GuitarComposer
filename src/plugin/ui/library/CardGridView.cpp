@@ -116,7 +116,7 @@ void CardGridView::paint(juce::Graphics& g)
 void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const
 {
     g.setColour(paletteOf(*this).text);
-    g.setFont(textFont(*this).boldened());
+    g.setFont(boldFont(*this));
     g.drawText(sections_.headings[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
 }
 
@@ -139,7 +139,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     auto header = area.removeFromTop(kStarSize);
     header.removeFromRight(kStarSize + kCardInset);
     g.setColour(palette.text);
-    g.setFont(textFont(*this).boldened());
+    g.setFont(boldFont(*this));
     g.drawFittedText(card.name, header.withTrimmedLeft(kCardInset), juce::Justification::centredLeft, 1,
                      kNarrowestName);
 

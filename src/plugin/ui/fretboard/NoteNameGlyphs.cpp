@@ -13,34 +13,20 @@ namespace guitarcomposer::plugin
 NoteNameGlyphs NoteNameGlyphs::build(const juce::Component& component, const std::optional<theory::Scale>& scale,
                                      const theory::DisplayOptions& display, const NoteWeight weight)
 {
-    const auto weighted = [weight](const juce::Font& font)
-    { return weight == NoteWeight::Bold ? font.boldened() : font; };
     NoteNameGlyphs glyphs;
-    glyphs.letterFont_ = weighted(fontOfHeight(component, Metrics::kNoteFontHeight));
-    glyphs.accidentalFont_ = weighted(fontOfHeight(component, Metrics::kNoteFontHeight * Metrics::kAccidentalScale));
+    glyphs.font_ = scaledFont(component, Metrics::kNoteFontSize,
+                              weight == NoteWeight::Bold ? FontWeight::Bold : FontWeight::Medium);
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
-        const auto label = noteLabel(pitchClass, scale, display);
-        // ReSharper disable once CppUseStructuredBinding
-        auto& name = glyphs.byPitchClass_[static_cast<std::size_t>(pitchClass)];
-        name.letter = textOf(label.substr(0, 1));
-        name.accidental = textOf(label.substr(1));
-        name.letterWidth = static_cast<float>(textWidth(glyphs.letterFont_, name.letter));
-        name.accidentalWidth =
-            name.accidental.isEmpty() ? 0.0f : static_cast<float>(textWidth(glyphs.accidentalFont_, name.accidental));
+        glyphs.byPitchClass_[static_cast<std::size_t>(pitchClass)] = textOf(noteLabel(pitchClass, scale, display));
     }
     return glyphs;
 }
 
 void NoteNameGlyphs::draw(juce::Graphics& g, const std::int32_t pitchClass, const juce::Rectangle<float> area) const
 {
-    // ReSharper disable once CppUseStructuredBinding
-    const auto& name = byPitchClass_[static_cast<std::size_t>(pitchClass)];
-    auto text = area.withSizeKeepingCentre(name.letterWidth + name.accidentalWidth, area.getHeight());
-    g.setFont(letterFont_);
-    g.drawText(name.letter, text.removeFromLeft(name.letterWidth), juce::Justification::centred, false);
-    g.setFont(accidentalFont_);
-    g.drawText(name.accidental, text, juce::Justification::centred, false);
+    g.setFont(font_);
+    g.drawText(byPitchClass_[static_cast<std::size_t>(pitchClass)], area, juce::Justification::centred, false);
 }
 
 } // namespace guitarcomposer::plugin

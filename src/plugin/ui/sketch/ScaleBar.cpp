@@ -33,13 +33,12 @@ constexpr auto kNextTypeHint = "Show the next chord type.";
 constexpr std::int32_t kItemGap = 10;
 constexpr std::int32_t kTypeButtonGap = 4;
 // Fits the extension names. Inversion names end in an ellipsis.
-constexpr std::int32_t kChipTypeTextWidth = 56;
+constexpr std::int32_t kChipTypeTextWidth = 58;
 constexpr std::int32_t kTagPadding = 8;
 constexpr float kTagLineWidth = 1.0f;
 constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
-constexpr float kNameFontHeight = 15.0f;
-constexpr float kTagHeightPerFontHeight = 1.6f;
+constexpr std::int32_t kTagHeight = 18;
 
 juce::String colourText(const ScaleColour colour)
 {
@@ -199,7 +198,7 @@ void ScaleBar::updateHint()
 
 juce::Font ScaleBar::nameFont() const
 {
-    return model_.scaleName ? fontOfHeight(*this, kNameFontHeight).boldened() : textFont(*this);
+    return model_.scaleName ? boldFont(*this) : textFont(*this);
 }
 
 juce::String ScaleBar::nameText() const
@@ -218,7 +217,7 @@ ScaleBar::LinkLook ScaleBar::nameLook() const
 
 ScaleBar::LinkLook ScaleBar::chipTypeLook() const
 {
-    return {.font = fontOfHeight(*this, Metrics::kStatusFontHeight),
+    return {.font = textFont(*this),
             .text = colourText(model_.colour),
             .colour = paletteOf(*this).dimText,
             .justification = juce::Justification::centred,
@@ -282,8 +281,8 @@ ScaleBar::TextAreas ScaleBar::textAreas() const
         const auto tagFont = smallFont(*this);
         const auto tagWidth =
             static_cast<float>(textWidth(tagFont, kDetectedTag) + 2 * widthForFont(*this, kTagPadding));
-        areas.tag = area.removeFromLeft(tagWidth).withSizeKeepingCentre(tagWidth,
-                                                                        tagFont.getHeight() * kTagHeightPerFontHeight);
+        areas.tag = area.removeFromLeft(tagWidth).withSizeKeepingCentre(
+            tagWidth, static_cast<float>(widthForFont(*this, kTagHeight)));
     }
     return areas;
 }

@@ -28,17 +28,8 @@ class NoteNameGlyphs
     void draw(juce::Graphics& g, std::int32_t pitchClass, juce::Rectangle<float> area) const;
 
   private:
-    struct NoteName
-    {
-        juce::String letter;
-        juce::String accidental;
-        float letterWidth = 0.0f;
-        float accidentalWidth = 0.0f;
-    };
-
-    juce::Font letterFont_{juce::FontOptions{}};
-    juce::Font accidentalFont_{juce::FontOptions{}};
-    std::array<NoteName, theory::kSemitonesPerOctave> byPitchClass_;
+    juce::Font font_{juce::FontOptions{}};
+    std::array<juce::String, theory::kSemitonesPerOctave> byPitchClass_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -190,7 +190,34 @@ float fontScaleOf(const juce::Component& component)
     return themed != nullptr ? themed->fontScale() : 1.0f;
 }
 
+constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
+
+juce::Typeface::Ptr typefaceFrom(const char* data, const std::int32_t size)
+{
+    return juce::Typeface::createSystemTypefaceFor(data, static_cast<std::size_t>(size));
+}
+
 } // namespace
+
+struct Typefaces
+{
+    Typefaces();
+
+    std::array<juce::Typeface::Ptr, kFontWeightCount> faces;
+};
+
+Typefaces::Typefaces()
+    : faces{typefaceFrom(BinaryData::MPLUS1pRegular_ttf, BinaryData::MPLUS1pRegular_ttfSize),
+            typefaceFrom(BinaryData::MPLUS1pMedium_ttf, BinaryData::MPLUS1pMedium_ttfSize),
+            typefaceFrom(BinaryData::MPLUS1pBold_ttf, BinaryData::MPLUS1pBold_ttfSize)}
+{
+}
+
+juce::Font fontOf(const float emPixels, const FontWeight weight)
+{
+    const juce::SharedResourcePointer<Typefaces> typefaces;
+    return juce::FontOptions(typefaces->faces.at(std::to_underlying(weight))).withPointHeight(emPixels);
+}
 
 const FretboardColours& fretboardColours(const Palette& palette, const FretboardColour colour)
 {
@@ -251,21 +278,22 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
     }
 }
 
-juce::Font ThemedLookAndFeel::scaled(const juce::Font& font) const
+juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
 {
-    return font.withHeight(font.getHeight() * fontScale_);
+    return fontOf(Metrics::kFontSize * fontScale_, weight);
 }
 
 juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
 {
     auto* box = LookAndFeel_V4::createSliderTextBox(slider);
-    box->setFont(scaled(juce::FontOptions(Metrics::kFontHeight)));
+    box->setFont(controlFont());
+    box->onEditorShow = [box] { centreTextVertically(*box->getCurrentTextEditor(), juce::Justification::centred); };
     return box;
 }
 
-juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox& box)
+juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
-    return scaled(LookAndFeel_V4::getComboBoxFont(box));
+    return controlFont();
 }
 
 void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
@@ -284,17 +312,25 @@ void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Gr
 
 juce::Font ThemedLookAndFeel::getPopupMenuFont()
 {
-    return scaled(LookAndFeel_V4::getPopupMenuFont());
+    return controlFont();
 }
 
-juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton& button, const std::int32_t buttonHeight)
+void ThemedLookAndFeel::drawPopupMenuSectionHeader(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
+                                                   const juce::String& name)
 {
-    return scaled(LookAndFeel_V4::getTextButtonFont(button, buttonHeight));
+    g.setFont(controlFont(FontWeight::Bold));
+    g.setColour(findColour(juce::PopupMenu::headerTextColourId));
+    g.drawText(name, area.withTrimmedLeft(Metrics::kTextInset), juce::Justification::centredLeft);
 }
 
-std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, const std::int32_t tabDepth)
+juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton&, std::int32_t)
 {
-    return juce::roundToInt(static_cast<float>(LookAndFeel_V4::getTabButtonBestWidth(button, tabDepth)) * fontScale_);
+    return controlFont();
+}
+
+std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t)
+{
+    return textWidth(controlFont(), button.getButtonText()) + 2 * widthForFont(button, Metrics::kTabPadding);
 }
 
 void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver, bool)
@@ -315,11 +351,6 @@ const Palette& paletteOf(const juce::Component& component)
         return themed->palette();
     }
     return kDarkPalette;
-}
-
-juce::Font fontOfHeight(const juce::Component& component, const float height)
-{
-    return juce::FontOptions(height * fontScaleOf(component));
 }
 
 std::int32_t textWidth(const juce::Font& font, const juce::String& text)
@@ -412,6 +443,12 @@ void leaveFocusAlone(juce::Component& component)
     }
 }
 
+void centreTextVertically(juce::TextEditor& editor, const juce::Justification justification)
+{
+    editor.setJustification(justification);
+    editor.setIndents(editor.getLeftIndent(), 0);
+}
+
 juce::DropShadow popupShadow()
 {
     return {juce::Colours::black.withAlpha(kPopupShadowAlpha), kPopupShadowRadius, {0, kPopupShadowOffset}};
@@ -435,7 +472,7 @@ void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::
                const juce::Rectangle<std::int32_t> area)
 {
     g.setColour(paletteOf(component).text);
-    g.setFont(textFont(component).boldened());
+    g.setFont(titleFont(component));
     g.drawText(title, area, juce::Justification::centredLeft, false);
 }
 
@@ -447,14 +484,44 @@ void fillControl(juce::Graphics& g, const juce::Component& component, const juce
     g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
 }
 
+juce::Font scaledFont(const juce::Component& component, const float emPixels, const FontWeight weight)
+{
+    return fontOf(emPixels * fontScaleOf(component), weight);
+}
+
 juce::Font textFont(const juce::Component& component)
 {
-    return fontOfHeight(component, Metrics::kFontHeight);
+    return scaledFont(component, Metrics::kFontSize);
 }
 
 juce::Font smallFont(const juce::Component& component)
 {
-    return fontOfHeight(component, Metrics::kSmallFontHeight);
+    return scaledFont(component, Metrics::kSmallFontSize);
+}
+
+juce::Font boldFont(const juce::Component& component)
+{
+    return scaledFont(component, Metrics::kFontSize, FontWeight::Bold);
+}
+
+juce::Font titleFont(const juce::Component& component)
+{
+    return scaledFont(component, Metrics::kTitleFontSize, FontWeight::Bold);
+}
+
+juce::Font chordNameFont(const juce::Component& component, const FontWeight weight)
+{
+    return scaledFont(component, Metrics::kChordNameFontSize, weight);
+}
+
+juce::Font numeralFont(const juce::Component& component)
+{
+    return scaledFont(component, Metrics::kNumeralFontSize, FontWeight::Medium);
+}
+
+juce::Font smallBoldFont(const juce::Component& component)
+{
+    return scaledFont(component, Metrics::kSmallFontSize, FontWeight::Bold);
 }
 
 std::int32_t widthForFont(const juce::Component& component, const std::int32_t width)

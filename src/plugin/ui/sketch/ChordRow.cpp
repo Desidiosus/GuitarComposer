@@ -47,8 +47,8 @@ constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
 constexpr float kDashedLineWidth = 1.5f;
-constexpr float kGhostPlusHeight = 22.0f;
-constexpr float kAddButtonPlusHeight = 14.0f;
+constexpr float kGhostPlusSize = 19.0f;
+constexpr float kAddButtonPlusSize = 12.0f;
 constexpr float kAddLineWidth = 1.0f;
 constexpr float kRulerTextInset = 5.0f;
 constexpr float kGridFillAlpha = 0.5f;
@@ -71,14 +71,14 @@ void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area)
 }
 
 void paintAddMarker(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
-                    const bool hot, const float plusHeight)
+                    const bool hot, const float plusSize)
 {
     const auto& palette = paletteOf(component);
     g.setColour(palette.control.withAlpha(hot ? kHotGhostFillAlpha : kGhostFillAlpha));
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
     g.setColour(hot ? palette.text : palette.dimText);
     strokeDashedBox(g, area);
-    g.setFont(fontOfHeight(component, plusHeight));
+    g.setFont(scaledFont(component, plusSize));
     g.drawText("+", area, juce::Justification::centred, false);
 }
 
@@ -911,8 +911,7 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
                               const bool rest, const juce::Colour nameColour, const juce::Colour numeralColour) const
 {
     const auto& texts = model_.slotTexts[slot];
-    const auto nameFont =
-        fontOfHeight(*this, Metrics::kChordNameFontHeight).withStyle(rest ? juce::Font::plain : juce::Font::bold);
+    const auto nameFont = chordNameFont(*this, rest ? FontWeight::Regular : FontWeight::Bold);
     auto text = area.reduced(kBlockPadding);
     g.setColour(nameColour);
     g.setFont(nameFont);
@@ -922,8 +921,7 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     {
         text.removeFromTop(nameFont.getHeight() + widthForFont(*this, kNumeralGap));
         g.setColour(numeralColour);
-        paintNumeral(g, texts.numeral, text, fontOfHeight(*this, Metrics::kNumeralFontHeight),
-                     juce::Justification::topLeft);
+        paintNumeral(g, texts.numeral, text, numeralFont(*this), juce::Justification::topLeft);
     }
 }
 
@@ -931,7 +929,7 @@ void ChordRow::paintGhost(juce::Graphics& g) const
 {
     if (const auto& ghost = shownLayout().ghost)
     {
-        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost, kGhostPlusHeight);
+        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost, kGhostPlusSize);
     }
 }
 
@@ -954,7 +952,7 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
     }
     const bool hot = hover_.target.hit == RowHit::Gap;
     paintInsertLine(g, x, button, hot ? palette.text : palette.dimText);
-    paintAddMarker(g, *this, button, hot, kAddButtonPlusHeight);
+    paintAddMarker(g, *this, button, hot, kAddButtonPlusSize);
 }
 
 void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const juce::Rectangle<float> button,

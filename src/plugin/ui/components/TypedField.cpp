@@ -62,7 +62,7 @@ void TypedField::textWasEdited()
 
 void TypedField::editorShown(juce::TextEditor* textEditor)
 {
-    textEditor->setJustification(juce::Justification::centred);
+    centreTextVertically(*textEditor, juce::Justification::centred);
     textEditor->selectAll();
 }
 

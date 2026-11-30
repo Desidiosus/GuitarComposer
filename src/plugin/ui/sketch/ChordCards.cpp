@@ -53,11 +53,10 @@ class ChordCards::Card final : public Component
                             static_cast<float>(widthForFont(*this, Metrics::kTwoLineInset)));
         const auto nameArea = area.removeFromTop(area.getHeight() / 2.0f);
         g.setColour(name);
-        g.setFont(textFont(*this).boldened());
+        g.setFont(chordNameFont(*this));
         g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
         g.setColour(numeral);
-        paintNumeral(g, chip().numeral, area, fontOfHeight(*this, Metrics::kNumeralFontHeight),
-                     juce::Justification::centredLeft);
+        paintNumeral(g, chip().numeral, area, numeralFont(*this), juce::Justification::centredLeft);
     }
 
     void mouseDown(const juce::MouseEvent&) override

@@ -47,7 +47,7 @@ void ChordField::open(const std::size_t index, const std::string& opened, const 
 void ChordField::place(const juce::Rectangle<std::int32_t> bounds)
 {
     setBounds(bounds);
-    applyFontToAllText(fontOfHeight(*this, Metrics::kChordNameFontHeight).boldened());
+    applyFontToAllText(chordNameFont(*this));
 }
 
 void ChordField::commitQuietly()
