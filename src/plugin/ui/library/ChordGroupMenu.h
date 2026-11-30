@@ -34,19 +34,19 @@ class ChordGroupMenu final : public juce::ComboBox
 
       private:
         void choose(theory::ChordGroupSet groups);
+        void showGroups();
 
         theory::ChordGroupSet groups_;
         std::int32_t nameWidth_ = 0;
         std::function<void(theory::ChordGroupSet)> changed_;
         std::function<void()> closed_;
-        std::array<Switch, theory::kChordGroups.size()> switches_;
+        std::array<Switch, theory::kChordGroupCount> switches_;
         juce::TextButton all_{"All"};
-        juce::TextButton none_{"None"};
     };
 
     void setGroups(theory::ChordGroupSet groups);
 
-    theory::ChordGroupSet groups_ = theory::ChordGroupSet::all();
+    theory::ChordGroupSet groups_;
 };
 
 } // namespace guitarcomposer::plugin

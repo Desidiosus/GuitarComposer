@@ -27,7 +27,7 @@ struct GroupText
     const char* examples;
 };
 
-constexpr std::array<GroupText, theory::kChordGroups.size()> kGroupTexts{{
+constexpr std::array<GroupText, theory::kChordGroupCount> kGroupTexts{{
     {.group = theory::ChordGroup::MajorMinor, .name = "Major & minor", .examples = "C and Em"},
     {.group = theory::ChordGroup::Power, .name = "Power chords", .examples = "C5"},
     {.group = theory::ChordGroup::Suspended, .name = "Suspended", .examples = "Csus2 and Csus4"},
@@ -40,17 +40,13 @@ constexpr std::array<GroupText, theory::kChordGroups.size()> kGroupTexts{{
 
 juce::String summaryOf(const theory::ChordGroupSet groups)
 {
-    if (groups == theory::ChordGroupSet::all())
+    if (groups.empty())
     {
         return "All";
     }
     const auto chosen = kGroupTexts |
                         std::views::filter([&](const GroupText& text) { return groups.contains(text.group); }) |
                         std::ranges::to<std::vector>();
-    if (chosen.empty())
-    {
-        return "None";
-    }
     return chosen.size() == 1 ? juce::String(chosen.front().name) : countText(chosen.size(), "type");
 }
 
@@ -70,18 +66,15 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const j
     {
         const auto& [group, name, examples] = kGroupTexts[index];
         auto& toggle = switches_[index];
-        toggle.setValue(groups_.contains(group));
         toggle.onChange = [this, group = group](const bool on)
         { choose(on ? groups_.with(group) : groups_.without(group)); };
         setHint(toggle, {.label = name, .text = juce::String("Chords like ") + examples + "."});
         addAndMakeVisible(toggle);
     }
-    all_.onClick = [this] { choose(theory::ChordGroupSet::all()); };
+    all_.onClick = [this] { choose({}); };
     setHint(all_, {.label = "All", .text = "Show every chord type."});
     addAndMakeVisible(all_);
-    none_.onClick = [this] { choose({}); };
-    setHint(none_, {.label = "None", .text = "Turn every chord type off, then pick the ones you want."});
-    addAndMakeVisible(none_);
+    showGroups();
 
     const auto rows = static_cast<std::int32_t>(switches_.size()) + 1;
     setSize(nameWidth_ + Metrics::kGutter + Metrics::kSwitchWidth + 2 * Metrics::kGap,
@@ -96,11 +89,21 @@ ChordGroupMenu::GroupList::~GroupList()
 void ChordGroupMenu::GroupList::choose(const theory::ChordGroupSet groups)
 {
     groups_ = groups;
+    showGroups();
+    changed_(groups_);
+}
+
+void ChordGroupMenu::GroupList::showGroups()
+{
     for (std::size_t index = 0; index < switches_.size(); ++index)
     {
         switches_[index].setValue(groups_.contains(kGroupTexts[index].group));
     }
-    changed_(groups_);
+    if (groups_.empty() && all_.hasKeyboardFocus(false))
+    {
+        switches_.front().grabKeyboardFocus();
+    }
+    all_.setEnabled(!groups_.empty());
 }
 
 void ChordGroupMenu::GroupList::paint(juce::Graphics& g)
@@ -124,10 +127,7 @@ void ChordGroupMenu::GroupList::resized()
         toggle.setBounds(row.removeFromRight(Metrics::kSwitchWidth)
                              .withSizeKeepingCentre(Metrics::kSwitchWidth, Metrics::kSwitchHeight));
     }
-    auto buttons = area.removeFromTop(Metrics::kControlHeight);
-    const auto buttonWidth = (buttons.getWidth() - Metrics::kGap) / 2;
-    all_.setBounds(buttons.removeFromLeft(buttonWidth));
-    none_.setBounds(buttons.removeFromRight(buttonWidth));
+    all_.setBounds(area.removeFromTop(Metrics::kControlHeight));
 }
 
 ChordGroupMenu::ChordGroupMenu()

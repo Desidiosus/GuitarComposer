@@ -639,19 +639,42 @@ TEST_CASE("a chord search places movable grips inside the neck position", "[chor
     }
 }
 
-TEST_CASE("a chord type in two groups needs both", "[chord-library]")
+TEST_CASE("a chord type in two groups shows with either", "[chord-library]")
 {
     const auto sevenths = cardsFor(LibraryFilter{.chordGroups = chordGroupsOf({theory::ChordGroup::Sevenths})});
-    const auto both = cardsFor(
-        LibraryFilter{.chordGroups = chordGroupsOf({theory::ChordGroup::Sevenths, theory::ChordGroup::Suspended})});
+    const auto suspended = cardsFor(LibraryFilter{.chordGroups = chordGroupsOf({theory::ChordGroup::Suspended})});
 
-    CHECK_FALSE(hasCardNamed(sevenths, "A7sus4"));
-    CHECK(hasCardNamed(both, "A7sus4"));
+    CHECK(hasCardNamed(sevenths, "A7sus4"));
+    CHECK(hasCardNamed(suspended, "A7sus4"));
 }
 
-TEST_CASE("no chord groups show no cards", "[chord-library]")
+TEST_CASE("several chord groups show the cards of each", "[chord-library]")
 {
-    CHECK(cardsFor(LibraryFilter{.chordGroups = chordGroupsOf({})}).empty());
+    const auto cards = cardsFor(
+        LibraryFilter{.chordGroups = chordGroupsOf({theory::ChordGroup::Power, theory::ChordGroup::Sevenths})});
+
+    CHECK(hasCardNamed(cards, "E5"));
+    CHECK(hasCardNamed(cards, "Em7"));
+    CHECK_FALSE(hasCardNamed(cards, "E"));
+}
+
+TEST_CASE("picking a chord group hides grips without a chord type", "[chord-library]")
+{
+    const auto library = libraryHolding(kOctaveGrip, "standard");
+    const auto grips = gripsFromLibraryOnly(library, standardTuning());
+    const LibraryFilter powerChords{.chordGroups = chordGroupsOf({theory::ChordGroup::Power})};
+
+    CHECK(hasCardWithKey(cardsFor(LibraryFilter{}, standardContext(), grips), kOctaveGrip));
+    CHECK(cardsFor(powerChords, standardContext(), grips).empty());
+}
+
+TEST_CASE("no picked chord group shows every chord", "[chord-library]")
+{
+    const auto cards = cardsFor(LibraryFilter{.chordGroups = {}});
+
+    CHECK(hasCardNamed(cards, "E"));
+    CHECK(hasCardNamed(cards, "Em7"));
+    CHECK(hasCardNamed(cards, "A7sus4"));
 }
 
 TEST_CASE("search text narrows a root and chord group filter", "[chord-library]")

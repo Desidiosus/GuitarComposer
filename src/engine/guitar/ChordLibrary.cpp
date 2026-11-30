@@ -518,8 +518,7 @@ std::string movedGripName(const Grip& grip, const std::int32_t distance, const L
 
 bool inChordGroups(const Grip& grip, const theory::ChordGroupSet shown)
 {
-    return shown == theory::ChordGroupSet::all() ||
-           (grip.quality != nullptr && shown.containsAll(theory::chordGroupsOf(*grip.quality)));
+    return shown.empty() || (grip.quality != nullptr && shown.containsAny(theory::chordGroupsOf(*grip.quality)));
 }
 
 std::optional<LibraryCard> cardForRootAndGroups(const Grip& grip, const LibraryFilter& filter,

@@ -3,8 +3,9 @@
 
 #include "engine/theory/Catalogue.h"
 
-#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace guitarcomposer::theory
 {
@@ -21,28 +22,16 @@ enum class ChordGroup : std::uint8_t
     Altered
 };
 
-inline constexpr std::array kChordGroups{ChordGroup::MajorMinor,          ChordGroup::Power,    ChordGroup::Suspended,
-                                         ChordGroup::SixthsAndAdded,      ChordGroup::Sevenths, ChordGroup::Extended,
-                                         ChordGroup::DiminishedAugmented, ChordGroup::Altered};
+inline constexpr std::size_t kChordGroupCount = std::to_underlying(ChordGroup::Altered) + 1;
 
 class ChordGroupSet
 {
   public:
     constexpr ChordGroupSet() = default;
 
-    static constexpr ChordGroupSet all()
-    {
-        ChordGroupSet set;
-        for (const auto group : kChordGroups)
-        {
-            set = set.with(group);
-        }
-        return set;
-    }
-
     [[nodiscard]] constexpr bool empty() const { return mask_ == 0; }
     [[nodiscard]] constexpr bool contains(const ChordGroup group) const { return (mask_ & bit(group)) != 0; }
-    [[nodiscard]] constexpr bool containsAll(const ChordGroupSet other) const { return (other.mask_ & ~mask_) == 0; }
+    [[nodiscard]] constexpr bool containsAny(const ChordGroupSet other) const { return (other.mask_ & mask_) != 0; }
     [[nodiscard]] constexpr ChordGroupSet with(const ChordGroup group) const
     {
         return ChordGroupSet{static_cast<std::uint8_t>(mask_ | bit(group))};
