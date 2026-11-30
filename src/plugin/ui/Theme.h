@@ -118,6 +118,7 @@ struct Metrics
     static constexpr float kNutWidth = 5.0f;
     static constexpr std::int32_t kCapoBarWidth = 12;
     static constexpr std::int32_t kInlayRowHeight = 12;
+    static constexpr std::int32_t kFretNumberHeight = 15;
     static constexpr float kInlayDotSize = 6.0f;
     static constexpr float kInlayDotGap = 4.0f;
     static constexpr float kBlockedNoteAlpha = 0.35f;

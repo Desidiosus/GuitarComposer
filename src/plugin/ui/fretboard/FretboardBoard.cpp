@@ -143,8 +143,8 @@ std::int32_t FretboardBoard::boardHeight() const
 
 std::int32_t FretboardBoard::preferredHeight() const
 {
-    const auto numberHeight = juce::roundToInt(smallFont(*this).getHeight()) + Metrics::kFretMinPadding;
-    return boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight) + numberHeight;
+    return boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight) +
+           widthForFont(*this, Metrics::kFretNumberHeight);
 }
 
 std::optional<XRange> FretboardBoard::shapeArea(const guitar::Shape& shape) const
@@ -426,7 +426,7 @@ void FretboardBoard::paintInlays(juce::Graphics& g) const
 void FretboardBoard::paintFretNumbers(juce::Graphics& g) const
 {
     const auto top = static_cast<float>(boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight));
-    const auto height = static_cast<float>(getHeight()) - top;
+    const auto height = static_cast<float>(widthForFont(*this, Metrics::kFretNumberHeight));
     const auto& palette = paletteOf(*this);
     const auto font = smallFont(*this);
     g.setFont(font);
