@@ -15,6 +15,7 @@ namespace
 
 constexpr float kInsertEdgeShare = 0.25f;
 constexpr float kMaxInsertEdgeBeats = 1.0f;
+constexpr float kMaxResizeShare = 0.25f;
 
 float xOf(const double beats, const float beatWidth)
 {
@@ -36,12 +37,28 @@ void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout
     }
 }
 
+float resizeReachAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float maxReach)
+{
+    const auto& blocks = layout.blocks;
+    const auto& block = blocks[slot];
+    float narrowest = block.width;
+    if (slot > 0 && x < block.left)
+    {
+        narrowest = std::min(narrowest, blocks[slot - 1].width);
+    }
+    if (slot + 1 < blocks.size() && x > block.right())
+    {
+        narrowest = std::min(narrowest, blocks[slot + 1].width);
+    }
+    return std::min(maxReach, narrowest * kMaxResizeShare);
+}
+
 std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float reach)
 {
     const auto& block = layout.blocks[slot];
     const float toStart = slot > 0 ? std::abs(block.left - x) : std::numeric_limits<float>::infinity();
     const float toEnd = std::abs(block.right() - x);
-    if (std::min(toStart, toEnd) > reach)
+    if (std::min(toStart, toEnd) > resizeReachAt(layout, slot, x, reach))
     {
         return std::nullopt;
     }

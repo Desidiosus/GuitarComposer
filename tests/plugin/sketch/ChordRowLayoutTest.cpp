@@ -24,6 +24,7 @@ constexpr float kBarWidth = 144.0f;
 constexpr float kVisible = 1200.0f;
 constexpr double kEighth = 0.5;
 constexpr double kQuarter = 1.0;
+constexpr double kSixteenth = 0.25;
 constexpr float kReach = 6.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
@@ -38,6 +39,11 @@ ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
 Section restBetweenChords()
 {
     return {.slots = {slot("C", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)}};
+}
+
+Section sixteenthBetweenChords()
+{
+    return {.slots = {slot("C", kCommonTimeBar), slot("G", kSixteenth), slot("D", kCommonTimeBar)}};
 }
 
 void checkSpan(const std::optional<RowSpan>& span, const float left, const float width)
@@ -224,6 +230,53 @@ TEST_CASE("a short selected chord offers its nearer edge", "[chord-row-layout]")
     const RowReach reach{.addButton = kReach, .edge = kReach};
     CHECK(hitAt(layout, start + 2, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
     CHECK(hitAt(layout, start + width - 2, RowBand::Chords, 1, reach) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+}
+
+TEST_CASE("a long chord's edges reach no further than the limit", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    const auto hit = [&](const float x) { return hitAt(layout, x, RowBand::Chords, 1, reach); };
+
+    CHECK(hit(kBarWidth + kReach + 1) == RowTarget{.hit = RowHit::Block, .index = 1});
+    CHECK(hit(2 * kBarWidth - kReach - 1) == RowTarget{.hit = RowHit::Block, .index = 1});
+}
+
+TEST_CASE("a long chord's edges reach a quarter of a narrow neighbour", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(sixteenthBetweenChords());
+    const float start = kBarWidth;
+    const float width = kBeatWidth / 4;
+    const float end = start + width;
+    const float quarter = width / 4;
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    const auto hit = [&](const float x, const std::size_t selected)
+    { return hitAt(layout, x, RowBand::Chords, selected, reach); };
+
+    CHECK(hit(start - kReach + kTolerance, 0) == RowTarget{.hit = RowHit::EndEdge, .index = 0});
+    CHECK(hit(start + quarter - kTolerance, 0) == RowTarget{.hit = RowHit::EndEdge, .index = 0});
+    CHECK(hit(start + quarter + kTolerance, 0) == RowTarget{.hit = RowHit::Block, .index = 1});
+    CHECK(hit(end - quarter - kTolerance, 2) == RowTarget{.hit = RowHit::Block, .index = 1});
+    CHECK(hit(end - quarter + kTolerance, 2) == RowTarget{.hit = RowHit::StartEdge, .index = 2});
+    CHECK(hit(end + kReach - kTolerance, 2) == RowTarget{.hit = RowHit::StartEdge, .index = 2});
+}
+
+TEST_CASE("a narrow chord's edges reach a quarter of its width", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(sixteenthBetweenChords());
+    const float start = kBarWidth;
+    const float width = kBeatWidth / 4;
+    const float quarter = width / 4;
+    const RowReach reach{.addButton = kReach, .edge = kReach};
+    const auto hit = [&](const float x) { return hitAt(layout, x, RowBand::Chords, 1, reach); };
+
+    CHECK(hit(start - quarter + kTolerance) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
+    CHECK(hit(start + quarter - kTolerance) == RowTarget{.hit = RowHit::StartEdge, .index = 1});
+    CHECK(hit(start + width / 2) == RowTarget{.hit = RowHit::Block, .index = 1});
+    CHECK(hit(start + width - quarter + kTolerance) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+    CHECK(hit(start + width + quarter - kTolerance) == RowTarget{.hit = RowHit::EndEdge, .index = 1});
+    CHECK(hit(start - quarter - kTolerance) == RowTarget{.hit = RowHit::Block, .index = 0});
+    CHECK(hit(start + width + quarter + kTolerance) == RowTarget{.hit = RowHit::Block, .index = 2});
 }
 
 TEST_CASE("blocks and the ghost chord are hit away from boundaries", "[chord-row-layout]")
