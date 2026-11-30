@@ -15,12 +15,11 @@ namespace
 
 constexpr float kMarkerHeight = 14.0f;
 constexpr float kFretNumberWidth = 24.0f;
-constexpr float kFretNumberGap = 3.0f;
+constexpr float kFretNumberGap = 2.0f;
 constexpr float kPadding = 4.0f;
 constexpr float kNutThickness = 4.0f;
 constexpr float kFretThickness = 1.0f;
-constexpr float kDotScale = 0.7f;
-constexpr float kFingerFontScale = 0.69f;
+constexpr float kDotSize = 15.0f;
 constexpr float kMarkerInset = 3.0f;
 constexpr float kOpenMarkerThickness = 1.2f;
 constexpr float kOpenRootMarkerThickness = 2.0f;
@@ -40,7 +39,6 @@ struct DiagramGrid
 
     [[nodiscard]] float stringGap() const { return area.getWidth() / static_cast<float>(strings - 1); }
     [[nodiscard]] float rowHeight() const { return area.getHeight() / static_cast<float>(rows); }
-    [[nodiscard]] float dotSize() const { return std::min(stringGap(), rowHeight()) * kDotScale; }
 
     [[nodiscard]] float stringX(const std::int32_t string) const
     {
@@ -60,8 +58,7 @@ struct DiagramGrid
 
     [[nodiscard]] juce::Rectangle<float> dotAt(const std::int32_t string, const std::int32_t fret) const
     {
-        const float dot = dotSize();
-        return {stringX(string) - dot / 2.0f, rowCentre(fret) - dot / 2.0f, dot, dot};
+        return juce::Rectangle(kDotSize, kDotSize).withCentre({stringX(string), rowCentre(fret)});
     }
 };
 
@@ -110,7 +107,7 @@ void drawBaseFret(juce::Graphics& g, const DiagramGrid& grid)
         return;
     }
     g.setFont(fontOf(Metrics::kSmallFontSize, FontWeight::Regular));
-    const float numberRight = grid.area.getX() - grid.dotSize() / 2.0f - kFretNumberGap;
+    const float numberRight = grid.area.getX() - kDotSize / 2.0f - kFretNumberGap;
     g.drawText(juce::String(grid.baseFret),
                grid.fretNumbers.withRight(numberRight).withY(grid.area.getY()).withHeight(grid.rowHeight()),
                juce::Justification::centredRight);
@@ -123,7 +120,7 @@ void drawBarres(const juce::Graphics& g, const DiagramGrid& grid, const guitar::
     {
         const auto first = grid.dotAt(barre.firstString, shape.fretOn(barre.firstString));
         const auto last = grid.dotAt(barre.lastString, shape.fretOn(barre.firstString));
-        g.fillRoundedRectangle(first.getUnion(last), grid.dotSize() / 2.0f);
+        g.fillRoundedRectangle(first.getUnion(last), kDotSize / 2.0f);
     }
 }
 
@@ -173,7 +170,7 @@ void drawFingerings(juce::Graphics& g, const DiagramGrid& grid, const guitar::Sh
                     const guitar::Fingering& fingering, const DiagramStyle& style)
 {
     const auto& roots = style.roots;
-    g.setFont(fontOf(grid.dotSize() * kFingerFontScale, FontWeight::Bold));
+    g.setFont(fontOf(Metrics::kSmallFontSize, FontWeight::Bold));
     for (std::int32_t string = 0; string < grid.strings; ++string)
     {
         const std::int32_t fret = shape.fretOn(string);
