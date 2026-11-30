@@ -3,7 +3,6 @@
 
 #include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
-#include "plugin/ui/Theme.h"
 
 #include <cstddef>
 
@@ -11,11 +10,10 @@ namespace guitarcomposer::plugin
 {
 
 NoteNameGlyphs NoteNameGlyphs::build(const juce::Component& component, const std::optional<theory::Scale>& scale,
-                                     const theory::DisplayOptions& display, const NoteWeight weight)
+                                     const theory::DisplayOptions& display, const FontWeight weight)
 {
     NoteNameGlyphs glyphs;
-    glyphs.font_ = scaledFont(component, Metrics::kNoteFontSize,
-                              weight == NoteWeight::Bold ? FontWeight::Bold : FontWeight::Medium);
+    glyphs.font_ = scaledFont(component, Metrics::kNoteFontSize, weight);
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
         glyphs.byPitchClass_[static_cast<std::size_t>(pitchClass)] = textOf(noteLabel(pitchClass, scale, display));

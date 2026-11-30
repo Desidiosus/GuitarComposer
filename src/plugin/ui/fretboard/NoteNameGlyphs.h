@@ -4,6 +4,7 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
+#include "plugin/ui/Theme.h"
 
 #include <array>
 #include <cstdint>
@@ -13,17 +14,11 @@
 namespace guitarcomposer::plugin
 {
 
-enum class NoteWeight : std::uint8_t
-{
-    Regular,
-    Bold
-};
-
 class NoteNameGlyphs
 {
   public:
     static NoteNameGlyphs build(const juce::Component& component, const std::optional<theory::Scale>& scale,
-                                const theory::DisplayOptions& display, NoteWeight weight = NoteWeight::Regular);
+                                const theory::DisplayOptions& display, FontWeight weight);
 
     void draw(juce::Graphics& g, std::int32_t pitchClass, juce::Rectangle<float> area) const;
 

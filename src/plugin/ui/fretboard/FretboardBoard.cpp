@@ -124,8 +124,8 @@ void FretboardBoard::relayout()
     const auto nutWidth = static_cast<float>(widthForFont(*this, Metrics::kNutColumnWidth));
     const auto minFretWidth =
         static_cast<float>(widthForFont(*this, Metrics::kNoteCellWidth) + Metrics::kFretMinPadding);
-    noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display);
-    boldNoteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, NoteWeight::Bold);
+    noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, FontWeight::Medium);
+    boldNoteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, FontWeight::Bold);
     layout_ = layoutFretboard(model_.neck, static_cast<float>(availableWidth_), nutWidth, minFretWidth);
     setSize(juce::roundToInt(layout_.width), preferredHeight());
     repaint();
