@@ -40,8 +40,7 @@ void SegmentedChoice::Segment::paintButton(juce::Graphics& g, bool, bool)
         g.setColour(palette.focus);
         g.drawRoundedRectangle(area.toFloat().reduced(1.5f), Metrics::kCornerRadius - 2, 1.0f);
     }
-    const auto textColour = chosen ? palette.onChoiceOn : palette.bone;
-    g.setColour(textColour);
+    g.setColour(chosen ? palette.onChoiceOn : palette.bone);
     g.setFont(textFont(*this));
     if (examples_.isEmpty())
     {
