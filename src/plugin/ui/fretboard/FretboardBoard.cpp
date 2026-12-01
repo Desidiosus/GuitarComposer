@@ -40,7 +40,7 @@ NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardCo
     case NoteRole::Root:
         return {.fill = std::nullopt, .text = colours.rootNote, .bold = true};
     }
-    return {.fill = std::nullopt, .text = palette.bone};
+    std::unreachable();
 }
 
 NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& palette, const FretboardColours& colours)
