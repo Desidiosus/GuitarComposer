@@ -15,9 +15,9 @@ void paintIconButton(juce::Graphics& g, const juce::Component& button, const juc
     const auto& palette = paletteOf(button);
     const auto area = button.getLocalBounds().toFloat();
     const bool on = state.enabled && state.on;
-    const auto face = on || (state.enabled && style.showsPressed && state.pressed) ? palette.toggleOn
-                      : state.enabled && state.highlighted                         ? palette.controlHover
-                                                                                   : palette.control;
+    const bool held = state.enabled && style.showsPressed && state.pressed;
+    const bool hovered = state.enabled && state.highlighted;
+    const auto face = on || held ? palette.toggleOn : hovered ? palette.controlHover : palette.control;
     g.setColour(face);
     g.fillRoundedRectangle(area, style.cornerRadius);
 
