@@ -17,4 +17,9 @@ juce::Rectangle<float> popupShadowArea(juce::Rectangle<float> popup);
 float popupShadowReach();
 void paintPopupShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> popup);
 
+/// Also draws a lit edge in the pixel row below \p neck.
+void paintSunkenNeck(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> neck);
+/// The shadow reaches 1 pixel to the sides of \p area and 2 pixels below it.
+void paintFingertip(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
+
 } // namespace guitarcomposer::plugin

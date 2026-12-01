@@ -23,12 +23,17 @@ struct SoftShadow
 };
 
 const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+const SoftShadow kNeckShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
 const SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
 
 // A CSS blur of n pixels is a Gaussian with a standard deviation of n / 2.
 constexpr float kSigmaPerBlur = 0.5f;
 constexpr float kReachInSigmas = 2.6f;
 constexpr std::int32_t kGradientSteps = 12;
+constexpr float kFingertipOuterShadow = 0.25f;
+constexpr float kFingertipInnerShadow = 0.45f;
+constexpr float kFingertipDrop = 1.0f;
+constexpr float kFingertipShadowSpread = 1.0f;
 
 float sigmaOf(const SoftShadow& shadow)
 {
@@ -128,6 +133,26 @@ void paintOuterShadow(juce::Graphics& g, const juce::Rectangle<float> area, cons
     }
 }
 
+void paintInnerShadow(juce::Graphics& g, const juce::Rectangle<float> area, const float radius,
+                      const juce::Colour colour, const SoftShadow& shadow)
+{
+    const auto reach = reachOf(shadow);
+    const auto hole = area + shadow.offset;
+    const auto stops = shadowStops(colour, 2.0f * reach, reach, sigmaOf(shadow));
+    const juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(roundedPath(area, radius));
+    const auto topLeft = hole.getTopLeft();
+    const auto bottomRight = hole.getBottomRight();
+    fillShadowPart(g, stops, area.withBottom(topLeft.y + reach), topLeft.translated(0.0f, -reach),
+                   topLeft.translated(0.0f, reach));
+    fillShadowPart(g, stops, area.withTop(bottomRight.y - reach), bottomRight.translated(0.0f, reach),
+                   bottomRight.translated(0.0f, -reach));
+    fillShadowPart(g, stops, area.withRight(topLeft.x + reach), topLeft.translated(-reach, 0.0f),
+                   topLeft.translated(reach, 0.0f));
+    fillShadowPart(g, stops, area.withLeft(bottomRight.x - reach), bottomRight.translated(reach, 0.0f),
+                   bottomRight.translated(-reach, 0.0f));
+}
+
 void fillBarEnds(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area)
 {
     const auto shape = roundedPath(area, Metrics::kCornerRadius);
@@ -164,6 +189,17 @@ void paintLitTop(juce::Graphics& g, const juce::Rectangle<float> area, const flo
     g.fillRoundedRectangle(area, radius);
 }
 
+// Filling only the bottom keeps repaints fast.
+void paintLitEdgeBelow(juce::Graphics& g, const juce::Rectangle<float> area, const float radius,
+                       const juce::Colour colour)
+{
+    const auto shifted = area.translated(0.0f, Metrics::kOutlineWidth);
+    const juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(shifted.withTop(shifted.getBottom() - radius - Metrics::kOutlineWidth).toNearestInt());
+    g.setColour(colour);
+    g.fillRoundedRectangle(shifted, radius);
+}
+
 } // namespace
 
 void paintBarShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> bar)
@@ -191,6 +227,27 @@ float popupShadowReach()
 void paintPopupShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> popup)
 {
     paintOuterShadow(g, popup, Metrics::kCornerRadius, palette.popupShadow, kPopupShadow);
+}
+
+void paintSunkenNeck(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> neck)
+{
+    paintLitEdgeBelow(g, neck, Metrics::kCellFillRadius, palette.bevelLight);
+    g.setColour(palette.neck);
+    g.fillRoundedRectangle(neck, Metrics::kCellFillRadius);
+    paintInnerShadow(g, neck, Metrics::kCellFillRadius, palette.bevelDark, kNeckShadow);
+}
+
+void paintFingertip(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                    const juce::Colour fill)
+{
+    const auto shadow = area.translated(0.0f, kFingertipDrop);
+    g.setColour(palette.bevelDark.withMultipliedAlpha(kFingertipOuterShadow));
+    g.fillRoundedRectangle(shadow.expanded(kFingertipShadowSpread), Metrics::kCellFillRadius + kFingertipShadowSpread);
+    g.setColour(palette.bevelDark.withMultipliedAlpha(kFingertipInnerShadow));
+    g.fillRoundedRectangle(shadow, Metrics::kCellFillRadius);
+    g.setColour(fill);
+    g.fillRoundedRectangle(area, Metrics::kCellFillRadius);
+    paintLitTop(g, area, Metrics::kCellFillRadius, palette.fingertipLight);
 }
 
 } // namespace guitarcomposer::plugin

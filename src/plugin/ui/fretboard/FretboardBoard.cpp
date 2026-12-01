@@ -3,6 +3,7 @@
 
 #include "engine/theory/pitch/Arithmetic.h"
 #include "plugin/guitar/FretboardNotes.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -25,6 +26,7 @@ struct NoteLook
     std::optional<juce::Colour> fill;
     juce::Colour text;
     bool bold = false;
+    bool raised = false;
 };
 
 NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardColours& colours)
@@ -48,7 +50,7 @@ NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& pale
     switch (fill)
     {
     case CellFill::Played:
-        return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true};
+        return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true, .raised = true};
     case CellFill::Hovered:
         return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold};
     case CellFill::ChordPitch:
@@ -316,6 +318,7 @@ void FretboardBoard::mouseDown(const juce::MouseEvent& event)
 
 void FretboardBoard::paint(juce::Graphics& g)
 {
+    paintSunkenNeck(g, paletteOf(*this), getLocalBounds().withHeight(boardHeight()).toFloat());
     paintColumns(g);
     paintRowLines(g);
     paintNotes(g);
@@ -385,8 +388,16 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
     if (look.fill)
     {
         const auto inset = static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset));
-        g.setColour(*look.fill);
-        g.fillRoundedRectangle(area.reduced(inset / 2.0f, inset), Metrics::kCellFillRadius);
+        const auto fillArea = area.reduced(inset / 2.0f, inset);
+        if (look.raised)
+        {
+            paintFingertip(g, palette, fillArea, *look.fill);
+        }
+        else
+        {
+            g.setColour(*look.fill);
+            g.fillRoundedRectangle(fillArea, Metrics::kCellFillRadius);
+        }
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
     (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area);

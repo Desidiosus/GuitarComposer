@@ -29,6 +29,7 @@ struct Palette
     juce::Colour barBottom;
     juce::Colour bevelLight;
     juce::Colour bevelDark;
+    juce::Colour fingertipLight;
     juce::Colour popupShadow;
     juce::Colour rowStripe;
     juce::Colour outline;
@@ -48,6 +49,7 @@ struct Palette
     juce::Colour controlHover;
     juce::Colour dim;
     juce::Colour outsideNote;
+    juce::Colour neck;
     juce::Colour fretWire;
     juce::Colour boneNut;
     juce::Colour capoBar;
