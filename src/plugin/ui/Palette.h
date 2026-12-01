@@ -40,7 +40,6 @@ struct Palette
     juce::Colour control;
     juce::Colour controlHover;
     juce::Colour dim;
-    juce::Colour scaleNote;
     juce::Colour scaleRoot;
     juce::Colour onScaleRoot;
     juce::Colour outsideNote;
