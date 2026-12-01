@@ -132,7 +132,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
 
     const auto star = rectangleOf(starBounds(item.bounds));
     const auto& icon = starIcon(card.known);
-    g.setColour(card.known ? palette.known : palette.parchment);
+    g.setColour(palette.parchment);
     g.fillPath(icon, icon.getTransformToScaleToFit(star.toFloat(), true));
 
     auto area = bounds.reduced(kCardInset);
@@ -146,11 +146,11 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     area.removeFromTop(kDiagramMargin);
     area.removeFromBottom(kDiagramMargin);
     drawChordDiagram(g, area.toFloat(), card.shape, card.fingering,
-                     {.ink = palette.bone,
+                     {.ink = palette.parchment,
                       .background = palette.panel,
                       .mirrored = mirrored_,
                       .showPosition = !guitar::movesFreely(card),
-                      .roots = {.strings = card.rootStrings, .ink = palette.scaleRoot, .text = palette.onScaleRoot}});
+                      .roots = {.strings = card.rootStrings, .ink = palette.bone, .text = palette.panel}});
 }
 
 std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std::int32_t> position) const

@@ -40,8 +40,6 @@ struct Palette
     juce::Colour control;
     juce::Colour controlHover;
     juce::Colour dim;
-    juce::Colour scaleRoot;
-    juce::Colour onScaleRoot;
     juce::Colour outsideNote;
     juce::Colour fretWire;
     juce::Colour boneNut;
@@ -49,8 +47,6 @@ struct Palette
     juce::Colour blockedFret;
     juce::Colour inlay;
     juce::Colour hoverCell;
-    juce::Colour onHoverCell;
-    juce::Colour known;
     juce::Colour cream;
     juce::Colour onCream;
     juce::Colour tan;
@@ -63,7 +59,6 @@ struct Palette
     juce::Colour errorRed;
     juce::Colour sectionPanel;
     juce::Colour closedTab;
-    juce::Colour selectedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;
     std::array<FretboardColours, kFretboardColourCount> fretboard;

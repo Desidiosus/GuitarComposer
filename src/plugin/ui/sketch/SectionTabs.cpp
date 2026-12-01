@@ -63,7 +63,7 @@ juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, cons
     }
     if (std::ranges::contains(model.selected, id))
     {
-        return palette.selectedTab;
+        return palette.selectedRow;
     }
     return palette.closedTab;
 }

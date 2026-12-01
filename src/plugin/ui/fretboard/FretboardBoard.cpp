@@ -50,7 +50,7 @@ NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& pale
     case CellFill::Played:
         return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true};
     case CellFill::Hovered:
-        return {.fill = palette.hoverCell, .text = palette.onHoverCell, .bold = byRole.bold};
+        return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold};
     case CellFill::ChordPitch:
         return {.fill = colours.chordFill, .text = colours.onChordFill, .bold = byRole.bold};
     case CellFill::None:
