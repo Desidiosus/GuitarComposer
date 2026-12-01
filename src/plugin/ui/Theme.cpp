@@ -99,6 +99,11 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
 }
 
+juce::Rectangle<std::int32_t> viewContent(const juce::Component& view)
+{
+    return view.getLocalBounds().reduced(Metrics::kGutter, 0).withTrimmedBottom(Metrics::kGutter);
+}
+
 juce::Component& popupHostOf(const juce::Component& component)
 {
     if (auto* editor = component.findParentComponentOfClass<juce::AudioProcessorEditor>())

@@ -247,8 +247,8 @@ void MainEditor::layoutContent()
         statusBar_.setBounds(area.removeFromBottom(Metrics::kStatusBarHeight));
     }
     settingsPopup_.setBounds(area);
-    area.reduce(Metrics::kGutter, Metrics::kGutter);
-    topBar_.setBounds(area.removeFromTop(Metrics::kTopBarHeight));
+    area.removeFromTop(Metrics::kGutter);
+    topBar_.setBounds(area.removeFromTop(Metrics::kTopBarHeight).reduced(Metrics::kGutter, 0));
     area.removeFromTop(Metrics::kGutter);
     for (auto* view : views_)
     {

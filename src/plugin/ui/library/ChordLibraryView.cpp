@@ -222,7 +222,7 @@ void ChordLibraryView::lookAndFeelChanged()
 
 void ChordLibraryView::resized()
 {
-    auto area = getLocalBounds();
+    auto area = viewContent(*this);
     filters_.setBounds(area.removeFromLeft(kFilterColumnWidth));
     area.removeFromLeft(Metrics::kGutter);
     layOutIntro(area);

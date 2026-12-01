@@ -754,7 +754,7 @@ void SketchView::lookAndFeelChanged()
 
 void SketchView::resized()
 {
-    auto area = getLocalBounds();
+    auto area = viewContent(*this);
     fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
     area.removeFromTop(Metrics::kGutter);
     auto& scaleBar = chordIdeas_.scaleBar();

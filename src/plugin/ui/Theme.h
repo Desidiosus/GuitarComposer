@@ -29,6 +29,8 @@ void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, float lineWidth);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
+/// The area of \p view without the gutters at its sides and its bottom.
+juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
 bool isDragAndDropActiveIn(juce::Component& component);
