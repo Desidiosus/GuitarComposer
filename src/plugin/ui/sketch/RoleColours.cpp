@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/RoleColours.h"
 
-#include <algorithm>
-#include <cstddef>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -13,8 +12,7 @@ juce::Colour roleColour(const Palette& palette, const std::optional<sketch::Sect
     {
         return palette.noRoleLine;
     }
-    const auto position = std::ranges::find(sketch::kSectionRoles, *role) - sketch::kSectionRoles.begin();
-    return palette.roles.at(static_cast<std::size_t>(position));
+    return palette.roles.at(std::to_underlying(*role));
 }
 
 } // namespace guitarcomposer::plugin
