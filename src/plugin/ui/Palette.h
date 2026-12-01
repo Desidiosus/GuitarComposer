@@ -29,6 +29,7 @@ struct Palette
     juce::Colour barBottom;
     juce::Colour bevelLight;
     juce::Colour bevelDark;
+    juce::Colour popupShadow;
     juce::Colour rowStripe;
     juce::Colour outline;
     juce::Colour popupOutline;

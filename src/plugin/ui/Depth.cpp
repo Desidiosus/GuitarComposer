@@ -23,6 +23,7 @@ struct SoftShadow
 };
 
 const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+const SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
 
 // A CSS blur of n pixels is a Gaussian with a standard deviation of n / 2.
 constexpr float kSigmaPerBlur = 0.5f;
@@ -175,6 +176,21 @@ void paintRaisedBar(juce::Graphics& g, const Palette& palette, const juce::Recta
     fillBarEnds(g, palette, area);
     fillBarMiddle(g, palette, area);
     paintLitTop(g, area, Metrics::kCornerRadius, palette.bevelLight);
+}
+
+juce::Rectangle<float> popupShadowArea(const juce::Rectangle<float> popup)
+{
+    return popup.getUnion(shadowArea(popup, kPopupShadow));
+}
+
+float popupShadowReach()
+{
+    return reachOf(kPopupShadow) + offsetReach(kPopupShadow);
+}
+
+void paintPopupShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> popup)
+{
+    paintOuterShadow(g, popup, Metrics::kCornerRadius, palette.popupShadow, kPopupShadow);
 }
 
 } // namespace guitarcomposer::plugin

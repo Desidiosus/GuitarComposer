@@ -5,6 +5,7 @@
 #include "plugin/sketch/ScaleChips.h"
 #include "plugin/ui/components/HoverScrollViewport.h"
 #include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/PopupShadow.h"
 #include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/sketch/ChordCards.h"
 
@@ -60,7 +61,7 @@ class NextChordPopup final : public juce::Component
     IconButton close_;
     ChordCards cards_;
     HoverScrollViewport viewport_;
-    juce::DropShadower shadower_;
+    PopupShadow shadow_{*this};
     juce::Rectangle<std::int32_t> titleArea_;
     juce::Rectangle<std::int32_t> cardRow_;
 };

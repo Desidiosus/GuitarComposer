@@ -64,8 +64,8 @@ void ErrorPopup::show(Component& anchor, const juce::String& message)
         anchor_ = &anchor;
         watcher_ = std::make_unique<AnchorWatcher>(anchor, [this] { place(); });
     }
-    place();
     toFront(false);
+    place();
     repaint();
 }
 

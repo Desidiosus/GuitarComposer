@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/components/PopupShadow.h"
+
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
@@ -40,6 +42,7 @@ class ErrorPopup final : public juce::Component
     juce::String message_;
     SafePointer<Component> anchor_;
     std::unique_ptr<AnchorWatcher> watcher_;
+    PopupShadow shadow_{*this};
 };
 
 } // namespace guitarcomposer::plugin

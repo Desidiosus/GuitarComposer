@@ -44,6 +44,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
     void drawTabButton(juce::TabBarButton& button, juce::Graphics& g, bool isMouseOver, bool isMouseDown) override;
     void drawTabbedButtonBarBackground(juce::TabbedButtonBar&, juce::Graphics&) override {}
     void drawTabAreaBehindFrontButton(juce::TabbedButtonBar&, juce::Graphics&, std::int32_t, std::int32_t) override {}
+    std::int32_t getCallOutBoxBorderSize(const juce::CallOutBox&) override;
     void drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
                                   juce::Image& cachedImage) override;
 

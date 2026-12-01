@@ -12,4 +12,9 @@ struct Palette;
 void paintBarShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> bar);
 void paintRaisedBar(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
 
+/// Includes \p popup itself.
+juce::Rectangle<float> popupShadowArea(juce::Rectangle<float> popup);
+float popupShadowReach();
+void paintPopupShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> popup);
+
 } // namespace guitarcomposer::plugin

@@ -15,10 +15,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kPopupShadowAlpha = 0.5f;
-constexpr std::int32_t kPopupShadowRadius = 8;
-constexpr std::int32_t kPopupShadowOffset = 2;
-
 const ThemedLookAndFeel* themedOf(const juce::Component& component)
 {
     return dynamic_cast<const ThemedLookAndFeel*>(&component.getLookAndFeel());
@@ -142,14 +138,9 @@ void centreTextVertically(juce::TextEditor& editor, const juce::Justification ju
     editor.setIndents(editor.getLeftIndent(), 0);
 }
 
-juce::DropShadow popupShadow()
-{
-    return {juce::Colours::black.withAlpha(kPopupShadowAlpha), kPopupShadowRadius, {0, kPopupShadowOffset}};
-}
-
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body)
 {
-    g.setColour(palette.panel);
+    g.setColour(palette.barBottom);
     g.fillPath(body);
     g.setColour(palette.popupOutline);
     g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));

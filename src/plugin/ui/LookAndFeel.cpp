@@ -2,9 +2,11 @@
 #include "plugin/ui/LookAndFeel.h"
 
 #include "BinaryData.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 
@@ -20,6 +22,7 @@ juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
             palette.choiceOn, palette.onChoiceOn, palette.choiceOn, palette.bone};
 }
 
+constexpr float kCallOutBodyOutset = 4.5f;
 constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
 
 juce::Typeface::Ptr typefaceFrom(const char* data, const std::int32_t size)
@@ -123,17 +126,16 @@ juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)
     return controlFont();
 }
 
-void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
-                                                 juce::Image& cachedImage)
+std::int32_t ThemedLookAndFeel::getCallOutBoxBorderSize(const juce::CallOutBox&)
 {
-    if (cachedImage.isNull())
-    {
-        cachedImage = juce::Image(juce::Image::ARGB, box.getWidth(), box.getHeight(), true);
-        juce::Graphics shadow(cachedImage);
-        popupShadow().drawForPath(shadow, path);
-    }
-    g.setOpacity(1.0f);
-    g.drawImageAt(cachedImage, 0, 0);
+    return static_cast<std::int32_t>(std::ceil(popupShadowReach() - kCallOutBodyOutset));
+}
+
+void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
+                                                 juce::Image&)
+{
+    paintPopupShadow(g, *current_,
+                     box.getLocalBounds().reduced(box.getBorderSize()).toFloat().expanded(kCallOutBodyOutset));
     paintPopupBody(g, *current_, path);
 }
 

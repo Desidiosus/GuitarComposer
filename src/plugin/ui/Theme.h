@@ -37,7 +37,6 @@ bool isDragAndDropActiveIn(juce::Component& component);
 void leaveFocusAlone(juce::Component& component);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);
 
-juce::DropShadow popupShadow();
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
