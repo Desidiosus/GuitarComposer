@@ -9,9 +9,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-ChordColours onFill(const juce::Colour fill, const juce::Colour text)
+ChordColours onFill(const Palette& palette, const juce::Colour fill, const juce::Colour text)
 {
-    return {.fill = fill, .name = text, .numeral = text.withAlpha(Metrics::kOnFillNumeralAlpha)};
+    return {.fill = fill, .name = text, .numeral = text.withAlpha(palette.numeralAlpha)};
 }
 
 } // namespace
@@ -21,11 +21,11 @@ ChordColours chordColours(const Palette& palette, const ScaleFit fit)
     switch (fit)
     {
     case ScaleFit::Inside:
-        return onFill(palette.cream, palette.onCream);
+        return onFill(palette, palette.cream, palette.onCream);
     case ScaleFit::OneNoteOutside:
-        return onFill(palette.tan, palette.onTan);
+        return onFill(palette, palette.tan, palette.onTan);
     case ScaleFit::Outside:
-        return onFill(palette.umber, palette.onUmber);
+        return onFill(palette, palette.umber, palette.onUmber);
     }
     std::unreachable();
 }

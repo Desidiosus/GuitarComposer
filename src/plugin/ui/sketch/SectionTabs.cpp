@@ -55,6 +55,11 @@ juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area)
     return area.reduced(Metrics::kOutlineWidth / 2, 0.0f).withTrimmedTop(Metrics::kOutlineWidth / 2);
 }
 
+bool isSelected(const SectionTabsModel& model, const sketch::SectionId id)
+{
+    return std::ranges::contains(model.selected, id);
+}
+
 juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, const sketch::SectionId id)
 {
     if (id == model.open)
@@ -491,7 +496,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
         g.fillRect(area.withHeight(lineHeight));
     }
 
-    const bool bright = open || hovered_ == tab.id;
+    const bool bright = open || hovered_ == tab.id || isSelected(model_, tab.id);
     g.setColour(bright ? palette.bone : palette.parchment);
     g.setFont(open ? boldFont(*this) : textFont(*this));
     const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));

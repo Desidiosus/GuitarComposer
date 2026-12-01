@@ -71,7 +71,6 @@ struct Metrics
     static constexpr float kNumeralFontSize = 12.0f;
     static constexpr float kRaisedNumeralScale = 0.85f;
     static constexpr float kRaisedNumeralGapScale = 0.175f;
-    static constexpr float kOnFillNumeralAlpha = 0.75f;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;

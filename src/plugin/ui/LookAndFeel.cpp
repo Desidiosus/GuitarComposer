@@ -67,6 +67,8 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColour(juce::Label::backgroundWhenEditingColourId, current_->rosewood);
     setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
     setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
+    setColour(juce::TextEditor::highlightColourId, current_->choiceOn);
+    setColour(juce::Slider::textBoxHighlightColourId, current_->choiceOn);
     setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
 }
 
@@ -96,7 +98,7 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
     {
         const auto thumb = juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
                                .withCentre({position, track.getCentreY()});
-        g.setColour(current_->onChoiceOn);
+        g.setColour(current_->bone);
         g.fillEllipse(thumb);
         g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
         g.drawEllipse(thumb.reduced(0.5f), 1.0f);

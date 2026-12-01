@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/sketch/Section.h"
 #include "plugin/settings/UserSettings.h"
 
 #include <array>
@@ -37,6 +38,7 @@ struct Palette
     juce::Colour onToggleOn;
     juce::Colour choiceOn;
     juce::Colour onChoiceOn;
+    juce::Colour switchKnobOff;
     juce::Colour control;
     juce::Colour controlHover;
     juce::Colour dim;
@@ -61,6 +63,8 @@ struct Palette
     juce::Colour closedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;
+    float numeralAlpha;
+    std::array<juce::Colour, sketch::kSectionRoles.size()> roles;
     std::array<FretboardColours, kFretboardColourCount> fretboard;
 };
 

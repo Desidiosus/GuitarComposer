@@ -53,7 +53,7 @@ void SegmentedChoice::Segment::paintButton(juce::Graphics& g, bool, bool)
     g.drawText(getButtonText(), nameLine.withTrimmedBottom(Metrics::kExamplesGap / 2),
                juce::Justification::centredBottom);
     lines.removeFromTop(Metrics::kExamplesGap / 2);
-    g.setColour(textColour.withMultipliedAlpha(0.75f));
+    g.setColour(chosen ? palette.onChoiceOn : palette.parchment);
     g.setFont(smallFont(*this));
     g.drawText(examples_, lines, juce::Justification::centredTop);
 }

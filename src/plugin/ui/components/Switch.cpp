@@ -47,7 +47,7 @@ void Switch::Track::paintButton(juce::Graphics& g, bool, bool)
     g.fillRoundedRectangle(track, radius);
     const float knobSize = track.getHeight() - 2 * kKnobInset;
     const float knobX = on ? track.getRight() - kKnobInset - knobSize : track.getX() + kKnobInset;
-    g.setColour(palette.onChoiceOn);
+    g.setColour(on ? palette.onChoiceOn : palette.switchKnobOff);
     g.fillEllipse(knobX, track.getY() + kKnobInset, knobSize, knobSize);
     if (hasKeyboardFocus(false))
     {
