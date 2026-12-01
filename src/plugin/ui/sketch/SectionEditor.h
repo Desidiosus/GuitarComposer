@@ -40,6 +40,7 @@ class SectionEditor final : public juce::Component
     void finishTyping();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -48,7 +49,6 @@ class SectionEditor final : public juce::Component
   private:
     [[nodiscard]] std::int32_t toolbarHeight() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
-    [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     SectionTabs tabs_;
     IconButton ideas_;

@@ -92,6 +92,7 @@ target_sources(GuitarComposer PRIVATE
     PluginProcessor.cpp
     ui/LookAndFeel.cpp
     ui/Palette.cpp
+    ui/Depth.cpp
     ui/Theme.cpp
     ui/Hint.cpp
     ui/ClipDrag.cpp

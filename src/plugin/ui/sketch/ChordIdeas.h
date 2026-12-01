@@ -34,6 +34,7 @@ class ChordIdeas
     ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks);
 
     [[nodiscard]] ScaleBar& scaleBar();
+    [[nodiscard]] const ScaleBar& scaleBar() const;
     [[nodiscard]] NextChordPopup& popup();
 
     void show(const SketchViewState& state, const sketch::ChordSlot* selected);

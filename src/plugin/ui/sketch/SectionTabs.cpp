@@ -64,7 +64,7 @@ juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, cons
 {
     if (id == model.open)
     {
-        return palette.sectionPanel;
+        return palette.barTop;
     }
     if (isSelected(model, id))
     {

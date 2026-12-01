@@ -4,6 +4,7 @@
 #include "BinaryData.h"
 #include "engine/sketch/Moods.h"
 #include "engine/text/Join.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/sketch/NextChordPopup.h"
@@ -171,9 +172,7 @@ juce::Rectangle<std::int32_t> SectionEditor::panelArea() const
 
 void SectionEditor::paint(juce::Graphics& g)
 {
-    const auto area = panelArea().toFloat();
-    g.setColour(paletteOf(*this).sectionPanel);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+    paintRaisedBar(g, paletteOf(*this), panelArea().toFloat());
 }
 
 void SectionEditor::lookAndFeelChanged()

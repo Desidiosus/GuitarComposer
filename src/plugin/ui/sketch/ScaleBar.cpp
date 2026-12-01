@@ -2,6 +2,7 @@
 #include "plugin/ui/sketch/ScaleBar.h"
 
 #include "BinaryData.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -325,7 +326,7 @@ void ScaleBar::resized()
 void ScaleBar::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    fillPanel(g, *this, getLocalBounds().toFloat());
+    paintRaisedBar(g, palette, getLocalBounds().toFloat());
 
     const auto areas = textAreas();
     g.setFont(textFont(*this));

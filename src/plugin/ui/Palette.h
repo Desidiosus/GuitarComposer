@@ -25,6 +25,10 @@ struct Palette
     juce::Colour rosewood;
     juce::Colour ebony;
     juce::Colour panel;
+    juce::Colour barTop;
+    juce::Colour barBottom;
+    juce::Colour bevelLight;
+    juce::Colour bevelDark;
     juce::Colour rowStripe;
     juce::Colour outline;
     juce::Colour popupOutline;
@@ -59,7 +63,6 @@ struct Palette
     juce::Colour dropTarget;
     juce::Colour pastSectionShade;
     juce::Colour errorRed;
-    juce::Colour sectionPanel;
     juce::Colour closedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;

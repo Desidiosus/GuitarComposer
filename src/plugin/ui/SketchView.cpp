@@ -12,6 +12,7 @@
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/SectionSelection.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
@@ -752,6 +753,20 @@ void SketchView::lookAndFeelChanged()
     resized();
 }
 
+void SketchView::paint(juce::Graphics& g)
+{
+    const auto& palette = paletteOf(*this);
+    for (const auto& bar : barAreas())
+    {
+        paintBarShadow(g, palette, bar.toFloat());
+    }
+}
+
+SketchView::BarAreas SketchView::barAreas() const
+{
+    return {chordIdeas_.scaleBar().getBounds(), getLocalArea(&editor_, editor_.panelArea())};
+}
+
 void SketchView::resized()
 {
     auto area = viewContent(*this);
@@ -767,6 +782,16 @@ void SketchView::resized()
     const auto popupSize = popup.preferredSize();
     popup.setBounds(area.getX(), area.getY(), std::min(popupSize.x, area.getWidth()),
                     std::min(popupSize.y, area.getHeight()));
+    repaintMovedBarShadows();
+}
+
+void SketchView::repaintMovedBarShadows()
+{
+    if (const auto bars = barAreas(); bars != laidOutBars_)
+    {
+        laidOutBars_ = bars;
+        repaint();
+    }
 }
 
 } // namespace guitarcomposer::plugin

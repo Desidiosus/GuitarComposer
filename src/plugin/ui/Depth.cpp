@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/Depth.h"
+
+#include "plugin/ui/Metrics.h"
+#include "plugin/ui/Palette.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+struct SoftShadow
+{
+    juce::Point<float> offset;
+    float blur = 0.0f;
+};
+
+const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+
+// A CSS blur of n pixels is a Gaussian with a standard deviation of n / 2.
+constexpr float kSigmaPerBlur = 0.5f;
+constexpr float kReachInSigmas = 2.6f;
+constexpr std::int32_t kGradientSteps = 12;
+
+float sigmaOf(const SoftShadow& shadow)
+{
+    return shadow.blur * kSigmaPerBlur;
+}
+
+float reachOf(const SoftShadow& shadow)
+{
+    return sigmaOf(shadow) * kReachInSigmas;
+}
+
+float offsetReach(const SoftShadow& shadow)
+{
+    return std::max(std::abs(shadow.offset.x), std::abs(shadow.offset.y));
+}
+
+juce::Rectangle<float> shadowArea(const juce::Rectangle<float> area, const SoftShadow& shadow)
+{
+    return (area + shadow.offset).expanded(reachOf(shadow));
+}
+
+float blurredEdgeAlpha(const float depthInside, const float sigma)
+{
+    return 0.5f * std::erfc(-depthInside / (sigma * std::numbers::sqrt2_v<float>));
+}
+
+juce::ColourGradient shadowStops(const juce::Colour colour, const float length, const float edgeDepth,
+                                 const float sigma)
+{
+    juce::ColourGradient gradient;
+    for (std::int32_t step = 0; step <= kGradientSteps; ++step)
+    {
+        const auto share = static_cast<float>(step) / static_cast<float>(kGradientSteps);
+        gradient.addColour(share, colour.withMultipliedAlpha(blurredEdgeAlpha(edgeDepth - share * length, sigma)));
+    }
+    return gradient;
+}
+
+bool isVisible(const juce::Graphics& g, const juce::Rectangle<float> area)
+{
+    return !area.isEmpty() && g.clipRegionIntersects(area.getSmallestIntegerContainer());
+}
+
+void fillShadowPart(juce::Graphics& g, const juce::ColourGradient& stops, const juce::Rectangle<float> part,
+                    const juce::Point<float> from, const juce::Point<float> to)
+{
+    if (!isVisible(g, part))
+    {
+        return;
+    }
+    auto gradient = stops;
+    gradient.point1 = from;
+    gradient.point2 = to;
+    g.setGradientFill(gradient);
+    g.fillRect(part);
+}
+
+juce::Path roundedPath(const juce::Rectangle<float> area, const float radius)
+{
+    juce::Path path;
+    path.addRoundedRectangle(area, radius);
+    return path;
+}
+
+void paintOuterShadow(juce::Graphics& g, const juce::Rectangle<float> area, const float radius,
+                      const juce::Colour colour, const SoftShadow& shadow)
+{
+    const auto outer = shadowArea(area, shadow);
+    if (!isVisible(g, outer))
+    {
+        return;
+    }
+    const juce::Graphics::ScopedSaveState state(g);
+    // The raised shape covers these parts anyway.
+    g.excludeClipRegion(area.reduced(radius, 0.0f).toNearestInt());
+    g.excludeClipRegion(area.reduced(0.0f, radius).toNearestInt());
+    // Starting deeper than the offset leaves no gap between the raised shape and its shadow.
+    const auto inset = std::max(radius, offsetReach(shadow));
+    const auto corner = inset + reachOf(shadow);
+    const auto inner = (area + shadow.offset).reduced(inset);
+    auto stops = shadowStops(colour, corner, inset, sigmaOf(shadow));
+    fillShadowPart(g, stops, {inner.getX(), outer.getY(), inner.getWidth(), corner}, inner.getTopLeft(),
+                   {inner.getX(), outer.getY()});
+    fillShadowPart(g, stops, {inner.getX(), inner.getBottom(), inner.getWidth(), corner}, inner.getBottomLeft(),
+                   {inner.getX(), outer.getBottom()});
+    fillShadowPart(g, stops, {outer.getX(), inner.getY(), corner, inner.getHeight()}, inner.getTopLeft(),
+                   {outer.getX(), inner.getY()});
+    fillShadowPart(g, stops, {inner.getRight(), inner.getY(), corner, inner.getHeight()}, inner.getTopRight(),
+                   {outer.getRight(), inner.getY()});
+    stops.isRadial = true;
+    for (const auto& [centre, outwards] :
+         {std::pair(inner.getTopLeft(), outer.getTopLeft()), std::pair(inner.getTopRight(), outer.getTopRight()),
+          std::pair(inner.getBottomLeft(), outer.getBottomLeft()),
+          std::pair(inner.getBottomRight(), outer.getBottomRight())})
+    {
+        fillShadowPart(g, stops, juce::Rectangle(centre, outwards), centre, centre.withX(outwards.x));
+    }
+}
+
+void fillBarEnds(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area)
+{
+    const auto shape = roundedPath(area, Metrics::kCornerRadius);
+    for (const auto end :
+         {area.withHeight(Metrics::kCornerRadius), area.withTop(area.getBottom() - Metrics::kCornerRadius)})
+    {
+        const juce::Graphics::ScopedSaveState state(g);
+        g.reduceClipRegion(end.toNearestInt());
+        g.setGradientFill(
+            juce::ColourGradient::vertical(palette.barTop, area.getY(), palette.barBottom, area.getBottom()));
+        g.fillPath(shape);
+    }
+}
+
+// Flat rows keep repaints of the bar fast.
+void fillBarMiddle(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area)
+{
+    constexpr float kRowHeight = 1.0f;
+    const auto middle = area.reduced(0.0f, Metrics::kCornerRadius);
+    for (float y = middle.getY(); y < middle.getBottom(); y += kRowHeight)
+    {
+        const auto share = (y + kRowHeight / 2.0f - area.getY()) / area.getHeight();
+        g.setColour(palette.barTop.interpolatedWith(palette.barBottom, share));
+        // Each row overlaps the next to avoid gaps at fractional scales.
+        g.fillRect(middle.withY(y).withBottom(std::min(y + 2 * kRowHeight, middle.getBottom())));
+    }
+}
+
+void paintLitTop(juce::Graphics& g, const juce::Rectangle<float> area, const float radius, const juce::Colour colour)
+{
+    const juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(area.withHeight(Metrics::kOutlineWidth).getSmallestIntegerContainer());
+    g.setColour(colour);
+    g.fillRoundedRectangle(area, radius);
+}
+
+} // namespace
+
+void paintBarShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> bar)
+{
+    paintOuterShadow(g, bar, Metrics::kCornerRadius, palette.bevelDark, kBarShadow);
+}
+
+void paintRaisedBar(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area)
+{
+    fillBarEnds(g, palette, area);
+    fillBarMiddle(g, palette, area);
+    paintLitTop(g, area, Metrics::kCornerRadius, palette.bevelLight);
+}
+
+} // namespace guitarcomposer::plugin
