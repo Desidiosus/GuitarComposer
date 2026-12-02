@@ -145,8 +145,10 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
 
     area.removeFromTop(kDiagramMargin);
     area.removeFromBottom(kDiagramMargin);
-    drawChordDiagram(g, area.toFloat(), card.shape, card.fingering,
-                     {.ink = palette.parchment,
+    drawChordDiagram(g, *this, area.toFloat(), card.shape, card.fingering,
+                     {.lines = palette.popupOutline,
+                      .nut = palette.boneNut,
+                      .ink = palette.parchment,
                       .background = palette.panel,
                       .mirrored = mirrored_,
                       .showPosition = !guitar::movesFreely(card),

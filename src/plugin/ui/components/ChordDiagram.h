@@ -20,6 +20,8 @@ struct RootMarks
 
 struct DiagramStyle
 {
+    juce::Colour lines;
+    juce::Colour nut;
     juce::Colour ink;
     juce::Colour background;
     bool mirrored = false;
@@ -27,7 +29,8 @@ struct DiagramStyle
     RootMarks roots;
 };
 
-void drawChordDiagram(juce::Graphics& g, juce::Rectangle<float> bounds, const guitar::Shape& shape,
-                      const guitar::Fingering& fingering, const DiagramStyle& style);
+/// \p component is the one \p g paints into. Its place in the window keeps the lines on whole pixels.
+void drawChordDiagram(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> bounds,
+                      const guitar::Shape& shape, const guitar::Fingering& fingering, const DiagramStyle& style);
 
 } // namespace guitarcomposer::plugin

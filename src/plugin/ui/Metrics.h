@@ -67,6 +67,8 @@ struct Metrics
     static constexpr float kInlayDotGap = 4.0f;
     static constexpr float kBlockedNoteAlpha = 0.35f;
     static constexpr float kCellFillRadius = 3.0f;
+    static constexpr float kDiagramFingerSize = 15.0f;
+    static constexpr float kDiagramNutWidth = 4.0f;
     static constexpr float kDisabledAlpha = 0.4f;
     // 8 bars of 4/4 fit in the panel at every font size's minimum window width.
     static constexpr std::int32_t kChordRowBeatWidth = 36;

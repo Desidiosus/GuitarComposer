@@ -142,8 +142,10 @@ class ShapesTab::ShapeGrid final : public Component
         const auto ink = findColour(juce::Label::textColourId);
         auto area = bounds.reduced(4);
         auto caption = area.removeFromBottom(kCaptionHeight);
-        drawChordDiagram(g, area.toFloat(), ranked.shape, ranked.fingering,
-                         {.ink = ink,
+        drawChordDiagram(g, *this, area.toFloat(), ranked.shape, ranked.fingering,
+                         {.lines = ink,
+                          .nut = ink,
+                          .ink = ink,
                           .background = findColour(juce::ResizableWindow::backgroundColourId),
                           .mirrored = leftHanded,
                           .showPosition = true,
