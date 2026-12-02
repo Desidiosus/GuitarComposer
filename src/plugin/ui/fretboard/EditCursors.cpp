@@ -13,17 +13,23 @@ namespace
 {
 
 constexpr std::int32_t kLargestCursor = 48;
-constexpr float kOutlineWidth = 3.0f;
+constexpr float kEdgeWidth = 1.5f;
 constexpr float kMarginShare = 0.08f;
 constexpr float kSignShare = 0.4f;
 constexpr float kBarShare = 1.0f / 6.0f;
 const auto kInk = juce::Colours::white;
-const auto kOutline = juce::Colour(0xff1e2126);
 
-void inkWithOutline(juce::Graphics& g, const juce::Path& path)
+// A white cursor needs a dark edge on the light neck too.
+juce::Colour edgeColour()
 {
-    g.setColour(kOutline);
-    g.strokePath(path, juce::PathStrokeType(kOutlineWidth, juce::PathStrokeType::curved));
+    return paletteFor(ColourTheme::Dark).rosewood;
+}
+
+void inkWithEdge(juce::Graphics& g, const juce::Path& path)
+{
+    g.setColour(edgeColour());
+    // Half the stroke lies under the ink.
+    g.strokePath(path, juce::PathStrokeType(2.0f * kEdgeWidth, juce::PathStrokeType::curved));
     g.setColour(kInk);
     g.fillPath(path);
 }
@@ -62,8 +68,8 @@ juce::MouseCursor drawEditCursor(const FretEdit edit, const std::int32_t size)
     juce::Graphics g(image);
     auto pencil = kPencil;
     pencil.applyTransform(kPencil.getTransformToScaleToFit(pencilArea, true));
-    inkWithOutline(g, pencil);
-    inkWithOutline(g, signIn(edit, signArea));
+    inkWithEdge(g, pencil);
+    inkWithEdge(g, signIn(edit, signArea));
     return {image, juce::roundToInt(pencilArea.getX()), juce::roundToInt(pencilArea.getBottom())};
 }
 
