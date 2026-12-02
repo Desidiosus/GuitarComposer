@@ -39,6 +39,24 @@ TEST_CASE("a movable layout starts at the lowest fret", "[diagram]")
     CHECK(diagramLayout(shape).baseFret == 1);
 }
 
+TEST_CASE("notes at the barre fret lie under the barre", "[diagram]")
+{
+    const guitar::Shape shape{{5, 7, 7, 6, 5, 5}};
+    const guitar::Fingering fingering{.fingers = {1, 3, 4, 2, 1, 1}, .barres = {{.firstString = 0, .lastString = 5}}};
+    CHECK(liesUnderBarre(shape, fingering, 0));
+    CHECK(liesUnderBarre(shape, fingering, 4));
+    CHECK_FALSE(liesUnderBarre(shape, fingering, 1));
+    CHECK_FALSE(liesUnderBarre(shape, fingering, 3));
+}
+
+TEST_CASE("notes beside a partial barre are not under it", "[diagram]")
+{
+    const guitar::Shape shape{{5, 7, 7, 6, 5, 5}};
+    const guitar::Fingering fingering{.fingers = {1, 3, 4, 2, 1, 1}, .barres = {{.firstString = 4, .lastString = 5}}};
+    CHECK_FALSE(liesUnderBarre(shape, fingering, 0));
+    CHECK(liesUnderBarre(shape, fingering, 4));
+}
+
 TEST_CASE("lines snap to device pixels from the window origin", "[diagram]")
 {
     CHECK_THAT(snappedToPixel(10.3f, 0.4f, 1.25f), WithinAbs(10.0, 1e-4));

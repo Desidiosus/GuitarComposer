@@ -149,10 +149,11 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                      {.lines = palette.popupOutline,
                       .nut = palette.boneNut,
                       .ink = palette.parchment,
+                      .root = palette.bone,
                       .background = palette.panel,
                       .mirrored = mirrored_,
                       .showPosition = !guitar::movesFreely(card),
-                      .roots = {.strings = card.rootStrings, .ink = palette.bone, .text = palette.panel}});
+                      .rootStrings = card.rootStrings});
 }
 
 std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std::int32_t> position) const

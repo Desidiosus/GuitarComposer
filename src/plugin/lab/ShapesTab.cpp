@@ -146,10 +146,11 @@ class ShapesTab::ShapeGrid final : public Component
                          {.lines = ink,
                           .nut = ink,
                           .ink = ink,
+                          .root = ink,
                           .background = findColour(juce::ResizableWindow::backgroundColourId),
                           .mirrored = leftHanded,
                           .showPosition = true,
-                          .roots = {}});
+                          .rootStrings = {}});
 
         g.setColour(ink);
         g.setFont(juce::FontOptions(kCaptionFontHeight));

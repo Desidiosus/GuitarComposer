@@ -19,6 +19,8 @@ constexpr float kMutedMarkerSize = 7.0f;
 constexpr float kOpenMarkerSize = 8.0f;
 constexpr float kMarkerLineWidth = 1.3f;
 constexpr float kOpenRootLineWidth = 2.0f;
+constexpr float kOpenRootCornerRadius = 1.5f;
+constexpr float kRootCornerRadius = 3.0f;
 constexpr float kNutOverhang = 1.0f;
 constexpr float kFretNumberWidth = 24.0f;
 constexpr float kFretNumberGap = 2.0f;
@@ -83,10 +85,15 @@ struct DiagramGrid
         return {stringX(string), fretY(0) - kMarkerRise};
     }
 
+    [[nodiscard]] juce::Rectangle<float> noteAt(const std::int32_t string, const std::int32_t fret,
+                                                const float size) const
+    {
+        return juce::Rectangle(size, size).withCentre({stringX(string), rowCentre(fret)});
+    }
+
     [[nodiscard]] juce::Rectangle<float> fingerAt(const std::int32_t string, const std::int32_t fret) const
     {
-        return juce::Rectangle(Metrics::kDiagramFingerSize, Metrics::kDiagramFingerSize)
-            .withCentre({stringX(string), rowCentre(fret)});
+        return noteAt(string, fret, Metrics::kDiagramFingerSize);
     }
 };
 
@@ -185,15 +192,20 @@ void drawMutedMarker(const juce::Graphics& g, const juce::Point<float> centre)
     g.drawLine({cross.getTopRight(), cross.getBottomLeft()}, kMarkerLineWidth);
 }
 
-void drawOpenMarker(const juce::Graphics& g, const juce::Point<float> centre, const bool root)
+void drawOpenMarker(const juce::Graphics& g, const juce::Point<float> centre)
 {
-    g.drawEllipse(juce::Rectangle(kOpenMarkerSize, kOpenMarkerSize).withCentre(centre),
-                  root ? kOpenRootLineWidth : kMarkerLineWidth);
+    g.drawEllipse(juce::Rectangle(kOpenMarkerSize, kOpenMarkerSize).withCentre(centre), kMarkerLineWidth);
+}
+
+void drawOpenRootMarker(const juce::Graphics& g, const juce::Point<float> centre)
+{
+    g.drawRoundedRectangle(juce::Rectangle(kOpenMarkerSize, kOpenMarkerSize).withCentre(centre), kOpenRootCornerRadius,
+                           kOpenRootLineWidth);
 }
 
 bool isRoot(const DiagramStyle& style, const std::int32_t string)
 {
-    return std::ranges::contains(style.roots.strings, string);
+    return std::ranges::contains(style.rootStrings, string);
 }
 
 void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape,
@@ -207,10 +219,15 @@ void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar:
             g.setColour(style.ink);
             drawMutedMarker(g, centre);
         }
+        else if (fret == 0 && isRoot(style, string))
+        {
+            g.setColour(style.root);
+            drawOpenRootMarker(g, centre);
+        }
         else if (fret == 0)
         {
-            g.setColour(isRoot(style, string) ? style.roots.ink : style.ink);
-            drawOpenMarker(g, centre, isRoot(style, string));
+            g.setColour(style.ink);
+            drawOpenMarker(g, centre);
         }
     }
 }
@@ -219,6 +236,17 @@ std::int32_t fingerOn(const guitar::Fingering& fingering, const std::int32_t str
 {
     const auto index = static_cast<std::size_t>(string);
     return index < fingering.fingers.size() ? fingering.fingers[index] : 0;
+}
+
+void drawRoot(juce::Graphics& g, const juce::Rectangle<float> square, const bool underBarre, const DiagramStyle& style)
+{
+    g.setColour(style.root);
+    g.fillRoundedRectangle(square, kRootCornerRadius);
+    if (underBarre)
+    {
+        g.setColour(style.background);
+        g.drawRoundedRectangle(square, kRootCornerRadius, Metrics::kDiagramRootLineWidth);
+    }
 }
 
 void drawFingers(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape,
@@ -234,12 +262,19 @@ void drawFingers(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape
         }
 
         const auto dot = grid.fingerAt(string, fret);
-        const auto root = isRoot(style, string);
-        g.setColour(root ? style.roots.ink : style.ink);
-        g.fillEllipse(dot);
+        if (isRoot(style, string))
+        {
+            drawRoot(g, grid.noteAt(string, fret, Metrics::kDiagramRootSize), liesUnderBarre(shape, fingering, string),
+                     style);
+        }
+        else
+        {
+            g.setColour(style.ink);
+            g.fillEllipse(dot);
+        }
         if (const std::int32_t finger = fingerOn(fingering, string); finger > 0)
         {
-            g.setColour(root ? style.roots.text : style.background);
+            g.setColour(style.background);
             g.drawText(juce::String(finger), dot, juce::Justification::centred);
         }
     }

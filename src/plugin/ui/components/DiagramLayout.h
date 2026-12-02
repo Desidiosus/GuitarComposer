@@ -44,4 +44,14 @@ inline std::int32_t barreFret(const guitar::Shape& shape, const guitar::Barre& b
     return shape.fretOn(barre.firstString);
 }
 
+inline bool liesUnderBarre(const guitar::Shape& shape, const guitar::Fingering& fingering, const std::int32_t string)
+{
+    return std::ranges::any_of(fingering.barres,
+                               [&](const guitar::Barre& barre)
+                               {
+                                   return string >= barre.firstString && string <= barre.lastString &&
+                                          shape.fretOn(string) == barreFret(shape, barre);
+                               });
+}
+
 } // namespace guitarcomposer::plugin
