@@ -18,6 +18,7 @@ enum class FontWeight : std::uint8_t
 };
 
 struct Typefaces;
+class MenuLook;
 
 juce::Font fontOf(float emPixels, FontWeight weight);
 
@@ -36,9 +37,24 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
                           juce::Slider& slider) override;
     juce::Label* createSliderTextBox(juce::Slider& slider) override;
     juce::Font getComboBoxFont(juce::ComboBox& box) override;
-    juce::Font getPopupMenuFont() override;
-    void drawPopupMenuSectionHeader(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
-                                    const juce::String& name) override;
+    std::int32_t getPopupMenuBorderSizeWithOptions(const juce::PopupMenu::Options& options) override;
+    void drawPopupMenuBackgroundWithOptions(juce::Graphics& g, std::int32_t width, std::int32_t height,
+                                            const juce::PopupMenu::Options& options) override;
+    void getIdealPopupMenuItemSizeWithOptions(const juce::String& text, bool isSeparator,
+                                              std::int32_t standardMenuItemHeight, std::int32_t& idealWidth,
+                                              std::int32_t& idealHeight,
+                                              const juce::PopupMenu::Options& options) override;
+    void drawPopupMenuItemWithOptions(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area, bool isHighlighted,
+                                      const juce::PopupMenu::Item& item,
+                                      const juce::PopupMenu::Options& options) override;
+    void getIdealPopupMenuSectionHeaderSizeWithOptions(const juce::String& text, std::int32_t standardMenuItemHeight,
+                                                       std::int32_t& idealWidth, std::int32_t& idealHeight,
+                                                       const juce::PopupMenu::Options& options) override;
+    void drawPopupMenuSectionHeaderWithOptions(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
+                                               const juce::String& sectionName,
+                                               const juce::PopupMenu::Options& options) override;
+    void drawPopupMenuUpDownArrowWithOptions(juce::Graphics& g, std::int32_t width, std::int32_t height,
+                                             bool isScrollUpArrow, const juce::PopupMenu::Options& options) override;
     juce::Font getTextButtonFont(juce::TextButton& button, std::int32_t buttonHeight) override;
     std::int32_t getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t tabDepth) override;
     void drawTabButton(juce::TabBarButton& button, juce::Graphics& g, bool isMouseOver, bool isMouseDown) override;
@@ -51,6 +67,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
   private:
     void setTheme(ColourTheme theme);
     [[nodiscard]] juce::Font controlFont(FontWeight weight = FontWeight::Regular) const;
+    [[nodiscard]] MenuLook menuLook() const;
 
     juce::SharedResourcePointer<Typefaces> loadedTypefaces_;
 

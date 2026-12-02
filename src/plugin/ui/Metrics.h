@@ -35,6 +35,17 @@ struct Metrics
     static constexpr std::int32_t kScrollBarThickness = 8;
     static constexpr std::int32_t kAutoScrollMilliseconds = 40;
     static constexpr std::int32_t kWideMenuWidth = 150;
+    static constexpr std::int32_t kMenuInset = 5;
+    static constexpr std::int32_t kMenuMinWidth = 150;
+    static constexpr std::int32_t kMenuRowHeight = 26;
+    static constexpr float kMenuRowCornerRadius = 4.0f;
+    static constexpr std::int32_t kMenuTickColumnWidth = 24;
+    static constexpr std::int32_t kMenuTextInset = 10;
+    static constexpr std::int32_t kMenuTextEndGap = 28;
+    static constexpr std::int32_t kMenuIconSize = 17;
+    static constexpr std::int32_t kMenuSubmenuArrowInset = 6;
+    static constexpr std::int32_t kMenuSeparatorGap = 4;
+    static constexpr std::int32_t kMenuSeparatorThickness = 1;
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;
     static constexpr float kRangeTrackHeight = 4.0f;

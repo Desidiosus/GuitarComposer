@@ -3,6 +3,7 @@
 
 #include "BinaryData.h"
 #include "plugin/ui/Depth.h"
+#include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
 
 #include <array>
@@ -28,6 +29,13 @@ constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 
 juce::Typeface::Ptr typefaceFrom(const char* data, const std::int32_t size)
 {
     return juce::Typeface::createSystemTypefaceFor(data, static_cast<std::size_t>(size));
+}
+
+// Lists of values open with their value highlighted. A dropdown is one even before it has a value.
+bool isValueList(const juce::PopupMenu::Options& options)
+{
+    return options.getInitiallySelectedItemId() != 0 ||
+           dynamic_cast<juce::ComboBox*>(options.getTopLevelTargetComponent()) != nullptr;
 }
 
 } // namespace
@@ -139,17 +147,74 @@ void ThemedLookAndFeel::drawCallOutBoxBackground(juce::CallOutBox& box, juce::Gr
     paintPopupBody(g, *current_, path);
 }
 
-juce::Font ThemedLookAndFeel::getPopupMenuFont()
+MenuLook ThemedLookAndFeel::menuLook() const
 {
-    return controlFont();
+    return {*current_, fontScale_};
 }
 
-void ThemedLookAndFeel::drawPopupMenuSectionHeader(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
-                                                   const juce::String& name)
+std::int32_t ThemedLookAndFeel::getPopupMenuBorderSizeWithOptions(const juce::PopupMenu::Options&)
 {
-    g.setFont(controlFont(FontWeight::Bold));
-    g.setColour(findColour(juce::PopupMenu::headerTextColourId));
-    g.drawText(name, area.withTrimmedLeft(Metrics::kTextInset), juce::Justification::centredLeft);
+    return Metrics::kMenuInset;
+}
+
+void ThemedLookAndFeel::drawPopupMenuBackgroundWithOptions(juce::Graphics& g, const std::int32_t width,
+                                                           const std::int32_t height, const juce::PopupMenu::Options&)
+{
+    menuLook().paintBody(g, {width, height});
+}
+
+void ThemedLookAndFeel::getIdealPopupMenuItemSizeWithOptions(const juce::String& text, const bool isSeparator,
+                                                             std::int32_t, std::int32_t& idealWidth,
+                                                             std::int32_t& idealHeight,
+                                                             const juce::PopupMenu::Options& options)
+{
+    const auto look = menuLook();
+    idealWidth = look.rowWidth({.text = text, .hasTickColumn = isValueList(options)});
+    idealHeight = isSeparator ? MenuLook::separatorHeight() : look.rowHeight();
+}
+
+void ThemedLookAndFeel::drawPopupMenuItemWithOptions(juce::Graphics& g, const juce::Rectangle<std::int32_t>& area,
+                                                     const bool isHighlighted, const juce::PopupMenu::Item& item,
+                                                     const juce::PopupMenu::Options& options)
+{
+    const auto tile = area.reduced(Metrics::kMenuInset, 0);
+    if (item.isSeparator)
+    {
+        menuLook().paintSeparator(g, tile);
+        return;
+    }
+    menuLook().paintRow(g, tile,
+                        {.text = item.text,
+                         .hasTickColumn = isValueList(options),
+                         .ticked = item.isTicked,
+                         .enabled = item.isEnabled,
+                         .highlighted = isHighlighted,
+                         .hasSubMenu = item.subMenu != nullptr && item.subMenu->getNumItems() > 0});
+}
+
+void ThemedLookAndFeel::getIdealPopupMenuSectionHeaderSizeWithOptions(const juce::String& text, std::int32_t,
+                                                                      std::int32_t& idealWidth,
+                                                                      std::int32_t& idealHeight,
+                                                                      const juce::PopupMenu::Options&)
+{
+    const auto look = menuLook();
+    idealWidth = look.headingWidth(text);
+    idealHeight = look.rowHeight();
+}
+
+void ThemedLookAndFeel::drawPopupMenuSectionHeaderWithOptions(juce::Graphics& g,
+                                                              const juce::Rectangle<std::int32_t>& area,
+                                                              const juce::String& sectionName,
+                                                              const juce::PopupMenu::Options&)
+{
+    menuLook().paintHeading(g, area, sectionName);
+}
+
+void ThemedLookAndFeel::drawPopupMenuUpDownArrowWithOptions(juce::Graphics& g, const std::int32_t width,
+                                                            const std::int32_t height, const bool isScrollUpArrow,
+                                                            const juce::PopupMenu::Options&)
+{
+    menuLook().paintScrollStrip(g, {width, height}, isScrollUpArrow);
 }
 
 juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton&, std::int32_t)
