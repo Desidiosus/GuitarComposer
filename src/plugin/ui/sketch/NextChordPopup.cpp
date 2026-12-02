@@ -27,7 +27,7 @@ constexpr std::int32_t kTitleGap = 12;
 
 NextChordPopup::NextChordPopup(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
-      close_("Close ideas", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kBarButtonStyle),
+      close_("Close ideas", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle),
       cards_(callbacks_.cards)
 {
     setHint(*this, {.label = kNextChordIdeasLabel, .text = "Chords that could come after the selected one."});

@@ -8,14 +8,19 @@
 namespace guitarcomposer::plugin
 {
 
+/// Sizes at 100 % font size. The icon keeps its share of the button when the button grows with the font.
 struct IconButtonStyle
 {
-    float iconScale = 1.0f;
+    float iconSize = Metrics::kIconSize;
+    float buttonSize = Metrics::kControlHeight;
 };
 
-inline constexpr IconButtonStyle kBarButtonStyle{.iconScale = 0.95f};
+inline constexpr IconButtonStyle kIconButtonStyle{};
 
-inline constexpr IconButtonStyle kToolbarButtonStyle{.iconScale = 0.75f};
+inline constexpr IconButtonStyle kPlayButtonStyle{.iconSize = Metrics::kLargeIconSize};
+
+inline constexpr IconButtonStyle kScaleBarButtonStyle{.iconSize = Metrics::kLargeIconSize,
+                                                      .buttonSize = Metrics::kSmallButtonSize};
 
 struct IconButtonState
 {

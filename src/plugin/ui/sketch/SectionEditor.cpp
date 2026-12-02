@@ -49,7 +49,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
                              std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled)
     : tabs_(std::move(tabs)),
       ideas_(kNextChordIdeasLabel, iconPath(BinaryData::lightbulb_2_svg, BinaryData::lightbulb_2_svgSize),
-             kToolbarButtonStyle),
+             kIconButtonStyle),
       roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel), mood_(std::move(labels.mood)),
       gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)), row_(std::move(row))
 {

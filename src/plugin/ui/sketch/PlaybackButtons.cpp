@@ -20,8 +20,8 @@ constexpr auto kPlaybackLabel = "Playback";
 PlaybackButtons::PlaybackButtons(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), playIcon_(iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize)),
       stopIcon_(iconPath(BinaryData::stop_svg, BinaryData::stop_svgSize)),
-      playStop_("Play", playIcon_, kToolbarButtonStyle),
-      loop_("Loop", iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize), kToolbarButtonStyle)
+      playStop_("Play", playIcon_, kPlayButtonStyle),
+      loop_("Loop", iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize), kIconButtonStyle)
 {
     playStop_.onClick = [this]
     {

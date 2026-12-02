@@ -14,8 +14,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kCloseIconSize = 17.0f;
-constexpr IconButtonStyle kCloseButtonStyle{.iconScale = kCloseIconSize / Metrics::kSmallButtonSize};
 constexpr std::int32_t kInactiveTabDrop = 3;
 
 class RaisedTabButton final : public juce::TabBarButton
@@ -96,7 +94,7 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
     : settings_(settings), general_(settings, std::move(window)), guitar_(settings),
-      closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kCloseButtonStyle)
+      closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle)
 {
     settings_.addListener(*this);
     tabs_.setOutline(0);
@@ -167,7 +165,7 @@ void SettingsPopup::resized()
     auto area = dialog_.getLocalBounds();
     auto header = area.removeFromTop(Metrics::kDialogHeaderHeight);
     closeButton_.setBounds(header.removeFromRight(Metrics::kDialogHeaderHeight)
-                               .withSizeKeepingCentre(Metrics::kSmallButtonSize, Metrics::kSmallButtonSize));
+                               .withSizeKeepingCentre(Metrics::kControlHeight, Metrics::kControlHeight));
     title_.setBounds(header.withTrimmedLeft(Metrics::kDialogPadding));
     tabs_.setBounds(area.reduced(Metrics::kDialogPadding, 0).withTrimmedBottom(Metrics::kDialogPadding));
 }

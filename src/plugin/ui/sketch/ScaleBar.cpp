@@ -128,13 +128,13 @@ class ScaleBar::TextLink final : public Component
 ScaleBar::ScaleBar(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
-      play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kBarButtonStyle),
+      play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kScaleBarButtonStyle),
       cards_(callbacks_.cards),
       chipType_(std::make_unique<TextLink>([this] { return chipTypeLook(); }, [this] { showColourMenu(); })),
       previousType_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
-                    kBarButtonStyle),
+                    kScaleBarButtonStyle),
       nextType_("Next chord type", iconPath(BinaryData::chevron_right_svg, BinaryData::chevron_right_svgSize),
-                kBarButtonStyle)
+                kScaleBarButtonStyle)
 {
     play_.onClick = [this]
     {

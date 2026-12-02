@@ -40,7 +40,8 @@ void paintIconButton(juce::Graphics& g, const juce::Component& button, const juc
         g.fillRoundedRectangle(area, Metrics::kControlRadius);
     }
 
-    const float iconSize = std::min(area.getWidth(), area.getHeight()) * style.iconScale;
+    const float iconSize =
+        std::min(area.getWidth(), area.getHeight()) * style.iconSize * Metrics::kIconCanvasScale / style.buttonSize;
     g.setColour(iconColour(palette, state, looksOpen));
     fillIcon(g, icon, area.withSizeKeepingCentre(iconSize, iconSize));
 }
