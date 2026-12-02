@@ -24,6 +24,7 @@ constexpr std::int32_t kCursorSize = 24;
 struct NoteLook
 {
     std::optional<juce::Colour> fill;
+    std::optional<juce::Colour> outline{};
     juce::Colour text;
     bool bold = false;
     bool raised = false;
@@ -45,20 +46,52 @@ NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardCo
     std::unreachable();
 }
 
-NoteLook lookOf(const CellFill fill, const NoteLook& byRole, const Palette& palette, const FretboardColours& colours)
+NoteLook lookOf(const CellFill fill, const NoteRole role, const Palette& palette, const FretboardColours& colours)
 {
+    const auto byRole = roleLook(role, palette, colours);
     switch (fill)
     {
     case CellFill::Played:
+        if (role == NoteRole::Outside)
+        {
+            return {
+                .fill = palette.outsidePlayedFill, .text = palette.onOutsidePlayedFill, .bold = true, .raised = true};
+        }
         return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true, .raised = true};
     case CellFill::Hovered:
         return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold};
     case CellFill::ChordPitch:
-        return {.fill = colours.chordFill, .text = colours.onChordFill, .bold = byRole.bold};
+        if (role == NoteRole::Outside)
+        {
+            return {.fill = palette.outsideChordFill,
+                    .outline = palette.outsideChordOutline,
+                    .text = palette.onOutsideChordFill};
+        }
+        return {.fill = colours.chordFill,
+                .outline = colours.chordOutline,
+                .text = byRole.text,
+                .bold = byRole.bold};
     case CellFill::None:
         break;
     }
     return byRole;
+}
+
+void paintNoteFill(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area, const NoteLook& look,
+                   const float lineWidth)
+{
+    if (look.raised)
+    {
+        paintFingertip(g, palette, area, *look.fill);
+        return;
+    }
+    g.setColour(*look.fill);
+    g.fillRoundedRectangle(area, Metrics::kCellFillRadius);
+    if (look.outline)
+    {
+        g.setColour(*look.outline);
+        g.drawRoundedRectangle(area.reduced(lineWidth / 2.0f), Metrics::kCellFillRadius - lineWidth / 2.0f, lineWidth);
+    }
 }
 
 bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
@@ -71,6 +104,11 @@ bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
 XRange columnSpan(const FretColumn& column, const PixelGrid& pixels)
 {
     return {.left = pixels.x(column.left), .right = pixels.x(column.left + column.width)};
+}
+
+float wireWidth(const FretColumn& column, const PixelGrid& pixels)
+{
+    return pixels.size(column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth);
 }
 
 } // namespace
@@ -331,7 +369,7 @@ void FretboardBoard::paint(juce::Graphics& g)
     paintRowLines(g, pixels);
     paintWires(g, pixels);
     paintNeckShadow(g, palette, neck);
-    paintNotes(g);
+    paintNotes(g, pixels);
     paintCapoBar(g);
     paintInlays(g);
     paintFretNumbers(g);
@@ -351,8 +389,7 @@ juce::Rectangle<float> FretboardBoard::columnArea(const FretColumn& column, cons
 
 juce::Rectangle<float> FretboardBoard::wireArea(const FretColumn& column, const PixelGrid& pixels) const
 {
-    const auto width = pixels.size(column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth);
-    const auto wire = wireSpan(columnSpan(column, pixels), width, model_.neck.leftHanded);
+    const auto wire = wireSpan(columnSpan(column, pixels), wireWidth(column, pixels), model_.neck.leftHanded);
     return neckArea(pixels).withLeft(wire.left).withRight(wire.right);
 }
 
@@ -402,7 +439,7 @@ void FretboardBoard::paintWires(juce::Graphics& g, const PixelGrid& pixels) cons
     }
 }
 
-void FretboardBoard::paintNotes(juce::Graphics& g) const
+void FretboardBoard::paintNotes(juce::Graphics& g, const PixelGrid& pixels) const
 {
     const auto& palette = paletteOf(*this);
     const auto& colours = fretboardColours(palette, model_.colour);
@@ -410,40 +447,41 @@ void FretboardBoard::paintNotes(juce::Graphics& g) const
     {
         for (std::int32_t string = 0; string < model_.tuning.stringCount(); ++string)
         {
-            paintNote(g, column, string, palette, colours);
+            paintNote(g, column, string, pixels, palette, colours);
         }
     }
 }
 
-void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, const std::int32_t string,
-                               const Palette& palette, const FretboardColours& colours) const
+juce::Rectangle<float> FretboardBoard::fillArea(const FretColumn& column, const std::int32_t string,
+                                                const PixelGrid& pixels) const
 {
-    const auto area = cellArea(column, string);
-    if (!g.clipRegionIntersects(area.getSmallestIntegerContainer()))
+    const auto row = rowOf(string);
+    const auto inset = pixels.size(static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset)));
+    const auto span = fillSpan(columnSpan(column, pixels), wireWidth(column, pixels),
+                               pixels.size(Metrics::kNoteFillGap), model_.neck.leftHanded);
+    return juce::Rectangle<float>::leftTopRightBottom(span.left,
+                                                      pixels.y(static_cast<float>(row * rowHeight())) + inset,
+                                                      span.right, pixels.y(rowLineTop(row)) - inset);
+}
+
+void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, const std::int32_t string,
+                               const PixelGrid& pixels, const Palette& palette, const FretboardColours& colours) const
+{
+    if (!g.clipRegionIntersects(cellArea(column, string).getSmallestIntegerContainer()))
     {
         return;
     }
+    const auto area = fillArea(column, string, pixels);
     const Cell cell{.string = string, .fret = column.fret};
     const auto midi = midiAt(cell);
     const auto pitchClass = theory::pitchClassOf(midi);
-    const auto byRole = roleLook(noteRole(pitchClass, model_.scale), palette, colours);
     const auto fill =
         column.playable ? cellFill(model_.selected, string, fretFromCapo(cell), midi, hoveredMidi()) : CellFill::None;
-    const auto look = lookOf(fill, byRole, palette, colours);
+    const auto look = lookOf(fill, noteRole(pitchClass, model_.scale), palette, colours);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;
     if (look.fill)
     {
-        const auto inset = static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset));
-        const auto fillArea = area.reduced(inset / 2.0f, inset);
-        if (look.raised)
-        {
-            paintFingertip(g, palette, fillArea, *look.fill);
-        }
-        else
-        {
-            g.setColour(*look.fill);
-            g.fillRoundedRectangle(fillArea, Metrics::kCellFillRadius);
-        }
+        paintNoteFill(g, palette, area, look, pixels.size(Metrics::kOutlineWidth));
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
     (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area);

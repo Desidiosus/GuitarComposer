@@ -146,6 +146,15 @@ XRange wireSpan(const XRange column, const float wireWidth, const bool leftHande
     return {.left = column.right - wireWidth, .right = column.right};
 }
 
+XRange fillSpan(const XRange column, const float wireWidth, const float gap, const bool leftHanded)
+{
+    if (leftHanded)
+    {
+        return {.left = column.left + wireWidth, .right = column.right - gap};
+    }
+    return {.left = column.left + gap, .right = column.right - wireWidth};
+}
+
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, const std::int32_t capo)
 {
     std::optional<XRange> range;

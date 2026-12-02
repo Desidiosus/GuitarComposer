@@ -51,6 +51,9 @@ std::optional<std::int32_t> fretAt(const FretboardLayout& layout, float xPos);
 /// The wire lies on the side of \p column away from the nut.
 XRange wireSpan(XRange column, float wireWidth, bool leftHanded);
 
+/// A note's fill touches its own wire and keeps \p gap from the wire before it.
+XRange fillSpan(XRange column, float wireWidth, float gap, bool leftHanded);
+
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, std::int32_t capo);
 
 } // namespace guitarcomposer::plugin

@@ -274,3 +274,16 @@ TEST_CASE("a fret wire lies on the side away from the nut", "[fretboard-layout]"
     CHECK_THAT(leftHanded.left, WithinRel(100.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.right, WithinRel(102.0f, kLayoutTolerance));
 }
+
+TEST_CASE("a note fill touches its wire and keeps a gap from the last", "[fretboard-layout]")
+{
+    constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
+    constexpr float kNutWire = 5.0f;
+    constexpr float kGap = 2.0f;
+    const auto rightHanded = fillSpan(kColumn, kNutWire, kGap, false);
+    const auto leftHanded = fillSpan(kColumn, kNutWire, kGap, true);
+    CHECK_THAT(rightHanded.left, WithinRel(102.0f, kLayoutTolerance));
+    CHECK_THAT(rightHanded.right, WithinRel(155.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.left, WithinRel(105.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.right, WithinRel(158.0f, kLayoutTolerance));
+}

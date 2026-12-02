@@ -15,7 +15,7 @@ struct FretboardColours
     juce::Colour scaleNote;
     juce::Colour rootNote;
     juce::Colour chordFill;
-    juce::Colour onChordFill;
+    juce::Colour chordOutline;
     juce::Colour playedFill;
     juce::Colour onPlayedFill;
 };
@@ -50,6 +50,11 @@ struct Palette
     juce::Colour controlHover;
     juce::Colour dim;
     juce::Colour outsideNote;
+    juce::Colour outsideChordFill;
+    juce::Colour onOutsideChordFill;
+    juce::Colour outsideChordOutline;
+    juce::Colour outsidePlayedFill;
+    juce::Colour onOutsidePlayedFill;
     juce::Colour neck;
     juce::Colour fretWire;
     juce::Colour boneNut;

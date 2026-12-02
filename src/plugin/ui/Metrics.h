@@ -69,6 +69,7 @@ struct Metrics
     static constexpr std::int32_t kNutColumnWidth = 34;
     static constexpr std::int32_t kNoteCellWidth = 26;
     static constexpr std::int32_t kNoteCellInset = 3;
+    static constexpr float kNoteFillGap = 2.0f;
     static constexpr std::int32_t kFretMinPadding = 4;
     static constexpr float kNoteFontSize = 11.0f;
     static constexpr float kFretWireWidth = 2.0f;

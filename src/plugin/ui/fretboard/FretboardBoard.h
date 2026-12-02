@@ -90,9 +90,11 @@ class FretboardBoard final : public juce::Component
     void paintBlockedFrets(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintRowLines(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintWires(juce::Graphics& g, const PixelGrid& pixels) const;
-    void paintNotes(juce::Graphics& g) const;
-    void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const Palette& palette,
-                   const FretboardColours& colours) const;
+    [[nodiscard]] juce::Rectangle<float> fillArea(const FretColumn& column, std::int32_t string,
+                                                  const PixelGrid& pixels) const;
+    void paintNotes(juce::Graphics& g, const PixelGrid& pixels) const;
+    void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const PixelGrid& pixels,
+                   const Palette& palette, const FretboardColours& colours) const;
     void paintCapoBar(juce::Graphics& g) const;
     void paintInlays(juce::Graphics& g) const;
     void paintFretNumbers(juce::Graphics& g) const;
