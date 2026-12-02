@@ -21,6 +21,7 @@ namespace guitarcomposer::plugin
 
 struct Palette;
 struct FretboardColours;
+struct PixelGrid;
 
 struct FretboardModel
 {
@@ -82,8 +83,13 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] const juce::MouseCursor& editCursor(FretEdit edit);
     void rehover();
 
-    void paintColumns(juce::Graphics& g) const;
-    void paintRowLines(juce::Graphics& g) const;
+    [[nodiscard]] juce::Rectangle<float> neckArea(const PixelGrid& pixels) const;
+    [[nodiscard]] juce::Rectangle<float> columnArea(const FretColumn& column, const PixelGrid& pixels) const;
+    [[nodiscard]] juce::Rectangle<float> wireArea(const FretColumn& column, const PixelGrid& pixels) const;
+    [[nodiscard]] float rowLineTop(std::int32_t row) const;
+    void paintBlockedFrets(juce::Graphics& g, const PixelGrid& pixels) const;
+    void paintRowLines(juce::Graphics& g, const PixelGrid& pixels) const;
+    void paintWires(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintNotes(juce::Graphics& g) const;
     void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const Palette& palette,
                    const FretboardColours& colours) const;

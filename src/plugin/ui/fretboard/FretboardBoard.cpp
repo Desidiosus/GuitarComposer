@@ -68,6 +68,11 @@ bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
     return changed == current;
 }
 
+XRange columnSpan(const FretColumn& column, const PixelGrid& pixels)
+{
+    return {.left = pixels.x(column.left), .right = pixels.x(column.left + column.width)};
+}
+
 } // namespace
 
 FretboardBoard::FretboardBoard()
@@ -318,41 +323,82 @@ void FretboardBoard::mouseDown(const juce::MouseEvent& event)
 
 void FretboardBoard::paint(juce::Graphics& g)
 {
-    paintSunkenNeck(g, paletteOf(*this), getLocalBounds().withHeight(boardHeight()).toFloat());
-    paintColumns(g);
-    paintRowLines(g);
+    const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto neck = neckArea(pixels);
+    paintSunkenNeck(g, palette, neck);
+    paintBlockedFrets(g, pixels);
+    paintRowLines(g, pixels);
+    paintWires(g, pixels);
+    paintNeckShadow(g, palette, neck);
     paintNotes(g);
     paintCapoBar(g);
     paintInlays(g);
     paintFretNumbers(g);
 }
 
-void FretboardBoard::paintColumns(juce::Graphics& g) const
+juce::Rectangle<float> FretboardBoard::neckArea(const PixelGrid& pixels) const
 {
-    const auto& palette = paletteOf(*this);
-    const auto height = static_cast<float>(boardHeight());
-    const bool wireOnRight = !model_.neck.leftHanded;
+    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(0.0f), pixels.y(0.0f), pixels.x(layout_.width),
+                                                      pixels.y(static_cast<float>(boardHeight())));
+}
+
+juce::Rectangle<float> FretboardBoard::columnArea(const FretColumn& column, const PixelGrid& pixels) const
+{
+    const auto span = columnSpan(column, pixels);
+    return neckArea(pixels).withLeft(span.left).withRight(span.right);
+}
+
+juce::Rectangle<float> FretboardBoard::wireArea(const FretColumn& column, const PixelGrid& pixels) const
+{
+    const auto width = pixels.size(column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth);
+    const auto wire = wireSpan(columnSpan(column, pixels), width, model_.neck.leftHanded);
+    return neckArea(pixels).withLeft(wire.left).withRight(wire.right);
+}
+
+float FretboardBoard::rowLineTop(const std::int32_t row) const
+{
+    return static_cast<float>((row + 1) * rowHeight()) - Metrics::kOutlineWidth;
+}
+
+void FretboardBoard::paintBlockedFrets(juce::Graphics& g, const PixelGrid& pixels) const
+{
+    g.setColour(paletteOf(*this).blockedFret);
     for (const auto& column : layout_.columns)
     {
-        const juce::Rectangle area(column.left, 0.0f, column.width, height);
         if (!column.playable)
         {
-            g.setColour(palette.blockedFret);
-            g.fillRect(area);
+            g.fillRect(columnArea(column, pixels));
         }
-        const float wireWidth = column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth;
-        const float wireX = wireOnRight ? area.getRight() - wireWidth : area.getX();
-        g.setColour(column.isNut ? palette.boneNut : palette.fretWire);
-        g.fillRect(juce::Rectangle(wireX, 0.0f, wireWidth, height));
     }
 }
 
-void FretboardBoard::paintRowLines(juce::Graphics& g) const
+void FretboardBoard::paintRowLines(juce::Graphics& g, const PixelGrid& pixels) const
 {
+    const auto neck = neckArea(pixels);
+    const auto thickness = pixels.size(Metrics::kOutlineWidth);
     g.setColour(paletteOf(*this).outline);
-    for (std::int32_t row = 1; row <= model_.tuning.stringCount(); ++row)
+    for (std::int32_t row = 0; row < model_.tuning.stringCount(); ++row)
     {
-        g.drawHorizontalLine(row * rowHeight() - 1, 0.0f, layout_.width);
+        g.fillRect(neck.withTop(pixels.y(rowLineTop(row))).withHeight(thickness));
+    }
+}
+
+void FretboardBoard::paintWires(juce::Graphics& g, const PixelGrid& pixels) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto highlightWidth = pixels.size(Metrics::kOutlineWidth);
+    for (const auto& column : layout_.columns)
+    {
+        const auto wire = wireArea(column, pixels);
+        if (!column.isNut)
+        {
+            const auto highlightX = model_.neck.leftHanded ? wire.getRight() : wire.getX() - highlightWidth;
+            g.setColour(palette.bevelLight);
+            g.fillRect(wire.withX(highlightX).withWidth(highlightWidth));
+        }
+        g.setColour(column.isNut ? palette.boneNut : palette.fretWire);
+        g.fillRect(wire);
     }
 }
 

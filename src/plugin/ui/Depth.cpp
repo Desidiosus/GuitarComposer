@@ -234,6 +234,10 @@ void paintSunkenNeck(juce::Graphics& g, const Palette& palette, const juce::Rect
     paintLitEdgeBelow(g, neck, Metrics::kCellFillRadius, palette.bevelLight);
     g.setColour(palette.neck);
     g.fillRoundedRectangle(neck, Metrics::kCellFillRadius);
+}
+
+void paintNeckShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> neck)
+{
     paintInnerShadow(g, neck, Metrics::kCellFillRadius, palette.bevelDark, kNeckShadow);
 }
 

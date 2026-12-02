@@ -137,6 +137,15 @@ std::optional<std::int32_t> fretAt(const FretboardLayout& layout, const float xP
     return hit->fret;
 }
 
+XRange wireSpan(const XRange column, const float wireWidth, const bool leftHanded)
+{
+    if (leftHanded)
+    {
+        return {.left = column.left, .right = column.left + wireWidth};
+    }
+    return {.left = column.right - wireWidth, .right = column.right};
+}
+
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, const std::int32_t capo)
 {
     std::optional<XRange> range;

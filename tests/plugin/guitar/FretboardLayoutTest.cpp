@@ -262,3 +262,15 @@ TEST_CASE("a wide range can keep its right edge in view", "[fretboard-layout]")
     CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange, KeptEdge::Right),
                WithinRel(kWideRange.right - kNarrowView, kLayoutTolerance));
 }
+
+TEST_CASE("a fret wire lies on the side away from the nut", "[fretboard-layout]")
+{
+    constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
+    constexpr float kWire = 2.0f;
+    const auto rightHanded = wireSpan(kColumn, kWire, false);
+    const auto leftHanded = wireSpan(kColumn, kWire, true);
+    CHECK_THAT(rightHanded.left, WithinRel(158.0f, kLayoutTolerance));
+    CHECK_THAT(rightHanded.right, WithinRel(160.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.left, WithinRel(100.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.right, WithinRel(102.0f, kLayoutTolerance));
+}
