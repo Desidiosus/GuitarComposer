@@ -240,7 +240,9 @@ void ScaleBar::showColourMenu()
         }
         menu.addSubMenu(textOf(familyName(family)), colours, true, nullptr, familyOf(model_.colour) == family);
     }
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(chipType_.get()),
+    menu.showMenuAsync(juce::PopupMenu::Options()
+                           .withTargetComponent(chipType_.get())
+                           .withInitiallySelectedItem(menuIdOf(model_.colour)),
                        [safe = SafePointer(this)](const std::int32_t chosen)
                        {
                            if (safe != nullptr && chosen != 0)
