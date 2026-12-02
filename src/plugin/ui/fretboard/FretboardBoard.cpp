@@ -64,7 +64,15 @@ NoteLook lookOf(const CellFill fill, const NoteRole role, const Palette& palette
                 .underlined = byRole.underlined,
                 .raised = true};
     case CellFill::Hovered:
-        return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold, .underlined = byRole.underlined};
+        if (role == NoteRole::Outside)
+        {
+            return {.fill = palette.outsideHoverCell, .outline = palette.parchment, .text = palette.bone};
+        }
+        return {.fill = colours.hoverCell,
+                .outline = colours.hoverOutline,
+                .text = palette.bone,
+                .bold = byRole.bold,
+                .underlined = byRole.underlined};
     case CellFill::ChordPitch:
         if (role == NoteRole::Outside)
         {
