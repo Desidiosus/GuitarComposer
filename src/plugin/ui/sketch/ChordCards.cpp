@@ -21,8 +21,19 @@ constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kChordCardGap = 4;
 constexpr std::int32_t kCardTextInset = 8;
 constexpr std::int32_t kDragThreshold = 4;
-constexpr float kCardCornerRadius = 4.0f;
-constexpr float kCardHoverBrightness = 0.15f;
+
+void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
+                   const bool isMouseOver)
+{
+    g.setColour(isMouseOver ? colours.hoverFill : colours.fill);
+    g.fillRoundedRectangle(area, Metrics::kControlRadius);
+    if (colours.outline)
+    {
+        g.setColour(*colours.outline);
+        g.drawRoundedRectangle(area.reduced(Metrics::kOutlineWidth / 2),
+                               Metrics::kControlRadius - Metrics::kOutlineWidth / 2, Metrics::kOutlineWidth);
+    }
+}
 
 } // namespace
 
@@ -44,18 +55,17 @@ class ChordCards::Card final : public Component
 
     void paint(juce::Graphics& g) override
     {
-        const auto [fill, name, numeral] = chordColours(paletteOf(*this), chip().fit);
+        const auto colours = chordColours(paletteOf(*this), chip().fit);
         auto area = getLocalBounds().toFloat();
-        g.setColour(isMouseOver() ? fill.brighter(kCardHoverBrightness) : fill);
-        g.fillRoundedRectangle(area, kCardCornerRadius);
+        paintChipFill(g, colours, area, isMouseOver());
 
         area = area.reduced(static_cast<float>(widthForFont(*this, kCardTextInset)),
                             static_cast<float>(widthForFont(*this, Metrics::kTwoLineInset)));
         const auto nameArea = area.removeFromTop(area.getHeight() / 2.0f);
-        g.setColour(name);
+        g.setColour(colours.name);
         g.setFont(chordNameFont(*this));
         g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
-        g.setColour(numeral);
+        g.setColour(colours.numeral);
         paintNumeral(g, chip().numeral, area, numeralFont(*this), juce::Justification::centredLeft);
     }
 

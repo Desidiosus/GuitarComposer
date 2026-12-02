@@ -5,6 +5,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -14,6 +15,8 @@ struct ChordColours
     juce::Colour fill;
     juce::Colour name;
     juce::Colour numeral;
+    juce::Colour hoverFill{};
+    std::optional<juce::Colour> outline{};
 };
 
 ChordColours chordColours(const Palette& palette, ScaleFit fit);
