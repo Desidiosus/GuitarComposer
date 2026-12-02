@@ -20,6 +20,9 @@ namespace
 
 const Hint kBoardHint{.label = "Fretboard", .text = "Click a note to hear it."};
 constexpr std::int32_t kCursorSize = 24;
+constexpr float kPearlWhiteMix = 0.6f;
+constexpr float kPearlShineCentre = 0.35f;
+constexpr float kPearlShineReach = 0.7f;
 
 struct NoteLook
 {
@@ -106,6 +109,15 @@ void paintNoteFill(juce::Graphics& g, const Palette& palette, const juce::Rectan
         g.setColour(*look.outline);
         g.drawRoundedRectangle(area.reduced(lineWidth / 2.0f), Metrics::kCellFillRadius - lineWidth / 2.0f, lineWidth);
     }
+}
+
+void paintPearl(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Colour inlay)
+{
+    const auto shineCentre = area.getRelativePoint(kPearlShineCentre, kPearlShineCentre);
+    const auto shineEnd = shineCentre.translated(area.getWidth() * kPearlShineReach, 0.0f);
+    const auto shine = inlay.interpolatedWith(juce::Colours::white, kPearlWhiteMix);
+    g.setGradientFill(juce::ColourGradient(shine, shineCentre, inlay, shineEnd, true));
+    g.fillEllipse(area);
 }
 
 bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
@@ -385,7 +397,7 @@ void FretboardBoard::paint(juce::Graphics& g)
     paintNeckShadow(g, palette, neck);
     paintNotes(g, pixels);
     paintCapoBar(g);
-    paintInlays(g);
+    paintInlays(g, pixels);
     paintFretNumbers(g);
 }
 
@@ -528,21 +540,24 @@ void FretboardBoard::paintCapoBar(juce::Graphics& g) const
     g.fillRoundedRectangle(bar, width / 2.0f);
 }
 
-void FretboardBoard::paintInlays(juce::Graphics& g) const
+void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) const
 {
     const auto rowTop = static_cast<float>(boardHeight());
     const auto rowHeightPx = static_cast<float>(widthForFont(*this, Metrics::kInlayRowHeight));
     const auto centreY = rowTop + rowHeightPx / 2.0f;
-    g.setColour(paletteOf(*this).inlay);
+    const auto size = pixels.size(Metrics::kInlayDotSize);
+    const auto& inlay = paletteOf(*this).inlay;
     for (const auto& column : layout_.columns)
     {
-        const auto centreX = column.left + column.width / 2.0f;
+        const auto span = columnSpan(column, pixels);
+        const auto centreX = (span.left + span.right) / 2.0f;
         const auto middleDot = static_cast<float>(column.inlayDots - 1) / 2.0f;
         for (std::int32_t dot = 0; dot < column.inlayDots; ++dot)
         {
             const float x =
                 centreX + (static_cast<float>(dot) - middleDot) * (Metrics::kInlayDotSize + Metrics::kInlayDotGap);
-            g.fillEllipse(juce::Rectangle(Metrics::kInlayDotSize, Metrics::kInlayDotSize).withCentre({x, centreY}));
+            const juce::Rectangle pearl(pixels.x(x - size / 2.0f), pixels.y(centreY - size / 2.0f), size, size);
+            paintPearl(g, pearl, inlay);
         }
     }
 }

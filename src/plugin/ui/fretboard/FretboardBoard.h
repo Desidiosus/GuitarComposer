@@ -97,7 +97,7 @@ class FretboardBoard final : public juce::Component
     void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const PixelGrid& pixels,
                    const Palette& palette, const FretboardColours& colours) const;
     void paintCapoBar(juce::Graphics& g) const;
-    void paintInlays(juce::Graphics& g) const;
+    void paintInlays(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintFretNumbers(juce::Graphics& g) const;
 
     FretboardModel model_;
