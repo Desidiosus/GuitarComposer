@@ -9,20 +9,39 @@
 namespace guitarcomposer::plugin
 {
 
+namespace
+{
+
+juce::Colour iconColour(const Palette& palette, const IconButtonState& state, const bool looksOpen)
+{
+    if (!state.enabled)
+    {
+        return palette.parchment.withMultipliedAlpha(Metrics::kDisabledAlpha);
+    }
+    if (looksOpen)
+    {
+        return palette.onToggleOn;
+    }
+    return state.highlighted ? palette.bone : palette.parchment;
+}
+
+} // namespace
+
 void paintIconButton(juce::Graphics& g, const juce::Component& button, const juce::Path& icon,
                      const IconButtonStyle& style, const IconButtonState& state)
 {
     const auto& palette = paletteOf(button);
     const auto area = button.getLocalBounds().toFloat();
-    const bool on = state.enabled && state.on;
-    const bool held = state.enabled && style.showsPressed && state.pressed;
+    const bool looksOpen = state.enabled && (state.on || state.pressed);
     const bool hovered = state.enabled && state.highlighted;
-    const auto face = on || held ? palette.toggleOn : hovered ? palette.controlHover : palette.control;
-    g.setColour(face);
-    g.fillRoundedRectangle(area, style.cornerRadius);
+    if (looksOpen || hovered)
+    {
+        g.setColour(looksOpen ? palette.toggleOn : palette.controlHover);
+        g.fillRoundedRectangle(area, Metrics::kControlRadius);
+    }
 
     const float iconSize = std::min(area.getWidth(), area.getHeight()) * style.iconScale;
-    g.setColour(on ? palette.onToggleOn : state.enabled ? palette.bone : palette.parchment);
+    g.setColour(iconColour(palette, state, looksOpen));
     fillIcon(g, icon, area.withSizeKeepingCentre(iconSize, iconSize));
 }
 

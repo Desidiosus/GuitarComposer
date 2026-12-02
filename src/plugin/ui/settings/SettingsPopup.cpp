@@ -15,8 +15,7 @@ namespace
 {
 
 constexpr float kCloseIconSize = 17.0f;
-constexpr IconButtonStyle kCloseButtonStyle{.cornerRadius = Metrics::kCornerRadius - 2,
-                                            .iconScale = kCloseIconSize / Metrics::kSmallButtonSize};
+constexpr IconButtonStyle kCloseButtonStyle{.iconScale = kCloseIconSize / Metrics::kSmallButtonSize};
 constexpr std::int32_t kInactiveTabDrop = 3;
 
 class RaisedTabButton final : public juce::TabBarButton

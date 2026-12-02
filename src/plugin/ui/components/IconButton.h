@@ -10,15 +10,12 @@ namespace guitarcomposer::plugin
 
 struct IconButtonStyle
 {
-    float cornerRadius = 0.0f;
     float iconScale = 1.0f;
-    bool showsPressed = false;
 };
 
-inline constexpr IconButtonStyle kBarButtonStyle{.cornerRadius = Metrics::kCornerRadius, .iconScale = 0.95f};
+inline constexpr IconButtonStyle kBarButtonStyle{.iconScale = 0.95f};
 
-inline constexpr IconButtonStyle kToolbarButtonStyle{
-    .cornerRadius = Metrics::kCornerRadius - 1, .iconScale = 0.75f, .showsPressed = true};
+inline constexpr IconButtonStyle kToolbarButtonStyle{.iconScale = 0.75f};
 
 struct IconButtonState
 {
