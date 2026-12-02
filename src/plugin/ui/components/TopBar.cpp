@@ -105,7 +105,15 @@ TopBar::TopBar(Callbacks callbacks)
         auto menu = themedMenu(*this);
         menu.addItem("New sketch", newSketch);
         menu.addItem("Settings", settings);
-        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_));
+        menu_.setToggleState(true, juce::dontSendNotification);
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&menu_),
+                           [safe = SafePointer(this)](std::int32_t)
+                           {
+                               if (safe != nullptr)
+                               {
+                                   safe->menu_.setToggleState(false, juce::dontSendNotification);
+                               }
+                           });
     };
     undo_.onClick = std::move(callbacks.undo);
     redo_.onClick = std::move(callbacks.redo);
