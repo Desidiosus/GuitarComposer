@@ -19,7 +19,6 @@ namespace
 
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kChordCardGap = 4;
-constexpr std::int32_t kCardTextInset = 8;
 constexpr std::int32_t kDragThreshold = 4;
 
 void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
@@ -56,17 +55,18 @@ class ChordCards::Card final : public Component
     void paint(juce::Graphics& g) override
     {
         const auto colours = chordColours(paletteOf(*this), chip().fit);
-        auto area = getLocalBounds().toFloat();
-        paintChipFill(g, colours, area, isMouseOver());
+        paintChipFill(g, colours, getLocalBounds().toFloat(), isMouseOver());
 
-        area = area.reduced(static_cast<float>(widthForFont(*this, kCardTextInset)),
-                            static_cast<float>(widthForFont(*this, Metrics::kTwoLineInset)));
-        const auto nameArea = area.removeFromTop(area.getHeight() / 2.0f);
+        auto text = getLocalBounds().reduced(widthForFont(*this, Metrics::kScaleChipSidePadding),
+                                             widthForFont(*this, Metrics::kScaleChipTopPadding));
+        const auto nameArea = text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNameHeight));
+        text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNumeralGap));
+        const auto numeralArea = text.withHeight(widthForFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
         g.setColour(colours.name);
         g.setFont(chordNameFont(*this));
         g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
         g.setColour(colours.numeral);
-        paintNumeral(g, chip().numeral, area, numeralFont(*this), juce::Justification::centredLeft);
+        paintNumeral(g, chip().numeral, numeralArea, numeralFont(*this), juce::Justification::centredLeft);
     }
 
     void mouseDown(const juce::MouseEvent&) override
