@@ -25,7 +25,6 @@ std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);
-void drawCloseIcon(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, float lineWidth);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);

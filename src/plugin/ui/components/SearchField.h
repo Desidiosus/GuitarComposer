@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/ui/Hint.h"
+#include "plugin/ui/components/IconButton.h"
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -19,22 +20,13 @@ class SearchField final : public juce::Component
     void parentHierarchyChanged() override;
 
   private:
-    class ClearButton final : public juce::Button
-    {
-      public:
-        ClearButton();
-
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-    };
-
     void textChanged();
     void clear();
 
     juce::String placeholder_;
     std::function<void(const juce::String&)> changed_;
     juce::TextEditor editor_;
-    ClearButton clear_;
+    IconButton clear_;
 };
 
 } // namespace guitarcomposer::plugin

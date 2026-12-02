@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
-#include "BinaryData.h"
-
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -57,12 +55,6 @@ void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Recta
     const auto side = std::min(area.getWidth(), area.getHeight());
     const auto square = area.withSizeKeepingCentre(side, side);
     g.fillPath(icon, juce::AffineTransform::scale(side).translated(square.getPosition()));
-}
-
-void drawCloseIcon(const juce::Graphics& g, const juce::Rectangle<float> area)
-{
-    static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
-    fillIcon(g, kIcon, area);
 }
 
 juce::Path topRoundedEdge(const juce::Rectangle<float> area)

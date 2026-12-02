@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/SearchField.h"
 
+#include "BinaryData.h"
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -11,22 +13,14 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kClearCrossInset = 0.15f;
+constexpr std::int32_t kEditorBorder = 1;
+constexpr IconButtonStyle kClearButtonStyle{.buttonSize = Metrics::kControlHeight - 2 * kEditorBorder};
 
 } // namespace
 
-SearchField::ClearButton::ClearButton() : Button("Clear search") {}
-
-void SearchField::ClearButton::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat();
-    g.setColour(isMouseOver ? palette.bone : palette.parchment);
-    drawCloseIcon(g, area.reduced(area.getWidth() * kClearCrossInset));
-}
-
 SearchField::SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> changed)
-    : placeholder_(std::move(placeholder)), changed_(std::move(changed))
+    : placeholder_(std::move(placeholder)), changed_(std::move(changed)),
+      clear_("Clear search", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kClearButtonStyle)
 {
     editor_.setJustification(juce::Justification::centredLeft);
     editor_.setIndents(Metrics::kGap, 0);
@@ -44,8 +38,8 @@ void SearchField::resized()
 {
     auto area = getLocalBounds();
     editor_.setBounds(area);
-    editor_.setBorder({1, 1, 1, area.getHeight()});
-    clear_.setBounds(area.removeFromRight(area.getHeight()));
+    editor_.setBorder({kEditorBorder, kEditorBorder, kEditorBorder, area.getHeight()});
+    clear_.setBounds(area.removeFromRight(area.getHeight()).reduced(kEditorBorder));
 }
 
 void SearchField::lookAndFeelChanged()
