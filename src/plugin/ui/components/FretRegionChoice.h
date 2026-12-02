@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
+#include "plugin/ui/components/NumberWell.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <cstdint>
@@ -37,9 +38,9 @@ class FretRegionChoice final : public SettingControl
     [[nodiscard]] std::int32_t lowestHighFret() const;
     [[nodiscard]] bool isWholeRange() const;
 
-    juce::Label lowField_;
+    NumberWell lowField_;
     juce::Slider range_{juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox};
-    juce::Label highField_;
+    NumberWell highField_;
 };
 
 } // namespace guitarcomposer::plugin

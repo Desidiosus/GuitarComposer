@@ -22,11 +22,6 @@ const juce::Path& arrowIcon()
     return kIcon;
 }
 
-juce::Rectangle<float> wellOf(const juce::Rectangle<float> area)
-{
-    return area.withTrimmedBottom(Metrics::kOutlineWidth);
-}
-
 } // namespace
 
 void showFieldProblem(juce::Component& field, const bool problem)
@@ -50,6 +45,11 @@ FieldEdge fieldEdgeOf(const juce::Component& field)
 
 FieldLook::FieldLook(const Palette& palette, const float fontScale) : palette_(palette), fontScale_(fontScale) {}
 
+juce::Rectangle<float> FieldLook::wellArea(const juce::Rectangle<float> area)
+{
+    return area.withTrimmedBottom(Metrics::kOutlineWidth);
+}
+
 float FieldLook::scaled(const float pixels) const
 {
     return std::round(pixels * fontScale_);
@@ -57,7 +57,7 @@ float FieldLook::scaled(const float pixels) const
 
 void FieldLook::paintWell(juce::Graphics& g, const juce::Rectangle<float> area) const
 {
-    paintSunkenField(g, palette_, wellOf(area));
+    paintSunkenField(g, palette_, wellArea(area));
 }
 
 void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, const FieldEdge edge) const
@@ -68,12 +68,12 @@ void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, 
     }
     const auto width = edge == FieldEdge::Problem ? Metrics::kProblemOutlineWidth : Metrics::kOutlineWidth;
     g.setColour(edge == FieldEdge::Problem ? palette_.errorRed : palette_.focus);
-    g.drawRoundedRectangle(wellOf(area).reduced(width / 2), Metrics::kControlRadius - width / 2, width);
+    g.drawRoundedRectangle(wellArea(area).reduced(width / 2), Metrics::kControlRadius - width / 2, width);
 }
 
 juce::Rectangle<float> FieldLook::arrowColumn(const juce::Rectangle<float> area) const
 {
-    return wellOf(area)
+    return wellArea(area)
         .withTrimmedRight(scaled(Metrics::kFieldInset))
         .removeFromRight(scaled(Metrics::kDropdownArrowWidth));
 }
@@ -89,7 +89,7 @@ void FieldLook::paintDropdown(juce::Graphics& g, const juce::Rectangle<float> ar
 
 juce::Rectangle<float> FieldLook::dropdownValueArea(const juce::Rectangle<float> area) const
 {
-    return wellOf(area)
+    return wellArea(area)
         .withTrimmedLeft(Metrics::kOutlineWidth + scaled(Metrics::kFieldInset))
         .withRight(arrowColumn(area).getX());
 }

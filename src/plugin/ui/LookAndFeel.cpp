@@ -6,6 +6,7 @@
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/NumberWell.h"
 
 #include <array>
 #include <cmath>
@@ -84,7 +85,6 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColourScheme(schemeFor(*current_));
     setColour(juce::TextEditor::highlightColourId, current_->choiceOn);
     setColour(juce::TextEditor::highlightedTextColourId, current_->onChoiceOn);
-    setColour(juce::Slider::textBoxHighlightColourId, current_->choiceOn);
     setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
 }
 
@@ -126,11 +126,10 @@ juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
     return fontOf(Metrics::kFontSize * fontScale_, weight);
 }
 
-juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
+juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider&)
 {
-    auto* box = LookAndFeel_V4::createSliderTextBox(slider);
+    auto* box = new NumberWell();
     box->setFont(controlFont());
-    box->onEditorShow = [box] { centreTextVertically(*box->getCurrentTextEditor(), juce::Justification::centred); };
     return box;
 }
 

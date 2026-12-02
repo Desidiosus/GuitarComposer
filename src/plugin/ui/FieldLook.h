@@ -25,6 +25,7 @@ class FieldLook
   public:
     FieldLook(const Palette& palette, float fontScale);
 
+    [[nodiscard]] static juce::Rectangle<float> wellArea(juce::Rectangle<float> area);
     void paintWell(juce::Graphics& g, juce::Rectangle<float> area) const;
     void paintEdge(juce::Graphics& g, juce::Rectangle<float> area, FieldEdge edge) const;
     void paintDropdown(juce::Graphics& g, juce::Rectangle<float> area, const juce::Component& field) const;

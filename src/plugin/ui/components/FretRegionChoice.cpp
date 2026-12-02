@@ -42,14 +42,12 @@ FretRegionChoice::FretRegionChoice()
 void FretRegionChoice::setUpField(juce::Label& field, std::function<void(std::int32_t)> commitFret)
 {
     field.setEditable(true, false, false);
-    field.setJustificationType(juce::Justification::centred);
     field.setMouseCursor(juce::MouseCursor::IBeamCursor);
     field.onEditorShow = [&field]
     {
         if (auto* editor = field.getCurrentTextEditor())
         {
             editor->setInputRestrictions(kFretDigits, "0123456789");
-            centreTextVertically(*editor, juce::Justification::centred);
         }
     };
     field.onTextChange = [this, &field, commitFret = std::move(commitFret)] { commitTyped(field, commitFret); };

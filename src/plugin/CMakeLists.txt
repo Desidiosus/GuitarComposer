@@ -109,6 +109,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/SegmentedChoice.cpp
     ui/components/SwatchMenu.cpp
     ui/components/SearchField.cpp
+    ui/components/NumberWell.cpp
     ui/components/Switch.cpp
     ui/components/NumberStepper.cpp
     ui/components/NumeralPaint.cpp
