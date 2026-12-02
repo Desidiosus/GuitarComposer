@@ -77,9 +77,15 @@ std::int32_t MenuLook::minTileWidth() const
     return scaled(Metrics::kMenuMinWidth) - 2 * Metrics::kMenuInset;
 }
 
-std::int32_t MenuLook::textStart(const MenuRow& row) const
+std::int32_t MenuLook::leadWidth(const MenuRow& row) const
 {
     return scaled(row.hasTickColumn ? Metrics::kMenuTickColumnWidth : Metrics::kMenuTextInset);
+}
+
+std::int32_t MenuLook::textStart(const MenuRow& row) const
+{
+    const auto swatch = row.hasSwatchColumn ? scaled(Metrics::kMenuSwatchSize) + scaled(Metrics::kGap) : 0;
+    return leadWidth(row) + swatch;
 }
 
 std::int32_t MenuLook::rowWidth(const MenuRow& row) const
@@ -114,7 +120,12 @@ void MenuLook::paintRow(juce::Graphics& g, const juce::Rectangle<std::int32_t> t
     if (row.ticked && row.hasTickColumn)
     {
         g.setColour(ink);
-        fillIcon(g, tickIcon(), iconBox(tile.withWidth(textStart(row))));
+        fillIcon(g, tickIcon(), iconBox(tile.withWidth(leadWidth(row))));
+    }
+    if (row.swatch && row.hasSwatchColumn)
+    {
+        g.setColour(row.swatch->withMultipliedAlpha(alpha));
+        fillSwatch(g, tile.withTrimmedLeft(leadWidth(row)).withWidth(scaled(Metrics::kMenuSwatchSize)).toFloat());
     }
     if (row.hasSubMenu)
     {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include "plugin/ui/MenuLook.h"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -35,6 +36,11 @@ const Palette& paletteOf(const juce::Component& component)
     return paletteFor(ColourTheme::Dark);
 }
 
+MenuLook menuLookOf(const juce::Component& component)
+{
+    return {paletteOf(component), fontScaleOf(component)};
+}
+
 std::int32_t textWidth(const juce::Font& font, const juce::String& text)
 {
     return juce::GlyphArrangement::getStringWidthInt(font, text);
@@ -55,6 +61,12 @@ void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Recta
     const auto side = std::min(area.getWidth(), area.getHeight());
     const auto square = area.withSizeKeepingCentre(side, side);
     g.fillPath(icon, juce::AffineTransform::scale(side).translated(square.getPosition()));
+}
+
+void fillSwatch(const juce::Graphics& g, const juce::Rectangle<float> area)
+{
+    const auto side = std::min(area.getWidth(), area.getHeight());
+    g.fillRoundedRectangle(area.withSizeKeepingCentre(side, side), Metrics::kSwatchCornerRadius);
 }
 
 juce::Path topRoundedEdge(const juce::Rectangle<float> area)

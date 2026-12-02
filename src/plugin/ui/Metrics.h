@@ -46,6 +46,8 @@ struct Metrics
     static constexpr std::int32_t kMenuSubmenuArrowInset = 6;
     static constexpr std::int32_t kMenuSeparatorGap = 4;
     static constexpr std::int32_t kMenuSeparatorThickness = 1;
+    static constexpr std::int32_t kMenuSwatchSize = 13;
+    static constexpr float kSwatchCornerRadius = 2.0f;
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;
     static constexpr float kRangeTrackHeight = 4.0f;
