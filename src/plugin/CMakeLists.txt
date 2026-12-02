@@ -95,6 +95,7 @@ target_sources(GuitarComposer PRIVATE
     ui/LookAndFeel.cpp
     ui/Palette.cpp
     ui/MenuLook.cpp
+    ui/FieldLook.cpp
     ui/Depth.cpp
     ui/Theme.cpp
     ui/Hint.cpp

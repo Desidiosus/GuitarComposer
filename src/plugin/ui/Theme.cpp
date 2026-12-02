@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 
 #include <algorithm>
@@ -40,6 +41,11 @@ const Palette& paletteOf(const juce::Component& component)
 MenuLook menuLookOf(const juce::Component& component)
 {
     return {paletteOf(component), fontScaleOf(component)};
+}
+
+FieldLook fieldLookOf(const juce::Component& component)
+{
+    return FieldLook(paletteOf(component));
 }
 
 std::int32_t textWidth(const juce::Font& font, const juce::String& text)

@@ -3,6 +3,7 @@
 
 #include "plugin/Utf8Text.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/Theme.h"
 
 #include <utility>
@@ -173,25 +174,14 @@ void ChordField::checkAfterPause()
 
 void ChordField::showProblem(const std::string& message)
 {
-    style(true);
+    showFieldProblem(*this, true);
     popup_.show(*this, textOf(message));
 }
 
 void ChordField::clearProblem()
 {
     popup_.dismiss();
-    style(false);
-}
-
-void ChordField::style(const bool problem)
-{
-    const auto& palette = paletteOf(*this);
-    const auto frame = problem ? palette.errorRed : palette.focus;
-    setColour(backgroundColourId, palette.ebony);
-    setColour(textColourId, palette.bone);
-    setColour(outlineColourId, frame);
-    setColour(focusedOutlineColourId, frame);
-    repaint();
+    showFieldProblem(*this, false);
 }
 
 } // namespace guitarcomposer::plugin

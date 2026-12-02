@@ -26,6 +26,7 @@ struct Palette
 {
     juce::Colour rosewood;
     juce::Colour ebony;
+    juce::Colour well;
     juce::Colour panel;
     juce::Colour barTop;
     juce::Colour barBottom;

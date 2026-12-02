@@ -23,7 +23,6 @@ SearchField::SearchField(juce::String placeholder, const Hint& hint, std::functi
       clear_("Clear search", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kClearButtonStyle)
 {
     editor_.setJustification(juce::Justification::centredLeft);
-    editor_.setIndents(Metrics::kGap, 0);
     editor_.onTextChange = [this] { textChanged(); };
     editor_.onEscapeKey = [this] { clear(); };
     setHint(editor_, hint);
@@ -45,6 +44,7 @@ void SearchField::resized()
 void SearchField::lookAndFeelChanged()
 {
     editor_.applyFontToAllText(textFont(*this));
+    editor_.setIndents(widthForFont(*this, Metrics::kFieldInset), 0);
     editor_.setTextToShowWhenEmpty(placeholder_, paletteOf(*this).parchment);
 }
 

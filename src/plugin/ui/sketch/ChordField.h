@@ -53,7 +53,6 @@ class ChordField final : public juce::TextEditor
     void checkAfterPause();
     void showProblem(const std::string& message);
     void clearProblem();
-    void style(bool problem);
 
     Callbacks callbacks_;
     ErrorPopup popup_;

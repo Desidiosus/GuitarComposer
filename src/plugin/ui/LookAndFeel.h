@@ -19,6 +19,7 @@ enum class FontWeight : std::uint8_t
 
 struct Typefaces;
 class MenuLook;
+class FieldLook;
 
 juce::Font fontOf(float emPixels, FontWeight weight);
 
@@ -37,6 +38,10 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
                           juce::Slider& slider) override;
     juce::Label* createSliderTextBox(juce::Slider& slider) override;
     juce::Font getComboBoxFont(juce::ComboBox& box) override;
+    void fillTextEditorBackground(juce::Graphics& g, std::int32_t width, std::int32_t height,
+                                  juce::TextEditor& editor) override;
+    void drawTextEditorOutline(juce::Graphics& g, std::int32_t width, std::int32_t height,
+                               juce::TextEditor& editor) override;
     std::int32_t getPopupMenuBorderSizeWithOptions(const juce::PopupMenu::Options& options) override;
     void drawPopupMenuBackgroundWithOptions(juce::Graphics& g, std::int32_t width, std::int32_t height,
                                             const juce::PopupMenu::Options& options) override;
@@ -68,6 +73,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
     void setTheme(ColourTheme theme);
     [[nodiscard]] juce::Font controlFont(FontWeight weight = FontWeight::Regular) const;
     [[nodiscard]] MenuLook menuLook() const;
+    [[nodiscard]] FieldLook fieldLook() const;
 
     juce::SharedResourcePointer<Typefaces> loadedTypefaces_;
 

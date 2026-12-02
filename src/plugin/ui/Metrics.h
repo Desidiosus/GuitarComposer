@@ -32,6 +32,8 @@ struct Metrics
     static constexpr float kLargeIconSize = 19.8f;
     // Icon sizes are type sizes. An icon's SVG canvas, margin included, is 1.15 times as wide.
     static constexpr float kIconCanvasScale = 1.15f;
+    static constexpr std::int32_t kFieldInset = 6;
+    static constexpr float kProblemOutlineWidth = 2.0f;
     static constexpr std::int32_t kScrollBarThickness = 8;
     static constexpr std::int32_t kAutoScrollMilliseconds = 40;
     static constexpr std::int32_t kWideMenuWidth = 150;

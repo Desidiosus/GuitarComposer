@@ -96,6 +96,7 @@ const auto kLightFretboardColours =
 
 const Palette kDarkPalette{.rosewood = juce::Colour(0xff16130f),
                            .ebony = juce::Colour(0xff0f0d0a),
+                           .well = juce::Colour(0xff0f0d0a),
                            .panel = juce::Colour(0xff241f1a),
                            .barTop = juce::Colour(0xff352e25),
                            .barBottom = juce::Colour(0xff2a241d),
@@ -160,6 +161,7 @@ const Palette kDarkPalette{.rosewood = juce::Colour(0xff16130f),
 
 const Palette kLightPalette{.rosewood = juce::Colour(0xffe7dcc8),
                             .ebony = juce::Colour(0xffdccfb7),
+                            .well = juce::Colour(0xffe2d5bd),
                             .panel = juce::Colour(0xfff6efe1),
                             .barTop = juce::Colour(0xfffffbf2),
                             .barBottom = juce::Colour(0xfff5eddd),

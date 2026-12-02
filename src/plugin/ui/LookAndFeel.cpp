@@ -3,6 +3,7 @@
 
 #include "BinaryData.h"
 #include "plugin/ui/Depth.h"
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
 
@@ -75,10 +76,8 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
 {
     current_ = &paletteFor(theme);
     setColourScheme(schemeFor(*current_));
-    setColour(juce::Label::backgroundWhenEditingColourId, current_->rosewood);
-    setColour(juce::Label::outlineWhenEditingColourId, current_->focus);
-    setColour(juce::TextEditor::focusedOutlineColourId, current_->focus);
     setColour(juce::TextEditor::highlightColourId, current_->choiceOn);
+    setColour(juce::TextEditor::highlightedTextColourId, current_->onChoiceOn);
     setColour(juce::Slider::textBoxHighlightColourId, current_->choiceOn);
     setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
 }
@@ -132,6 +131,23 @@ juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider& slider)
 juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)
 {
     return controlFont();
+}
+
+FieldLook ThemedLookAndFeel::fieldLook() const
+{
+    return FieldLook(*current_);
+}
+
+void ThemedLookAndFeel::fillTextEditorBackground(juce::Graphics& g, const std::int32_t width, const std::int32_t height,
+                                                 juce::TextEditor&)
+{
+    fieldLook().paintWell(g, juce::Rectangle(width, height).toFloat());
+}
+
+void ThemedLookAndFeel::drawTextEditorOutline(juce::Graphics& g, const std::int32_t width, const std::int32_t height,
+                                              juce::TextEditor& editor)
+{
+    fieldLook().paintEdge(g, juce::Rectangle(width, height).toFloat(), fieldEdgeOf(editor));
 }
 
 std::int32_t ThemedLookAndFeel::getCallOutBoxBorderSize(const juce::CallOutBox&)
