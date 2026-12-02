@@ -29,6 +29,7 @@ class FieldLook
     void paintEdge(juce::Graphics& g, juce::Rectangle<float> area, FieldEdge edge) const;
     void paintDropdown(juce::Graphics& g, juce::Rectangle<float> area, const juce::Component& field) const;
     [[nodiscard]] juce::Rectangle<float> dropdownValueArea(juce::Rectangle<float> area) const;
+    [[nodiscard]] static juce::Colour enabledColour(juce::Colour colour, bool enabled);
     [[nodiscard]] juce::Colour valueColour(bool enabled) const;
     void paintValue(juce::Graphics& g, const juce::Label& label, juce::Rectangle<float> area) const;
 

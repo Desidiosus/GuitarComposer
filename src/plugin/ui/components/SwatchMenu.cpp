@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/SwatchMenu.h"
 
-#include "BinaryData.h"
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
 
@@ -18,17 +18,10 @@ namespace
 
 constexpr std::int32_t kFirstItemId = 1;
 constexpr std::int32_t kButtonSwatchSize = 9;
-constexpr std::int32_t kChevronSize = 16;
 
 std::int32_t itemIdOf(const std::size_t index)
 {
     return kFirstItemId + static_cast<std::int32_t>(index);
-}
-
-const juce::Path& chevronIcon()
-{
-    static const auto kIcon = iconPath(BinaryData::expand_more_svg, BinaryData::expand_more_svgSize);
-    return kIcon;
 }
 
 class SwatchMenuItem final : public juce::PopupMenu::CustomComponent
@@ -120,28 +113,26 @@ void SwatchMenu::openMenu()
 
 SwatchMenu::Face::Face(SwatchMenu& menu) : Button({}), menu_(menu) {}
 
-void SwatchMenu::Face::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
+void SwatchMenu::Face::paintButton(juce::Graphics& g, bool, bool)
 {
-    const auto& palette = paletteOf(*this);
-    auto area = getLocalBounds().toFloat();
-    fillControl(g, *this, area, isMouseOver);
-    area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
-    g.setColour(palette.bone);
-    const auto chevronSize = static_cast<float>(widthForFont(*this, kChevronSize));
-    fillIcon(g, chevronIcon(), area.removeFromRight(chevronSize));
+    const auto look = fieldLookOf(*this);
+    const auto bounds = getLocalBounds().toFloat();
+    look.paintDropdown(g, bounds, *this);
     if (menu_.selected_ >= menu_.options_.size())
     {
         return;
     }
+    auto area = look.dropdownValueArea(bounds);
     const auto& item = menu_.options_[menu_.selected_];
     if (item.swatch)
     {
         const auto swatchSize = static_cast<float>(widthForFont(*this, kButtonSwatchSize));
-        g.setColour(item.swatch(*this));
+        g.setColour(FieldLook::enabledColour(item.swatch(*this), isEnabled()));
         fillSwatch(g, area.removeFromLeft(swatchSize));
-        area.removeFromLeft(static_cast<float>(Metrics::kGap));
+        area.removeFromLeft(static_cast<float>(widthForFont(*this, Metrics::kGap)));
     }
-    g.setColour(item.swatch ? palette.bone : palette.parchment);
+    const auto& palette = paletteOf(*this);
+    g.setColour(FieldLook::enabledColour(item.swatch ? palette.bone : palette.parchment, isEnabled()));
     g.setFont(textFont(*this));
     g.drawText(item.label, area, juce::Justification::centredLeft, true);
 }
