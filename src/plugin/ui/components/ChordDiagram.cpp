@@ -37,22 +37,15 @@ struct DiagramGrid
     std::int32_t rows = kMinimumDiagramRows;
     bool mirrored = false;
     bool showPosition = true;
-    float pixelScale = 1.0f;
-    juce::Point<float> pixelOrigin;
+    PixelGrid pixels;
 
     [[nodiscard]] float stringGap() const { return area.getWidth() / static_cast<float>(strings - 1); }
     [[nodiscard]] float rowHeight() const { return area.getHeight() / static_cast<float>(rows); }
-    [[nodiscard]] float lineWidth() const { return wholePixels(Metrics::kOutlineWidth, pixelScale); }
+    [[nodiscard]] float lineWidth() const { return pixels.size(Metrics::kOutlineWidth); }
 
-    [[nodiscard]] float lineCentreX(const float x) const
-    {
-        return snappedToPixel(x, pixelOrigin.x, pixelScale) + lineWidth() / 2.0f;
-    }
+    [[nodiscard]] float lineCentreX(const float x) const { return pixels.x(x) + lineWidth() / 2.0f; }
 
-    [[nodiscard]] float lineCentreY(const float y) const
-    {
-        return snappedToPixel(y, pixelOrigin.y, pixelScale) + lineWidth() / 2.0f;
-    }
+    [[nodiscard]] float lineCentreY(const float y) const { return pixels.y(y) + lineWidth() / 2.0f; }
 
     [[nodiscard]] float columnX(const std::int32_t column) const
     {
@@ -97,11 +90,6 @@ struct DiagramGrid
     }
 };
 
-juce::Point<float> originInWindow(const juce::Component& component)
-{
-    return component.getTopLevelComponent()->getLocalPoint(&component, juce::Point<float>{});
-}
-
 DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> bounds,
                     const guitar::Shape& shape, const DiagramStyle& style)
 {
@@ -123,8 +111,7 @@ DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, c
                        .rows = rows,
                        .mirrored = style.mirrored,
                        .showPosition = style.showPosition,
-                       .pixelScale = g.getInternalContext().getPhysicalPixelScaleFactor(),
-                       .pixelOrigin = originInWindow(component)};
+                       .pixels = pixelGridOf(g, component)};
 }
 
 void drawGrid(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& style)
@@ -149,13 +136,12 @@ void drawNut(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& sty
     {
         return;
     }
-    const float overhang = wholePixels(kNutOverhang, grid.pixelScale);
-    const float rise = wholePixels((Metrics::kDiagramNutWidth - Metrics::kOutlineWidth) / 2.0f, grid.pixelScale);
+    const float overhang = grid.pixels.size(kNutOverhang);
+    const float rise = grid.pixels.size((Metrics::kDiagramNutWidth - Metrics::kOutlineWidth) / 2.0f);
     const float top = grid.top() - rise;
     g.setColour(style.nut);
-    g.fillRect(
-        juce::Rectangle<float>::leftTopRightBottom(grid.left() - overhang, top, grid.right() + overhang,
-                                                   top + wholePixels(Metrics::kDiagramNutWidth, grid.pixelScale)));
+    g.fillRect(juce::Rectangle<float>::leftTopRightBottom(grid.left() - overhang, top, grid.right() + overhang,
+                                                          top + grid.pixels.size(Metrics::kDiagramNutWidth)));
 }
 
 void drawBaseFret(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& style)

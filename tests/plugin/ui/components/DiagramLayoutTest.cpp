@@ -2,11 +2,9 @@
 #include "plugin/ui/components/DiagramLayout.h"
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
-using Catch::Matchers::WithinAbs;
 
 TEST_CASE("shapes near the nut are drawn from the first fret", "[diagram]")
 {
@@ -55,19 +53,4 @@ TEST_CASE("notes beside a partial barre are not under it", "[diagram]")
     const guitar::Fingering fingering{.fingers = {1, 3, 4, 2, 1, 1}, .barres = {{.firstString = 4, .lastString = 5}}};
     CHECK_FALSE(liesUnderBarre(shape, fingering, 0));
     CHECK(liesUnderBarre(shape, fingering, 4));
-}
-
-TEST_CASE("lines snap to device pixels from the window origin", "[diagram]")
-{
-    CHECK_THAT(snappedToPixel(10.3f, 0.4f, 1.25f), WithinAbs(10.0, 1e-4));
-    CHECK_THAT(snappedToPixel(10.3f, 0.0f, 1.25f), WithinAbs(10.4, 1e-4));
-    CHECK_THAT(snappedToPixel(10.3f, 0.0f, 1.0f), WithinAbs(10.0, 1e-4));
-}
-
-TEST_CASE("thin lines stay at least one device pixel wide", "[diagram]")
-{
-    CHECK_THAT(wholePixels(1.0f, 1.25f), WithinAbs(0.8, 1e-4));
-    CHECK_THAT(wholePixels(1.0f, 1.5f), WithinAbs(4.0 / 3.0, 1e-4));
-    CHECK_THAT(wholePixels(0.3f, 2.0f), WithinAbs(0.5, 1e-4));
-    CHECK_THAT(wholePixels(4.0f, 1.25f), WithinAbs(4.0, 1e-4));
 }

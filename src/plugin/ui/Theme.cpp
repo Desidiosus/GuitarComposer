@@ -2,6 +2,7 @@
 #include "plugin/ui/Theme.h"
 
 #include "plugin/ui/MenuLook.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -215,6 +216,12 @@ juce::Font smallBoldFont(const juce::Component& component)
 std::int32_t widthForFont(const juce::Component& component, const std::int32_t width)
 {
     return juce::roundToInt(static_cast<float>(width) * fontScaleOf(component));
+}
+
+PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)
+{
+    const auto origin = component.getTopLevelComponent()->getLocalPoint(&component, juce::Point<float>{});
+    return {.scale = g.getInternalContext().getPhysicalPixelScaleFactor(), .originX = origin.x, .originY = origin.y};
 }
 
 } // namespace guitarcomposer::plugin

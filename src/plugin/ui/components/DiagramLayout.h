@@ -5,7 +5,6 @@
 #include "engine/guitar/shapes/Shape.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 
 namespace guitarcomposer::plugin
@@ -26,17 +25,6 @@ inline DiagramLayout diagramLayout(const guitar::Shape& shape, const bool showPo
                                   ? guitar::kFirstFret
                                   : shape.lowestFret().value_or(guitar::kFirstFret);
     return DiagramLayout{.baseFret = base, .rows = std::max(kMinimumDiagramRows, highest - base + 1)};
-}
-
-/// \p origin is where the drawing's zero lies in the window, in logical pixels.
-inline float snappedToPixel(const float position, const float origin, const float scale)
-{
-    return std::round((origin + position) * scale) / scale - origin;
-}
-
-inline float wholePixels(const float size, const float scale)
-{
-    return std::max(1.0f, std::round(size * scale)) / scale;
 }
 
 inline std::int32_t barreFret(const guitar::Shape& shape, const guitar::Barre& barre)

@@ -4,6 +4,7 @@
 #include "plugin/ui/LookAndFeel.h"
 #include "plugin/ui/Metrics.h"
 #include "plugin/ui/Palette.h"
+#include "plugin/ui/PixelGrid.h"
 
 #include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -46,5 +47,6 @@ void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::
 void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area, bool isMouseOver);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
+PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component);
 
 } // namespace guitarcomposer::plugin
