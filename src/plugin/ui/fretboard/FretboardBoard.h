@@ -92,6 +92,7 @@ class FretboardBoard final : public juce::Component
     void paintWires(juce::Graphics& g, const PixelGrid& pixels) const;
     [[nodiscard]] juce::Rectangle<float> fillArea(const FretColumn& column, std::int32_t string,
                                                   const PixelGrid& pixels) const;
+    [[nodiscard]] juce::Rectangle<float> underlineArea(juce::Rectangle<float> noteArea, const PixelGrid& pixels) const;
     void paintNotes(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const PixelGrid& pixels,
                    const Palette& palette, const FretboardColours& colours) const;

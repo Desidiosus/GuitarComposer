@@ -27,6 +27,7 @@ struct NoteLook
     std::optional<juce::Colour> outline{};
     juce::Colour text;
     bool bold = false;
+    bool underlined = false;
     bool raised = false;
 };
 
@@ -41,7 +42,7 @@ NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardCo
     case NoteRole::InScale:
         return {.fill = std::nullopt, .text = colours.scaleNote};
     case NoteRole::Root:
-        return {.fill = std::nullopt, .text = colours.rootNote, .bold = true};
+        return {.fill = std::nullopt, .text = colours.rootNote, .bold = true, .underlined = true};
     }
     std::unreachable();
 }
@@ -57,9 +58,13 @@ NoteLook lookOf(const CellFill fill, const NoteRole role, const Palette& palette
             return {
                 .fill = palette.outsidePlayedFill, .text = palette.onOutsidePlayedFill, .bold = true, .raised = true};
         }
-        return {.fill = colours.playedFill, .text = colours.onPlayedFill, .bold = true, .raised = true};
+        return {.fill = colours.playedFill,
+                .text = colours.onPlayedFill,
+                .bold = true,
+                .underlined = byRole.underlined,
+                .raised = true};
     case CellFill::Hovered:
-        return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold};
+        return {.fill = palette.hoverCell, .text = palette.bone, .bold = byRole.bold, .underlined = byRole.underlined};
     case CellFill::ChordPitch:
         if (role == NoteRole::Outside)
         {
@@ -70,7 +75,8 @@ NoteLook lookOf(const CellFill fill, const NoteRole role, const Palette& palette
         return {.fill = colours.chordFill,
                 .outline = colours.chordOutline,
                 .text = byRole.text,
-                .bold = byRole.bold};
+                .bold = byRole.bold,
+                .underlined = byRole.underlined};
     case CellFill::None:
         break;
     }
@@ -485,6 +491,21 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
     (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area);
+    if (look.underlined)
+    {
+        g.fillRect(underlineArea(area, pixels));
+    }
+}
+
+juce::Rectangle<float> FretboardBoard::underlineArea(const juce::Rectangle<float> noteArea,
+                                                     const PixelGrid& pixels) const
+{
+    const auto width = static_cast<float>(widthForFont(*this, Metrics::kRootUnderlineWidth));
+    const auto gap = static_cast<float>(widthForFont(*this, Metrics::kRootUnderlineGap));
+    const auto thickness = pixels.size(Metrics::kOutlineWidth);
+    const auto left = pixels.x(noteArea.getCentreX() - width / 2.0f);
+    const auto bottom = noteArea.getBottom() - pixels.size(gap);
+    return juce::Rectangle<float>::leftTopRightBottom(left, bottom - thickness, left + pixels.size(width), bottom);
 }
 
 void FretboardBoard::paintCapoBar(juce::Graphics& g) const
