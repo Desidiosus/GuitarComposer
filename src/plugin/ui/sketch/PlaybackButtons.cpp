@@ -20,8 +20,9 @@ constexpr auto kPlaybackLabel = "Playback";
 PlaybackButtons::PlaybackButtons(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), playIcon_(iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize)),
       stopIcon_(iconPath(BinaryData::stop_svg, BinaryData::stop_svgSize)),
-      playStop_("Play", playIcon_, kPlayButtonStyle),
-      loop_("Loop", iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize), kIconButtonStyle)
+      loopOffIcon_(iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize)),
+      loopOnIcon_(iconPath(BinaryData::repeat_on_svg, BinaryData::repeat_on_svgSize)),
+      playStop_("Play", playIcon_, kPlayButtonStyle), loop_("Loop", loopOffIcon_, kIconButtonStyle)
 {
     playStop_.onClick = [this]
     {
@@ -34,8 +35,12 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
             callbacks_.play();
         }
     };
-    loop_.setClickingTogglesState(true);
-    loop_.onClick = [this] { callbacks_.loopChanged(loop_.getToggleState()); };
+    loop_.onClick = [this]
+    {
+        loopOn_ = !loopOn_;
+        showLoop();
+        callbacks_.loopChanged(loopOn_);
+    };
     setHint(loop_, {.label = kPlaybackLabel, .text = "Play this section again and again"});
     showPlayStop();
     addAndMakeVisible(playStop_);
@@ -54,7 +59,10 @@ void PlaybackButtons::show(const bool playing, const bool loop)
     {
         showPlayStop();
     }
-    loop_.setToggleState(loop, juce::dontSendNotification);
+    if (std::exchange(loopOn_, loop) != loop)
+    {
+        showLoop();
+    }
 }
 
 std::int32_t PlaybackButtons::preferredWidth(const std::int32_t height)
@@ -68,6 +76,11 @@ void PlaybackButtons::showPlayStop()
     playStop_.setButtonText(playing_ ? "Stop" : "Play");
     setHint(playStop_, {.label = kPlaybackLabel, .text = playing_ ? "Stop playback" : "Play this section"});
     playStop_.setEnabled(playing_ || canPlay_);
+}
+
+void PlaybackButtons::showLoop()
+{
+    loop_.setIcon(loopOn_ ? loopOnIcon_ : loopOffIcon_);
 }
 
 void PlaybackButtons::resized()

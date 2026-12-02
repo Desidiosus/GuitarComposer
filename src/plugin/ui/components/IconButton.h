@@ -27,12 +27,13 @@ struct IconButtonState
     bool enabled = true;
     bool highlighted = false;
     bool pressed = false;
-    bool on = false;
+    bool popupOpen = false;
 };
 
 void paintIconButton(juce::Graphics& g, const juce::Component& button, const juce::Path& icon,
                      const IconButtonStyle& style, const IconButtonState& state);
 
+/// The toggle state marks an open popup. A toggle shows its state with setIcon().
 class IconButton final : public juce::Button
 {
   public:

@@ -32,7 +32,7 @@ void paintIconButton(juce::Graphics& g, const juce::Component& button, const juc
 {
     const auto& palette = paletteOf(button);
     const auto area = button.getLocalBounds().toFloat();
-    const bool looksOpen = state.enabled && (state.on || state.pressed);
+    const bool looksOpen = state.enabled && (state.popupOpen || state.pressed);
     const bool hovered = state.enabled && state.highlighted;
     if (looksOpen || hovered)
     {
@@ -61,7 +61,7 @@ void IconButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
 {
     paintIconButton(
         g, *this, icon_, style_,
-        {.enabled = isEnabled(), .highlighted = isMouseOver, .pressed = isButtonDown, .on = getToggleState()});
+        {.enabled = isEnabled(), .highlighted = isMouseOver, .pressed = isButtonDown, .popupOpen = getToggleState()});
 }
 
 } // namespace guitarcomposer::plugin
