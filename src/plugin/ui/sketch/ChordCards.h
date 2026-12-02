@@ -22,7 +22,8 @@ class ChordCards final : public juce::Component
         std::function<void(const ScaleChip& chip)> dragStarted;
     };
 
-    explicit ChordCards(Callbacks callbacks);
+    /// \p slots works as in layoutChipRow().
+    ChordCards(Callbacks callbacks, std::size_t slots);
     ~ChordCards() override;
 
     void setChips(std::vector<ScaleChip> chips);
@@ -34,6 +35,7 @@ class ChordCards final : public juce::Component
     class Card;
 
     Callbacks callbacks_;
+    std::size_t slots_;
     std::vector<ScaleChip> chips_;
     std::vector<std::unique_ptr<Card>> cards_;
 };

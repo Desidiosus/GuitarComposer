@@ -2,6 +2,7 @@
 #include "plugin/ui/sketch/ChordCards.h"
 
 #include "plugin/Utf8Text.h"
+#include "plugin/sketch/ChipRowLayout.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/NumeralPaint.h"
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -18,7 +20,6 @@ namespace
 {
 
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
-constexpr std::int32_t kChordCardGap = 4;
 constexpr std::int32_t kDragThreshold = 4;
 
 void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
@@ -104,7 +105,7 @@ class ChordCards::Card final : public Component
     std::size_t index_;
 };
 
-ChordCards::ChordCards(Callbacks callbacks) : callbacks_(std::move(callbacks))
+ChordCards::ChordCards(Callbacks callbacks, const std::size_t slots) : callbacks_(std::move(callbacks)), slots_(slots)
 {
     setInterceptsMouseClicks(false, true);
 }
@@ -139,21 +140,18 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
 std::int32_t ChordCards::widthFor(const std::size_t count, const std::int32_t cardWidth) const
 {
     const auto cards = static_cast<std::int32_t>(count);
-    const auto gap = widthForFont(*this, kChordCardGap);
+    const auto gap = widthForFont(*this, Metrics::kScaleChipGap);
     return std::max(0, cards * (cardWidth + gap) - gap);
 }
 
 void ChordCards::resized()
 {
     const auto area = getLocalBounds();
-    const auto gap = widthForFont(*this, kChordCardGap);
-    const auto span = area.getWidth() + gap;
-    const auto count = static_cast<std::int32_t>(chips_.size());
-    for (std::int32_t index = 0; index < count; ++index)
+    const auto spans =
+        layoutChipRow(chips_.size(), slots_, area.getWidth(), widthForFont(*this, Metrics::kScaleChipGap));
+    for (const auto& [card, span] : std::views::zip(cards_, spans))
     {
-        const auto left = area.getX() + span * index / count;
-        const auto right = area.getX() + span * (index + 1) / count - gap;
-        cards_[static_cast<std::size_t>(index)]->setBounds(area.withLeft(left).withRight(right));
+        card->setBounds(area.withX(span.left).withWidth(span.width));
     }
 }
 

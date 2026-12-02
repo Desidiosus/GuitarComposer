@@ -28,7 +28,7 @@ constexpr std::int32_t kTitleGap = 12;
 NextChordPopup::NextChordPopup(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       close_("Close ideas", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle),
-      cards_(callbacks_.cards)
+      cards_(callbacks_.cards, kShownIdeas)
 {
     setHint(*this, {.label = kNextChordIdeasLabel, .text = "Chords that could come after the selected one."});
 
@@ -74,16 +74,16 @@ void NextChordPopup::setModel(Model model)
     repaint();
 }
 
-std::int32_t NextChordPopup::cardsWidth(const std::size_t count) const
+std::int32_t NextChordPopup::cardsWidth() const
 {
-    return cards_.widthFor(count, widthForFont(*this, kCardWidth));
+    return cards_.widthFor(kShownIdeas, widthForFont(*this, kCardWidth));
 }
 
 juce::Point<std::int32_t> NextChordPopup::preferredSize() const
 {
-    const auto width = 2 * widthForFont(*this, kSideInset) + cardsWidth(kShownIdeas);
+    const auto width = 2 * widthForFont(*this, kSideInset) + cardsWidth();
     const auto height = 2 * widthForFont(*this, kCloseInset) + widthForFont(*this, Metrics::kControlHeight) +
-                        widthForFont(*this, Metrics::kGutter) + widthForFont(*this, Metrics::kTwoLineControlHeight) +
+                        widthForFont(*this, Metrics::kGutter) + widthForFont(*this, Metrics::kScaleChipHeight) +
                         widthForFont(*this, Metrics::kScrollBarThickness);
     return {width, height};
 }
@@ -113,13 +113,13 @@ void NextChordPopup::resized()
     header.removeFromLeft(widthForFont(*this, kTitleGap));
     pool_.setBounds(header.removeFromLeft(pool_.preferredSize().x));
 
-    const auto cardHeight = widthForFont(*this, Metrics::kTwoLineControlHeight);
+    const auto cardHeight = widthForFont(*this, Metrics::kScaleChipHeight);
     const auto barThickness = widthForFont(*this, Metrics::kScrollBarThickness);
     cardRow_ = juce::Rectangle<std::int32_t>(sideInset, header.getBottom() + widthForFont(*this, Metrics::kGutter),
                                              getWidth() - 2 * sideInset, cardHeight);
     viewport_.setScrollBarThickness(barThickness);
     viewport_.setBounds(cardRow_.withHeight(cardHeight + barThickness));
-    cards_.setSize(cardsWidth(model_.chips.size()), cardHeight);
+    cards_.setSize(cardsWidth(), cardHeight);
 }
 
 void NextChordPopup::paint(juce::Graphics& g)

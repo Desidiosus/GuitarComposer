@@ -51,7 +51,7 @@ class NextChordPopup final : public juce::Component
 
   private:
     [[nodiscard]] juce::String emptyText() const;
-    [[nodiscard]] std::int32_t cardsWidth(std::size_t count) const;
+    [[nodiscard]] std::int32_t cardsWidth() const;
 
     Callbacks callbacks_;
     Model model_;

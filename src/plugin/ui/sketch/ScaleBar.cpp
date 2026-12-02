@@ -2,6 +2,7 @@
 #include "plugin/ui/sketch/ScaleBar.h"
 
 #include "BinaryData.h"
+#include "plugin/sketch/ChipRowLayout.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
@@ -129,7 +130,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
       play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kScaleBarButtonStyle),
-      cards_(callbacks_.cards),
+      cards_(callbacks_.cards, kScaleBarChipSlots),
       chipType_(std::make_unique<TextLink>([this] { return chipTypeLook(); }, [this] { showColourMenu(); })),
       previousType_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
                     kScaleBarButtonStyle),
@@ -188,7 +189,7 @@ void ScaleBar::setModel(Model model)
 
 std::int32_t ScaleBar::preferredHeight() const
 {
-    return widthForFont(*this, Metrics::kTwoLineControlHeight) + widthForFont(*this, Metrics::kGap);
+    return widthForFont(*this, Metrics::kScaleChipHeight) + widthForFont(*this, Metrics::kGap);
 }
 
 void ScaleBar::updateHint()
@@ -322,7 +323,7 @@ void ScaleBar::resized()
     play_.setBounds(squareAt(area.removeFromLeft(buttonSize), buttonSize));
     area.removeFromLeft(gap);
 
-    cards_.setBounds(area.reduced(0, widthForFont(*this, Metrics::kGap) / 2));
+    cards_.setBounds(area.withSizeKeepingCentre(area.getWidth(), widthForFont(*this, Metrics::kScaleChipHeight)));
 }
 
 void ScaleBar::paint(juce::Graphics& g)
