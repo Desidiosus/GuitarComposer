@@ -45,7 +45,7 @@ MenuLook menuLookOf(const juce::Component& component)
 
 FieldLook fieldLookOf(const juce::Component& component)
 {
-    return FieldLook(paletteOf(component));
+    return {paletteOf(component), fontScaleOf(component)};
 }
 
 std::int32_t textWidth(const juce::Font& font, const juce::String& text)

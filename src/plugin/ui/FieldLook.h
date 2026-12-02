@@ -23,13 +23,21 @@ FieldEdge fieldEdgeOf(const juce::Component& field);
 class FieldLook
 {
   public:
-    explicit FieldLook(const Palette& palette);
+    FieldLook(const Palette& palette, float fontScale);
 
     void paintWell(juce::Graphics& g, juce::Rectangle<float> area) const;
     void paintEdge(juce::Graphics& g, juce::Rectangle<float> area, FieldEdge edge) const;
+    void paintDropdown(juce::Graphics& g, juce::Rectangle<float> area, const juce::Component& field) const;
+    [[nodiscard]] juce::Rectangle<float> dropdownValueArea(juce::Rectangle<float> area) const;
+    [[nodiscard]] juce::Colour valueColour(bool enabled) const;
+    void paintValue(juce::Graphics& g, const juce::Label& label, juce::Rectangle<float> area) const;
 
   private:
+    [[nodiscard]] float scaled(float pixels) const;
+    [[nodiscard]] juce::Rectangle<float> arrowColumn(juce::Rectangle<float> area) const;
+
     const Palette& palette_;
+    float fontScale_;
 };
 
 } // namespace guitarcomposer::plugin

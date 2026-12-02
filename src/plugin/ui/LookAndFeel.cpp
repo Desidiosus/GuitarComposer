@@ -39,6 +39,12 @@ bool isValueList(const juce::PopupMenu::Options& options)
            dynamic_cast<juce::ComboBox*>(options.getTopLevelTargetComponent()) != nullptr;
 }
 
+class DropdownValue final : public juce::Label
+{
+  public:
+    void paint(juce::Graphics& g) override { fieldLookOf(*this).paintValue(g, *this, getLocalBounds().toFloat()); }
+};
+
 } // namespace
 
 struct Typefaces
@@ -135,7 +141,24 @@ juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)
 
 FieldLook ThemedLookAndFeel::fieldLook() const
 {
-    return FieldLook(*current_);
+    return {*current_, fontScale_};
+}
+
+void ThemedLookAndFeel::drawComboBox(juce::Graphics& g, const std::int32_t width, const std::int32_t height, bool,
+                                     std::int32_t, std::int32_t, std::int32_t, std::int32_t, juce::ComboBox& box)
+{
+    fieldLook().paintDropdown(g, juce::Rectangle(width, height).toFloat(), box);
+}
+
+juce::Label* ThemedLookAndFeel::createComboBoxTextBox(juce::ComboBox&)
+{
+    return new DropdownValue();
+}
+
+void ThemedLookAndFeel::positionComboBoxText(juce::ComboBox& box, juce::Label& label)
+{
+    label.setBounds(fieldLook().dropdownValueArea(box.getLocalBounds().toFloat()).toNearestInt());
+    label.setFont(getComboBoxFont(box));
 }
 
 void ThemedLookAndFeel::fillTextEditorBackground(juce::Graphics& g, const std::int32_t width, const std::int32_t height,

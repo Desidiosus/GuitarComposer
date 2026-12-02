@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/FieldLook.h"
 
+#include "BinaryData.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Metrics.h"
+#include "plugin/ui/Theme.h"
+
+#include <cmath>
 
 namespace guitarcomposer::plugin
 {
@@ -11,6 +15,12 @@ namespace
 {
 
 const juce::Identifier kProblemProperty{"fieldProblem"};
+
+const juce::Path& arrowIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::expand_more_svg, BinaryData::expand_more_svgSize);
+    return kIcon;
+}
 
 juce::Rectangle<float> wellOf(const juce::Rectangle<float> area)
 {
@@ -38,7 +48,12 @@ FieldEdge fieldEdgeOf(const juce::Component& field)
     return field.isEnabled() && field.hasKeyboardFocus(true) ? FieldEdge::Focus : FieldEdge::Plain;
 }
 
-FieldLook::FieldLook(const Palette& palette) : palette_(palette) {}
+FieldLook::FieldLook(const Palette& palette, const float fontScale) : palette_(palette), fontScale_(fontScale) {}
+
+float FieldLook::scaled(const float pixels) const
+{
+    return std::round(pixels * fontScale_);
+}
 
 void FieldLook::paintWell(juce::Graphics& g, const juce::Rectangle<float> area) const
 {
@@ -54,6 +69,41 @@ void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, 
     const auto width = edge == FieldEdge::Problem ? Metrics::kProblemOutlineWidth : Metrics::kOutlineWidth;
     g.setColour(edge == FieldEdge::Problem ? palette_.errorRed : palette_.focus);
     g.drawRoundedRectangle(wellOf(area).reduced(width / 2), Metrics::kControlRadius - width / 2, width);
+}
+
+juce::Rectangle<float> FieldLook::arrowColumn(const juce::Rectangle<float> area) const
+{
+    return wellOf(area)
+        .withTrimmedRight(scaled(Metrics::kFieldInset))
+        .removeFromRight(scaled(Metrics::kDropdownArrowWidth));
+}
+
+void FieldLook::paintDropdown(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Component& field) const
+{
+    paintWell(g, area);
+    paintEdge(g, area, fieldEdgeOf(field));
+    const auto side = scaled(Metrics::kIconSize * Metrics::kIconCanvasScale);
+    g.setColour(valueColour(field.isEnabled()));
+    fillIcon(g, arrowIcon(), arrowColumn(area).withSizeKeepingCentre(side, side));
+}
+
+juce::Rectangle<float> FieldLook::dropdownValueArea(const juce::Rectangle<float> area) const
+{
+    return wellOf(area)
+        .withTrimmedLeft(Metrics::kOutlineWidth + scaled(Metrics::kFieldInset))
+        .withRight(arrowColumn(area).getX());
+}
+
+juce::Colour FieldLook::valueColour(const bool enabled) const
+{
+    return palette_.bone.withMultipliedAlpha(enabled ? 1.0f : Metrics::kDisabledAlpha);
+}
+
+void FieldLook::paintValue(juce::Graphics& g, const juce::Label& label, const juce::Rectangle<float> area) const
+{
+    g.setColour(valueColour(label.isEnabled()));
+    g.setFont(label.getFont());
+    g.drawText(label.getText(), area, label.getJustificationType(), true);
 }
 
 } // namespace guitarcomposer::plugin
