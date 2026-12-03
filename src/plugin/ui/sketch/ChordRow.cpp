@@ -8,10 +8,10 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -56,6 +56,12 @@ constexpr float kLiftHeight = 6.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
+constexpr std::array kChordNameFontSizes{Metrics::kChordNameFontSize, Metrics::kFontSize, Metrics::kSmallFontSize};
+
+float scaledWidth(const juce::Component& component, const std::int32_t width)
+{
+    return static_cast<float>(widthForFont(component, width));
+}
 
 void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels)
 {
@@ -100,6 +106,22 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::R
     strokeInside(g, block, Metrics::kCornerRadius, ringWidth);
     g.setColour(palette.rosewood);
     strokeInside(g, block.reduced(ringWidth), Metrics::kCornerRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+}
+
+juce::Font blockNameFont(const juce::Component& component, const NameSize size, const bool rest)
+{
+    return scaledFont(component, kChordNameFontSizes[std::to_underlying(size)],
+                      rest ? FontWeight::Regular : FontWeight::Bold);
+}
+
+void paintTurnedName(juce::Graphics& g, const juce::String& name, const juce::Rectangle<float> block,
+                     const float length, const bool cut)
+{
+    const juce::Graphics::ScopedSaveState saved(g);
+    const float top = block.getY() + (block.getHeight() - length) / 2;
+    g.addTransform(
+        juce::AffineTransform::rotation(juce::MathConstants<float>::halfPi).translated(block.getRight(), top));
+    g.drawText(name, juce::Rectangle(0.0f, 0.0f, length, block.getWidth()), juce::Justification::centredLeft, cut);
 }
 
 float leftInside(const juce::Component& component, const float centreX, const float width)
@@ -150,7 +172,12 @@ void ChordRow::setModel(ChordRowModel model)
         !std::ranges::equal(model.slotTexts, model_.slotTexts, {}, &SlotText::label, &SlotText::label);
     const bool sectionChanged = model.section != model_.section;
     const bool otherSection = model.section.id != model_.section.id;
+    const bool textsChanged = model.slotTexts != model_.slotTexts;
     model_ = std::move(model);
+    if (textsChanged)
+    {
+        shapeBlockTexts();
+    }
     if (otherSection)
     {
         field_.close();
@@ -193,7 +220,39 @@ void ChordRow::setVisibleWidth(const std::int32_t width)
 
 void ChordRow::lookAndFeelChanged()
 {
+    shapeBlockTexts();
     relayout();
+}
+
+void ChordRow::shapeBlockTexts()
+{
+    blockTexts_.clear();
+    for (std::size_t slot = 0; slot < model_.slotTexts.size(); ++slot)
+    {
+        const auto& texts = model_.slotTexts[slot];
+        const auto name = textOf(texts.label);
+        const bool rest = !model_.section.slots[slot].chord;
+        const auto numeral = texts.numeral.empty() ? ShapedNumeral{} : ShapedNumeral(texts.numeral, numeralFont(*this));
+        BlockTextWidths widths{.numeral = numeral.width()};
+        for (const auto size : kNameSizes)
+        {
+            widths.name[std::to_underlying(size)] =
+                juce::GlyphArrangement::getStringWidth(blockNameFont(*this, size, rest), name);
+        }
+        blockTexts_.push_back({.name = name, .rest = rest, .widths = widths, .numeral = numeral});
+    }
+}
+
+NameRoom ChordRow::nameRoom(const juce::Rectangle<float> block) const
+{
+    const BlockPaddings paddings{.bar = scaledWidth(*this, Metrics::kChordBlockPadding),
+                                 .halfBar = scaledWidth(*this, Metrics::kChordBlockHalfBarPadding),
+                                 .beat = scaledWidth(*this, Metrics::kChordBlockBeatPadding)};
+    return {.blockWidth = block.getWidth(),
+            .sidePadding = blockSidePadding(block.getWidth(), layout_.beatWidth, paddings),
+            .turnedLength = block.getHeight() - 2 * scaledWidth(*this, Metrics::kChordBlockTurnedPadding),
+            .narrowWidth = scaledWidth(*this, Metrics::kChordBlockNarrowWidth),
+            .nameMinWidth = scaledWidth(*this, Metrics::kChordBlockNameMinWidth)};
 }
 
 void ChordRow::relayout()
@@ -913,7 +972,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
         g.setColour(*colours.outline);
         strokeInside(g, block, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    paintBlockText(g, slot, block, rest, colours.name, colours.numeral);
+    paintBlockText(g, slot, block, colours.name, colours.numeral);
 
     if (selected_ == slot)
     {
@@ -922,26 +981,31 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
-                              const bool rest, const juce::Colour nameColour, const juce::Colour numeralColour) const
+                              const juce::Colour nameColour, const juce::Colour numeralColour) const
 {
-    const auto& texts = model_.slotTexts[slot];
-    const auto scaled = [this](const std::int32_t size) { return static_cast<float>(widthForFont(*this, size)); };
-    auto text = area.reduced(scaled(Metrics::kChordBlockPadding));
-    if (text.isEmpty())
+    const auto& text = blockTexts_[slot];
+    const auto room = nameRoom(area);
+    const auto fit = fitName(room, text.widths);
+    if (!fit)
     {
         return;
     }
     g.setColour(nameColour);
-    g.setFont(chordNameFont(*this, rest ? FontWeight::Regular : FontWeight::Bold));
-    g.drawText(textOf(texts.label), text.removeFromTop(scaled(Metrics::kChordBlockNameHeight)),
-               juce::Justification::centredLeft, false);
-
-    if (!texts.numeral.empty())
+    g.setFont(blockNameFont(*this, fit->size, text.rest));
+    if (fit->turned)
     {
-        text.removeFromTop(scaled(Metrics::kChordBlockNumeralGap));
+        paintTurnedName(g, text.name, area, room.turnedLength, fit->cut);
+        return;
+    }
+    auto content = area.reduced(room.sidePadding, 0.0f).withTrimmedTop(scaledWidth(*this, Metrics::kChordBlockPadding));
+    g.drawText(text.name, content.removeFromTop(scaledWidth(*this, Metrics::kChordBlockNameHeight)),
+               juce::Justification::centredLeft, fit->cut);
+    if (fit->numeral)
+    {
+        content.removeFromTop(scaledWidth(*this, Metrics::kChordBlockNumeralGap));
         g.setColour(numeralColour);
-        ShapedNumeral(texts.numeral, numeralFont(*this))
-            .paint(g, text.withHeight(scaled(Metrics::kChordBlockNumeralHeight)), juce::Justification::centredLeft);
+        text.numeral.paint(g, content.withHeight(scaledWidth(*this, Metrics::kChordBlockNumeralHeight)),
+                           juce::Justification::centredLeft);
     }
 }
 

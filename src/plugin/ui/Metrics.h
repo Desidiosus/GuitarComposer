@@ -113,6 +113,11 @@ struct Metrics
     static constexpr std::int32_t kChordBlockHeight = 72;
     static constexpr float kChordLaneRadius = 3.0f;
     static constexpr std::int32_t kChordBlockPadding = 8;
+    static constexpr std::int32_t kChordBlockHalfBarPadding = 6;
+    static constexpr std::int32_t kChordBlockBeatPadding = 4;
+    static constexpr std::int32_t kChordBlockTurnedPadding = 6;
+    static constexpr std::int32_t kChordBlockNarrowWidth = 24;
+    static constexpr std::int32_t kChordBlockNameMinWidth = 11;
     static constexpr std::int32_t kChordBlockNameHeight = 16;
     static constexpr std::int32_t kChordBlockNumeralGap = 6;
     static constexpr std::int32_t kChordBlockNumeralHeight = 14;

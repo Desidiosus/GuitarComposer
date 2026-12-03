@@ -4,8 +4,10 @@
 #include "engine/analysis/Meter.h"
 #include "engine/sketch/Section.h"
 #include "plugin/settings/UserSettings.h"
+#include "plugin/sketch/ChordBlockFit.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordField.h"
 
 #include <cstddef>
@@ -106,6 +108,14 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         bool operator==(const Hover&) const = default;
     };
 
+    struct BlockText
+    {
+        juce::String name;
+        bool rest = false;
+        BlockTextWidths widths;
+        ShapedNumeral numeral;
+    };
+
     struct Playhead
     {
         juce::Rectangle<float> line;
@@ -113,6 +123,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     };
 
     void relayout();
+    void shapeBlockTexts();
+    [[nodiscard]] NameRoom nameRoom(juce::Rectangle<float> block) const;
     [[nodiscard]] double gridStepBeats() const;
     [[nodiscard]] float rulerHeight() const;
     [[nodiscard]] juce::Rectangle<float> rulerArea() const;
@@ -161,8 +173,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area) const;
-    void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, bool rest,
-                        juce::Colour nameColour, juce::Colour numeralColour) const;
+    void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, juce::Colour nameColour,
+                        juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
@@ -171,6 +183,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     Callbacks callbacks_;
     ChordRowModel model_;
     ChordRowLayout layout_;
+    std::vector<BlockText> blockTexts_;
     std::int32_t visibleWidth_ = 0;
     std::optional<std::size_t> selected_;
     Hover hover_;

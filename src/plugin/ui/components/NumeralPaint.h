@@ -15,6 +15,7 @@ class ShapedNumeral
     ShapedNumeral(const theory::NumeralText& numeral, const juce::Font& font);
 
     void paint(juce::Graphics& g, juce::Rectangle<float> area, juce::Justification justification) const;
+    [[nodiscard]] float width() const { return width_; }
 
   private:
     juce::Font font_{juce::FontOptions{}};

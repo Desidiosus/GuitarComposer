@@ -29,6 +29,8 @@ struct SlotText
     std::string label;
     theory::NumeralText numeral;
     ScaleFit fit = ScaleFit::Inside;
+
+    bool operator==(const SlotText&) const = default;
 };
 
 /// \p shown is the chord sketch::shownChord() gives for \p slot.
