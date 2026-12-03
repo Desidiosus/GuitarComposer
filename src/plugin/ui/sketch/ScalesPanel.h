@@ -69,6 +69,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void layOutBar(juce::Rectangle<std::int32_t> content);
     void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
+    [[nodiscard]] std::int32_t rowWidth() const;
     [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
     [[nodiscard]] const ScaleRow* rowAt(std::int32_t row) const;
     void drawInColumn(const juce::Graphics& g, const juce::String& text, juce::Rectangle<std::int32_t> column) const;

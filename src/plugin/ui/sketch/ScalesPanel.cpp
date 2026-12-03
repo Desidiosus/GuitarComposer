@@ -213,7 +213,7 @@ std::optional<std::int32_t> ScalesPanel::findCurrentRow() const
 
 ScalesPanel::Columns ScalesPanel::columnsIn(juce::Rectangle<std::int32_t> area) const
 {
-    const auto width = area.getWidth();
+    const auto width = header_.getWidth();
     Columns columns;
     columns.play = area.removeFromLeft(widthForFont(*this, Metrics::kSmallButtonSize));
     columns.scale = area.removeFromLeft(columnWidth(width, kScaleColumnShare));
@@ -222,6 +222,11 @@ ScalesPanel::Columns ScalesPanel::columnsIn(juce::Rectangle<std::int32_t> area) 
     columns.mode = area.removeFromLeft(columnWidth(width, kModeColumnShare));
     columns.brightness = area;
     return columns;
+}
+
+std::int32_t ScalesPanel::rowWidth() const
+{
+    return list_.getWidth() - list_.getViewport()->getScrollBarThickness();
 }
 
 const ScaleRow* ScalesPanel::rowAt(const std::int32_t row) const
@@ -238,8 +243,8 @@ std::int32_t ScalesPanel::getNumRows()
     return static_cast<std::int32_t>(model_.rows.size());
 }
 
-void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, const std::int32_t width,
-                                   const std::int32_t height, bool)
+void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, std::int32_t, const std::int32_t height,
+                                   bool)
 {
     const auto* scaleRow = rowAt(row);
     if (scaleRow == nullptr)
@@ -248,7 +253,7 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, co
     }
     const auto& palette = paletteOf(*this);
     const bool isCurrent = currentRow_ == row;
-    const auto area = juce::Rectangle(width, height);
+    const auto area = juce::Rectangle(rowWidth(), height);
     if (isCurrent || row % 2 == 1)
     {
         g.setColour(isCurrent ? palette.selectedRow : palette.rowStripe);
@@ -307,7 +312,7 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
     }
     // Picking can commit typing, which re-ranks the rows, so the callback gets a copy.
     const auto scale = scaleRow->scale;
-    const auto rowArea = juce::Rectangle(list_.getVisibleRowWidth(), list_.getRowHeight());
+    const auto rowArea = juce::Rectangle(rowWidth(), list_.getRowHeight());
     const bool onPlay = event.x < columnsIn(rowArea).play.getRight();
     if (const auto& callback = onPlay ? callbacks_.auditioned : callbacks_.picked)
     {
@@ -340,7 +345,10 @@ void ScalesPanel::resized()
     layOutBar(bar_.reduced(Metrics::kGutter, 0));
     area.reduce(Metrics::kGutter, 0);
     header_ = area.removeFromTop(widthForFont(*this, Metrics::kColumnHeaderHeight));
-    list_.setBounds(area);
+    // The thumb is centred in its band, so the band reaches a gap past the content to put the thumb at its edge.
+    const auto gap = widthForFont(*this, Metrics::kGap);
+    list_.setBounds(area.withTrimmedRight(-gap));
+    list_.getViewport()->setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness) + 2 * gap);
 }
 
 void ScalesPanel::layOutBar(const juce::Rectangle<std::int32_t> content)
@@ -377,7 +385,8 @@ void ScalesPanel::paint(juce::Graphics& g)
     g.drawText(textOf(model_.rankedBy), rankedByArea_, juce::Justification::centredRight, true);
 
     g.setFont(smallFont(*this));
-    const auto columns = columnsIn(header_.withWidth(list_.getVisibleRowWidth()));
+    const auto headings = header_.withWidth(rowWidth());
+    const auto columns = columnsIn(headings);
     drawInColumn(g, "Scale", columns.scale);
     drawInColumn(g, "Notes that fit", columns.notesFit);
     drawInColumn(g, "Chords that fit", columns.chordsFit);
@@ -385,7 +394,7 @@ void ScalesPanel::paint(juce::Graphics& g)
     drawInColumn(g, textOf("Dark \xe2\x80\x93 bright"), columns.brightness);
 
     g.setColour(palette.outline);
-    g.fillRect(header_.withTop(header_.getBottom() - kHeaderLineThickness));
+    g.fillRect(headings.withTop(headings.getBottom() - kHeaderLineThickness));
 }
 
 } // namespace guitarcomposer::plugin
