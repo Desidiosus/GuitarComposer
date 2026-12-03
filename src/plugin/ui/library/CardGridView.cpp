@@ -7,6 +7,7 @@
 #include "plugin/ui/components/ChordDiagram.h"
 #include "plugin/ui/components/IconButton.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -91,6 +92,7 @@ void CardGridView::setCards(std::vector<guitar::LibraryCard> cards, const bool w
     cards_ = std::move(cards);
     sections_ = sectionRuns(cards_, withHeadings);
     mirrored_ = mirrored;
+    pressedStar_.reset();
 }
 
 void CardGridView::layOut(const std::int32_t width)
@@ -98,7 +100,7 @@ void CardGridView::layOut(const std::int32_t width)
     grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), gridSizesFor(*this));
     setSize(width, grid_.height);
     repaint();
-    showHintFor(isMouseOver() ? targetAt(getMouseXYRelative()) : std::nullopt);
+    hoverUnderMouse();
 }
 
 void CardGridView::paint(juce::Graphics& g)
@@ -132,16 +134,20 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
 {
     const auto& palette = paletteOf(*this);
     const auto& card = cards_[*item.card];
+    const bool hovered = hovered_ && hovered_->card == *item.card;
+    const bool onStar = hovered && hovered_->star;
+    const auto fill = hovered ? palette.control : palette.panel;
     const auto bounds = rectangleOf(item.bounds);
     const auto pixels = pixelGridOf(g, *this);
     const auto frame = onPixels(pixels, bounds.toFloat());
-    g.setColour(palette.panel);
+    g.setColour(fill);
     g.fillRoundedRectangle(frame, Metrics::kCornerRadius);
     g.setColour(palette.outline);
     strokeInside(g, frame, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
 
     const auto star = rectangleOf(starOf(item.bounds));
-    paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kStarStyle, {});
+    paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kStarStyle,
+                    {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
 
     auto area = bounds.reduced(kCardInset);
     auto header = area.removeFromTop(star.getHeight()).withRight(star.getX());
@@ -157,7 +163,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                       .nut = palette.boneNut,
                       .ink = palette.parchment,
                       .root = palette.bone,
-                      .background = palette.panel,
+                      .background = fill,
                       .mirrored = mirrored_,
                       .showPosition = !guitar::movesFreely(card),
                       .rootStrings = card.rootStrings});
@@ -176,6 +182,37 @@ std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std
         return std::nullopt;
     }
     return Target{.card = *item->card, .star = starOf(item->bounds).contains(position.x, position.y)};
+}
+
+void CardGridView::setHovered(const std::optional<Target>& target)
+{
+    if (target != hovered_)
+    {
+        if (hovered_)
+        {
+            repaintCard(hovered_->card);
+        }
+        if (target)
+        {
+            repaintCard(target->card);
+        }
+        hovered_ = target;
+    }
+    showHintFor(target);
+}
+
+void CardGridView::hoverUnderMouse()
+{
+    setHovered(isMouseOver() ? targetAt(getMouseXYRelative()) : std::nullopt);
+}
+
+void CardGridView::repaintCard(const std::size_t card)
+{
+    const auto found = std::ranges::find(grid_.items, std::optional(card), &GridItem::card);
+    if (found != grid_.items.end())
+    {
+        repaint(rectangleOf(found->bounds));
+    }
 }
 
 void CardGridView::showHintFor(const std::optional<Target>& target)
@@ -200,12 +237,17 @@ void CardGridView::showHintFor(const std::optional<Target>& target)
 
 void CardGridView::mouseMove(const juce::MouseEvent& event)
 {
-    showHintFor(targetAt(event.getPosition()));
+    setHovered(targetAt(event.getPosition()));
 }
 
 void CardGridView::mouseExit(const juce::MouseEvent&)
 {
-    showHintFor(std::nullopt);
+    setHovered(std::nullopt);
+}
+
+void CardGridView::moved()
+{
+    hoverUnderMouse();
 }
 
 void CardGridView::mouseDown(const juce::MouseEvent& event)
@@ -217,11 +259,31 @@ void CardGridView::mouseDown(const juce::MouseEvent& event)
     }
     if (target->star)
     {
-        callbacks_.toggleKnown(cards_[target->card]);
+        pressedStar_ = target->card;
+        repaintCard(target->card);
     }
     else
     {
         callbacks_.play(cards_[target->card]);
+    }
+}
+
+void CardGridView::mouseDrag(const juce::MouseEvent& event)
+{
+    setHovered(targetAt(event.getPosition()));
+}
+
+void CardGridView::mouseUp(const juce::MouseEvent& event)
+{
+    const auto pressed = std::exchange(pressedStar_, std::nullopt);
+    if (!pressed)
+    {
+        return;
+    }
+    repaintCard(*pressed);
+    if (targetAt(event.getPosition()) == Target{.card = *pressed, .star = true})
+    {
+        callbacks_.toggleKnown(cards_[*pressed]);
     }
 }
 

@@ -29,15 +29,20 @@ class CardGridView final : public juce::Component
     void layOut(std::int32_t width);
 
     void paint(juce::Graphics& g) override;
+    void moved() override;
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
+    void mouseDrag(const juce::MouseEvent& event) override;
+    void mouseUp(const juce::MouseEvent& event) override;
 
   private:
     struct Target
     {
         std::size_t card = 0;
         bool star = false;
+
+        bool operator==(const Target&) const = default;
     };
 
     struct SectionRuns
@@ -49,6 +54,9 @@ class CardGridView final : public juce::Component
     [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
     [[nodiscard]] GridRect starOf(const GridRect& card) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
+    void setHovered(const std::optional<Target>& target);
+    void hoverUnderMouse();
+    void repaintCard(std::size_t card);
     void showHintFor(const std::optional<Target>& target);
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;
@@ -58,6 +66,8 @@ class CardGridView final : public juce::Component
     SectionRuns sections_;
     bool mirrored_ = false;
     CardGrid grid_;
+    std::optional<Target> hovered_;
+    std::optional<std::size_t> pressedStar_;
 };
 
 } // namespace guitarcomposer::plugin
