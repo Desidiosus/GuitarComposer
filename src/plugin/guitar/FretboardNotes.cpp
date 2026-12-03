@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/guitar/FretboardNotes.h"
 
+#include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/pitch/Arithmetic.h"
 #include "engine/theory/pitch/Pitch.h"
@@ -168,6 +169,16 @@ std::string noteLabel(const std::int32_t pitchClass, const std::optional<theory:
                       const theory::DisplayOptions& display)
 {
     return theory::formatNote(spelled(pitchClass, scale), display.accidentals);
+}
+
+std::optional<std::int32_t> octaveMark(const std::int32_t midi, const std::optional<theory::Scale>& scale)
+{
+    const auto note = spelled(theory::pitchClassOf(midi), scale);
+    if (note != theory::Note(theory::Letter::C, theory::kNatural))
+    {
+        return std::nullopt;
+    }
+    return theory::Pitch::fromMidi(midi, note).octave();
 }
 
 std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, const std::int32_t boardFret,

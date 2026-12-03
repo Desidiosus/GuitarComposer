@@ -4,6 +4,7 @@
 #include "GuitarTestData.h"
 #include "MidiPitches.h"
 #include "TestCatalogueJson.h"
+#include "TestHelpers.h"
 #include "engine/theory/Constants.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -31,11 +32,27 @@ constexpr std::int32_t kGString = 3;
 constexpr std::int32_t kBString = 4;
 constexpr std::int32_t kHighEString = 5;
 constexpr std::int32_t kOpenFret = 0;
+constexpr std::int32_t kMiddleCOctave = 4;
 
 std::optional<theory::Scale> gMinor()
 {
     return theory::Scale(theory::Note(theory::Letter::G, theory::kNatural),
                          *testdata::testCatalogue().scale("aeolian"));
+}
+
+theory::Scale aMinor()
+{
+    return key(theory::Letter::A, theory::kNatural, "aeolian");
+}
+
+theory::Scale eMajor()
+{
+    return key(theory::Letter::E, theory::kNatural, "major");
+}
+
+theory::Scale cSharpMajor()
+{
+    return key(theory::Letter::C, theory::kSharp, "major");
 }
 
 constexpr theory::DisplayOptions kUnicode{.accidentals = theory::Accidentals::Unicode};
@@ -58,6 +75,44 @@ TEST_CASE("labels take the scale spelling", "[fretboard-notes]")
 {
     CHECK(noteLabel(kPitchClassBFlat, gMinor(), kUnicode) == "B♭");
     CHECK(noteLabel(kPitchClassEFlat, gMinor(), kUnicode) == "E♭");
+}
+
+TEST_CASE("middle C on the neck is marked C4", "[fretboard-notes]")
+{
+    CHECK(octaveMark(theory::kMiddleC, aMinor()) == kMiddleCOctave);
+}
+
+TEST_CASE("every C on the neck is marked with its own octave", "[fretboard-notes]")
+{
+    constexpr std::int32_t kLowEFretOfC3 = 8;
+    constexpr std::int32_t kOctaveOfC3 = 3;
+    constexpr std::int32_t kOctaveOfC5 = 5;
+    const auto lowE = guitar::standardTuning().openMidi(kLowEString);
+    CHECK(octaveMark(lowE + kLowEFretOfC3, aMinor()) == kOctaveOfC3);
+    CHECK(octaveMark(kC5, aMinor()) == kOctaveOfC5);
+}
+
+TEST_CASE("notes other than C have no octave mark", "[fretboard-notes]")
+{
+    CHECK_FALSE(octaveMark(kB3, aMinor()));
+    CHECK_FALSE(octaveMark(kCSharp4, aMinor()));
+    CHECK_FALSE(octaveMark(kA3, aMinor()));
+}
+
+TEST_CASE("without a scale every C is marked", "[fretboard-notes]")
+{
+    CHECK(octaveMark(theory::kMiddleC, std::nullopt) == kMiddleCOctave);
+}
+
+TEST_CASE("a C outside the scale is marked too", "[fretboard-notes]")
+{
+    CHECK(octaveMark(theory::kMiddleC, eMajor()) == kMiddleCOctave);
+}
+
+TEST_CASE("a scale that calls C a B sharp has no octave marks", "[fretboard-notes]")
+{
+    CHECK_FALSE(octaveMark(theory::kMiddleC, cSharpMajor()));
+    CHECK_FALSE(octaveMark(kC5, cSharpMajor()));
 }
 
 TEST_CASE("hints name the note string and fret", "[fretboard-notes]")
