@@ -81,6 +81,8 @@ struct Metrics
     static constexpr std::int32_t kDialogHeaderHeight = 40;
     static constexpr std::int32_t kDialogTabBarHeight = 32;
     static constexpr std::int32_t kDialogPadding = 16;
+    static constexpr std::int32_t kFieldPopupGap = 4;
+    static constexpr std::int32_t kPopupInset = 5;
     static constexpr std::int32_t kFretRowHeight = 26;
     static constexpr std::int32_t kNutColumnWidth = 34;
     static constexpr std::int32_t kNoteCellWidth = 26;

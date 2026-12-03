@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/components/FieldPopup.h"
+
+#include "plugin/ui/Theme.h"
+
+#include <cstdint>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+constexpr std::int32_t kContentInset = Metrics::kPopupInset + static_cast<std::int32_t>(Metrics::kOutlineWidth);
+
+PopupRect popupRectOf(const juce::Rectangle<std::int32_t> area)
+{
+    return {.x = area.getX(), .y = area.getY(), .width = area.getWidth(), .height = area.getHeight()};
+}
+
+} // namespace
+
+void FieldPopup::open(std::unique_ptr<Component> content, Component& field, const PopupEdge edge)
+{
+    auto* popup = new FieldPopup(std::move(content), field, edge);
+    popup->enterModalState(true, nullptr, true);
+}
+
+FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, const PopupEdge edge)
+    : content_(std::move(content)), field_(&field), edge_(edge)
+{
+    setFocusContainerType(FocusContainerType::keyboardFocusContainer);
+    addAndMakeVisible(*content_);
+    popupHostOf(field).addChildComponent(this);
+    place();
+}
+
+void FieldPopup::place()
+{
+    if (field_ == nullptr)
+    {
+        return;
+    }
+    const auto& host = *getParentComponent();
+    const auto field = popupRectOf(host.getLocalArea(field_, field_->getLocalBounds()));
+    const std::int32_t width = content_->getWidth() + 2 * kContentInset;
+    const std::int32_t height = content_->getHeight() + 2 * kContentInset;
+    const auto bounds =
+        placeUnderField(field, width, height, edge_, Metrics::kFieldPopupGap, popupRectOf(host.getLocalBounds()));
+    setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+}
+
+void FieldPopup::close()
+{
+    exitModalState();
+    setVisible(false);
+}
+
+void FieldPopup::resized()
+{
+    content_->setTopLeftPosition(kContentInset, kContentInset);
+}
+
+void FieldPopup::parentSizeChanged()
+{
+    place();
+}
+
+void FieldPopup::paint(juce::Graphics& g)
+{
+    juce::Path body;
+    body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
+    paintPopupBody(g, paletteOf(*this), body);
+}
+
+bool FieldPopup::keyPressed(const juce::KeyPress& key)
+{
+    if (key == juce::KeyPress::escapeKey)
+    {
+        close();
+        return true;
+    }
+    return false;
+}
+
+bool FieldPopup::isMouseOverField() const
+{
+    return field_ != nullptr && field_->getLocalBounds().contains(field_->getMouseXYRelative());
+}
+
+void FieldPopup::inputAttemptWhenModal()
+{
+    if (isMouseOverField())
+    {
+        closeWithoutReopening();
+        return;
+    }
+    close();
+}
+
+void FieldPopup::closeWithoutReopening()
+{
+    juce::MessageManager::callAsync(
+        [popup = SafePointer(this)]
+        {
+            if (popup != nullptr)
+            {
+                popup->close();
+            }
+        });
+}
+
+} // namespace guitarcomposer::plugin

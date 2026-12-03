@@ -6,6 +6,7 @@
 #include "plugin/Utf8Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/Chip.h"
+#include "plugin/ui/components/FieldPopup.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -164,9 +165,9 @@ void MoodPicker::close() const
 {
     if (list_ != nullptr)
     {
-        if (auto* box = list_->findParentComponentOfClass<juce::CallOutBox>())
+        if (auto* popup = list_->findParentComponentOfClass<FieldPopup>())
         {
-            box->dismiss();
+            popup->close();
         }
     }
 }
@@ -238,8 +239,7 @@ void MoodPicker::openList()
     }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
-    auto& host = popupHostOf(*this);
-    juce::CallOutBox::launchAsynchronously(std::move(list), host.getLocalArea(&edit_, edit_.getLocalBounds()), &host);
+    FieldPopup::open(std::move(list), *this, PopupEdge::Right);
 }
 
 } // namespace guitarcomposer::plugin
