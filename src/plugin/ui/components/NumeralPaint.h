@@ -8,7 +8,19 @@
 namespace guitarcomposer::plugin
 {
 
-void paintNumeral(juce::Graphics& g, const theory::NumeralText& numeral, juce::Rectangle<float> area,
-                  const juce::Font& font, juce::Justification justification);
+class ShapedNumeral
+{
+  public:
+    ShapedNumeral() = default;
+    ShapedNumeral(const theory::NumeralText& numeral, const juce::Font& font);
+
+    void paint(juce::Graphics& g, juce::Rectangle<float> area, juce::Justification justification) const;
+
+  private:
+    juce::Font font_{juce::FontOptions{}};
+    juce::String text_;
+    juce::GlyphArrangement glyphs_;
+    float width_ = 0.0f;
+};
 
 } // namespace guitarcomposer::plugin

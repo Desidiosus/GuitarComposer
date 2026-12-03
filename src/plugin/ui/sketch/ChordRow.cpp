@@ -922,7 +922,7 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     {
         text.removeFromTop(nameFont.getHeight() + widthForFont(*this, kNumeralGap));
         g.setColour(numeralColour);
-        paintNumeral(g, texts.numeral, text, numeralFont(*this), juce::Justification::topLeft);
+        ShapedNumeral(texts.numeral, numeralFont(*this)).paint(g, text, juce::Justification::topLeft);
     }
 }
 

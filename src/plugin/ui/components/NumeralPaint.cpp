@@ -11,18 +11,12 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-struct ShapedRun
+float addRun(juce::GlyphArrangement& glyphs, const std::string_view text, const juce::Font& font, const float x)
 {
-    juce::GlyphArrangement glyphs;
-    float width = 0.0f;
-};
-
-ShapedRun shapedRun(const std::string_view text, const juce::Font& font)
-{
-    ShapedRun run;
-    run.glyphs.addLineOfText(font, textOf(text), 0.0f, 0.0f);
-    run.width = run.glyphs.getBoundingBox(0, run.glyphs.getNumGlyphs(), true).getWidth();
-    return run;
+    juce::GlyphArrangement run;
+    run.addLineOfText(font, textOf(text), x, font.getAscent());
+    glyphs.addGlyphArrangement(run);
+    return x + run.getBoundingBox(0, run.getNumGlyphs(), true).getWidth();
 }
 
 float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
@@ -32,28 +26,26 @@ float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
 
 } // namespace
 
-void paintNumeral(juce::Graphics& g, const theory::NumeralText& numeral, const juce::Rectangle<float> area,
-                  const juce::Font& font, const juce::Justification justification)
+ShapedNumeral::ShapedNumeral(const theory::NumeralText& numeral, const juce::Font& font)
+    : font_(font), text_(textOf(numeral.text()))
 {
     const auto raisedFont = font.withPointHeight(font.getHeightInPoints() * Metrics::kRaisedNumeralScale);
-    const auto base = shapedRun(numeral.base, font);
-    const auto raised = shapedRun(numeral.raised, raisedFont);
-    const auto target = shapedRun(numeral.target, font);
-    const float gap = raisedGap(numeral, font);
-    const float width = base.width + gap + raised.width + target.width;
-    if (width > area.getWidth())
+    const float raisedX = addRun(glyphs_, numeral.base, font, 0.0f) + raisedGap(numeral, font);
+    const float targetX = addRun(glyphs_, numeral.raised, raisedFont, raisedX);
+    width_ = addRun(glyphs_, numeral.target, font, targetX);
+}
+
+void ShapedNumeral::paint(juce::Graphics& g, const juce::Rectangle<float> area,
+                          const juce::Justification justification) const
+{
+    if (width_ > area.getWidth())
     {
-        g.setFont(font);
-        g.drawText(textOf(numeral.text()), area, justification, true);
+        g.setFont(font_);
+        g.drawText(text_, area, justification, true);
         return;
     }
-
-    const auto placed = justification.appliedToRectangle(juce::Rectangle<float>(width, font.getHeight()), area);
-    const float baseline = placed.getY() + font.getAscent();
-    const float raisedX = placed.getX() + base.width + gap;
-    base.glyphs.draw(g, juce::AffineTransform::translation(placed.getX(), baseline));
-    raised.glyphs.draw(g, juce::AffineTransform::translation(raisedX, placed.getY() + raisedFont.getAscent()));
-    target.glyphs.draw(g, juce::AffineTransform::translation(raisedX + raised.width, baseline));
+    const auto placed = justification.appliedToRectangle(juce::Rectangle<float>(width_, font_.getHeight()), area);
+    glyphs_.draw(g, juce::AffineTransform::translation(placed.getPosition()));
 }
 
 } // namespace guitarcomposer::plugin

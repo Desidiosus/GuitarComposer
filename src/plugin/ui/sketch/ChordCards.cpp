@@ -44,14 +44,19 @@ class ChordCards::Card final : public Component
     {
         setRepaintsOnMouseActivity(true);
         setMouseClickGrabsKeyboardFocus(false);
-        showChip();
     }
 
     void showChip()
     {
-        setHint(*this, {.label = textOf(chip().name), .text = kCardHint});
-        repaint();
+        name_ = textOf(chip().name);
+        setHint(*this, {.label = name_, .text = kCardHint});
+        shapeNumeral();
     }
+
+    void lookAndFeelChanged() override { shapeNumeral(); }
+
+    // The font size comes from the look-and-feel, which a card only has once it is in the window.
+    void parentHierarchyChanged() override { shapeNumeral(); }
 
     void paint(juce::Graphics& g) override
     {
@@ -65,9 +70,9 @@ class ChordCards::Card final : public Component
         const auto numeralArea = text.withHeight(widthForFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
         g.setColour(colours.name);
         g.setFont(chordNameFont(*this));
-        g.drawText(textOf(chip().name), nameArea, juce::Justification::centredLeft, true);
+        g.drawText(name_, nameArea, juce::Justification::centredLeft, true);
         g.setColour(colours.numeral);
-        paintNumeral(g, chip().numeral, numeralArea, numeralFont(*this), juce::Justification::centredLeft);
+        numeral_.paint(g, numeralArea, juce::Justification::centredLeft);
     }
 
     void mouseDown(const juce::MouseEvent&) override
@@ -101,8 +106,19 @@ class ChordCards::Card final : public Component
   private:
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
 
+    void shapeNumeral()
+    {
+        if (index_ < cards_.chips_.size())
+        {
+            numeral_ = ShapedNumeral(chip().numeral, numeralFont(*this));
+        }
+        repaint();
+    }
+
     ChordCards& cards_;
     std::size_t index_;
+    juce::String name_;
+    ShapedNumeral numeral_;
 };
 
 ChordCards::ChordCards(Callbacks callbacks, const std::size_t slots) : callbacks_(std::move(callbacks)), slots_(slots)
