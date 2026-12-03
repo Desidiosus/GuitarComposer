@@ -25,6 +25,7 @@ class TypedField final : public juce::Label
     /// Does nothing while the user is typing in the field.
     void show(const juce::String& text);
 
+    void paint(juce::Graphics& g) override;
     void enablementChanged() override;
     void lookAndFeelChanged() override;
     void parentHierarchyChanged() override;

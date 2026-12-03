@@ -22,6 +22,17 @@ void TypedField::show(const juce::String& text)
     }
 }
 
+void TypedField::paint(juce::Graphics& g)
+{
+    if (isBeingEdited())
+    {
+        return;
+    }
+    g.setColour(findColour(textColourId));
+    g.setFont(getFont());
+    g.drawText(getText(), getLocalBounds(), getJustificationType(), true);
+}
+
 void TypedField::inputAttemptWhenModal()
 {
     if (auto* textEditor = getCurrentTextEditor(); textEditor != nullptr && callbacks_.problem(textEditor->getText()))
