@@ -39,6 +39,18 @@ bool isValueList(const juce::PopupMenu::Options& options)
            dynamic_cast<juce::ComboBox*>(options.getTopLevelTargetComponent()) != nullptr;
 }
 
+bool holdsTickedItem(const juce::PopupMenu& menu)
+{
+    for (juce::PopupMenu::MenuItemIterator iterator(menu, true); iterator.next();)
+    {
+        if (iterator.getItem().isTicked)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 class DropdownValue final : public juce::Label
 {
   protected:
@@ -209,7 +221,7 @@ void ThemedLookAndFeel::drawPopupMenuItemWithOptions(juce::Graphics& g, const ju
     menuLook().paintRow(g, tile,
                         {.text = item.text,
                          .hasTickColumn = isValueList(options),
-                         .ticked = item.isTicked,
+                         .ticked = item.isTicked || (item.subMenu != nullptr && holdsTickedItem(*item.subMenu)),
                          .enabled = item.isEnabled,
                          .highlighted = isHighlighted,
                          .hasSubMenu = item.subMenu != nullptr && item.subMenu->getNumItems() > 0});
