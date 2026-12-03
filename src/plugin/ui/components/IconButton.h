@@ -30,8 +30,9 @@ struct IconButtonState
     bool popupOpen = false;
 };
 
-void paintIconButton(juce::Graphics& g, const juce::Component& button, const juce::Path& icon,
-                     const IconButtonStyle& style, const IconButtonState& state);
+/// \p component is the one \p g paints into, and \p area the button's place in it.
+void paintIconButton(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area,
+                     const juce::Path& icon, const IconButtonStyle& style, const IconButtonState& state);
 
 /// The toggle state marks an open popup. A toggle shows its state with setIcon().
 class IconButton final : public juce::Button

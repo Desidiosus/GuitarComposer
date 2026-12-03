@@ -27,11 +27,10 @@ juce::Colour iconColour(const Palette& palette, const IconButtonState& state, co
 
 } // namespace
 
-void paintIconButton(juce::Graphics& g, const juce::Component& button, const juce::Path& icon,
-                     const IconButtonStyle& style, const IconButtonState& state)
+void paintIconButton(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
+                     const juce::Path& icon, const IconButtonStyle& style, const IconButtonState& state)
 {
-    const auto& palette = paletteOf(button);
-    const auto area = button.getLocalBounds().toFloat();
+    const auto& palette = paletteOf(component);
     const bool looksOpen = state.enabled && (state.popupOpen || state.pressed);
     const bool hovered = state.enabled && state.highlighted;
     if (looksOpen || hovered)
@@ -60,7 +59,7 @@ void IconButton::setIcon(juce::Path icon)
 void IconButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bool isButtonDown)
 {
     paintIconButton(
-        g, *this, icon_, style_,
+        g, *this, getLocalBounds().toFloat(), icon_, style_,
         {.enabled = isEnabled(), .highlighted = isMouseOver, .pressed = isButtonDown, .popupOpen = getToggleState()});
 }
 

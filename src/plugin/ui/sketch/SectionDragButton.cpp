@@ -60,7 +60,7 @@ void SectionDragButton::setCanDrag(const bool canDrag)
 
 void SectionDragButton::paint(juce::Graphics& g)
 {
-    paintIconButton(g, *this, icon_, kIconButtonStyle,
+    paintIconButton(g, *this, getLocalBounds().toFloat(), icon_, kIconButtonStyle,
                     {.enabled = canDrag_, .highlighted = isMouseOver(), .pressed = dragging_});
 }
 
