@@ -24,6 +24,8 @@ struct WordButtonState
 
 WordButtonState wordButtonStateOf(const juce::Button& button, bool isMouseOver, bool isButtonDown);
 
+std::int32_t wordButtonWidth(const juce::Component& button, WordButtonStyle style, const juce::String& text,
+                             bool hasIcon = false);
 void paintWordButton(juce::Graphics& g, const juce::Component& button, WordButtonStyle style, const juce::String& text,
                      const juce::Path& icon, const WordButtonState& state);
 

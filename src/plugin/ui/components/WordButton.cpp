@@ -3,6 +3,7 @@
 
 #include "plugin/ui/Theme.h"
 
+#include <cmath>
 #include <cstdint>
 #include <utility>
 
@@ -38,24 +39,36 @@ juce::Rectangle<float> paddedArea(const juce::Component& button, const WordButto
         .withTrimmedRight(static_cast<float>(widthForFont(button, Metrics::kWordButtonPadding)));
 }
 
+float iconSideOf(const juce::Component& button)
+{
+    return Metrics::kWordButtonIconSize * Metrics::kIconCanvasScale * fontScaleOf(button);
+}
+
+float iconSpaceOf(const juce::Component& button, const bool hasIcon)
+{
+    return hasIcon ? iconSideOf(button) + static_cast<float>(widthForFont(button, Metrics::kWordButtonIconGap)) : 0.0f;
+}
+
+float contentWidthOf(const juce::Component& button, const juce::String& text, const bool hasIcon)
+{
+    return iconSpaceOf(button, hasIcon) + static_cast<float>(textWidth(textFont(button), text));
+}
+
 // Text that doesn't fit between the paddings may use them.
 void paintContent(juce::Graphics& g, const juce::Component& button, const WordButtonStyle style,
                   const juce::String& text, const juce::Path& icon, const juce::Rectangle<float> inside)
 {
-    const auto font = textFont(button);
-    const float iconSide = Metrics::kWordButtonIconSize * Metrics::kIconCanvasScale * fontScaleOf(button);
-    const float iconSpace =
-        icon.isEmpty() ? 0.0f : iconSide + static_cast<float>(widthForFont(button, Metrics::kWordButtonIconGap));
-    const float contentWidth = iconSpace + static_cast<float>(textWidth(font, text));
-    auto content = paddedArea(button, style, !icon.isEmpty(), inside)
-                       .withSizeKeepingCentre(contentWidth, inside.getHeight())
+    const bool hasIcon = !icon.isEmpty();
+    auto content = paddedArea(button, style, hasIcon, inside)
+                       .withSizeKeepingCentre(contentWidthOf(button, text, hasIcon), inside.getHeight())
                        .getIntersection(inside);
-    if (!icon.isEmpty())
+    if (hasIcon)
     {
+        const float iconSide = iconSideOf(button);
         fillIcon(g, icon, content.removeFromLeft(iconSide));
         content.removeFromLeft(static_cast<float>(widthForFont(button, Metrics::kWordButtonIconGap)));
     }
-    g.setFont(font);
+    g.setFont(textFont(button));
     g.drawText(text, content, juce::Justification::centredLeft, true);
 }
 
@@ -98,6 +111,16 @@ WordButtonState wordButtonStateOf(const juce::Button& button, const bool isMouse
             .pressed = isButtonDown,
             .popupOpen = button.getToggleState(),
             .focused = button.hasKeyboardFocus(false)};
+}
+
+std::int32_t wordButtonWidth(const juce::Component& button, const WordButtonStyle style, const juce::String& text,
+                             const bool hasIcon)
+{
+    const auto edges = style == WordButtonStyle::Outlined ? 2 * Metrics::kOutlineWidth : 0.0f;
+    const auto paddings =
+        widthForFont(button, leftPaddingOf(style, hasIcon)) + widthForFont(button, Metrics::kWordButtonPadding);
+    return static_cast<std::int32_t>(
+        std::ceil(edges + static_cast<float>(paddings) + contentWidthOf(button, text, hasIcon)));
 }
 
 void paintWordButton(juce::Graphics& g, const juce::Component& button, const WordButtonStyle style,

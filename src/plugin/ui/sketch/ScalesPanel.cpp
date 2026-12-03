@@ -8,6 +8,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/WordButton.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -341,7 +342,7 @@ void ScalesPanel::resized()
     };
     placeLabelled(rootLabel_, kRootLabel, root_, kRootMenuWidth);
     placeLabelled(familyLabel_, kFamilyLabel, family_, kFamilyMenuWidth);
-    detect_.setBounds(filterRow.removeFromRight(textWidth(textFont(*this), kDetectLabel) + 2 * gap));
+    detect_.setBounds(filterRow.removeFromRight(wordButtonWidth(*this, WordButtonStyle::Raised, kDetectLabel)));
     filterRow.removeFromRight(gap);
     filterRow.removeFromLeft(widthForFont(*this, Metrics::kGutter));
     rankedByArea_ = filterRow;
