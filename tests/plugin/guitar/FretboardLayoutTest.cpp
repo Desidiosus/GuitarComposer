@@ -102,7 +102,7 @@ TEST_CASE("capo as nut hides the frets behind the capo", "[fretboard-layout]")
     CHECK(layout.columns[1].label == "1");
     CHECK(layout.columns.back().fret == kStandardNeck);
     CHECK(layout.columns.back().label == "19");
-    CHECK_FALSE(layout.capoBarX.has_value());
+    CHECK(layout.columns.front().holdsCapo);
 }
 
 TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
@@ -128,10 +128,9 @@ TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-lay
     {
         CHECK_FALSE(columnOf(layout, fret).playable);
     }
-    const auto& capoFret = columnOf(layout, kCapo);
-    CHECK(capoFret.playable);
-    REQUIRE(layout.capoBarX.has_value());
-    CHECK_THAT(*layout.capoBarX, WithinRel(capoFret.left + capoFret.width, kLayoutTolerance));
+    CHECK(columnOf(layout, kCapo).playable);
+    CHECK(columnOf(layout, kCapo).holdsCapo);
+    CHECK_FALSE(layout.columns.front().holdsCapo);
 }
 
 TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layout]")
@@ -146,7 +145,8 @@ TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layo
         CHECK(nut.columns[index].playable == bar.columns[index].playable);
     }
     CHECK(nut.columns.front().label.empty());
-    CHECK_FALSE(bar.capoBarX.has_value());
+    CHECK(std::ranges::none_of(nut.columns, &FretColumn::holdsCapo));
+    CHECK(std::ranges::none_of(bar.columns, &FretColumn::holdsCapo));
 }
 
 TEST_CASE("a capo one below the highest fret leaves one fret", "[fretboard-layout]")
@@ -173,8 +173,10 @@ TEST_CASE("left-handed mirrors frets and the capo bar", "[fretboard-layout]")
     const auto left = layoutOf(leftHandedNeck);
     CHECK(left.columns.back().isNut);
     CHECK(columnOf(left, 1).left > columnOf(left, 2).left);
-    REQUIRE(left.capoBarX.has_value());
-    CHECK_THAT(*left.capoBarX, WithinRel(left.width - *right.capoBarX, kLayoutTolerance));
+    const auto& leftCapo = columnOf(left, kCapo);
+    const auto& rightCapo = columnOf(right, kCapo);
+    CHECK(leftCapo.holdsCapo);
+    CHECK_THAT(leftCapo.left, WithinRel(right.width - rightCapo.left - rightCapo.width, kLayoutTolerance));
 }
 
 TEST_CASE("clicks find the fret under the mouse", "[fretboard-layout]")
@@ -285,5 +287,33 @@ TEST_CASE("a note fill touches its wire and keeps a gap from the last", "[fretbo
     CHECK_THAT(rightHanded.left, WithinRel(102.0f, kLayoutTolerance));
     CHECK_THAT(rightHanded.right, WithinRel(155.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.left, WithinRel(105.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.right, WithinRel(158.0f, kLayoutTolerance));
+}
+
+TEST_CASE("the capo bar lies inside its fret clear of the wire", "[fretboard-layout]")
+{
+    constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
+    constexpr float kWire = 2.0f;
+    constexpr float kBar = 8.0f;
+    constexpr float kGap = 2.0f;
+    const auto rightHanded = capoBarSpan(kColumn, kWire, kBar, kGap, false);
+    const auto leftHanded = capoBarSpan(kColumn, kWire, kBar, kGap, true);
+    CHECK_THAT(rightHanded.left, WithinRel(148.0f, kLayoutTolerance));
+    CHECK_THAT(rightHanded.right, WithinRel(156.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.left, WithinRel(104.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.right, WithinRel(112.0f, kLayoutTolerance));
+}
+
+TEST_CASE("a note fill in the capo's fret keeps a gap from the bar", "[fretboard-layout]")
+{
+    constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
+    constexpr XRange kRightHandedBar{.left = 148.0f, .right = 156.0f};
+    constexpr XRange kLeftHandedBar{.left = 104.0f, .right = 112.0f};
+    constexpr float kGap = 2.0f;
+    const auto rightHanded = fillSpanBesideCapo(kColumn, kRightHandedBar, kGap, false);
+    const auto leftHanded = fillSpanBesideCapo(kColumn, kLeftHandedBar, kGap, true);
+    CHECK_THAT(rightHanded.left, WithinRel(102.0f, kLayoutTolerance));
+    CHECK_THAT(rightHanded.right, WithinRel(146.0f, kLayoutTolerance));
+    CHECK_THAT(leftHanded.left, WithinRel(114.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.right, WithinRel(158.0f, kLayoutTolerance));
 }

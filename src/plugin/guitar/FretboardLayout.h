@@ -33,13 +33,13 @@ struct FretColumn
     std::int32_t inlayDots = 0;
     bool playable = true;
     bool isNut = false;
+    bool holdsCapo = false;
 };
 
 struct FretboardLayout
 {
     std::vector<FretColumn> columns;
     float width = 0.0f;
-    std::optional<float> capoBarX;
 };
 
 std::int32_t boardFret(const NeckSetup& neck, std::int32_t fret);
@@ -53,6 +53,11 @@ XRange wireSpan(XRange column, float wireWidth, bool leftHanded);
 
 /// A note's fill touches its own wire and keeps \p gap from the wire before it.
 XRange fillSpan(XRange column, float wireWidth, float gap, bool leftHanded);
+
+XRange capoBarSpan(XRange column, float wireWidth, float barWidth, float gap, bool leftHanded);
+
+/// In the capo's fret the fill keeps \p gap from the bar and from the wire before it.
+XRange fillSpanBesideCapo(XRange column, XRange capoBar, float gap, bool leftHanded);
 
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, std::int32_t capo);
 

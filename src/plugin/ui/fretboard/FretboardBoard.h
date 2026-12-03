@@ -86,6 +86,7 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] juce::Rectangle<float> neckArea(const PixelGrid& pixels) const;
     [[nodiscard]] juce::Rectangle<float> columnArea(const FretColumn& column, const PixelGrid& pixels) const;
     [[nodiscard]] juce::Rectangle<float> wireArea(const FretColumn& column, const PixelGrid& pixels) const;
+    [[nodiscard]] XRange capoBar(const FretColumn& column, const PixelGrid& pixels) const;
     [[nodiscard]] float rowLineTop(std::int32_t row) const;
     void paintBlockedFrets(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintRowLines(juce::Graphics& g, const PixelGrid& pixels) const;
@@ -96,7 +97,7 @@ class FretboardBoard final : public juce::Component
     void paintNotes(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintNote(juce::Graphics& g, const FretColumn& column, std::int32_t string, const PixelGrid& pixels,
                    const Palette& palette, const FretboardColours& colours) const;
-    void paintCapoBar(juce::Graphics& g) const;
+    void paintCapoBar(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintInlays(juce::Graphics& g, const PixelGrid& pixels) const;
     void paintFretNumbers(juce::Graphics& g) const;
 

@@ -137,6 +137,11 @@ float wireWidth(const FretColumn& column, const PixelGrid& pixels)
     return pixels.size(column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth);
 }
 
+bool holdsCapoBar(const FretColumn& column)
+{
+    return column.holdsCapo && !column.isNut;
+}
+
 } // namespace
 
 FretboardBoard::FretboardBoard()
@@ -396,7 +401,7 @@ void FretboardBoard::paint(juce::Graphics& g)
     paintWires(g, pixels);
     paintNeckShadow(g, palette, neck);
     paintNotes(g, pixels);
-    paintCapoBar(g);
+    paintCapoBar(g, pixels);
     paintInlays(g, pixels);
     paintFretNumbers(g);
 }
@@ -417,6 +422,12 @@ juce::Rectangle<float> FretboardBoard::wireArea(const FretColumn& column, const 
 {
     const auto wire = wireSpan(columnSpan(column, pixels), wireWidth(column, pixels), model_.neck.leftHanded);
     return neckArea(pixels).withLeft(wire.left).withRight(wire.right);
+}
+
+XRange FretboardBoard::capoBar(const FretColumn& column, const PixelGrid& pixels) const
+{
+    return capoBarSpan(columnSpan(column, pixels), wireWidth(column, pixels), pixels.size(Metrics::kCapoBarWidth),
+                       pixels.size(Metrics::kCapoBarGap), model_.neck.leftHanded);
 }
 
 float FretboardBoard::rowLineTop(const std::int32_t row) const
@@ -483,8 +494,11 @@ juce::Rectangle<float> FretboardBoard::fillArea(const FretColumn& column, const 
 {
     const auto row = rowOf(string);
     const auto inset = pixels.size(static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset)));
-    const auto span = fillSpan(columnSpan(column, pixels), wireWidth(column, pixels),
-                               pixels.size(Metrics::kNoteFillGap), model_.neck.leftHanded);
+    const auto gap = pixels.size(Metrics::kNoteFillGap);
+    const auto span =
+        holdsCapoBar(column)
+            ? fillSpanBesideCapo(columnSpan(column, pixels), capoBar(column, pixels), gap, model_.neck.leftHanded)
+            : fillSpan(columnSpan(column, pixels), wireWidth(column, pixels), gap, model_.neck.leftHanded);
     return juce::Rectangle<float>::leftTopRightBottom(span.left,
                                                       pixels.y(static_cast<float>(row * rowHeight())) + inset,
                                                       span.right, pixels.y(rowLineTop(row)) - inset);
@@ -528,16 +542,22 @@ juce::Rectangle<float> FretboardBoard::underlineArea(const juce::Rectangle<float
     return juce::Rectangle<float>::leftTopRightBottom(left, bottom - thickness, left + pixels.size(width), bottom);
 }
 
-void FretboardBoard::paintCapoBar(juce::Graphics& g) const
+void FretboardBoard::paintCapoBar(juce::Graphics& g, const PixelGrid& pixels) const
 {
-    if (!layout_.capoBarX)
+    const auto column = std::ranges::find_if(layout_.columns, holdsCapoBar);
+    if (column == layout_.columns.end())
     {
         return;
     }
-    const auto width = static_cast<float>(widthForFont(*this, Metrics::kCapoBarWidth));
-    const juce::Rectangle bar(*layout_.capoBarX - width / 2.0f, 0.0f, width, static_cast<float>(boardHeight()));
-    g.setColour(paletteOf(*this).capoBar);
-    g.fillRoundedRectangle(bar, width / 2.0f);
+    const auto neck = neckArea(pixels);
+    const auto bar = capoBar(*column, pixels);
+    const auto& palette = paletteOf(*this);
+    // Without the clip the bar's shadow spills over the neck's lower edge.
+    const juce::Graphics::ScopedSaveState state(g);
+    juce::Path clip;
+    clip.addRectangle(neck);
+    g.reduceClipRegion(clip);
+    paintFingertip(g, palette, neck.withLeft(bar.left).withRight(bar.right), palette.capoBar);
 }
 
 void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) const

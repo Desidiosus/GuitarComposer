@@ -58,12 +58,21 @@ bool isPlayable(const NeckSetup& neck, const std::int32_t fret)
     return capoIsNut(neck) || fret >= neck.capo;
 }
 
+bool holdsCapo(const NeckSetup& neck, const std::int32_t fret)
+{
+    return neck.capo > 0 && fret == neck.capo;
+}
+
 FretColumn nutColumn(const NeckSetup& neck, const float nutWidth)
 {
     const std::int32_t fret = capoIsNut(neck) ? neck.capo : 0;
-    std::string label = capoIsNut(neck) && neck.capo > 0 ? capoName(neck.capo) : "";
-    return {
-        .fret = fret, .width = nutWidth, .label = std::move(label), .playable = isPlayable(neck, fret), .isNut = true};
+    const bool capoAtNut = holdsCapo(neck, fret);
+    return {.fret = fret,
+            .width = nutWidth,
+            .label = capoAtNut ? capoName(neck.capo) : "",
+            .playable = isPlayable(neck, fret),
+            .isNut = true,
+            .holdsCapo = capoAtNut};
 }
 
 void mirror(FretboardLayout& layout)
@@ -73,10 +82,6 @@ void mirror(FretboardLayout& layout)
         column.left = layout.width - column.left - column.width;
     }
     std::ranges::reverse(layout.columns);
-    if (layout.capoBarX)
-    {
-        layout.capoBarX = layout.width - *layout.capoBarX;
-    }
 }
 
 } // namespace
@@ -110,11 +115,8 @@ FretboardLayout layoutFretboard(const NeckSetup& neck, const float availableWidt
                                   .width = width,
                                   .label = std::to_string(boardFret(neck, fret)),
                                   .inlayDots = inlayDotsAt(fret),
-                                  .playable = isPlayable(neck, fret)});
-        if (!capoIsNut(neck) && fret == neck.capo)
-        {
-            layout.capoBarX = left + width;
-        }
+                                  .playable = isPlayable(neck, fret),
+                                  .holdsCapo = holdsCapo(neck, fret)});
         left += width;
     }
     layout.width = left;
@@ -153,6 +155,26 @@ XRange fillSpan(const XRange column, const float wireWidth, const float gap, con
         return {.left = column.left + wireWidth, .right = column.right - gap};
     }
     return {.left = column.left + gap, .right = column.right - wireWidth};
+}
+
+XRange capoBarSpan(const XRange column, const float wireWidth, const float barWidth, const float gap,
+                   const bool leftHanded)
+{
+    const auto wire = wireSpan(column, wireWidth, leftHanded);
+    if (leftHanded)
+    {
+        return {.left = wire.right + gap, .right = wire.right + gap + barWidth};
+    }
+    return {.left = wire.left - gap - barWidth, .right = wire.left - gap};
+}
+
+XRange fillSpanBesideCapo(const XRange column, const XRange capoBar, const float gap, const bool leftHanded)
+{
+    if (leftHanded)
+    {
+        return {.left = capoBar.right + gap, .right = column.right - gap};
+    }
+    return {.left = column.left + gap, .right = capoBar.left - gap};
 }
 
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, const std::int32_t capo)
