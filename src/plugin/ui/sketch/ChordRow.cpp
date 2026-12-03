@@ -737,11 +737,13 @@ void ChordRow::paintPlayhead(juce::Graphics& g) const
 {
     if (const auto shown = playhead())
     {
-        const auto head = shown->head;
+        const auto pixels = pixelGridOf(g, *this);
+        const auto line = shown->line.withX(pixels.x(shown->line.getX())).withWidth(pixels.size(kPlayheadWidth));
+        const auto head = shown->head.translated(line.getX() - shown->line.getX(), 0.0f);
         juce::Path triangle;
         triangle.addTriangle(head.getTopLeft(), head.getTopRight(), {head.getCentreX(), head.getBottom()});
         g.setColour(paletteOf(*this).amber);
-        g.fillRect(shown->line);
+        g.fillRect(line);
         g.fillPath(triangle);
     }
 }
