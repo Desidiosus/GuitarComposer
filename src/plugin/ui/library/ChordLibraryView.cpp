@@ -110,9 +110,14 @@ void ChordLibraryView::rebuildGrips()
         context_, common != nullptr ? *common : guitar::CommonShapeList{.tuning = tuning, .shapes = {}});
 }
 
+bool ChordLibraryView::commonShapesPending() const
+{
+    return commonShapesPendingFor_ && guitar::sameStringGaps(*commonShapesPendingFor_, context_.profile.tuning);
+}
+
 void ChordLibraryView::requestCommonShapes()
 {
-    if (commonShapesPendingFor_ && guitar::sameStringGaps(*commonShapesPendingFor_, context_.profile.tuning))
+    if (commonShapesPending())
     {
         return;
     }
@@ -148,6 +153,7 @@ void ChordLibraryView::requestGeneratedGrips()
     searched_ = chord;
     generated_.clear();
     generatedRequest_.cancel();
+    generating_ = chord.has_value();
     if (!chord)
     {
         return;
@@ -158,6 +164,7 @@ void ChordLibraryView::requestGeneratedGrips()
         [this](std::vector<guitar::Grip> grips)
         {
             generated_ = std::move(grips);
+            generating_ = false;
             updateCards();
         });
 }
@@ -172,6 +179,7 @@ void ChordLibraryView::filterChanged(const guitar::LibraryFilter& filter)
 
 void ChordLibraryView::updateCards()
 {
+    grid_.setWaitingForCards(generating_ || commonShapesPending());
     grid_.setCards(guitar::libraryCards(listed_, generated_, filter_, known_, context_),
                    filter_.show == guitar::ShowFilter::All, leftHanded_);
     filters_.setCounts(guitar::countKnown(known_, context_.profile.tuning));

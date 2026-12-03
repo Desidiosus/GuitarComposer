@@ -32,6 +32,7 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
   private:
     void refresh();
     void rebuildGrips();
+    [[nodiscard]] bool commonShapesPending() const;
     void requestCommonShapes();
     void requestGeneratedGrips();
     void filterChanged(const guitar::LibraryFilter& filter);
@@ -56,6 +57,7 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
     std::vector<guitar::Grip> listed_;
     std::vector<guitar::Grip> generated_;
     std::optional<theory::Chord> searched_;
+    bool generating_ = false;
 
     LatestRequest commonRequest_;
     LatestRequest generatedRequest_;

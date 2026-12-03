@@ -26,6 +26,7 @@ class CardGridView final : public juce::Component
     explicit CardGridView(Callbacks callbacks);
 
     void setCards(std::vector<guitar::LibraryCard> cards, bool withHeadings, bool mirrored);
+    void setWaitingForCards(bool waiting);
     void layOut(std::int32_t width);
 
     void paint(juce::Graphics& g) override;
@@ -51,6 +52,7 @@ class CardGridView final : public juce::Component
         std::vector<juce::String> headings;
     };
 
+    [[nodiscard]] bool showsNoMatch() const;
     [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
     [[nodiscard]] GridRect starOf(const GridRect& card) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
@@ -58,6 +60,7 @@ class CardGridView final : public juce::Component
     void hoverUnderMouse();
     void repaintCard(std::size_t card);
     void showHintFor(const std::optional<Target>& target);
+    void paintNoMatch(juce::Graphics& g) const;
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;
 
@@ -65,6 +68,7 @@ class CardGridView final : public juce::Component
     std::vector<guitar::LibraryCard> cards_;
     SectionRuns sections_;
     bool mirrored_ = false;
+    bool waitingForCards_ = false;
     CardGrid grid_;
     std::optional<Target> hovered_;
     std::optional<std::size_t> pressedStar_;

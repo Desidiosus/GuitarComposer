@@ -22,6 +22,8 @@ constexpr std::int32_t kCardInset = static_cast<std::int32_t>(Metrics::kOutlineW
 constexpr float kNarrowestName = 0.8f;
 constexpr IconButtonStyle kStarStyle{.buttonSize = Metrics::kSmallButtonSize};
 
+constexpr auto kNoMatchText = "No shapes match. Try another search or fewer filters.";
+
 const Hint kMarkKnownHint{.label = "Known", .text = "Mark this shape as one you can play."};
 const Hint kUnmarkKnownHint{.label = "Known", .text = "Unmark this shape if you can't play it yet."};
 
@@ -95,16 +97,32 @@ void CardGridView::setCards(std::vector<guitar::LibraryCard> cards, const bool w
     pressedStar_.reset();
 }
 
+void CardGridView::setWaitingForCards(const bool waiting)
+{
+    waitingForCards_ = waiting;
+}
+
+bool CardGridView::showsNoMatch() const
+{
+    return cards_.empty() && !waitingForCards_;
+}
+
 void CardGridView::layOut(const std::int32_t width)
 {
-    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), gridSizesFor(*this));
-    setSize(width, grid_.height);
+    const auto sizes = gridSizesFor(*this);
+    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), sizes);
+    setSize(width, showsNoMatch() ? sizes.headingHeight : grid_.height);
     repaint();
     hoverUnderMouse();
 }
 
 void CardGridView::paint(juce::Graphics& g)
 {
+    if (showsNoMatch())
+    {
+        paintNoMatch(g);
+        return;
+    }
     const auto clip = g.getClipBounds();
     for (const auto& item : grid_.items)
     {
@@ -121,6 +139,13 @@ void CardGridView::paint(juce::Graphics& g)
             paintCard(g, item);
         }
     }
+}
+
+void CardGridView::paintNoMatch(juce::Graphics& g) const
+{
+    g.setColour(paletteOf(*this).parchment);
+    g.setFont(textFont(*this));
+    g.drawText(kNoMatchText, getLocalBounds(), juce::Justification::centredLeft);
 }
 
 void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const
