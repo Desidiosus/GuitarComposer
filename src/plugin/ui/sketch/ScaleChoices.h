@@ -39,7 +39,7 @@ class ScaleChoices
     [[nodiscard]] ScalesPanel::Callbacks panelCallbacks();
     void showRows();
     [[nodiscard]] bool rerankedByChords(const SketchViewState& state) const;
-    [[nodiscard]] std::string rankedByLine() const;
+    [[nodiscard]] std::string rankingLine() const;
     [[nodiscard]] DetectChoices detectChoicesNow() const;
     void pick(const theory::Scale& scale);
     void setSongScale(std::string_view stepName, const theory::Scale& scale);

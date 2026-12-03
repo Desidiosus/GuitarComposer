@@ -139,10 +139,10 @@ void ScalesPanel::setModel(Model model)
     list_.updateContent();
     list_.getViewport()->setViewPosition(0, 0);
     list_.repaint();
-    repaint(rankedByArea_);
+    repaint(rankingArea_);
 }
 
-void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string rankedBy, const DetectChoices detect)
+void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ranking, const DetectChoices detect)
 {
     if (current != model_.current)
     {
@@ -152,10 +152,10 @@ void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ra
     }
     model_.detect = detect;
     detect_.setEnabled(hasAnyChoice(detect));
-    if (rankedBy != model_.rankedBy)
+    if (ranking != model_.ranking)
     {
-        model_.rankedBy = std::move(rankedBy);
-        repaint(rankedByArea_);
+        model_.ranking = std::move(ranking);
+        repaint(rankingArea_);
     }
 }
 
@@ -387,7 +387,7 @@ void ScalesPanel::layOutBar(const juce::Rectangle<std::int32_t> content)
     detect_.setBounds(row.removeFromRight(wordButtonWidth(*this, WordButtonStyle::Raised, kDetectLabel)));
     row.removeFromRight(gap);
     row.removeFromLeft(widthForFont(*this, kLabelGap));
-    rankedByArea_ = row;
+    rankingArea_ = row;
 }
 
 void ScalesPanel::paint(juce::Graphics& g)
@@ -399,7 +399,7 @@ void ScalesPanel::paint(juce::Graphics& g)
     g.setColour(palette.parchment);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);
     g.drawText(kFamilyLabel, familyLabel_, juce::Justification::centredLeft, false);
-    g.drawText(textOf(model_.rankedBy), rankedByArea_, juce::Justification::centredRight, true);
+    g.drawText(textOf(model_.ranking), rankingArea_, juce::Justification::centredRight, true);
 
     g.setFont(smallFont(*this));
     const auto headings = header_.withWidth(rowWidth());

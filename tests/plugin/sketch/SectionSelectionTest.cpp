@@ -139,9 +139,9 @@ TEST_CASE("each source names its sections", "[section-selection]")
     CHECK(detectSections(DetectSource::All, a, {a, b}).empty());
 }
 
-TEST_CASE("ranked by names the sections", "[section-selection]")
+TEST_CASE("the ranking text names the sections the scales fit best", "[section-selection]")
 {
-    CHECK(rankedByText({}) == "Ranked by: all sections");
-    const std::vector<std::string> names{"Verse", "Verse 2"};
-    CHECK(rankedByText(names) == "Ranked by: Verse, Verse 2");
+    CHECK(rankingText({}) == "Best fit for all sections");
+    const std::vector<std::string> names{"Verse", "Chorus"};
+    CHECK(rankingText(names) == "Best fit for Verse, Chorus");
 }

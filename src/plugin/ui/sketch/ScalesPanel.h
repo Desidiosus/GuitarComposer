@@ -27,7 +27,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     {
         std::vector<ScaleRow> rows;
         std::optional<theory::Scale> current;
-        std::string rankedBy;
+        std::string ranking;
         DetectChoices detect;
     };
 
@@ -42,7 +42,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
 
     void setModel(Model model);
-    void setStatus(std::optional<theory::Scale> current, std::string rankedBy, DetectChoices detect);
+    void setStatus(std::optional<theory::Scale> current, std::string ranking, DetectChoices detect);
     void scrollToCurrentScale();
     [[nodiscard]] juce::Rectangle<std::int32_t> barArea() const;
 
@@ -100,7 +100,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     juce::Rectangle<std::int32_t> title_;
     juce::Rectangle<std::int32_t> rootLabel_;
     juce::Rectangle<std::int32_t> familyLabel_;
-    juce::Rectangle<std::int32_t> rankedByArea_;
+    juce::Rectangle<std::int32_t> rankingArea_;
     juce::Rectangle<std::int32_t> header_;
 };
 

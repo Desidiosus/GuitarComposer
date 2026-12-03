@@ -41,6 +41,6 @@ DetectChoices detectChoices(const sketch::Sketch& sketch, sketch::SectionId open
 /// Empty means every section.
 std::vector<sketch::SectionId> detectSections(DetectSource source, sketch::SectionId open,
                                               const std::vector<sketch::SectionId>& selection);
-std::string rankedByText(std::span<const std::string> sectionNames);
+std::string rankingText(std::span<const std::string> sectionNames);
 
 } // namespace guitarcomposer::plugin

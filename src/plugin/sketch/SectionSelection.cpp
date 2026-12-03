@@ -85,13 +85,13 @@ std::vector<sketch::SectionId> detectSections(const DetectSource source, const s
     return {};
 }
 
-std::string rankedByText(const std::span<const std::string> sectionNames)
+std::string rankingText(const std::span<const std::string> sectionNames)
 {
     if (sectionNames.empty())
     {
-        return "Ranked by: all sections";
+        return "Best fit for all sections";
     }
-    return "Ranked by: " + text::joined(sectionNames, ", ");
+    return "Best fit for " + text::joined(sectionNames, ", ");
 }
 
 } // namespace guitarcomposer::plugin

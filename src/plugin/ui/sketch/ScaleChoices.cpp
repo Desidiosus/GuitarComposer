@@ -57,7 +57,7 @@ void ScaleChoices::show(const SketchViewState& state)
     }
     else
     {
-        panel_.setStatus(state_->scale, rankedByLine(), detectChoicesNow());
+        panel_.setStatus(state_->scale, rankingLine(), detectChoicesNow());
     }
 }
 
@@ -99,7 +99,7 @@ void ScaleChoices::showRows()
     rankedChords_ = sketch::chordsIn(*state_->sketch, rankedBy_);
     panel_.setModel({.rows = scaleRows(sketch::materialOf(*state_->sketch, rankedBy_, catalogue), filters_, catalogue),
                      .current = state_->scale,
-                     .rankedBy = rankedByLine(),
+                     .ranking = rankingLine(),
                      .detect = detectChoicesNow()});
 }
 
@@ -109,9 +109,9 @@ bool ScaleChoices::rerankedByChords(const SketchViewState& state) const
     return !state.sketch->scale && rankedChords_ != sketch::chordsIn(*state.sketch, rankedBy_);
 }
 
-std::string ScaleChoices::rankedByLine() const
+std::string ScaleChoices::rankingLine() const
 {
-    return rankedByText(sectionNames(*state_->sketch, rankedBy_));
+    return rankingText(sectionNames(*state_->sketch, rankedBy_));
 }
 
 DetectChoices ScaleChoices::detectChoicesNow() const
