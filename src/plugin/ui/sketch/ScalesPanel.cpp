@@ -254,9 +254,13 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     const auto& palette = paletteOf(*this);
     const bool isCurrent = currentRow_ == row;
     const auto area = juce::Rectangle(rowWidth(), height);
-    if (isCurrent || row % 2 == 1)
+    if (isCurrent)
     {
-        g.setColour(isCurrent ? palette.selectedRow : palette.rowStripe);
+        paintCurrentRowBackground(g, palette, area.toFloat());
+    }
+    else if (row % 2 == 1)
+    {
+        g.setColour(palette.rowStripe);
         g.fillRect(area);
     }
 
@@ -272,7 +276,19 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     drawInColumn(g, textOf(scaleRow->notesFit), notesFit);
     drawInColumn(g, textOf(scaleRow->chordsFit), chordsFit);
     drawInColumn(g, textOf(scaleRow->mode), mode);
-    paintBrightness(g, brightness, scaleRow->brightness);
+    paintBrightness(g, brightness, scaleRow->brightness, isCurrent);
+}
+
+void ScalesPanel::paintCurrentRowBackground(juce::Graphics& g, const Palette& palette,
+                                            const juce::Rectangle<float> area) const
+{
+    g.setColour(palette.selectedRow);
+    g.fillRoundedRectangle(area, Metrics::kControlRadius);
+    const juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(
+        area.withWidth(static_cast<float>(widthForFont(*this, Metrics::kSelectedRowBarWidth))).toNearestInt());
+    g.setColour(palette.selectedRowBar);
+    g.fillRoundedRectangle(area, Metrics::kControlRadius);
 }
 
 void ScalesPanel::drawInColumn(const juce::Graphics& g, const juce::String& text,
@@ -282,7 +298,7 @@ void ScalesPanel::drawInColumn(const juce::Graphics& g, const juce::String& text
 }
 
 void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::int32_t> column,
-                                  const double brightness) const
+                                  const double brightness, const bool isCurrent) const
 {
     const auto& palette = paletteOf(*this);
     const auto barWidth = static_cast<float>(std::min(widthForFont(*this, kBrightnessBarWidth), column.getWidth()));
@@ -291,14 +307,14 @@ void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::
                          .withTrimmedLeft(static_cast<float>(widthForFont(*this, Metrics::kGap)))
                          .withWidth(barWidth)
                          .withSizeKeepingCentre(barWidth, barHeight);
-    g.setColour(palette.outline);
+    g.setColour(isCurrent ? palette.selectedRowTrack : palette.outline);
     g.fillRoundedRectangle(bar, barHeight / 2.0f);
 
     const auto share = static_cast<float>(std::clamp((brightness - kDarkest) / (kBrightest - kDarkest), 0.0, 1.0));
     const auto markWidth = static_cast<float>(widthForFont(*this, kBrightnessMarkWidth));
     const auto markHeight = static_cast<float>(widthForFont(*this, kBrightnessMarkHeight));
     const auto markX = bar.getX() + share * (bar.getWidth() - markWidth);
-    g.setColour(palette.bone);
+    g.setColour(isCurrent ? palette.onSelectedRow : palette.bone);
     g.fillRoundedRectangle(juce::Rectangle(markX, bar.getCentreY() - markHeight / 2.0f, markWidth, markHeight),
                            kBrightnessMarkCornerRadius);
 }

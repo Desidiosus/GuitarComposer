@@ -162,6 +162,7 @@ struct Metrics
     static constexpr std::int32_t kSectionTabLineHeight = 3;
     static constexpr std::int32_t kScalesBarHeight = 44;
     static constexpr std::int32_t kColumnHeaderHeight = 21;
+    static constexpr std::int32_t kSelectedRowBarWidth = 3;
 };
 
 } // namespace guitarcomposer::plugin

@@ -45,6 +45,8 @@ struct Palette
     juce::Colour focus;
     juce::Colour selectedRow;
     juce::Colour onSelectedRow;
+    juce::Colour selectedRowBar;
+    juce::Colour selectedRowTrack;
     juce::Colour toggleOn;
     juce::Colour onToggleOn;
     juce::Colour barButton;
