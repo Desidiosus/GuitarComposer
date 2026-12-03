@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <ranges>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -19,7 +21,7 @@ template <typename Value> class ValueMenu : public juce::ComboBox
     {
         Value value;
         juce::String label;
-        juce::String heading = {};
+        juce::String group = {};
     };
 
     ValueMenu()
@@ -29,18 +31,23 @@ template <typename Value> class ValueMenu : public juce::ComboBox
 
     std::function<void(const Value&)> onChoose;
 
+    /// Neighbouring entries with the same Entry::group share a submenu.
     void setItems(std::vector<Entry> entries)
     {
         clear(juce::dontSendNotification);
         values_.clear();
-        for (auto& entry : entries)
+        for (auto&& run : entries | std::views::chunk_by([](const Entry& first, const Entry& second)
+                                                         { return first.group == second.group; }))
         {
-            if (entry.heading.isNotEmpty())
+            const auto& group = run.front().group;
+            if (group.isEmpty())
             {
-                addSectionHeading(entry.heading);
+                addEntries(run, *getRootMenu());
+                continue;
             }
-            addItem(entry.label, static_cast<std::int32_t>(values_.size()) + kFirstItemId);
-            values_.push_back(std::move(entry.value));
+            juce::PopupMenu submenu;
+            addEntries(run, submenu);
+            getRootMenu()->addSubMenu(group, submenu);
         }
     }
 
@@ -64,6 +71,15 @@ template <typename Value> class ValueMenu : public juce::ComboBox
 
   private:
     static constexpr std::int32_t kFirstItemId = 1;
+
+    void addEntries(std::span<Entry> run, juce::PopupMenu& menu)
+    {
+        for (auto& entry : run)
+        {
+            menu.addItem(static_cast<std::int32_t>(values_.size()) + kFirstItemId, entry.label);
+            values_.push_back(std::move(entry.value));
+        }
+    }
 
     std::vector<Value> values_;
 };

@@ -7,7 +7,6 @@
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
-#include <optional>
 #include <utility>
 #include <vector>
 
@@ -23,6 +22,12 @@ constexpr std::int32_t kCapoMenuWidth = 100;
 juce::String tuningName(const guitar::Tuning& tuning)
 {
     return tuning.id == guitar::kCustomTuningId ? juce::String("Custom") : textOf(tuning.name);
+}
+
+juce::String groupName(const guitar::TuningCategory category)
+{
+    const auto name = textOf(guitar::categoryName(category));
+    return name.substring(0, 1).toUpperCase() + name.substring(1);
 }
 
 } // namespace
@@ -47,16 +52,9 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
 void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
 {
     std::vector<ValueMenu<guitar::Tuning>::Entry> entries;
-    std::optional<guitar::TuningCategory> category;
     for (const auto& tuning : tunings.supportedTunings())
     {
-        juce::String heading;
-        if (tuning.category != category)
-        {
-            category = tuning.category;
-            heading = textOf(guitar::categoryName(tuning.category));
-        }
-        entries.push_back({.value = tuning, .label = tuningName(tuning), .heading = heading});
+        entries.push_back({.value = tuning, .label = tuningName(tuning), .group = groupName(tuning.category)});
     }
     tuning_.setItems(std::move(entries));
 }
