@@ -42,6 +42,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void setModel(Model model);
     void setStatus(std::optional<theory::Scale> current, std::string rankedBy, DetectChoices detect);
     void scrollToCurrentScale();
+    [[nodiscard]] juce::Rectangle<std::int32_t> barArea() const;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -65,6 +66,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     };
 
     void notifyFilters() const;
+    void layOutBar(juce::Rectangle<std::int32_t> content);
     void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
     [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
@@ -88,6 +90,8 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     juce::TextButton detect_;
     juce::ListBox list_;
     juce::Path playIcon_;
+    juce::Rectangle<std::int32_t> bar_;
+    juce::Rectangle<std::int32_t> title_;
     juce::Rectangle<std::int32_t> rootLabel_;
     juce::Rectangle<std::int32_t> familyLabel_;
     juce::Rectangle<std::int32_t> rankedByArea_;

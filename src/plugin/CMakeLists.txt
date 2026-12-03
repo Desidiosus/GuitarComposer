@@ -141,7 +141,6 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/SectionEditor.cpp
     ui/sketch/SectionDragButton.cpp
     ui/sketch/PlaybackButtons.cpp
-    ui/sketch/BottomPanel.cpp
     ui/sketch/ChordCards.cpp
     ui/sketch/NextChordPopup.cpp
     ui/sketch/ChordIdeas.cpp

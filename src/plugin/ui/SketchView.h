@@ -12,7 +12,6 @@
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/components/SiblingShadow.h"
 #include "plugin/ui/fretboard/FretboardView.h"
-#include "plugin/ui/sketch/BottomPanel.h"
 #include "plugin/ui/sketch/ChordIdeas.h"
 #include "plugin/ui/sketch/ScaleChoices.h"
 #include "plugin/ui/sketch/SectionEditor.h"
@@ -111,9 +110,10 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     ChordIdeas chordIdeas_;
     SectionEditor editor_;
     ScaleChoices scaleChoices_;
-    BottomPanel bottomPanel_{scaleChoices_.panel()};
     SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kBarShadowStyle};
     SiblingShadow sectionBarShadow_{editor_, kBarShadowStyle, [this] { return editor_.panelArea(); }};
+    SiblingShadow scaleListBarShadow_{scaleChoices_.panel(), kBarShadowStyle,
+                                      [this] { return scaleChoices_.panel().barArea(); }};
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]

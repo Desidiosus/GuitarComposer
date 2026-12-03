@@ -160,6 +160,8 @@ struct Metrics
     static constexpr std::int32_t kSectionTabMinWidth = 64;
     static constexpr std::int32_t kSectionTabMaxWidth = 160;
     static constexpr std::int32_t kSectionTabLineHeight = 3;
+    static constexpr std::int32_t kScalesBarHeight = 44;
+    static constexpr std::int32_t kColumnHeaderHeight = 21;
 };
 
 } // namespace guitarcomposer::plugin

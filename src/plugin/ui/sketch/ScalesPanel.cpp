@@ -5,6 +5,7 @@
 #include "engine/theory/Constants.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/sketch/ScaleText.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -21,6 +22,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr auto kTitle = "Scales";
 constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
@@ -29,7 +31,8 @@ const juce::String kDetectLabel = textOf("Detect from\xe2\x80\xa6");
 constexpr std::int32_t kSearchWidth = 240;
 constexpr std::int32_t kRootMenuWidth = 72;
 constexpr std::int32_t kFamilyMenuWidth = 150;
-constexpr std::int32_t kHeaderPadding = 4;
+constexpr std::int32_t kTitleGap = 20;
+constexpr std::int32_t kLabelGap = 14;
 constexpr float kScaleColumnShare = 0.28f;
 constexpr float kFitColumnShare = 0.14f;
 constexpr float kModeColumnShare = 0.2f;
@@ -325,35 +328,48 @@ void ScalesPanel::parentHierarchyChanged()
     lookAndFeelChanged();
 }
 
+juce::Rectangle<std::int32_t> ScalesPanel::barArea() const
+{
+    return bar_;
+}
+
 void ScalesPanel::resized()
 {
-    const auto gap = widthForFont(*this, Metrics::kGap);
-    const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
-    auto area = getLocalBounds().reduced(Metrics::kGutter, gap);
+    auto area = getLocalBounds();
+    bar_ = area.removeFromTop(widthForFont(*this, Metrics::kScalesBarHeight));
+    layOutBar(bar_.reduced(Metrics::kGutter, 0));
+    area.reduce(Metrics::kGutter, 0);
+    header_ = area.removeFromTop(widthForFont(*this, Metrics::kColumnHeaderHeight));
+    list_.setBounds(area);
+}
 
-    auto filterRow = area.removeFromTop(controlHeight);
-    search_.setBounds(filterRow.removeFromLeft(widthForFont(*this, kSearchWidth)));
+void ScalesPanel::layOutBar(const juce::Rectangle<std::int32_t> content)
+{
+    const auto gap = widthForFont(*this, Metrics::kGap);
+    auto row = content.withSizeKeepingCentre(content.getWidth(), widthForFont(*this, Metrics::kControlHeight));
+    title_ = row.removeFromLeft(textWidth(titleFont(*this), kTitle));
+    row.removeFromLeft(widthForFont(*this, kTitleGap));
+    search_.setBounds(row.removeFromLeft(widthForFont(*this, kSearchWidth)));
     const auto placeLabelled = [&](juce::Rectangle<std::int32_t>& label, const juce::String& text, Component& menu,
                                    const std::int32_t menuWidth)
     {
-        filterRow.removeFromLeft(widthForFont(*this, Metrics::kGutter));
-        label = filterRow.removeFromLeft(textWidth(textFont(*this), text) + gap);
-        menu.setBounds(filterRow.removeFromLeft(widthForFont(*this, menuWidth)));
+        row.removeFromLeft(widthForFont(*this, kLabelGap));
+        label = row.removeFromLeft(textWidth(textFont(*this), text) + gap);
+        menu.setBounds(row.removeFromLeft(widthForFont(*this, menuWidth)));
     };
     placeLabelled(rootLabel_, kRootLabel, root_, kRootMenuWidth);
     placeLabelled(familyLabel_, kFamilyLabel, family_, kFamilyMenuWidth);
-    detect_.setBounds(filterRow.removeFromRight(wordButtonWidth(*this, WordButtonStyle::Raised, kDetectLabel)));
-    filterRow.removeFromRight(gap);
-    filterRow.removeFromLeft(widthForFont(*this, Metrics::kGutter));
-    rankedByArea_ = filterRow;
-
-    header_ = area.removeFromTop(juce::roundToInt(smallFont(*this).getHeight()) + widthForFont(*this, kHeaderPadding));
-    list_.setBounds(area);
+    detect_.setBounds(row.removeFromRight(wordButtonWidth(*this, WordButtonStyle::Raised, kDetectLabel)));
+    row.removeFromRight(gap);
+    row.removeFromLeft(widthForFont(*this, kLabelGap));
+    rankedByArea_ = row;
 }
 
 void ScalesPanel::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
+    paintRaisedBar(g, palette, bar_.toFloat());
+    drawTitle(g, *this, kTitle, title_);
     g.setFont(textFont(*this));
     g.setColour(palette.parchment);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);

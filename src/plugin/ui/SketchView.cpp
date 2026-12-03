@@ -130,7 +130,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
     addAndMakeVisible(fretboard_);
     addAndMakeVisible(chordIdeas_.scaleBar());
     addAndMakeVisible(editor_);
-    addAndMakeVisible(bottomPanel_);
+    addAndMakeVisible(scaleChoices_.panel());
     addChildComponent(chordIdeas_.popup());
     processor_.addChangeListener(this);
     refresh();
@@ -762,7 +762,7 @@ void SketchView::resized()
     area.removeFromTop(Metrics::kSectionGap - editor_.spaceAboveTabs());
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
     area.removeFromTop(Metrics::kSectionGap);
-    bottomPanel_.setBounds(area);
+    scaleChoices_.panel().setBounds(area);
     auto& popup = chordIdeas_.popup();
     const auto popupSize = popup.preferredSize();
     popup.setBounds(area.getX(), area.getY(), std::min(popupSize.x, area.getWidth()),
