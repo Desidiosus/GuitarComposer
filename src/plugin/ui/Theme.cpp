@@ -95,6 +95,14 @@ void strokeInside(const juce::Graphics& g, const juce::Rectangle<float> area, co
     g.drawRoundedRectangle(area.reduced(lineWidth / 2), cornerRadius - lineWidth / 2, lineWidth);
 }
 
+void drawFocusRingAround(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> shape,
+                         const float cornerRadius)
+{
+    const float offset = Metrics::kFocusRingGap + Metrics::kOutlineWidth / 2;
+    g.setColour(palette.focus);
+    g.drawRoundedRectangle(shape.expanded(offset), cornerRadius + offset, Metrics::kOutlineWidth);
+}
+
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, const float lineWidth)
 {
     constexpr std::array kDashLengths{5.0f, 4.0f};

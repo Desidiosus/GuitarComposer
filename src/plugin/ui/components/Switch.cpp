@@ -9,13 +9,6 @@
 namespace guitarcomposer::plugin
 {
 
-namespace
-{
-
-constexpr std::int32_t kFocusRingReach = Metrics::kFocusRingGap + static_cast<std::int32_t>(Metrics::kOutlineWidth);
-
-} // namespace
-
 Switch::Switch()
 {
     track_.onClick = [this]
@@ -40,13 +33,13 @@ juce::Point<std::int32_t> Switch::preferredSize() const
 
 juce::Rectangle<std::int32_t> Switch::boundsAround(const juce::Rectangle<std::int32_t> shape) const
 {
-    return shape.expanded(kFocusRingReach);
+    return shape.expanded(Metrics::kFocusRingReach);
 }
 
 void Switch::Track::paintButton(juce::Graphics& g, bool, bool)
 {
     const auto& palette = paletteOf(*this);
-    const auto track = getLocalBounds().reduced(kFocusRingReach).toFloat();
+    const auto track = getLocalBounds().reduced(Metrics::kFocusRingReach).toFloat();
     const bool on = getToggleState();
     paintSunkenTrack(g, palette, track, on ? palette.choiceOn : palette.well);
     const float knobSize = track.getHeight() * Metrics::kSwitchKnobSize / Metrics::kSwitchHeight;
@@ -63,9 +56,7 @@ void Switch::Track::paintButton(juce::Graphics& g, bool, bool)
     }
     if (hasKeyboardFocus(false))
     {
-        const float ringOffset = Metrics::kFocusRingGap + Metrics::kOutlineWidth / 2;
-        g.setColour(palette.focus);
-        g.drawRoundedRectangle(track.expanded(ringOffset), track.getHeight() / 2 + ringOffset, Metrics::kOutlineWidth);
+        drawFocusRingAround(g, palette, track, track.getHeight() / 2);
     }
 }
 
