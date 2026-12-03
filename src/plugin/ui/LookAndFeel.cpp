@@ -277,6 +277,11 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
     }
 }
 
+std::int32_t ThemedLookAndFeel::getDefaultScrollbarWidth()
+{
+    return juce::roundToInt(static_cast<float>(Metrics::kScrollBarThickness) * fontScale_);
+}
+
 void ThemedLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& bar, const std::int32_t x,
                                       const std::int32_t y, const std::int32_t width, const std::int32_t height,
                                       const bool isVertical, const std::int32_t thumbStart,

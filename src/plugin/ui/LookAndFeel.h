@@ -73,6 +73,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
     std::int32_t getCallOutBoxBorderSize(const juce::CallOutBox&) override;
     void drawCallOutBoxBackground(juce::CallOutBox& box, juce::Graphics& g, const juce::Path& path,
                                   juce::Image& cachedImage) override;
+    std::int32_t getDefaultScrollbarWidth() override;
     void drawScrollbar(juce::Graphics& g, juce::ScrollBar& bar, std::int32_t x, std::int32_t y, std::int32_t width,
                        std::int32_t height, bool isVertical, std::int32_t thumbStart, std::int32_t thumbSize,
                        bool isMouseOver, bool isMouseDown) override;

@@ -45,7 +45,6 @@ ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     addAndMakeVisible(filters_);
     viewport_.setViewedComponent(&grid_, false);
     viewport_.setScrollBarsShown(true, false);
-    viewport_.setScrollBarThickness(Metrics::kScrollBarThickness);
     addAndMakeVisible(viewport_);
 
     processor_.addChangeListener(this);
