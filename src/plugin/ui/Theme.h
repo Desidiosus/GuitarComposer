@@ -41,6 +41,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rec
 juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
+juce::PopupMenu::Options dropdownListOptions(juce::Component& field, std::int32_t selectedItemId);
 bool isDragAndDropActiveIn(juce::Component& component);
 void leaveFocusAlone(juce::Component& component);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);

@@ -141,6 +141,16 @@ juce::PopupMenu themedMenu(const juce::Component& owner)
     return menu;
 }
 
+juce::PopupMenu::Options dropdownListOptions(juce::Component& field, const std::int32_t selectedItemId)
+{
+    return juce::PopupMenu::Options()
+        .withTargetComponent(&field)
+        .withTargetScreenArea(field.localAreaToGlobal(field.getLocalBounds().expanded(0, Metrics::kFieldPopupGap)))
+        .withMinimumWidth(field.getWidth())
+        .withMaximumNumColumns(1)
+        .withInitiallySelectedItem(selectedItemId);
+}
+
 bool isDragAndDropActiveIn(juce::Component& component)
 {
     const auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&component);

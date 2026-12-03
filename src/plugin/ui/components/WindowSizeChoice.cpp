@@ -54,13 +54,7 @@ void WindowSizeChoice::Menu::showPopup()
         item.isTicked = item.itemID == getSelectedId();
     }
     menu.setLookAndFeel(&getLookAndFeel());
-    menu.showMenuAsync(juce::PopupMenu::Options()
-                           .withTargetComponent(this)
-                           .withItemThatMustBeVisible(getSelectedId())
-                           .withInitiallySelectedItem(getSelectedId())
-                           .withMinimumWidth(getWidth())
-                           .withMaximumNumColumns(1)
-                           .withStandardItemHeight(getHeight()),
+    menu.showMenuAsync(dropdownListOptions(*this, getSelectedId()),
                        [box = SafePointer(this)](const std::int32_t id)
                        {
                            if (box == nullptr)

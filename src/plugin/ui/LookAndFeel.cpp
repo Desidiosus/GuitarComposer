@@ -147,6 +147,11 @@ juce::Label* ThemedLookAndFeel::createComboBoxTextBox(juce::ComboBox&)
     return new DropdownValue();
 }
 
+juce::PopupMenu::Options ThemedLookAndFeel::getOptionsForComboBoxPopupMenu(juce::ComboBox& box, juce::Label&)
+{
+    return dropdownListOptions(box, box.getSelectedId());
+}
+
 void ThemedLookAndFeel::positionComboBoxText(juce::ComboBox& box, juce::Label& label)
 {
     label.setBounds(fieldLook().dropdownValueArea(box.getLocalBounds().toFloat()).toNearestInt());

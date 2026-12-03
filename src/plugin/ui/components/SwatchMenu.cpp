@@ -100,15 +100,14 @@ void SwatchMenu::openMenu()
             menu.addSeparator();
         }
     }
-    menu.showMenuAsync(
-        juce::PopupMenu::Options().withTargetComponent(&face_).withInitiallySelectedItem(itemIdOf(selected_)),
-        [safe = SafePointer(this)](const std::int32_t chosen)
-        {
-            if (safe != nullptr && chosen >= kFirstItemId)
-            {
-                safe->choose(static_cast<std::size_t>(chosen - kFirstItemId));
-            }
-        });
+    menu.showMenuAsync(dropdownListOptions(face_, itemIdOf(selected_)),
+                       [safe = SafePointer(this)](const std::int32_t chosen)
+                       {
+                           if (safe != nullptr && chosen >= kFirstItemId)
+                           {
+                               safe->choose(static_cast<std::size_t>(chosen - kFirstItemId));
+                           }
+                       });
 }
 
 SwatchMenu::Face::Face(SwatchMenu& menu) : Button({}), menu_(menu) {}

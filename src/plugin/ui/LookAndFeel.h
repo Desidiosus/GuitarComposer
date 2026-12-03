@@ -41,6 +41,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
                       std::int32_t buttonX, std::int32_t buttonY, std::int32_t buttonWidth, std::int32_t buttonHeight,
                       juce::ComboBox& box) override;
     juce::Label* createComboBoxTextBox(juce::ComboBox& box) override;
+    juce::PopupMenu::Options getOptionsForComboBoxPopupMenu(juce::ComboBox& box, juce::Label& label) override;
     void positionComboBoxText(juce::ComboBox& box, juce::Label& label) override;
     void fillTextEditorBackground(juce::Graphics& g, std::int32_t width, std::int32_t height,
                                   juce::TextEditor& editor) override;
