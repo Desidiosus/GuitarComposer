@@ -48,7 +48,7 @@ void StatusBar::paint(juce::Graphics& g)
         text.append("  ", font, palette.parchment);
     }
     text.append(shown_.text, font, palette.parchment);
-    text.draw(g, getLocalBounds().withTrimmedLeft(Metrics::kTextInset).toFloat());
+    text.draw(g, getLocalBounds().reduced(Metrics::kStatusBarPadding, 0).toFloat());
 }
 
 void StatusBar::timerCallback()

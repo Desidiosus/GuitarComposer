@@ -14,6 +14,7 @@ struct Metrics
     static constexpr float kTitleFontSize = 15.0f;
     static constexpr std::int32_t kTopBarHeight = 38;
     static constexpr std::int32_t kStatusBarHeight = 24;
+    static constexpr std::int32_t kStatusBarPadding = 20;
     static constexpr std::int32_t kTopBarInset = 3;
     static constexpr std::int32_t kTopBarButtonWidth = 32;
     static constexpr std::int32_t kTransportFieldWidth = 55;
