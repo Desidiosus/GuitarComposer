@@ -25,7 +25,7 @@ void BottomPanel::resized()
 juce::Rectangle<std::int32_t> BottomPanel::titleArea() const
 {
     return getLocalBounds()
-        .reduced(widthForFont(*this, Metrics::kGap))
+        .reduced(Metrics::kGutter, widthForFont(*this, Metrics::kGap))
         .removeFromTop(widthForFont(*this, Metrics::kControlHeight));
 }
 

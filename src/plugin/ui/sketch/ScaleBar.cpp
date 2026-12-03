@@ -272,8 +272,7 @@ void ScaleBar::chooseColour(const ScaleColour colour) const
 ScaleBar::TextAreas ScaleBar::textAreas() const
 {
     TextAreas areas;
-    auto area = getLocalBounds().toFloat();
-    area.removeFromLeft(static_cast<float>(widthForFont(*this, Metrics::kTextInset)));
+    auto area = getLocalBounds().withTrimmedLeft(Metrics::kGutter).toFloat();
     const auto gap = static_cast<float>(widthForFont(*this, kItemGap));
 
     areas.label = area.removeFromLeft(static_cast<float>(textWidth(textFont(*this), kScaleLabel)));
@@ -312,7 +311,7 @@ void ScaleBar::resized()
     const auto gap = widthForFont(*this, kItemGap);
     const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
     auto area = getLocalBounds().withLeft(juce::roundToInt(textRight) + gap);
-    area.removeFromRight(widthForFont(*this, Metrics::kTextInset));
+    area.removeFromRight(Metrics::kGutter);
 
     nextType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
     area.removeFromRight(widthForFont(*this, kTypeButtonGap));

@@ -329,7 +329,7 @@ void ScalesPanel::resized()
 {
     const auto gap = widthForFont(*this, Metrics::kGap);
     const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
-    auto area = getLocalBounds().reduced(gap);
+    auto area = getLocalBounds().reduced(Metrics::kGutter, gap);
 
     auto filterRow = area.removeFromTop(controlHeight);
     search_.setBounds(filterRow.removeFromLeft(widthForFont(*this, kSearchWidth)));
