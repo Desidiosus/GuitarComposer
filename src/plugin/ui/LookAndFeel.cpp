@@ -7,6 +7,7 @@
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/NumberWell.h"
+#include "plugin/ui/components/WordButton.h"
 
 #include <algorithm>
 #include <array>
@@ -256,9 +257,11 @@ void ThemedLookAndFeel::drawPopupMenuUpDownArrowWithOptions(juce::Graphics& g, c
     menuLook().paintScrollStrip(g, {width, height}, isScrollUpArrow);
 }
 
-juce::Font ThemedLookAndFeel::getTextButtonFont(juce::TextButton&, std::int32_t)
+void ThemedLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button, const juce::Colour&,
+                                             const bool isMouseOver, const bool isButtonDown)
 {
-    return controlFont();
+    paintWordButton(g, button, WordButtonStyle::Raised, button.getButtonText(), {},
+                    wordButtonStateOf(button, isMouseOver, isButtonDown));
 }
 
 std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t)

@@ -47,6 +47,10 @@ struct Palette
     juce::Colour onSelectedRow;
     juce::Colour toggleOn;
     juce::Colour onToggleOn;
+    juce::Colour barButton;
+    juce::Colour buttonHover;
+    juce::Colour buttonOn;
+    juce::Colour onButtonOn;
     juce::Colour choiceOn;
     juce::Colour onChoiceOn;
     juce::Colour switchKnobOff;

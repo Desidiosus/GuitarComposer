@@ -65,7 +65,9 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
                                                const juce::PopupMenu::Options& options) override;
     void drawPopupMenuUpDownArrowWithOptions(juce::Graphics& g, std::int32_t width, std::int32_t height,
                                              bool isScrollUpArrow, const juce::PopupMenu::Options& options) override;
-    juce::Font getTextButtonFont(juce::TextButton& button, std::int32_t buttonHeight) override;
+    void drawButtonBackground(juce::Graphics& g, juce::Button& button, const juce::Colour& backgroundColour,
+                              bool isMouseOver, bool isButtonDown) override;
+    void drawButtonText(juce::Graphics&, juce::TextButton&, bool, bool) override {}
     std::int32_t getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t tabDepth) override;
     void drawTabButton(juce::TabBarButton& button, juce::Graphics& g, bool isMouseOver, bool isMouseDown) override;
     void drawTabbedButtonBarBackground(juce::TabbedButtonBar&, juce::Graphics&) override {}
