@@ -24,6 +24,8 @@ void paintNeckShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<
 void paintSunkenField(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> field);
 /// Rounds the ends of \p track fully. Also draws a lit edge in the pixel row below it.
 void paintSunkenTrack(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> track, juce::Colour fill);
+/// Leaves the outline of \p box to the caller.
+void paintCheckBoxWell(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> box);
 /// The shadow reaches 1 pixel to the sides of \p area and 2 pixels below it.
 void paintFingertip(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
 /// The shadow reaches 1 pixel to the sides of \p tile and 2 pixels below it.

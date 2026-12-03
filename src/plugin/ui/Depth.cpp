@@ -25,6 +25,7 @@ struct SoftShadow
 const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
 const SoftShadow kNeckShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
 const SoftShadow kFieldShadow{.offset = {0.0f, 2.0f}, .blur = 3.0f};
+const SoftShadow kCheckBoxShadow{.offset = {0.0f, 1.0f}, .blur = 2.0f};
 const SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
 
 // A CSS blur of n pixels is a Gaussian with a standard deviation of n / 2.
@@ -278,6 +279,14 @@ void paintSunkenTrack(juce::Graphics& g, const Palette& palette, const juce::Rec
                       const juce::Colour fill)
 {
     paintSunken(g, palette, track, track.getHeight() / 2, fill);
+}
+
+void paintCheckBoxWell(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> box)
+{
+    g.setColour(palette.well);
+    g.fillRoundedRectangle(box, Metrics::kCheckBoxRadius);
+    paintInnerShadow(g, box.reduced(Metrics::kOutlineWidth), Metrics::kCheckBoxRadius - Metrics::kOutlineWidth,
+                     palette.bevelDark, kCheckBoxShadow);
 }
 
 void paintFingertip(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
