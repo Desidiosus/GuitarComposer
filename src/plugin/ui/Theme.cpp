@@ -114,7 +114,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
 
 juce::Rectangle<std::int32_t> viewContent(const juce::Component& view)
 {
-    return view.getLocalBounds().reduced(Metrics::kGutter, 0).withTrimmedBottom(Metrics::kGutter);
+    return view.getLocalBounds().reduced(Metrics::kGutter, 0).withTrimmedBottom(Metrics::kGap);
 }
 
 juce::Component& popupHostOf(const juce::Component& component)

@@ -771,12 +771,12 @@ void SketchView::resized()
 {
     auto area = viewContent(*this);
     fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
-    area.removeFromTop(Metrics::kGutter);
+    area.removeFromTop(Metrics::kGap);
     auto& scaleBar = chordIdeas_.scaleBar();
     scaleBar.setBounds(area.removeFromTop(scaleBar.preferredHeight()));
-    area.removeFromTop(Metrics::kGutter);
+    area.removeFromTop(Metrics::kSectionGap - editor_.spaceAboveTabs());
     editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
-    area.removeFromTop(Metrics::kGutter);
+    area.removeFromTop(Metrics::kSectionGap);
     bottomPanel_.setBounds(area);
     auto& popup = chordIdeas_.popup();
     const auto popupSize = popup.preferredSize();

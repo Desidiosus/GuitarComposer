@@ -319,6 +319,11 @@ std::int32_t SectionTabs::preferredHeight() const
     return juce::roundToInt(lineBandHeight() + tabHeight());
 }
 
+std::int32_t SectionTabs::spaceAboveTabs() const
+{
+    return juce::roundToInt(lineBandHeight());
+}
+
 void SectionTabs::lookAndFeelChanged()
 {
     relayout();

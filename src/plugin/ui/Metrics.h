@@ -16,6 +16,7 @@ struct Metrics
     static constexpr std::int32_t kStatusBarHeight = 24;
     static constexpr std::int32_t kGutter = 10;
     static constexpr std::int32_t kGap = 6;
+    static constexpr std::int32_t kSectionGap = 12;
     static constexpr std::int32_t kTextInset = 12;
     static constexpr float kCornerRadius = 6.0f;
     static constexpr float kControlRadius = 4.0f;

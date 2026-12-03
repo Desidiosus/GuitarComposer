@@ -165,6 +165,11 @@ std::int32_t SectionEditor::preferredHeight() const
            scrollBarThickness();
 }
 
+std::int32_t SectionEditor::spaceAboveTabs() const
+{
+    return tabs_.spaceAboveTabs();
+}
+
 juce::Rectangle<std::int32_t> SectionEditor::panelArea() const
 {
     return getLocalBounds().withTrimmedTop(tabs_.preferredHeight());

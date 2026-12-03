@@ -40,6 +40,7 @@ class SectionEditor final : public juce::Component
     void finishTyping();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
+    [[nodiscard]] std::int32_t spaceAboveTabs() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     void paint(juce::Graphics& g) override;

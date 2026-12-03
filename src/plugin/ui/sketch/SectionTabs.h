@@ -58,6 +58,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
 
     void setModel(SectionTabsModel model);
     [[nodiscard]] std::int32_t preferredHeight() const;
+    [[nodiscard]] std::int32_t spaceAboveTabs() const;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
