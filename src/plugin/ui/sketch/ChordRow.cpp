@@ -51,7 +51,6 @@ constexpr float kGhostPlusSize = 19.0f;
 constexpr float kAddButtonPlusSize = 12.0f;
 constexpr float kAddLineWidth = 1.0f;
 constexpr float kRulerTextInset = 5.0f;
-constexpr float kGridFillAlpha = 0.5f;
 constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kLeftBehindAlpha = 0.3f;
@@ -677,9 +676,8 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
 
 void ChordRow::paint(juce::Graphics& g)
 {
-    paintGrid(g);
+    paintLane(g);
     paintRuler(g);
-    paintPastEnd(g);
     paintBlocks(g);
     paintGhost(g);
     paintAddButton(g);
@@ -783,19 +781,25 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     g.drawText(text, area, juce::Justification::centred, false);
 }
 
-void ChordRow::paintGrid(juce::Graphics& g) const
+void ChordRow::paintLane(juce::Graphics& g) const
 {
-    const auto& palette = paletteOf(*this);
+    const juce::Graphics::ScopedSaveState saved(g);
+    const auto pixels = pixelGridOf(g, *this);
     const auto area = gridArea();
-    g.setColour(palette.rosewood.withAlpha(kGridFillAlpha));
+    juce::Path lane;
+    lane.addRoundedRectangle(area, Metrics::kChordLaneRadius);
+    g.reduceClipRegion(lane);
+    const auto& palette = paletteOf(*this);
+    g.setColour(palette.well);
     g.fillRect(area);
     for (const auto clip = g.getClipBounds().toFloat();
          const auto& line : linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight()))
     {
         const bool bar = line.bar > 0;
         g.setColour(bar ? palette.focus : palette.outline);
-        g.fillRect(area.withX(line.x).withWidth(bar ? kBarLineWidth : 1.0f));
+        g.fillRect(area.withX(pixels.x(line.x)).withWidth(pixels.size(bar ? kBarLineWidth : Metrics::kOutlineWidth)));
     }
+    paintPastEnd(g);
 }
 
 void ChordRow::paintRuler(juce::Graphics& g) const
@@ -818,14 +822,15 @@ void ChordRow::paintRuler(juce::Graphics& g) const
 
 void ChordRow::paintPastEnd(juce::Graphics& g) const
 {
+    const auto pixels = pixelGridOf(g, *this);
     const auto& palette = paletteOf(*this);
-    const auto area = gridArea().withLeft(shownLayout().sectionEnd);
+    const auto area = gridArea().withLeft(pixels.x(shownLayout().sectionEnd));
     g.setColour(palette.pastSectionShade);
     g.fillRect(area);
     if (!model_.section.slots.empty())
     {
         g.setColour(palette.bone);
-        g.fillRect(area.withWidth(kEndLineWidth));
+        g.fillRect(area.withWidth(pixels.size(kEndLineWidth)));
     }
 }
 

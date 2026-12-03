@@ -155,7 +155,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintPlayhead(juce::Graphics& g) const;
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
 
-    void paintGrid(juce::Graphics& g) const;
+    void paintLane(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;
     void paintBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
