@@ -2,7 +2,7 @@
 #pragma once
 
 #include "plugin/ui/components/PopupPlacement.h"
-#include "plugin/ui/components/PopupShadow.h"
+#include "plugin/ui/components/SiblingShadow.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
@@ -34,7 +34,7 @@ class FieldPopup final : public juce::Component
     std::unique_ptr<Component> content_;
     SafePointer<Component> field_;
     PopupEdge edge_;
-    PopupShadow shadow_{*this};
+    SiblingShadow shadow_{*this, kPopupShadowStyle};
 };
 
 } // namespace guitarcomposer::plugin

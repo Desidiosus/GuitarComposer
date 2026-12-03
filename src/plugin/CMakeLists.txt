@@ -126,7 +126,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/CapoMenu.cpp
     ui/components/ChordDiagram.cpp
     ui/components/ErrorPopup.cpp
-    ui/components/PopupShadow.cpp
+    ui/components/SiblingShadow.cpp
     ui/components/FieldPopup.cpp
     ui/components/HoverScrollViewport.cpp
     ui/fretboard/EditCursors.cpp

@@ -8,6 +8,8 @@ namespace guitarcomposer::plugin
 
 struct Palette;
 
+/// Includes \p bar itself.
+juce::Rectangle<float> barShadowArea(juce::Rectangle<float> bar);
 /// Call from the component behind \p bar, since the shadow falls outside it.
 void paintBarShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> bar);
 void paintRaisedBar(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);

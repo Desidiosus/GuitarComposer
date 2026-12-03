@@ -231,6 +231,11 @@ void paintRaisedCell(juce::Graphics& g, const Palette& palette, const juce::Rect
 
 } // namespace
 
+juce::Rectangle<float> barShadowArea(const juce::Rectangle<float> bar)
+{
+    return bar.getUnion(shadowArea(bar, kBarShadow));
+}
+
 void paintBarShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> bar)
 {
     paintOuterShadow(g, bar, Metrics::kCornerRadius, palette.bevelDark, kBarShadow);

@@ -10,6 +10,7 @@
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ErrorPopup.h"
+#include "plugin/ui/components/SiblingShadow.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/BottomPanel.h"
 #include "plugin/ui/sketch/ChordIdeas.h"
@@ -17,7 +18,6 @@
 #include "plugin/ui/sketch/SectionEditor.h"
 #include "plugin/ui/sketch/SketchViewState.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -40,14 +40,11 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void undo();
     void redo();
 
-    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    using BarAreas = std::array<juce::Rectangle<std::int32_t>, 2>;
-
     struct Selection
     {
         sketch::SectionId open{};
@@ -60,8 +57,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
 
     void dismissConfirmWithoutSection(const sketch::Sketch& sketch);
     [[nodiscard]] SketchViewState readViewState() const;
-    [[nodiscard]] BarAreas barAreas() const;
-    void repaintMovedBarShadows();
     void refresh();
     void keepSectionChoices(SketchViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
@@ -117,6 +112,8 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     SectionEditor editor_;
     ScaleChoices scaleChoices_;
     BottomPanel bottomPanel_{scaleChoices_.panel()};
+    SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kBarShadowStyle};
+    SiblingShadow sectionBarShadow_{editor_, kBarShadowStyle, [this] { return editor_.panelArea(); }};
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]
@@ -126,7 +123,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
                                               }};
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<SketchViewState> state_;
-    BarAreas laidOutBars_;
     std::uint64_t refreshedAtChange_ = 0;
     std::optional<sketch::SectionId> confirming_;
     std::optional<std::size_t> selected_;
