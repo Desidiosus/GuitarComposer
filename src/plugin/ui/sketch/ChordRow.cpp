@@ -39,8 +39,6 @@ constexpr float kPlayheadWidth = 2.0f;
 constexpr float kPlayheadHeadWidth = 10.0f;
 constexpr float kPlayheadHeadHeight = 7.0f;
 constexpr float kGapSpread = 3.0f;
-constexpr float kBlockPadding = 8.0f;
-constexpr std::int32_t kNumeralGap = 6;
 constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
@@ -929,21 +927,23 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
                               const bool rest, const juce::Colour nameColour, const juce::Colour numeralColour) const
 {
     const auto& texts = model_.slotTexts[slot];
-    const auto nameFont = chordNameFont(*this, rest ? FontWeight::Regular : FontWeight::Bold);
-    auto text = area.reduced(kBlockPadding);
+    const auto scaled = [this](const std::int32_t size) { return static_cast<float>(widthForFont(*this, size)); };
+    auto text = area.reduced(scaled(Metrics::kChordBlockPadding));
     if (text.isEmpty())
     {
         return;
     }
     g.setColour(nameColour);
-    g.setFont(nameFont);
-    g.drawText(textOf(texts.label), text, juce::Justification::topLeft, false);
+    g.setFont(chordNameFont(*this, rest ? FontWeight::Regular : FontWeight::Bold));
+    g.drawText(textOf(texts.label), text.removeFromTop(scaled(Metrics::kChordBlockNameHeight)),
+               juce::Justification::centredLeft, false);
 
     if (!texts.numeral.empty())
     {
-        text.removeFromTop(nameFont.getHeight() + widthForFont(*this, kNumeralGap));
+        text.removeFromTop(scaled(Metrics::kChordBlockNumeralGap));
         g.setColour(numeralColour);
-        ShapedNumeral(texts.numeral, numeralFont(*this)).paint(g, text, juce::Justification::topLeft);
+        ShapedNumeral(texts.numeral, numeralFont(*this))
+            .paint(g, text.withHeight(scaled(Metrics::kChordBlockNumeralHeight)), juce::Justification::centredLeft);
     }
 }
 

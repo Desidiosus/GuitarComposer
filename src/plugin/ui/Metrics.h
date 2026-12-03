@@ -103,6 +103,10 @@ struct Metrics
     static constexpr std::int32_t kChordRowRulerHeight = 22;
     static constexpr std::int32_t kChordBlockHeight = 72;
     static constexpr float kChordLaneRadius = 3.0f;
+    static constexpr std::int32_t kChordBlockPadding = 8;
+    static constexpr std::int32_t kChordBlockNameHeight = 16;
+    static constexpr std::int32_t kChordBlockNumeralGap = 6;
+    static constexpr std::int32_t kChordBlockNumeralHeight = 14;
     static constexpr float kChordNameFontSize = 15.0f;
     static constexpr float kNumeralFontSize = 12.0f;
     static constexpr float kRaisedNumeralScale = 0.85f;
