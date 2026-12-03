@@ -25,6 +25,9 @@ constexpr BlockPaddings kPaddings{.bar = 8.0f, .halfBar = 6.0f, .beat = 4.0f};
 constexpr float kTurnedLength = 56.0f;
 constexpr float kNarrowWidth = 24.0f;
 constexpr float kNameMinWidth = 11.0f;
+constexpr float kMaxRadius = 6.0f;
+constexpr float kEighthRadius = 3.5f;
+constexpr float kSixteenthRadius = 1.25f;
 constexpr float kTolerance = 0.001f;
 
 constexpr float kShortNumeral = 10.0f;
@@ -119,4 +122,19 @@ TEST_CASE("A block without a numeral shows none", "[chord-block-fit]")
     auto widths = kShortName;
     widths.numeral = 0.0f;
     CHECK_FALSE(fitOn(kBarBlock, widths)->numeral);
+}
+
+TEST_CASE("Corners are at most a quarter of the block width", "[chord-block-fit]")
+{
+    CHECK_THAT(blockCornerRadius(kBeatBlock, kMaxRadius), WithinAbs(kMaxRadius, kTolerance));
+    CHECK_THAT(blockCornerRadius(kEighthBlock, kMaxRadius), WithinAbs(kEighthRadius, kTolerance));
+    CHECK_THAT(blockCornerRadius(kSixteenthBlock, kMaxRadius), WithinAbs(kSixteenthRadius, kTolerance));
+}
+
+TEST_CASE("The ring is outside a block narrower than 24 px", "[chord-block-fit]")
+{
+    CHECK(hasRingOutside(kDottedEighthBlock, kNarrowWidth));
+    CHECK(hasRingOutside(kSixteenthBlock, kNarrowWidth));
+    CHECK_FALSE(hasRingOutside(kNarrowWidth, kNarrowWidth));
+    CHECK_FALSE(hasRingOutside(kBeatBlock, kNarrowWidth));
 }

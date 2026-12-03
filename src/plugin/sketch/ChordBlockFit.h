@@ -57,4 +57,7 @@ struct NameFit
 
 std::optional<NameFit> fitName(const NameRoom& room, const BlockTextWidths& widths);
 
+float blockCornerRadius(float blockWidth, float maxRadius);
+bool hasRingOutside(float blockWidth, float narrowWidth);
+
 } // namespace guitarcomposer::plugin

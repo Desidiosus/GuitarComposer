@@ -98,14 +98,22 @@ ChordColours restColours(const Palette& palette)
             .outline = palette.restOutline};
 }
 
-void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> block,
+struct BlockShape
+{
+    juce::Rectangle<float> area;
+    float cornerRadius = 0.0f;
+};
+
+void paintSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
                         const PixelGrid& pixels)
 {
     const auto ringWidth = pixels.size(kSelectionWidth);
+    const auto ring = outside ? block.area.expanded(ringWidth) : block.area;
+    const auto ringRadius = outside ? block.cornerRadius + ringWidth : block.cornerRadius;
     g.setColour(palette.selectionRing);
-    strokeInside(g, block, Metrics::kCornerRadius, ringWidth);
+    strokeInside(g, ring, ringRadius, ringWidth);
     g.setColour(palette.rosewood);
-    strokeInside(g, block.reduced(ringWidth), Metrics::kCornerRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+    strokeInside(g, ring.reduced(ringWidth), ringRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
 }
 
 juce::Font blockNameFont(const juce::Component& component, const NameSize size, const bool rest)
@@ -962,29 +970,31 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 {
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
-    const auto block = onPixels(pixels, area);
+    const BlockShape block{.area = onPixels(pixels, area),
+                           .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
     const bool rest = !model_.section.slots[slot].chord;
     const auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
     g.setColour(colours.fill);
-    g.fillRoundedRectangle(block, Metrics::kCornerRadius);
+    g.fillRoundedRectangle(block.area, block.cornerRadius);
     if (colours.outline && selected_ != slot)
     {
         g.setColour(*colours.outline);
-        strokeInside(g, block, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
+        strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    paintBlockText(g, slot, block, colours.name, colours.numeral);
+    const auto room = nameRoom(block.area);
+    paintBlockText(g, slot, block.area, room, colours.name, colours.numeral);
 
     if (selected_ == slot)
     {
-        paintSelectionRing(g, palette, block, pixels);
+        paintSelectionRing(g, palette, block, hasRingOutside(room.blockWidth, room.narrowWidth), pixels);
     }
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
-                              const juce::Colour nameColour, const juce::Colour numeralColour) const
+                              const NameRoom& room, const juce::Colour nameColour,
+                              const juce::Colour numeralColour) const
 {
     const auto& text = blockTexts_[slot];
-    const auto room = nameRoom(area);
     const auto fit = fitName(room, text.widths);
     if (!fit)
     {

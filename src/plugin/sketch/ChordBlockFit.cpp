@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/sketch/ChordBlockFit.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -11,6 +12,7 @@ namespace
 
 constexpr float kBeatsOfABeatBlock = 1.0f;
 constexpr float kBeatsOfAHalfBarBlock = 2.0f;
+constexpr float kMaxCornerShareOfWidth = 0.25f;
 
 float widthAt(const BlockTextWidths& widths, const NameSize size)
 {
@@ -64,6 +66,16 @@ std::optional<NameFit> fitName(const NameRoom& room, const BlockTextWidths& widt
         }
     }
     return cutName(uprightLength, room, widths);
+}
+
+float blockCornerRadius(const float blockWidth, const float maxRadius)
+{
+    return std::min(maxRadius, blockWidth * kMaxCornerShareOfWidth);
+}
+
+bool hasRingOutside(const float blockWidth, const float narrowWidth)
+{
+    return blockWidth < narrowWidth;
 }
 
 } // namespace guitarcomposer::plugin
