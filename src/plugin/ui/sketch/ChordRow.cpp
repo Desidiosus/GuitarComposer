@@ -42,7 +42,6 @@ constexpr float kGapSpread = 3.0f;
 constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
-constexpr float kDashedLineWidth = 1.5f;
 constexpr float kGhostPlusSize = 19.0f;
 constexpr float kAddButtonPlusSize = 12.0f;
 constexpr float kAddLineWidth = 1.0f;
@@ -58,21 +57,29 @@ constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
 
-void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area)
+juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
 {
+    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
+                                                      pixels.x(area.getRight()), pixels.y(area.getBottom()));
+}
+
+void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels)
+{
+    const float lineWidth = pixels.size(Metrics::kOutlineWidth);
     juce::Path outline;
-    outline.addRoundedRectangle(area, Metrics::kCornerRadius);
-    strokeDashed(g, outline, kDashedLineWidth);
+    outline.addRoundedRectangle(onPixels(pixels, area).reduced(lineWidth / 2), Metrics::kCornerRadius - lineWidth / 2);
+    strokeDashed(g, outline, lineWidth);
 }
 
 void paintAddMarker(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
                     const bool hot, const float plusSize)
 {
     const auto& palette = paletteOf(component);
+    const auto pixels = pixelGridOf(g, component);
     g.setColour(palette.control.withAlpha(hot ? kHotGhostFillAlpha : kGhostFillAlpha));
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+    g.fillRoundedRectangle(onPixels(pixels, area), Metrics::kCornerRadius);
     g.setColour(hot ? palette.bone : palette.parchment);
-    strokeDashedBox(g, area);
+    strokeDashedBox(g, area, pixels);
     g.setFont(scaledFont(component, plusSize));
     g.drawText("+", area, juce::Justification::centred, false);
 }
@@ -89,12 +96,6 @@ ChordColours restColours(const Palette& palette)
             .name = palette.parchment,
             .numeral = palette.parchment,
             .outline = palette.restOutline};
-}
-
-juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
-{
-    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
-                                                      pixels.x(area.getRight()), pixels.y(area.getBottom()));
 }
 
 void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> block,
@@ -761,7 +762,8 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         g.setColour(palette.dropTarget);
         strokeDashedBox(g,
-                        drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
+                        drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot),
+                        pixelGridOf(g, *this));
         paintLifted(g, kLiftedAlpha);
     }
 }
