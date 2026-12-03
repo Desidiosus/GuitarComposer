@@ -524,7 +524,7 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
         paintNoteFill(g, palette, area, look, pixels.size(Metrics::kOutlineWidth));
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
-    (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area);
+    (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area, octaveMark(midi, model_.scale));
     if (look.underlined)
     {
         g.fillRect(underlineArea(area, pixels));

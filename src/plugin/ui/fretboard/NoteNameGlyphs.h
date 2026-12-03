@@ -20,11 +20,22 @@ class NoteNameGlyphs
     static NoteNameGlyphs build(const juce::Component& component, const std::optional<theory::Scale>& scale,
                                 const theory::DisplayOptions& display, FontWeight weight);
 
-    void draw(juce::Graphics& g, std::int32_t pitchClass, juce::Rectangle<float> area) const;
+    void draw(juce::Graphics& g, std::int32_t pitchClass, juce::Rectangle<float> area,
+              std::optional<std::int32_t> octave) const;
 
   private:
+    struct Name
+    {
+        juce::String text;
+        float width = 0.0f;
+    };
+
+    void drawOctave(juce::Graphics& g, std::int32_t octave, juce::Point<float> position) const;
+
     juce::Font font_{juce::FontOptions{}};
-    std::array<juce::String, theory::kSemitonesPerOctave> byPitchClass_;
+    juce::Font octaveFont_{juce::FontOptions{}};
+    juce::Point<float> octaveOffset_;
+    std::array<Name, theory::kSemitonesPerOctave> byPitchClass_;
 };
 
 } // namespace guitarcomposer::plugin

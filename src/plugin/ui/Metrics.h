@@ -97,6 +97,9 @@ struct Metrics
     static constexpr std::int32_t kRootUnderlineGap = 2;
     static constexpr std::int32_t kFretMinPadding = 4;
     static constexpr float kNoteFontSize = 11.0f;
+    static constexpr float kOctaveFontSize = 9.0f;
+    static constexpr float kOctaveGap = 0.5f;
+    static constexpr float kOctaveDrop = 1.0f;
     static constexpr float kFretWireWidth = 2.0f;
     static constexpr float kNutWidth = 5.0f;
     static constexpr float kCapoBarWidth = 8.0f;
