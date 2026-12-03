@@ -26,6 +26,7 @@ constexpr auto kTitle = "Scales";
 constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
+constexpr auto kNoScalesText = "No scales match. Try another search or fewer filters.";
 const juce::String kDetectLabel = textOf("Detect from\xe2\x80\xa6");
 
 constexpr std::int32_t kSearchWidth = 240;
@@ -411,6 +412,20 @@ void ScalesPanel::paint(juce::Graphics& g)
 
     g.setColour(palette.outline);
     g.fillRect(headings.withTop(headings.getBottom() - kHeaderLineThickness));
+
+    if (model_.rows.empty())
+    {
+        paintNoScalesText(g);
+    }
+}
+
+void ScalesPanel::paintNoScalesText(juce::Graphics& g) const
+{
+    const auto firstRow = list_.getBounds().withWidth(rowWidth()).withHeight(list_.getRowHeight());
+    const auto scaleColumn = columnsIn(firstRow).scale;
+    g.setFont(textFont(*this));
+    g.setColour(paletteOf(*this).parchment);
+    drawInColumn(g, kNoScalesText, scaleColumn.withRight(firstRow.getRight()));
 }
 
 } // namespace guitarcomposer::plugin

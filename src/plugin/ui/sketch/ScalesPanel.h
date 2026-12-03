@@ -75,6 +75,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
     [[nodiscard]] const ScaleRow* rowAt(std::int32_t row) const;
     void drawInColumn(const juce::Graphics& g, const juce::String& text, juce::Rectangle<std::int32_t> column) const;
+    void paintNoScalesText(juce::Graphics& g) const;
     void paintCurrentRowBackground(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area) const;
     void paintBrightness(juce::Graphics& g, juce::Rectangle<std::int32_t> column, double brightness,
                          bool isCurrent) const;
