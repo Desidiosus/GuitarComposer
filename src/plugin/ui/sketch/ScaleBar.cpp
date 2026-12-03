@@ -22,12 +22,11 @@ namespace
 constexpr auto kScaleLabel = "Scale";
 constexpr auto kPickedLabel = "Current scale";
 constexpr auto kDetectedLabel = "Detected scale";
-constexpr auto kNoScaleText = "No scale yet: add a chord or pick one in the Scales panel";
+constexpr auto kNoScaleText = "No scale yet. Add a chord or pick one in the Scales panel.";
 constexpr auto kDetectedHint = "Worked out from the chords.";
 constexpr auto kPickedHint = "The scale the song uses.";
 constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales panel.";
 constexpr auto kNameHint = "Click to see the scales that match.";
-constexpr auto kNoScaleNameHint = "Pick a scale in the Scales panel.";
 constexpr auto kPlayHint = "Play the scale's chords.";
 constexpr auto kChipTypeHint = "Click to pick a chord type.";
 constexpr auto kPreviousTypeHint = "Show the previous chord type.";
@@ -199,25 +198,20 @@ std::int32_t ScaleBar::preferredHeight() const
 void ScaleBar::updateHint()
 {
     setHint(*this, {.label = kScaleLabel, .text = hintTextOf(model_)});
-    setHint(*name_, {.label = kScaleLabel, .text = model_.scaleName ? kNameHint : kNoScaleNameHint});
-}
-
-juce::Font ScaleBar::nameFont() const
-{
-    return model_.scaleName ? boldFont(*this) : textFont(*this);
+    setHint(*name_, {.label = kScaleLabel, .text = kNameHint});
 }
 
 juce::String ScaleBar::nameText() const
 {
-    return model_.scaleName ? textOf(*model_.scaleName) : juce::String(kNoScaleText);
+    return textOf(model_.scaleName.value_or(""));
 }
 
 ScaleBar::LinkLook ScaleBar::nameLook() const
 {
     const auto& palette = paletteOf(*this);
-    return {.font = nameFont(),
+    return {.font = boldFont(*this),
             .text = nameText(),
-            .colour = model_.scaleName ? palette.bone : palette.parchment,
+            .colour = palette.bone,
             .justification = juce::Justification::centredLeft};
 }
 
@@ -295,22 +289,23 @@ ScaleBar::TextAreas ScaleBar::textAreas() const
     const auto labelHeight = widthForFont(*this, Metrics::kScaleLabelLineHeight);
     const auto gap = widthForFont(*this, Metrics::kScaleLabelGap);
     const auto nameHeight = widthForFont(*this, Metrics::kScaleNameLineHeight);
-    const auto column = nameColumn().withRight(contentArea().getRight());
+    const auto column = nameColumn();
     auto lines = column.withSizeKeepingCentre(column.getWidth(), labelHeight + gap + nameHeight);
     return {.label = lines.removeFromTop(labelHeight).toFloat(), .name = lines.withTrimmedTop(gap).toFloat()};
 }
 
 void ScaleBar::resized()
 {
-    const auto text = textAreas();
-    name_->setBounds(
-        text.name.withWidth(shownTextWidth(nameFont(), nameText(), text.name)).getSmallestIntegerContainer());
+    const auto nameArea = textAreas().name;
+    const auto name = nameLook();
+    name_->setBounds(nameArea.withWidth(shownTextWidth(name.font, name.text, nameArea)).getSmallestIntegerContainer());
     // Some colours give no chips for some scales, and the colour controls are then the only way back.
     const bool hasScale = model_.scaleName.has_value();
     for (auto* control : colourControls())
     {
         control->setVisible(hasScale);
     }
+    name_->setVisible(hasScale);
     play_.setVisible(hasScale && !model_.chips.empty());
     const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
     play_.setBounds(squareAt(playSlot(), buttonSize));
@@ -337,13 +332,19 @@ void ScaleBar::paint(juce::Graphics& g)
     const auto& palette = paletteOf(*this);
     paintRaisedBar(g, palette, getLocalBounds().toFloat());
 
+    const auto areas = textAreas();
     g.setFont(smallFont(*this));
     g.setColour(palette.parchment);
-    g.drawText(labelTextOf(model_), textAreas().label, juce::Justification::centredLeft, false);
+    g.drawText(labelTextOf(model_), areas.label, juce::Justification::centredLeft, false);
 
-    if (model_.chips.empty() && !cards_.getBounds().isEmpty())
+    g.setFont(textFont(*this));
+    if (!model_.scaleName)
     {
-        g.setFont(textFont(*this));
+        const auto noScaleArea = areas.name.withRight(static_cast<float>(contentArea().getRight()));
+        g.drawText(kNoScaleText, noScaleArea, juce::Justification::centredLeft, true);
+    }
+    else if (model_.chips.empty() && !cards_.getBounds().isEmpty())
+    {
         g.drawText(noChipsText(model_.colour), cards_.getBounds().toFloat(), juce::Justification::centredLeft, true);
     }
 }

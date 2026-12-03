@@ -69,7 +69,6 @@ class ScaleBar final : public juce::Component
 
     [[nodiscard]] std::array<Component*, 3> colourControls();
     void updateHint();
-    [[nodiscard]] juce::Font nameFont() const;
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
     [[nodiscard]] LinkLook chipTypeLook() const;
