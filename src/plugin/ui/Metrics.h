@@ -60,7 +60,6 @@ struct Metrics
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;
     static constexpr float kRangeTrackHeight = 4.0f;
-    static constexpr std::int32_t kFretFieldWidth = 36;
     static constexpr std::int32_t kSegmentPadding = 12;
     static constexpr std::int32_t kSegmentInset = 2;
     static constexpr std::int32_t kChipPadding = 10;
@@ -73,7 +72,8 @@ struct Metrics
     static constexpr std::int32_t kSwitchHeight = 18;
     static constexpr float kSwitchKnobSize = 14.0f;
     static constexpr std::int32_t kFocusRingGap = 2;
-    static constexpr std::int32_t kStepperValueWidth = 36;
+    static constexpr std::int32_t kNumberFieldWidth = 36;
+    static constexpr std::int32_t kNumberButtonsGap = 4;
     static constexpr std::int32_t kLabelColumnWidth = 200;
     static constexpr std::int32_t kRowPadding = 5;
     static constexpr std::int32_t kHeadingHeight = 24;

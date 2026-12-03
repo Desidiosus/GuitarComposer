@@ -5,7 +5,6 @@
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/NumberWell.h"
 #include "plugin/ui/components/WordButton.h"
 
 #include <algorithm>
@@ -123,13 +122,6 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
 juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
 {
     return fontOf(Metrics::kFontSize * fontScale_, weight);
-}
-
-juce::Label* ThemedLookAndFeel::createSliderTextBox(juce::Slider&)
-{
-    auto* box = new NumberWell();
-    box->setFont(controlFont());
-    return box;
 }
 
 juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)

@@ -20,8 +20,6 @@ namespace
 
 constexpr std::int32_t kCardInset = static_cast<std::int32_t>(Metrics::kOutlineWidth) + Metrics::kLibraryCardPadding;
 constexpr float kNarrowestName = 0.8f;
-constexpr IconButtonStyle kStarStyle{.buttonSize = Metrics::kSmallButtonSize};
-
 constexpr auto kNoMatchText = "No shapes match. Try another search or fewer filters.";
 
 const Hint kMarkKnownHint{.label = "Known", .text = "Mark this shape as one you can play."};
@@ -171,7 +169,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     strokeInside(g, frame, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
 
     const auto star = rectangleOf(starOf(item.bounds));
-    paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kStarStyle,
+    paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kSmallIconButtonStyle,
                     {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
 
     auto area = bounds.reduced(kCardInset);

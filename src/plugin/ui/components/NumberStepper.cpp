@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/NumberStepper.h"
 
+#include "BinaryData.h"
 #include "plugin/ui/Theme.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -12,14 +15,30 @@ namespace
 {
 
 constexpr std::int32_t kStepReportDelayMs = 400;
+constexpr std::int32_t kRepeatDelayMs = 300;
+constexpr std::int32_t kRepeatIntervalMs = 100;
 
 } // namespace
 
 NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maximum)
+    : minimum_(minimum), maximum_(maximum), value_(minimum), field_(maximum),
+      decrease_("Decrease", iconPath(BinaryData::remove_svg, BinaryData::remove_svgSize), kSmallIconButtonStyle),
+      increase_("Increase", iconPath(BinaryData::add_svg, BinaryData::add_svgSize), kSmallIconButtonStyle)
 {
-    slider_.setRange(minimum, maximum, 1);
-    slider_.onValueChange = [this] { startTimer(kStepReportDelayMs); };
-    addAndMakeVisible(slider_);
+    field_.onNumberTyped = [this](const std::int32_t typed)
+    {
+        show(typed);
+        report();
+    };
+    addAndMakeVisible(field_);
+    for (auto [button, change] : {std::pair{&decrease_, -1}, std::pair{&increase_, 1}})
+    {
+        button->setRepeatSpeed(kRepeatDelayMs, kRepeatIntervalMs);
+        button->onClick = [this, change] { step(change); };
+        leaveFocusAlone(*button);
+        addAndMakeVisible(*button);
+    }
+    show(value_);
 }
 
 NumberStepper::~NumberStepper()
@@ -34,8 +53,23 @@ void NumberStepper::setValue(const std::int32_t value)
 {
     if (!isTimerRunning())
     {
-        slider_.setValue(value, juce::dontSendNotification);
+        show(value);
     }
+}
+
+void NumberStepper::show(const std::int32_t value)
+{
+    value_ = std::clamp(value, minimum_, maximum_);
+    field_.showNumber(value_);
+    decrease_.setEnabled(value_ > minimum_);
+    increase_.setEnabled(value_ < maximum_);
+}
+
+void NumberStepper::step(const std::int32_t change)
+{
+    field_.hideEditor(false);
+    show(value_ + change);
+    startTimer(kStepReportDelayMs);
 }
 
 void NumberStepper::timerCallback()
@@ -48,21 +82,25 @@ void NumberStepper::report()
     stopTimer();
     if (onChange)
     {
-        onChange(juce::roundToInt(slider_.getValue()));
+        onChange(value_);
     }
 }
 
 juce::Point<std::int32_t> NumberStepper::preferredSize() const
 {
-    return {2 * widthForFont(*this, Metrics::kSmallButtonSize) + widthForFont(*this, Metrics::kStepperValueWidth),
+    return {widthForFont(*this, Metrics::kNumberFieldWidth) + widthForFont(*this, Metrics::kNumberButtonsGap) +
+                2 * widthForFont(*this, Metrics::kSmallButtonSize),
             Metrics::kControlHeight};
 }
 
 void NumberStepper::resized()
 {
-    slider_.setTextBoxStyle(juce::Slider::TextBoxLeft, false, widthForFont(*this, Metrics::kStepperValueWidth),
-                            getHeight());
-    slider_.setBounds(getLocalBounds());
+    auto area = getLocalBounds();
+    field_.setBounds(area.removeFromLeft(widthForFont(*this, Metrics::kNumberFieldWidth)));
+    area.removeFromLeft(widthForFont(*this, Metrics::kNumberButtonsGap));
+    const std::int32_t buttonWidth = widthForFont(*this, Metrics::kSmallButtonSize);
+    decrease_.setBounds(area.removeFromLeft(buttonWidth));
+    increase_.setBounds(area.removeFromLeft(buttonWidth));
 }
 
 } // namespace guitarcomposer::plugin

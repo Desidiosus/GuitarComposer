@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/NumberWell.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <cstdint>
@@ -25,9 +27,16 @@ class NumberStepper final : public SettingControl, juce::Timer
     void timerCallback() override;
 
   private:
+    void show(std::int32_t value);
+    void step(std::int32_t change);
     void report();
 
-    juce::Slider slider_{juce::Slider::IncDecButtons, juce::Slider::TextBoxLeft};
+    std::int32_t minimum_;
+    std::int32_t maximum_;
+    std::int32_t value_;
+    NumberWell field_;
+    IconButton decrease_;
+    IconButton increase_;
 };
 
 } // namespace guitarcomposer::plugin

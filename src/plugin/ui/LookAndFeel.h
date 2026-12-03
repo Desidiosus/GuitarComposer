@@ -36,7 +36,6 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
     void drawLinearSlider(juce::Graphics& g, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
                           float sliderPos, float minSliderPos, float maxSliderPos, juce::Slider::SliderStyle style,
                           juce::Slider& slider) override;
-    juce::Label* createSliderTextBox(juce::Slider& slider) override;
     juce::Font getComboBoxFont(juce::ComboBox& box) override;
     void drawComboBox(juce::Graphics& g, std::int32_t width, std::int32_t height, bool isButtonDown,
                       std::int32_t buttonX, std::int32_t buttonY, std::int32_t buttonWidth, std::int32_t buttonHeight,

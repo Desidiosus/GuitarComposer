@@ -7,10 +7,19 @@
 namespace guitarcomposer::plugin
 {
 
-NumberWell::NumberWell()
+NumberWell::NumberWell(const std::int32_t largestNumber) : maxDigits_(juce::String(largestNumber).length())
 {
     setJustificationType(juce::Justification::centred);
     setKeyboardType(juce::TextInputTarget::numericKeyboard);
+    setEditable(true, false, false);
+    setMouseCursor(juce::MouseCursor::IBeamCursor);
+    showNumber(number_);
+}
+
+void NumberWell::showNumber(const std::int32_t number)
+{
+    number_ = number;
+    setText(juce::String(number), juce::dontSendNotification);
 }
 
 void NumberWell::paint(juce::Graphics& g)
@@ -38,10 +47,32 @@ void NumberWell::focusLost(const FocusChangeType cause)
     repaint();
 }
 
+void NumberWell::lookAndFeelChanged()
+{
+    Label::lookAndFeelChanged();
+    setFont(textFont(*this));
+}
+
+void NumberWell::parentHierarchyChanged()
+{
+    setFont(textFont(*this));
+}
+
 void NumberWell::editorShown(juce::TextEditor* textEditor)
 {
+    textEditor->setInputRestrictions(maxDigits_, "0123456789");
     centreTextVertically(*textEditor, getJustificationType());
     Label::editorShown(textEditor);
+}
+
+void NumberWell::textWasEdited()
+{
+    const auto typed = getText();
+    showNumber(number_);
+    if (typed.isNotEmpty() && onNumberTyped)
+    {
+        onNumberTyped(typed.getIntValue());
+    }
 }
 
 } // namespace guitarcomposer::plugin

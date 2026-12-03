@@ -50,7 +50,9 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/volume_off.svg
         ${PROJECT_SOURCE_DIR}/data/icons/sync.svg
         ${PROJECT_SOURCE_DIR}/data/icons/sync_disabled.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/lightbulb_2.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/lightbulb_2.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/add.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/remove.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp

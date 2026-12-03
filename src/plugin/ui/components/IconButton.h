@@ -17,6 +17,8 @@ struct IconButtonStyle
 
 inline constexpr IconButtonStyle kIconButtonStyle{};
 
+inline constexpr IconButtonStyle kSmallIconButtonStyle{.buttonSize = Metrics::kSmallButtonSize};
+
 inline constexpr IconButtonStyle kPlayButtonStyle{.iconSize = Metrics::kLargeIconSize};
 
 inline constexpr IconButtonStyle kScaleBarButtonStyle{.iconSize = Metrics::kLargeIconSize,
