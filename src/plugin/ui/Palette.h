@@ -76,6 +76,7 @@ struct Palette
     juce::Colour tanHover;
     juce::Colour umberHover;
     juce::Colour umberOutline;
+    juce::Colour restOutline;
     juce::Colour selectionRing;
     juce::Colour dropTarget;
     juce::Colour pastSectionShade;

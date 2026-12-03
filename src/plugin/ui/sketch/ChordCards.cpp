@@ -30,8 +30,7 @@ void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::R
     if (colours.outline)
     {
         g.setColour(*colours.outline);
-        g.drawRoundedRectangle(area.reduced(Metrics::kOutlineWidth / 2),
-                               Metrics::kControlRadius - Metrics::kOutlineWidth / 2, Metrics::kOutlineWidth);
+        strokeInside(g, area, Metrics::kControlRadius, Metrics::kOutlineWidth);
     }
 }
 

@@ -89,6 +89,12 @@ juce::Path topRoundedEdge(const juce::Rectangle<float> area)
     return edge;
 }
 
+void strokeInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
+                  const float lineWidth)
+{
+    g.drawRoundedRectangle(area.reduced(lineWidth / 2), cornerRadius - lineWidth / 2, lineWidth);
+}
+
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, const float lineWidth)
 {
     constexpr std::array kDashLengths{5.0f, 4.0f};

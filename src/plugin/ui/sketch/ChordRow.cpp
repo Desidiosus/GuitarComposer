@@ -89,7 +89,16 @@ void paintOutline(juce::Graphics& g, const juce::Rectangle<float> area, const ju
 
 ChordColours restColours(const Palette& palette)
 {
-    return {.fill = palette.rosewood, .name = palette.parchment, .numeral = palette.parchment};
+    return {.fill = palette.rosewood,
+            .name = palette.parchment,
+            .numeral = palette.parchment,
+            .outline = palette.restOutline};
+}
+
+juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
+{
+    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
+                                                      pixels.x(area.getRight()), pixels.y(area.getBottom()));
 }
 
 float leftInside(const juce::Component& component, const float centreX, const float width)
@@ -889,22 +898,24 @@ void ChordRow::paintFadedBlock(juce::Graphics& g, const std::size_t slot, const 
 void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area) const
 {
     const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto block = onPixels(pixels, area);
     const bool rest = !model_.section.slots[slot].chord;
     const auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
     g.setColour(colours.fill);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
-    if (rest)
+    g.fillRoundedRectangle(block, Metrics::kCornerRadius);
+    if (colours.outline && selected_ != slot)
     {
-        g.setColour(palette.outline);
-        g.drawRoundedRectangle(area, Metrics::kCornerRadius, 1.0f);
+        g.setColour(*colours.outline);
+        strokeInside(g, block, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    paintBlockText(g, slot, area, rest, colours.name, colours.numeral);
+    paintBlockText(g, slot, block, rest, colours.name, colours.numeral);
 
     if (selected_ == slot)
     {
-        paintOutline(g, area, palette.selectionRing);
+        paintOutline(g, block, palette.selectionRing);
         g.setColour(palette.selectionRing);
-        const auto handle = area.reduced(0.0f, kHandleInset);
+        const auto handle = block.reduced(0.0f, kHandleInset);
         g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
         if (slot > 0)
         {
@@ -919,6 +930,10 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     const auto& texts = model_.slotTexts[slot];
     const auto nameFont = chordNameFont(*this, rest ? FontWeight::Regular : FontWeight::Bold);
     auto text = area.reduced(kBlockPadding);
+    if (text.isEmpty())
+    {
+        return;
+    }
     g.setColour(nameColour);
     g.setFont(nameFont);
     g.drawText(textOf(texts.label), text, juce::Justification::topLeft, false);
