@@ -309,6 +309,7 @@ void ScalesPanel::lookAndFeelChanged()
 {
     list_.setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
     list_.setRowHeight(widthForFont(*this, Metrics::kControlHeight));
+    list_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).parchment);
     resized();
 }
 
