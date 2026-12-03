@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,7 +25,6 @@ constexpr auto kMenuLabel = "Menu";
 constexpr auto kPanicLabel = "Stop all notes";
 constexpr auto kPreviewSoundLabel = "Preview sound";
 constexpr auto kFollowHostLabel = "Follow host";
-constexpr auto kWidestSignature = "12/16";
 constexpr auto kTempoLabel = "Tempo";
 constexpr auto kSignatureLabel = "Time signature";
 constexpr auto kSignatureRule = "a time signature such as 3/4 or 6/8.";
@@ -225,23 +223,17 @@ void TopBar::resized()
     placeIconButton(area, menu_);
     placeIconButton(area, panic_, Edge::Right);
     placeIconButton(area, previewSound_, Edge::Right);
-    placeText(area, signature_, kWidestSignature, Metrics::kGap);
-    placeText(area, tempoUnit_, tempoUnit_.getText(), Metrics::kGap / 2);
-    placeText(area, tempo_, std::format("{:.2f}", kMaxInternalBpm), Metrics::kGap);
+    const std::int32_t fieldWidth = widthForFont(*this, Metrics::kTransportFieldWidth);
+    const std::int32_t unitWidth = textWidth(textFont(*this), tempoUnit_.getText()) + 2 * Metrics::kGap;
+    placeControl(area, signature_, fieldWidth, Metrics::kGap, Edge::Right);
+    placeControl(area, tempoUnit_, unitWidth, Metrics::kGap / 2, Edge::Right);
+    placeControl(area, tempo_, fieldWidth, Metrics::kGap, Edge::Right);
     placeIconButton(area, followHost_, Edge::Right);
     const std::int32_t historyLength = kHistoryButtonCount * (Metrics::kTopBarButtonWidth + Metrics::kGap);
     tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - historyLength)));
     area.setLeft(tabsRight() + Metrics::kGap);
     placeIconButton(area, undo_);
     placeIconButton(area, redo_);
-}
-
-void TopBar::placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,
-                       const std::int32_t gapAfter)
-{
-    const std::int32_t width = textWidth(textFont(*this), widestText) + 2 * Metrics::kGap;
-    text.setBounds(area.removeFromRight(width).reduced(0, Metrics::kGap / 2));
-    area.removeFromRight(gapAfter);
 }
 
 void TopBar::lookAndFeelChanged()

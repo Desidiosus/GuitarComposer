@@ -58,8 +58,6 @@ class TopBar final : public juce::Component
 
     [[nodiscard]] std::int32_t tabsRight() const;
     void showFollowHost(bool on);
-    void placeText(juce::Rectangle<std::int32_t>& area, juce::Component& text, const juce::String& widestText,
-                   std::int32_t gapAfter);
 
     IconButton menu_;
     ViewTabs tabs_;

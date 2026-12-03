@@ -16,6 +16,7 @@ struct Metrics
     static constexpr std::int32_t kStatusBarHeight = 24;
     static constexpr std::int32_t kTopBarInset = 3;
     static constexpr std::int32_t kTopBarButtonWidth = 32;
+    static constexpr std::int32_t kTransportFieldWidth = 55;
     static constexpr std::int32_t kGutter = 10;
     static constexpr std::int32_t kGap = 6;
     static constexpr std::int32_t kSectionGap = 12;
