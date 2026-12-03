@@ -19,6 +19,7 @@ class Switch final : public SettingControl
     void setValue(bool on);
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
+    [[nodiscard]] juce::Rectangle<std::int32_t> boundsAround(juce::Rectangle<std::int32_t> shape) const override;
     void resized() override { track_.setBounds(getLocalBounds()); }
 
   private:

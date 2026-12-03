@@ -40,7 +40,7 @@ void SettingRow::resized()
     const std::int32_t labelWidth = widthForFont(*this, Metrics::kLabelColumnWidth);
     label_.setBounds(getLocalBounds().withWidth(labelWidth));
     const auto [width, height] = control_.preferredSize();
-    control_.setBounds(labelWidth, (getHeight() - height) / 2, width, height);
+    control_.setBounds(control_.boundsAround({labelWidth, (getHeight() - height) / 2, width, height}));
 }
 
 void SettingRow::lookAndFeelChanged()

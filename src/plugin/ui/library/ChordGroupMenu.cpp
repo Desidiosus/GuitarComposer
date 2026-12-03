@@ -124,8 +124,9 @@ void ChordGroupMenu::GroupList::resized()
     {
         auto row = area.removeFromTop(Metrics::kControlHeight);
         area.removeFromTop(Metrics::kGap);
-        toggle.setBounds(row.removeFromRight(Metrics::kSwitchWidth)
-                             .withSizeKeepingCentre(Metrics::kSwitchWidth, Metrics::kSwitchHeight));
+        toggle.setBounds(
+            toggle.boundsAround(row.removeFromRight(Metrics::kSwitchWidth)
+                                    .withSizeKeepingCentre(Metrics::kSwitchWidth, Metrics::kSwitchHeight)));
     }
     all_.setBounds(area.removeFromTop(Metrics::kControlHeight));
 }

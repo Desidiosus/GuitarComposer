@@ -61,6 +61,8 @@ struct Metrics
     static constexpr std::int32_t kChipGap = 8;
     static constexpr std::int32_t kSwitchWidth = 34;
     static constexpr std::int32_t kSwitchHeight = 18;
+    static constexpr float kSwitchKnobSize = 14.0f;
+    static constexpr std::int32_t kFocusRingGap = 2;
     static constexpr std::int32_t kStepperValueWidth = 36;
     static constexpr std::int32_t kLabelColumnWidth = 200;
     static constexpr std::int32_t kRowPadding = 5;

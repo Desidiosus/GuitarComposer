@@ -201,6 +201,15 @@ void paintLitEdgeBelow(juce::Graphics& g, const juce::Rectangle<float> area, con
     g.fillRoundedRectangle(shifted, radius);
 }
 
+void paintSunken(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area, const float radius,
+                 const juce::Colour fill)
+{
+    paintLitEdgeBelow(g, area, radius, palette.bevelLight);
+    g.setColour(fill);
+    g.fillRoundedRectangle(area, radius);
+    paintInnerShadow(g, area, radius, palette.bevelDark, kFieldShadow);
+}
+
 void paintSmallShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area, const float radius)
 {
     const auto shadow = area.translated(0.0f, kSmallShadowDrop);
@@ -262,10 +271,13 @@ void paintNeckShadow(juce::Graphics& g, const Palette& palette, const juce::Rect
 
 void paintSunkenField(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> field)
 {
-    paintLitEdgeBelow(g, field, Metrics::kControlRadius, palette.bevelLight);
-    g.setColour(palette.well);
-    g.fillRoundedRectangle(field, Metrics::kControlRadius);
-    paintInnerShadow(g, field, Metrics::kControlRadius, palette.bevelDark, kFieldShadow);
+    paintSunken(g, palette, field, Metrics::kControlRadius, palette.well);
+}
+
+void paintSunkenTrack(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> track,
+                      const juce::Colour fill)
+{
+    paintSunken(g, palette, track, track.getHeight() / 2, fill);
 }
 
 void paintFingertip(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
@@ -277,6 +289,14 @@ void paintFingertip(juce::Graphics& g, const Palette& palette, const juce::Recta
 void paintChosenTile(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> tile)
 {
     paintRaisedCell(g, palette, tile, palette.choiceOn, palette.choiceLight);
+}
+
+void paintRaisedKnob(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> knob,
+                     const juce::Colour fill)
+{
+    paintSmallShadow(g, palette, knob, knob.getHeight() / 2);
+    g.setColour(fill);
+    g.fillEllipse(knob);
 }
 
 } // namespace guitarcomposer::plugin
