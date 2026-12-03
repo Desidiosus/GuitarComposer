@@ -59,7 +59,7 @@ struct Metrics
     static constexpr float kSwatchCornerRadius = 2.0f;
     static constexpr std::int32_t kFretSliderWidth = 216;
     static constexpr std::int32_t kRangeThumbRadius = 7;
-    static constexpr float kRangeTrackHeight = 4.0f;
+    static constexpr float kRangeTrackHeight = 6.0f;
     static constexpr std::int32_t kSegmentPadding = 12;
     static constexpr std::int32_t kSegmentInset = 2;
     static constexpr std::int32_t kChipPadding = 10;

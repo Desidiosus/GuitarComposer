@@ -2,6 +2,7 @@
 #include "plugin/ui/LookAndFeel.h"
 
 #include "BinaryData.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
@@ -40,7 +41,7 @@ bool isValueList(const juce::PopupMenu::Options& options)
 
 class DropdownValue final : public juce::Label
 {
-  public:
+  protected:
     void paint(juce::Graphics& g) override { fieldLookOf(*this).paintValue(g, *this, getLocalBounds().toFloat()); }
 };
 
@@ -88,7 +89,8 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
 
 std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
 {
-    return slider.isTwoValue() ? Metrics::kRangeThumbRadius : LookAndFeel_V4::getSliderThumbRadius(slider);
+    return slider.isTwoValue() ? Metrics::kRangeThumbRadius + Metrics::kFocusRingReach
+                               : LookAndFeel_V4::getSliderThumbRadius(slider);
 }
 
 void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
@@ -104,18 +106,18 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
     const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
                                        static_cast<float>(height))
                            .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
-    g.setColour(current_->control);
-    g.fillRoundedRectangle(track, Metrics::kRangeTrackHeight / 2);
+    paintSunkenTrack(g, *current_, track, current_->well);
     g.setColour(current_->choiceOn);
-    g.fillRect(track.withLeft(minSliderPos).withRight(maxSliderPos));
+    g.fillRoundedRectangle(track.withLeft(minSliderPos).withRight(maxSliderPos), track.getHeight() / 2);
+    constexpr float kThumbSize = 2.0f * Metrics::kRangeThumbRadius;
     for (const float position : {minSliderPos, maxSliderPos})
     {
-        const auto thumb = juce::Rectangle(2.0f * Metrics::kRangeThumbRadius, 2.0f * Metrics::kRangeThumbRadius)
-                               .withCentre({position, track.getCentreY()});
-        g.setColour(current_->bone);
-        g.fillEllipse(thumb);
-        g.setColour(slider.hasKeyboardFocus(false) ? current_->focus : current_->outline);
-        g.drawEllipse(thumb.reduced(0.5f), 1.0f);
+        const auto thumb = juce::Rectangle(kThumbSize, kThumbSize).withCentre({position, track.getCentreY()});
+        paintRaisedKnob(g, *current_, thumb, current_->bone);
+        if (slider.hasKeyboardFocus(false))
+        {
+            drawFocusRingAround(g, *current_, thumb, kThumbSize / 2);
+        }
     }
 }
 

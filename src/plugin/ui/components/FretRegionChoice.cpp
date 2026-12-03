@@ -132,7 +132,7 @@ void FretRegionChoice::resized()
     const std::int32_t fieldWidth = widthForFont(*this, Metrics::kNumberFieldWidth);
     lowField_.setBounds(area.removeFromLeft(fieldWidth));
     highField_.setBounds(area.removeFromRight(fieldWidth));
-    range_.setBounds(area.reduced(Metrics::kGap, 0));
+    range_.setBounds(area.reduced(Metrics::kGap - Metrics::kFocusRingReach, 0));
 }
 
 } // namespace guitarcomposer::plugin
