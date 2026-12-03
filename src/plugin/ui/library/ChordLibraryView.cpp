@@ -180,12 +180,7 @@ void ChordLibraryView::updateCards()
 
 void ChordLibraryView::layOutGrid()
 {
-    const auto width = viewport_.getWidth();
-    grid_.layOut(width);
-    if (grid_.getHeight() > viewport_.getHeight())
-    {
-        grid_.layOut(width - viewport_.getScrollBarThickness());
-    }
+    grid_.layOut(viewport_.getWidth() - viewport_.getScrollBarThickness() - Metrics::kGap);
 }
 
 void ChordLibraryView::play(const guitar::LibraryCard& card) const
@@ -226,6 +221,8 @@ void ChordLibraryView::resized()
     area.removeFromLeft(Metrics::kGutter);
     layOutIntro(area);
     area.removeFromTop(Metrics::kGutter);
+    area.removeFromRight(Metrics::kGutter);
+    viewport_.setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness));
     viewport_.setBounds(area);
     layOutGrid();
 }
