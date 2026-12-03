@@ -591,9 +591,15 @@ void FretboardBoard::paintFretNumbers(juce::Graphics& g) const
     g.setFont(font);
     for (const auto& column : layout_.columns)
     {
-        const bool capoLabel = column.isNut && !column.label.empty();
-        g.setColour(capoLabel ? palette.amber : palette.inlay);
+        g.setColour(column.holdsCapo ? palette.bone : palette.inlay);
         const auto text = juce::String(column.label);
+        if (column.isNut)
+        {
+            const auto edge =
+                model_.neck.leftHanded ? juce::Justification::centredRight : juce::Justification::centredLeft;
+            g.drawText(text, juce::Rectangle(0.0f, top, layout_.width, height), edge, false);
+            continue;
+        }
         const auto width = std::max(column.width, static_cast<float>(textWidth(font, text)));
         const auto area = juce::Rectangle(column.left, top, column.width, height)
                               .withSizeKeepingCentre(width, height)

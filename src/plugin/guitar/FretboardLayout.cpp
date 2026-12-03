@@ -63,6 +63,11 @@ bool holdsCapo(const NeckSetup& neck, const std::int32_t fret)
     return neck.capo > 0 && fret == neck.capo;
 }
 
+std::string fretLabel(const NeckSetup& neck, const std::int32_t fret)
+{
+    return holdsCapo(neck, fret) ? capoName(neck.capo) : std::to_string(boardFret(neck, fret));
+}
+
 FretColumn nutColumn(const NeckSetup& neck, const float nutWidth)
 {
     const std::int32_t fret = capoIsNut(neck) ? neck.capo : 0;
@@ -113,7 +118,7 @@ FretboardLayout layoutFretboard(const NeckSetup& neck, const float availableWidt
         layout.columns.push_back({.fret = fret,
                                   .left = left,
                                   .width = width,
-                                  .label = std::to_string(boardFret(neck, fret)),
+                                  .label = fretLabel(neck, fret),
                                   .inlayDots = inlayDotsAt(fret),
                                   .playable = isPlayable(neck, fret),
                                   .holdsCapo = holdsCapo(neck, fret)});

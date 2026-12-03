@@ -115,14 +115,17 @@ TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
     CHECK(layout.columns.front().inlayDots == 0);
 }
 
-TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-layout]")
+TEST_CASE("capo bar keeps the full neck with real numbers on the other frets", "[fretboard-layout]")
 {
     const auto layout = layoutOf({.capo = kCapo, .highestFret = kStandardNeck, .capoLook = CapoLook::Bar});
     REQUIRE(layout.columns.size() == 23);
     CHECK(layout.columns.front().label.empty());
     for (std::int32_t fret = 1; fret <= kStandardNeck; ++fret)
     {
-        CHECK(columnOf(layout, fret).label == std::to_string(fret));
+        if (fret != kCapo)
+        {
+            CHECK(columnOf(layout, fret).label == std::to_string(fret));
+        }
     }
     for (std::int32_t fret = 0; fret < kCapo; ++fret)
     {
@@ -131,6 +134,12 @@ TEST_CASE("capo bar keeps the full neck with real fret numbers", "[fretboard-lay
     CHECK(columnOf(layout, kCapo).playable);
     CHECK(columnOf(layout, kCapo).holdsCapo);
     CHECK_FALSE(layout.columns.front().holdsCapo);
+}
+
+TEST_CASE("the capo's fret shows the capo in place of its number", "[fretboard-layout]")
+{
+    const auto layout = layoutOf({.capo = kCapo, .highestFret = kStandardNeck, .capoLook = CapoLook::Bar});
+    CHECK(columnOf(layout, kCapo).label == "Capo 3");
 }
 
 TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layout]")
