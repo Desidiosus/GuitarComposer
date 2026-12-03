@@ -26,7 +26,7 @@ constexpr auto kNoScaleText = "No scale yet. Add a chord or pick one in the Scal
 constexpr auto kDetectedHint = "Worked out from the chords.";
 constexpr auto kPickedHint = "The scale the song uses.";
 constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales panel.";
-constexpr auto kNameHint = "Click to see the scales that match.";
+constexpr auto kNameHint = "Click to find this scale in the list.";
 constexpr auto kPlayHint = "Play the scale's chords.";
 constexpr auto kChipTypeHint = "Click to pick a chord type.";
 constexpr auto kPreviousTypeHint = "Show the previous chord type.";
@@ -197,8 +197,8 @@ std::int32_t ScaleBar::preferredHeight() const
 
 void ScaleBar::updateHint()
 {
-    setHint(*this, {.label = kScaleLabel, .text = hintTextOf(model_)});
-    setHint(*name_, {.label = kScaleLabel, .text = kNameHint});
+    setHint(*this, {.label = labelTextOf(model_), .text = hintTextOf(model_)});
+    setHint(*name_, {.label = labelTextOf(model_), .text = kNameHint});
 }
 
 juce::String ScaleBar::nameText() const
