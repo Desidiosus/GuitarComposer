@@ -76,7 +76,7 @@ void NextChordPopup::setModel(Model model)
 
 std::int32_t NextChordPopup::cardsWidth() const
 {
-    return cards_.widthFor(kShownIdeas, widthForFont(*this, kCardWidth));
+    return cards_.widthFor(widthForFont(*this, kCardWidth));
 }
 
 juce::Point<std::int32_t> NextChordPopup::preferredSize() const

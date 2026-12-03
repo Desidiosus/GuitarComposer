@@ -137,9 +137,9 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
     resized();
 }
 
-std::int32_t ChordCards::widthFor(const std::size_t count, const std::int32_t cardWidth) const
+std::int32_t ChordCards::widthFor(const std::int32_t cardWidth) const
 {
-    const auto cards = static_cast<std::int32_t>(count);
+    const auto cards = static_cast<std::int32_t>(slots_);
     const auto gap = widthForFont(*this, Metrics::kScaleChipGap);
     return std::max(0, cards * (cardWidth + gap) - gap);
 }
