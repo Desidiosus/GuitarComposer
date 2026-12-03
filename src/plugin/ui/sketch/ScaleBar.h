@@ -65,7 +65,6 @@ class ScaleBar final : public juce::Component
     {
         juce::Rectangle<float> label;
         juce::Rectangle<float> name;
-        juce::Rectangle<float> tag;
     };
 
     [[nodiscard]] std::array<Component*, 3> colourControls();
@@ -77,6 +76,9 @@ class ScaleBar final : public juce::Component
     void showColourMenu();
     void clickName() const;
     void chooseColour(ScaleColour colour) const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> contentArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> playSlot() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> nameColumn() const;
     [[nodiscard]] TextAreas textAreas() const;
 
     Callbacks callbacks_;

@@ -20,7 +20,8 @@ namespace
 {
 
 constexpr auto kScaleLabel = "Scale";
-constexpr auto kDetectedTag = "Detected";
+constexpr auto kPickedLabel = "Current scale";
+constexpr auto kDetectedLabel = "Detected scale";
 constexpr auto kNoScaleText = "No scale yet: add a chord or pick one in the Scales panel";
 constexpr auto kDetectedHint = "Worked out from the chords.";
 constexpr auto kPickedHint = "The scale the song uses.";
@@ -34,13 +35,11 @@ constexpr auto kNextTypeHint = "Show the next chord type.";
 
 constexpr std::int32_t kItemGap = 10;
 constexpr std::int32_t kTypeButtonGap = 4;
+constexpr std::int32_t kPlayGap = 4;
 // Fits the extension names. Inversion names end in an ellipsis.
 constexpr std::int32_t kChipTypeTextWidth = 58;
-constexpr std::int32_t kTagPadding = 8;
-constexpr float kTagLineWidth = 1.0f;
 constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
-constexpr std::int32_t kTagHeight = 18;
 
 juce::String colourText(const ScaleColour colour)
 {
@@ -50,6 +49,11 @@ juce::String colourText(const ScaleColour colour)
 juce::String noChipsText(const ScaleColour colour)
 {
     return "This scale has no " + colourText(colour) + ".";
+}
+
+const char* labelTextOf(const ScaleBar::Model& model)
+{
+    return model.scaleName && model.detected ? kDetectedLabel : kPickedLabel;
 }
 
 const char* hintTextOf(const ScaleBar::Model& model)
@@ -269,31 +273,38 @@ void ScaleBar::chooseColour(const ScaleColour colour) const
     }
 }
 
+juce::Rectangle<std::int32_t> ScaleBar::contentArea() const
+{
+    return getLocalBounds().reduced(Metrics::kGutter, 0);
+}
+
+juce::Rectangle<std::int32_t> ScaleBar::playSlot() const
+{
+    return contentArea().withWidth(widthForFont(*this, Metrics::kSmallButtonSize));
+}
+
+juce::Rectangle<std::int32_t> ScaleBar::nameColumn() const
+{
+    return contentArea()
+        .withLeft(playSlot().getRight() + widthForFont(*this, kPlayGap))
+        .withWidth(widthForFont(*this, Metrics::kScaleNameWidth));
+}
+
 ScaleBar::TextAreas ScaleBar::textAreas() const
 {
-    TextAreas areas;
-    auto area = getLocalBounds().withTrimmedLeft(Metrics::kGutter).toFloat();
-    const auto gap = static_cast<float>(widthForFont(*this, kItemGap));
-
-    areas.label = area.removeFromLeft(static_cast<float>(textWidth(textFont(*this), kScaleLabel)));
-    area.removeFromLeft(gap);
-    areas.name = area.removeFromLeft(std::min(static_cast<float>(textWidth(nameFont(), nameText())), area.getWidth()));
-    if (model_.scaleName && model_.detected)
-    {
-        area.removeFromLeft(gap);
-        const auto tagFont = smallFont(*this);
-        const auto tagWidth =
-            static_cast<float>(textWidth(tagFont, kDetectedTag) + 2 * widthForFont(*this, kTagPadding));
-        areas.tag = area.removeFromLeft(tagWidth).withSizeKeepingCentre(
-            tagWidth, static_cast<float>(widthForFont(*this, kTagHeight)));
-    }
-    return areas;
+    const auto labelHeight = widthForFont(*this, Metrics::kScaleLabelLineHeight);
+    const auto gap = widthForFont(*this, Metrics::kScaleLabelGap);
+    const auto nameHeight = widthForFont(*this, Metrics::kScaleNameLineHeight);
+    const auto column = nameColumn().withRight(contentArea().getRight());
+    auto lines = column.withSizeKeepingCentre(column.getWidth(), labelHeight + gap + nameHeight);
+    return {.label = lines.removeFromTop(labelHeight).toFloat(), .name = lines.withTrimmedTop(gap).toFloat()};
 }
 
 void ScaleBar::resized()
 {
     const auto text = textAreas();
-    name_->setBounds(text.name.getSmallestIntegerContainer());
+    name_->setBounds(
+        text.name.withWidth(shownTextWidth(nameFont(), nameText(), text.name)).getSmallestIntegerContainer());
     // Some colours give no chips for some scales, and the colour controls are then the only way back.
     const bool hasScale = model_.scaleName.has_value();
     for (auto* control : colourControls())
@@ -301,26 +312,22 @@ void ScaleBar::resized()
         control->setVisible(hasScale);
     }
     play_.setVisible(hasScale && !model_.chips.empty());
+    const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
+    play_.setBounds(squareAt(playSlot(), buttonSize));
     if (!hasScale)
     {
         cards_.setBounds({});
         return;
     }
 
-    const auto textRight = text.tag.isEmpty() ? text.name.getRight() : text.tag.getRight();
     const auto gap = widthForFont(*this, kItemGap);
-    const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
-    auto area = getLocalBounds().withLeft(juce::roundToInt(textRight) + gap);
-    area.removeFromRight(Metrics::kGutter);
+    auto area = contentArea().withLeft(nameColumn().getRight() + gap);
 
     nextType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
     area.removeFromRight(widthForFont(*this, kTypeButtonGap));
     previousType_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
     chipType_->setBounds(area.removeFromRight(widthForFont(*this, kChipTypeTextWidth + 2 * Metrics::kGap)));
     area.removeFromRight(gap);
-
-    play_.setBounds(squareAt(area.removeFromLeft(buttonSize), buttonSize));
-    area.removeFromLeft(gap);
 
     cards_.setBounds(area.withSizeKeepingCentre(area.getWidth(), widthForFont(*this, Metrics::kScaleChipHeight)));
 }
@@ -330,26 +337,15 @@ void ScaleBar::paint(juce::Graphics& g)
     const auto& palette = paletteOf(*this);
     paintRaisedBar(g, palette, getLocalBounds().toFloat());
 
-    const auto areas = textAreas();
-    g.setFont(textFont(*this));
+    g.setFont(smallFont(*this));
     g.setColour(palette.parchment);
-    g.drawText(kScaleLabel, areas.label, juce::Justification::centredLeft, false);
+    g.drawText(labelTextOf(model_), textAreas().label, juce::Justification::centredLeft, false);
 
     if (model_.chips.empty() && !cards_.getBounds().isEmpty())
     {
+        g.setFont(textFont(*this));
         g.drawText(noChipsText(model_.colour), cards_.getBounds().toFloat(), juce::Justification::centredLeft, true);
     }
-
-    if (areas.tag.isEmpty())
-    {
-        return;
-    }
-
-    g.setColour(palette.outline);
-    g.drawRoundedRectangle(areas.tag, areas.tag.getHeight() / 2.0f, kTagLineWidth);
-    g.setFont(smallFont(*this));
-    g.setColour(palette.parchment);
-    g.drawText(kDetectedTag, areas.tag, juce::Justification::centred, false);
 }
 
 } // namespace guitarcomposer::plugin
