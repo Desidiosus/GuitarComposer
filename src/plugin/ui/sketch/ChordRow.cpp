@@ -41,8 +41,6 @@ constexpr float kPlayheadHeadHeight = 7.0f;
 constexpr float kGapSpread = 3.0f;
 constexpr float kBlockPadding = 8.0f;
 constexpr std::int32_t kNumeralGap = 6;
-constexpr float kHandleWidth = 4.0f;
-constexpr float kHandleInset = 12.0f;
 constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
@@ -99,6 +97,16 @@ juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<f
 {
     return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
                                                       pixels.x(area.getRight()), pixels.y(area.getBottom()));
+}
+
+void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> block,
+                        const PixelGrid& pixels)
+{
+    const auto ringWidth = pixels.size(kSelectionWidth);
+    g.setColour(palette.selectionRing);
+    strokeInside(g, block, Metrics::kCornerRadius, ringWidth);
+    g.setColour(palette.rosewood);
+    strokeInside(g, block.reduced(ringWidth), Metrics::kCornerRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
 }
 
 float leftInside(const juce::Component& component, const float centreX, const float width)
@@ -913,14 +921,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 
     if (selected_ == slot)
     {
-        paintOutline(g, block, palette.selectionRing);
-        g.setColour(palette.selectionRing);
-        const auto handle = block.reduced(0.0f, kHandleInset);
-        g.fillRoundedRectangle(handle.withLeft(handle.getRight() - kHandleWidth), kHandleWidth / 2);
-        if (slot > 0)
-        {
-            g.fillRoundedRectangle(handle.withWidth(kHandleWidth), kHandleWidth / 2);
-        }
+        paintSelectionRing(g, palette, block, pixels);
     }
 }
 
