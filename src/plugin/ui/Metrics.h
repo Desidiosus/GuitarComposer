@@ -25,7 +25,7 @@ struct Metrics
     static constexpr std::int32_t kSmallHeadingHeight = 17;
     static constexpr std::int32_t kControlHeight = 26;
     static constexpr std::int32_t kTwoLineControlHeight = 44;
-    static constexpr std::int32_t kTwoLineInset = 3;
+    static constexpr float kTightLineHeight = 1.1f;
     static constexpr std::int32_t kExamplesGap = 4;
     static constexpr std::int32_t kSmallButtonSize = 24;
     static constexpr float kIconSize = 17.0f;
@@ -55,7 +55,8 @@ struct Metrics
     static constexpr std::int32_t kRangeThumbRadius = 7;
     static constexpr float kRangeTrackHeight = 4.0f;
     static constexpr std::int32_t kFretFieldWidth = 36;
-    static constexpr std::int32_t kSegmentPadding = 14;
+    static constexpr std::int32_t kSegmentPadding = 12;
+    static constexpr std::int32_t kSegmentInset = 2;
     static constexpr std::int32_t kChipPadding = 10;
     static constexpr std::int32_t kChipGap = 8;
     static constexpr std::int32_t kSwitchWidth = 34;

@@ -24,5 +24,7 @@ void paintNeckShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<
 void paintSunkenField(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> field);
 /// The shadow reaches 1 pixel to the sides of \p area and 2 pixels below it.
 void paintFingertip(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
+/// The shadow reaches 1 pixel to the sides of \p tile and 2 pixels below it.
+void paintChosenTile(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> tile);
 
 } // namespace guitarcomposer::plugin

@@ -33,6 +33,7 @@ struct Palette
     juce::Colour bevelLight;
     juce::Colour bevelDark;
     juce::Colour fingertipLight;
+    juce::Colour choiceLight;
     juce::Colour popupShadow;
     juce::Colour rowStripe;
     juce::Colour outline;

@@ -31,10 +31,10 @@ const SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
 constexpr float kSigmaPerBlur = 0.5f;
 constexpr float kReachInSigmas = 2.6f;
 constexpr std::int32_t kGradientSteps = 12;
-constexpr float kFingertipOuterShadow = 0.25f;
-constexpr float kFingertipInnerShadow = 0.45f;
-constexpr float kFingertipDrop = 1.0f;
-constexpr float kFingertipShadowSpread = 1.0f;
+constexpr float kSmallShadowOuterAlpha = 0.25f;
+constexpr float kSmallShadowInnerAlpha = 0.45f;
+constexpr float kSmallShadowDrop = 1.0f;
+constexpr float kSmallShadowSpread = 1.0f;
 
 float sigmaOf(const SoftShadow& shadow)
 {
@@ -201,6 +201,24 @@ void paintLitEdgeBelow(juce::Graphics& g, const juce::Rectangle<float> area, con
     g.fillRoundedRectangle(shifted, radius);
 }
 
+void paintSmallShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area, const float radius)
+{
+    const auto shadow = area.translated(0.0f, kSmallShadowDrop);
+    g.setColour(palette.bevelDark.withMultipliedAlpha(kSmallShadowOuterAlpha));
+    g.fillRoundedRectangle(shadow.expanded(kSmallShadowSpread), radius + kSmallShadowSpread);
+    g.setColour(palette.bevelDark.withMultipliedAlpha(kSmallShadowInnerAlpha));
+    g.fillRoundedRectangle(shadow, radius);
+}
+
+void paintRaisedCell(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                     const juce::Colour fill, const juce::Colour light)
+{
+    paintSmallShadow(g, palette, area, Metrics::kCellFillRadius);
+    g.setColour(fill);
+    g.fillRoundedRectangle(area, Metrics::kCellFillRadius);
+    paintLitTop(g, area, Metrics::kCellFillRadius, light);
+}
+
 } // namespace
 
 void paintBarShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> bar)
@@ -253,14 +271,12 @@ void paintSunkenField(juce::Graphics& g, const Palette& palette, const juce::Rec
 void paintFingertip(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
                     const juce::Colour fill)
 {
-    const auto shadow = area.translated(0.0f, kFingertipDrop);
-    g.setColour(palette.bevelDark.withMultipliedAlpha(kFingertipOuterShadow));
-    g.fillRoundedRectangle(shadow.expanded(kFingertipShadowSpread), Metrics::kCellFillRadius + kFingertipShadowSpread);
-    g.setColour(palette.bevelDark.withMultipliedAlpha(kFingertipInnerShadow));
-    g.fillRoundedRectangle(shadow, Metrics::kCellFillRadius);
-    g.setColour(fill);
-    g.fillRoundedRectangle(area, Metrics::kCellFillRadius);
-    paintLitTop(g, area, Metrics::kCellFillRadius, palette.fingertipLight);
+    paintRaisedCell(g, palette, area, fill, palette.fingertipLight);
+}
+
+void paintChosenTile(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> tile)
+{
+    paintRaisedCell(g, palette, tile, palette.choiceOn, palette.choiceLight);
 }
 
 } // namespace guitarcomposer::plugin

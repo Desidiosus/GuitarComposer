@@ -32,7 +32,6 @@ class SegmentedChoice : public SingleChoice<SettingControl>
     void resized() override;
     void lookAndFeelChanged() override { resized(); }
     void paint(juce::Graphics& g) override;
-    void paintOverChildren(juce::Graphics& g) override;
 
   protected:
     explicit SegmentedChoice(const std::vector<Option>& options);
@@ -41,18 +40,24 @@ class SegmentedChoice : public SingleChoice<SettingControl>
     class Segment final : public juce::Button
     {
       public:
-        Segment(const Option& option, bool hasDivider);
+        explicit Segment(const Option& option);
 
         [[nodiscard]] std::int32_t preferredWidth() const;
         [[nodiscard]] bool hasExamples() const { return examples_.isNotEmpty(); }
 
       protected:
         void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
+        void buttonStateChanged() override;
 
       private:
+        [[nodiscard]] juce::Colour textColour(bool isMouseOver) const;
+        void paintFocusLine(juce::Graphics& g) const;
+        void paintTwoLines(juce::Graphics& g) const;
+
         juce::String examples_;
-        bool hasDivider_;
     };
+
+    [[nodiscard]] juce::Rectangle<std::int32_t> tileArea() const;
 
     std::vector<std::unique_ptr<Segment>> segments_;
 };

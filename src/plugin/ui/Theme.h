@@ -15,6 +15,7 @@ namespace guitarcomposer::plugin
 const Palette& paletteOf(const juce::Component& component);
 MenuLook menuLookOf(const juce::Component& component);
 FieldLook fieldLookOf(const juce::Component& component);
+float fontScaleOf(const juce::Component& component);
 
 juce::Font textFont(const juce::Component& component);
 juce::Font smallFont(const juce::Component& component);

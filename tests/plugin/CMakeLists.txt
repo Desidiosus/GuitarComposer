@@ -23,6 +23,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         state/InstrumentStateTest.cpp
         ui/library/CardGridLayoutTest.cpp
         ui/components/DiagramLayoutTest.cpp
+        ui/components/SegmentLayoutTest.cpp
         ui/PixelGridTest.cpp
         settings/UserSettingsTest.cpp
         settings/UserSettingsFileTest.cpp

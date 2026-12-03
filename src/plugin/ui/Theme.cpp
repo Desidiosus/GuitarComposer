@@ -21,13 +21,13 @@ const ThemedLookAndFeel* themedOf(const juce::Component& component)
     return dynamic_cast<const ThemedLookAndFeel*>(&component.getLookAndFeel());
 }
 
+} // namespace
+
 float fontScaleOf(const juce::Component& component)
 {
     const auto* themed = themedOf(component);
     return themed != nullptr ? themed->fontScale() : 1.0f;
 }
-
-} // namespace
 
 const Palette& paletteOf(const juce::Component& component)
 {
