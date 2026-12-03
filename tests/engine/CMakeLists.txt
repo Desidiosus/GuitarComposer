@@ -34,6 +34,7 @@ add_executable(guitarcomposer_engine_tests
         theory/chords/NamingTest.cpp
         theory/GoldensTest.cpp
         guitar/instrument/TuningTest.cpp
+        guitar/instrument/DifficultySetTest.cpp
         guitar/shapes/ShapeTest.cpp
         guitar/shapes/FingeringTest.cpp
         guitar/shapes/NotePlacementTest.cpp

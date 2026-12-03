@@ -51,6 +51,12 @@ class DifficultySet
     {
         return DifficultySet{static_cast<std::uint8_t>(mask_ | bit(level))};
     }
+    /// Keeps the last level, because a set without one would rule out every shape.
+    [[nodiscard]] constexpr DifficultySet toggled(const Difficulty level) const
+    {
+        const DifficultySet result{static_cast<std::uint8_t>(mask_ ^ bit(level))};
+        return result.empty() ? *this : result;
+    }
 
     bool operator==(const DifficultySet&) const = default;
 

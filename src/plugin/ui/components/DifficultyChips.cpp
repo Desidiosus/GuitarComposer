@@ -15,7 +15,7 @@ DifficultyChips::DifficultyChips()
     {
         auto& chip = chips_[index];
         chip.setButtonText(kDifficultyLabels[index].second);
-        chip.onClick = [this, &chip] { toggled(chip); };
+        chip.onClick = [this, level = kDifficultyLabels[index].first] { toggle(level); };
         addAndMakeVisible(chip);
     }
     setValue(guitar::DifficultySet::all());
@@ -33,6 +33,7 @@ void DifficultyChips::resized()
 
 void DifficultyChips::setValue(const guitar::DifficultySet chosen)
 {
+    chosen_ = chosen;
     for (std::size_t index = 0; index < chips_.size(); ++index)
     {
         chips_[index].setToggleState(chosen.contains(kDifficultyLabels[index].first), juce::dontSendNotification);
@@ -44,24 +45,13 @@ juce::Point<std::int32_t> DifficultyChips::preferredSize() const
     return chipBounds().back().getBottomRight();
 }
 
-void DifficultyChips::toggled(ToggleChip& chip) const
+void DifficultyChips::toggle(const guitar::Difficulty level)
 {
-    guitar::DifficultySet chosen;
-    for (std::size_t index = 0; index < chips_.size(); ++index)
-    {
-        if (chips_[index].getToggleState())
-        {
-            chosen = chosen.with(kDifficultyLabels[index].first);
-        }
-    }
-    if (chosen.empty())
-    {
-        chip.setToggleState(true, juce::dontSendNotification);
-        return;
-    }
+    const auto toggled = chosen_.toggled(level);
+    setValue(toggled);
     if (onChange)
     {
-        onChange(chosen);
+        onChange(toggled);
     }
 }
 

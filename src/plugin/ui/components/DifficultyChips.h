@@ -28,10 +28,11 @@ class DifficultyChips final : public SettingControl
     void lookAndFeelChanged() override { resized(); }
 
   private:
-    void toggled(ToggleChip& chip) const;
+    void toggle(guitar::Difficulty level);
     [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> chipBounds() const;
 
     std::array<ToggleChip, kDifficultyLabels.size()> chips_;
+    guitar::DifficultySet chosen_;
 };
 
 } // namespace guitarcomposer::plugin
