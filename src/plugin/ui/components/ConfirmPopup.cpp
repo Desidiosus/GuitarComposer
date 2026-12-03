@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/ConfirmPopup.h"
 
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
 #include <algorithm>
@@ -21,8 +22,11 @@ ConfirmPopup::ConfirmPopup()
 {
     action_.onClick = [this] { confirm(); };
     cancel_.onClick = [this] { close(); };
-    addAndMakeVisible(action_);
-    addAndMakeVisible(cancel_);
+    for (auto* button : {&action_, &cancel_})
+    {
+        button->setMouseClickGrabsKeyboardFocus(false);
+        addAndMakeVisible(button);
+    }
 }
 
 void ConfirmPopup::parentSizeChanged()
@@ -92,10 +96,10 @@ void ConfirmPopup::paint(juce::Graphics& g)
     ModalPopup::paint(g);
     const auto& palette = paletteOf(*this);
     const auto box = dialogArea();
-    fillPanel(g, *this, box.toFloat());
-    g.setColour(palette.outline);
-    g.drawRoundedRectangle(box.toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius,
-                           Metrics::kOutlineWidth);
+    paintPopupShadow(g, palette, box.toFloat());
+    juce::Path body;
+    body.addRoundedRectangle(box.toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
+    paintPopupBody(g, palette, body);
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
     const auto font = textFont(*this);
     g.setColour(palette.bone);

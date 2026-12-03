@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/ui/components/ModalPopup.h"
+#include "plugin/ui/components/WordButton.h"
 
 #include <cstdint>
 #include <functional>
@@ -35,8 +36,8 @@ class ConfirmPopup final : public ModalPopup
 
     juce::String message_;
     std::function<void()> onConfirm_;
-    juce::TextButton action_;
-    juce::TextButton cancel_{"Cancel"};
+    WordButton action_{{}, WordButtonStyle::Raised};
+    WordButton cancel_{"Cancel", WordButtonStyle::Outlined};
 };
 
 } // namespace guitarcomposer::plugin
