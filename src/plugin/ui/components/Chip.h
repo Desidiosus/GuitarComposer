@@ -29,16 +29,6 @@ std::vector<juce::Rectangle<std::int32_t>>
 chipRowBounds(const std::vector<std::int32_t>& widths, std::int32_t gap,
               std::int32_t rowWidth = std::numeric_limits<std::int32_t>::max());
 
-inline juce::Button& chipButton(juce::Button& button)
-{
-    return button;
-}
-
-inline const juce::Button& chipButton(const juce::Button& button)
-{
-    return button;
-}
-
 template <typename ButtonType> ButtonType& chipButton(const std::unique_ptr<ButtonType>& button)
 {
     return *button;

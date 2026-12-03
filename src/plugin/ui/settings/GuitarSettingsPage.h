@@ -3,7 +3,7 @@
 
 #include "engine/guitar/instrument/Tuning.h"
 #include "plugin/settings/SharedUserSettings.h"
-#include "plugin/ui/components/DifficultyChips.h"
+#include "plugin/ui/components/DifficultyChecks.h"
 #include "plugin/ui/components/FretRegionChoice.h"
 #include "plugin/ui/components/NumberStepper.h"
 #include "plugin/ui/components/SwatchMenu.h"
@@ -30,7 +30,7 @@ class GuitarSettingsPage final : public SettingsPage
     ValueChoice<FretboardColour, SwatchMenu> fretboardColour_;
     NumberStepper highestFret_{1, guitar::kFretLimit};
     FretRegionChoice fretRegion_;
-    DifficultyChips difficulty_;
+    DifficultyChecks difficulty_;
     Switch partialShapes_;
 };
 

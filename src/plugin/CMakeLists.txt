@@ -117,7 +117,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/CheckRow.cpp
     ui/components/Chip.cpp
     ui/components/ChipChoice.cpp
-    ui/components/DifficultyChips.cpp
+    ui/components/DifficultyChecks.cpp
     ui/components/WindowSizeChoice.cpp
     ui/components/CapoMenu.cpp
     ui/components/ChordDiagram.cpp

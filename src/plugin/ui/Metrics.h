@@ -58,11 +58,11 @@ struct Metrics
     static constexpr std::int32_t kSegmentPadding = 12;
     static constexpr std::int32_t kSegmentInset = 2;
     static constexpr std::int32_t kChipPadding = 10;
-    static constexpr std::int32_t kChipGap = 8;
     static constexpr std::int32_t kCheckRowInset = 6;
     static constexpr std::int32_t kCheckBoxSize = 16;
     static constexpr float kCheckBoxRadius = 3.0f;
     static constexpr std::int32_t kCheckLabelGap = 6;
+    static constexpr std::int32_t kCheckRowGap = 4;
     static constexpr std::int32_t kSwitchWidth = 34;
     static constexpr std::int32_t kSwitchHeight = 18;
     static constexpr float kSwitchKnobSize = 14.0f;
