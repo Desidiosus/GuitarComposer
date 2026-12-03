@@ -46,12 +46,18 @@ enum class Edge : std::uint8_t
     Right
 };
 
+void placeControl(juce::Rectangle<std::int32_t>& area, juce::Component& control, const std::int32_t width,
+                  const std::int32_t gapAfter, const Edge edge)
+{
+    const auto take = [&](const std::int32_t length)
+    { return edge == Edge::Left ? area.removeFromLeft(length) : area.removeFromRight(length); };
+    control.setBounds(take(width).withSizeKeepingCentre(width, Metrics::kControlHeight));
+    take(gapAfter);
+}
+
 void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& button, const Edge edge = Edge::Left)
 {
-    const auto take = [&](const std::int32_t width)
-    { return edge == Edge::Left ? area.removeFromLeft(width) : area.removeFromRight(width); };
-    button.setBounds(take(area.getHeight()).reduced(0, Metrics::kGap / 2));
-    take(Metrics::kGap);
+    placeControl(area, button, Metrics::kTopBarButtonWidth, Metrics::kGap, edge);
 }
 
 template <typename Value, typename Typed>
@@ -213,14 +219,9 @@ void TopBar::addView(const juce::String& name, const juce::String& hintText)
     setHint(*tabs_.getTabButton(tabs_.getNumTabs() - 1), {.label = name, .text = hintText});
 }
 
-void TopBar::paint(juce::Graphics& g)
-{
-    fillPanel(g, *this, getLocalBounds().toFloat());
-}
-
 void TopBar::resized()
 {
-    auto area = getLocalBounds().reduced(Metrics::kGap, Metrics::kGap / 2);
+    auto area = getLocalBounds().reduced(Metrics::kTopBarInset, Metrics::kGap / 2);
     placeIconButton(area, menu_);
     placeIconButton(area, panic_, Edge::Right);
     placeIconButton(area, previewSound_, Edge::Right);
@@ -228,7 +229,7 @@ void TopBar::resized()
     placeText(area, tempoUnit_, tempoUnit_.getText(), Metrics::kGap / 2);
     placeText(area, tempo_, std::format("{:.2f}", kMaxInternalBpm), Metrics::kGap);
     placeIconButton(area, followHost_, Edge::Right);
-    const std::int32_t historyLength = kHistoryButtonCount * (area.getHeight() + Metrics::kGap);
+    const std::int32_t historyLength = kHistoryButtonCount * (Metrics::kTopBarButtonWidth + Metrics::kGap);
     tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - historyLength)));
     area.setLeft(tabsRight() + Metrics::kGap);
     placeIconButton(area, undo_);

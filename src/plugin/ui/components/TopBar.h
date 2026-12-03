@@ -39,7 +39,6 @@ class TopBar final : public juce::Component
     void showPreviewSound(bool on);
     void showTransport(bool followHost, double bpm, const analysis::TimeSignature& signature);
 
-    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
 
