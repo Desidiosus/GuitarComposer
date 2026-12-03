@@ -4,6 +4,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/FieldPopup.h"
 
 #include <algorithm>
 #include <array>
@@ -165,8 +166,7 @@ void ChordGroupMenu::showPopup()
                 menu->hidePopup();
             }
         });
-    auto& host = popupHostOf(*this);
-    juce::CallOutBox::launchAsynchronously(std::move(list), host.getLocalArea(this, getLocalBounds()), &host);
+    FieldPopup::open(std::move(list), *this, PopupEdge::Left);
 }
 
 } // namespace guitarcomposer::plugin

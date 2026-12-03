@@ -14,7 +14,6 @@ void paintRaisedBar(juce::Graphics& g, const Palette& palette, juce::Rectangle<f
 
 /// Includes \p popup itself.
 juce::Rectangle<float> popupShadowArea(juce::Rectangle<float> popup);
-float popupShadowReach();
 void paintPopupShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> popup);
 
 /// Also draws a lit edge in the pixel row below \p neck.

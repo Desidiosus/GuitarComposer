@@ -248,11 +248,6 @@ juce::Rectangle<float> popupShadowArea(const juce::Rectangle<float> popup)
     return popup.getUnion(shadowArea(popup, kPopupShadow));
 }
 
-float popupShadowReach()
-{
-    return reachOf(kPopupShadow) + offsetReach(kPopupShadow);
-}
-
 void paintPopupShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> popup)
 {
     paintOuterShadow(g, popup, Metrics::kCornerRadius, palette.popupShadow, kPopupShadow);
