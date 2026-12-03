@@ -8,6 +8,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/NumberWell.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -85,7 +86,7 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColourScheme(schemeFor(*current_));
     setColour(juce::TextEditor::highlightColourId, current_->choiceOn);
     setColour(juce::TextEditor::highlightedTextColourId, current_->onChoiceOn);
-    setColour(juce::ScrollBar::thumbColourId, current_->controlHover);
+    setColour(juce::ScrollBar::thumbColourId, current_->focus);
 }
 
 std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
@@ -274,6 +275,22 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
         g.setColour(current_->amber);
         g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
     }
+}
+
+void ThemedLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& bar, const std::int32_t x,
+                                      const std::int32_t y, const std::int32_t width, const std::int32_t height,
+                                      const bool isVertical, const std::int32_t thumbStart,
+                                      const std::int32_t thumbSize, const bool isMouseOver, const bool isMouseDown)
+{
+    const auto thickness = widthForFont(bar, Metrics::kScrollThumbThickness);
+    const auto band = isVertical ? width : height;
+    const auto across = (band - thickness) / 2;
+    const auto thumb = isVertical ? juce::Rectangle(x + across, thumbStart, thickness, thumbSize)
+                                  : juce::Rectangle(thumbStart, y + across, thumbSize, thickness);
+    const auto snapped = onPixels(pixelGridOf(g, bar), thumb.toFloat());
+    const auto rest = bar.findColour(juce::ScrollBar::thumbColourId);
+    g.setColour(isMouseOver || isMouseDown ? rest.interpolatedWith(current_->bone, 0.5f) : rest);
+    g.fillRoundedRectangle(snapped, std::min(snapped.getWidth(), snapped.getHeight()) / 2.0f);
 }
 
 } // namespace guitarcomposer::plugin

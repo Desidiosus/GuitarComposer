@@ -51,5 +51,6 @@ void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rect
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component);
+juce::Rectangle<float> onPixels(const PixelGrid& pixels, juce::Rectangle<float> area);
 
 } // namespace guitarcomposer::plugin

@@ -236,4 +236,10 @@ PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)
     return {.scale = g.getInternalContext().getPhysicalPixelScaleFactor(), .originX = origin.x, .originY = origin.y};
 }
 
+juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
+{
+    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
+                                                      pixels.x(area.getRight()), pixels.y(area.getBottom()));
+}
+
 } // namespace guitarcomposer::plugin

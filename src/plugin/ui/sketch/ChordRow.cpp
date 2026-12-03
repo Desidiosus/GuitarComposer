@@ -57,12 +57,6 @@ constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
 
-juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
-{
-    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
-                                                      pixels.x(area.getRight()), pixels.y(area.getBottom()));
-}
-
 void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels)
 {
     const float lineWidth = pixels.size(Metrics::kOutlineWidth);
