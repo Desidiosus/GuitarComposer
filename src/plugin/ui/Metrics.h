@@ -106,6 +106,13 @@ struct Metrics
     static constexpr float kDiagramRootSize = 14.0f;
     static constexpr float kDiagramRootLineWidth = 1.5f;
     static constexpr float kDiagramNutWidth = 4.0f;
+    static constexpr std::int32_t kLibraryCardMinWidth = 156;
+    static constexpr std::int32_t kLibraryCardHeight = 165;
+    static constexpr std::int32_t kLibraryCardGap = 8;
+    static constexpr std::int32_t kLibraryCardPadding = 3;
+    static constexpr std::int32_t kLibraryCardNameInset = 5;
+    static constexpr std::int32_t kLibraryCardDiagramGap = 2;
+    static constexpr std::int32_t kLibraryCardDiagramHeight = 125;
     static constexpr float kDisabledAlpha = 0.4f;
     // 8 bars of 4/4 fit in the panel at every font size's minimum window width.
     static constexpr std::int32_t kChordRowBeatWidth = 36;

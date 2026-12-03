@@ -47,6 +47,7 @@ class CardGridView final : public juce::Component
     };
 
     [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
+    [[nodiscard]] GridRect starOf(const GridRect& card) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
     void showHintFor(const std::optional<Target>& target);
     void paintHeading(juce::Graphics& g, const GridItem& item) const;

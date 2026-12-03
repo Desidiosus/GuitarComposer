@@ -5,6 +5,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/ChordDiagram.h"
+#include "plugin/ui/components/IconButton.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -16,10 +17,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kCardInset = kCardGap / 2;
-constexpr float kFrameThickness = 1.0f;
+constexpr std::int32_t kCardInset = static_cast<std::int32_t>(Metrics::kOutlineWidth) + Metrics::kLibraryCardPadding;
 constexpr float kNarrowestName = 0.8f;
-constexpr std::int32_t kDiagramMargin = 6;
+constexpr IconButtonStyle kStarStyle{.buttonSize = Metrics::kSmallButtonSize};
 
 const Hint kMarkKnownHint{.label = "Known", .text = "Mark this shape as one you can play."};
 const Hint kUnmarkKnownHint{.label = "Known", .text = "Unmark this shape if you can't play it yet."};
@@ -34,6 +34,14 @@ const juce::Path& starIcon(const bool filled)
 juce::Rectangle<std::int32_t> rectangleOf(const GridRect& rect)
 {
     return {rect.x, rect.y, rect.width, rect.height};
+}
+
+CardGridSizes gridSizesFor(const juce::Component& component)
+{
+    return {.minCardWidth = widthForFont(component, Metrics::kLibraryCardMinWidth),
+            .cardHeight = widthForFont(component, Metrics::kLibraryCardHeight),
+            .gap = Metrics::kLibraryCardGap,
+            .headingHeight = widthForFont(component, Metrics::kHeadingHeight)};
 }
 
 juce::String sectionName(const guitar::CardSection section)
@@ -87,7 +95,7 @@ void CardGridView::setCards(std::vector<guitar::LibraryCard> cards, const bool w
 
 void CardGridView::layOut(const std::int32_t width)
 {
-    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty());
+    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), gridSizesFor(*this));
     setSize(width, grid_.height);
     repaint();
     showHintFor(isMouseOver() ? targetAt(getMouseXYRelative()) : std::nullopt);
@@ -125,27 +133,26 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     const auto& palette = paletteOf(*this);
     const auto& card = cards_[*item.card];
     const auto bounds = rectangleOf(item.bounds);
-    const auto frame = bounds.toFloat().reduced(kFrameThickness / 2);
-    fillPanel(g, *this, frame);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto frame = onPixels(pixels, bounds.toFloat());
+    g.setColour(palette.panel);
+    g.fillRoundedRectangle(frame, Metrics::kCornerRadius);
     g.setColour(palette.outline);
-    g.drawRoundedRectangle(frame, Metrics::kCornerRadius, kFrameThickness);
+    strokeInside(g, frame, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
 
-    const auto star = rectangleOf(starBounds(item.bounds));
-    const auto& icon = starIcon(card.known);
-    g.setColour(palette.parchment);
-    g.fillPath(icon, icon.getTransformToScaleToFit(star.toFloat(), true));
+    const auto star = rectangleOf(starOf(item.bounds));
+    paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kStarStyle, {});
 
     auto area = bounds.reduced(kCardInset);
-    auto header = area.removeFromTop(kStarSize);
-    header.removeFromRight(kStarSize + kCardInset);
+    auto header = area.removeFromTop(star.getHeight()).withRight(star.getX());
     g.setColour(palette.bone);
     g.setFont(boldFont(*this));
-    g.drawFittedText(card.name, header.withTrimmedLeft(kCardInset), juce::Justification::centredLeft, 1,
-                     kNarrowestName);
+    g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),
+                     juce::Justification::centredLeft, 1, kNarrowestName);
 
-    area.removeFromTop(kDiagramMargin);
-    area.removeFromBottom(kDiagramMargin);
-    drawChordDiagram(g, *this, area.toFloat(), card.shape, card.fingering,
+    area.removeFromTop(Metrics::kLibraryCardDiagramGap);
+    const auto diagram = area.removeFromTop(widthForFont(*this, Metrics::kLibraryCardDiagramHeight));
+    drawChordDiagram(g, *this, diagram.toFloat(), card.shape, card.fingering,
                      {.lines = palette.popupOutline,
                       .nut = palette.boneNut,
                       .ink = palette.parchment,
@@ -156,6 +163,11 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                       .rootStrings = card.rootStrings});
 }
 
+GridRect CardGridView::starOf(const GridRect& card) const
+{
+    return starBounds(card, widthForFont(*this, Metrics::kSmallButtonSize), kCardInset);
+}
+
 std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std::int32_t> position) const
 {
     const auto* item = cardItemAt(grid_, position.x, position.y);
@@ -163,7 +175,7 @@ std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std
     {
         return std::nullopt;
     }
-    return Target{.card = *item->card, .star = starBounds(item->bounds).contains(position.x, position.y)};
+    return Target{.card = *item->card, .star = starOf(item->bounds).contains(position.x, position.y)};
 }
 
 void CardGridView::showHintFor(const std::optional<Target>& target)

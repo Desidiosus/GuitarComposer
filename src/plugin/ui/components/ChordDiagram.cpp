@@ -26,7 +26,7 @@ constexpr float kFretNumberWidth = 24.0f;
 constexpr float kFretNumberGap = 2.0f;
 constexpr float kPadding = 4.0f;
 constexpr float kFretToStringGap = 1.2f;
-constexpr float kShortestFretToStringGap = 0.75f;
+constexpr float kShortestFretToStringGap = 0.97f;
 
 struct DiagramGrid
 {
