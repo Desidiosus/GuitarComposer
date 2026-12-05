@@ -129,6 +129,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/SiblingShadow.cpp
     ui/components/FieldPopup.cpp
     ui/components/HoverScrollViewport.cpp
+    ui/components/TabFace.cpp
     ui/fretboard/EditCursors.cpp
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/TuningAndCapo.cpp

@@ -192,7 +192,7 @@ void SectionEditor::lookAndFeelChanged()
 void SectionEditor::resized()
 {
     tabs_.setBounds(getLocalBounds()
-                        .removeFromTop(tabs_.preferredHeight() + Metrics::kOpenSectionTabOverlap)
+                        .removeFromTop(tabs_.preferredHeight() + Metrics::kOpenTabOverlap)
                         .reduced(Metrics::kGutter, 0));
     viewport_.setScrollBarThickness(scrollBarThickness());
     const auto panel = panelArea();

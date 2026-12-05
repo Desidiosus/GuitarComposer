@@ -179,7 +179,7 @@ struct Metrics
     static constexpr std::int32_t kScalesBarHeight = 44;
     static constexpr std::int32_t kColumnHeaderHeight = 21;
     static constexpr std::int32_t kSelectedRowBarWidth = 3;
-    static constexpr std::int32_t kOpenSectionTabOverlap = 1;
+    static constexpr std::int32_t kOpenTabOverlap = 1;
     static constexpr std::int32_t kNextChordIdeasHeight = 64;
 };
 

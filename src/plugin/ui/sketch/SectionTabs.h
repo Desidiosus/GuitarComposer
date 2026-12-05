@@ -57,7 +57,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     explicit SectionTabs(Callbacks callbacks);
 
     void setModel(SectionTabsModel model);
-    /// Excludes Metrics::kOpenSectionTabOverlap. Make the tabs that much taller, so the open tab reaches into the
+    /// Excludes Metrics::kOpenTabOverlap. Make the tabs that much taller, so the open tab reaches into the
     /// section bar.
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
