@@ -4,6 +4,7 @@
 #include "BinaryData.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/fretboard/TuningAndCapo.h"
@@ -132,6 +133,7 @@ std::int32_t FretboardView::preferredHeight() const
 void FretboardView::paint(juce::Graphics& g)
 {
     fillPanel(g, *this, getLocalBounds().toFloat());
+    paintSidePanel(g, paletteOf(*this), sidePanelArea().toFloat());
 }
 
 void FretboardView::lookAndFeelChanged()

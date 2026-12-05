@@ -23,6 +23,7 @@ struct SoftShadow
 };
 
 const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+const SoftShadow kSidePanelShadow{.offset = {2.0f, 0.0f}, .blur = 6.0f};
 const SoftShadow kNeckShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
 const SoftShadow kFieldShadow{.offset = {0.0f, 2.0f}, .blur = 3.0f};
 const SoftShadow kCheckBoxShadow{.offset = {0.0f, 1.0f}, .blur = 2.0f};
@@ -246,6 +247,15 @@ void paintRaisedBar(juce::Graphics& g, const Palette& palette, const juce::Recta
     fillBarEnds(g, palette, area);
     fillBarMiddle(g, palette, area);
     paintLitTop(g, area, Metrics::kCornerRadius, palette.bevelLight);
+}
+
+void paintSidePanel(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> panel)
+{
+    constexpr float kSquareCorners = 0.0f;
+    paintOuterShadow(g, panel, kSquareCorners, palette.bevelDark, kSidePanelShadow);
+    const juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(panel.toNearestInt());
+    paintRaisedBar(g, palette, panel.withWidth(panel.getWidth() + Metrics::kCornerRadius));
 }
 
 juce::Rectangle<float> popupShadowArea(const juce::Rectangle<float> popup)

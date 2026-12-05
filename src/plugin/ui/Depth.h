@@ -13,6 +13,8 @@ juce::Rectangle<float> barShadowArea(juce::Rectangle<float> bar);
 /// Call from the component behind \p bar, since the shadow falls outside it.
 void paintBarShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> bar);
 void paintRaisedBar(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
+/// Rounds only the left corners. Its shadow falls to the right, outside \p panel.
+void paintSidePanel(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> panel);
 
 /// Includes \p popup itself.
 juce::Rectangle<float> popupShadowArea(juce::Rectangle<float> popup);
