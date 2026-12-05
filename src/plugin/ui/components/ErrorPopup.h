@@ -16,7 +16,7 @@ class ErrorPopup final : public juce::Component
     ErrorPopup();
     ~ErrorPopup() override;
 
-    void show(Component& field, const juce::String& message);
+    void show(Component& field, const juce::String& message, PopupEdge edge = PopupEdge::Left);
     void showWithoutNotch(Component& anchor, const juce::String& message);
     void dismiss();
 
@@ -46,6 +46,7 @@ class ErrorPopup final : public juce::Component
     SafePointer<Component> anchor_;
     std::unique_ptr<AnchorWatcher> watcher_;
     bool notched_ = true;
+    PopupEdge edge_ = PopupEdge::Left;
     juce::Rectangle<std::int32_t> body_;
     PopupNotch notch_;
 };

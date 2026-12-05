@@ -54,15 +54,17 @@ ErrorPopup::ErrorPopup()
 
 ErrorPopup::~ErrorPopup() = default;
 
-void ErrorPopup::show(Component& field, const juce::String& message)
+void ErrorPopup::show(Component& field, const juce::String& message, const PopupEdge edge)
 {
     notched_ = true;
+    edge_ = edge;
     open(field, message);
 }
 
 void ErrorPopup::showWithoutNotch(Component& anchor, const juce::String& message)
 {
     notched_ = false;
+    edge_ = PopupEdge::Left;
     open(anchor, message);
 }
 
@@ -109,10 +111,9 @@ void ErrorPopup::place()
     const std::int32_t padding =
         widthForFont(anchor, Metrics::kErrorPopupPadding) + static_cast<std::int32_t>(Metrics::kOutlineWidth);
     const auto field = popupRectOf(visible);
-    const auto body =
-        placeUnderField(field, textWidth(textFont(anchor), message_) + 2 * padding,
-                        widthForFont(anchor, Metrics::kErrorPopupHeight), PopupEdge::Left, Metrics::kErrorPopupGap,
-                        popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
+    const auto body = placeUnderField(field, textWidth(textFont(anchor), message_) + 2 * padding,
+                                      widthForFont(anchor, Metrics::kErrorPopupHeight), edge_, Metrics::kErrorPopupGap,
+                                      popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
     notch_ = notchTowards(field, body, Metrics::kNotchWidth, Metrics::kNotchStart);
     const auto bodyArea = rectangleOf(body);
     const auto bounds =

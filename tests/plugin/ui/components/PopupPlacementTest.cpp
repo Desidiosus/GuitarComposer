@@ -31,12 +31,12 @@ constexpr auto kField = fieldAt(600, 100);
 constexpr std::int32_t kUnderField = kField.y + kFieldHeight + Metrics::kFieldPopupGap;
 constexpr std::int32_t kErrorWidth = 280;
 
-PopupRect placeError(const PopupRect field)
+PopupRect placeError(const PopupRect field, const PopupEdge edge = PopupEdge::Left)
 {
     constexpr std::int32_t kMargin = Metrics::kPopupWindowMargin;
     constexpr PopupRect kInsideWindow{
         .x = kMargin, .y = kMargin, .width = kWindow.width - 2 * kMargin, .height = kWindow.height - 2 * kMargin};
-    return placeUnderField(field, kErrorWidth, Metrics::kErrorPopupHeight, PopupEdge::Left, Metrics::kErrorPopupGap,
+    return placeUnderField(field, kErrorWidth, Metrics::kErrorPopupHeight, edge, Metrics::kErrorPopupGap,
                            kInsideWindow);
 }
 
@@ -131,4 +131,11 @@ TEST_CASE("a notch stays clear of the popup's corners", "[popup]")
     const auto popup = placeError(edgeField);
     const auto notch = notchTowards(edgeField, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
     CHECK(notch.x + Metrics::kNotchWidth == popup.width - Metrics::kNotchStart);
+}
+
+TEST_CASE("a right-lined error popup has its notch under the field's middle", "[popup]")
+{
+    const auto popup = placeError(kField, PopupEdge::Right);
+    const auto notch = notchTowards(kField, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
+    CHECK(popup.x + notch.x + Metrics::kNotchWidth / 2 == kField.x + kFieldWidth / 2);
 }
