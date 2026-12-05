@@ -27,6 +27,7 @@ struct Metrics
     static constexpr float kCornerRadius = 6.0f;
     static constexpr float kControlRadius = 4.0f;
     static constexpr float kOutlineWidth = 1.0f;
+    static constexpr float kLiftedEdgeWidth = 2.0f;
     static constexpr std::int32_t kTabPadding = 13;
     static constexpr float kTabUnderlineHeight = 2.0f;
     static constexpr std::int32_t kSmallHeadingHeight = 17;

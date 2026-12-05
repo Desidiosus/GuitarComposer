@@ -9,6 +9,7 @@
 #include "plugin/ui/sketch/ChordColours.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 #include <utility>
 
@@ -20,6 +21,7 @@ namespace
 
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kDragThreshold = 4;
+constexpr auto kLiftedChipMargin = static_cast<std::int32_t>(Metrics::kLiftedEdgeWidth);
 
 void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
                    const bool isMouseOver)
@@ -56,22 +58,7 @@ class ChordCards::Card final : public Component
     // The font size comes from the look-and-feel, which a card only has once it is in the window.
     void parentHierarchyChanged() override { shapeNumeral(); }
 
-    void paint(juce::Graphics& g) override
-    {
-        const auto colours = chordColours(paletteOf(*this), chip().fit);
-        paintChipFill(g, colours, getLocalBounds().toFloat(), isMouseOver());
-
-        auto text = getLocalBounds().reduced(widthForFont(*this, Metrics::kScaleChipSidePadding),
-                                             widthForFont(*this, Metrics::kScaleChipTopPadding));
-        const auto nameArea = text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNameHeight));
-        text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNumeralGap));
-        const auto numeralArea = text.withHeight(widthForFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
-        g.setColour(colours.name);
-        g.setFont(chordNameFont(*this));
-        g.drawText(name_, nameArea, juce::Justification::centredLeft, true);
-        g.setColour(colours.numeral);
-        numeral_.paint(g, numeralArea, juce::Justification::centredLeft);
-    }
+    void paint(juce::Graphics& g) override { paintChip(g, isMouseOver()); }
 
     void mouseDown(const juce::MouseEvent&) override
     {
@@ -90,8 +77,10 @@ class ChordCards::Card final : public Component
         if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this);
             container != nullptr && !container->isDragAndDropActive())
         {
+            const auto offsetFromMouse =
+                -(event.getMouseDownPosition() + juce::Point(kLiftedChipMargin, kLiftedChipMargin));
             // Start the drag before dragStarted, which may commit typing and change the cards.
-            container->startDragging(kScaleChipDragDescription, this);
+            container->startDragging(kScaleChipDragDescription, this, liftedImage(), false, &offsetFromMouse);
             if (cards_.callbacks_.dragStarted)
             {
                 cards_.callbacks_.dragStarted(chip());
@@ -103,6 +92,39 @@ class ChordCards::Card final : public Component
 
   private:
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
+
+    void paintChip(juce::Graphics& g, const bool hovered) const
+    {
+        const auto colours = chordColours(paletteOf(*this), chip().fit);
+        paintChipFill(g, colours, getLocalBounds().toFloat(), hovered);
+
+        auto text = getLocalBounds().reduced(widthForFont(*this, Metrics::kScaleChipSidePadding),
+                                             widthForFont(*this, Metrics::kScaleChipTopPadding));
+        const auto nameArea = text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNameHeight));
+        text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNumeralGap));
+        const auto numeralArea = text.withHeight(widthForFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
+        g.setColour(colours.name);
+        g.setFont(chordNameFont(*this));
+        g.drawText(name_, nameArea, juce::Justification::centredLeft, true);
+        g.setColour(colours.numeral);
+        numeral_.paint(g, numeralArea, juce::Justification::centredLeft);
+    }
+
+    [[nodiscard]] juce::ScaledImage liftedImage() const
+    {
+        const auto scale = static_cast<float>(getApproximateScaleFactorForComponent(this));
+        const auto area = getLocalBounds().expanded(kLiftedChipMargin);
+        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(area.getWidth()) * scale),
+                          juce::roundToInt(static_cast<float>(area.getHeight()) * scale), true);
+        juce::Graphics g(image);
+        g.addTransform(juce::AffineTransform::translation(static_cast<float>(kLiftedChipMargin),
+                                                          static_cast<float>(kLiftedChipMargin))
+                           .scaled(scale));
+        fillLiftedEdge(g, paletteOf(*this), getLocalBounds().toFloat(), Metrics::kControlRadius,
+                       Metrics::kLiftedEdgeWidth);
+        paintChip(g, false);
+        return {image, scale};
+    }
 
     void shapeNumeral()
     {

@@ -36,4 +36,11 @@ ChordColours chordColours(const Palette& palette, const ScaleFit fit)
     std::unreachable();
 }
 
+void fillLiftedEdge(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                    const float cornerRadius, const float edgeWidth)
+{
+    g.setColour(palette.rosewood);
+    g.fillRoundedRectangle(area.expanded(edgeWidth), cornerRadius + edgeWidth);
+}
+
 } // namespace guitarcomposer::plugin

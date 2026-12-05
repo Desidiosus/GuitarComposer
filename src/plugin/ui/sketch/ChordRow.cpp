@@ -51,7 +51,6 @@ constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kFadedFillShare = 0.4f;
 constexpr float kLiftHeight = 6.0f;
-constexpr float kLiftedEdgeWidth = 2.0f;
 constexpr float kLandingLineWidth = 2.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
@@ -169,13 +168,6 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, const BlockSh
     strokeInside(g, ring, ringRadius, ringWidth);
     g.setColour(palette.rosewood);
     strokeInside(g, ring.reduced(ringWidth), ringRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
-}
-
-void paintLiftedEdge(juce::Graphics& g, const Palette& palette, const BlockShape& block, const PixelGrid& pixels)
-{
-    const auto edgeWidth = pixels.size(kLiftedEdgeWidth);
-    g.setColour(palette.rosewood);
-    g.fillRoundedRectangle(block.area.expanded(edgeWidth), block.cornerRadius + edgeWidth);
 }
 
 juce::Font blockNameFont(const juce::Component& component, const NameSize size, const bool rest)
@@ -1040,7 +1032,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     const auto block = blockShapeOn(pixels, area);
     if (look == BlockLook::Lifted)
     {
-        paintLiftedEdge(g, palette, block, pixels);
+        fillLiftedEdge(g, palette, block.area, block.cornerRadius, pixels.size(Metrics::kLiftedEdgeWidth));
     }
     const bool rest = !model_.section.slots[slot].chord;
     auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);

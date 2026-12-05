@@ -20,5 +20,7 @@ struct ChordColours
 };
 
 ChordColours chordColours(const Palette& palette, ScaleFit fit);
+void fillLiftedEdge(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
+                    float edgeWidth);
 
 } // namespace guitarcomposer::plugin
