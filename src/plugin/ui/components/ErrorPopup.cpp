@@ -2,6 +2,7 @@
 #include "plugin/ui/components/ErrorPopup.h"
 
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/PopupRectOf.h"
 
 #include <cstdint>
 #include <utility>

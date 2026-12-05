@@ -2,6 +2,7 @@
 #include "plugin/ui/components/FieldPopup.h"
 
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/PopupRectOf.h"
 
 #include <cstdint>
 #include <utility>
@@ -13,11 +14,6 @@ namespace
 {
 
 constexpr std::int32_t kContentInset = Metrics::kPopupInset + static_cast<std::int32_t>(Metrics::kOutlineWidth);
-
-PopupRect popupRectOf(const juce::Rectangle<std::int32_t> area)
-{
-    return {.x = area.getX(), .y = area.getY(), .width = area.getWidth(), .height = area.getHeight()};
-}
 
 } // namespace
 
