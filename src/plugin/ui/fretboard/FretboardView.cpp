@@ -50,7 +50,7 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);
-    settingsButton_.setMouseClickGrabsKeyboardFocus(false);
+    leaveFocusAlone(settingsButton_, TabStop::Keep);
     settingsButton_.onClick = [this] { openSettings(); };
     setHint(settingsButton_, {.label = kSettingsLabel, .text = "Change the tuning and the capo."});
     addAndMakeVisible(settingsButton_);

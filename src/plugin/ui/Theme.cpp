@@ -169,13 +169,16 @@ bool isDragAndDropActiveIn(juce::Component& component)
     return container != nullptr && container->isDragAndDropActive();
 }
 
-void leaveFocusAlone(juce::Component& component)
+void leaveFocusAlone(juce::Component& component, const TabStop tabStop)
 {
-    component.setWantsKeyboardFocus(false);
+    if (tabStop == TabStop::Remove)
+    {
+        component.setWantsKeyboardFocus(false);
+    }
     component.setMouseClickGrabsKeyboardFocus(false);
     for (auto* child : component.getChildren())
     {
-        leaveFocusAlone(*child);
+        leaveFocusAlone(*child, tabStop);
     }
 }
 

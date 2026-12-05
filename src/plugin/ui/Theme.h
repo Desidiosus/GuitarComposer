@@ -12,6 +12,12 @@
 namespace guitarcomposer::plugin
 {
 
+enum class TabStop : std::uint8_t
+{
+    Remove,
+    Keep
+};
+
 const Palette& paletteOf(const juce::Component& component);
 MenuLook menuLookOf(const juce::Component& component);
 FieldLook fieldLookOf(const juce::Component& component);
@@ -45,7 +51,9 @@ juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
 juce::PopupMenu::Options dropdownListOptions(juce::Component& field, std::int32_t selectedItemId);
 bool isDragAndDropActiveIn(juce::Component& component);
-void leaveFocusAlone(juce::Component& component);
+/// Clicks on \p component and its present children leave the keyboard focus where it is. TabStop::Remove also takes
+/// them out of the Tab order.
+void leaveFocusAlone(juce::Component& component, TabStop tabStop = TabStop::Remove);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
