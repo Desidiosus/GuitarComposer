@@ -166,6 +166,7 @@ struct Metrics
     static constexpr std::int32_t kScaleLabelLineHeight = 14;
     static constexpr std::int32_t kScaleLabelGap = 2;
     static constexpr std::int32_t kScaleNameLineHeight = 17;
+    static constexpr std::int32_t kChordTypeFieldWidth = 138;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;

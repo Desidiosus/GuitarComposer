@@ -6,7 +6,6 @@
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/sketch/ChordCards.h"
 
-#include <array>
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -51,6 +50,7 @@ class ScaleBar final : public juce::Component
 
   private:
     class TextLink;
+    class ChordTypeField;
 
     struct LinkLook
     {
@@ -58,7 +58,6 @@ class ScaleBar final : public juce::Component
         juce::String text;
         juce::Colour colour;
         juce::Justification justification;
-        std::int32_t inset = 0;
     };
 
     struct TextAreas
@@ -67,14 +66,14 @@ class ScaleBar final : public juce::Component
         juce::Rectangle<float> name;
     };
 
-    [[nodiscard]] std::array<Component*, 3> colourControls();
     void updateHint();
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
-    [[nodiscard]] LinkLook chipTypeLook() const;
+    [[nodiscard]] LinkLook chordTypeLook() const;
     void showColourMenu();
     void clickName() const;
     void chooseColour(ScaleColour colour) const;
+    void stepColour(std::int32_t step) const;
     [[nodiscard]] juce::Rectangle<std::int32_t> contentArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> playSlot() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> nameColumn() const;
@@ -85,9 +84,7 @@ class ScaleBar final : public juce::Component
     std::unique_ptr<TextLink> name_;
     IconButton play_;
     ChordCards cards_;
-    std::unique_ptr<TextLink> chipType_;
-    IconButton previousType_;
-    IconButton nextType_;
+    std::unique_ptr<ChordTypeField> chordType_;
 };
 
 } // namespace guitarcomposer::plugin
