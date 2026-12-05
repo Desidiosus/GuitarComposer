@@ -520,12 +520,13 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     const auto& tab = model_.tabs[index];
     const auto look = lookOf(model_, tab.id);
     const bool open = look == TabLook::Open;
-    const auto area = tabShapeArea(tabBounds(index), look);
+    const auto pixels = pixelGridOf(g, strip_);
+    const auto area = onPixels(pixels, tabShapeArea(tabBounds(index), look));
     const auto fill = tabFill(palette, look);
     g.setColour(fill);
     g.fillPath(topRoundedTab(area));
 
-    const auto lineWidth = Metrics::kOutlineWidth;
+    const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
     if (!open)
     {
         g.setColour(look == TabLook::Selected ? palette.parchment : palette.tabLine);
@@ -533,7 +534,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     }
 
     const auto role = roleColour(palette, tab.role);
-    const auto lineHeight = roleLineHeight();
+    const auto lineHeight = pixels.size(roleLineHeight());
     {
         const juce::Graphics::ScopedSaveState state(g);
         g.reduceClipRegion(topRoundedTab(area.reduced(open ? 0.0f : lineWidth, 0.0f)));
