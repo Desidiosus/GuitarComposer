@@ -58,6 +58,8 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const C
       buttonGap_(widthForFont(field, Metrics::kPopupButtonGap)), changed_(std::move(changed)),
       closed_(std::move(closed))
 {
+    // The list takes the focus when it opens, so no row shows a focus mark until Tab.
+    setWantsKeyboardFocus(true);
     for (std::size_t index = 0; index < rows_.size(); ++index)
     {
         const auto& [group, name, examples] = kGroupTexts[index];
@@ -65,10 +67,12 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const C
         row.setButtonText(name);
         row.onClick = [this, group = group]
         { choose(groups_.contains(group) ? groups_.without(group) : groups_.with(group)); };
+        row.setMouseClickGrabsKeyboardFocus(false);
         setHint(row, {.label = name, .text = juce::String("Chords like ") + examples + "."});
         addAndMakeVisible(row);
     }
     all_.onClick = [this] { choose({}); };
+    all_.setMouseClickGrabsKeyboardFocus(false);
     setHint(all_, {.label = "All", .text = "Show every chord type."});
     addAndMakeVisible(all_);
     showGroups();
