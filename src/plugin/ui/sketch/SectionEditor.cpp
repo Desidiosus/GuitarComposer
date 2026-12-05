@@ -48,8 +48,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
                              SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
                              std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled)
     : tabs_(std::move(tabs)),
-      ideas_(kNextChordIdeasLabel, iconPath(BinaryData::lightbulb_2_svg, BinaryData::lightbulb_2_svgSize),
-             kIconButtonStyle),
+      ideas_("Ideas", WordButtonStyle::Raised, iconPath(BinaryData::lightbulb_2_svg, BinaryData::lightbulb_2_svgSize)),
       roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel), mood_(std::move(labels.mood)),
       gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)), row_(std::move(row))
 {
@@ -200,6 +199,8 @@ void SectionEditor::resized()
     auto toolbar = area.removeFromTop(toolbarHeight());
     playback_.setBounds(toolbar.removeFromLeft(PlaybackButtons::preferredWidth(toolbar.getHeight())));
     toolbar.removeFromLeft(2 * Metrics::kGutter);
+    ideas_.setBounds(toolbar.removeFromLeft(ideas_.preferredWidth()));
+    toolbar.removeFromLeft(2 * Metrics::kGutter);
     drag_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
@@ -207,8 +208,6 @@ void SectionEditor::resized()
     placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
-    toolbar.removeFromRight(2 * Metrics::kGutter);
-    ideas_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     dragStatus_.setBounds(toolbar);
     area.removeFromTop(Metrics::kGap);

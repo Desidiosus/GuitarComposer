@@ -35,6 +35,8 @@ class WordButton final : public juce::Button
   public:
     WordButton(const juce::String& label, WordButtonStyle style, juce::Path icon = {});
 
+    [[nodiscard]] std::int32_t preferredWidth() const;
+
   protected:
     void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
 

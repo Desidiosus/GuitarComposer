@@ -3,8 +3,8 @@
 
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/components/HoverScrollViewport.h"
-#include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/ValueMenu.h"
+#include "plugin/ui/components/WordButton.h"
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/MoodPicker.h"
 #include "plugin/ui/sketch/PlaybackButtons.h"
@@ -52,7 +52,7 @@ class SectionEditor final : public juce::Component
     [[nodiscard]] std::int32_t scrollBarThickness() const;
 
     SectionTabs tabs_;
-    IconButton ideas_;
+    WordButton ideas_;
     juce::Label roleLabel_;
     RoleButton role_{roleEntries()};
     juce::Label moodLabel_;

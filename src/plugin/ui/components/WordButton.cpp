@@ -141,6 +141,11 @@ WordButton::WordButton(const juce::String& label, const WordButtonStyle style, j
 {
 }
 
+std::int32_t WordButton::preferredWidth() const
+{
+    return wordButtonWidth(*this, style_, getButtonText(), !icon_.isEmpty());
+}
+
 void WordButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bool isButtonDown)
 {
     paintWordButton(g, *this, style_, getButtonText(), icon_, wordButtonStateOf(*this, isMouseOver, isButtonDown));
