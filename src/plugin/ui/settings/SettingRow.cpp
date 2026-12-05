@@ -26,7 +26,8 @@ SettingRow::SettingRow(const juce::String& label, SettingControl& control, const
 
 std::int32_t SettingRow::preferredHeight() const
 {
-    return std::max(control_.preferredSize().y, Metrics::kControlHeight) + 2 * Metrics::kRowPadding;
+    return std::max(control_.preferredSize().y, widthForFont(*this, Metrics::kControlHeight)) +
+           2 * widthForFont(*this, Metrics::kRowPadding);
 }
 
 void SettingRow::resized()

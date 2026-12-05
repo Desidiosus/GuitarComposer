@@ -98,7 +98,7 @@ juce::Point<std::int32_t> SegmentedChoice::preferredSize() const
         width += segment->preferredWidth();
     }
     const bool hasExamples = std::ranges::any_of(segments_, [](const auto& segment) { return segment->hasExamples(); });
-    return {width, hasExamples ? widthForFont(*this, Metrics::kTwoLineControlHeight) : Metrics::kControlHeight};
+    return {width, widthForFont(*this, hasExamples ? Metrics::kTwoLineControlHeight : Metrics::kControlHeight)};
 }
 
 juce::Rectangle<std::int32_t> SegmentedChoice::tileArea() const

@@ -68,7 +68,7 @@ void WindowSizeChoice::Menu::showPopup()
 
 juce::Point<std::int32_t> WindowSizeChoice::preferredSize() const
 {
-    return {widthForFont(*this, Metrics::kWideMenuWidth), Metrics::kControlHeight};
+    return {widthForFont(*this, Metrics::kWideMenuWidth), widthForFont(*this, Metrics::kControlHeight)};
 }
 
 void WindowSizeChoice::resized()

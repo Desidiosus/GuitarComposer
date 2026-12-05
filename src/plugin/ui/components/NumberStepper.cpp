@@ -90,7 +90,7 @@ juce::Point<std::int32_t> NumberStepper::preferredSize() const
 {
     return {widthForFont(*this, Metrics::kNumberFieldWidth) + widthForFont(*this, Metrics::kNumberButtonsGap) +
                 2 * widthForFont(*this, Metrics::kSmallButtonSize),
-            Metrics::kControlHeight};
+            widthForFont(*this, Metrics::kControlHeight)};
 }
 
 void NumberStepper::resized()

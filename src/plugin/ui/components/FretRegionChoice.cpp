@@ -122,8 +122,9 @@ void FretRegionChoice::edited() const
 
 juce::Point<std::int32_t> FretRegionChoice::preferredSize() const
 {
-    return {Metrics::kFretSliderWidth + 2 * (Metrics::kGap + widthForFont(*this, Metrics::kNumberFieldWidth)),
-            Metrics::kControlHeight};
+    return {widthForFont(*this, Metrics::kFretSliderWidth) +
+                2 * (Metrics::kGap + widthForFont(*this, Metrics::kNumberFieldWidth)),
+            widthForFont(*this, Metrics::kControlHeight)};
 }
 
 void FretRegionChoice::resized()

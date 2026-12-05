@@ -63,7 +63,7 @@ SwatchMenu::SwatchMenu(std::vector<Option> options) : options_(std::move(options
 
 juce::Point<std::int32_t> SwatchMenu::preferredSize() const
 {
-    return {widthForFont(*this, Metrics::kWideMenuWidth), Metrics::kControlHeight};
+    return {widthForFont(*this, Metrics::kWideMenuWidth), widthForFont(*this, Metrics::kControlHeight)};
 }
 
 void SwatchMenu::resized()
