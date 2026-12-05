@@ -54,6 +54,7 @@ bool isDragAndDropActiveIn(juce::Component& component);
 /// Clicks on \p component and its present children leave the keyboard focus where it is. TabStop::Remove also takes
 /// them out of the Tab order.
 void leaveFocusAlone(juce::Component& component, TabStop tabStop = TabStop::Remove);
+void giveFocusBack(juce::Component* component);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);

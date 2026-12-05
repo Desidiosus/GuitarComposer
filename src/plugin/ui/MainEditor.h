@@ -39,6 +39,12 @@ class MainEditor final : public juce::AudioProcessorEditor,
     bool keyPressed(const juce::KeyPress& key) override;
 
   private:
+    struct View
+    {
+        Component* component;
+        SafePointer<Component> focus;
+    };
+
     [[nodiscard]] WindowControls windowControls();
     void chooseWindowSize(WindowSize size);
     [[nodiscard]] WindowSize currentSize() const;
@@ -84,7 +90,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
 #if GUITARCOMPOSER_LAB
     LabView labView_{processor_};
 #endif
-    std::vector<Component*> views_;
+    std::vector<View> views_;
     SettingsPopup settingsPopup_{processor_.userSettings(), windowControls()};
     ConfirmPopup confirm_;
     StatusBar statusBar_;

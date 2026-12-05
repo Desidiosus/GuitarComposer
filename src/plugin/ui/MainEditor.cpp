@@ -112,7 +112,7 @@ bool MainEditor::keyPressed(const juce::KeyPress& key)
 
 void MainEditor::addView(Component& view, const juce::String& name, const juce::String& hintText)
 {
-    views_.push_back(&view);
+    views_.push_back({.component = &view, .focus = nullptr});
     addChildComponent(view);
     topBar_.addView(name, hintText);
 }
@@ -121,10 +121,21 @@ void MainEditor::showView(const std::int32_t index)
 {
     for (std::size_t view = 0; view < views_.size(); ++view)
     {
-        views_[view]->setVisible(static_cast<std::int32_t>(view) == index);
+        auto& [component, focus] = views_[view];
+        if (component->isVisible())
+        {
+            focus = component->hasKeyboardFocus(true) ? getCurrentlyFocusedComponent() : nullptr;
+        }
+        component->setVisible(static_cast<std::int32_t>(view) == index);
     }
     topBar_.showHistoryButtons(sketchView_.isVisible());
     layoutContent();
+    const auto& shown = views_[static_cast<std::size_t>(index)];
+    const bool focusFellToEditor = getCurrentlyFocusedComponent() == nullptr || hasKeyboardFocus(false);
+    if (focusFellToEditor)
+    {
+        giveFocusBack(shown.focus);
+    }
 }
 
 void MainEditor::paint(juce::Graphics& g)
@@ -250,11 +261,11 @@ void MainEditor::layoutContent()
     area.removeFromTop(Metrics::kGap);
     topBar_.setBounds(area.removeFromTop(Metrics::kTopBarHeight).reduced(Metrics::kGutter, 0));
     area.removeFromTop(Metrics::kGap);
-    for (auto* view : views_)
+    for (const auto& view : views_)
     {
-        if (view->isVisible())
+        if (view.component->isVisible())
         {
-            view->setBounds(area);
+            view.component->setBounds(area);
         }
     }
 }

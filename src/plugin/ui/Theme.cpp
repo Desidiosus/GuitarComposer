@@ -182,6 +182,14 @@ void leaveFocusAlone(juce::Component& component, const TabStop tabStop)
     }
 }
 
+void giveFocusBack(juce::Component* const component)
+{
+    if (component != nullptr && component->isShowing())
+    {
+        component->grabKeyboardFocus();
+    }
+}
+
 void centreTextVertically(juce::TextEditor& editor, const juce::Justification justification)
 {
     editor.setJustification(justification);

@@ -59,10 +59,7 @@ void FieldPopup::close()
 {
     exitModalState();
     setVisible(false);
-    if (focusBeforeOpening_ != nullptr && focusBeforeOpening_->isShowing())
-    {
-        focusBeforeOpening_->grabKeyboardFocus();
-    }
+    giveFocusBack(focusBeforeOpening_);
     if (onClose_)
     {
         onClose_();
