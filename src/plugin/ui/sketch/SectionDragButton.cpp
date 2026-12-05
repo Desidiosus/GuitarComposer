@@ -21,7 +21,7 @@ constexpr auto kCannotDragHint = "Add a chord to drag this section out.";
 constexpr auto kDraggingStatus = "Drop it on a track in your DAW";
 constexpr auto kClickedStatus = "Drag the button to a track in your DAW";
 constexpr auto kFinishedStatus = "Drag finished";
-constexpr auto kWriteFailedStatus = "Couldn't save the MIDI file for dragging";
+constexpr auto kWriteFailedStatus = "Couldn't save the MIDI file for dragging.";
 constexpr auto kNotStartedStatus = "Couldn't start the drag. Try again.";
 constexpr std::int32_t kStatusClearMs = 4000;
 
