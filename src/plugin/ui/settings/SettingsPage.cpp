@@ -49,9 +49,15 @@ std::int32_t SettingsPage::heightOf(const Entry& entry)
     return entry.row->isVisible() ? entry.row->preferredHeight() : 0;
 }
 
+juce::BorderSize<std::int32_t> SettingsPage::padding() const
+{
+    const std::int32_t side = widthForFont(*this, Metrics::kDialogPadding);
+    return {widthForFont(*this, Metrics::kDialogPageTopPadding), side, side, side};
+}
+
 std::int32_t SettingsPage::preferredHeight() const
 {
-    std::int32_t height = 0;
+    std::int32_t height = padding().getTopAndBottom();
     for (const auto& entry : entries_)
     {
         height += heightOf(entry);
@@ -79,7 +85,7 @@ void SettingsPage::resized()
         item.associatedComponent = entry.component;
         column.items.add(item);
     }
-    column.performLayout(getLocalBounds());
+    column.performLayout(padding().subtractedFrom(getLocalBounds()));
 }
 
 } // namespace guitarcomposer::plugin

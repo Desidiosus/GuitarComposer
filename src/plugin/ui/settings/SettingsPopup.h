@@ -8,6 +8,8 @@
 
 #include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <memory>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -21,29 +23,49 @@ class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
     void open();
     void windowResized();
 
+    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
     void userSettingsChanged() override;
 
   private:
-    class PageTabs final : public juce::TabbedComponent
+    class PageTab final : public juce::Button
     {
       public:
-        PageTabs() : TabbedComponent(juce::TabbedButtonBar::TabsAtTop) {}
-        void currentTabChanged(std::int32_t, const juce::String&) override;
+        explicit PageTab(const juce::String& name);
+
+        [[nodiscard]] std::int32_t preferredWidth() const;
 
       protected:
-        juce::TabBarButton* createTabButton(const juce::String& name, std::int32_t) override;
+        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
+    };
+
+    class PageTabs final : public juce::Component
+    {
+      public:
+        void addTab(const juce::String& name, juce::Component& page);
+        void resized() override;
+
+      private:
+        void setCurrentTabIndex(std::int32_t index);
+
+        struct Tab
+        {
+            std::unique_ptr<PageTab> button;
+            juce::Component* page = nullptr;
+        };
+
+        std::vector<Tab> tabs_;
     };
 
     class Dialog final : public Component
     {
       public:
-        explicit Dialog(const PageTabs& pageTabs) : tabs_(pageTabs) {}
+        void setPageArea(juce::Rectangle<std::int32_t> area);
         void paint(juce::Graphics& g) override;
 
       private:
-        const PageTabs& tabs_;
+        juce::Rectangle<std::int32_t> page_;
     };
 
     void refresh();
@@ -53,7 +75,7 @@ class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
     GeneralSettingsPage general_;
     GuitarSettingsPage guitar_;
     PageTabs tabs_;
-    Dialog dialog_{tabs_};
+    Dialog dialog_;
     juce::Label title_{"Settings", "Settings"};
     IconButton closeButton_;
 };

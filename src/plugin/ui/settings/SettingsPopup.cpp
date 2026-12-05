@@ -2,7 +2,9 @@
 #include "plugin/ui/settings/SettingsPopup.h"
 
 #include "BinaryData.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/TabFace.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -14,82 +16,86 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kInactiveTabDrop = 3;
-
-class RaisedTabButton final : public juce::TabBarButton
+TabLook lookOf(const juce::Button& tab, const bool isMouseOver)
 {
-  public:
-    using TabBarButton::TabBarButton;
-
-    std::int32_t getBestTabLength(const std::int32_t depth) override
+    if (tab.getToggleState())
     {
-        return TabBarButton::getBestTabLength(depth) + 2 * Metrics::kChipPadding;
+        return TabLook::Open;
     }
-
-    void paintButton(juce::Graphics& g, const bool isMouseOver, bool) override
-    {
-        paintFace(g, paletteOf(*this), isFrontTab());
-        drawTabLabel(g, *this, getLocalBounds().withTrimmedTop(kInactiveTabDrop).toFloat(), isMouseOver);
-    }
-
-  private:
-    void paintFace(juce::Graphics& g, const Palette& palette, const bool front) const
-    {
-        auto area = getLocalBounds().toFloat().reduced(1.0f, 0.0f);
-        if (!front)
-        {
-            area.removeFromTop(kInactiveTabDrop);
-        }
-        const auto edge = topRoundedEdge(area);
-        auto face = edge;
-        face.closeSubPath();
-
-        g.setColour(front ? palette.panel : palette.rosewood);
-        g.fillPath(face);
-        g.setColour(palette.outline);
-        g.strokePath(edge, juce::PathStrokeType(1.0f));
-    }
-};
+    return isMouseOver ? TabLook::Hovered : TabLook::Closed;
+}
 
 } // namespace
 
-juce::TabBarButton* SettingsPopup::PageTabs::createTabButton(const juce::String& name, std::int32_t)
+SettingsPopup::PageTab::PageTab(const juce::String& name) : Button(name)
 {
-    return new RaisedTabButton(name, getTabbedButtonBar());
+    leaveFocusAlone(*this);
 }
 
-void SettingsPopup::PageTabs::currentTabChanged(std::int32_t, const juce::String&)
+std::int32_t SettingsPopup::PageTab::preferredWidth() const
 {
-    if (auto* parent = getParentComponent())
+    return std::max(widthForFont(*this, Metrics::kDialogTabMinWidth),
+                    textWidth(boldFont(*this), getButtonText()) + 2 * widthForFont(*this, Metrics::kDialogTabPadding));
+}
+
+void SettingsPopup::PageTab::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
+{
+    const auto look = lookOf(*this, isMouseOver);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto bounds = getLocalBounds().toFloat().withTrimmedBottom(Metrics::kOpenTabOverlap);
+    const auto area = onPixels(pixels, tabShapeArea(bounds, look));
+    paintTabFace(g, paletteOf(*this), area, look, pixels.size(Metrics::kOutlineWidth));
+    paintTabName(g, *this, getButtonText(), area, look);
+}
+
+void SettingsPopup::PageTabs::addTab(const juce::String& name, juce::Component& page)
+{
+    auto& button = *tabs_.emplace_back(std::make_unique<PageTab>(name), &page).button;
+    button.onClick = [this, index = static_cast<std::int32_t>(tabs_.size() - 1)] { setCurrentTabIndex(index); };
+    addAndMakeVisible(button);
+    setCurrentTabIndex(0);
+}
+
+void SettingsPopup::PageTabs::setCurrentTabIndex(const std::int32_t index)
+{
+    for (std::size_t tab = 0; tab < tabs_.size(); ++tab)
     {
-        parent->repaint();
+        const bool open = static_cast<std::int32_t>(tab) == index;
+        tabs_[tab].button->setToggleState(open, juce::dontSendNotification);
+        tabs_[tab].page->setVisible(open);
     }
+}
+
+void SettingsPopup::PageTabs::resized()
+{
+    std::int32_t left = widthForFont(*this, Metrics::kGutter);
+    const std::int32_t gap = widthForFont(*this, Metrics::kSectionTabGap);
+    for (const auto& tab : tabs_)
+    {
+        const std::int32_t width = tab.button->preferredWidth();
+        tab.button->setBounds(left, 0, width, getHeight());
+        left += width + gap;
+    }
+}
+
+void SettingsPopup::Dialog::setPageArea(const juce::Rectangle<std::int32_t> area)
+{
+    page_ = area;
+    repaint();
 }
 
 void SettingsPopup::Dialog::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat();
-    g.setColour(palette.ebony);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius + 2);
-    g.setColour(palette.outline);
-    g.drawRoundedRectangle(area.reduced(0.5f), Metrics::kCornerRadius + 2, 1.0f);
+    g.setColour(palette.rosewood);
+    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+    g.setColour(palette.popupOutline);
+    strokeInside(g, area, Metrics::kCornerRadius, Metrics::kOutlineWidth);
 
-    const auto box =
-        getLocalArea(&tabs_, tabs_.getLocalBounds().withTrimmedTop(tabs_.getTabBarDepth())).toFloat().reduced(0.5f);
-    juce::Path page;
-    page.addRoundedRectangle(box.getX(), box.getY(), box.getWidth(), box.getHeight(), Metrics::kCornerRadius,
-                             Metrics::kCornerRadius, false, false, true, true);
-    g.setColour(palette.panel);
-    g.fillPath(page);
-    g.setColour(palette.outline);
-    g.strokePath(page, juce::PathStrokeType(1.0f));
-    if (const auto* front = tabs_.getTabbedButtonBar().getTabButton(tabs_.getCurrentTabIndex()))
-    {
-        const auto tab = getLocalArea(front, front->getLocalBounds()).toFloat().reduced(1.5f, 0.0f);
-        g.setColour(palette.panel);
-        g.fillRect(tab.getX(), box.getY() - 0.5f, tab.getWidth(), 1.5f);
-    }
+    const auto page = page_.toFloat();
+    paintBarShadow(g, palette, page);
+    paintRaisedBar(g, palette, page);
 }
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
@@ -97,17 +103,16 @@ SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window
       closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle)
 {
     settings_.addListener(*this);
-    tabs_.setOutline(0);
-    tabs_.setTabBarDepth(Metrics::kDialogTabBarHeight);
-    tabs_.setIndent(Metrics::kDialogPadding);
-    tabs_.addTab("General", juce::Colours::transparentBlack, &general_, false);
-    tabs_.addTab("Guitar", juce::Colours::transparentBlack, &guitar_, false);
     closeButton_.onClick = [this] { close(); };
     title_.setBorderSize({});
     title_.setJustificationType(juce::Justification::centredLeft);
     dialog_.addAndMakeVisible(title_);
-    dialog_.addAndMakeVisible(tabs_);
     dialog_.addAndMakeVisible(closeButton_);
+    dialog_.addChildComponent(general_);
+    dialog_.addChildComponent(guitar_);
+    tabs_.addTab("General", general_);
+    tabs_.addTab("Guitar", guitar_);
+    dialog_.addAndMakeVisible(tabs_);
     addAndMakeVisible(dialog_);
 }
 
@@ -148,9 +153,16 @@ void SettingsPopup::refresh()
 juce::Rectangle<std::int32_t> SettingsPopup::dialogArea() const
 {
     const std::int32_t pageHeight = std::max(general_.preferredHeight(), guitar_.preferredHeight());
-    const std::int32_t height =
-        Metrics::kDialogHeaderHeight + Metrics::kDialogTabBarHeight + pageHeight + 4 * Metrics::kDialogPadding;
+    const std::int32_t height = widthForFont(*this, Metrics::kDialogHeaderHeight) +
+                                widthForFont(*this, Metrics::kDialogTabBarHeight) + pageHeight +
+                                widthForFont(*this, Metrics::kDialogPadding);
     return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());
+}
+
+void SettingsPopup::paint(juce::Graphics& g)
+{
+    ModalPopup::paint(g);
+    paintPopupShadow(g, paletteOf(*this), dialog_.getBounds().toFloat());
 }
 
 void SettingsPopup::lookAndFeelChanged()
@@ -163,11 +175,20 @@ void SettingsPopup::resized()
 {
     dialog_.setBounds(dialogArea());
     auto area = dialog_.getLocalBounds();
-    auto header = area.removeFromTop(Metrics::kDialogHeaderHeight);
-    closeButton_.setBounds(header.removeFromRight(Metrics::kDialogHeaderHeight)
-                               .withSizeKeepingCentre(Metrics::kControlHeight, Metrics::kControlHeight));
-    title_.setBounds(header.withTrimmedLeft(Metrics::kDialogPadding));
-    tabs_.setBounds(area.reduced(Metrics::kDialogPadding, 0).withTrimmedBottom(Metrics::kDialogPadding));
+    const std::int32_t headerHeight = widthForFont(*this, Metrics::kDialogHeaderHeight);
+    const std::int32_t buttonSize = widthForFont(*this, Metrics::kControlHeight);
+    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
+    auto header = area.removeFromTop(headerHeight);
+    closeButton_.setBounds(header.removeFromRight(headerHeight).withSizeKeepingCentre(buttonSize, buttonSize));
+    title_.setBounds(header.withTrimmedLeft(padding));
+
+    area = area.reduced(padding, 0).withTrimmedBottom(padding);
+    const auto tabBar = area.removeFromTop(widthForFont(*this, Metrics::kDialogTabBarHeight));
+    const std::int32_t tabHeight = widthForFont(*this, Metrics::kSectionTabHeight);
+    tabs_.setBounds(tabBar.withTop(tabBar.getBottom() - tabHeight).withHeight(tabHeight + Metrics::kOpenTabOverlap));
+    general_.setBounds(area);
+    guitar_.setBounds(area);
+    dialog_.setPageArea(area);
 }
 
 } // namespace guitarcomposer::plugin
