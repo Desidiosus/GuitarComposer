@@ -81,7 +81,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
 
     dragStatus_.setBorderSize({});
     dragStatus_.setJustificationType(juce::Justification::centredLeft);
-    drag_.onStatus = [this](const juce::String& status) { dragStatus_.setText(status, juce::dontSendNotification); };
+    drag_.onError = [this](const juce::String& error) { dragStatus_.setText(error, juce::dontSendNotification); };
 
     viewport_.setViewedComponent(&row_, false);
     addAndMakeVisible(tabs_);

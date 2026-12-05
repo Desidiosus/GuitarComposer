@@ -25,7 +25,7 @@ class SectionDragButton final : public juce::Component, juce::Timer
     void setCanDrag(bool canDrag);
     [[nodiscard]] std::int32_t preferredWidth() const;
 
-    std::function<void(const juce::String&)> onStatus;
+    std::function<void(const juce::String&)> onError;
 
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent&) override;
@@ -35,7 +35,7 @@ class SectionDragButton final : public juce::Component, juce::Timer
   private:
     void timerCallback() override;
     void showDragEvent(ClipDragEvent dragEvent);
-    void showStatus(const juce::String& text);
+    void showError(const juce::String& text);
 
     Callbacks callbacks_;
     juce::Path icon_;

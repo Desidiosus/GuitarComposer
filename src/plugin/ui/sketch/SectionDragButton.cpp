@@ -18,28 +18,9 @@ namespace
 constexpr auto kDragLabel = "Drag to DAW";
 constexpr auto kCanDragHint = "Drag this section into your DAW as a MIDI clip. Repeats play out in full.";
 constexpr auto kCannotDragHint = "Add a chord to drag this section out.";
-constexpr auto kDraggingStatus = "Drop it on a track in your DAW";
-constexpr auto kClickedStatus = "Drag the button to a track in your DAW";
-constexpr auto kFinishedStatus = "Drag finished";
-constexpr auto kWriteFailedStatus = "Couldn't save the MIDI file for dragging.";
-constexpr auto kNotStartedStatus = "Couldn't start the drag. Try again.";
-constexpr std::int32_t kStatusClearMs = 4000;
-
-const char* statusOf(const ClipDragEvent dragEvent)
-{
-    switch (dragEvent)
-    {
-    case ClipDragEvent::Started:
-        return kDraggingStatus;
-    case ClipDragEvent::Finished:
-        return kFinishedStatus;
-    case ClipDragEvent::WriteFailed:
-        return kWriteFailedStatus;
-    case ClipDragEvent::NotStarted:
-        return kNotStartedStatus;
-    }
-    std::unreachable();
-}
+constexpr auto kWriteFailedError = "Couldn't save the MIDI file for dragging.";
+constexpr auto kNotStartedError = "Couldn't start the drag. Try again.";
+constexpr std::int32_t kErrorShownMs = 4000;
 
 } // namespace
 
@@ -92,11 +73,6 @@ void SectionDragButton::mouseUp(const juce::MouseEvent&)
 {
     pressed_ = false;
     repaint();
-    if (canDrag_ && !dragStarted_)
-    {
-        showStatus(kClickedStatus);
-        startTimer(kStatusClearMs);
-    }
 }
 
 void SectionDragButton::showDragEvent(const ClipDragEvent dragEvent)
@@ -104,29 +80,32 @@ void SectionDragButton::showDragEvent(const ClipDragEvent dragEvent)
     pressed_ = false;
     dragging_ = dragEvent == ClipDragEvent::Started;
     repaint();
-    showStatus(statusOf(dragEvent));
-    if (dragging_)
+    if (dragEvent == ClipDragEvent::WriteFailed)
     {
-        stopTimer();
+        showError(kWriteFailedError);
     }
-    else
+    else if (dragEvent == ClipDragEvent::NotStarted)
     {
-        startTimer(kStatusClearMs);
+        showError(kNotStartedError);
     }
 }
 
 void SectionDragButton::timerCallback()
 {
     stopTimer();
-    showStatus({});
+    if (onError)
+    {
+        onError({});
+    }
 }
 
-void SectionDragButton::showStatus(const juce::String& text)
+void SectionDragButton::showError(const juce::String& text)
 {
-    if (onStatus)
+    if (onError)
     {
-        onStatus(text);
+        onError(text);
     }
+    startTimer(kErrorShownMs);
 }
 
 } // namespace guitarcomposer::plugin
