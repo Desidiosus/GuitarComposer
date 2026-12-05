@@ -59,6 +59,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     const Hint roleHint{.label = kSectionsHintLabel, .text = kRoleHint};
     setHint(roleLabel_, roleHint);
     setHint(role_, roleHint);
+    leaveFocusAlone(role_, TabStop::Keep);
     setHint(moodLabel_, {.label = kSectionsHintLabel, .text = kMoodHint});
     grid_.setItems({{.value = GridStep::Quarter, .label = "1/4"},
                     {.value = GridStep::Eighth, .label = "1/8"},
@@ -67,6 +68,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     const Hint gridHint{.label = kGridLabel, .text = "Sets the steps a chord's length snaps to."};
     setHint(gridLabel_, gridHint);
     setHint(grid_, gridHint);
+    leaveFocusAlone(grid_, TabStop::Keep);
 
     ideas_.setClickingTogglesState(true);
     leaveFocusAlone(ideas_);
@@ -91,6 +93,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     addAndMakeVisible(drag_);
     addAndMakeVisible(playback_);
     addAndMakeVisible(viewport_);
+    setMouseClickGrabsKeyboardFocus(false);
 }
 
 void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)

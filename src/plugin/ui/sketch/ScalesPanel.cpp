@@ -118,7 +118,7 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     addAndMakeVisible(family_);
 
     detect_.setButtonText(kDetectLabel);
-    detect_.setWantsKeyboardFocus(false);
+    leaveFocusAlone(detect_);
     detect_.onClick = [this] { showDetectMenu(); };
     setHint(detect_, {.label = "Scale", .text = "Work out the scale from the chords in one or more sections."});
     addAndMakeVisible(detect_);
@@ -129,6 +129,7 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     list_.setMouseClickGrabsKeyboardFocus(false);
     setHint(list_, {.label = "Scales", .text = "Click a scale to use it for the song. The play button plays it."});
     addAndMakeVisible(list_);
+    setMouseClickGrabsKeyboardFocus(false);
 }
 
 void ScalesPanel::setModel(Model model)
