@@ -50,27 +50,66 @@ juce::Path topRoundedTab(const juce::Rectangle<float> area)
     return path;
 }
 
-juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area)
+juce::Rectangle<float> outlineArea(const juce::Rectangle<float> area, const float lineWidth)
 {
-    return area.reduced(Metrics::kOutlineWidth / 2, 0.0f).withTrimmedTop(Metrics::kOutlineWidth / 2);
+    return area.reduced(lineWidth / 2, 0.0f).withTrimmedTop(lineWidth / 2);
 }
 
-bool isSelected(const SectionTabsModel& model, const sketch::SectionId id)
+enum class TabLook
 {
-    return std::ranges::contains(model.selected, id);
-}
+    Open,
+    Selected,
+    Closed
+};
 
-juce::Colour tabFill(const Palette& palette, const SectionTabsModel& model, const sketch::SectionId id)
+TabLook lookOf(const SectionTabsModel& model, const sketch::SectionId id)
 {
     if (id == model.open)
     {
-        return palette.barTop;
+        return TabLook::Open;
     }
-    if (isSelected(model, id))
+    if (std::ranges::contains(model.selected, id))
     {
-        return palette.selectedRow;
+        return TabLook::Selected;
     }
-    return palette.closedTab;
+    return TabLook::Closed;
+}
+
+juce::Colour tabFill(const Palette& palette, const TabLook look)
+{
+    switch (look)
+    {
+    case TabLook::Open:
+        return palette.barTop;
+    case TabLook::Selected:
+        return palette.selectedRow;
+    case TabLook::Closed:
+        return palette.closedTab;
+    }
+    std::unreachable();
+}
+
+juce::Colour nameColour(const Palette& palette, const TabLook look, const bool hovered)
+{
+    switch (look)
+    {
+    case TabLook::Open:
+        return palette.bone;
+    case TabLook::Selected:
+        return palette.onSelectedRow;
+    case TabLook::Closed:
+        return hovered ? palette.bone : palette.parchment;
+    }
+    std::unreachable();
+}
+
+juce::Rectangle<float> tabShapeArea(const juce::Rectangle<float> bounds, const TabLook look)
+{
+    if (look == TabLook::Open)
+    {
+        return bounds.withBottom(bounds.getBottom() + static_cast<float>(Metrics::kOpenSectionTabOverlap));
+    }
+    return bounds.withTrimmedBottom(Metrics::kOutlineWidth);
 }
 
 } // namespace
@@ -479,30 +518,30 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 {
     const auto& palette = paletteOf(*this);
     const auto& tab = model_.tabs[index];
-    const bool open = tab.id == model_.open;
-    const auto area = open ? tabBounds(index).withTrimmedBottom(-static_cast<float>(Metrics::kOpenSectionTabOverlap))
-                           : tabBounds(index).withTrimmedBottom(Metrics::kOutlineWidth);
-    const auto shape = topRoundedTab(area);
-    const auto fill = tabFill(palette, model_, tab.id);
+    const auto look = lookOf(model_, tab.id);
+    const bool open = look == TabLook::Open;
+    const auto area = tabShapeArea(tabBounds(index), look);
+    const auto fill = tabFill(palette, look);
     g.setColour(fill);
-    g.fillPath(shape);
+    g.fillPath(topRoundedTab(area));
+
+    const auto lineWidth = Metrics::kOutlineWidth;
     if (!open)
     {
-        g.setColour(palette.tabLine);
-        g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(Metrics::kOutlineWidth));
+        g.setColour(look == TabLook::Selected ? palette.parchment : palette.tabLine);
+        g.strokePath(topRoundedEdge(outlineArea(area, lineWidth)), juce::PathStrokeType(lineWidth));
     }
 
     const auto role = roleColour(palette, tab.role);
     const auto lineHeight = roleLineHeight();
     {
         const juce::Graphics::ScopedSaveState state(g);
-        g.reduceClipRegion(shape);
+        g.reduceClipRegion(topRoundedTab(area.reduced(open ? 0.0f : lineWidth, 0.0f)));
         g.setColour(open ? role : role.interpolatedWith(fill, kClosedLineMix));
-        g.fillRect(area.withHeight(lineHeight));
+        g.fillRect(area.withTrimmedTop(look == TabLook::Selected ? lineWidth : 0.0f).withHeight(lineHeight));
     }
 
-    const bool bright = open || hovered_ == tab.id || isSelected(model_, tab.id);
-    g.setColour(bright ? palette.bone : palette.parchment);
+    g.setColour(nameColour(palette, look, hovered_ == tab.id));
     g.setFont(open ? boldFont(*this) : textFont(*this));
     const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
     g.drawText(juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f),
@@ -512,7 +551,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
 {
     const auto& palette = paletteOf(*this);
-    const auto tab = outlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth));
+    const auto tab = outlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth), Metrics::kOutlineWidth);
     const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
     g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
     strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
