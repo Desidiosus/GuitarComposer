@@ -180,8 +180,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
-    void paintInsertLine(juce::Graphics& g, float x, juce::Rectangle<float> button, float cornerRadius,
-                         juce::Colour colour) const;
+    void paintInsertLine(juce::Graphics& g, float x, float top, float width) const;
 
     Callbacks callbacks_;
     ChordRowModel model_;
