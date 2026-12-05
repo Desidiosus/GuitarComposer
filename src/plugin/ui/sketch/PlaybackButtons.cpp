@@ -50,7 +50,7 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
 void PlaybackButtons::setCanPlay(const bool canPlay)
 {
     canPlay_ = canPlay;
-    playStop_.setEnabled(playing_ || canPlay_);
+    showPlayStop();
 }
 
 void PlaybackButtons::show(const bool playing, const bool loop)
@@ -74,8 +74,17 @@ void PlaybackButtons::showPlayStop()
 {
     playStop_.setIcon(playing_ ? stopIcon_ : playIcon_);
     playStop_.setButtonText(playing_ ? "Stop" : "Play");
-    setHint(playStop_, {.label = kPlaybackLabel, .text = playing_ ? "Stop playback" : "Play this section"});
+    setHint(playStop_, {.label = kPlaybackLabel, .text = playStopHint()});
     playStop_.setEnabled(playing_ || canPlay_);
+}
+
+juce::String PlaybackButtons::playStopHint() const
+{
+    if (playing_)
+    {
+        return "Stop playback";
+    }
+    return canPlay_ ? "Play this section" : "Add a chord to play this section.";
 }
 
 void PlaybackButtons::showLoop()

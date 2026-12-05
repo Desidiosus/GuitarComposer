@@ -30,6 +30,7 @@ class PlaybackButtons final : public juce::Component
 
   private:
     void showPlayStop();
+    [[nodiscard]] juce::String playStopHint() const;
     void showLoop();
 
     Callbacks callbacks_;
