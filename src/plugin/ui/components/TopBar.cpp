@@ -148,6 +148,11 @@ TopBar::TopBar(Callbacks callbacks)
     addAndMakeVisible(tempoUnit_);
     addAndMakeVisible(signature_);
     showFollowHost(followHostOn_);
+    setMouseClickGrabsKeyboardFocus(false);
+    for (auto* button : {&menu_, &undo_, &redo_, &previewSound_, &panic_, &followHost_})
+    {
+        leaveFocusAlone(*button, TabStop::Keep);
+    }
 }
 
 void TopBar::showHistory(const sketch::StepNames& names)
