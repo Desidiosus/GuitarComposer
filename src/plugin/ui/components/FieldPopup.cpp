@@ -32,7 +32,8 @@ std::int32_t FieldPopup::contentWidthFor(const Component& field)
 
 FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, const PopupEdge edge,
                        const std::int32_t gap, std::function<void()> onClose)
-    : content_(std::move(content)), field_(&field), edge_(edge), gap_(gap), onClose_(std::move(onClose))
+    : content_(std::move(content)), field_(&field), focusBeforeOpening_(getCurrentlyFocusedComponent()), edge_(edge),
+      gap_(gap), onClose_(std::move(onClose))
 {
     setFocusContainerType(FocusContainerType::keyboardFocusContainer);
     addAndMakeVisible(*content_);
@@ -58,6 +59,10 @@ void FieldPopup::close()
 {
     exitModalState();
     setVisible(false);
+    if (focusBeforeOpening_ != nullptr && focusBeforeOpening_->isShowing())
+    {
+        focusBeforeOpening_->grabKeyboardFocus();
+    }
     if (onClose_)
     {
         onClose_();

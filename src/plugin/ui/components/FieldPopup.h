@@ -40,6 +40,7 @@ class FieldPopup final : public juce::Component
 
     std::unique_ptr<Component> content_;
     SafePointer<Component> field_;
+    SafePointer<Component> focusBeforeOpening_;
     PopupEdge edge_;
     std::int32_t gap_;
     std::function<void()> onClose_;
