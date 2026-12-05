@@ -179,6 +179,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
+    [[nodiscard]] std::optional<juce::Rectangle<float>> addButtonBounds() const;
     void paintAddButton(juce::Graphics& g) const;
     void paintInsertLine(juce::Graphics& g, float x, float top, float width) const;
 

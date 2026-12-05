@@ -934,18 +934,26 @@ void ChordRow::paintLane(juce::Graphics& g) const
 void ChordRow::paintRuler(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
+    const auto font = smallFont(*this);
     g.setColour(palette.parchment);
-    g.setFont(smallFont(*this));
+    g.setFont(font);
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
+    const auto addButton = addButtonBounds();
     for (const auto clip = g.getClipBounds().toFloat();
          const auto& [x, bar] : linesBetween(layout_, clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
     {
-        if (bar > 0)
+        if (bar == 0)
         {
-            g.drawText(juce::String(bar), ruler.withX(x + kRulerTextInset).withWidth(numberWidth),
-                       juce::Justification::centredLeft, false);
+            continue;
         }
+        const auto number = juce::String(bar);
+        const auto area = ruler.withX(x + kRulerTextInset).withWidth(numberWidth);
+        if (addButton && addButton->intersects(area.withWidth(static_cast<float>(textWidth(font, number)))))
+        {
+            continue;
+        }
+        g.drawText(number, area, juce::Justification::centredLeft, false);
     }
 }
 
@@ -1077,6 +1085,15 @@ void ChordRow::paintGhost(juce::Graphics& g) const
                         .plusLength = scaledWidth(*this, kGhostPlusSize),
                         .hot = hover_.target.hit == RowHit::Ghost});
     }
+}
+
+std::optional<juce::Rectangle<float>> ChordRow::addButtonBounds() const
+{
+    if (!hover_.offeredGap)
+    {
+        return std::nullopt;
+    }
+    return insertButtonBounds(boundaryX(layout_, *hover_.offeredGap));
 }
 
 void ChordRow::paintAddButton(juce::Graphics& g) const
