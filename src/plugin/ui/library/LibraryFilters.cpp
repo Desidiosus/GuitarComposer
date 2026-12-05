@@ -122,11 +122,6 @@ void LibraryFilters::notify() const
     changed_(filter_);
 }
 
-std::int32_t LibraryFilters::headingHeight() const
-{
-    return widthForFont(*this, Metrics::kSmallHeadingHeight);
-}
-
 void LibraryFilters::lookAndFeelChanged()
 {
     resized();
@@ -139,22 +134,27 @@ void LibraryFilters::parentHierarchyChanged()
 
 void LibraryFilters::resized()
 {
+    const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
+    const auto filterGap = widthForFont(*this, Metrics::kFilterGap);
+    const auto labelHeight = widthForFont(*this, Metrics::kFilterLabelHeight);
+    const auto labelGap = widthForFont(*this, Metrics::kFilterLabelGap);
     auto area = getLocalBounds().reduced(Metrics::kGutter);
-    search_.setBounds(area.removeFromTop(Metrics::kControlHeight));
+    search_.setBounds(area.removeFromTop(controlHeight));
 
-    headings_.clear();
-    const auto placeUnderHeading = [&](const juce::String& heading, Component& control)
+    labels_.clear();
+    const auto placeUnderLabel = [&](const juce::String& label, Component& control)
     {
-        area.removeFromTop(Metrics::kGutter);
-        headings_.emplace_back(heading, area.removeFromTop(headingHeight()));
-        control.setBounds(area.removeFromTop(Metrics::kControlHeight));
+        area.removeFromTop(filterGap);
+        labels_.emplace_back(label, area.removeFromTop(labelHeight));
+        area.removeFromTop(labelGap);
+        control.setBounds(area.removeFromTop(controlHeight));
     };
-    placeUnderHeading("Show", show_);
-    placeUnderHeading("Root", root_);
-    placeUnderHeading("Chord type", chordType_);
-    placeUnderHeading("Neck position", position_);
-    placeUnderHeading("Known", known_);
-    area.removeFromTop(Metrics::kGutter);
+    placeUnderLabel("Show", show_);
+    placeUnderLabel("Root", root_);
+    placeUnderLabel("Chord type", chordType_);
+    placeUnderLabel("Neck position", position_);
+    placeUnderLabel("Known", known_);
+    area.removeFromTop(filterGap);
     countArea_ = area;
 }
 
@@ -163,12 +163,11 @@ void LibraryFilters::paint(juce::Graphics& g)
     const auto& palette = paletteOf(*this);
     paintRaisedBar(g, palette, getLocalBounds().toFloat());
     g.setColour(palette.parchment);
-    g.setFont(smallFont(*this));
-    for (const auto& [heading, area] : headings_)
-    {
-        g.drawText(heading, area, juce::Justification::centredLeft);
-    }
     g.setFont(textFont(*this));
+    for (const auto& [label, area] : labels_)
+    {
+        g.drawText(label, area, juce::Justification::centredLeft);
+    }
     g.drawFittedText(knownText(), countArea_, juce::Justification::topLeft, kCountLines, 1.0f);
 }
 

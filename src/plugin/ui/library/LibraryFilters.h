@@ -37,7 +37,6 @@ class LibraryFilters final : public juce::Component
     void followSearchedChord();
     void notify() const;
     [[nodiscard]] juce::String knownText() const;
-    [[nodiscard]] std::int32_t headingHeight() const;
 
     std::function<void(const guitar::LibraryFilter&)> changed_;
     guitar::LibraryFilter filter_;
@@ -62,7 +61,7 @@ class LibraryFilters final : public juce::Component
     ValueChoice<guitar::KnownFilter> known_{{{.value = guitar::KnownFilter::All, .option = {"All"}},
                                              {.value = guitar::KnownFilter::Known, .option = {"Known only"}},
                                              {.value = guitar::KnownFilter::NotYet, .option = {"Not yet"}}}};
-    std::vector<std::pair<juce::String, juce::Rectangle<std::int32_t>>> headings_;
+    std::vector<std::pair<juce::String, juce::Rectangle<std::int32_t>>> labels_;
     juce::Rectangle<std::int32_t> countArea_;
 };
 
