@@ -3,6 +3,8 @@
 
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "plugin/ui/components/CapoMenu.h"
+#include "plugin/ui/components/FieldPopup.h"
+#include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/fretboard/FretboardBoard.h"
 
@@ -25,6 +27,7 @@ class FretboardView final : public juce::Component
     };
 
     FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
+    ~FretboardView() override;
 
     void setModel(const FretboardModel& model);
     void scrollToShow(const guitar::Shape& shape);
@@ -37,7 +40,8 @@ class FretboardView final : public juce::Component
   private:
     void fillTunings(const guitar::TuningCatalogue& tunings);
     void showTuning(const guitar::Tuning& tuning);
-    [[nodiscard]] std::int32_t headerHeight() const;
+    void openSettings();
+    [[nodiscard]] juce::Rectangle<std::int32_t> sidePanelArea() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
     [[nodiscard]] std::int32_t scrolledFromNut() const;
     void scrollFromNut(std::int32_t distance);
@@ -46,6 +50,8 @@ class FretboardView final : public juce::Component
     std::int32_t viewWidth_ = -1;
     ValueMenu<guitar::Tuning> tuning_;
     CapoMenu capo_;
+    IconButton settingsButton_;
+    SafePointer<FieldPopup> settingsPopup_;
     FretboardBoard board_;
     juce::Viewport viewport_;
 };

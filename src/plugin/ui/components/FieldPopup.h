@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/Metrics.h"
 #include "plugin/ui/components/PopupPlacement.h"
 #include "plugin/ui/components/SiblingShadow.h"
 
 #include <cstdint>
+#include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
 
@@ -15,7 +17,8 @@ class FieldPopup final : public juce::Component
 {
   public:
     /// The popup deletes itself and \p content once it closes.
-    static void open(std::unique_ptr<Component> content, Component& field, PopupEdge edge);
+    static FieldPopup& open(std::unique_ptr<Component> content, Component& field, PopupEdge edge,
+                            std::int32_t gap = Metrics::kFieldPopupGap, std::function<void()> onClose = {});
     /// Content this wide makes the popup as wide as \p field.
     [[nodiscard]] static std::int32_t contentWidthFor(const Component& field);
 
@@ -28,7 +31,8 @@ class FieldPopup final : public juce::Component
     void inputAttemptWhenModal() override;
 
   private:
-    FieldPopup(std::unique_ptr<Component> content, Component& field, PopupEdge edge);
+    FieldPopup(std::unique_ptr<Component> content, Component& field, PopupEdge edge, std::int32_t gap,
+               std::function<void()> onClose);
 
     void place();
     void closeWithoutReopening();
@@ -37,6 +41,8 @@ class FieldPopup final : public juce::Component
     std::unique_ptr<Component> content_;
     SafePointer<Component> field_;
     PopupEdge edge_;
+    std::int32_t gap_;
+    std::function<void()> onClose_;
     SiblingShadow shadow_{*this, kPopupShadowStyle};
 };
 

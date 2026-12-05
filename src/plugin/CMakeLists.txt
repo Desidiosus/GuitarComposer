@@ -33,6 +33,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/edit.svg
         ${PROJECT_SOURCE_DIR}/data/icons/expand_more.svg
         ${PROJECT_SOURCE_DIR}/data/icons/menu.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/settings.svg
         ${PROJECT_SOURCE_DIR}/data/icons/undo.svg
         ${PROJECT_SOURCE_DIR}/data/icons/redo.svg
         ${PROJECT_SOURCE_DIR}/data/icons/star.svg
@@ -130,6 +131,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/HoverScrollViewport.cpp
     ui/fretboard/EditCursors.cpp
     ui/fretboard/FretboardBoard.cpp
+    ui/fretboard/TuningAndCapo.cpp
     ui/fretboard/NoteNameGlyphs.cpp
     ui/fretboard/FretboardView.cpp
     ui/sketch/ChordColours.cpp

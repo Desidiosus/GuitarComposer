@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/fretboard/FretboardView.h"
 
+#include "BinaryData.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/fretboard/TuningAndCapo.h"
 
 #include <algorithm>
+#include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -16,8 +20,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kTuningMenuWidth = 190;
-constexpr std::int32_t kCapoMenuWidth = 100;
+constexpr auto kSettingsLabel = "Fretboard settings";
 
 juce::String tuningName(const guitar::Tuning& tuning)
 {
@@ -33,6 +36,8 @@ juce::String groupName(const guitar::TuningCategory category)
 } // namespace
 
 FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks)
+    : settingsButton_(kSettingsLabel, iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize),
+                      kIconButtonStyle)
 {
     fillTunings(tunings);
     setHint(tuning_, {.label = "Tuning", .text = "Changes the guitar's tuning for this project."});
@@ -44,9 +49,27 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);
-    addAndMakeVisible(tuning_);
-    addAndMakeVisible(capo_);
+    settingsButton_.setMouseClickGrabsKeyboardFocus(false);
+    settingsButton_.onClick = [this] { openSettings(); };
+    setHint(settingsButton_, {.label = kSettingsLabel, .text = "Change the tuning and the capo."});
+    addAndMakeVisible(settingsButton_);
     addAndMakeVisible(viewport_);
+}
+
+FretboardView::~FretboardView()
+{
+    if (settingsPopup_ != nullptr)
+    {
+        settingsPopup_->close();
+    }
+}
+
+void FretboardView::openSettings()
+{
+    settingsPopup_ =
+        &FieldPopup::open(std::make_unique<TuningAndCapo>(tuning_, capo_, *this), *this, PopupEdge::Left, Metrics::kGap,
+                          [this] { settingsButton_.setToggleState(false, juce::dontSendNotification); });
+    settingsButton_.setToggleState(true, juce::dontSendNotification);
 }
 
 void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
@@ -91,9 +114,9 @@ void FretboardView::scrollToShow(const guitar::Shape& shape)
     viewport_.setViewPosition(juce::roundToInt(left), 0);
 }
 
-std::int32_t FretboardView::headerHeight() const
+juce::Rectangle<std::int32_t> FretboardView::sidePanelArea() const
 {
-    return widthForFont(*this, Metrics::kControlHeight);
+    return getLocalBounds().withWidth(widthForFont(*this, Metrics::kSidePanelWidth));
 }
 
 std::int32_t FretboardView::scrollBarThickness() const
@@ -103,7 +126,7 @@ std::int32_t FretboardView::scrollBarThickness() const
 
 std::int32_t FretboardView::preferredHeight() const
 {
-    return 2 * Metrics::kGutter + headerHeight() + Metrics::kGap + board_.preferredHeight() + scrollBarThickness();
+    return Metrics::kGutter + board_.preferredHeight() + scrollBarThickness();
 }
 
 void FretboardView::paint(juce::Graphics& g)
@@ -119,12 +142,15 @@ void FretboardView::lookAndFeelChanged()
 void FretboardView::resized()
 {
     viewport_.setScrollBarThickness(scrollBarThickness());
-    auto area = getLocalBounds().reduced(Metrics::kGutter);
-    auto header = area.removeFromTop(headerHeight());
-    capo_.setBounds(header.removeFromRight(widthForFont(*this, kCapoMenuWidth)));
-    header.removeFromRight(Metrics::kGap);
-    tuning_.setBounds(header.removeFromRight(widthForFont(*this, kTuningMenuWidth)));
-    area.removeFromTop(Metrics::kGap);
+    const auto sidePanel = sidePanelArea();
+    const auto buttonSize = widthForFont(*this, Metrics::kControlHeight);
+    settingsButton_.setBounds(sidePanel.withTrimmedBottom(Metrics::kGutter)
+                                  .removeFromBottom(buttonSize)
+                                  .withSizeKeepingCentre(buttonSize, buttonSize));
+    const auto area = getLocalBounds()
+                          .withTrimmedTop(Metrics::kGutter)
+                          .withTrimmedRight(Metrics::kGutter)
+                          .withLeft(sidePanel.getRight() + Metrics::kGutter);
     viewport_.setBounds(area);
     board_.setAvailableWidth(area.getWidth());
     if (area.getWidth() != viewWidth_)

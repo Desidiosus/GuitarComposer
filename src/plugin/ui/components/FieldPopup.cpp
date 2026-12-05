@@ -21,10 +21,12 @@ PopupRect popupRectOf(const juce::Rectangle<std::int32_t> area)
 
 } // namespace
 
-void FieldPopup::open(std::unique_ptr<Component> content, Component& field, const PopupEdge edge)
+FieldPopup& FieldPopup::open(std::unique_ptr<Component> content, Component& field, const PopupEdge edge,
+                             const std::int32_t gap, std::function<void()> onClose)
 {
-    auto* popup = new FieldPopup(std::move(content), field, edge);
+    auto* popup = new FieldPopup(std::move(content), field, edge, gap, std::move(onClose));
     popup->enterModalState(true, nullptr, true);
+    return *popup;
 }
 
 std::int32_t FieldPopup::contentWidthFor(const Component& field)
@@ -32,8 +34,9 @@ std::int32_t FieldPopup::contentWidthFor(const Component& field)
     return field.getWidth() - 2 * kContentInset;
 }
 
-FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, const PopupEdge edge)
-    : content_(std::move(content)), field_(&field), edge_(edge)
+FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, const PopupEdge edge,
+                       const std::int32_t gap, std::function<void()> onClose)
+    : content_(std::move(content)), field_(&field), edge_(edge), gap_(gap), onClose_(std::move(onClose))
 {
     setFocusContainerType(FocusContainerType::keyboardFocusContainer);
     addAndMakeVisible(*content_);
@@ -51,8 +54,7 @@ void FieldPopup::place()
     const auto field = popupRectOf(host.getLocalArea(field_, field_->getLocalBounds()));
     const std::int32_t width = content_->getWidth() + 2 * kContentInset;
     const std::int32_t height = content_->getHeight() + 2 * kContentInset;
-    const auto bounds =
-        placeUnderField(field, width, height, edge_, Metrics::kFieldPopupGap, popupRectOf(host.getLocalBounds()));
+    const auto bounds = placeUnderField(field, width, height, edge_, gap_, popupRectOf(host.getLocalBounds()));
     setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
 }
 
@@ -60,6 +62,10 @@ void FieldPopup::close()
 {
     exitModalState();
     setVisible(false);
+    if (onClose_)
+    {
+        onClose_();
+    }
 }
 
 void FieldPopup::resized()
