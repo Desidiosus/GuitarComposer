@@ -16,8 +16,6 @@ namespace
 {
 
 constexpr std::int32_t kFilterColumnWidth = 210;
-constexpr auto kIntroText = "Mark the shapes you know how to play. Known shapes are used first when you add a chord in "
-                            "Sketch, and the generator prefers them too.";
 
 // The lists outlive the editor window so reopening it doesn't generate them again. Message thread only.
 std::vector<guitar::CommonShapeList>& generatedCommonShapes()
@@ -203,20 +201,6 @@ void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const
         { setShapeKnown(settings, key, known); });
 }
 
-void ChordLibraryView::layOutIntro(juce::Rectangle<std::int32_t>& area)
-{
-    juce::AttributedString text;
-    text.append(kIntroText, textFont(*this), paletteOf(*this).parchment);
-    intro_.createLayout(text, static_cast<float>(area.getWidth() - 2 * Metrics::kTextInset));
-    introArea_ = area.removeFromTop(juce::roundToInt(intro_.getHeight()) + 2 * Metrics::kGap);
-}
-
-void ChordLibraryView::paint(juce::Graphics& g)
-{
-    fillPanel(g, *this, introArea_.toFloat());
-    intro_.draw(g, introArea_.reduced(Metrics::kTextInset, Metrics::kGap).toFloat());
-}
-
 void ChordLibraryView::lookAndFeelChanged()
 {
     resized();
@@ -227,8 +211,6 @@ void ChordLibraryView::resized()
     auto area = viewContent(*this);
     filters_.setBounds(area.removeFromLeft(kFilterColumnWidth));
     area.removeFromLeft(Metrics::kGutter);
-    layOutIntro(area);
-    area.removeFromTop(Metrics::kGutter);
     area.removeFromRight(Metrics::kGutter);
     viewport_.setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness));
     viewport_.setBounds(area);
