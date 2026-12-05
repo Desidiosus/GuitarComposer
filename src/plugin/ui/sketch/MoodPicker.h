@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/Hint.h"
+
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -9,6 +11,8 @@
 
 namespace guitarcomposer::plugin
 {
+
+class FieldPopup;
 
 class MoodPicker final : public juce::Button
 {
@@ -25,6 +29,8 @@ class MoodPicker final : public juce::Button
 
     void setMoods(std::vector<std::string> moods);
     void close() const;
+    /// Gives the open popup the same hint, which plugin::setHint() on the field doesn't.
+    void setFieldHint(const Hint& hint);
     [[nodiscard]] std::int32_t preferredWidth() const;
 
   protected:
@@ -34,6 +40,7 @@ class MoodPicker final : public juce::Button
     class MoodList;
 
     void openList();
+    [[nodiscard]] FieldPopup* popup() const;
     [[nodiscard]] std::vector<juce::String> shownWords() const;
     [[nodiscard]] float pencilSide() const;
 

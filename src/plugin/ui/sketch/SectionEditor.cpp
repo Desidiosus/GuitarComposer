@@ -103,7 +103,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     role_.setValue(row.section.role);
     const juce::String moodText(text::joined(row.section.moods, ", "));
     mood_.setMoods(row.section.moods);
-    setHint(mood_, {.label = moodText.isEmpty() ? juce::String(kSectionsHintLabel) : moodText, .text = kMoodHint});
+    mood_.setFieldHint({.label = moodText.isEmpty() ? juce::String(kSectionsHintLabel) : moodText, .text = kMoodHint});
     const bool otherSection = row.section.id != shownSection_;
     shownSection_ = row.section.id;
     if (otherSection)

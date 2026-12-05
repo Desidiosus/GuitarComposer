@@ -123,14 +123,25 @@ MoodPicker::~MoodPicker()
     close();
 }
 
+FieldPopup* MoodPicker::popup() const
+{
+    return list_ != nullptr ? list_->findParentComponentOfClass<FieldPopup>() : nullptr;
+}
+
 void MoodPicker::close() const
 {
-    if (list_ != nullptr)
+    if (auto* shown = popup())
     {
-        if (auto* popup = list_->findParentComponentOfClass<FieldPopup>())
-        {
-            popup->close();
-        }
+        shown->close();
+    }
+}
+
+void MoodPicker::setFieldHint(const Hint& hint)
+{
+    setHint(*this, hint);
+    if (auto* shown = popup())
+    {
+        setHint(*shown, hint);
     }
 }
 
@@ -213,7 +224,11 @@ void MoodPicker::openList()
     }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
-    FieldPopup::open(std::move(list), *this, PopupEdge::Right);
+    auto& shown = FieldPopup::open(std::move(list), *this, PopupEdge::Right);
+    if (const auto hint = hintFor(this))
+    {
+        setHint(shown, *hint);
+    }
     repaint();
 }
 
