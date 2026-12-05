@@ -30,7 +30,6 @@ struct Metrics
     static constexpr float kLiftedEdgeWidth = 2.0f;
     static constexpr std::int32_t kTabPadding = 13;
     static constexpr float kTabUnderlineHeight = 2.0f;
-    static constexpr std::int32_t kSmallHeadingHeight = 17;
     static constexpr std::int32_t kControlHeight = 26;
     static constexpr std::int32_t kTwoLineControlHeight = 44;
     static constexpr float kTightLineHeight = 1.1f;
@@ -73,7 +72,6 @@ struct Metrics
     static constexpr float kRangeTrackHeight = 6.0f;
     static constexpr std::int32_t kSegmentPadding = 12;
     static constexpr std::int32_t kSegmentInset = 2;
-    static constexpr std::int32_t kChipPadding = 10;
     static constexpr std::int32_t kCheckRowInset = 6;
     static constexpr std::int32_t kCheckBoxSize = 16;
     static constexpr float kCheckBoxRadius = 3.0f;
@@ -177,6 +175,7 @@ struct Metrics
     static constexpr std::int32_t kMoodFieldRightPadding = 8;
     static constexpr std::int32_t kMoodWordGap = 12;
     static constexpr float kMoodPencilSize = 14.0f;
+    static constexpr std::int32_t kMoodColumnWidth = 120;
     static constexpr std::int32_t kAddButtonOfferReach = 12;
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;

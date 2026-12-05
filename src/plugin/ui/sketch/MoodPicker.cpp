@@ -6,12 +6,14 @@
 #include "plugin/Utf8Text.h"
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/Chip.h"
+#include "plugin/ui/components/CheckRow.h"
 #include "plugin/ui/components/FieldPopup.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
-#include <format>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -21,9 +23,10 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kHeading = "Mood";
-const juce::String kLimitNote{std::format("up to {}", sketch::kMaxMoods)};
-constexpr std::int32_t kListWidth = 400;
+constexpr auto kName = "Mood";
+constexpr std::int32_t kColumnCount = 2;
+constexpr std::int32_t kRowsPerColumn =
+    (static_cast<std::int32_t>(sketch::kMoodWords.size()) + kColumnCount - 1) / kColumnCount;
 
 constexpr auto kEmptyText = "Add moods";
 
@@ -38,24 +41,31 @@ const juce::Path& pencilIcon()
 class MoodPicker::MoodList final : public Component
 {
   public:
-    MoodList(MoodPicker& owner, const std::vector<std::string>& moods) : owner_(&owner)
+    MoodList(MoodPicker& owner, const std::vector<std::string>& moods)
+        : owner_(&owner), rowHeight_(widthForFont(owner, Metrics::kControlHeight)),
+          columnWidth_(widthForFont(owner, Metrics::kMoodColumnWidth)),
+          columnGap_(widthForFont(owner, Metrics::kCheckRowGap))
     {
-        for (const auto word : sketch::kMoodWords)
+        // The list takes the focus when it opens, so no row shows a focus mark until Tab.
+        setWantsKeyboardFocus(true);
+        for (std::size_t index = 0; index < rows_.size(); ++index)
         {
-            auto& chip = *chips_.emplace_back(std::make_unique<ToggleChip>(textOf(word)));
-            chip.onClick = [this, text = std::string(word)]
+            const std::string word(sketch::kMoodWords[index]);
+            auto& row = rows_[index];
+            row.setButtonText(textOf(word));
+            row.onClick = [this, word]
             {
                 if (owner_ != nullptr && owner_->callbacks_.toggled)
                 {
-                    owner_->callbacks_.toggled(text);
+                    owner_->callbacks_.toggled(word);
                 }
             };
-            addAndMakeVisible(chip);
+            row.setMouseClickGrabsKeyboardFocus(false);
+            row.setExplicitFocusOrder(static_cast<int>(index) + 1);
+            addAndMakeVisible(row);
         }
         showMoods(moods);
-        const auto rows = chipRowBounds(owner, chips_, Metrics::kGap, rowWidth(owner));
-        setSize(widthForFont(owner, kListWidth),
-                headingHeight(owner) + Metrics::kGap + rows.back().getBottom() + 2 * Metrics::kGap);
+        setSize(kColumnCount * columnWidth_ + (kColumnCount - 1) * columnGap_, kRowsPerColumn * rowHeight_);
     }
 
     ~MoodList() override
@@ -72,59 +82,37 @@ class MoodPicker::MoodList final : public Component
         }
     }
 
-    void showMoods(const std::vector<std::string>& moods) const
+    void showMoods(const std::vector<std::string>& moods)
     {
         const bool full = moods.size() >= sketch::kMaxMoods;
-        for (const auto& chip : chips_)
+        for (auto&& [word, row] : std::views::zip(sketch::kMoodWords, rows_))
         {
-            const bool held = std::ranges::contains(moods, chip->getButtonText().toStdString());
-            chip->setToggleState(held, juce::dontSendNotification);
-            chip->setEnabled(held || !full);
+            const bool picked = std::ranges::contains(moods, word);
+            row.setToggleState(picked, juce::dontSendNotification);
+            row.setEnabled(picked || !full);
         }
-    }
-
-    void paint(juce::Graphics& g) override
-    {
-        const auto& palette = paletteOf(*this);
-        auto heading = getLocalBounds().reduced(Metrics::kGap).removeFromTop(headingHeight(*this));
-        const auto font = smallBoldFont(*this);
-        g.setFont(font);
-        g.setColour(palette.parchment);
-        const auto headingText = juce::String(kHeading).toUpperCase();
-        g.drawText(headingText, heading.removeFromLeft(textWidth(font, headingText)), juce::Justification::centredLeft);
-        heading.removeFromLeft(Metrics::kGap);
-        g.setFont(smallFont(*this));
-        g.drawText(kLimitNote, heading, juce::Justification::centredLeft);
     }
 
     void resized() override
     {
-        const auto origin =
-            getLocalBounds().reduced(Metrics::kGap).getTopLeft().translated(0, headingHeight(*this) + Metrics::kGap);
-        auto rows = chipRowBounds(*this, chips_, Metrics::kGap, rowWidth(*this));
-        for (auto& row : rows)
+        for (std::size_t index = 0; index < rows_.size(); ++index)
         {
-            row.translate(origin.x, origin.y);
+            const auto position = static_cast<std::int32_t>(index);
+            const auto column = position / kRowsPerColumn;
+            const auto line = position % kRowsPerColumn;
+            rows_[index].setBounds(column * (columnWidth_ + columnGap_), line * rowHeight_, columnWidth_, rowHeight_);
         }
-        placeChips(chips_, rows);
     }
 
   private:
-    [[nodiscard]] static std::int32_t rowWidth(const Component& scaled)
-    {
-        return widthForFont(scaled, kListWidth) - 2 * Metrics::kGap;
-    }
-
-    [[nodiscard]] static std::int32_t headingHeight(const Component& scaled)
-    {
-        return widthForFont(scaled, Metrics::kSmallHeadingHeight);
-    }
-
     SafePointer<MoodPicker> owner_;
-    std::vector<std::unique_ptr<ToggleChip>> chips_;
+    std::int32_t rowHeight_;
+    std::int32_t columnWidth_;
+    std::int32_t columnGap_;
+    std::array<CheckRow, sketch::kMoodWords.size()> rows_;
 };
 
-MoodPicker::MoodPicker(Callbacks callbacks) : Button(kHeading), callbacks_(std::move(callbacks))
+MoodPicker::MoodPicker(Callbacks callbacks) : Button(kName), callbacks_(std::move(callbacks))
 {
     setMouseClickGrabsKeyboardFocus(false);
     onClick = [this] { openList(); };
