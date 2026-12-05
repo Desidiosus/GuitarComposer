@@ -120,7 +120,6 @@ target_sources(GuitarComposer PRIVATE
     ui/components/FretRegionChoice.cpp
     ui/components/CheckRow.cpp
     ui/components/Chip.cpp
-    ui/components/ChipChoice.cpp
     ui/components/DifficultyChecks.cpp
     ui/components/WindowSizeChoice.cpp
     ui/components/CapoMenu.cpp

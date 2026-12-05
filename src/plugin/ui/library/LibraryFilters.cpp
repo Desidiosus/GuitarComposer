@@ -142,19 +142,18 @@ void LibraryFilters::resized()
     auto area = getLocalBounds().reduced(Metrics::kGutter);
     search_.setBounds(area.removeFromTop(Metrics::kControlHeight));
 
-    const auto width = area.getWidth();
     headings_.clear();
-    const auto placeUnderHeading = [&](const juce::String& heading, Component& control, const std::int32_t height)
+    const auto placeUnderHeading = [&](const juce::String& heading, Component& control)
     {
         area.removeFromTop(Metrics::kGutter);
         headings_.emplace_back(heading, area.removeFromTop(headingHeight()));
-        control.setBounds(area.removeFromTop(height));
+        control.setBounds(area.removeFromTop(Metrics::kControlHeight));
     };
-    placeUnderHeading("Show", show_, show_.heightFor(width));
-    placeUnderHeading("Root", root_, Metrics::kControlHeight);
-    placeUnderHeading("Chord type", chordType_, Metrics::kControlHeight);
-    placeUnderHeading("Neck position", position_, position_.heightFor(width));
-    placeUnderHeading("Known", known_, known_.heightFor(width));
+    placeUnderHeading("Show", show_);
+    placeUnderHeading("Root", root_);
+    placeUnderHeading("Chord type", chordType_);
+    placeUnderHeading("Neck position", position_);
+    placeUnderHeading("Known", known_);
     area.removeFromTop(Metrics::kGutter);
     countArea_ = area;
 }

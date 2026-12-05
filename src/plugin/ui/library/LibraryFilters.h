@@ -4,7 +4,6 @@
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/theory/DisplayOptions.h"
 #include "plugin/Utf8Text.h"
-#include "plugin/ui/components/ChipChoice.h"
 #include "plugin/ui/components/SearchField.h"
 #include "plugin/ui/components/ValueChoice.h"
 #include "plugin/ui/components/ValueMenu.h"
@@ -45,25 +44,24 @@ class LibraryFilters final : public juce::Component
     guitar::KnownCounts counts_;
 
     SearchField search_;
-    ValueChoice<guitar::ShowFilter, ChipChoice> show_{{{.value = guitar::ShowFilter::All, .option = "All"},
-                                                       {.value = guitar::ShowFilter::Common, .option = "Common"},
-                                                       {.value = guitar::ShowFilter::Open, .option = "Open"},
-                                                       {.value = guitar::ShowFilter::Movable, .option = "Movable"}}};
+    ValueChoice<guitar::ShowFilter> show_{{{.value = guitar::ShowFilter::All, .option = {"All"}},
+                                           {.value = guitar::ShowFilter::Common, .option = {"Common"}},
+                                           {.value = guitar::ShowFilter::Open, .option = {"Open"}},
+                                           {.value = guitar::ShowFilter::Movable, .option = {"Movable"}}}};
     ValueMenu<std::optional<std::int32_t>> root_;
     ChordGroupMenu chordType_;
-    ValueChoice<guitar::NeckPosition, ChipChoice> position_{
-        {{.value = guitar::NeckPosition::Any, .option = "Any"},
-         {.value = guitar::NeckPosition::Open, .option = "Open"},
-         {.value = guitar::NeckPosition::FirstFrets,
-          .option = textOf("Frets 1\xe2\x80\x93"
-                           "5")},
-         {.value = guitar::NeckPosition::MiddleFrets,
-          .option = textOf("5\xe2\x80\x93"
-                           "9")},
-         {.value = guitar::NeckPosition::HighFrets, .option = "9+"}}};
-    ValueChoice<guitar::KnownFilter, ChipChoice> known_{{{.value = guitar::KnownFilter::All, .option = "All"},
-                                                         {.value = guitar::KnownFilter::Known, .option = "Known only"},
-                                                         {.value = guitar::KnownFilter::NotYet, .option = "Not yet"}}};
+    ValueChoice<guitar::NeckPosition> position_{{{.value = guitar::NeckPosition::Any, .option = {"Any"}},
+                                                 {.value = guitar::NeckPosition::Open, .option = {"Open"}},
+                                                 {.value = guitar::NeckPosition::FirstFrets,
+                                                  .option = textOf("Frets 1\xe2\x80\x93"
+                                                                   "5")},
+                                                 {.value = guitar::NeckPosition::MiddleFrets,
+                                                  .option = textOf("5\xe2\x80\x93"
+                                                                   "9")},
+                                                 {.value = guitar::NeckPosition::HighFrets, .option = {"9+"}}}};
+    ValueChoice<guitar::KnownFilter> known_{{{.value = guitar::KnownFilter::All, .option = {"All"}},
+                                             {.value = guitar::KnownFilter::Known, .option = {"Known only"}},
+                                             {.value = guitar::KnownFilter::NotYet, .option = {"Not yet"}}}};
     std::vector<std::pair<juce::String, juce::Rectangle<std::int32_t>>> headings_;
     juce::Rectangle<std::int32_t> countArea_;
 };
