@@ -4,6 +4,7 @@
 #include "plugin/ui/components/PopupPlacement.h"
 #include "plugin/ui/components/SiblingShadow.h"
 
+#include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
 
@@ -15,6 +16,8 @@ class FieldPopup final : public juce::Component
   public:
     /// The popup deletes itself and \p content once it closes.
     static void open(std::unique_ptr<Component> content, Component& field, PopupEdge edge);
+    /// Content this wide makes the popup as wide as \p field.
+    [[nodiscard]] static std::int32_t contentWidthFor(const Component& field);
 
     void close();
 

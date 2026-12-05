@@ -27,6 +27,11 @@ void FieldPopup::open(std::unique_ptr<Component> content, Component& field, cons
     popup->enterModalState(true, nullptr, true);
 }
 
+std::int32_t FieldPopup::contentWidthFor(const Component& field)
+{
+    return field.getWidth() - 2 * kContentInset;
+}
+
 FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, const PopupEdge edge)
     : content_(std::move(content)), field_(&field), edge_(edge)
 {

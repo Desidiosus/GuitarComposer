@@ -6,7 +6,6 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/FieldPopup.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -51,35 +50,31 @@ juce::String summaryOf(const theory::ChordGroupSet groups)
     return chosen.size() == 1 ? juce::String(chosen.front().name) : countText(chosen.size(), "type");
 }
 
-std::int32_t widestName(const juce::Font& font)
-{
-    return std::ranges::max(kGroupTexts |
-                            std::views::transform([&](const GroupText& text) { return textWidth(font, text.name); }));
-}
-
 } // namespace
 
-ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const juce::Font& font,
+ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const Component& field,
                                      std::function<void(theory::ChordGroupSet)> changed, std::function<void()> closed)
-    : groups_(groups), nameWidth_(widestName(font)), changed_(std::move(changed)), closed_(std::move(closed))
+    : groups_(groups), rowHeight_(widthForFont(field, Metrics::kControlHeight)),
+      buttonGap_(widthForFont(field, Metrics::kPopupButtonGap)), changed_(std::move(changed)),
+      closed_(std::move(closed))
 {
-    for (std::size_t index = 0; index < switches_.size(); ++index)
+    for (std::size_t index = 0; index < rows_.size(); ++index)
     {
         const auto& [group, name, examples] = kGroupTexts[index];
-        auto& toggle = switches_[index];
-        toggle.onChange = [this, group = group](const bool on)
-        { choose(on ? groups_.with(group) : groups_.without(group)); };
-        setHint(toggle, {.label = name, .text = juce::String("Chords like ") + examples + "."});
-        addAndMakeVisible(toggle);
+        auto& row = rows_[index];
+        row.setButtonText(name);
+        row.onClick = [this, group = group]
+        { choose(groups_.contains(group) ? groups_.without(group) : groups_.with(group)); };
+        setHint(row, {.label = name, .text = juce::String("Chords like ") + examples + "."});
+        addAndMakeVisible(row);
     }
     all_.onClick = [this] { choose({}); };
     setHint(all_, {.label = "All", .text = "Show every chord type."});
     addAndMakeVisible(all_);
     showGroups();
 
-    const auto rows = static_cast<std::int32_t>(switches_.size()) + 1;
-    setSize(nameWidth_ + Metrics::kGutter + Metrics::kSwitchWidth + 2 * Metrics::kGap,
-            rows * Metrics::kControlHeight + (rows + 1) * Metrics::kGap);
+    const auto rowCount = static_cast<std::int32_t>(rows_.size()) + 1;
+    setSize(FieldPopup::contentWidthFor(field), rowCount * rowHeight_ + buttonGap_);
 }
 
 ChordGroupMenu::GroupList::~GroupList()
@@ -96,40 +91,26 @@ void ChordGroupMenu::GroupList::choose(const theory::ChordGroupSet groups)
 
 void ChordGroupMenu::GroupList::showGroups()
 {
-    for (std::size_t index = 0; index < switches_.size(); ++index)
+    for (std::size_t index = 0; index < rows_.size(); ++index)
     {
-        switches_[index].setValue(groups_.contains(kGroupTexts[index].group));
+        rows_[index].setToggleState(groups_.contains(kGroupTexts[index].group), juce::dontSendNotification);
     }
     if (groups_.empty() && all_.hasKeyboardFocus(false))
     {
-        switches_.front().grabKeyboardFocus();
+        rows_.front().grabKeyboardFocus();
     }
     all_.setEnabled(!groups_.empty());
 }
 
-void ChordGroupMenu::GroupList::paint(juce::Graphics& g)
-{
-    g.setColour(paletteOf(*this).bone);
-    g.setFont(textFont(*this));
-    for (std::size_t index = 0; index < switches_.size(); ++index)
-    {
-        const auto row = switches_[index].getBounds().withX(Metrics::kGap).withWidth(nameWidth_);
-        g.drawText(kGroupTexts[index].name, row, juce::Justification::centredLeft);
-    }
-}
-
 void ChordGroupMenu::GroupList::resized()
 {
-    auto area = getLocalBounds().reduced(Metrics::kGap);
-    for (auto& toggle : switches_)
+    auto area = getLocalBounds();
+    for (auto& row : rows_)
     {
-        auto row = area.removeFromTop(Metrics::kControlHeight);
-        area.removeFromTop(Metrics::kGap);
-        toggle.setBounds(
-            toggle.boundsAround(row.removeFromRight(Metrics::kSwitchWidth)
-                                    .withSizeKeepingCentre(Metrics::kSwitchWidth, Metrics::kSwitchHeight)));
+        row.setBounds(area.removeFromTop(rowHeight_));
     }
-    all_.setBounds(area.removeFromTop(Metrics::kControlHeight));
+    area.removeFromTop(buttonGap_);
+    all_.setBounds(area.removeFromTop(rowHeight_));
 }
 
 ChordGroupMenu::ChordGroupMenu()
@@ -146,7 +127,7 @@ void ChordGroupMenu::setGroups(const theory::ChordGroupSet groups)
 void ChordGroupMenu::showPopup()
 {
     auto list = std::make_unique<GroupList>(
-        groups_, textFont(*this),
+        groups_, *this,
         [menu = SafePointer(this)](const theory::ChordGroupSet groups)
         {
             if (menu == nullptr)

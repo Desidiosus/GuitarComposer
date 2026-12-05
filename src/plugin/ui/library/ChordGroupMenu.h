@@ -2,7 +2,8 @@
 #pragma once
 
 #include "engine/theory/chords/ChordGroups.h"
-#include "plugin/ui/components/Switch.h"
+#include "plugin/ui/components/CheckRow.h"
+#include "plugin/ui/components/WordButton.h"
 
 #include <array>
 #include <cstdint>
@@ -25,11 +26,10 @@ class ChordGroupMenu final : public juce::ComboBox
     class GroupList final : public Component
     {
       public:
-        GroupList(theory::ChordGroupSet groups, const juce::Font& font,
+        GroupList(theory::ChordGroupSet groups, const Component& field,
                   std::function<void(theory::ChordGroupSet)> changed, std::function<void()> closed);
         ~GroupList() override;
 
-        void paint(juce::Graphics& g) override;
         void resized() override;
 
       private:
@@ -37,11 +37,12 @@ class ChordGroupMenu final : public juce::ComboBox
         void showGroups();
 
         theory::ChordGroupSet groups_;
-        std::int32_t nameWidth_ = 0;
+        std::int32_t rowHeight_ = 0;
+        std::int32_t buttonGap_ = 0;
         std::function<void(theory::ChordGroupSet)> changed_;
         std::function<void()> closed_;
-        std::array<Switch, theory::kChordGroupCount> switches_;
-        juce::TextButton all_{"All"};
+        std::array<CheckRow, theory::kChordGroupCount> rows_;
+        WordButton all_{"All", WordButtonStyle::Raised};
     };
 
     void setGroups(theory::ChordGroupSet groups);
