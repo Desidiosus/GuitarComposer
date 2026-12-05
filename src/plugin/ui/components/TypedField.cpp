@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/TypedField.h"
 
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/Theme.h"
 
 #include <utility>
@@ -46,6 +47,7 @@ void TypedField::inputAttemptWhenModal()
 void TypedField::textEditorTextChanged(juce::TextEditor& textEditor)
 {
     popup_.dismiss();
+    showFieldProblem(textEditor, false);
     Label::textEditorTextChanged(textEditor);
 }
 
@@ -55,6 +57,7 @@ void TypedField::textEditorReturnKeyPressed(juce::TextEditor& textEditor)
     {
         if (const bool stillTyping = textEditor.hasKeyboardFocus(true); stillTyping)
         {
+            showFieldProblem(textEditor, true);
             popup_.show(textEditor, *problem);
         }
         else
