@@ -242,19 +242,16 @@ void ScaleBar::showColourMenu()
     auto menu = themedMenu(*this);
     for (const auto family : kColourFamilies)
     {
-        juce::PopupMenu colours;
+        menu.addSectionHeader(textOf(familyName(family)));
         for (const auto colour : kScaleColours)
         {
             if (familyOf(colour) == family)
             {
-                colours.addItem(menuIdOf(colour), colourText(colour), true, colour == model_.colour);
+                menu.addItem(menuIdOf(colour), colourText(colour), true, colour == model_.colour);
             }
         }
-        menu.addSubMenu(textOf(familyName(family)), colours, true, nullptr, familyOf(model_.colour) == family);
     }
-    menu.showMenuAsync(juce::PopupMenu::Options()
-                           .withTargetComponent(chordType_.get())
-                           .withInitiallySelectedItem(menuIdOf(model_.colour)),
+    menu.showMenuAsync(dropdownListOptions(*chordType_, menuIdOf(model_.colour)),
                        [safe = SafePointer(this)](const std::int32_t chosen)
                        {
                            if (safe != nullptr && chosen != 0)
