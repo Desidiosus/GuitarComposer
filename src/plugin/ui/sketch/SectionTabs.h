@@ -131,6 +131,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     void showHoverHint();
     void showTabMenu(std::size_t index);
     void startRename(sketch::SectionId id);
+    void placeNameField();
     std::optional<sketch::SectionId> endRename();
     void commitRename();
     void paintTab(juce::Graphics& g, std::size_t index) const;

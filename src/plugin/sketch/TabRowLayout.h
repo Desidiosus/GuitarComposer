@@ -19,5 +19,6 @@ struct TabRowLayout
 };
 
 TabRowLayout layoutTabRow(std::span<const float> tabWidths, float addWidth, float gap, float rowWidth);
+float renamedTabWidth(float tabWidth, float fieldMinWidth, float fieldInset);
 
 } // namespace guitarcomposer::plugin

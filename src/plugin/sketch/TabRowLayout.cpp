@@ -32,4 +32,9 @@ TabRowLayout layoutTabRow(const std::span<const float> tabWidths, const float ad
     return layout;
 }
 
+float renamedTabWidth(const float tabWidth, const float fieldMinWidth, const float fieldInset)
+{
+    return std::max(tabWidth, fieldMinWidth + 2 * fieldInset);
+}
+
 } // namespace guitarcomposer::plugin

@@ -161,7 +161,7 @@ SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
     addAndMakeVisible(add_);
 
     nameField_.setMultiLine(false);
-    centreTextVertically(nameField_, juce::Justification::centredLeft);
+    centreTextVertically(nameField_, juce::Justification::centred);
     nameField_.setInputRestrictions(sketch::kMaxSectionNameLength);
     nameField_.setSelectAllWhenFocused(true);
     nameField_.onReturnKey = [this] { commitRename(); };
@@ -220,14 +220,11 @@ void SectionTabs::startRename(const sketch::SectionId id)
     {
         return;
     }
-    scrollToShow(*index);
     renaming_ = id;
-    nameField_.setFont(boldFont(*this));
     nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
-    nameField_.setBounds(tabBounds(*index)
-                             .withTrimmedTop(roleLineHeight())
-                             .reduced(Metrics::kOutlineWidth * 2, Metrics::kOutlineWidth)
-                             .toNearestInt());
+    relayout();
+    scrollToShow(*index);
+    strip_.repaint();
     nameField_.setVisible(true);
     nameField_.enterModalState();
     nameField_.selectAll();
@@ -240,6 +237,8 @@ std::optional<sketch::SectionId> SectionTabs::endRename()
     {
         nameField_.exitModalState();
         nameField_.setVisible(false);
+        relayout();
+        strip_.repaint();
     }
     return id;
 }
@@ -324,11 +323,14 @@ void SectionTabs::relayout()
     const auto inset = static_cast<float>(2 * widthForFont(*this, Metrics::kTextInset));
     const auto minWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMinWidth));
     const auto maxWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMaxWidth));
+    const auto fieldMinWidth = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldMinWidth));
+    const auto fieldInset = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldInset));
     std::vector<float> widths;
     for (const auto& tab : model_.tabs)
     {
-        widths.push_back(
-            std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth));
+        const auto width =
+            std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth);
+        widths.push_back(renaming_ == tab.id ? renamedTabWidth(width, fieldMinWidth, fieldInset) : width);
     }
     const auto addWidth = static_cast<float>(widthForFont(*this, kAddTabWidth));
     const auto gap = static_cast<float>(widthForFont(*this, Metrics::kSectionTabGap));
@@ -341,6 +343,24 @@ void SectionTabs::relayout()
     viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + overlap).toNearestInt());
     add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
     strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height + overlap));
+    placeNameField();
+}
+
+void SectionTabs::placeNameField()
+{
+    const auto index = renaming_ ? indexOf(*renaming_) : std::nullopt;
+    if (!index)
+    {
+        return;
+    }
+    const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldInset));
+    const auto height = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldHeight));
+    nameField_.applyFontToAllText(boldFont(*this));
+    nameField_.setBounds(tabBounds(*index)
+                             .withTrimmedTop(roleLineHeight() + inset)
+                             .reduced(inset, 0.0f)
+                             .withHeight(height)
+                             .toNearestInt());
 }
 
 void SectionTabs::scrollToShow(const std::size_t index)
@@ -480,8 +500,11 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
         g.fillRect(area.withTrimmedTop(look == TabLook::Selected ? lineWidth : 0.0f).withHeight(lineHeight));
     }
 
-    const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
-    paintTabName(g, *this, juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f), look);
+    if (renaming_ != tab.id)
+    {
+        const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
+        paintTabName(g, *this, juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f), look);
+    }
 }
 
 void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
