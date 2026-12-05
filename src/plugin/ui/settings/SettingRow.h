@@ -17,7 +17,6 @@ class SettingRow final : public juce::Component
     SettingRow(const juce::String& label, SettingControl& control, const juce::String& hintText);
 
     [[nodiscard]] std::int32_t preferredHeight() const;
-    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
 

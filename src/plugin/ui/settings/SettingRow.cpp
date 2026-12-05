@@ -29,12 +29,6 @@ std::int32_t SettingRow::preferredHeight() const
     return std::max(control_.preferredSize().y, Metrics::kControlHeight) + 2 * Metrics::kRowPadding;
 }
 
-void SettingRow::paint(juce::Graphics& g)
-{
-    g.setColour(paletteOf(*this).panel);
-    g.fillRect(getLocalBounds().removeFromBottom(1));
-}
-
 void SettingRow::resized()
 {
     const std::int32_t labelWidth = widthForFont(*this, Metrics::kLabelColumnWidth);
@@ -46,6 +40,7 @@ void SettingRow::resized()
 void SettingRow::lookAndFeelChanged()
 {
     label_.setFont(textFont(*this));
+    label_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     resized();
 }
 

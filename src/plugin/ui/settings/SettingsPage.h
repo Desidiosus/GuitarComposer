@@ -44,7 +44,7 @@ class SettingsPage : public juce::Component
     };
 
     SettingRow& addOwnedRow(std::unique_ptr<SettingRow> row);
-    [[nodiscard]] static std::int32_t heightOf(const Entry& entry);
+    [[nodiscard]] std::vector<std::int32_t> entryHeights() const;
     [[nodiscard]] juce::BorderSize<std::int32_t> padding() const;
 
     SharedUserSettings& settings_;

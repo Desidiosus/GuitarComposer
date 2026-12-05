@@ -95,6 +95,8 @@ struct Metrics
     static constexpr std::int32_t kDialogPageTopPadding = 12;
     static constexpr std::int32_t kDialogTabMinWidth = 84;
     static constexpr std::int32_t kDialogTabPadding = 14;
+    static constexpr std::int32_t kSettingsGroupGap = 14;
+    static constexpr std::int32_t kSettingsHeadingBottomInset = 2;
     static constexpr std::int32_t kFieldPopupGap = 4;
     static constexpr std::int32_t kPopupInset = 5;
     static constexpr std::int32_t kPopupButtonGap = 5;

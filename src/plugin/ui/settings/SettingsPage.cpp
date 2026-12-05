@@ -5,6 +5,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <numeric>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -12,8 +14,7 @@ namespace guitarcomposer::plugin
 
 void SettingsPage::addGroup(const juce::String& heading)
 {
-    auto& label = *headings_.emplace_back(std::make_unique<juce::Label>(heading, heading.toUpperCase()));
-    label.setBorderSize({});
+    auto& label = *headings_.emplace_back(std::make_unique<juce::Label>(heading, heading));
     label.setJustificationType(juce::Justification::bottomLeft);
     addAndMakeVisible(label);
     entries_.push_back({.component = &label});
@@ -40,13 +41,21 @@ void SettingsPage::refresh()
     }
 }
 
-std::int32_t SettingsPage::heightOf(const Entry& entry)
+std::vector<std::int32_t> SettingsPage::entryHeights() const
 {
-    if (entry.row == nullptr)
+    const std::int32_t headingHeight = widthForFont(*this, Metrics::kHeadingHeight);
+    const std::int32_t groupGap = widthForFont(*this, Metrics::kSettingsGroupGap);
+    std::vector<std::int32_t> heights;
+    for (const auto& entry : entries_)
     {
-        return Metrics::kHeadingHeight;
+        if (entry.row == nullptr)
+        {
+            heights.push_back(heights.empty() ? headingHeight : headingHeight + groupGap);
+            continue;
+        }
+        heights.push_back(entry.row->isVisible() ? entry.row->preferredHeight() : 0);
     }
-    return entry.row->isVisible() ? entry.row->preferredHeight() : 0;
+    return heights;
 }
 
 juce::BorderSize<std::int32_t> SettingsPage::padding() const
@@ -57,31 +66,31 @@ juce::BorderSize<std::int32_t> SettingsPage::padding() const
 
 std::int32_t SettingsPage::preferredHeight() const
 {
-    std::int32_t height = padding().getTopAndBottom();
-    for (const auto& entry : entries_)
-    {
-        height += heightOf(entry);
-    }
-    return height;
+    const auto heights = entryHeights();
+    return padding().getTopAndBottom() + std::accumulate(heights.begin(), heights.end(), 0);
 }
 
 void SettingsPage::lookAndFeelChanged()
 {
+    const auto& palette = paletteOf(*this);
+    const juce::BorderSize<std::int32_t> textInset{0, 0, widthForFont(*this, Metrics::kSettingsHeadingBottomInset), 0};
     for (const auto& heading : headings_)
     {
-        heading->setFont(smallBoldFont(*this));
-        heading->setColour(juce::Label::textColourId, paletteOf(*this).parchment);
+        heading->setFont(boldFont(*this));
+        heading->setColour(juce::Label::textColourId, palette.bone);
+        heading->setBorderSize(textInset);
     }
     resized();
 }
 
 void SettingsPage::resized()
 {
+    const auto heights = entryHeights();
     juce::FlexBox column;
     column.flexDirection = juce::FlexBox::Direction::column;
-    for (const auto& entry : entries_)
+    for (const auto& [entry, height] : std::views::zip(entries_, heights))
     {
-        auto item = juce::FlexItem().withHeight(static_cast<float>(heightOf(entry))).withFlex(0.0f, 0.0f);
+        auto item = juce::FlexItem().withHeight(static_cast<float>(height)).withFlex(0.0f, 0.0f);
         item.associatedComponent = entry.component;
         column.items.add(item);
     }
