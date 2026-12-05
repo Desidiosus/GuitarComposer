@@ -201,7 +201,7 @@ void SectionEditor::resized()
     toolbar.removeFromLeft(2 * Metrics::kGutter);
     ideas_.setBounds(toolbar.removeFromLeft(ideas_.preferredWidth()));
     toolbar.removeFromLeft(2 * Metrics::kGutter);
-    drag_.setBounds(toolbar.removeFromRight(toolbar.getHeight()));
+    drag_.setBounds(toolbar.removeFromRight(drag_.preferredWidth()));
     toolbar.removeFromRight(2 * Metrics::kGutter);
     placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
     toolbar.removeFromRight(2 * Metrics::kGutter);

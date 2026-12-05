@@ -4,7 +4,7 @@
 #include "BinaryData.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/WordButton.h"
 
 #include <cstdint>
 #include <utility>
@@ -15,7 +15,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kDragHintLabel = "Drag to DAW";
+constexpr auto kDragLabel = "Drag to DAW";
 constexpr auto kCanDragHint = "Drag this section into your DAW as a MIDI clip. Repeats play out in full.";
 constexpr auto kCannotDragHint = "Add a chord to drag this section out.";
 constexpr auto kDraggingStatus = "Drop it on a track in your DAW";
@@ -53,14 +53,19 @@ SectionDragButton::SectionDragButton(Callbacks callbacks)
 void SectionDragButton::setCanDrag(const bool canDrag)
 {
     canDrag_ = canDrag;
-    setHint(*this, {.label = kDragHintLabel, .text = canDrag ? kCanDragHint : kCannotDragHint});
+    setHint(*this, {.label = kDragLabel, .text = canDrag ? kCanDragHint : kCannotDragHint});
     setMouseCursor(canDrag ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
     repaint();
 }
 
+std::int32_t SectionDragButton::preferredWidth() const
+{
+    return wordButtonWidth(*this, WordButtonStyle::Outlined, kDragLabel, !icon_.isEmpty());
+}
+
 void SectionDragButton::paint(juce::Graphics& g)
 {
-    paintIconButton(g, *this, getLocalBounds().toFloat(), icon_, kIconButtonStyle,
+    paintWordButton(g, *this, WordButtonStyle::Outlined, kDragLabel, icon_,
                     {.enabled = canDrag_, .highlighted = isMouseOver(), .pressed = dragging_});
 }
 
