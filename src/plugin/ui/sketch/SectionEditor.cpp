@@ -184,8 +184,8 @@ void SectionEditor::lookAndFeelChanged()
     for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_, &dragStatus_})
     {
         label->setFont(textFont(*this));
+        label->setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     }
-    dragStatus_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
     resized();
 }
 
