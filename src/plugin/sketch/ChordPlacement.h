@@ -16,5 +16,6 @@ bool placeDroppedChord(sketch::Section& section, RowDrop drop, const sketch::Ske
 /// Returns the slot the chord landed in.
 std::optional<std::size_t> moveToDrop(sketch::Section& section, std::size_t from, RowDrop drop);
 std::optional<std::size_t> copyToDrop(sketch::Section& section, std::size_t from, RowDrop drop);
+bool isDropBlocked(const sketch::Section& section, std::size_t from, RowDrop drop, bool copying);
 
 } // namespace guitarcomposer::plugin

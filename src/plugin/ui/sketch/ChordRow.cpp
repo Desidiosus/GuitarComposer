@@ -889,12 +889,17 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    if (!replacedSlot())
+    const bool blocked = isMoveBlocked();
+    if (!blocked && !replacedSlot())
     {
         paintLandingMark(
             g, *this, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
     }
     paintLifted(g);
+    if (blocked)
+    {
+        paintBlockedInsert(g, boundaryX(layout_, drag_.drop->index));
+    }
 }
 
 void ChordRow::paintLifted(juce::Graphics& g) const
@@ -1100,13 +1105,23 @@ void ChordRow::paintGhost(juce::Graphics& g) const
     }
 }
 
+bool ChordRow::isMoveBlocked() const
+{
+    return drag_.kind == DragKind::Move && drag_.drop &&
+           isDropBlocked(model_.section, drag_.slot, *drag_.drop, drag_.copying);
+}
+
 std::optional<juce::Rectangle<float>> ChordRow::addButtonBounds() const
 {
-    if (!hover_.offeredGap)
+    if (hover_.offeredGap)
     {
-        return std::nullopt;
+        return insertButtonBounds(boundaryX(layout_, *hover_.offeredGap));
     }
-    return insertButtonBounds(boundaryX(layout_, *hover_.offeredGap));
+    if (isMoveBlocked())
+    {
+        return insertButtonBounds(boundaryX(layout_, drag_.drop->index));
+    }
+    return std::nullopt;
 }
 
 void ChordRow::paintAddButton(juce::Graphics& g) const
@@ -1115,32 +1130,49 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
     {
         return;
     }
-    const auto& palette = paletteOf(*this);
-    const auto pixels = pixelGridOf(g, *this);
     const auto x = boundaryX(layout_, *hover_.offeredGap);
-    const auto button = onPixels(pixels, insertButtonBounds(x));
-    const auto scale = addButtonScale();
-    const auto cornerRadius = pixels.size(Metrics::kControlRadius * scale);
-    g.setColour(palette.rosewood);
-    g.fillRoundedRectangle(button, cornerRadius);
     if (hover_.dropping && sketch::isFull(model_.section))
     {
-        static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
-        g.setColour(palette.errorRed);
-        paintInsertLine(g, x, button.getBottom(), kBarLineWidth);
-        fillIcon(g, kBlockedIcon, button);
+        paintBlockedInsert(g, x);
         return;
     }
+    const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto button = fillInsertButton(g, x);
+    const auto scale = addButtonScale();
     const bool hot = hover_.target.hit == RowHit::Gap;
     g.setColour(hot ? palette.bone : palette.parchment);
     paintInsertLine(g, x, button.getBottom(), hot ? kBarLineWidth : Metrics::kOutlineWidth);
     paintAddMarker(g, *this,
                    {.area = button,
-                    .cornerRadius = cornerRadius,
+                    .cornerRadius = insertButtonRadius(pixels),
                     .outline = Outline::Solid,
                     .plusLineScale = scale,
                     .plusLength = std::round(kAddButtonPlusSize * scale),
                     .hot = hot});
+}
+
+juce::Rectangle<float> ChordRow::fillInsertButton(juce::Graphics& g, const float x) const
+{
+    const auto pixels = pixelGridOf(g, *this);
+    const auto button = onPixels(pixels, insertButtonBounds(x));
+    g.setColour(paletteOf(*this).rosewood);
+    g.fillRoundedRectangle(button, insertButtonRadius(pixels));
+    return button;
+}
+
+float ChordRow::insertButtonRadius(const PixelGrid& pixels) const
+{
+    return pixels.size(Metrics::kControlRadius * addButtonScale());
+}
+
+void ChordRow::paintBlockedInsert(juce::Graphics& g, const float x) const
+{
+    static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
+    const auto button = fillInsertButton(g, x);
+    g.setColour(paletteOf(*this).errorRed);
+    paintInsertLine(g, x, button.getBottom(), kBarLineWidth);
+    fillIcon(g, kBlockedIcon, button);
 }
 
 void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const float top, const float width) const

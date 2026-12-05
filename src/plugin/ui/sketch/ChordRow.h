@@ -7,6 +7,7 @@
 #include "plugin/sketch/ChordBlockFit.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordField.h"
 
@@ -186,8 +187,12 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
+    [[nodiscard]] bool isMoveBlocked() const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> addButtonBounds() const;
     void paintAddButton(juce::Graphics& g) const;
+    [[nodiscard]] juce::Rectangle<float> fillInsertButton(juce::Graphics& g, float x) const;
+    [[nodiscard]] float insertButtonRadius(const PixelGrid& pixels) const;
+    void paintBlockedInsert(juce::Graphics& g, float x) const;
     void paintInsertLine(juce::Graphics& g, float x, float top, float width) const;
 
     Callbacks callbacks_;

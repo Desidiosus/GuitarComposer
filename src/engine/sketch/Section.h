@@ -123,6 +123,8 @@ bool isFull(const Section& section);
 std::size_t freeSlots(const Section& section);
 bool isRestAt(const Section& section, std::size_t index);
 bool takingLeavesRest(const Section& section, std::size_t index);
+/// A move adds a slot when it leaves a rest behind in a repeat ending.
+bool canInsertSlotFrom(const Section& section, std::size_t from, bool copying);
 std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,

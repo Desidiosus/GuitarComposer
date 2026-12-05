@@ -30,4 +30,9 @@ std::optional<std::size_t> copyToDrop(sketch::Section& section, const std::size_
     return copied ? std::optional(drop.index) : std::nullopt;
 }
 
+bool isDropBlocked(const sketch::Section& section, const std::size_t from, const RowDrop drop, const bool copying)
+{
+    return drop.kind == DropKind::Insert && !sketch::canInsertSlotFrom(section, from, copying);
+}
+
 } // namespace guitarcomposer::plugin

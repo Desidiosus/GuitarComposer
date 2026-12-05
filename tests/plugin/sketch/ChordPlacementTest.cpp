@@ -119,3 +119,25 @@ TEST_CASE("a full section refuses to insert a chord that would leave a rest", "[
     CHECK_FALSE(moveToDrop(section, 1, {.kind = DropKind::Insert, .index = 3}).has_value());
     CHECK(section == original);
 }
+
+TEST_CASE("an Alt-copy between chords of a full section is blocked", "[chord-placement]")
+{
+    const auto section = fullSection();
+
+    CHECK(isDropBlocked(section, 0, {.kind = DropKind::Insert, .index = 3}, true));
+    CHECK_FALSE(isDropBlocked(section, 0, {.kind = DropKind::Replace, .index = 3}, true));
+}
+
+TEST_CASE("an Alt-copy into a section with room is not blocked", "[chord-placement]")
+{
+    CHECK_FALSE(isDropBlocked(fourChords(), 0, {.kind = DropKind::Insert, .index = 3}, true));
+}
+
+TEST_CASE("a move in a full section is blocked only when it leaves a rest", "[chord-placement]")
+{
+    const auto leavesRest =
+        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
+
+    CHECK_FALSE(isDropBlocked(fullSection(), 0, {.kind = DropKind::Insert, .index = 3}, false));
+    CHECK(isDropBlocked(leavesRest, 1, {.kind = DropKind::Insert, .index = 3}, false));
+}
