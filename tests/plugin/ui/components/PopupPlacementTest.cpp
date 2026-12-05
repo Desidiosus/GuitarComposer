@@ -29,6 +29,16 @@ PopupRect place(const PopupRect field, const PopupEdge edge, const std::int32_t 
 
 constexpr auto kField = fieldAt(600, 100);
 constexpr std::int32_t kUnderField = kField.y + kFieldHeight + Metrics::kFieldPopupGap;
+constexpr std::int32_t kErrorWidth = 280;
+
+PopupRect placeError(const PopupRect field)
+{
+    constexpr std::int32_t kMargin = Metrics::kPopupWindowMargin;
+    constexpr PopupRect kInsideWindow{
+        .x = kMargin, .y = kMargin, .width = kWindow.width - 2 * kMargin, .height = kWindow.height - 2 * kMargin};
+    return placeUnderField(field, kErrorWidth, Metrics::kErrorPopupHeight, PopupEdge::Left, Metrics::kErrorPopupGap,
+                           kInsideWindow);
+}
 
 } // namespace
 
@@ -62,4 +72,35 @@ TEST_CASE("a popup is pushed sideways to stay inside the window", "[popup]")
     const auto pushedLeft = place(fieldAt(1150, 100), PopupEdge::Left);
     CHECK(pushedLeft.x + pushedLeft.width == kWindow.width);
     CHECK(place(fieldAt(10, 100), PopupEdge::Right).x == kWindow.x);
+}
+
+TEST_CASE("an error popup opens a small gap under its field", "[popup]")
+{
+    CHECK(placeError(kField) == PopupRect{.x = kField.x,
+                                          .y = kField.y + kFieldHeight + Metrics::kErrorPopupGap,
+                                          .width = kErrorWidth,
+                                          .height = Metrics::kErrorPopupHeight});
+}
+
+TEST_CASE("an error popup keeps a margin from the sides of the window", "[popup]")
+{
+    const auto pushedLeft = placeError(fieldAt(1150, 100));
+    CHECK(pushedLeft.x + pushedLeft.width == kWindow.width - Metrics::kPopupWindowMargin);
+    CHECK(placeError(fieldAt(2, 100)).x == Metrics::kPopupWindowMargin);
+}
+
+TEST_CASE("an error popup opens above when only the margin is left below", "[popup]")
+{
+    const auto low =
+        fieldAt(600, kWindow.height - kFieldHeight - Metrics::kErrorPopupGap - Metrics::kErrorPopupHeight - 1);
+    const auto popup = placeError(low);
+    CHECK(popup.y + popup.height == low.y - Metrics::kErrorPopupGap);
+}
+
+TEST_CASE("an import message opens under the section panel", "[popup]")
+{
+    constexpr PopupRect kPanel{.x = Metrics::kPopupWindowMargin, .y = 353, .width = 1260, .height = 190};
+    const auto popup = placeError(kPanel);
+    CHECK(popup.x == kPanel.x);
+    CHECK(popup.y == kPanel.y + kPanel.height + Metrics::kErrorPopupGap);
 }

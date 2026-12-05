@@ -14,7 +14,6 @@ namespace
 {
 
 constexpr std::int32_t kPadding = 10;
-constexpr std::int32_t kGap = 8;
 constexpr float kFillDarkening = 0.75f;
 
 juce::Rectangle<std::int32_t> visibleAreaIn(const juce::Component& host, const juce::Component& anchor)
@@ -100,13 +99,9 @@ void ErrorPopup::place()
     const auto font = smallFont(anchor);
     const std::int32_t width = textWidth(font, message_) + 2 * widthForFont(anchor, kPadding);
     const std::int32_t height = juce::roundToInt(font.getHeight()) + widthForFont(anchor, kPadding);
-    const auto anchorArea = host.getLocalArea(&anchor, anchor.getLocalBounds());
-    const std::int32_t gap = widthForFont(anchor, kGap);
-    const bool roomBelow = anchorArea.getBottom() + gap + height <= host.getHeight();
-    const std::int32_t y = roomBelow ? anchorArea.getBottom() + gap : anchorArea.getY() - gap - height;
-    const std::int32_t x = juce::jlimit(0, juce::jmax(0, host.getWidth() - width), visible.getX());
-
-    setBounds(x, y, width, height);
+    const auto bounds = placeUnderField(popupRectOf(visible), width, height, PopupEdge::Left, Metrics::kErrorPopupGap,
+                                        popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
+    setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
     setVisible(true);
 }
 
