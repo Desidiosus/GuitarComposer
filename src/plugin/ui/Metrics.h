@@ -44,6 +44,7 @@ struct Metrics
     static constexpr std::int32_t kWordButtonIconGap = 3;
     static constexpr float kWordButtonIconSize = 13.0f;
     static constexpr std::int32_t kFieldInset = 6;
+    static constexpr std::int32_t kFilterPanelWidth = 240;
     static constexpr std::int32_t kDropdownArrowWidth = 25;
     static constexpr float kProblemOutlineWidth = 2.0f;
     static constexpr std::int32_t kScrollBarThickness = 8;

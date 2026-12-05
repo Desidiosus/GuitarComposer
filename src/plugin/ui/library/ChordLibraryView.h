@@ -21,6 +21,7 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
     explicit ChordLibraryView(GuitarComposerProcessor& processor);
     ~ChordLibraryView() override;
 
+    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
     void parentHierarchyChanged() override { lookAndFeelChanged(); }

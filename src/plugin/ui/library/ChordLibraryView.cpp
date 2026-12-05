@@ -3,9 +3,9 @@
 
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
-#include <cstdint>
 #include <functional>
 #include <utility>
 
@@ -14,8 +14,6 @@ namespace guitarcomposer::plugin
 
 namespace
 {
-
-constexpr std::int32_t kFilterColumnWidth = 210;
 
 // The lists outlive the editor window so reopening it doesn't generate them again. Message thread only.
 std::vector<guitar::CommonShapeList>& generatedCommonShapes()
@@ -201,6 +199,11 @@ void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const
         { setShapeKnown(settings, key, known); });
 }
 
+void ChordLibraryView::paint(juce::Graphics& g)
+{
+    paintBarShadow(g, paletteOf(*this), filters_.getBounds().toFloat());
+}
+
 void ChordLibraryView::lookAndFeelChanged()
 {
     resized();
@@ -209,7 +212,7 @@ void ChordLibraryView::lookAndFeelChanged()
 void ChordLibraryView::resized()
 {
     auto area = viewContent(*this);
-    filters_.setBounds(area.removeFromLeft(kFilterColumnWidth));
+    filters_.setBounds(area.removeFromLeft(widthForFont(*this, Metrics::kFilterPanelWidth)));
     area.removeFromLeft(Metrics::kGutter);
     area.removeFromRight(Metrics::kGutter);
     viewport_.setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness));

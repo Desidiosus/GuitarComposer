@@ -3,6 +3,7 @@
 
 #include "engine/theory/Constants.h"
 #include "plugin/guitar/FretboardNotes.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -138,7 +139,7 @@ void LibraryFilters::parentHierarchyChanged()
 
 void LibraryFilters::resized()
 {
-    auto area = getLocalBounds();
+    auto area = getLocalBounds().reduced(Metrics::kGutter);
     search_.setBounds(area.removeFromTop(Metrics::kControlHeight));
 
     const auto width = area.getWidth();
@@ -161,6 +162,7 @@ void LibraryFilters::resized()
 void LibraryFilters::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
+    paintRaisedBar(g, palette, getLocalBounds().toFloat());
     g.setColour(palette.parchment);
     g.setFont(smallFont(*this));
     for (const auto& [heading, area] : headings_)
