@@ -554,9 +554,9 @@ void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> ar
     const auto& palette = paletteOf(*this);
     const auto tab = outlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth), Metrics::kOutlineWidth);
     const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
-    g.setColour(palette.tabLine.withMultipliedAlpha(alpha));
-    strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
     const bool bright = highlighted && !full();
+    g.setColour((bright ? palette.bone : palette.tabLine).withMultipliedAlpha(alpha));
+    strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
     g.setColour((bright ? palette.bone : palette.parchment).withMultipliedAlpha(alpha));
     g.setFont(boldFont(*this));
     g.drawText(kAddLabel, tab, juce::Justification::centred);
