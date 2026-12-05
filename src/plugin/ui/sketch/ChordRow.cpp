@@ -42,9 +42,11 @@ constexpr float kGapSpread = 3.0f;
 constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr float kBarLineWidth = 2.0f;
-constexpr float kGhostPlusSize = 19.0f;
-constexpr float kAddButtonPlusSize = 12.0f;
+constexpr std::int32_t kGhostPlusSize = 11;
+constexpr float kAddButtonPlusSize = 8.0f;
 constexpr float kAddLineWidth = 1.0f;
+constexpr float kPlusLineWidth = 1.5f;
+constexpr float kAddButtonMinScale = 1.1f;
 constexpr float kRulerTextInset = 5.0f;
 constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
@@ -63,25 +65,61 @@ float scaledWidth(const juce::Component& component, const std::int32_t width)
     return static_cast<float>(widthForFont(component, width));
 }
 
-void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels)
+void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels,
+                     const float cornerRadius = Metrics::kCornerRadius)
 {
     const float lineWidth = pixels.size(Metrics::kOutlineWidth);
     juce::Path outline;
-    outline.addRoundedRectangle(onPixels(pixels, area).reduced(lineWidth / 2), Metrics::kCornerRadius - lineWidth / 2);
+    outline.addRoundedRectangle(onPixels(pixels, area).reduced(lineWidth / 2), cornerRadius - lineWidth / 2);
     strokeDashed(g, outline, lineWidth);
 }
 
-void paintAddMarker(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
-                    const bool hot, const float plusSize)
+void fillPlus(const juce::Graphics& g, const juce::Point<float> centre, const float length, const float thickness,
+              const PixelGrid& pixels)
+{
+    const float arm = pixels.size((length - thickness) / 2);
+    const float left = pixels.x(centre.x - thickness / 2);
+    const float top = pixels.y(centre.y - thickness / 2);
+    const float span = 2 * arm + thickness;
+    juce::Path plus;
+    plus.addRectangle(left - arm, top, span, thickness);
+    plus.addRectangle(left, top - arm, thickness, span);
+    g.fillPath(plus);
+}
+
+enum class Outline : std::uint8_t
+{
+    Dashed,
+    Solid
+};
+
+struct AddMarker
+{
+    juce::Rectangle<float> area;
+    float cornerRadius = Metrics::kCornerRadius;
+    Outline outline = Outline::Dashed;
+    float plusLineScale = 1.0f;
+    float plusLength = 0.0f;
+    bool hot = false;
+};
+
+void paintAddMarker(juce::Graphics& g, const juce::Component& component, const AddMarker& marker)
 {
     const auto& palette = paletteOf(component);
     const auto pixels = pixelGridOf(g, component);
-    g.setColour(palette.control.withAlpha(hot ? kHotGhostFillAlpha : kGhostFillAlpha));
-    g.fillRoundedRectangle(onPixels(pixels, area), Metrics::kCornerRadius);
-    g.setColour(hot ? palette.bone : palette.parchment);
-    strokeDashedBox(g, area, pixels);
-    g.setFont(scaledFont(component, plusSize));
-    g.drawText("+", area, juce::Justification::centred, false);
+    const auto area = onPixels(pixels, marker.area);
+    g.setColour(palette.control.withAlpha(marker.hot ? kHotGhostFillAlpha : kGhostFillAlpha));
+    g.fillRoundedRectangle(area, marker.cornerRadius);
+    g.setColour(marker.hot ? palette.bone : palette.parchment);
+    if (marker.outline == Outline::Solid)
+    {
+        strokeInside(g, area, marker.cornerRadius, pixels.size(Metrics::kOutlineWidth));
+    }
+    else
+    {
+        strokeDashedBox(g, area, pixels, marker.cornerRadius);
+    }
+    fillPlus(g, area.getCentre(), marker.plusLength, pixels.size(kPlusLineWidth * marker.plusLineScale), pixels);
 }
 
 void paintOutline(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Colour colour)
@@ -329,9 +367,19 @@ juce::Rectangle<float> ChordRow::ghostBounds() const
     return layout_.ghost ? spanBounds(*layout_.ghost) : juce::Rectangle<float>{};
 }
 
+float ChordRow::addButtonScale() const
+{
+    return std::max(fontScaleOf(*this), kAddButtonMinScale);
+}
+
+float ChordRow::addButtonSize() const
+{
+    return std::round(static_cast<float>(Metrics::kAddButtonSize) * addButtonScale());
+}
+
 juce::Rectangle<float> ChordRow::insertButtonBounds(const float x) const
 {
-    const auto size = static_cast<float>(widthForFont(*this, Metrics::kAddButtonSize));
+    const auto size = addButtonSize();
     return juce::Rectangle(size, size).withPosition(leftInside(*this, x, size), rulerArea().getCentreY() - size / 2);
 }
 
@@ -342,7 +390,7 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
         return {};
     }
     const auto band = position.y < rulerHeight() ? RowBand::Ruler : RowBand::Chords;
-    const RowReach reach{.addButton = static_cast<float>(widthForFont(*this, Metrics::kAddButtonSize)) / 2,
+    const RowReach reach{.addButton = addButtonSize() / 2,
                          .edge = static_cast<float>(widthForFont(*this, Metrics::kEdgeReach))};
     const auto target = hitAt(layout_, position.x, band, selected_, reach);
     if (target.hit == RowHit::Gap)
@@ -1023,7 +1071,10 @@ void ChordRow::paintGhost(juce::Graphics& g) const
 {
     if (const auto& ghost = shownLayout().ghost)
     {
-        paintAddMarker(g, *this, spanBounds(*ghost), hover_.target.hit == RowHit::Ghost, kGhostPlusSize);
+        paintAddMarker(g, *this,
+                       {.area = spanBounds(*ghost),
+                        .plusLength = scaledWidth(*this, kGhostPlusSize),
+                        .hot = hover_.target.hit == RowHit::Ghost});
     }
 }
 
@@ -1036,27 +1087,35 @@ void ChordRow::paintAddButton(juce::Graphics& g) const
     const auto& palette = paletteOf(*this);
     const auto x = boundaryX(layout_, *hover_.offeredGap);
     const auto button = insertButtonBounds(x);
+    const auto scale = addButtonScale();
+    const auto cornerRadius = Metrics::kControlRadius * scale;
     if (hover_.dropping && sketch::isFull(model_.section))
     {
         static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
-        paintInsertLine(g, x, button, palette.errorRed);
+        paintInsertLine(g, x, button, cornerRadius, palette.errorRed);
         g.setColour(palette.errorRed);
         fillIcon(g, kBlockedIcon, button);
         return;
     }
     const bool hot = hover_.target.hit == RowHit::Gap;
-    paintInsertLine(g, x, button, hot ? palette.bone : palette.parchment);
-    paintAddMarker(g, *this, button, hot, kAddButtonPlusSize);
+    paintInsertLine(g, x, button, cornerRadius, hot ? palette.bone : palette.parchment);
+    paintAddMarker(g, *this,
+                   {.area = button,
+                    .cornerRadius = cornerRadius,
+                    .outline = Outline::Solid,
+                    .plusLineScale = scale,
+                    .plusLength = std::round(kAddButtonPlusSize * scale),
+                    .hot = hot});
 }
 
 void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const juce::Rectangle<float> button,
-                               const juce::Colour colour) const
+                               const float cornerRadius, const juce::Colour colour) const
 {
     g.setColour(colour);
     g.fillRect(juce::Rectangle(leftInside(*this, x, kAddLineWidth), button.getBottom(), kAddLineWidth,
                                gridArea().getBottom() - kBlockInset - button.getBottom()));
     g.setColour(paletteOf(*this).rosewood);
-    g.fillRoundedRectangle(button, Metrics::kCornerRadius);
+    g.fillRoundedRectangle(button, cornerRadius);
 }
 
 } // namespace guitarcomposer::plugin

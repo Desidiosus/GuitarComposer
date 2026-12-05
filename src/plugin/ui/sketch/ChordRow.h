@@ -132,6 +132,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] juce::Rectangle<float> spanBounds(const RowSpan& span) const;
     [[nodiscard]] juce::Rectangle<float> blockBounds(std::size_t slot) const;
     [[nodiscard]] juce::Rectangle<float> ghostBounds() const;
+    [[nodiscard]] float addButtonScale() const;
+    [[nodiscard]] float addButtonSize() const;
     [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     [[nodiscard]] Hover dropHoverAt(float x) const;
@@ -178,7 +180,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintPastEnd(juce::Graphics& g) const;
     void paintGhost(juce::Graphics& g) const;
     void paintAddButton(juce::Graphics& g) const;
-    void paintInsertLine(juce::Graphics& g, float x, juce::Rectangle<float> button, juce::Colour colour) const;
+    void paintInsertLine(juce::Graphics& g, float x, juce::Rectangle<float> button, float cornerRadius,
+                         juce::Colour colour) const;
 
     Callbacks callbacks_;
     ChordRowModel model_;
