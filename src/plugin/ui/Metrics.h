@@ -177,6 +177,8 @@ struct Metrics
     static constexpr std::int32_t kAddButtonSize = 16;
     static constexpr std::int32_t kEdgeReach = 6;
     static constexpr std::int32_t kMinTypingWidth = 96;
+    static constexpr std::int32_t kLengthLabelHeight = 20;
+    static constexpr std::int32_t kLengthLabelPadding = 6;
     static constexpr std::int32_t kSectionTabHeight = 28;
     static constexpr std::int32_t kSectionTabGap = 2;
     static constexpr std::int32_t kSectionTabMinWidth = 64;

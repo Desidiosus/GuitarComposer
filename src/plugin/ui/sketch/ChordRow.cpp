@@ -54,7 +54,6 @@ constexpr float kLiftHeight = 6.0f;
 constexpr float kLandingLineWidth = 2.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
-constexpr float kLabelPadding = 6.0f;
 constexpr std::array kChordNameFontSizes{Metrics::kChordNameFontSize, Metrics::kFontSize, Metrics::kSmallFontSize};
 
 float scaledWidth(const juce::Component& component, const std::int32_t width)
@@ -188,7 +187,7 @@ void paintTurnedName(juce::Graphics& g, const juce::String& name, const juce::Re
 
 float leftInside(const juce::Component& component, const float centreX, const float width)
 {
-    return std::clamp(centreX - width / 2, 0.0f, std::max(0.0f, static_cast<float>(component.getWidth()) - width));
+    return leftInsideRow(centreX - width / 2, width, static_cast<float>(component.getWidth()));
 }
 
 Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
@@ -919,13 +918,19 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
         lengthLabel(section.slots[drag_.slot].lengthBeats, sketch::oneBarAt(section, drag_.slot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
     const auto font = smallFont(*this);
-    const auto width = static_cast<float>(textWidth(font, text)) + 2 * kLabelPadding;
-    const auto& block = layout_.blocks[drag_.slot];
-    const auto left = drag_.kind == DragKind::ResizeStart ? block.left : block.right() - width;
-    const auto area = juce::Rectangle(left, 0.0f, width, rulerHeight());
-    g.setColour(palette.control);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
+    const auto width = static_cast<float>(textWidth(font, text)) + 2 * scaledWidth(*this, Metrics::kLengthLabelPadding);
+    const auto height = scaledWidth(*this, Metrics::kLengthLabelHeight);
+    const auto block = spanBounds(layout_.blocks[drag_.slot]);
+    const auto dragged = drag_.kind == DragKind::ResizeStart ? RowEdge::Start : RowEdge::End;
+    const auto left = lengthLabelLeft({.left = block.getX(), .width = block.getWidth()}, dragged, width,
+                                      static_cast<float>(getWidth()));
+    const auto area = onPixels(pixels, {left, (rulerHeight() - height) / 2, width, height});
+    juce::Path body;
+    body.addRoundedRectangle(area.reduced(Metrics::kOutlineWidth / 2),
+                             Metrics::kControlRadius - Metrics::kOutlineWidth / 2);
+    paintPopupBody(g, palette, body);
     g.setColour(palette.bone);
     g.setFont(font);
     g.drawText(text, area, juce::Justification::centred, false);

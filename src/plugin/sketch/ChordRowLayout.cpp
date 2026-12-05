@@ -225,6 +225,17 @@ bool isEdge(const RowHit hit)
     return hit == RowHit::StartEdge || hit == RowHit::EndEdge;
 }
 
+float leftInsideRow(const float left, const float width, const float rowWidth)
+{
+    return std::clamp(left, 0.0f, std::max(0.0f, rowWidth - width));
+}
+
+float lengthLabelLeft(const RowSpan& block, const RowEdge dragged, const float labelWidth, const float rowWidth)
+{
+    const float left = dragged == RowEdge::Start ? block.left : block.right() - labelWidth;
+    return leftInsideRow(left, labelWidth, rowWidth);
+}
+
 RowTarget hitAt(const ChordRowLayout& layout, const float x, const RowBand band,
                 const std::optional<std::size_t> selected, const RowReach reach)
 {

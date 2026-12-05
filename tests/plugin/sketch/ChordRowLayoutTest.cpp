@@ -26,6 +26,7 @@ constexpr double kEighth = 0.5;
 constexpr double kQuarter = 1.0;
 constexpr double kSixteenth = 0.25;
 constexpr float kReach = 6.0f;
+constexpr float kLabelWidth = 90.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
 constexpr bool kMoving = false;
@@ -310,6 +311,36 @@ TEST_CASE("a full section offers no gap", "[chord-row-layout]")
     CHECK_FALSE(gapAt(layout, kBeatWidth, kReach).has_value());
     CHECK(hitAt(layout, kBeatWidth, RowBand::Ruler, std::nullopt, {.addButton = kReach, .edge = kReach}) ==
           RowTarget{});
+}
+
+TEST_CASE("the length label ends where a lengthened chord ends", "[chord-row-layout]")
+{
+    const RowSpan block{.left = kBarWidth, .width = kBarWidth + 2 * kBeatWidth};
+
+    CHECK_THAT(lengthLabelLeft(block, RowEdge::End, kLabelWidth, kVisible),
+               WithinAbs(block.right() - kLabelWidth, kTolerance));
+}
+
+TEST_CASE("the length label starts where a chord with a moved start starts", "[chord-row-layout]")
+{
+    const RowSpan block{.left = kBarWidth + 2 * kBeatWidth, .width = 2 * kBeatWidth};
+
+    CHECK_THAT(lengthLabelLeft(block, RowEdge::Start, kLabelWidth, kVisible), WithinAbs(block.left, kTolerance));
+}
+
+TEST_CASE("the length label of a short first chord stays inside the row", "[chord-row-layout]")
+{
+    const RowSpan sixteenth{.left = 0.0f, .width = kBeatWidth / 4};
+
+    CHECK_THAT(lengthLabelLeft(sixteenth, RowEdge::End, kLabelWidth, kVisible), WithinAbs(0.0f, kTolerance));
+}
+
+TEST_CASE("the length label of a chord at the row's end stays inside the row", "[chord-row-layout]")
+{
+    const RowSpan last{.left = kVisible - kBeatWidth, .width = kBeatWidth};
+
+    CHECK_THAT(lengthLabelLeft(last, RowEdge::Start, kLabelWidth, kVisible),
+               WithinAbs(kVisible - kLabelWidth, kTolerance));
 }
 
 TEST_CASE("a chord moved later pulls the chords it passes forward", "[chord-row-layout]")

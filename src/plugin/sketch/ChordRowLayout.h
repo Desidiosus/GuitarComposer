@@ -77,6 +77,12 @@ enum class RowBand : std::uint8_t
     Chords
 };
 
+enum class RowEdge : std::uint8_t
+{
+    Start,
+    End
+};
+
 struct RowReach
 {
     float addButton = 0.0f;
@@ -98,6 +104,8 @@ std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Se
                                   float x, bool copying);
 std::size_t indexAfterMove(std::size_t index, std::size_t from, std::size_t to, bool keepsDragged);
 bool isEdge(RowHit hit);
+float leftInsideRow(float left, float width, float rowWidth);
+float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, float rowWidth);
 RowTarget hitAt(const ChordRowLayout& layout, float x, RowBand band, std::optional<std::size_t> selected,
                 RowReach reach);
 
