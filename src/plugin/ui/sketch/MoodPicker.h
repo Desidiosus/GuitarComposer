@@ -10,7 +10,7 @@
 namespace guitarcomposer::plugin
 {
 
-class MoodPicker final : public juce::Component
+class MoodPicker final : public juce::Button
 {
   public:
     struct Callbacks
@@ -27,31 +27,18 @@ class MoodPicker final : public juce::Component
     void close() const;
     [[nodiscard]] std::int32_t preferredWidth() const;
 
-    void paint(juce::Graphics& g) override;
-    void resized() override;
+  protected:
+    void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
 
   private:
     class MoodList;
 
-    class EditButton final : public juce::Button
-    {
-      public:
-        EditButton();
-        [[nodiscard]] std::int32_t preferredWidth() const;
-
-      protected:
-        void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
-
-      private:
-        [[nodiscard]] std::int32_t iconSize() const;
-    };
-
     void openList();
-    [[nodiscard]] std::int32_t chipsWidth() const;
+    [[nodiscard]] std::vector<juce::String> shownWords() const;
+    [[nodiscard]] float pencilSide() const;
 
     Callbacks callbacks_;
     std::vector<std::string> moods_;
-    EditButton edit_;
     SafePointer<MoodList> list_;
 };
 

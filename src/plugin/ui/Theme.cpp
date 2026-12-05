@@ -200,14 +200,6 @@ void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::
     g.drawText(title, area, juce::Justification::centredLeft, false);
 }
 
-void fillControl(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
-                 const bool isMouseOver)
-{
-    const auto& palette = paletteOf(component);
-    g.setColour(isMouseOver ? palette.controlHover : palette.control);
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius - 2);
-}
-
 juce::Font scaledFont(const juce::Component& component, const float emPixels, const FontWeight weight)
 {
     return fontOf(emPixels * fontScaleOf(component), weight);

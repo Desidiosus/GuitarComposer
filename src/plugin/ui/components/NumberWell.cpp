@@ -30,8 +30,7 @@ void NumberWell::paint(juce::Graphics& g)
     }
     const auto look = fieldLookOf(*this);
     const auto area = getLocalBounds().toFloat();
-    look.paintWell(g, area);
-    look.paintEdge(g, area, fieldEdgeOf(*this));
+    look.paintField(g, area, *this);
     look.paintValue(g, *this, FieldLook::wellArea(area));
 }
 

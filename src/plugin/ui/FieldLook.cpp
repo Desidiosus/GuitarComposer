@@ -71,6 +71,12 @@ void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, 
     g.drawRoundedRectangle(wellArea(area).reduced(width / 2), Metrics::kControlRadius - width / 2, width);
 }
 
+void FieldLook::paintField(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Component& field) const
+{
+    paintWell(g, area);
+    paintEdge(g, area, fieldEdgeOf(field));
+}
+
 juce::Rectangle<float> FieldLook::arrowColumn(const juce::Rectangle<float> area) const
 {
     return wellArea(area)
@@ -80,8 +86,7 @@ juce::Rectangle<float> FieldLook::arrowColumn(const juce::Rectangle<float> area)
 
 void FieldLook::paintDropdown(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Component& field) const
 {
-    paintWell(g, area);
-    paintEdge(g, area, fieldEdgeOf(field));
+    paintField(g, area, field);
     const auto side = scaled(Metrics::kIconSize * Metrics::kIconCanvasScale);
     g.setColour(valueColour(field.isEnabled()));
     fillIcon(g, arrowIcon(), arrowColumn(area).withSizeKeepingCentre(side, side));

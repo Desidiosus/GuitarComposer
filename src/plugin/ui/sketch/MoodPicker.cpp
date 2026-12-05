@@ -4,6 +4,7 @@
 #include "BinaryData.h"
 #include "engine/sketch/Moods.h"
 #include "plugin/Utf8Text.h"
+#include "plugin/ui/FieldLook.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/Chip.h"
 #include "plugin/ui/components/FieldPopup.h"
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <format>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -23,13 +25,9 @@ constexpr auto kHeading = "Mood";
 const juce::String kLimitNote{std::format("up to {}", sketch::kMaxMoods)};
 constexpr std::int32_t kListWidth = 400;
 
-constexpr auto kEditText = "Edit";
-constexpr std::int32_t kEditIconSize = 17;
-constexpr std::int32_t kEditIconGap = Metrics::kGap / 2;
-constexpr std::int32_t kChipInset = 2;
-constexpr float kChipTint = 0.3f;
+constexpr auto kEmptyText = "Add moods";
 
-const juce::Path& editIcon()
+const juce::Path& pencilIcon()
 {
     static const auto kIcon = iconPath(BinaryData::edit_svg, BinaryData::edit_svgSize);
     return kIcon;
@@ -67,6 +65,7 @@ class MoodPicker::MoodList final : public Component
             return;
         }
         owner_->list_ = nullptr;
+        owner_->repaint();
         if (owner_->callbacks_.closed)
         {
             owner_->callbacks_.closed();
@@ -125,35 +124,10 @@ class MoodPicker::MoodList final : public Component
     std::vector<std::unique_ptr<ToggleChip>> chips_;
 };
 
-MoodPicker::EditButton::EditButton() : Button(kEditText) {}
-
-std::int32_t MoodPicker::EditButton::iconSize() const
+MoodPicker::MoodPicker(Callbacks callbacks) : Button(kHeading), callbacks_(std::move(callbacks))
 {
-    return widthForFont(*this, kEditIconSize);
-}
-
-std::int32_t MoodPicker::EditButton::preferredWidth() const
-{
-    return 2 * Metrics::kGap + iconSize() + kEditIconGap + textWidth(textFont(*this), kEditText);
-}
-
-void MoodPicker::EditButton::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
-{
-    auto area = getLocalBounds().toFloat();
-    fillControl(g, *this, area, isMouseOver);
-    area.reduce(static_cast<float>(Metrics::kGap), 0.0f);
-    const auto icon = static_cast<float>(iconSize());
-    g.setColour(paletteOf(*this).bone);
-    fillIcon(g, editIcon(), area.removeFromLeft(icon).withSizeKeepingCentre(icon, icon));
-    area.removeFromLeft(static_cast<float>(kEditIconGap));
-    g.setFont(textFont(*this));
-    g.drawText(kEditText, area, juce::Justification::centredLeft, false);
-}
-
-MoodPicker::MoodPicker(Callbacks callbacks) : callbacks_(std::move(callbacks))
-{
-    edit_.onClick = [this] { openList(); };
-    addAndMakeVisible(edit_);
+    setMouseClickGrabsKeyboardFocus(false);
+    onClick = [this] { openList(); };
 }
 
 MoodPicker::~MoodPicker()
@@ -183,47 +157,59 @@ void MoodPicker::setMoods(std::vector<std::string> moods)
     {
         list_->showMoods(moods_);
     }
-    resized();
     repaint();
 }
 
-std::int32_t MoodPicker::chipsWidth() const
+std::vector<juce::String> MoodPicker::shownWords() const
 {
-    std::int32_t width = 0;
-    for (const auto& mood : moods_)
+    if (moods_.empty())
     {
-        width += chipWidth(*this, juce::String(mood)) + Metrics::kGap;
+        return {kEmptyText};
     }
-    return width;
+    return {moods_.begin(), moods_.end()};
+}
+
+float MoodPicker::pencilSide() const
+{
+    return Metrics::kMoodPencilSize * Metrics::kIconCanvasScale * fontScaleOf(*this);
 }
 
 std::int32_t MoodPicker::preferredWidth() const
 {
-    return chipsWidth() + edit_.preferredWidth();
+    const auto font = textFont(*this);
+    const auto wordGap = widthForFont(*this, Metrics::kMoodWordGap);
+    std::int32_t width = widthForFont(*this, Metrics::kMoodFieldLeftPadding) + juce::roundToInt(pencilSide()) +
+                         widthForFont(*this, Metrics::kMoodFieldRightPadding);
+    for (const auto& word : shownWords())
+    {
+        width += textWidth(font, word) + wordGap;
+    }
+    return width;
 }
 
-void MoodPicker::resized()
-{
-    edit_.setBounds(getLocalBounds().withTrimmedLeft(chipsWidth()).removeFromLeft(edit_.preferredWidth()));
-}
-
-void MoodPicker::paint(juce::Graphics& g)
+void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bool isButtonDown)
 {
     const auto& palette = paletteOf(*this);
-    auto area = getLocalBounds().reduced(0, kChipInset);
-    g.setFont(textFont(*this));
-    for (const auto& mood : moods_)
+    const auto bounds = getLocalBounds().toFloat();
+    fieldLookOf(*this).paintField(g, bounds, *this);
+
+    auto area = FieldLook::wellArea(bounds)
+                    .withTrimmedLeft(static_cast<float>(widthForFont(*this, Metrics::kMoodFieldLeftPadding)))
+                    .withTrimmedRight(static_cast<float>(widthForFont(*this, Metrics::kMoodFieldRightPadding)));
+    const bool pencilLit = isMouseOver || isButtonDown || list_ != nullptr;
+    g.setColour(pencilLit ? palette.bone : palette.parchment);
+    fillIcon(g, pencilIcon(), area.removeFromRight(pencilSide()));
+
+    const auto font = textFont(*this);
+    const auto wordGap = static_cast<float>(widthForFont(*this, Metrics::kMoodWordGap));
+    area.removeFromRight(wordGap);
+    g.setFont(font);
+    g.setColour(moods_.empty() ? palette.parchment : palette.bone);
+    for (const auto& word : shownWords())
     {
-        const juce::String word(mood);
-        const auto chip = area.removeFromLeft(chipWidth(*this, word)).toFloat().reduced(0.5f);
-        area.removeFromLeft(Metrics::kGap);
-        const auto radius = chip.getHeight() / 2;
-        g.setColour(palette.choiceOn.interpolatedWith(palette.barTop, 1.0f - kChipTint));
-        g.fillRoundedRectangle(chip, radius);
-        g.setColour(palette.choiceOn);
-        g.drawRoundedRectangle(chip, radius, 1.0f);
-        g.setColour(palette.bone);
-        g.drawText(word, chip, juce::Justification::centred, true);
+        g.drawText(word, area.removeFromLeft(static_cast<float>(textWidth(font, word))),
+                   juce::Justification::centredLeft, true);
+        area.removeFromLeft(wordGap);
     }
 }
 
@@ -240,6 +226,7 @@ void MoodPicker::openList()
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
     FieldPopup::open(std::move(list), *this, PopupEdge::Right);
+    repaint();
 }
 
 } // namespace guitarcomposer::plugin

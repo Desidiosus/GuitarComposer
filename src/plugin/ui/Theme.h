@@ -51,7 +51,6 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                juce::Rectangle<std::int32_t> area);
-void fillControl(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area, bool isMouseOver);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component);
