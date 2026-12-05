@@ -3,7 +3,6 @@
 
 #include "engine/theory/harmony/Suggest.h"
 #include "plugin/sketch/ScaleChips.h"
-#include "plugin/ui/components/HoverScrollViewport.h"
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/SiblingShadow.h"
 #include "plugin/ui/components/ValueChoice.h"
@@ -44,14 +43,13 @@ class NextChordPopup final : public juce::Component
     explicit NextChordPopup(Callbacks callbacks);
 
     void setModel(Model model);
-    [[nodiscard]] juce::Point<std::int32_t> preferredSize() const;
+    [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
 
   private:
     [[nodiscard]] juce::String emptyText() const;
-    [[nodiscard]] std::int32_t cardsWidth() const;
 
     Callbacks callbacks_;
     Model model_;
@@ -60,10 +58,7 @@ class NextChordPopup final : public juce::Component
          {.value = theory::SuggestionPool::Chromatic, .option = juce::String("Chromatic")}}};
     IconButton close_;
     ChordCards cards_;
-    HoverScrollViewport viewport_;
     SiblingShadow shadow_{*this, kPopupShadowStyle};
-    juce::Rectangle<std::int32_t> titleArea_;
-    juce::Rectangle<std::int32_t> cardRow_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -18,10 +18,9 @@ namespace
 
 constexpr auto kNoSeedText = "Select a chord to see what could come next.";
 constexpr auto kNoScaleText = "No scale yet. Pick one in the Scales panel to get ideas.";
-constexpr std::int32_t kSideInset = 20;
-constexpr std::int32_t kCloseInset = 8;
-constexpr std::int32_t kCardWidth = 132;
-constexpr std::int32_t kTitleGap = 12;
+constexpr std::int32_t kPoolWidth = 160;
+constexpr std::int32_t kItemGap = 12;
+constexpr std::int32_t kCloseEdgeInset = 6;
 
 } // namespace
 
@@ -53,8 +52,7 @@ NextChordPopup::NextChordPopup(Callbacks callbacks)
     setHint(close_, {.label = kNextChordIdeasLabel, .text = "Close the ideas."});
     addAndMakeVisible(close_);
 
-    viewport_.setViewedComponent(&cards_, false);
-    addChildComponent(viewport_);
+    addAndMakeVisible(cards_);
     // Focus stays with the chord row so its keys keep working.
     leaveFocusAlone(*this);
 }
@@ -68,24 +66,12 @@ void NextChordPopup::setModel(Model model)
     model_ = std::move(model);
     pool_.setValue(model_.pool);
     cards_.setChips(model_.chips);
-    viewport_.setViewPosition(0, 0);
-    viewport_.setVisible(!model_.chips.empty());
-    resized();
     repaint();
 }
 
-std::int32_t NextChordPopup::cardsWidth() const
+std::int32_t NextChordPopup::preferredHeight() const
 {
-    return cards_.widthFor(widthForFont(*this, kCardWidth));
-}
-
-juce::Point<std::int32_t> NextChordPopup::preferredSize() const
-{
-    const auto width = 2 * widthForFont(*this, kSideInset) + cardsWidth();
-    const auto height = 2 * widthForFont(*this, kCloseInset) + widthForFont(*this, Metrics::kControlHeight) +
-                        widthForFont(*this, Metrics::kGutter) + widthForFont(*this, Metrics::kScaleChipHeight) +
-                        widthForFont(*this, Metrics::kScrollBarThickness);
-    return {width, height};
+    return widthForFont(*this, Metrics::kNextChordIdeasHeight);
 }
 
 juce::String NextChordPopup::emptyText() const
@@ -103,23 +89,15 @@ juce::String NextChordPopup::emptyText() const
 
 void NextChordPopup::resized()
 {
-    const auto closeInset = widthForFont(*this, kCloseInset);
-    const auto sideInset = widthForFont(*this, kSideInset);
-    auto header = getLocalBounds().reduced(closeInset).removeFromTop(widthForFont(*this, Metrics::kControlHeight));
-    const auto buttonSize = header.getHeight();
-    close_.setBounds(header.removeFromRight(buttonSize));
-    header.setLeft(sideInset);
-    titleArea_ = header.removeFromLeft(textWidth(titleFont(*this), kNextChordIdeasLabel));
-    header.removeFromLeft(widthForFont(*this, kTitleGap));
-    pool_.setBounds(header.removeFromLeft(pool_.preferredSize().x));
-
-    const auto cardHeight = widthForFont(*this, Metrics::kScaleChipHeight);
-    const auto barThickness = widthForFont(*this, Metrics::kScrollBarThickness);
-    cardRow_ = juce::Rectangle<std::int32_t>(sideInset, header.getBottom() + widthForFont(*this, Metrics::kGutter),
-                                             getWidth() - 2 * sideInset, cardHeight);
-    viewport_.setScrollBarThickness(barThickness);
-    viewport_.setBounds(cardRow_.withHeight(cardHeight + barThickness));
-    cards_.setSize(cardsWidth(), cardHeight);
+    const auto gap = widthForFont(*this, kItemGap);
+    const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
+    auto row = getLocalBounds().withTrimmedLeft(Metrics::kGutter).withTrimmedRight(kCloseEdgeInset);
+    close_.setBounds(row.removeFromRight(controlHeight).withSizeKeepingCentre(controlHeight, controlHeight));
+    row.removeFromRight(gap);
+    const auto poolWidth = widthForFont(*this, kPoolWidth);
+    pool_.setBounds(row.removeFromLeft(poolWidth).withSizeKeepingCentre(poolWidth, controlHeight));
+    row.removeFromLeft(gap);
+    cards_.setBounds(row.withSizeKeepingCentre(row.getWidth(), widthForFont(*this, Metrics::kScaleChipHeight)));
 }
 
 void NextChordPopup::paint(juce::Graphics& g)
@@ -129,12 +107,11 @@ void NextChordPopup::paint(juce::Graphics& g)
     body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
     paintPopupBody(g, palette, body);
 
-    drawTitle(g, *this, kNextChordIdeasLabel, titleArea_);
     if (model_.chips.empty())
     {
         g.setColour(palette.parchment);
         g.setFont(textFont(*this));
-        g.drawText(emptyText(), cardRow_, juce::Justification::centredLeft, true);
+        g.drawText(emptyText(), cards_.getBounds(), juce::Justification::centredLeft, true);
     }
 }
 

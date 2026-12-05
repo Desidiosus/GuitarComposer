@@ -8,7 +8,6 @@
 #include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <ranges>
 #include <utility>
@@ -150,13 +149,6 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
         cards_[index]->setVisible(shown);
     }
     resized();
-}
-
-std::int32_t ChordCards::widthFor(const std::int32_t cardWidth) const
-{
-    const auto cards = static_cast<std::int32_t>(slots_);
-    const auto gap = widthForFont(*this, Metrics::kScaleChipGap);
-    return std::max(0, cards * (cardWidth + gap) - gap);
 }
 
 void ChordCards::resized()

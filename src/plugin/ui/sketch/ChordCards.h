@@ -4,7 +4,6 @@
 #include "plugin/sketch/ScaleChips.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
@@ -27,7 +26,6 @@ class ChordCards final : public juce::Component
     ~ChordCards() override;
 
     void setChips(std::vector<ScaleChip> chips);
-    [[nodiscard]] std::int32_t widthFor(std::int32_t cardWidth) const;
 
     void resized() override;
 

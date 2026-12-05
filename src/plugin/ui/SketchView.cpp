@@ -764,9 +764,7 @@ void SketchView::resized()
     area.removeFromTop(Metrics::kSectionGap);
     scaleChoices_.panel().setBounds(area);
     auto& popup = chordIdeas_.popup();
-    const auto popupSize = popup.preferredSize();
-    popup.setBounds(area.getX(), area.getY(), std::min(popupSize.x, area.getWidth()),
-                    std::min(popupSize.y, area.getHeight()));
+    popup.setBounds(area.withHeight(std::min(popup.preferredHeight(), area.getHeight())));
 }
 
 } // namespace guitarcomposer::plugin
