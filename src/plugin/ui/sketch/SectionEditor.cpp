@@ -195,20 +195,22 @@ void SectionEditor::resized()
                         .removeFromTop(tabs_.preferredHeight() + Metrics::kOpenSectionTabOverlap)
                         .reduced(Metrics::kGutter, 0));
     viewport_.setScrollBarThickness(scrollBarThickness());
-    auto area = panelArea().reduced(Metrics::kGutter);
+    const auto panel = panelArea();
+    auto area = panel.reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
-    playback_.setBounds(toolbar.removeFromLeft(PlaybackButtons::preferredWidth(toolbar.getHeight())));
-    toolbar.removeFromLeft(2 * Metrics::kGutter);
+    playback_.setBounds(toolbar.withWidth(PlaybackButtons::preferredWidth(toolbar.getHeight()))
+                            .withX(panel.getX() + Metrics::kEdgeTileInset));
+    toolbar.setLeft(playback_.getRight() + Metrics::kToolbarGap);
     ideas_.setBounds(toolbar.removeFromLeft(ideas_.preferredWidth()));
-    toolbar.removeFromLeft(2 * Metrics::kGutter);
+    toolbar.removeFromLeft(Metrics::kToolbarGap);
     drag_.setBounds(toolbar.removeFromRight(drag_.preferredWidth()));
-    toolbar.removeFromRight(2 * Metrics::kGutter);
+    toolbar.removeFromRight(Metrics::kToolbarGap);
     placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
-    toolbar.removeFromRight(2 * Metrics::kGutter);
-    placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
-    toolbar.removeFromRight(2 * Metrics::kGutter);
+    toolbar.removeFromRight(Metrics::kToolbarGap);
     placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
-    toolbar.removeFromRight(2 * Metrics::kGutter);
+    toolbar.removeFromRight(Metrics::kToolbarGap);
+    placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
+    toolbar.removeFromRight(Metrics::kToolbarGap);
     dragStatus_.setBounds(toolbar);
     area.removeFromTop(Metrics::kGap);
     viewport_.setBounds(area);
