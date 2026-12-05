@@ -325,7 +325,7 @@ void ChordRow::relayout()
     setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
     if (const auto index = field_.index())
     {
-        field_.place(typingBounds(*index).toNearestInt());
+        field_.place(fieldPlacement(*index));
     }
     repaint();
 }
@@ -731,12 +731,27 @@ bool ChordRow::canType(const std::size_t index) const
     return index < count || (index == count && !sketch::isFull(model_.section));
 }
 
+juce::Rectangle<float> ChordRow::typedBlockBounds(const std::size_t index) const
+{
+    return index < layout_.blocks.size() ? blockBounds(index) : ghostBounds();
+}
+
 juce::Rectangle<float> ChordRow::typingBounds(const std::size_t index) const
 {
-    const auto area = index < layout_.blocks.size() ? blockBounds(index) : ghostBounds();
+    const auto area = typedBlockBounds(index);
     const auto width = std::max(area.getWidth(), static_cast<float>(widthForFont(*this, Metrics::kMinTypingWidth)));
     const auto left = std::min(area.getX(), static_cast<float>(getWidth()) - width);
     return area.withX(std::max(0.0f, left)).withWidth(width);
+}
+
+ChordField::Placement ChordRow::fieldPlacement(const std::size_t index) const
+{
+    const auto field = typingBounds(index);
+    const auto block = typedBlockBounds(index);
+    // The field's lit edge goes in the gap under the block, so its well covers the block.
+    const auto bounds = field.withHeight(field.getHeight() + Metrics::kOutlineWidth);
+    const auto nameArea = blockNameArea(block, nameRoom(block).sidePadding).translated(-field.getX(), -field.getY());
+    return {.bounds = bounds.toNearestInt(), .nameArea = nameArea};
 }
 
 void ChordRow::openField(const std::size_t index)
@@ -748,8 +763,7 @@ void ChordRow::openField(const std::size_t index)
     }
     select(index < model_.section.slots.size() ? std::optional(index) : std::nullopt);
     scrollToShow(typingBounds(index));
-    field_.open(index, hasChordAt(index) ? model_.slotTexts[index].label : std::string{},
-                typingBounds(index).toNearestInt());
+    field_.open(index, hasChordAt(index) ? model_.slotTexts[index].label : std::string{}, fieldPlacement(index));
 }
 
 bool ChordRow::hasChordAt(const std::size_t index) const
@@ -1062,6 +1076,13 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     }
 }
 
+juce::Rectangle<float> ChordRow::blockNameArea(const juce::Rectangle<float> block, const float sidePadding) const
+{
+    return block.reduced(sidePadding, 0.0f)
+        .withTrimmedTop(scaledWidth(*this, Metrics::kChordBlockPadding))
+        .withHeight(scaledWidth(*this, Metrics::kChordBlockNameHeight));
+}
+
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
                               const NameRoom& room, const juce::Colour nameColour,
                               const juce::Colour numeralColour) const
@@ -1079,14 +1100,14 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
         paintTurnedName(g, text.name, area, room.turnedLength, fit->cut);
         return;
     }
-    auto content = area.reduced(room.sidePadding, 0.0f).withTrimmedTop(scaledWidth(*this, Metrics::kChordBlockPadding));
-    g.drawText(text.name, content.removeFromTop(scaledWidth(*this, Metrics::kChordBlockNameHeight)),
-               juce::Justification::centredLeft, fit->cut);
+    const auto nameArea = blockNameArea(area, room.sidePadding);
+    g.drawText(text.name, nameArea, juce::Justification::centredLeft, fit->cut);
     if (fit->numeral)
     {
-        content.removeFromTop(scaledWidth(*this, Metrics::kChordBlockNumeralGap));
+        const auto numeralTop = nameArea.getBottom() + scaledWidth(*this, Metrics::kChordBlockNumeralGap);
         g.setColour(numeralColour);
-        text.numeral.paint(g, content.withHeight(scaledWidth(*this, Metrics::kChordBlockNumeralHeight)),
+        text.numeral.paint(g,
+                           nameArea.withY(numeralTop).withHeight(scaledWidth(*this, Metrics::kChordBlockNumeralHeight)),
                            juce::Justification::centredLeft);
     }
 }

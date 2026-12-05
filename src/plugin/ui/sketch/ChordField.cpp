@@ -32,23 +32,33 @@ ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks)), 
     onTextChange = [this] { checkWhileTyping(); };
 }
 
-void ChordField::open(const std::size_t index, const std::string& opened, const juce::Rectangle<std::int32_t> bounds)
+void ChordField::open(const std::size_t index, const std::string& opened, const Placement& placement)
 {
     index_ = index;
     opened_ = opened;
     pause_.stopTimer();
     clearProblem();
     setText(textOf(opened_), juce::dontSendNotification);
-    place(bounds);
+    place(placement);
     setVisible(true);
     enterModalState();
     selectAll();
 }
 
-void ChordField::place(const juce::Rectangle<std::int32_t> bounds)
+void ChordField::place(const Placement& placement)
 {
-    setBounds(bounds);
-    applyFontToAllText(chordNameFont(*this));
+    setBounds(placement.bounds);
+    const auto font = chordNameFont(*this);
+    applyFontToAllText(font);
+    lineUpTextWith(placement.nameArea, font);
+}
+
+void ChordField::lineUpTextWith(const juce::Rectangle<float> nameArea, const juce::Font& font)
+{
+    // A block centres its name's whole line on the name area, and the line is taller than the area.
+    const auto lineTop = nameArea.getCentreY() - font.getHeight() / 2;
+    const auto border = getBorder();
+    setIndents(juce::roundToInt(nameArea.getX()) - border.getLeft(), juce::roundToInt(lineTop) - border.getTop());
 }
 
 void ChordField::commitQuietly()

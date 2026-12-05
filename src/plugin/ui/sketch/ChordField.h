@@ -27,10 +27,17 @@ class ChordField final : public juce::TextEditor
         std::function<void()> finished;
     };
 
+    struct Placement
+    {
+        juce::Rectangle<std::int32_t> bounds;
+        /// Where the typed block has its name, measured from the top left of ChordField::Placement::bounds.
+        juce::Rectangle<float> nameArea;
+    };
+
     explicit ChordField(Callbacks callbacks);
 
-    void open(std::size_t index, const std::string& opened, juce::Rectangle<std::int32_t> bounds);
-    void place(juce::Rectangle<std::int32_t> bounds);
+    void open(std::size_t index, const std::string& opened, const Placement& placement);
+    void place(const Placement& placement);
     void commitQuietly();
     void close();
     void closeUnlessCommitting();
@@ -47,6 +54,7 @@ class ChordField final : public juce::TextEditor
         Quietly
     };
 
+    void lineUpTextWith(juce::Rectangle<float> nameArea, const juce::Font& font);
     void commit(Commit how);
     void commitAfterThisClick();
     void checkWhileTyping();

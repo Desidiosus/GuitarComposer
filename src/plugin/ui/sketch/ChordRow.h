@@ -157,7 +157,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void showBlockMenu(std::size_t slot);
     [[nodiscard]] bool hasChordAt(std::size_t index) const;
     [[nodiscard]] bool canType(std::size_t index) const;
+    [[nodiscard]] juce::Rectangle<float> typedBlockBounds(std::size_t index) const;
     [[nodiscard]] juce::Rectangle<float> typingBounds(std::size_t index) const;
+    [[nodiscard]] ChordField::Placement fieldPlacement(std::size_t index) const;
     void openField(std::size_t index);
     void typeNext(std::size_t index);
     [[nodiscard]] bool draggedLeavesRest() const;
@@ -183,6 +185,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
+    [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
     void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, const NameRoom& room,
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
