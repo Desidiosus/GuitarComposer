@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/Theme.h"
 
+#include "BinaryData.h"
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/MenuLook.h"
 
@@ -61,6 +62,12 @@ juce::Path iconPath(const char* svgData, const std::int32_t size)
     path.applyTransform(juce::AffineTransform::translation(-canvas.getX(), -canvas.getY())
                             .scaled(1.0f / canvas.getWidth(), 1.0f / canvas.getHeight()));
     return path;
+}
+
+const juce::Path& blockIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
+    return kIcon;
 }
 
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Rectangle<float> area)

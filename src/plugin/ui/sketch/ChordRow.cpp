@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/ChordRow.h"
 
-#include "BinaryData.h"
 #include "engine/analysis/Beats.h"
 #include "plugin/ScrollRange.h"
 #include "plugin/sketch/ChordPlacement.h"
@@ -1186,11 +1185,10 @@ float ChordRow::insertButtonRadius(const PixelGrid& pixels) const
 
 void ChordRow::paintBlockedInsert(juce::Graphics& g, const float x) const
 {
-    static const auto kBlockedIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
     const auto button = fillInsertButton(g, x);
     g.setColour(paletteOf(*this).errorRed);
     paintInsertLine(g, x, button.getBottom(), kBarLineWidth);
-    fillIcon(g, kBlockedIcon, button);
+    fillIcon(g, blockIcon(), button);
 }
 
 void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const float top, const float width) const
