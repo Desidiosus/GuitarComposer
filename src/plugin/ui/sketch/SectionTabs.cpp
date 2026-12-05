@@ -353,9 +353,10 @@ void SectionTabs::relayout()
     const auto band = lineBandHeight();
     const auto height = tabHeight();
     viewport_.setScrollBarThickness(juce::roundToInt(band));
-    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height).toNearestInt());
+    const auto overlap = static_cast<float>(Metrics::kOpenSectionTabOverlap);
+    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + overlap).toNearestInt());
     add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
-    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height));
+    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height + overlap));
 }
 
 void SectionTabs::scrollToShow(const std::size_t index)
@@ -438,10 +439,9 @@ void SectionTabs::paint(juce::Graphics& g)
     if (fileHovering_)
     {
         g.setColour(palette.controlHover);
-        g.fillRoundedRectangle(getLocalBounds().toFloat(), Metrics::kCornerRadius);
+        g.fillRoundedRectangle(getLocalBounds().withTrimmedBottom(Metrics::kOpenSectionTabOverlap).toFloat(),
+                               Metrics::kCornerRadius);
     }
-    g.setColour(palette.tabLine);
-    g.fillRect(getLocalBounds().toFloat().removeFromBottom(Metrics::kOutlineWidth));
 }
 
 bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
@@ -480,17 +480,17 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     const auto& palette = paletteOf(*this);
     const auto& tab = model_.tabs[index];
     const bool open = tab.id == model_.open;
-    auto area = tabBounds(index);
-    if (!open)
-    {
-        area.removeFromBottom(Metrics::kOutlineWidth);
-    }
+    const auto area = open ? tabBounds(index).withTrimmedBottom(-static_cast<float>(Metrics::kOpenSectionTabOverlap))
+                           : tabBounds(index).withTrimmedBottom(Metrics::kOutlineWidth);
     const auto shape = topRoundedTab(area);
     const auto fill = tabFill(palette, model_, tab.id);
     g.setColour(fill);
     g.fillPath(shape);
-    g.setColour(palette.tabLine);
-    g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(Metrics::kOutlineWidth));
+    if (!open)
+    {
+        g.setColour(palette.tabLine);
+        g.strokePath(topRoundedEdge(outlineArea(area)), juce::PathStrokeType(Metrics::kOutlineWidth));
+    }
 
     const auto role = roleColour(palette, tab.role);
     const auto lineHeight = roleLineHeight();
