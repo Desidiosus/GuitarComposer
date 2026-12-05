@@ -41,6 +41,7 @@ class SectionDragButton final : public juce::Component, juce::Timer
     juce::Path icon_;
     bool canDrag_ = false;
     bool dragStarted_ = false;
+    bool pressed_ = false;
     bool dragging_ = false;
 };
 

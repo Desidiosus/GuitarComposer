@@ -66,12 +66,14 @@ std::int32_t SectionDragButton::preferredWidth() const
 void SectionDragButton::paint(juce::Graphics& g)
 {
     paintWordButton(g, *this, WordButtonStyle::Outlined, kDragLabel, icon_,
-                    {.enabled = canDrag_, .highlighted = isMouseOver(), .pressed = dragging_});
+                    {.enabled = canDrag_, .highlighted = isMouseOver(), .pressed = pressed_ || dragging_});
 }
 
 void SectionDragButton::mouseDown(const juce::MouseEvent&)
 {
     dragStarted_ = false;
+    pressed_ = true;
+    repaint();
 }
 
 void SectionDragButton::mouseDrag(const juce::MouseEvent& event)
@@ -88,6 +90,8 @@ void SectionDragButton::mouseDrag(const juce::MouseEvent& event)
 
 void SectionDragButton::mouseUp(const juce::MouseEvent&)
 {
+    pressed_ = false;
+    repaint();
     if (canDrag_ && !dragStarted_)
     {
         showStatus(kClickedStatus);
@@ -97,6 +101,7 @@ void SectionDragButton::mouseUp(const juce::MouseEvent&)
 
 void SectionDragButton::showDragEvent(const ClipDragEvent dragEvent)
 {
+    pressed_ = false;
     dragging_ = dragEvent == ClipDragEvent::Started;
     repaint();
     showStatus(statusOf(dragEvent));
