@@ -51,9 +51,8 @@ constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kLeftBehindAlpha = 0.3f;
 constexpr float kReplacedAlpha = 0.4f;
-constexpr float kLiftedAlpha = 0.85f;
-constexpr float kLiftedOverReplacedAlpha = 0.5f;
 constexpr float kLiftHeight = 6.0f;
+constexpr float kLiftedEdgeWidth = 2.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
@@ -151,6 +150,13 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, const BlockSh
     strokeInside(g, ring, ringRadius, ringWidth);
     g.setColour(palette.rosewood);
     strokeInside(g, ring.reduced(ringWidth), ringRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+}
+
+void paintLiftedEdge(juce::Graphics& g, const Palette& palette, const BlockShape& block, const PixelGrid& pixels)
+{
+    const auto edgeWidth = pixels.size(kLiftedEdgeWidth);
+    g.setColour(palette.rosewood);
+    g.fillRoundedRectangle(block.area.expanded(edgeWidth), block.cornerRadius + edgeWidth);
 }
 
 juce::Font blockNameFont(const juce::Component& component, const NameSize size, const bool rest)
@@ -867,7 +873,6 @@ void ChordRow::paintMove(juce::Graphics& g) const
     const auto& palette = paletteOf(*this);
     if (const auto replaced = replacedSlot())
     {
-        paintLifted(g, kLiftedOverReplacedAlpha);
         paintOutline(g, blockBounds(*replaced), palette.dropTarget);
     }
     else
@@ -876,15 +881,22 @@ void ChordRow::paintMove(juce::Graphics& g) const
         strokeDashedBox(g,
                         drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot),
                         pixelGridOf(g, *this));
-        paintLifted(g, kLiftedAlpha);
     }
+    paintLifted(g);
 }
 
-void ChordRow::paintLifted(juce::Graphics& g, const float alpha) const
+void ChordRow::paintLifted(juce::Graphics& g) const
 {
     const juce::Graphics::ScopedSaveState saved(g);
-    g.addTransform(juce::AffineTransform::translation(drag_.liftOffset, -kLiftHeight));
-    paintFadedBlock(g, drag_.slot, blockBounds(drag_.slot), alpha);
+    const auto pixels = pixelGridOf(g, *this);
+    g.addTransform(juce::AffineTransform::translation(snappedToPixel(drag_.liftOffset, 0.0f, pixels.scale),
+                                                      -snappedToPixel(kLiftHeight, 0.0f, pixels.scale)));
+    paintBlock(g, drag_.slot, blockBounds(drag_.slot), BlockLook::Lifted);
+}
+
+bool ChordRow::isDragSource(const std::size_t slot) const
+{
+    return drag_.kind == DragKind::Move && drag_.slot == slot;
 }
 
 void ChordRow::paintResizeLabel(juce::Graphics& g) const
@@ -994,7 +1006,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
             continue;
         }
         const bool replaced = slot == replacedSlot();
-        if (drag_.kind == DragKind::Move && drag_.slot == slot && !drag_.copying)
+        if (isDragSource(slot) && !drag_.copying)
         {
             paintFadedBlock(g, slot, *area, kLeftBehindAlpha);
         }
@@ -1004,7 +1016,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         }
         else
         {
-            paintBlock(g, slot, *area);
+            paintBlock(g, slot, *area, BlockLook::Normal);
         }
         if (replaced)
         {
@@ -1019,21 +1031,27 @@ void ChordRow::paintFadedBlock(juce::Graphics& g, const std::size_t slot, const 
     const juce::Graphics::ScopedSaveState saved(g);
     g.reduceClipRegion(area.expanded(kSelectionWidth).getSmallestIntegerContainer());
     g.beginTransparencyLayer(alpha);
-    paintBlock(g, slot, area);
+    paintBlock(g, slot, area, BlockLook::Normal);
     g.endTransparencyLayer();
 }
 
-void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area) const
+void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
+                          const BlockLook look) const
 {
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const BlockShape block{.area = onPixels(pixels, area),
                            .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
+    if (look == BlockLook::Lifted)
+    {
+        paintLiftedEdge(g, palette, block, pixels);
+    }
     const bool rest = !model_.section.slots[slot].chord;
     const auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
+    const bool ringed = look == BlockLook::Normal && selected_ == slot && !isDragSource(slot);
     g.setColour(colours.fill);
     g.fillRoundedRectangle(block.area, block.cornerRadius);
-    if (colours.outline && selected_ != slot)
+    if (colours.outline && !ringed)
     {
         g.setColour(*colours.outline);
         strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
@@ -1041,7 +1059,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     const auto room = nameRoom(block.area);
     paintBlockText(g, slot, block.area, room, colours.name, colours.numeral);
 
-    if (selected_ == slot)
+    if (ringed)
     {
         paintSelectionRing(g, palette, block, hasRingOutside(room.blockWidth, room.narrowWidth), pixels);
     }

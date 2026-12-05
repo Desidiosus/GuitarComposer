@@ -108,6 +108,12 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         bool operator==(const Hover&) const = default;
     };
 
+    enum class BlockLook : std::uint8_t
+    {
+        Normal,
+        Lifted
+    };
+
     struct BlockText
     {
         juce::String name;
@@ -162,7 +168,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void updateLanding();
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
-    void paintLifted(juce::Graphics& g, float alpha) const;
+    void paintLifted(juce::Graphics& g) const;
+    [[nodiscard]] bool isDragSource(std::size_t slot) const;
     void paintResizeLabel(juce::Graphics& g) const;
     [[nodiscard]] std::optional<Playhead> playhead() const;
     void repaintPlayhead();
@@ -174,7 +181,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
-    void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area) const;
+    void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
     void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, const NameRoom& room,
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
