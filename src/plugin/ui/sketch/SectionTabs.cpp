@@ -437,17 +437,6 @@ void SectionTabs::showHoverHint()
     setHint(strip_, {.label = label, .text = kTabHint});
 }
 
-void SectionTabs::paint(juce::Graphics& g)
-{
-    const auto& palette = paletteOf(*this);
-    if (fileHovering_)
-    {
-        g.setColour(palette.controlHover);
-        g.fillRoundedRectangle(getLocalBounds().withTrimmedBottom(Metrics::kOpenTabOverlap).toFloat(),
-                               Metrics::kCornerRadius);
-    }
-}
-
 bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
 {
     return firstMidiFile(files).has_value();
@@ -456,7 +445,7 @@ bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
 void SectionTabs::setFileHovering(const bool hovering)
 {
     fileHovering_ = hovering;
-    repaint();
+    add_.repaint();
 }
 
 void SectionTabs::fileDragEnter(const juce::StringArray&, const std::int32_t, const std::int32_t)
@@ -509,15 +498,31 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 
 void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
 {
+    const auto pixels = pixelGridOf(g, add_);
+    const auto tab = onPixels(pixels, area.withTrimmedBottom(Metrics::kOutlineWidth));
+    if (fileHovering_ && full())
+    {
+        paintBlockedAddTab(g, tab, pixels);
+        return;
+    }
     const auto& palette = paletteOf(*this);
-    const auto tab = tabOutlineArea(area.withTrimmedBottom(Metrics::kOutlineWidth), Metrics::kOutlineWidth);
+    const auto lineWidth = pixels.size(fileHovering_ ? Metrics::kDropLineWidth : Metrics::kOutlineWidth);
     const auto alpha = full() ? Metrics::kDisabledAlpha : 1.0f;
-    const bool bright = highlighted && !full();
+    const bool bright = (highlighted || fileHovering_) && !full();
     g.setColour((bright ? palette.bone : palette.tabLine).withMultipliedAlpha(alpha));
-    strokeDashed(g, topRoundedEdge(tab), Metrics::kOutlineWidth);
+    strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
     g.setColour((bright ? palette.bone : palette.parchment).withMultipliedAlpha(alpha));
     g.setFont(boldFont(*this));
     g.drawText(kAddLabel, tab, juce::Justification::centred);
+}
+
+void SectionTabs::paintBlockedAddTab(juce::Graphics& g, const juce::Rectangle<float> tab, const PixelGrid& pixels) const
+{
+    const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
+    g.setColour(paletteOf(*this).errorRed);
+    strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
+    const auto side = iconSideFor(*this, Metrics::kTabBlockIconSize);
+    fillIcon(g, blockIcon(), tab.withSizeKeepingCentre(side, side));
 }
 
 } // namespace guitarcomposer::plugin

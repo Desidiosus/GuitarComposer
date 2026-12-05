@@ -190,6 +190,8 @@ struct Metrics
     static constexpr std::int32_t kTabNameFieldMinWidth = 96;
     static constexpr std::int32_t kTabNameFieldHeight = 21;
     static constexpr std::int32_t kTabNameFieldInset = 2;
+    static constexpr float kDropLineWidth = 2.0f;
+    static constexpr float kTabBlockIconSize = 14.0f;
     static constexpr std::int32_t kScalesBarHeight = 44;
     static constexpr std::int32_t kColumnHeaderHeight = 21;
     static constexpr std::int32_t kSelectedRowBarWidth = 3;

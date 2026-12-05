@@ -30,6 +30,7 @@ juce::Path iconPath(const char* svgData, std::int32_t size);
 const juce::Path& blockIcon();
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);
+float iconSideFor(const juce::Component& component, float iconSize);
 /// Fills the largest square centred in \p area with rounded corners.
 void fillSwatch(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);

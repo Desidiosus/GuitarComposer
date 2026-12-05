@@ -77,6 +77,11 @@ void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Recta
     g.fillPath(icon, juce::AffineTransform::scale(side).translated(square.getPosition()));
 }
 
+float iconSideFor(const juce::Component& component, const float iconSize)
+{
+    return iconSize * Metrics::kIconCanvasScale * fontScaleOf(component);
+}
+
 void fillSwatch(const juce::Graphics& g, const juce::Rectangle<float> area)
 {
     const auto side = std::min(area.getWidth(), area.getHeight());

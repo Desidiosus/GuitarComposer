@@ -41,7 +41,7 @@ juce::Rectangle<float> paddedArea(const juce::Component& button, const WordButto
 
 float iconSideOf(const juce::Component& button)
 {
-    return Metrics::kWordButtonIconSize * Metrics::kIconCanvasScale * fontScaleOf(button);
+    return iconSideFor(button, Metrics::kWordButtonIconSize);
 }
 
 float iconSpaceOf(const juce::Component& button, const bool hasIcon)

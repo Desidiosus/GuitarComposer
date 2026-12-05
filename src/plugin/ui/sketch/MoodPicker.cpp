@@ -170,7 +170,7 @@ std::vector<juce::String> MoodPicker::shownWords() const
 
 float MoodPicker::pencilSide() const
 {
-    return Metrics::kMoodPencilSize * Metrics::kIconCanvasScale * fontScaleOf(*this);
+    return iconSideFor(*this, Metrics::kMoodPencilSize);
 }
 
 std::int32_t MoodPicker::preferredWidth() const

@@ -16,6 +16,8 @@
 namespace guitarcomposer::plugin
 {
 
+struct PixelGrid;
+
 inline constexpr auto kSectionsHintLabel = "Sections";
 
 struct SectionTab
@@ -62,7 +64,6 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
 
-    void paint(juce::Graphics& g) override;
     void resized() override;
     void lookAndFeelChanged() override;
 
@@ -136,6 +137,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     void commitRename();
     void paintTab(juce::Graphics& g, std::size_t index) const;
     void paintAddTab(juce::Graphics& g, juce::Rectangle<float> area, bool highlighted) const;
+    void paintBlockedAddTab(juce::Graphics& g, juce::Rectangle<float> tab, const PixelGrid& pixels) const;
 
     Callbacks callbacks_;
     SectionTabsModel model_;
