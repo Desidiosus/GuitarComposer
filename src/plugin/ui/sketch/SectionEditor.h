@@ -61,7 +61,6 @@ class SectionEditor final : public juce::Component
     ValueMenu<GridStep> grid_;
     SectionDragButton drag_;
     PlaybackButtons playback_;
-    juce::Label dragStatus_;
     ChordRow row_;
     HoverScrollViewport viewport_;
     std::optional<sketch::SectionId> shownSection_;

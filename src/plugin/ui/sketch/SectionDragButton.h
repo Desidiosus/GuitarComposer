@@ -3,6 +3,7 @@
 
 #include "plugin/midi/MidiClip.h"
 #include "plugin/ui/ClipDrag.h"
+#include "plugin/ui/components/ErrorPopup.h"
 
 #include <cstdint>
 #include <functional>
@@ -25,8 +26,6 @@ class SectionDragButton final : public juce::Component, juce::Timer
     void setCanDrag(bool canDrag);
     [[nodiscard]] std::int32_t preferredWidth() const;
 
-    std::function<void(const juce::String&)> onError;
-
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent& event) override;
@@ -43,6 +42,7 @@ class SectionDragButton final : public juce::Component, juce::Timer
     bool dragStarted_ = false;
     bool pressed_ = false;
     bool dragging_ = false;
+    ErrorPopup popup_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -93,18 +93,12 @@ void SectionDragButton::showDragEvent(const ClipDragEvent dragEvent)
 void SectionDragButton::timerCallback()
 {
     stopTimer();
-    if (onError)
-    {
-        onError({});
-    }
+    popup_.dismiss();
 }
 
 void SectionDragButton::showError(const juce::String& text)
 {
-    if (onError)
-    {
-        onError(text);
-    }
+    popup_.show(*this, text, PopupEdge::Right);
     startTimer(kErrorShownMs);
 }
 

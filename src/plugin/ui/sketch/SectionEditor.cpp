@@ -79,10 +79,6 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     };
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
 
-    dragStatus_.setBorderSize({});
-    dragStatus_.setJustificationType(juce::Justification::centredLeft);
-    drag_.onError = [this](const juce::String& error) { dragStatus_.setText(error, juce::dontSendNotification); };
-
     viewport_.setViewedComponent(&row_, false);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(ideas_);
@@ -94,7 +90,6 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     addAndMakeVisible(grid_);
     addAndMakeVisible(drag_);
     addAndMakeVisible(playback_);
-    addAndMakeVisible(dragStatus_);
     addAndMakeVisible(viewport_);
 }
 
@@ -181,7 +176,7 @@ void SectionEditor::paint(juce::Graphics& g)
 
 void SectionEditor::lookAndFeelChanged()
 {
-    for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_, &dragStatus_})
+    for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_})
     {
         label->setFont(textFont(*this));
         label->setColour(juce::Label::textColourId, paletteOf(*this).parchment);
@@ -210,8 +205,6 @@ void SectionEditor::resized()
     placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
     toolbar.removeFromRight(Metrics::kToolbarGap);
     placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
-    toolbar.removeFromRight(Metrics::kToolbarGap);
-    dragStatus_.setBounds(toolbar);
     area.removeFromTop(Metrics::kGap);
     viewport_.setBounds(area);
     row_.setVisibleWidth(area.getWidth());
