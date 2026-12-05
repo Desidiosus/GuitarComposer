@@ -52,6 +52,7 @@ constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kFadedFillShare = 0.4f;
 constexpr float kLiftHeight = 6.0f;
 constexpr float kLiftedEdgeWidth = 2.0f;
+constexpr float kLandingLineWidth = 2.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr float kLabelPadding = 6.0f;
@@ -62,12 +63,11 @@ float scaledWidth(const juce::Component& component, const std::int32_t width)
     return static_cast<float>(widthForFont(component, width));
 }
 
-void strokeDashedBox(const juce::Graphics& g, const juce::Rectangle<float> area, const PixelGrid& pixels,
-                     const float cornerRadius = Metrics::kCornerRadius)
+void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
+                        const float lineWidth)
 {
-    const float lineWidth = pixels.size(Metrics::kOutlineWidth);
     juce::Path outline;
-    outline.addRoundedRectangle(onPixels(pixels, area).reduced(lineWidth / 2), cornerRadius - lineWidth / 2);
+    outline.addRoundedRectangle(area.reduced(lineWidth / 2), cornerRadius - lineWidth / 2);
     strokeDashed(g, outline, lineWidth);
 }
 
@@ -114,15 +114,9 @@ void paintAddMarker(juce::Graphics& g, const juce::Component& component, const A
     }
     else
     {
-        strokeDashedBox(g, area, pixels, marker.cornerRadius);
+        strokeDashedInside(g, area, marker.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
     fillPlus(g, area.getCentre(), marker.plusLength, pixels.size(kPlusLineWidth * marker.plusLineScale), pixels);
-}
-
-void paintOutline(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Colour colour)
-{
-    g.setColour(colour);
-    g.drawRoundedRectangle(area, Metrics::kCornerRadius, kSelectionWidth);
 }
 
 ChordColours restColours(const Palette& palette)
@@ -138,6 +132,24 @@ struct BlockShape
     juce::Rectangle<float> area;
     float cornerRadius = 0.0f;
 };
+
+BlockShape blockShapeOn(const PixelGrid& pixels, const juce::Rectangle<float> area)
+{
+    return {.area = onPixels(pixels, area), .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
+}
+
+// The ground-coloured line under the dashes keeps them visible on any fill.
+void paintLandingMark(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
+{
+    const auto& palette = paletteOf(component);
+    const auto pixels = pixelGridOf(g, component);
+    const auto block = blockShapeOn(pixels, area);
+    const auto lineWidth = pixels.size(kLandingLineWidth);
+    g.setColour(palette.rosewood);
+    strokeInside(g, block.area, block.cornerRadius, lineWidth);
+    g.setColour(palette.bone);
+    strokeDashedInside(g, block.area, block.cornerRadius, lineWidth);
+}
 
 ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
 {
@@ -877,17 +889,10 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    const auto& palette = paletteOf(*this);
-    if (const auto replaced = replacedSlot())
+    if (!replacedSlot())
     {
-        paintOutline(g, blockBounds(*replaced), palette.dropTarget);
-    }
-    else
-    {
-        g.setColour(palette.dropTarget);
-        strokeDashedBox(g,
-                        drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot),
-                        pixelGridOf(g, *this));
+        paintLandingMark(
+            g, *this, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
     }
     paintLifted(g);
 }
@@ -1017,7 +1022,7 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         paintBlock(g, slot, *area, faded ? BlockLook::Faded : BlockLook::Normal);
         if (replaced)
         {
-            paintOutline(g, *area, paletteOf(*this).dropTarget);
+            paintLandingMark(g, *this, *area);
         }
     }
 }
@@ -1027,8 +1032,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 {
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
-    const BlockShape block{.area = onPixels(pixels, area),
-                           .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
+    const auto block = blockShapeOn(pixels, area);
     if (look == BlockLook::Lifted)
     {
         paintLiftedEdge(g, palette, block, pixels);

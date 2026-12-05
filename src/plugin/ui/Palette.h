@@ -84,7 +84,6 @@ struct Palette
     juce::Colour umberOutline;
     juce::Colour restOutline;
     juce::Colour selectionRing;
-    juce::Colour dropTarget;
     juce::Colour pastSectionShade;
     juce::Colour errorRed;
     juce::Colour closedTab;
