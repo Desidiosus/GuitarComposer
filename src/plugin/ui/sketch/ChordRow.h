@@ -111,6 +111,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     enum class BlockLook : std::uint8_t
     {
         Normal,
+        Faded,
         Lifted
     };
 
@@ -180,7 +181,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintRuler(juce::Graphics& g) const;
     void paintBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
-    void paintFadedBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, float alpha) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
     void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, const NameRoom& room,
                         juce::Colour nameColour, juce::Colour numeralColour) const;

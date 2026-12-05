@@ -49,8 +49,7 @@ constexpr float kAddButtonMinScale = 1.1f;
 constexpr float kRulerTextInset = 5.0f;
 constexpr float kGhostFillAlpha = 0.35f;
 constexpr float kHotGhostFillAlpha = 0.6f;
-constexpr float kLeftBehindAlpha = 0.3f;
-constexpr float kReplacedAlpha = 0.4f;
+constexpr float kFadedFillShare = 0.4f;
 constexpr float kLiftHeight = 6.0f;
 constexpr float kLiftedEdgeWidth = 2.0f;
 constexpr std::int32_t kAutoScrollEdge = 30;
@@ -139,6 +138,14 @@ struct BlockShape
     juce::Rectangle<float> area;
     float cornerRadius = 0.0f;
 };
+
+ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
+{
+    return {.fill = palette.well.interpolatedWith(colours.fill, kFadedFillShare),
+            .name = palette.bone,
+            .numeral = palette.bone,
+            .outline = colours.outline};
+}
 
 void paintSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
                         const PixelGrid& pixels)
@@ -1006,33 +1013,13 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
             continue;
         }
         const bool replaced = slot == replacedSlot();
-        if (isDragSource(slot) && !drag_.copying)
-        {
-            paintFadedBlock(g, slot, *area, kLeftBehindAlpha);
-        }
-        else if (replaced && hasChordAt(slot))
-        {
-            paintFadedBlock(g, slot, *area, kReplacedAlpha);
-        }
-        else
-        {
-            paintBlock(g, slot, *area, BlockLook::Normal);
-        }
+        const bool faded = (isDragSource(slot) && !drag_.copying) || (replaced && hasChordAt(slot));
+        paintBlock(g, slot, *area, faded ? BlockLook::Faded : BlockLook::Normal);
         if (replaced)
         {
             paintOutline(g, *area, paletteOf(*this).dropTarget);
         }
     }
-}
-
-void ChordRow::paintFadedBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
-                               const float alpha) const
-{
-    const juce::Graphics::ScopedSaveState saved(g);
-    g.reduceClipRegion(area.expanded(kSelectionWidth).getSmallestIntegerContainer());
-    g.beginTransparencyLayer(alpha);
-    paintBlock(g, slot, area, BlockLook::Normal);
-    g.endTransparencyLayer();
 }
 
 void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
@@ -1047,7 +1034,11 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
         paintLiftedEdge(g, palette, block, pixels);
     }
     const bool rest = !model_.section.slots[slot].chord;
-    const auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
+    auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
+    if (look == BlockLook::Faded)
+    {
+        colours = fadedColours(palette, colours);
+    }
     const bool ringed = look == BlockLook::Normal && selected_ == slot && !isDragSource(slot);
     g.setColour(colours.fill);
     g.fillRoundedRectangle(block.area, block.cornerRadius);
