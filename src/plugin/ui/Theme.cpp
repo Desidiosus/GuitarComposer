@@ -175,9 +175,14 @@ void centreTextVertically(juce::TextEditor& editor, const juce::Justification ju
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body)
 {
+    paintPopupBody(g, palette, body, palette.popupOutline);
+}
+
+void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body, const juce::Colour outline)
+{
     g.setColour(palette.barBottom);
     g.fillPath(body);
-    g.setColour(palette.popupOutline);
+    g.setColour(outline);
     g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));
 }
 

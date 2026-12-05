@@ -652,7 +652,7 @@ void SketchView::keepSectionChoices(SketchViewState& state)
 
 void SketchView::showImportProblem(const juce::String& message)
 {
-    importProblem_.show(editor_, message);
+    importProblem_.showWithoutNotch(editor_, message);
     importProblemTimeout_.startTimer(kImportProblemShownMs);
 }
 

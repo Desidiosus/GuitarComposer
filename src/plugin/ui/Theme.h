@@ -47,6 +47,7 @@ void leaveFocusAlone(juce::Component& component);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
+void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body, juce::Colour outline);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                juce::Rectangle<std::int32_t> area);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/ErrorPopup.h"
 
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/PopupRectOf.h"
 
@@ -12,9 +13,6 @@ namespace guitarcomposer::plugin
 
 namespace
 {
-
-constexpr std::int32_t kPadding = 10;
-constexpr float kFillDarkening = 0.75f;
 
 juce::Rectangle<std::int32_t> visibleAreaIn(const juce::Component& host, const juce::Component& anchor)
 {
@@ -56,7 +54,19 @@ ErrorPopup::ErrorPopup()
 
 ErrorPopup::~ErrorPopup() = default;
 
-void ErrorPopup::show(Component& anchor, const juce::String& message)
+void ErrorPopup::show(Component& field, const juce::String& message)
+{
+    notched_ = true;
+    open(field, message);
+}
+
+void ErrorPopup::showWithoutNotch(Component& anchor, const juce::String& message)
+{
+    notched_ = false;
+    open(anchor, message);
+}
+
+void ErrorPopup::open(Component& anchor, const juce::String& message)
 {
     message_ = message;
     if (anchor_ != &anchor)
@@ -96,26 +106,58 @@ void ErrorPopup::place()
         return;
     }
 
-    const auto font = smallFont(anchor);
-    const std::int32_t width = textWidth(font, message_) + 2 * widthForFont(anchor, kPadding);
-    const std::int32_t height = juce::roundToInt(font.getHeight()) + widthForFont(anchor, kPadding);
-    const auto bounds = placeUnderField(popupRectOf(visible), width, height, PopupEdge::Left, Metrics::kErrorPopupGap,
-                                        popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
-    setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+    const std::int32_t padding =
+        widthForFont(anchor, Metrics::kErrorPopupPadding) + static_cast<std::int32_t>(Metrics::kOutlineWidth);
+    const auto field = popupRectOf(visible);
+    const auto body =
+        placeUnderField(field, textWidth(textFont(anchor), message_) + 2 * padding,
+                        widthForFont(anchor, Metrics::kErrorPopupHeight), PopupEdge::Left, Metrics::kErrorPopupGap,
+                        popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
+    notch_ = notchTowards(field, body, Metrics::kNotchWidth, Metrics::kNotchStart);
+    const auto bodyArea = rectangleOf(body);
+    const auto bounds =
+        popupShadowArea(bodyArea.toFloat())
+            .getSmallestIntegerContainer()
+            .getUnion(bodyArea.expanded(0, Metrics::kNotchHeight + static_cast<std::int32_t>(Metrics::kOutlineWidth)));
+    body_ = bodyArea - bounds.getPosition();
+    setBounds(bounds);
     setVisible(true);
+}
+
+juce::Path ErrorPopup::notchPath() const
+{
+    const auto body = body_.toFloat();
+    const auto left = body.getX() + static_cast<float>(notch_.x);
+    const auto width = static_cast<float>(Metrics::kNotchWidth);
+    // The base reaches over the body's outline, so the outline doesn't cross the notch.
+    const auto base = body.getY() + Metrics::kOutlineWidth;
+    const auto tip = body.getY() + Metrics::kOutlineWidth / 2 - static_cast<float>(Metrics::kNotchHeight);
+    juce::Path notch;
+    notch.startNewSubPath(left, base);
+    notch.lineTo(left + width / 2, tip);
+    notch.lineTo(left + width, base);
+    if (notch_.pointsDown)
+    {
+        notch.applyTransform(juce::AffineTransform::scale(1.0f, -1.0f, 0.0f, body.getCentreY()));
+    }
+    return notch;
 }
 
 void ErrorPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    const auto area = getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2);
-    g.setColour(palette.errorRed.interpolatedWith(palette.ebony, kFillDarkening));
-    g.fillRoundedRectangle(area, Metrics::kCornerRadius);
-    g.setColour(palette.errorRed);
-    g.drawRoundedRectangle(area, Metrics::kCornerRadius, Metrics::kOutlineWidth);
+    const auto body = body_.toFloat();
+    paintPopupShadow(g, palette, body);
+    juce::Path outline;
+    outline.addRoundedRectangle(body.reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
+    paintPopupBody(g, palette, outline, palette.errorRed);
+    if (notched_)
+    {
+        paintPopupBody(g, palette, notchPath(), palette.errorRed);
+    }
     g.setColour(palette.bone);
-    g.setFont(smallFont(*this));
-    g.drawText(message_, getLocalBounds(), juce::Justification::centred, false);
+    g.setFont(textFont(*this));
+    g.drawText(message_, body_, juce::Justification::centred, false);
 }
 
 } // namespace guitarcomposer::plugin

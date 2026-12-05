@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/ui/components/SiblingShadow.h"
+#include "plugin/ui/components/PopupPlacement.h"
 
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -16,7 +16,8 @@ class ErrorPopup final : public juce::Component
     ErrorPopup();
     ~ErrorPopup() override;
 
-    void show(Component& anchor, const juce::String& message);
+    void show(Component& field, const juce::String& message);
+    void showWithoutNotch(Component& anchor, const juce::String& message);
     void dismiss();
 
     void paint(juce::Graphics& g) override;
@@ -37,12 +38,16 @@ class ErrorPopup final : public juce::Component
         std::function<void()> changed_;
     };
 
+    void open(Component& anchor, const juce::String& message);
     void place();
+    [[nodiscard]] juce::Path notchPath() const;
 
     juce::String message_;
     SafePointer<Component> anchor_;
     std::unique_ptr<AnchorWatcher> watcher_;
-    SiblingShadow shadow_{*this, kPopupShadowStyle};
+    bool notched_ = true;
+    juce::Rectangle<std::int32_t> body_;
+    PopupNotch notch_;
 };
 
 } // namespace guitarcomposer::plugin

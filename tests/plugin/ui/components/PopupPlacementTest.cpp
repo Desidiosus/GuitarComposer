@@ -104,3 +104,31 @@ TEST_CASE("an import message opens under the section panel", "[popup]")
     CHECK(popup.x == kPanel.x);
     CHECK(popup.y == kPanel.y + kPanel.height + Metrics::kErrorPopupGap);
 }
+
+TEST_CASE("a notch starts near the left of a popup lined up with its field", "[popup]")
+{
+    CHECK(notchTowards(kField, placeError(kField), Metrics::kNotchWidth, Metrics::kNotchStart) ==
+          PopupNotch{.x = Metrics::kNotchStart, .pointsDown = false});
+}
+
+TEST_CASE("a notch points down from a popup above its field", "[popup]")
+{
+    const auto low = fieldAt(600, 760);
+    CHECK(notchTowards(low, placeError(low), Metrics::kNotchWidth, Metrics::kNotchStart).pointsDown);
+}
+
+TEST_CASE("a pushed-in popup has its notch under the middle of the field", "[popup]")
+{
+    const auto field = fieldAt(1100, 100);
+    const auto popup = placeError(field);
+    const auto notch = notchTowards(field, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
+    CHECK(popup.x + notch.x + Metrics::kNotchWidth / 2 == field.x + kFieldWidth / 2);
+}
+
+TEST_CASE("a notch stays clear of the popup's corners", "[popup]")
+{
+    const auto edgeField = fieldAt(kWindow.width - kFieldWidth / 4, 100);
+    const auto popup = placeError(edgeField);
+    const auto notch = notchTowards(edgeField, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
+    CHECK(notch.x + Metrics::kNotchWidth == popup.width - Metrics::kNotchStart);
+}

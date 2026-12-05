@@ -99,6 +99,10 @@ struct Metrics
     static constexpr std::int32_t kSidePanelWidth = 44;
     static constexpr std::int32_t kErrorPopupGap = 7;
     static constexpr std::int32_t kErrorPopupHeight = 28;
+    static constexpr std::int32_t kErrorPopupPadding = 10;
+    static constexpr std::int32_t kNotchWidth = 12;
+    static constexpr std::int32_t kNotchHeight = 6;
+    static constexpr std::int32_t kNotchStart = 16;
     static constexpr std::int32_t kFretRowHeight = 26;
     static constexpr std::int32_t kNutColumnWidth = 34;
     static constexpr std::int32_t kNoteCellWidth = 26;

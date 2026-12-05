@@ -51,7 +51,7 @@ void FieldPopup::place()
     const std::int32_t width = content_->getWidth() + 2 * kContentInset;
     const std::int32_t height = content_->getHeight() + 2 * kContentInset;
     const auto bounds = placeUnderField(field, width, height, edge_, gap_, popupRectOf(host.getLocalBounds()));
-    setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+    setBounds(rectangleOf(bounds));
 }
 
 void FieldPopup::close()
