@@ -402,8 +402,11 @@ void FretboardBoard::paint(juce::Graphics& g)
     paintNeckShadow(g, palette, neck);
     paintNotes(g, pixels);
     paintCapoBar(g, pixels);
-    paintInlays(g, pixels);
-    paintFretNumbers(g);
+    if (g.clipRegionIntersects(getLocalBounds().withTop(boardHeight())))
+    {
+        paintInlays(g, pixels);
+        paintFretNumbers(g);
+    }
 }
 
 juce::Rectangle<float> FretboardBoard::neckArea(const PixelGrid& pixels) const
