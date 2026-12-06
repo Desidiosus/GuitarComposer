@@ -5,21 +5,21 @@
 
 using namespace guitarcomposer::guitar;
 
-TEST_CASE("Toggling a chosen difficulty leaves it out")
+TEST_CASE("toggling a chosen difficulty leaves it out", "[difficulty]")
 {
     const auto chosen = DifficultySet::of({Difficulty::Easy, Difficulty::Hard});
 
     CHECK(chosen.toggled(Difficulty::Hard) == DifficultySet::of({Difficulty::Easy}));
 }
 
-TEST_CASE("Toggling a difficulty that isn't chosen adds it")
+TEST_CASE("toggling a difficulty that isn't chosen adds it", "[difficulty]")
 {
     const auto chosen = DifficultySet::of({Difficulty::Easy});
 
     CHECK(chosen.toggled(Difficulty::VeryHard) == DifficultySet::of({Difficulty::Easy, Difficulty::VeryHard}));
 }
 
-TEST_CASE("The last chosen difficulty stays chosen")
+TEST_CASE("the last chosen difficulty stays chosen", "[difficulty]")
 {
     const auto chosen = DifficultySet::of({Difficulty::Medium});
 
