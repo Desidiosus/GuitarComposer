@@ -505,6 +505,7 @@ SketchViewState SketchView::readViewState() const
                                    .open = {},
                                    .selected = {},
                                    .colour = {},
+                                   .scaleRanking = {},
                                    .songMeter = {}};
         });
     state.profile = processor_.profileWith(state.hand);
@@ -512,6 +513,7 @@ SketchViewState SketchView::readViewState() const
     state.open = processor_.openSection();
     state.scale = songScaleOf(*state.sketch);
     state.colour = processor_.scaleColour();
+    state.scaleRanking = processor_.scaleRanking();
     state.songMeter = processor_.songMeter();
     return state;
 }

@@ -46,7 +46,7 @@ ScalesPanel& ScaleChoices::panel()
 
 void ScaleChoices::show(const SketchViewState& state)
 {
-    auto existing = existingSections(rankedBy_, *state.sketch);
+    auto existing = existingSections(state.scaleRanking, *state.sketch);
     const bool rankedByChanged = existing != rankedBy_;
     rankedBy_ = std::move(existing);
     const bool rowsChanged = !state_ || rankedByChanged || rerankedByChords(state);
@@ -70,6 +70,7 @@ void ScaleChoices::detectFrom(std::vector<sketch::SectionId> sections)
     {
         return;
     }
+    processor_.setScaleRanking(sections);
     rankedBy_ = std::move(sections);
     setSongScale(kDetectScaleStep, *scale);
     showRows();

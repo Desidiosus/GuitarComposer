@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -415,6 +416,17 @@ void GuitarComposerProcessor::setScaleColour(const ScaleColour colour)
     changeSaved([&] { return std::exchange(scaleColour_, colour) != colour; });
 }
 
+std::vector<sketch::SectionId> GuitarComposerProcessor::scaleRanking() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return scaleRanking_;
+}
+
+void GuitarComposerProcessor::setScaleRanking(const std::vector<sketch::SectionId>& sections)
+{
+    changeSaved([&] { return std::exchange(scaleRanking_, sections) != sections; });
+}
+
 void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
 {
     if (previewSound_.exchange(enabled) != enabled)
@@ -480,6 +492,7 @@ PluginState GuitarComposerProcessor::currentState() const
     state.sketch = session_.sketch();
     state.openSection = session_.openSection();
     state.scaleColour = scaleColour_;
+    state.scaleRanking = scaleRanking_;
     state.loopSection = loopSection_.load();
     state.followHost = followHost_.load();
     state.internalBpm = internalBpm_.load();
@@ -494,6 +507,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
         instrument_ = std::move(state.instrument);
         session_.reset(std::move(state.sketch), state.openSection);
         scaleColour_ = state.scaleColour;
+        scaleRanking_ = std::move(state.scaleRanking);
         previewSound_.store(state.previewSound);
         loopSection_.store(state.loopSection);
         followHost_.store(state.followHost);

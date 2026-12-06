@@ -28,6 +28,7 @@ struct SketchViewState
     sketch::SectionId open{};
     std::vector<sketch::SectionId> selected;
     ScaleColour colour = kDefaultScaleColour;
+    std::vector<sketch::SectionId> scaleRanking;
     analysis::Meter songMeter;
 
     bool operator==(const SketchViewState&) const = default;

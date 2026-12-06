@@ -13,6 +13,7 @@
 #include <juce_data_structures/juce_data_structures.h>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -24,6 +25,7 @@ inline const juce::Identifier kFormatVersion{"formatVersion"};
 inline const juce::Identifier kPreviewSound{"previewSound"};
 inline const juce::Identifier kOpenSection{"openSection"};
 inline const juce::Identifier kScaleColour{"scaleColour"};
+inline const juce::Identifier kScaleRanking{"scaleRanking"};
 inline const juce::Identifier kLoopSection{"loopSection"};
 inline const juce::Identifier kFollowHost{"followHost"};
 inline const juce::Identifier kInternalTempo{"internalTempo"};
@@ -40,6 +42,7 @@ struct PluginState
     sketch::Sketch sketch;
     sketch::SectionId openSection{};
     ScaleColour scaleColour = kDefaultScaleColour;
+    std::vector<sketch::SectionId> scaleRanking;
     bool loopSection = false;
     bool followHost = true;
     double internalBpm = kDefaultInternalBpm;

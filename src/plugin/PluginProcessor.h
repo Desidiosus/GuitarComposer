@@ -30,6 +30,7 @@
 #include <optional>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -90,6 +91,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching colours is not an undo step.
     ScaleColour scaleColour() const;
     void setScaleColour(ScaleColour colour);
+    /// Empty means every section. The list can name deleted sections.
+    /// Saved with the project. Changing it is not an undo step.
+    std::vector<sketch::SectionId> scaleRanking() const;
+    void setScaleRanking(const std::vector<sketch::SectionId>& sections);
     void playSection() { sectionPlayer_.requestPlay(); }
     void stopSection() { sectionPlayer_.requestStop(); }
     bool sectionPlaying() const { return sectionPlayer_.playing(); }
@@ -175,6 +180,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     SongInstrument instrument_;
     ProjectSession session_;
     ScaleColour scaleColour_{};
+    std::vector<sketch::SectionId> scaleRanking_;
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;

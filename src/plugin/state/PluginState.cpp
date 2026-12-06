@@ -2,10 +2,13 @@
 #include "plugin/state/PluginState.h"
 
 #include "engine/math/FloatCompare.h"
+#include "plugin/sketch/SectionSelection.h"
 #include "plugin/state/SketchState.h"
 #include "plugin/state/StateValues.h"
 
 #include <cstdint>
+#include <ranges>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -58,6 +61,19 @@ void restoreTransport(const juce::ValueTree& saved, PluginState& state)
     }
 }
 
+std::vector<sketch::SectionId> restoreScaleRanking(const juce::var& saved, const sketch::Sketch& sketch)
+{
+    std::vector<sketch::SectionId> ranking;
+    for (const auto& token : spaceSeparated(saved.toString()))
+    {
+        if (const auto id = sectionIdFrom(token))
+        {
+            ranking.push_back(*id);
+        }
+    }
+    return existingSections(ranking, sketch);
+}
+
 } // namespace
 
 PluginState newProjectState()
@@ -80,6 +96,11 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
     if (state.scaleColour != kDefaultScaleColour)
     {
         writeChoice(tree, ids::kScaleColour, kScaleColourIds, state.scaleColour);
+    }
+    if (!state.scaleRanking.empty())
+    {
+        tree.setProperty(ids::kScaleRanking, spaceJoined(state.scaleRanking | std::views::transform(sectionIdText)),
+                         nullptr);
     }
     if (state.loopSection)
     {
@@ -116,6 +137,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
         state.openSection = *open;
     }
     state.scaleColour = findChoice(saved.getProperty(ids::kScaleColour), kScaleColourIds).value_or(kDefaultScaleColour);
+    state.scaleRanking = restoreScaleRanking(saved.getProperty(ids::kScaleRanking), state.sketch);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
         state.loopSection = loopSection;

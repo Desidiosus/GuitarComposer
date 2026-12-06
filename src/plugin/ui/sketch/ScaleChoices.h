@@ -50,7 +50,6 @@ class ScaleChoices
     ScalesPanel panel_;
     std::optional<SketchViewState> state_;
     theory::ScaleFilters filters_;
-    // View state, outside undo and not saved.
     std::vector<sketch::SectionId> rankedBy_;
     std::optional<std::vector<sketch::SketchChord>> rankedChords_;
 };

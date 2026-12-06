@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
+#include <vector>
 
 using namespace guitarcomposer::plugin;
 using Catch::Matchers::WithinAbs;
@@ -123,6 +124,31 @@ TEST_CASE("triads is not saved as a scale colour", "[state]")
     CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleColour"));
 }
 
+TEST_CASE("the scale ranking sections load back", "[state]")
+{
+    PluginState state;
+    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    state.scaleRanking = {state.sketch.sections[2].id, state.sketch.sections[0].id};
+
+    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRanking == state.scaleRanking);
+}
+
+TEST_CASE("a deleted section is left out of the loaded scale ranking", "[state]")
+{
+    PluginState state;
+    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    state.scaleRanking = {state.sketch.sections[0].id, state.sketch.sections[1].id};
+    const auto kept = state.sketch.sections[0].id;
+    state.sketch.sections.erase(state.sketch.sections.begin() + 1);
+
+    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRanking == std::vector{kept});
+}
+
+TEST_CASE("a state without a scale ranking ranks by every section", "[state]")
+{
+    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleRanking.empty());
+}
+
 TEST_CASE("the section loop round-trips through the saved state", "[state]")
 {
     PluginState state;
@@ -154,9 +180,10 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
     state.openSection = state.sketch.sections.front().id;
     state.scaleColour = ScaleColour::SecondInversion;
+    state.scaleRanking = {state.openSection};
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
           R"(<GuitarComposerState formatVersion="4" previewSound="0" openSection="00000000000004d2")"
-          R"( scaleColour="second-inversion">)"
+          R"( scaleColour="second-inversion" scaleRanking="00000000000004d2">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
           R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
 }
