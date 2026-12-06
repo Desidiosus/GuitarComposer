@@ -19,11 +19,6 @@ const juce::Path& checkIcon()
     return kIcon;
 }
 
-void strokeInside(juce::Graphics& g, const juce::Rectangle<float> area, const float radius, const float width)
-{
-    g.drawRoundedRectangle(area.reduced(width / 2), radius - width / 2, width);
-}
-
 } // namespace
 
 CheckRow::CheckRow(const juce::String& label) : Button(label)
