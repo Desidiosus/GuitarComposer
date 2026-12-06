@@ -22,12 +22,12 @@ struct SoftShadow
     float blur = 0.0f;
 };
 
-const SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
-const SoftShadow kSidePanelShadow{.offset = {2.0f, 0.0f}, .blur = 6.0f};
-const SoftShadow kNeckShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
-const SoftShadow kFieldShadow{.offset = {0.0f, 2.0f}, .blur = 3.0f};
-const SoftShadow kCheckBoxShadow{.offset = {0.0f, 1.0f}, .blur = 2.0f};
-const SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
+constexpr SoftShadow kBarShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+constexpr SoftShadow kSidePanelShadow{.offset = {2.0f, 0.0f}, .blur = 6.0f};
+constexpr SoftShadow kNeckShadow{.offset = {0.0f, 2.0f}, .blur = 6.0f};
+constexpr SoftShadow kFieldShadow{.offset = {0.0f, 2.0f}, .blur = 3.0f};
+constexpr SoftShadow kCheckBoxShadow{.offset = {0.0f, 1.0f}, .blur = 2.0f};
+constexpr SoftShadow kPopupShadow{.offset = {0.0f, 8.0f}, .blur = 24.0f};
 
 // A CSS blur of n pixels is a Gaussian with a standard deviation of n / 2.
 constexpr float kSigmaPerBlur = 0.5f;

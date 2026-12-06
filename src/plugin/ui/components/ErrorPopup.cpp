@@ -129,14 +129,14 @@ juce::Path ErrorPopup::notchPath() const
 {
     const auto body = body_.toFloat();
     const auto left = body.getX() + static_cast<float>(notch_.x);
-    const auto width = static_cast<float>(Metrics::kNotchWidth);
+    constexpr auto kWidth = static_cast<float>(Metrics::kNotchWidth);
     // The base reaches over the body's outline, so the outline doesn't cross the notch.
     const auto base = body.getY() + Metrics::kOutlineWidth;
     const auto tip = body.getY() + Metrics::kOutlineWidth / 2 - static_cast<float>(Metrics::kNotchHeight);
     juce::Path notch;
     notch.startNewSubPath(left, base);
-    notch.lineTo(left + width / 2, tip);
-    notch.lineTo(left + width, base);
+    notch.lineTo(left + kWidth / 2, tip);
+    notch.lineTo(left + kWidth, base);
     if (notch_.pointsDown)
     {
         notch.applyTransform(juce::AffineTransform::scale(1.0f, -1.0f, 0.0f, body.getCentreY()));

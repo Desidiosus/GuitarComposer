@@ -226,8 +226,8 @@ void TopBar::resized()
     placeControl(area, tempoUnit_, unitWidth, Metrics::kGap / 2, Edge::Right);
     placeControl(area, tempo_, fieldWidth, Metrics::kGap, Edge::Right);
     placeIconButton(area, followHost_, Edge::Right);
-    const std::int32_t historyLength = kHistoryButtonCount * (Metrics::kTopBarButtonWidth + Metrics::kGap);
-    tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - historyLength)));
+    constexpr std::int32_t kHistoryLength = kHistoryButtonCount * (Metrics::kTopBarButtonWidth + Metrics::kGap);
+    tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - kHistoryLength)));
     area.setLeft(tabsRight() + Metrics::kGap);
     placeIconButton(area, undo_);
     placeIconButton(area, redo_);

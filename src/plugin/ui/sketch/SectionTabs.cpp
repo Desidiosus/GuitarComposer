@@ -339,10 +339,10 @@ void SectionTabs::relayout()
     const auto band = lineBandHeight();
     const auto height = tabHeight();
     viewport_.setScrollBarThickness(juce::roundToInt(band));
-    const auto overlap = static_cast<float>(Metrics::kOpenTabOverlap);
-    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + overlap).toNearestInt());
+    constexpr auto kOverlap = static_cast<float>(Metrics::kOpenTabOverlap);
+    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + kOverlap).toNearestInt());
     add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
-    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height + overlap));
+    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height + kOverlap));
     placeNameField();
 }
 
