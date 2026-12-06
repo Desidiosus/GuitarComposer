@@ -332,7 +332,19 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
     const auto scale = scaleRow->scale;
     const auto rowArea = juce::Rectangle(rowWidth(), list_.getRowHeight());
     const bool onPlay = event.x < columnsIn(rowArea).play.getRight();
-    if (onPlay && playing_ == scale)
+    if (onPlay)
+    {
+        togglePlayback(scale);
+    }
+    else if (callbacks_.picked)
+    {
+        callbacks_.picked(scale);
+    }
+}
+
+void ScalesPanel::togglePlayback(const theory::Scale& scale) const
+{
+    if (playing_ == scale)
     {
         if (callbacks_.auditionStopped)
         {
@@ -340,9 +352,9 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
         }
         return;
     }
-    if (const auto& callback = onPlay ? callbacks_.auditioned : callbacks_.picked)
+    if (callbacks_.auditioned)
     {
-        callback(scale);
+        callbacks_.auditioned(scale);
     }
 }
 

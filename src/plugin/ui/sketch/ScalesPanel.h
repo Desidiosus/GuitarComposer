@@ -70,6 +70,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     };
 
     void notifyFilters() const;
+    void togglePlayback(const theory::Scale& scale) const;
     void layOutBar(juce::Rectangle<std::int32_t> content);
     void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
