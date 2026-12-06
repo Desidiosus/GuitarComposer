@@ -30,7 +30,7 @@ constexpr std::int32_t kMidiBufferBytes = 4096;
 
 std::optional<double> toStd(const juce::Optional<double>& value)
 {
-    return value ? std::optional<double>{*value} : std::nullopt;
+    return value ? std::optional{*value} : std::nullopt;
 }
 
 } // namespace

@@ -73,7 +73,7 @@ std::int32_t SettingsPage::preferredHeight() const
 void SettingsPage::lookAndFeelChanged()
 {
     const auto& palette = paletteOf(*this);
-    const juce::BorderSize<std::int32_t> textInset{0, 0, widthForFont(*this, Metrics::kSettingsHeadingBottomInset), 0};
+    const juce::BorderSize textInset{0, 0, widthForFont(*this, Metrics::kSettingsHeadingBottomInset), 0};
     for (const auto& heading : headings_)
     {
         heading->setFont(boldFont(*this));
