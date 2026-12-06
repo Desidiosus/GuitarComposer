@@ -137,9 +137,9 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
     }
 }
 
-juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
+juce::Font ThemedLookAndFeel::controlFont() const
 {
-    return textFontAt(fontScale_, weight);
+    return textFontAt(fontScale_);
 }
 
 juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)

@@ -81,7 +81,7 @@ class ThemedLookAndFeel final : public juce::LookAndFeel_V4
 
   private:
     void setTheme(ColourTheme theme);
-    [[nodiscard]] juce::Font controlFont(FontWeight weight = FontWeight::Regular) const;
+    [[nodiscard]] juce::Font controlFont() const;
     [[nodiscard]] MenuLook menuLook() const;
     [[nodiscard]] FieldLook fieldLook() const;
 
