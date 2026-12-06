@@ -52,7 +52,7 @@ class ChordIdeas
     void refreshPopup();
     [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
     [[nodiscard]] MidiClip clipOf(std::span<const ScaleChip> chips) const;
-    void playChips(std::span<const ScaleChip> chips) const;
+    void playChip(const ScaleChip& chip) const;
     void playScaleRun(std::span<const ScaleChip> chips);
 
     GuitarComposerProcessor& processor_;
