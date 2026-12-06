@@ -99,22 +99,16 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColour(juce::ScrollBar::thumbColourId, current_->focus);
 }
 
-std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
+std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider&)
 {
-    return slider.isTwoValue() ? Metrics::kRangeThumbRadius + Metrics::kFocusRingReach
-                               : LookAndFeel_V4::getSliderThumbRadius(slider);
+    return Metrics::kRangeThumbRadius + Metrics::kFocusRingReach;
 }
 
 void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
-                                         const std::int32_t width, const std::int32_t height, const float sliderPos,
+                                         const std::int32_t width, const std::int32_t height, const float,
                                          const float minSliderPos, const float maxSliderPos,
-                                         const juce::Slider::SliderStyle style, juce::Slider& slider)
+                                         const juce::Slider::SliderStyle, juce::Slider& slider)
 {
-    if (!slider.isTwoValue())
-    {
-        LookAndFeel_V4::drawLinearSlider(g, x, y, width, height, sliderPos, minSliderPos, maxSliderPos, style, slider);
-        return;
-    }
     const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
                                        static_cast<float>(height))
                            .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
