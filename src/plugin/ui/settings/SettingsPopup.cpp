@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/settings/SettingsPopup.h"
 
-#include "BinaryData.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/TabFace.h"
@@ -100,7 +99,7 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
     : settings_(settings), general_(settings, std::move(window)), guitar_(settings),
-      closeButton_("Close", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle)
+      closeButton_("Close", closeIcon(), kIconButtonStyle)
 {
     settings_.addListener(*this);
     closeButton_.onClick = [this] { close(); };

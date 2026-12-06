@@ -166,8 +166,8 @@ class ScaleBar::ChordTypeField final : public Component
 ScaleBar::ScaleBar(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
-      play_("Play", iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize), kScaleBarButtonStyle),
-      cards_(callbacks_.cards, kScaleBarChipSlots), chordType_(std::make_unique<ChordTypeField>(*this))
+      play_("Play", playIcon(), kScaleBarButtonStyle), cards_(callbacks_.cards, kScaleBarChipSlots),
+      chordType_(std::make_unique<ChordTypeField>(*this))
 {
     play_.onClick = [this]
     {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/NextChordPopup.h"
 
-#include "BinaryData.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/sketch/Suggestions.h"
 #include "plugin/ui/Hint.h"
@@ -25,8 +24,7 @@ constexpr std::int32_t kCloseEdgeInset = 6;
 } // namespace
 
 NextChordPopup::NextChordPopup(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)),
-      close_("Close ideas", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kIconButtonStyle),
+    : callbacks_(std::move(callbacks)), close_("Close ideas", closeIcon(), kIconButtonStyle),
       cards_(callbacks_.cards, kShownIdeas)
 {
     setHint(*this, {.label = kNextChordIdeasLabel, .text = "Chords that could come after the selected one."});

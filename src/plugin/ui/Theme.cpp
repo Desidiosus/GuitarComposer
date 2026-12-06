@@ -82,6 +82,18 @@ const juce::Path& expandMoreIcon()
     return kIcon;
 }
 
+const juce::Path& playIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize);
+    return kIcon;
+}
+
+const juce::Path& closeIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
+    return kIcon;
+}
+
 juce::Colour enabledColour(const juce::Colour colour, const bool enabled)
 {
     return colour.withMultipliedAlpha(enabled ? 1.0f : Metrics::kDisabledAlpha);

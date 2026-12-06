@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/SearchField.h"
 
-#include "BinaryData.h"
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>
@@ -20,7 +19,7 @@ constexpr IconButtonStyle kClearButtonStyle{.buttonSize = Metrics::kControlHeigh
 
 SearchField::SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> changed)
     : placeholder_(std::move(placeholder)), changed_(std::move(changed)),
-      clear_("Clear search", iconPath(BinaryData::close_svg, BinaryData::close_svgSize), kClearButtonStyle)
+      clear_("Clear search", closeIcon(), kClearButtonStyle)
 {
     editor_.setJustification(juce::Justification::centredLeft);
     editor_.onTextChange = [this] { textChanged(); };

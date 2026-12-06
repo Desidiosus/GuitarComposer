@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/sketch/ScalesPanel.h"
 
-#include "BinaryData.h"
 #include "engine/theory/Constants.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/sketch/ScaleText.h"
@@ -92,8 +91,7 @@ std::int32_t columnWidth(const std::int32_t width, const float share)
 
 } // namespace
 
-ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue)
-    : callbacks_(std::move(callbacks)), playIcon_(iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize))
+ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue) : callbacks_(std::move(callbacks))
 {
     addAndMakeVisible(search_);
 
@@ -264,7 +262,7 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     const auto textColour = isCurrent ? palette.onSelectedRow : palette.bone;
     g.setColour(isCurrent ? palette.onSelectedRow : palette.parchment);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
-    fillIcon(g, playIcon_, play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
+    fillIcon(g, playIcon(), play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 
     g.setFont(textFont(*this));
     g.setColour(textColour);

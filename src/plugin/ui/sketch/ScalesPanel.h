@@ -95,7 +95,6 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     ValueMenu<std::string> family_;
     juce::TextButton detect_;
     juce::ListBox list_;
-    juce::Path playIcon_;
     juce::Rectangle<std::int32_t> bar_;
     juce::Rectangle<std::int32_t> title_;
     juce::Rectangle<std::int32_t> rootLabel_;

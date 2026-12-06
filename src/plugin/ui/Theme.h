@@ -37,6 +37,8 @@ juce::Path iconPath(const char* svgData, std::int32_t size);
 const juce::Path& blockIcon();
 const juce::Path& checkIcon();
 const juce::Path& expandMoreIcon();
+const juce::Path& playIcon();
+const juce::Path& closeIcon();
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 juce::Colour enabledColour(juce::Colour colour, bool enabled);
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);

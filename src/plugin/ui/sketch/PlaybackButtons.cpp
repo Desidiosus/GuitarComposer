@@ -18,7 +18,7 @@ constexpr auto kPlaybackLabel = "Playback";
 } // namespace
 
 PlaybackButtons::PlaybackButtons(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), playIcon_(iconPath(BinaryData::play_arrow_svg, BinaryData::play_arrow_svgSize)),
+    : callbacks_(std::move(callbacks)), playIcon_(playIcon()),
       stopIcon_(iconPath(BinaryData::stop_svg, BinaryData::stop_svgSize)),
       loopOffIcon_(iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize)),
       loopOnIcon_(iconPath(BinaryData::repeat_on_svg, BinaryData::repeat_on_svgSize)),
