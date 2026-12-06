@@ -51,7 +51,6 @@ void strokeInside(const juce::Graphics& g, juce::Rectangle<float> area, float co
 /// Needs Metrics::kFocusRingReach of room around \p shape.
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> shape, float cornerRadius);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
-/// The area of \p view without the gutters at its sides and its bottom.
 juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);

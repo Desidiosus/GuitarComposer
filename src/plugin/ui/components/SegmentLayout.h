@@ -9,7 +9,6 @@
 namespace guitarcomposer::plugin
 {
 
-/// Shares the room \p width leaves beyond \p contentWidths equally, so the segments fill \p width.
 inline std::vector<std::int32_t> segmentWidths(const std::vector<std::int32_t>& contentWidths, const std::int32_t width)
 {
     if (contentWidths.empty())
