@@ -27,7 +27,7 @@ std::string_view withoutTempoUnit(std::string_view text)
     return text::trimmed(text);
 }
 
-std::string withDecimalPoint(std::string_view text)
+std::string withDecimalPoint(const std::string_view text)
 {
     std::string number(text);
     std::ranges::replace(number, ',', '.');

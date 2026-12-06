@@ -26,7 +26,7 @@ class ProjectSession
     bool open(sketch::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
-    void beginGesture(std::string_view stepName) { history_.beginGesture(stepName); }
+    void beginGesture(const std::string_view stepName) { history_.beginGesture(stepName); }
     bool endGesture() { return history_.endGesture(); }
     [[nodiscard]] bool inGesture() const { return history_.inGesture(); }
     bool undo();

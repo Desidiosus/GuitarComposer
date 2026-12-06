@@ -58,7 +58,8 @@ struct NoteEdge
 };
 
 /// Note-offs at ends in (\p from, \p to], note-ons at starts in [\p from, \p to), in beat order with offs first.
-template <typename Visit> void forEachEdge(const SectionTimeline& timeline, double from, double to, Visit&& visit)
+template <typename Visit>
+void forEachEdge(const SectionTimeline& timeline, const double from, const double to, Visit&& visit)
 {
     const auto visitEdges = [&visit](const NoteSet& notes, const double beat, const bool on)
     { forEachNote(notes, [&](const std::int32_t note) { visit(NoteEdge{.beat = beat, .note = note, .on = on}); }); };

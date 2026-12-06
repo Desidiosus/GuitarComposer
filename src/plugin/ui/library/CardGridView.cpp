@@ -173,7 +173,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                     {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
 
     auto area = bounds.reduced(kCardInset);
-    auto header = area.removeFromTop(star.getHeight()).withRight(star.getX());
+    const auto header = area.removeFromTop(star.getHeight()).withRight(star.getX());
     g.setColour(palette.bone);
     g.setFont(boldFont(*this));
     g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),

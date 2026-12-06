@@ -199,7 +199,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] juce::Rectangle<float> fillInsertButton(juce::Graphics& g, float x) const;
     [[nodiscard]] float insertButtonRadius(const PixelGrid& pixels) const;
     void paintBlockedInsert(juce::Graphics& g, float x) const;
-    void paintInsertLine(juce::Graphics& g, float x, float top, float width) const;
+    void paintInsertLine(const juce::Graphics& g, float x, float top, float width) const;
 
     Callbacks callbacks_;
     ChordRowModel model_;

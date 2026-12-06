@@ -26,7 +26,7 @@ constexpr float kFadedFillShare = 0.4f;
 constexpr float kLiftHeight = 6.0f;
 constexpr float kLandingLineWidth = 2.0f;
 
-void fillLaneLine(juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
+void fillLaneLine(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
                   const float width)
 {
     g.fillRect(lane.withX(pixels.x(x)).withWidth(pixels.size(width)));
@@ -492,7 +492,7 @@ void ChordRow::paintBlockedInsert(juce::Graphics& g, const float x) const
     fillIcon(g, blockIcon(), button);
 }
 
-void ChordRow::paintInsertLine(juce::Graphics& g, const float x, const float top, const float width) const
+void ChordRow::paintInsertLine(const juce::Graphics& g, const float x, const float top, const float width) const
 {
     const auto pixels = pixelGridOf(g, *this);
     const auto bottom = pixels.y(gridArea().getBottom() - kBlockInset);
