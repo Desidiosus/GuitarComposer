@@ -34,6 +34,8 @@ juce::Font smallBoldFont(const juce::Component& component);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 const juce::Path& blockIcon();
+const juce::Path& checkIcon();
+const juce::Path& expandMoreIcon();
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);
 float iconSideFor(const juce::Component& component, float iconSize);

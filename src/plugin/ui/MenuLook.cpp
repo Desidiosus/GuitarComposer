@@ -13,21 +13,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-const juce::Path& tickIcon()
-{
-    static const auto kIcon = iconPath(BinaryData::check_svg, BinaryData::check_svgSize);
-    return kIcon;
-}
-
 const juce::Path& submenuIcon()
 {
     static const auto kIcon = iconPath(BinaryData::chevron_right_svg, BinaryData::chevron_right_svgSize);
-    return kIcon;
-}
-
-const juce::Path& scrollDownIcon()
-{
-    static const auto kIcon = iconPath(BinaryData::expand_more_svg, BinaryData::expand_more_svgSize);
     return kIcon;
 }
 
@@ -35,7 +23,7 @@ const juce::Path& scrollUpIcon()
 {
     static const auto kIcon = []
     {
-        auto icon = scrollDownIcon();
+        auto icon = expandMoreIcon();
         icon.applyTransform(juce::AffineTransform::verticalFlip(1.0f));
         return icon;
     }();
@@ -120,7 +108,7 @@ void MenuLook::paintRow(juce::Graphics& g, const juce::Rectangle<std::int32_t> t
     if (row.ticked && row.hasTickColumn)
     {
         g.setColour(ink);
-        fillIcon(g, tickIcon(), iconBox(tile.withWidth(leadWidth(row))));
+        fillIcon(g, checkIcon(), iconBox(tile.withWidth(leadWidth(row))));
     }
     if (row.swatch && row.hasSwatchColumn)
     {
@@ -161,7 +149,7 @@ void MenuLook::paintScrollStrip(juce::Graphics& g, const juce::Rectangle<std::in
     g.setColour(palette_.popupOutline);
     g.fillRect(up ? strip.withHeight(outline) : strip.withTop(strip.getBottom() - outline));
     g.setColour(palette_.parchment);
-    fillIcon(g, up ? scrollUpIcon() : scrollDownIcon(), iconBox(strip));
+    fillIcon(g, up ? scrollUpIcon() : expandMoreIcon(), iconBox(strip));
 }
 
 } // namespace guitarcomposer::plugin

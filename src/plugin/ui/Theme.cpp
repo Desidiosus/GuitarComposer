@@ -70,6 +70,18 @@ const juce::Path& blockIcon()
     return kIcon;
 }
 
+const juce::Path& checkIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::check_svg, BinaryData::check_svgSize);
+    return kIcon;
+}
+
+const juce::Path& expandMoreIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::expand_more_svg, BinaryData::expand_more_svgSize);
+    return kIcon;
+}
+
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Rectangle<float> area)
 {
     const auto side = std::min(area.getWidth(), area.getHeight());

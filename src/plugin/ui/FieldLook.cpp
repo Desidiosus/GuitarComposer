@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/FieldLook.h"
 
-#include "BinaryData.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Metrics.h"
 #include "plugin/ui/Theme.h"
@@ -13,12 +12,6 @@ namespace
 {
 
 const juce::Identifier kProblemProperty{"fieldProblem"};
-
-const juce::Path& arrowIcon()
-{
-    static const auto kIcon = iconPath(BinaryData::expand_more_svg, BinaryData::expand_more_svgSize);
-    return kIcon;
-}
 
 } // namespace
 
@@ -87,7 +80,7 @@ void FieldLook::paintDropdown(juce::Graphics& g, const juce::Rectangle<float> ar
     paintField(g, area, field);
     const auto side = scaled(Metrics::kIconSize * Metrics::kIconCanvasScale);
     g.setColour(valueColour(field.isEnabled()));
-    fillIcon(g, arrowIcon(), arrowColumn(area).withSizeKeepingCentre(side, side));
+    fillIcon(g, expandMoreIcon(), arrowColumn(area).withSizeKeepingCentre(side, side));
 }
 
 juce::Rectangle<float> FieldLook::dropdownValueArea(const juce::Rectangle<float> area) const

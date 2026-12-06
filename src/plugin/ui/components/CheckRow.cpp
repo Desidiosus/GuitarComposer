@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/components/CheckRow.h"
 
-#include "BinaryData.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
@@ -9,17 +8,6 @@
 
 namespace guitarcomposer::plugin
 {
-
-namespace
-{
-
-const juce::Path& checkIcon()
-{
-    static const auto kIcon = iconPath(BinaryData::check_svg, BinaryData::check_svgSize);
-    return kIcon;
-}
-
-} // namespace
 
 CheckRow::CheckRow(const juce::String& label) : Button(label)
 {
