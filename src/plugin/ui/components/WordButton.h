@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "plugin/ui/components/ButtonState.h"
+
 #include <cstdint>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -13,21 +15,10 @@ enum class WordButtonStyle : std::uint8_t
     Outlined
 };
 
-struct WordButtonState
-{
-    bool enabled = true;
-    bool highlighted = false;
-    bool pressed = false;
-    bool popupOpen = false;
-    bool focused = false;
-};
-
-WordButtonState wordButtonStateOf(const juce::Button& button, bool isMouseOver, bool isButtonDown);
-
 std::int32_t wordButtonWidth(const juce::Component& button, WordButtonStyle style, const juce::String& text,
                              bool hasIcon = false);
 void paintWordButton(juce::Graphics& g, const juce::Component& button, WordButtonStyle style, const juce::String& text,
-                     const juce::Path& icon, const WordButtonState& state);
+                     const juce::Path& icon, const ButtonState& state);
 
 /// The toggle state marks an open popup.
 class WordButton final : public juce::Button

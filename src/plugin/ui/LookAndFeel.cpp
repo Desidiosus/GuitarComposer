@@ -260,7 +260,7 @@ void ThemedLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                                              const bool isMouseOver, const bool isButtonDown)
 {
     paintWordButton(g, button, WordButtonStyle::Raised, button.getButtonText(), {},
-                    wordButtonStateOf(button, isMouseOver, isButtonDown));
+                    buttonStateOf(button, isMouseOver, isButtonDown));
 }
 
 std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t)

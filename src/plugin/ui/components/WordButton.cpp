@@ -73,7 +73,7 @@ void paintContent(juce::Graphics& g, const juce::Component& button, const WordBu
 }
 
 void paintFace(juce::Graphics& g, const juce::Component& button, const WordButtonStyle style, const juce::String& text,
-               const juce::Path& icon, const WordButtonState& state)
+               const juce::Path& icon, const ButtonState& state)
 {
     const auto& palette = paletteOf(button);
     const auto pixels = pixelGridOf(g, button);
@@ -104,15 +104,6 @@ void paintFace(juce::Graphics& g, const juce::Component& button, const WordButto
 
 } // namespace
 
-WordButtonState wordButtonStateOf(const juce::Button& button, const bool isMouseOver, const bool isButtonDown)
-{
-    return {.enabled = button.isEnabled(),
-            .highlighted = isMouseOver,
-            .pressed = isButtonDown,
-            .popupOpen = button.getToggleState(),
-            .focused = button.hasKeyboardFocus(false)};
-}
-
 std::int32_t wordButtonWidth(const juce::Component& button, const WordButtonStyle style, const juce::String& text,
                              const bool hasIcon)
 {
@@ -124,7 +115,7 @@ std::int32_t wordButtonWidth(const juce::Component& button, const WordButtonStyl
 }
 
 void paintWordButton(juce::Graphics& g, const juce::Component& button, const WordButtonStyle style,
-                     const juce::String& text, const juce::Path& icon, const WordButtonState& state)
+                     const juce::String& text, const juce::Path& icon, const ButtonState& state)
 {
     if (state.enabled)
     {
@@ -148,7 +139,7 @@ std::int32_t WordButton::preferredWidth() const
 
 void WordButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bool isButtonDown)
 {
-    paintWordButton(g, *this, style_, getButtonText(), icon_, wordButtonStateOf(*this, isMouseOver, isButtonDown));
+    paintWordButton(g, *this, style_, getButtonText(), icon_, buttonStateOf(*this, isMouseOver, isButtonDown));
 }
 
 } // namespace guitarcomposer::plugin

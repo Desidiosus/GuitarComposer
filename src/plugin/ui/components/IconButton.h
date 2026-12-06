@@ -2,6 +2,7 @@
 #pragma once
 
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/ButtonState.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -24,17 +25,9 @@ inline constexpr IconButtonStyle kPlayButtonStyle{.iconSize = Metrics::kLargeIco
 inline constexpr IconButtonStyle kScaleBarButtonStyle{.iconSize = Metrics::kLargeIconSize,
                                                       .buttonSize = Metrics::kSmallButtonSize};
 
-struct IconButtonState
-{
-    bool enabled = true;
-    bool highlighted = false;
-    bool pressed = false;
-    bool popupOpen = false;
-};
-
 /// \p component is the one \p g paints into, and \p area the button's place in it.
 void paintIconButton(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area,
-                     const juce::Path& icon, const IconButtonStyle& style, const IconButtonState& state);
+                     const juce::Path& icon, const IconButtonStyle& style, const ButtonState& state);
 
 /// The toggle state marks an open popup. A toggle shows its state with setIcon().
 class IconButton final : public juce::Button
