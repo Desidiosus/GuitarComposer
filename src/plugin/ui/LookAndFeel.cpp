@@ -84,6 +84,11 @@ juce::Font textFontAt(const float fontScale, const FontWeight weight)
     return fontOf(Metrics::kFontSize * fontScale, weight);
 }
 
+std::int32_t scaledPixels(const float pixels, const float fontScale)
+{
+    return juce::roundToInt(pixels * fontScale);
+}
+
 ThemedLookAndFeel::ThemedLookAndFeel()
 {
     setTheme(ColourTheme::Dark);
@@ -276,7 +281,7 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
 
 std::int32_t ThemedLookAndFeel::getDefaultScrollbarWidth()
 {
-    return juce::roundToInt(static_cast<float>(Metrics::kScrollBarThickness) * fontScale_);
+    return scaledPixels(static_cast<float>(Metrics::kScrollBarThickness), fontScale_);
 }
 
 void ThemedLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& bar, const std::int32_t x,

@@ -265,7 +265,7 @@ juce::Font smallBoldFont(const juce::Component& component)
 
 std::int32_t widthForFont(const juce::Component& component, const std::int32_t width)
 {
-    return juce::roundToInt(static_cast<float>(width) * fontScaleOf(component));
+    return scaledPixels(static_cast<float>(width), fontScaleOf(component));
 }
 
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)

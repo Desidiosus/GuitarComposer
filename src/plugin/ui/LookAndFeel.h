@@ -23,6 +23,7 @@ class FieldLook;
 
 juce::Font fontOf(float emPixels, FontWeight weight);
 juce::Font textFontAt(float fontScale, FontWeight weight = FontWeight::Regular);
+std::int32_t scaledPixels(float pixels, float fontScale);
 
 class ThemedLookAndFeel final : public juce::LookAndFeel_V4
 {

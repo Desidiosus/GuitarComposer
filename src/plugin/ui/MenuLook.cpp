@@ -48,7 +48,7 @@ MenuLook::MenuLook(const Palette& palette, const float fontScale) : palette_(pal
 
 std::int32_t MenuLook::scaled(const std::int32_t pixels) const
 {
-    return juce::roundToInt(static_cast<float>(pixels) * fontScale_);
+    return scaledPixels(static_cast<float>(pixels), fontScale_);
 }
 
 juce::Font MenuLook::font(const FontWeight weight) const

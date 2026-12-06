@@ -6,8 +6,6 @@
 #include "plugin/ui/Metrics.h"
 #include "plugin/ui/Theme.h"
 
-#include <cmath>
-
 namespace guitarcomposer::plugin
 {
 
@@ -52,7 +50,7 @@ juce::Rectangle<float> FieldLook::wellArea(const juce::Rectangle<float> area)
 
 float FieldLook::scaled(const float pixels) const
 {
-    return std::round(pixels * fontScale_);
+    return static_cast<float>(scaledPixels(pixels, fontScale_));
 }
 
 void FieldLook::paintWell(juce::Graphics& g, const juce::Rectangle<float> area) const
