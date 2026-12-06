@@ -112,7 +112,7 @@ class ChordCards::Card final : public Component
 
     [[nodiscard]] juce::ScaledImage liftedImage() const
     {
-        const auto scale = static_cast<float>(getApproximateScaleFactorForComponent(this));
+        const auto scale = getApproximateScaleFactorForComponent(this);
         const auto area = getLocalBounds().expanded(kLiftedChipMargin);
         juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(area.getWidth()) * scale),
                           juce::roundToInt(static_cast<float>(area.getHeight()) * scale), true);
