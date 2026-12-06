@@ -35,7 +35,8 @@ std::vector<std::string> sectionNames(const sketch::Sketch& sketch, const std::v
 } // namespace
 
 ScaleChoices::ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks)
-    : processor_(processor), callbacks_(std::move(callbacks)), panel_(panelCallbacks(), embeddedCatalogue())
+    : processor_(processor), callbacks_(std::move(callbacks)), panel_(panelCallbacks(), embeddedCatalogue()),
+      scaleAudition_(processor, [this] { panel_.showPlaying(std::nullopt); })
 {
 }
 
@@ -86,6 +87,7 @@ ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
             },
             .picked = [this](const theory::Scale& scale) { pick(scale); },
             .auditioned = [this](const theory::Scale& scale) { audition(scale); },
+            .auditionStopped = [this] { scaleAudition_.stop(); },
             .detect = [this](const DetectSource source)
             { detectFrom(detectSections(source, state_->open, state_->selected)); }};
 }
@@ -132,9 +134,15 @@ void ScaleChoices::setSongScale(const std::string_view stepName, const theory::S
     callbacks_.edited();
 }
 
-void ScaleChoices::audition(const theory::Scale& scale) const
+void ScaleChoices::audition(const theory::Scale& scale)
 {
-    processor_.audition(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
+    scaleAudition_.play(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
+    panel_.showPlaying(scale);
+}
+
+void ScaleChoices::showPlayback()
+{
+    scaleAudition_.checkEnded();
 }
 
 } // namespace guitarcomposer::plugin

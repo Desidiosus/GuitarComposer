@@ -236,6 +236,7 @@ ScaleChoices::Callbacks SketchView::scaleChoicesCallbacks()
 void SketchView::showPlayback()
 {
     editor_.showPlayback(processor_.sectionPlaying(), processor_.loopSection());
+    scaleChoices_.showPlayback();
     const auto beat = processor_.sectionPlayingBeat();
     if (!beat || !state_)
     {

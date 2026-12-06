@@ -36,6 +36,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
         std::function<void(const theory::ScaleFilters& filters)> filtersChanged;
         std::function<void(const theory::Scale& scale)> picked;
         std::function<void(const theory::Scale& scale)> auditioned;
+        std::function<void()> auditionStopped;
         std::function<void(DetectSource source)> detect;
     };
 
@@ -43,6 +44,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
 
     void setModel(Model model);
     void setStatus(std::optional<theory::Scale> current, std::string ranking, DetectChoices detect);
+    void showPlaying(std::optional<theory::Scale> scale);
     void scrollToCurrentScale();
     [[nodiscard]] juce::Rectangle<std::int32_t> barArea() const;
 
@@ -83,6 +85,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     Callbacks callbacks_;
     Model model_;
     std::optional<std::int32_t> currentRow_;
+    std::optional<theory::Scale> playing_;
     theory::ScaleFilters filters_;
     SearchField search_{"Search scales",
                         {.label = "Search", .text = "Find scales by name, like Dorian or blues."},

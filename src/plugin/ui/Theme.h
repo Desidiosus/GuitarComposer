@@ -39,6 +39,7 @@ const juce::Path& checkIcon();
 const juce::Path& expandMoreIcon();
 const juce::Path& playIcon();
 const juce::Path& stopIcon();
+const juce::Path& playOrStopIcon(bool playing);
 const juce::Path& closeIcon();
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 juce::Colour enabledColour(juce::Colour colour, bool enabled);

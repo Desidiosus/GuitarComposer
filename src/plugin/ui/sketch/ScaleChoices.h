@@ -7,6 +7,7 @@
 #include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/sketch/SectionSelection.h"
+#include "plugin/ui/AuditionHandle.h"
 #include "plugin/ui/sketch/ScalesPanel.h"
 #include "plugin/ui/sketch/SketchViewState.h"
 
@@ -34,6 +35,7 @@ class ScaleChoices
 
     void show(const SketchViewState& state);
     void detectFrom(std::vector<sketch::SectionId> sections);
+    void showPlayback();
 
   private:
     [[nodiscard]] ScalesPanel::Callbacks panelCallbacks();
@@ -43,7 +45,7 @@ class ScaleChoices
     [[nodiscard]] DetectChoices detectChoicesNow() const;
     void pick(const theory::Scale& scale);
     void setSongScale(std::string_view stepName, const theory::Scale& scale) const;
-    void audition(const theory::Scale& scale) const;
+    void audition(const theory::Scale& scale);
 
     GuitarComposerProcessor& processor_;
     Callbacks callbacks_;
@@ -52,6 +54,7 @@ class ScaleChoices
     theory::ScaleFilters filters_;
     std::vector<sketch::SectionId> rankedBy_;
     std::optional<std::vector<sketch::SketchChord>> rankedChords_;
+    AuditionHandle scaleAudition_;
 };
 
 } // namespace guitarcomposer::plugin

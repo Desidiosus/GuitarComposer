@@ -149,6 +149,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/ScaleBar.cpp
     ui/sketch/ScalesPanel.cpp
     ui/sketch/ScaleChoices.cpp
+    ui/AuditionHandle.cpp
     ui/sketch/RoleButton.cpp
     ui/sketch/RoleColours.cpp
     ui/sketch/MoodPicker.cpp

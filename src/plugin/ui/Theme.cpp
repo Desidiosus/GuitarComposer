@@ -94,6 +94,11 @@ const juce::Path& stopIcon()
     return kIcon;
 }
 
+const juce::Path& playOrStopIcon(const bool playing)
+{
+    return playing ? stopIcon() : playIcon();
+}
+
 const juce::Path& closeIcon()
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);

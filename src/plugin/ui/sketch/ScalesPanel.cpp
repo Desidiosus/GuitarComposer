@@ -158,6 +158,15 @@ void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ra
     }
 }
 
+void ScalesPanel::showPlaying(std::optional<theory::Scale> scale)
+{
+    if (scale != playing_)
+    {
+        playing_ = std::move(scale);
+        list_.repaint();
+    }
+}
+
 void ScalesPanel::showDetectMenu()
 {
     auto menu = themedMenu(*this);
@@ -262,7 +271,7 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     const auto textColour = isCurrent ? palette.onSelectedRow : palette.bone;
     g.setColour(isCurrent ? palette.onSelectedRow : palette.parchment);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
-    fillIcon(g, playIcon(), play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
+    fillIcon(g, playOrStopIcon(playing_ == scaleRow->scale), play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 
     g.setFont(textFont(*this));
     g.setColour(textColour);
@@ -323,6 +332,14 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
     const auto scale = scaleRow->scale;
     const auto rowArea = juce::Rectangle(rowWidth(), list_.getRowHeight());
     const bool onPlay = event.x < columnsIn(rowArea).play.getRight();
+    if (onPlay && playing_ == scale)
+    {
+        if (callbacks_.auditionStopped)
+        {
+            callbacks_.auditionStopped();
+        }
+        return;
+    }
     if (const auto& callback = onPlay ? callbacks_.auditioned : callbacks_.picked)
     {
         callback(scale);
