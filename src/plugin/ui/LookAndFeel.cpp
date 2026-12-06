@@ -79,6 +79,11 @@ juce::Font fontOf(const float emPixels, const FontWeight weight)
     return juce::FontOptions(typefaces->faces.at(std::to_underlying(weight))).withPointHeight(emPixels);
 }
 
+juce::Font textFontAt(const float fontScale, const FontWeight weight)
+{
+    return fontOf(Metrics::kFontSize * fontScale, weight);
+}
+
 ThemedLookAndFeel::ThemedLookAndFeel()
 {
     setTheme(ColourTheme::Dark);
@@ -129,7 +134,7 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
 
 juce::Font ThemedLookAndFeel::controlFont(const FontWeight weight) const
 {
-    return fontOf(Metrics::kFontSize * fontScale_, weight);
+    return textFontAt(fontScale_, weight);
 }
 
 juce::Font ThemedLookAndFeel::getComboBoxFont(juce::ComboBox&)

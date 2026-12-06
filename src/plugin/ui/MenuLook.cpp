@@ -53,7 +53,7 @@ std::int32_t MenuLook::scaled(const std::int32_t pixels) const
 
 juce::Font MenuLook::font(const FontWeight weight) const
 {
-    return fontOf(Metrics::kFontSize * fontScale_, weight);
+    return textFontAt(fontScale_, weight);
 }
 
 juce::Rectangle<float> MenuLook::iconBox(const juce::Rectangle<std::int32_t> area) const
