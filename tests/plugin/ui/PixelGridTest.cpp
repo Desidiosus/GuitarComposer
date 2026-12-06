@@ -16,8 +16,8 @@ TEST_CASE("lines snap to device pixels from the window origin", "[pixels]")
 
 TEST_CASE("thin lines stay at least one device pixel wide", "[pixels]")
 {
-    CHECK_THAT(wholePixels(1.0f, 1.25f), WithinAbs(0.8, 1e-4));
-    CHECK_THAT(wholePixels(1.0f, 1.5f), WithinAbs(4.0 / 3.0, 1e-4));
-    CHECK_THAT(wholePixels(0.3f, 2.0f), WithinAbs(0.5, 1e-4));
-    CHECK_THAT(wholePixels(4.0f, 1.25f), WithinAbs(4.0, 1e-4));
+    CHECK_THAT(PixelGrid{.scale = 1.25f}.size(1.0f), WithinAbs(0.8, 1e-4));
+    CHECK_THAT(PixelGrid{.scale = 1.5f}.size(1.0f), WithinAbs(4.0 / 3.0, 1e-4));
+    CHECK_THAT(PixelGrid{.scale = 2.0f}.size(0.3f), WithinAbs(0.5, 1e-4));
+    CHECK_THAT(PixelGrid{.scale = 1.25f}.size(4.0f), WithinAbs(4.0, 1e-4));
 }

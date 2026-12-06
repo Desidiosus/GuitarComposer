@@ -13,11 +13,6 @@ inline float snappedToPixel(const float position, const float origin, const floa
     return std::round((origin + position) * scale) / scale - origin;
 }
 
-inline float wholePixels(const float size, const float scale)
-{
-    return std::max(1.0f, std::round(size * scale)) / scale;
-}
-
 /// Snaps a component's drawing to the device pixels of its window.
 struct PixelGrid
 {
@@ -27,7 +22,7 @@ struct PixelGrid
 
     [[nodiscard]] float x(const float position) const { return snappedToPixel(position, originX, scale); }
     [[nodiscard]] float y(const float position) const { return snappedToPixel(position, originY, scale); }
-    [[nodiscard]] float size(const float logical) const { return wholePixels(logical, scale); }
+    [[nodiscard]] float size(const float logical) const { return std::max(1.0f, std::round(logical * scale)) / scale; }
 };
 
 } // namespace guitarcomposer::plugin
