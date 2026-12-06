@@ -170,20 +170,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
       play_("Play", playIcon(), kScaleBarButtonStyle), cards_(callbacks_.cards, kScaleBarChipSlots),
       chordType_(std::make_unique<ChordTypeField>(*this))
 {
-    play_.onClick = [this]
-    {
-        if (playing_)
-        {
-            if (callbacks_.stopped)
-            {
-                callbacks_.stopped();
-            }
-        }
-        else if (callbacks_.played)
-        {
-            callbacks_.played(model_.chips);
-        }
-    };
+    play_.onClick = [this] { togglePlayback(); };
     showPlayButton();
     // Focus stays with the chord row, so typing commits when a chip lands and the keys act on the picked chord.
     leaveFocusAlone(play_);
@@ -267,6 +254,22 @@ void ScaleBar::showColourMenu()
                                safe->chooseColour(colourOfMenuId(chosen));
                            }
                        });
+}
+
+void ScaleBar::togglePlayback() const
+{
+    if (playing_)
+    {
+        if (callbacks_.stopped)
+        {
+            callbacks_.stopped();
+        }
+        return;
+    }
+    if (callbacks_.played)
+    {
+        callbacks_.played(model_.chips);
+    }
 }
 
 void ScaleBar::clickName() const

@@ -74,6 +74,7 @@ class ScaleBar final : public juce::Component
     [[nodiscard]] LinkLook nameLook() const;
     [[nodiscard]] LinkLook chordTypeLook() const;
     void showColourMenu();
+    void togglePlayback() const;
     void clickName() const;
     void chooseColour(ScaleColour colour) const;
     void stepColour(std::int32_t step) const;
