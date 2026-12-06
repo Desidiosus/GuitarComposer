@@ -103,8 +103,7 @@ void MenuLook::paintRow(juce::Graphics& g, const juce::Rectangle<std::int32_t> t
         g.setColour(palette_.controlHover);
         g.fillRoundedRectangle(tile.toFloat(), Metrics::kMenuRowCornerRadius);
     }
-    const auto alpha = row.enabled ? 1.0f : Metrics::kDisabledAlpha;
-    const auto ink = palette_.bone.withMultipliedAlpha(alpha);
+    const auto ink = enabledColour(palette_.bone, row.enabled);
     if (row.ticked && row.hasTickColumn)
     {
         g.setColour(ink);
@@ -112,14 +111,14 @@ void MenuLook::paintRow(juce::Graphics& g, const juce::Rectangle<std::int32_t> t
     }
     if (row.swatch && row.hasSwatchColumn)
     {
-        g.setColour(row.swatch->withMultipliedAlpha(alpha));
+        g.setColour(enabledColour(*row.swatch, row.enabled));
         fillSwatch(g, tile.withTrimmedLeft(leadWidth(row)).withWidth(scaled(Metrics::kMenuSwatchSize)).toFloat());
     }
     if (row.hasSubMenu)
     {
         const auto arrow = tile.withTrimmedRight(scaled(Metrics::kMenuSubmenuArrowInset))
                                .removeFromRight(scaled(Metrics::kMenuIconSize));
-        g.setColour((row.highlighted ? palette_.bone : palette_.parchment).withMultipliedAlpha(alpha));
+        g.setColour(enabledColour(row.highlighted ? palette_.bone : palette_.parchment, row.enabled));
         fillIcon(g, submenuIcon(), iconBox(arrow));
     }
     g.setColour(ink);

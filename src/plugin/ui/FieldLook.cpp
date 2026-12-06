@@ -90,11 +90,6 @@ juce::Rectangle<float> FieldLook::dropdownValueArea(const juce::Rectangle<float>
         .withRight(arrowColumn(area).getX());
 }
 
-juce::Colour FieldLook::enabledColour(const juce::Colour colour, const bool enabled)
-{
-    return colour.withMultipliedAlpha(enabled ? 1.0f : Metrics::kDisabledAlpha);
-}
-
 juce::Colour FieldLook::valueColour(const bool enabled) const
 {
     return enabledColour(palette_.bone, enabled);

@@ -82,6 +82,11 @@ const juce::Path& expandMoreIcon()
     return kIcon;
 }
 
+juce::Colour enabledColour(const juce::Colour colour, const bool enabled)
+{
+    return colour.withMultipliedAlpha(enabled ? 1.0f : Metrics::kDisabledAlpha);
+}
+
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, const juce::Rectangle<float> area)
 {
     const auto side = std::min(area.getWidth(), area.getHeight());
