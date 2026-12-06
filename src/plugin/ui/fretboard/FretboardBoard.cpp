@@ -107,7 +107,7 @@ void paintNoteFill(juce::Graphics& g, const Palette& palette, const juce::Rectan
     if (look.outline)
     {
         g.setColour(*look.outline);
-        g.drawRoundedRectangle(area.reduced(lineWidth / 2.0f), Metrics::kCellFillRadius - lineWidth / 2.0f, lineWidth);
+        strokeInside(g, area, Metrics::kCellFillRadius, lineWidth);
     }
 }
 

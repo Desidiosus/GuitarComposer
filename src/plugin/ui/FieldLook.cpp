@@ -59,7 +59,7 @@ void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, 
     }
     const auto width = edge == FieldEdge::Problem ? Metrics::kProblemOutlineWidth : Metrics::kOutlineWidth;
     g.setColour(edge == FieldEdge::Problem ? palette_.errorRed : palette_.focus);
-    g.drawRoundedRectangle(wellArea(area).reduced(width / 2), Metrics::kControlRadius - width / 2, width);
+    strokeInside(g, wellArea(area), Metrics::kControlRadius, width);
 }
 
 void FieldLook::paintField(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Component& field) const
