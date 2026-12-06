@@ -40,10 +40,10 @@ class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
         void paintButton(juce::Graphics& g, bool isMouseOver, bool isButtonDown) override;
     };
 
-    class PageTabs final : public juce::Component
+    class PageTabs final : public Component
     {
       public:
-        void addTab(const juce::String& name, juce::Component& page);
+        void addTab(const juce::String& name, Component& page);
         void resized() override;
 
       private:
@@ -52,7 +52,7 @@ class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
         struct Tab
         {
             std::unique_ptr<PageTab> button;
-            juce::Component* page = nullptr;
+            Component* page = nullptr;
         };
 
         std::vector<Tab> tabs_;

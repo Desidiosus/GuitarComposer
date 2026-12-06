@@ -27,7 +27,7 @@ std::int32_t labelWidth(const juce::Component& component)
 
 } // namespace
 
-TuningAndCapo::TuningAndCapo(juce::Component& tuning, juce::Component& capo, const juce::Component& owner)
+TuningAndCapo::TuningAndCapo(Component& tuning, Component& capo, const Component& owner)
     : tuning_(tuning), capo_(capo), fieldLeft_(labelWidth(owner) + Metrics::kGap),
       rowHeight_(widthForFont(owner, Metrics::kControlHeight))
 {

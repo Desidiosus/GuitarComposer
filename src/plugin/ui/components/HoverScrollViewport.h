@@ -17,7 +17,7 @@ class HoverScrollViewport final : public juce::Viewport
     juce::ScrollBar* createScrollBarComponent(bool isVertical) override;
 
   private:
-    class HoverWatch final : public juce::MouseListener
+    class HoverWatch final : public MouseListener
     {
       public:
         explicit HoverWatch(HoverScrollViewport& owner);

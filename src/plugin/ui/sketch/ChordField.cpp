@@ -74,7 +74,7 @@ void ChordField::inputAttemptWhenModal()
 void ChordField::commitAfterThisClick()
 {
     juce::MessageManager::callAsync(
-        [field = juce::Component::SafePointer(this)]
+        [field = SafePointer(this)]
         {
             if (field != nullptr)
             {

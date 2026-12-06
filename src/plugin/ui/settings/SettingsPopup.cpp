@@ -47,7 +47,7 @@ void SettingsPopup::PageTab::paintButton(juce::Graphics& g, const bool isMouseOv
     paintTabName(g, *this, getButtonText(), area, look);
 }
 
-void SettingsPopup::PageTabs::addTab(const juce::String& name, juce::Component& page)
+void SettingsPopup::PageTabs::addTab(const juce::String& name, Component& page)
 {
     auto& button = *tabs_.emplace_back(std::make_unique<PageTab>(name), &page).button;
     button.onClick = [this, index = static_cast<std::int32_t>(tabs_.size() - 1)] { setCurrentTabIndex(index); };

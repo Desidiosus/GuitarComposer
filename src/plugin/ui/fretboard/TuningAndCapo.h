@@ -11,7 +11,7 @@ class TuningAndCapo final : public juce::Component
 {
   public:
     /// Shows \p tuning over \p capo while it lives. \p owner keeps them and gives the font size.
-    TuningAndCapo(juce::Component& tuning, juce::Component& capo, const juce::Component& owner);
+    TuningAndCapo(Component& tuning, Component& capo, const Component& owner);
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -19,8 +19,8 @@ class TuningAndCapo final : public juce::Component
   private:
     [[nodiscard]] juce::Rectangle<std::int32_t> rowArea(std::int32_t row) const;
 
-    juce::Component& tuning_;
-    juce::Component& capo_;
+    Component& tuning_;
+    Component& capo_;
     std::int32_t fieldLeft_;
     std::int32_t rowHeight_;
 };

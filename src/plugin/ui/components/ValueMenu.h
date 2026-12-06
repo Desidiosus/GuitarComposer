@@ -63,7 +63,7 @@ template <typename Value> class ValueMenu : public juce::ComboBox
     void showPopup() override
     {
         focusBeforeMenu_ = hasKeyboardFocus(false) ? nullptr : getCurrentlyFocusedComponent();
-        juce::ComboBox::showPopup();
+        ComboBox::showPopup();
     }
 
     void focusGained(const FocusChangeType cause) override
@@ -74,7 +74,7 @@ template <typename Value> class ValueMenu : public juce::ComboBox
             previousFocus->grabKeyboardFocus();
             return;
         }
-        juce::ComboBox::focusGained(cause);
+        ComboBox::focusGained(cause);
     }
 
   protected:
@@ -99,7 +99,7 @@ template <typename Value> class ValueMenu : public juce::ComboBox
     }
 
     std::vector<Value> values_;
-    SafePointer<juce::Component> focusBeforeMenu_;
+    SafePointer<Component> focusBeforeMenu_;
 };
 
 } // namespace guitarcomposer::plugin
