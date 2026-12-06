@@ -28,6 +28,7 @@ constexpr auto kPickedHint = "The scale the song uses.";
 constexpr auto kNoScaleHint = "Add a chord to work out the scale, or pick one in the Scales panel.";
 constexpr auto kNameHint = "Click to find this scale in the list.";
 constexpr auto kPlayHint = "Play the scale's chords.";
+constexpr auto kStopHint = "Stop the scale's chords.";
 constexpr auto kChordTypeHint = "Click to pick a chord type.";
 constexpr auto kPreviousTypeHint = "Show the previous chord type.";
 constexpr auto kNextTypeHint = "Show the next chord type.";
@@ -171,12 +172,19 @@ ScaleBar::ScaleBar(Callbacks callbacks)
 {
     play_.onClick = [this]
     {
-        if (callbacks_.played)
+        if (playing_)
+        {
+            if (callbacks_.stopped)
+            {
+                callbacks_.stopped();
+            }
+        }
+        else if (callbacks_.played)
         {
             callbacks_.played(model_.chips);
         }
     };
-    setHint(play_, {.label = kScaleLabel, .text = kPlayHint});
+    showPlayButton();
     // Focus stays with the chord row, so typing commits when a chip lands and the keys act on the picked chord.
     leaveFocusAlone(play_);
     leaveFocusAlone(*chordType_);
@@ -297,6 +305,20 @@ juce::Rectangle<std::int32_t> ScaleBar::nameColumn() const
     return contentArea()
         .withLeft(playSlot().getRight() + widthForFont(*this, kPlayGap))
         .withWidth(widthForFont(*this, Metrics::kScaleNameWidth));
+}
+
+void ScaleBar::showPlaying(const bool playing)
+{
+    if (std::exchange(playing_, playing) != playing)
+    {
+        showPlayButton();
+    }
+}
+
+void ScaleBar::showPlayButton()
+{
+    showPlayOrStop(play_, playing_);
+    setHint(play_, {.label = kScaleLabel, .text = playing_ ? kStopHint : kPlayHint});
 }
 
 ScaleBar::TextAreas ScaleBar::textAreas() const

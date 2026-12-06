@@ -12,7 +12,8 @@ namespace guitarcomposer::plugin
 {
 
 ChordIdeas::ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks)
-    : processor_(processor), callbacks_(std::move(callbacks)), scaleBar_(scaleBarCallbacks()), popup_(popupCallbacks())
+    : processor_(processor), callbacks_(std::move(callbacks)), scaleBar_(scaleBarCallbacks()), popup_(popupCallbacks()),
+      scaleRun_(processor, [this] { scaleBar_.showPlaying(false); })
 {
 }
 
@@ -54,7 +55,8 @@ std::optional<sketch::SketchChord> ChordIdeas::takeDraggedChord()
 
 ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
 {
-    return {.played = [this](const std::span<const ScaleChip> chips) { playChips(chips); },
+    return {.played = [this](const std::span<const ScaleChip> chips) { playScaleRun(chips); },
+            .stopped = [this] { scaleRun_.stop(); },
             .cards = cardCallbacks(),
             .nameClicked = [this] { callbacks_.scaleNameClicked(); },
             .colourChosen =
@@ -134,14 +136,30 @@ sketch::SketchChord ChordIdeas::chipChord(const ScaleChip& chip) const
     return sketch::chordFromName(chip.chord, embeddedCatalogue(), processor_.guitarSetup());
 }
 
-void ChordIdeas::playChips(const std::span<const ScaleChip> chips) const
+MidiClip ChordIdeas::clipOf(const std::span<const ScaleChip> chips) const
 {
     MidiClip clip{.name = {}, .chords = {}};
     for (const auto& chip : chips)
     {
         clip.chords.push_back(chipChord(chip).midiNotes);
     }
-    processor_.audition(clip);
+    return clip;
+}
+
+void ChordIdeas::playChips(const std::span<const ScaleChip> chips) const
+{
+    processor_.audition(clipOf(chips));
+}
+
+void ChordIdeas::playScaleRun(const std::span<const ScaleChip> chips)
+{
+    scaleRun_.play(clipOf(chips));
+    scaleBar_.showPlaying(true);
+}
+
+void ChordIdeas::showPlayback()
+{
+    scaleRun_.checkEnded();
 }
 
 } // namespace guitarcomposer::plugin

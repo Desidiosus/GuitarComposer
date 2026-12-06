@@ -45,4 +45,6 @@ class IconButton final : public juce::Button
     IconButtonStyle style_;
 };
 
+void showPlayOrStop(IconButton& button, bool playing);
+
 } // namespace guitarcomposer::plugin

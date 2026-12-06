@@ -8,6 +8,7 @@
 #include "engine/theory/scales/Scale.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/sketch/ScaleChips.h"
+#include "plugin/ui/AuditionHandle.h"
 #include "plugin/ui/sketch/ChordCards.h"
 #include "plugin/ui/sketch/NextChordPopup.h"
 #include "plugin/ui/sketch/ScaleBar.h"
@@ -39,6 +40,7 @@ class ChordIdeas
     void show(const SketchViewState& state, const sketch::ChordSlot* selected);
     void showSelected(const sketch::ChordSlot* slot);
     void setPopupOpen(bool open);
+    void showPlayback();
     [[nodiscard]] std::optional<sketch::SketchChord> takeDraggedChord();
 
   private:
@@ -49,7 +51,9 @@ class ChordIdeas
     [[nodiscard]] NextChordPopup::Model popupModel() const;
     void refreshPopup();
     [[nodiscard]] sketch::SketchChord chipChord(const ScaleChip& chip) const;
+    [[nodiscard]] MidiClip clipOf(std::span<const ScaleChip> chips) const;
     void playChips(std::span<const ScaleChip> chips) const;
+    void playScaleRun(std::span<const ScaleChip> chips);
 
     GuitarComposerProcessor& processor_;
     Callbacks callbacks_;
@@ -59,6 +63,7 @@ class ChordIdeas
     std::optional<theory::Scale> scale_;
     theory::DisplayOptions display_;
     std::optional<sketch::ChordSlot> selected_;
+    AuditionHandle scaleRun_;
     // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
     std::optional<sketch::SketchChord> draggedChord_;
 };

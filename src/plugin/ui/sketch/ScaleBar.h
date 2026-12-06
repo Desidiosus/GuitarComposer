@@ -34,6 +34,7 @@ class ScaleBar final : public juce::Component
     struct Callbacks
     {
         std::function<void(std::span<const ScaleChip> chips)> played;
+        std::function<void()> stopped;
         ChordCards::Callbacks cards;
         std::function<void()> nameClicked;
         std::function<void(ScaleColour colour)> colourChosen;
@@ -43,6 +44,7 @@ class ScaleBar final : public juce::Component
     ~ScaleBar() override;
 
     void setModel(Model model);
+    void showPlaying(bool playing);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
@@ -67,6 +69,7 @@ class ScaleBar final : public juce::Component
     };
 
     void updateHint();
+    void showPlayButton();
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
     [[nodiscard]] LinkLook chordTypeLook() const;
@@ -81,6 +84,7 @@ class ScaleBar final : public juce::Component
 
     Callbacks callbacks_;
     Model model_;
+    bool playing_ = false;
     std::unique_ptr<TextLink> name_;
     IconButton play_;
     ChordCards cards_;
