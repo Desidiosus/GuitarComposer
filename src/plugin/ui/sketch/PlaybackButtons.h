@@ -34,8 +34,6 @@ class PlaybackButtons final : public juce::Component
     void showLoop();
 
     Callbacks callbacks_;
-    juce::Path playIcon_;
-    juce::Path stopIcon_;
     juce::Path loopOffIcon_;
     juce::Path loopOnIcon_;
     IconButton playStop_;

@@ -18,10 +18,9 @@ constexpr auto kPlaybackLabel = "Playback";
 } // namespace
 
 PlaybackButtons::PlaybackButtons(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), playIcon_(playIcon()), stopIcon_(stopIcon()),
-      loopOffIcon_(iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize)),
+    : callbacks_(std::move(callbacks)), loopOffIcon_(iconPath(BinaryData::repeat_svg, BinaryData::repeat_svgSize)),
       loopOnIcon_(iconPath(BinaryData::repeat_on_svg, BinaryData::repeat_on_svgSize)),
-      playStop_("Play", playIcon_, kPlayButtonStyle), loop_("Loop", loopOffIcon_, kIconButtonStyle)
+      playStop_("Play", playIcon(), kPlayButtonStyle), loop_("Loop", loopOffIcon_, kIconButtonStyle)
 {
     playStop_.onClick = [this]
     {
@@ -72,8 +71,7 @@ std::int32_t PlaybackButtons::preferredWidth(const std::int32_t height)
 
 void PlaybackButtons::showPlayStop()
 {
-    playStop_.setIcon(playing_ ? stopIcon_ : playIcon_);
-    playStop_.setButtonText(playing_ ? "Stop" : "Play");
+    showPlayOrStop(playStop_, playing_);
     setHint(playStop_, {.label = kPlaybackLabel, .text = playStopHint()});
     playStop_.setEnabled(playing_ || canPlay_);
 }
