@@ -78,9 +78,7 @@ void FieldPopup::parentSizeChanged()
 
 void FieldPopup::paint(juce::Graphics& g)
 {
-    juce::Path body;
-    body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
-    paintPopupBody(g, paletteOf(*this), body);
+    paintPopupBox(g, paletteOf(*this), getLocalBounds().toFloat());
 }
 
 bool FieldPopup::keyPressed(const juce::KeyPress& key)

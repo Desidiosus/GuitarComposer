@@ -149,9 +149,7 @@ void ErrorPopup::paint(juce::Graphics& g)
     const auto& palette = paletteOf(*this);
     const auto body = body_.toFloat();
     paintPopupShadow(g, palette, body);
-    juce::Path outline;
-    outline.addRoundedRectangle(body.reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
-    paintPopupBody(g, palette, outline, palette.errorRed);
+    paintPopupBox(g, palette, body, palette.errorRed);
     if (notched_)
     {
         paintPopupBody(g, palette, notchPath(), palette.errorRed);

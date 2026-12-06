@@ -97,9 +97,7 @@ void ConfirmPopup::paint(juce::Graphics& g)
     const auto& palette = paletteOf(*this);
     const auto box = dialogArea();
     paintPopupShadow(g, palette, box.toFloat());
-    juce::Path body;
-    body.addRoundedRectangle(box.toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
-    paintPopupBody(g, palette, body);
+    paintPopupBox(g, palette, box.toFloat());
     const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
     const auto font = textFont(*this);
     g.setColour(palette.bone);

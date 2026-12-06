@@ -209,6 +209,19 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
     g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));
 }
 
+void paintPopupBox(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area)
+{
+    paintPopupBox(g, palette, area, palette.popupOutline);
+}
+
+void paintPopupBox(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                   const juce::Colour outline)
+{
+    juce::Path body;
+    body.addRoundedRectangle(area.reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
+    paintPopupBody(g, palette, body, outline);
+}
+
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
     g.setColour(paletteOf(component).panel);

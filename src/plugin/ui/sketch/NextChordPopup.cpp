@@ -103,9 +103,7 @@ void NextChordPopup::resized()
 void NextChordPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    juce::Path body;
-    body.addRoundedRectangle(getLocalBounds().toFloat().reduced(Metrics::kOutlineWidth / 2), Metrics::kCornerRadius);
-    paintPopupBody(g, palette, body);
+    paintPopupBox(g, palette, getLocalBounds().toFloat());
 
     if (model_.chips.empty())
     {

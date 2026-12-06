@@ -59,6 +59,9 @@ void centreTextVertically(juce::TextEditor& editor, juce::Justification justific
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body, juce::Colour outline);
+/// Draws the outline inside \p area.
+void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
+void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour outline);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                juce::Rectangle<std::int32_t> area);
