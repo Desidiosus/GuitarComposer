@@ -35,8 +35,8 @@ std::int32_t leftPaddingOf(const WordButtonStyle style, const bool hasIcon)
 juce::Rectangle<float> paddedArea(const juce::Component& button, const WordButtonStyle style, const bool hasIcon,
                                   const juce::Rectangle<float> inside)
 {
-    return inside.withTrimmedLeft(static_cast<float>(widthForFont(button, leftPaddingOf(style, hasIcon))))
-        .withTrimmedRight(static_cast<float>(widthForFont(button, Metrics::kWordButtonPadding)));
+    return inside.withTrimmedLeft(scaledLength(button, leftPaddingOf(style, hasIcon)))
+        .withTrimmedRight(scaledLength(button, Metrics::kWordButtonPadding));
 }
 
 float iconSideOf(const juce::Component& button)
@@ -46,7 +46,7 @@ float iconSideOf(const juce::Component& button)
 
 float iconSpaceOf(const juce::Component& button, const bool hasIcon)
 {
-    return hasIcon ? iconSideOf(button) + static_cast<float>(widthForFont(button, Metrics::kWordButtonIconGap)) : 0.0f;
+    return hasIcon ? iconSideOf(button) + scaledLength(button, Metrics::kWordButtonIconGap) : 0.0f;
 }
 
 float contentWidthOf(const juce::Component& button, const juce::String& text, const bool hasIcon)
@@ -66,7 +66,7 @@ void paintContent(juce::Graphics& g, const juce::Component& button, const WordBu
     {
         const float iconSide = iconSideOf(button);
         fillIcon(g, icon, content.removeFromLeft(iconSide));
-        content.removeFromLeft(static_cast<float>(widthForFont(button, Metrics::kWordButtonIconGap)));
+        content.removeFromLeft(scaledLength(button, Metrics::kWordButtonIconGap));
     }
     g.setFont(textFont(button));
     g.drawText(text, content, juce::Justification::centredLeft, true);

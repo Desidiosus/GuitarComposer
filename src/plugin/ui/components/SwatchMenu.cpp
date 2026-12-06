@@ -125,10 +125,10 @@ void SwatchMenu::Face::paintButton(juce::Graphics& g, bool, bool)
     const auto& item = menu_.options_[menu_.selected_];
     if (item.swatch)
     {
-        const auto swatchSize = static_cast<float>(widthForFont(*this, kButtonSwatchSize));
+        const auto swatchSize = scaledLength(*this, kButtonSwatchSize);
         g.setColour(FieldLook::enabledColour(item.swatch(*this), isEnabled()));
         fillSwatch(g, area.removeFromLeft(swatchSize));
-        area.removeFromLeft(static_cast<float>(widthForFont(*this, Metrics::kGap)));
+        area.removeFromLeft(scaledLength(*this, Metrics::kGap));
     }
     const auto& palette = paletteOf(*this);
     g.setColour(FieldLook::enabledColour(item.swatch ? palette.bone : palette.parchment, isEnabled()));

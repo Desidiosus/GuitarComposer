@@ -279,17 +279,17 @@ void SectionTabs::setModel(SectionTabsModel model)
 
 float SectionTabs::tabHeight() const
 {
-    return static_cast<float>(widthForFont(*this, Metrics::kSectionTabHeight));
+    return scaledLength(*this, Metrics::kSectionTabHeight);
 }
 
 float SectionTabs::lineBandHeight() const
 {
-    return static_cast<float>(widthForFont(*this, Metrics::kScrollBarThickness));
+    return scaledLength(*this, Metrics::kScrollBarThickness);
 }
 
 float SectionTabs::roleLineHeight() const
 {
-    return static_cast<float>(widthForFont(*this, Metrics::kSectionTabLineHeight));
+    return scaledLength(*this, Metrics::kSectionTabLineHeight);
 }
 
 bool SectionTabs::full() const
@@ -321,10 +321,10 @@ void SectionTabs::relayout()
 {
     const auto font = boldFont(*this);
     const auto inset = static_cast<float>(2 * widthForFont(*this, Metrics::kTextInset));
-    const auto minWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMinWidth));
-    const auto maxWidth = static_cast<float>(widthForFont(*this, Metrics::kSectionTabMaxWidth));
-    const auto fieldMinWidth = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldMinWidth));
-    const auto fieldInset = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldInset));
+    const auto minWidth = scaledLength(*this, Metrics::kSectionTabMinWidth);
+    const auto maxWidth = scaledLength(*this, Metrics::kSectionTabMaxWidth);
+    const auto fieldMinWidth = scaledLength(*this, Metrics::kTabNameFieldMinWidth);
+    const auto fieldInset = scaledLength(*this, Metrics::kTabNameFieldInset);
     std::vector<float> widths;
     for (const auto& tab : model_.tabs)
     {
@@ -332,8 +332,8 @@ void SectionTabs::relayout()
             std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth);
         widths.push_back(renaming_ == tab.id ? renamedTabWidth(width, fieldMinWidth, fieldInset) : width);
     }
-    const auto addWidth = static_cast<float>(widthForFont(*this, kAddTabWidth));
-    const auto gap = static_cast<float>(widthForFont(*this, Metrics::kSectionTabGap));
+    const auto addWidth = scaledLength(*this, kAddTabWidth);
+    const auto gap = scaledLength(*this, Metrics::kSectionTabGap);
     layout_ = layoutTabRow(widths, addWidth, gap, static_cast<float>(getWidth()));
 
     const auto band = lineBandHeight();
@@ -353,8 +353,8 @@ void SectionTabs::placeNameField()
     {
         return;
     }
-    const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldInset));
-    const auto height = static_cast<float>(widthForFont(*this, Metrics::kTabNameFieldHeight));
+    const auto inset = scaledLength(*this, Metrics::kTabNameFieldInset);
+    const auto height = scaledLength(*this, Metrics::kTabNameFieldHeight);
     nameField_.applyFontToAllText(boldFont(*this));
     nameField_.setBounds(tabBounds(*index)
                              .withTrimmedTop(roleLineHeight() + inset)
@@ -491,7 +491,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 
     if (renaming_ != tab.id)
     {
-        const auto inset = static_cast<float>(widthForFont(*this, Metrics::kTextInset));
+        const auto inset = scaledLength(*this, Metrics::kTextInset);
         paintTabName(g, *this, juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f), look);
     }
 }

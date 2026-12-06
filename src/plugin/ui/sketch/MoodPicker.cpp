@@ -193,14 +193,14 @@ void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
     fieldLookOf(*this).paintField(g, bounds, *this);
 
     auto area = FieldLook::wellArea(bounds)
-                    .withTrimmedLeft(static_cast<float>(widthForFont(*this, Metrics::kMoodFieldLeftPadding)))
-                    .withTrimmedRight(static_cast<float>(widthForFont(*this, Metrics::kMoodFieldRightPadding)));
+                    .withTrimmedLeft(scaledLength(*this, Metrics::kMoodFieldLeftPadding))
+                    .withTrimmedRight(scaledLength(*this, Metrics::kMoodFieldRightPadding));
     const bool pencilLit = isMouseOver || isButtonDown || list_ != nullptr;
     g.setColour(pencilLit ? palette.bone : palette.parchment);
     fillIcon(g, pencilIcon(), area.removeFromRight(pencilSide()));
 
     const auto font = textFont(*this);
-    const auto wordGap = static_cast<float>(widthForFont(*this, Metrics::kMoodWordGap));
+    const auto wordGap = scaledLength(*this, Metrics::kMoodWordGap);
     area.removeFromRight(wordGap);
     g.setFont(font);
     g.setColour(moods_.empty() ? palette.parchment : palette.bone);

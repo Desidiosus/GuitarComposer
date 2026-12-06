@@ -197,7 +197,7 @@ void FretboardBoard::lookAndFeelChanged()
 
 void FretboardBoard::relayout()
 {
-    const auto nutWidth = static_cast<float>(widthForFont(*this, Metrics::kNutColumnWidth));
+    const auto nutWidth = scaledLength(*this, Metrics::kNutColumnWidth);
     const auto minFretWidth =
         static_cast<float>(widthForFont(*this, Metrics::kNoteCellWidth) + Metrics::kFretMinPadding);
     noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, FontWeight::Medium);
@@ -493,7 +493,7 @@ juce::Rectangle<float> FretboardBoard::fillArea(const FretColumn& column, const 
                                                 const PixelGrid& pixels) const
 {
     const auto row = rowOf(string);
-    const auto inset = pixels.size(static_cast<float>(widthForFont(*this, Metrics::kNoteCellInset)));
+    const auto inset = pixels.size(scaledLength(*this, Metrics::kNoteCellInset));
     const auto gap = pixels.size(Metrics::kNoteFillGap);
     const auto span =
         holdsCapoBar(column)
@@ -534,8 +534,8 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
 juce::Rectangle<float> FretboardBoard::underlineArea(const juce::Rectangle<float> noteArea,
                                                      const PixelGrid& pixels) const
 {
-    const auto width = static_cast<float>(widthForFont(*this, Metrics::kRootUnderlineWidth));
-    const auto gap = static_cast<float>(widthForFont(*this, Metrics::kRootUnderlineGap));
+    const auto width = scaledLength(*this, Metrics::kRootUnderlineWidth);
+    const auto gap = scaledLength(*this, Metrics::kRootUnderlineGap);
     const auto thickness = pixels.size(Metrics::kOutlineWidth);
     const auto left = pixels.x(noteArea.getCentreX() - width / 2.0f);
     const auto bottom = noteArea.getBottom() - pixels.size(gap);
@@ -563,7 +563,7 @@ void FretboardBoard::paintCapoBar(juce::Graphics& g, const PixelGrid& pixels) co
 void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) const
 {
     const auto rowTop = static_cast<float>(boardHeight());
-    const auto rowHeightPx = static_cast<float>(widthForFont(*this, Metrics::kInlayRowHeight));
+    const auto rowHeightPx = scaledLength(*this, Metrics::kInlayRowHeight);
     const auto centreY = rowTop + rowHeightPx / 2.0f;
     const auto size = pixels.size(Metrics::kInlayDotSize);
     const auto& inlay = paletteOf(*this).inlay;
@@ -585,7 +585,7 @@ void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) con
 void FretboardBoard::paintFretNumbers(juce::Graphics& g) const
 {
     const auto top = static_cast<float>(boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight));
-    const auto height = static_cast<float>(widthForFont(*this, Metrics::kFretNumberHeight));
+    const auto height = scaledLength(*this, Metrics::kFretNumberHeight);
     const auto& palette = paletteOf(*this);
     const auto font = smallFont(*this);
     g.setFont(font);

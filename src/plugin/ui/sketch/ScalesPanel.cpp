@@ -287,8 +287,7 @@ void ScalesPanel::paintCurrentRowBackground(juce::Graphics& g, const Palette& pa
     g.setColour(palette.selectedRow);
     g.fillRoundedRectangle(area, Metrics::kControlRadius);
     const juce::Graphics::ScopedSaveState state(g);
-    g.reduceClipRegion(
-        area.withWidth(static_cast<float>(widthForFont(*this, Metrics::kSelectedRowBarWidth))).toNearestInt());
+    g.reduceClipRegion(area.withWidth(scaledLength(*this, Metrics::kSelectedRowBarWidth)).toNearestInt());
     g.setColour(palette.selectedRowBar);
     g.fillRoundedRectangle(area, Metrics::kControlRadius);
 }
@@ -304,17 +303,17 @@ void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::
 {
     const auto& palette = paletteOf(*this);
     const auto barWidth = static_cast<float>(std::min(widthForFont(*this, kBrightnessBarWidth), column.getWidth()));
-    const auto barHeight = static_cast<float>(widthForFont(*this, kBrightnessBarHeight));
+    const auto barHeight = scaledLength(*this, kBrightnessBarHeight);
     const auto bar = column.toFloat()
-                         .withTrimmedLeft(static_cast<float>(widthForFont(*this, Metrics::kGap)))
+                         .withTrimmedLeft(scaledLength(*this, Metrics::kGap))
                          .withWidth(barWidth)
                          .withSizeKeepingCentre(barWidth, barHeight);
     g.setColour(isCurrent ? palette.selectedRowTrack : palette.outline);
     g.fillRoundedRectangle(bar, barHeight / 2.0f);
 
     const auto share = static_cast<float>(std::clamp((brightness - kDarkest) / (kBrightest - kDarkest), 0.0, 1.0));
-    const auto markWidth = static_cast<float>(widthForFont(*this, kBrightnessMarkWidth));
-    const auto markHeight = static_cast<float>(widthForFont(*this, kBrightnessMarkHeight));
+    const auto markWidth = scaledLength(*this, kBrightnessMarkWidth);
+    const auto markHeight = scaledLength(*this, kBrightnessMarkHeight);
     const auto markX = bar.getX() + share * (bar.getWidth() - markWidth);
     g.setColour(isCurrent ? palette.onSelectedRow : palette.bone);
     g.fillRoundedRectangle(juce::Rectangle(markX, bar.getCentreY() - markHeight / 2.0f, markWidth, markHeight),
