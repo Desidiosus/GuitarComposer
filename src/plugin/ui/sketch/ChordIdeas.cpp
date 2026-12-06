@@ -21,11 +21,6 @@ ScaleBar& ChordIdeas::scaleBar()
     return scaleBar_;
 }
 
-const ScaleBar& ChordIdeas::scaleBar() const
-{
-    return scaleBar_;
-}
-
 NextChordPopup& ChordIdeas::popup()
 {
     return popup_;
