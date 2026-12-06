@@ -130,6 +130,7 @@ void paintWordButton(juce::Graphics& g, const juce::Component& button, const Wor
 WordButton::WordButton(const juce::String& label, const WordButtonStyle style, juce::Path icon)
     : Button(label), style_(style), icon_(std::move(icon))
 {
+    setMouseClickGrabsKeyboardFocus(false);
 }
 
 std::int32_t WordButton::preferredWidth() const

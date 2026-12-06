@@ -22,11 +22,8 @@ ConfirmPopup::ConfirmPopup()
 {
     action_.onClick = [this] { confirm(); };
     cancel_.onClick = [this] { close(); };
-    for (auto* button : {&action_, &cancel_})
-    {
-        button->setMouseClickGrabsKeyboardFocus(false);
-        addAndMakeVisible(button);
-    }
+    addAndMakeVisible(action_);
+    addAndMakeVisible(cancel_);
 }
 
 void ConfirmPopup::parentSizeChanged()

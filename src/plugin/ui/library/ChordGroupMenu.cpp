@@ -72,7 +72,6 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const C
         addAndMakeVisible(row);
     }
     all_.onClick = [this] { choose({}); };
-    all_.setMouseClickGrabsKeyboardFocus(false);
     setHint(all_, {.label = "All", .text = "Show every chord type."});
     addAndMakeVisible(all_);
     showGroups();
