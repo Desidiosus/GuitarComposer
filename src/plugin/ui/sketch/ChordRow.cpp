@@ -964,7 +964,7 @@ void ChordRow::paintLane(juce::Graphics& g) const
          const auto& line : linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight()))
     {
         const bool bar = line.bar > 0;
-        g.setColour(bar ? palette.focus : palette.outline);
+        g.setColour(bar ? palette.focus : palette.gridLine);
         g.fillRect(area.withX(pixels.x(line.x)).withWidth(pixels.size(bar ? kBarLineWidth : Metrics::kOutlineWidth)));
     }
     paintPastEnd(g);
