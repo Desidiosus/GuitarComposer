@@ -95,8 +95,7 @@ void ChordRow::filesDropped(const juce::StringArray& files, const std::int32_t x
 {
     const auto boundary = insertBoundaryAt(layout_, static_cast<float>(x));
     setHover({});
-    const auto midi = firstMidiFile(files);
-    if (midi && callbacks_.fileDropped)
+    if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
     {
         callbacks_.fileDropped(*midi, boundary);
     }

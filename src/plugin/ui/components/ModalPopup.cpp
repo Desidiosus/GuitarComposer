@@ -21,8 +21,7 @@ void ModalPopup::showOnTop()
 
 void ModalPopup::moveFocusIntoDialog(const bool forwards)
 {
-    const auto controls = createKeyboardFocusTraverser()->getAllComponents(this);
-    if (!controls.empty())
+    if (const auto controls = createKeyboardFocusTraverser()->getAllComponents(this); !controls.empty())
     {
         (forwards ? controls.front() : controls.back())->grabKeyboardFocus();
     }

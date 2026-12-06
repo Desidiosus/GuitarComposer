@@ -193,8 +193,7 @@ void GuitarComposerProcessor::collectGarbage()
 
 void GuitarComposerProcessor::checkSongMeter()
 {
-    const auto signature = songSignature();
-    if (signature != reportedSignature_)
+    if (const auto signature = songSignature(); signature != reportedSignature_)
     {
         reportedSignature_ = signature;
         publishOpenSection();

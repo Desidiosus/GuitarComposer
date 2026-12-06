@@ -524,8 +524,7 @@ void ChordRow::updateLanding()
         return;
     }
     auto landed = model_.section;
-    const auto place = drag_.copying ? copyToDrop : moveToDrop;
-    if (!place(landed, drag_.slot, *drag_.drop))
+    if (const auto place = drag_.copying ? copyToDrop : moveToDrop; !place(landed, drag_.slot, *drag_.drop))
     {
         return;
     }

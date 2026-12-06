@@ -461,8 +461,7 @@ void SectionTabs::fileDragExit(const juce::StringArray&)
 void SectionTabs::filesDropped(const juce::StringArray& files, const std::int32_t, const std::int32_t)
 {
     setFileHovering(false);
-    const auto midi = firstMidiFile(files);
-    if (midi && callbacks_.fileDropped)
+    if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
     {
         callbacks_.fileDropped(*midi);
     }

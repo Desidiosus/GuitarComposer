@@ -32,8 +32,7 @@ void paintIconButton(juce::Graphics& g, const juce::Component& component, const 
 {
     const auto& palette = paletteOf(component);
     const bool looksOpen = state.enabled && (state.popupOpen || state.pressed);
-    const bool hovered = state.enabled && state.highlighted;
-    if (looksOpen || hovered)
+    if (const bool hovered = state.enabled && state.highlighted; looksOpen || hovered)
     {
         g.setColour(looksOpen ? palette.toggleOn : palette.controlHover);
         g.fillRoundedRectangle(area, Metrics::kControlRadius);

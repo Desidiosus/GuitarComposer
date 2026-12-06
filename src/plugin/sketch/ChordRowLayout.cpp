@@ -30,8 +30,7 @@ void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout
     for (auto step = static_cast<std::int64_t>(analysis::ceilSteps(std::max(barStart, from), grid));
          static_cast<double>(step) * grid < until; ++step)
     {
-        const double beat = static_cast<double>(step) * grid;
-        if (beat - barStart >= analysis::kBeatTolerance)
+        if (const double beat = static_cast<double>(step) * grid; beat - barStart >= analysis::kBeatTolerance)
         {
             lines.push_back({.x = xOf(beat, layout.beatWidth), .bar = 0});
         }
