@@ -65,6 +65,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void mouseDown(const juce::MouseEvent& event) override;
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
+    void modifierKeysChanged(const juce::ModifierKeys& modifiers) override;
     bool keyPressed(const juce::KeyPress& key) override;
     void lookAndFeelChanged() override;
 
@@ -167,6 +168,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void finishMove(const Drag& finished);
     void dragResize(float x);
     void dragMove(const juce::MouseEvent& event);
+    void updateDrop(float x, bool copying);
     void autoScrollAt(juce::Point<float> position) const;
     void cancelMove();
     void updateLanding();

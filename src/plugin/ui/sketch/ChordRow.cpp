@@ -626,8 +626,23 @@ void ChordRow::dragMove(const juce::MouseEvent& event)
 {
     const auto position = event.position;
     drag_.liftOffset = position.x - event.mouseDownPosition.x;
-    const bool copying = event.mods.isAltDown();
-    const auto drop = slotDropAt(layout_, model_.section, drag_.slot, position.x, copying);
+    updateDrop(position.x, event.mods.isAltDown());
+    autoScrollAt(position);
+    repaint();
+}
+
+void ChordRow::modifierKeysChanged(const juce::ModifierKeys& modifiers)
+{
+    if (drag_.kind == DragKind::Move)
+    {
+        updateDrop(getMouseXYRelative().toFloat().x, modifiers.isAltDown());
+        repaint();
+    }
+}
+
+void ChordRow::updateDrop(const float x, const bool copying)
+{
+    const auto drop = slotDropAt(layout_, model_.section, drag_.slot, x, copying);
     if (drop != drag_.drop || copying != drag_.copying)
     {
         drag_.drop = drop;
@@ -635,8 +650,6 @@ void ChordRow::dragMove(const juce::MouseEvent& event)
         updateLanding();
         updateCursor();
     }
-    autoScrollAt(position);
-    repaint();
 }
 
 void ChordRow::autoScrollAt(const juce::Point<float> position) const
