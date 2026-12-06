@@ -157,3 +157,57 @@ TEST_CASE("a new audition releases the previous one before starting", "[audition
 
     player.collectGarbage();
 }
+
+TEST_CASE("an audition counts as playing before the audio side starts it", "[audition]")
+{
+    AuditionPlayer player;
+    const auto id = player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60}}}));
+
+    CHECK(player.playing(id));
+}
+
+TEST_CASE("an audition plays until its last note ends", "[audition]")
+{
+    AuditionPlayer player;
+    player.prepare(kSampleRate);
+    const auto id =
+        player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60}, {62}}, .beatsPerChord = 1.0}));
+
+    juce::MidiBuffer block;
+    player.process(block, kBlockSize, kBpm);
+    CHECK(player.playing(id));
+
+    CHECK_FALSE(remainingEvents(player).empty());
+    CHECK_FALSE(player.playing(id));
+}
+
+TEST_CASE("a stopped audition no longer plays", "[audition]")
+{
+    AuditionPlayer player;
+    player.prepare(kSampleRate);
+    const auto id = player.publish(makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60}}}));
+
+    juce::MidiBuffer block;
+    player.process(block, kBlockSize, kBpm);
+    player.requestStop();
+    player.process(block, kBlockSize, kBpm);
+
+    CHECK_FALSE(player.playing(id));
+}
+
+TEST_CASE("a new audition ends the one it replaces", "[audition]")
+{
+    AuditionPlayer player;
+    player.prepare(kSampleRate);
+    const auto first = player.publish(makeAuditionSnapshot(MidiClip{.name = "first", .chords = {{60}}}));
+
+    juce::MidiBuffer block;
+    player.process(block, kBlockSize, kBpm);
+    const auto second = player.publish(makeAuditionSnapshot(MidiClip{.name = "second", .chords = {{67}}}));
+    player.process(block, kBlockSize, kBpm);
+
+    CHECK_FALSE(player.playing(first));
+    CHECK(player.playing(second));
+
+    player.collectGarbage();
+}

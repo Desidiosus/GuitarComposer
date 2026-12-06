@@ -66,8 +66,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void getStateInformation(juce::MemoryBlock& destination) override;
     void setStateInformation(const void* data, std::int32_t size) override;
 
-    void audition(const MidiClip& clip);
+    AuditionId audition(const MidiClip& clip);
     void stopAudition();
+    bool auditionPlaying(AuditionId id) const { return player_.playing(id); }
     void panic();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }

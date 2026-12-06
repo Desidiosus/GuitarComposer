@@ -171,9 +171,9 @@ void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, co
     synth_.render(buffer, midi);
 }
 
-void GuitarComposerProcessor::audition(const MidiClip& clip)
+AuditionId GuitarComposerProcessor::audition(const MidiClip& clip)
 {
-    player_.publish(makeAuditionSnapshot(clip));
+    return player_.publish(makeAuditionSnapshot(clip));
 }
 
 void GuitarComposerProcessor::stopAudition()
