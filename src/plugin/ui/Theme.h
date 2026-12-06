@@ -28,7 +28,7 @@ juce::Font smallFont(const juce::Component& component);
 juce::Font scaledFont(const juce::Component& component, float emPixels, FontWeight weight = FontWeight::Regular);
 juce::Font boldFont(const juce::Component& component);
 juce::Font titleFont(const juce::Component& component);
-juce::Font chordNameFont(const juce::Component& component, FontWeight weight = FontWeight::Bold);
+juce::Font chordNameFont(const juce::Component& component);
 juce::Font numeralFont(const juce::Component& component);
 juce::Font smallBoldFont(const juce::Component& component);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);

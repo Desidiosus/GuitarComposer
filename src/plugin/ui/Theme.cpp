@@ -248,9 +248,9 @@ juce::Font titleFont(const juce::Component& component)
     return scaledFont(component, Metrics::kTitleFontSize, FontWeight::Bold);
 }
 
-juce::Font chordNameFont(const juce::Component& component, const FontWeight weight)
+juce::Font chordNameFont(const juce::Component& component)
 {
-    return scaledFont(component, Metrics::kChordNameFontSize, weight);
+    return scaledFont(component, Metrics::kChordNameFontSize, FontWeight::Bold);
 }
 
 juce::Font numeralFont(const juce::Component& component)
