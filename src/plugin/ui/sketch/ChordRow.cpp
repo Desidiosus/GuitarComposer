@@ -55,9 +55,9 @@ constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
 constexpr std::array kChordNameFontSizes{Metrics::kChordNameFontSize, Metrics::kFontSize, Metrics::kSmallFontSize};
 
-float scaledWidth(const juce::Component& component, const std::int32_t width)
+float scaledLength(const juce::Component& component, const std::int32_t pixels)
 {
-    return static_cast<float>(widthForFont(component, width));
+    return static_cast<float>(widthForFont(component, pixels));
 }
 
 void fillLaneLine(juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
@@ -311,19 +311,19 @@ void ChordRow::shapeBlockTexts()
 
 NameRoom ChordRow::nameRoom(const juce::Rectangle<float> block) const
 {
-    const BlockPaddings paddings{.bar = scaledWidth(*this, Metrics::kChordBlockPadding),
-                                 .halfBar = scaledWidth(*this, Metrics::kChordBlockHalfBarPadding),
-                                 .beat = scaledWidth(*this, Metrics::kChordBlockBeatPadding)};
+    const BlockPaddings paddings{.bar = scaledLength(*this, Metrics::kChordBlockPadding),
+                                 .halfBar = scaledLength(*this, Metrics::kChordBlockHalfBarPadding),
+                                 .beat = scaledLength(*this, Metrics::kChordBlockBeatPadding)};
     return {.blockWidth = block.getWidth(),
             .sidePadding = blockSidePadding(block.getWidth(), layout_.beatWidth, paddings),
-            .turnedLength = block.getHeight() - 2 * scaledWidth(*this, Metrics::kChordBlockTurnedPadding),
-            .narrowWidth = scaledWidth(*this, Metrics::kChordBlockNarrowWidth),
-            .nameMinWidth = scaledWidth(*this, Metrics::kChordBlockNameMinWidth)};
+            .turnedLength = block.getHeight() - 2 * scaledLength(*this, Metrics::kChordBlockTurnedPadding),
+            .narrowWidth = scaledLength(*this, Metrics::kChordBlockNarrowWidth),
+            .nameMinWidth = scaledLength(*this, Metrics::kChordBlockNameMinWidth)};
 }
 
 void ChordRow::relayout()
 {
-    const auto beatWidth = static_cast<float>(widthForFont(*this, Metrics::kChordRowBeatWidth));
+    const auto beatWidth = scaledLength(*this, Metrics::kChordRowBeatWidth);
     layout_ =
         layoutChordRow(model_.section, model_.songMeter, gridStepBeats(), beatWidth, static_cast<float>(visibleWidth_));
     updateLanding();
@@ -347,7 +347,7 @@ std::int32_t ChordRow::preferredHeight() const
 
 float ChordRow::rulerHeight() const
 {
-    return static_cast<float>(widthForFont(*this, Metrics::kChordRowRulerHeight));
+    return scaledLength(*this, Metrics::kChordRowRulerHeight);
 }
 
 juce::Rectangle<float> ChordRow::rulerArea() const
@@ -412,14 +412,13 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
         return {};
     }
     const auto band = position.y < rulerHeight() ? RowBand::Ruler : RowBand::Chords;
-    const RowReach reach{.addButton = addButtonSize() / 2,
-                         .edge = static_cast<float>(widthForFont(*this, Metrics::kEdgeReach))};
+    const RowReach reach{.addButton = addButtonSize() / 2, .edge = scaledLength(*this, Metrics::kEdgeReach)};
     const auto target = hitAt(layout_, position.x, band, selected_, reach);
     if (target.hit == RowHit::Gap)
     {
         return {.target = target, .offeredGap = target.index};
     }
-    const auto offerReach = static_cast<float>(widthForFont(*this, Metrics::kAddButtonOfferReach));
+    const auto offerReach = scaledLength(*this, Metrics::kAddButtonOfferReach);
     return {.target = target, .offeredGap = gapAt(layout_, position.x, offerReach)};
 }
 
@@ -757,7 +756,7 @@ juce::Rectangle<float> ChordRow::typedBlockBounds(const std::size_t index) const
 juce::Rectangle<float> ChordRow::typingBounds(const std::size_t index) const
 {
     const auto area = typedBlockBounds(index);
-    const auto width = std::max(area.getWidth(), static_cast<float>(widthForFont(*this, Metrics::kMinTypingWidth)));
+    const auto width = std::max(area.getWidth(), scaledLength(*this, Metrics::kMinTypingWidth));
     const auto left = std::min(area.getX(), static_cast<float>(getWidth()) - width);
     return area.withX(std::max(0.0f, left)).withWidth(width);
 }
@@ -952,8 +951,9 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto font = smallFont(*this);
-    const auto width = static_cast<float>(textWidth(font, text)) + 2 * scaledWidth(*this, Metrics::kLengthLabelPadding);
-    const auto height = scaledWidth(*this, Metrics::kLengthLabelHeight);
+    const auto width =
+        static_cast<float>(textWidth(font, text)) + 2 * scaledLength(*this, Metrics::kLengthLabelPadding);
+    const auto height = scaledLength(*this, Metrics::kLengthLabelHeight);
     const auto block = spanBounds(layout_.blocks[drag_.slot]);
     const auto dragged = drag_.kind == DragKind::ResizeStart ? RowEdge::Start : RowEdge::End;
     const auto left = lengthLabelLeft({.left = block.getX(), .width = block.getWidth()}, dragged, width,
@@ -1112,8 +1112,8 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
 juce::Rectangle<float> ChordRow::blockNameArea(const juce::Rectangle<float> block, const float sidePadding) const
 {
     return block.reduced(sidePadding, 0.0f)
-        .withTrimmedTop(scaledWidth(*this, Metrics::kChordBlockPadding))
-        .withHeight(scaledWidth(*this, Metrics::kChordBlockNameHeight));
+        .withTrimmedTop(scaledLength(*this, Metrics::kChordBlockPadding))
+        .withHeight(scaledLength(*this, Metrics::kChordBlockNameHeight));
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
@@ -1137,11 +1137,11 @@ void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const j
     g.drawText(text.name, nameArea, juce::Justification::centredLeft, fit->cut);
     if (fit->numeral)
     {
-        const auto numeralTop = nameArea.getBottom() + scaledWidth(*this, Metrics::kChordBlockNumeralGap);
+        const auto numeralTop = nameArea.getBottom() + scaledLength(*this, Metrics::kChordBlockNumeralGap);
         g.setColour(numeralColour);
-        text.numeral.paint(g,
-                           nameArea.withY(numeralTop).withHeight(scaledWidth(*this, Metrics::kChordBlockNumeralHeight)),
-                           juce::Justification::centredLeft);
+        text.numeral.paint(
+            g, nameArea.withY(numeralTop).withHeight(scaledLength(*this, Metrics::kChordBlockNumeralHeight)),
+            juce::Justification::centredLeft);
     }
 }
 
@@ -1151,7 +1151,7 @@ void ChordRow::paintGhost(juce::Graphics& g) const
     {
         paintAddMarker(g, *this,
                        {.area = spanBounds(*ghost),
-                        .plusLength = scaledWidth(*this, kGhostPlusSize),
+                        .plusLength = scaledLength(*this, kGhostPlusSize),
                         .hot = hover_.target.hit == RowHit::Ghost});
     }
 }
