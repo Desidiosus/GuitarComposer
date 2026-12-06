@@ -88,6 +88,12 @@ const juce::Path& playIcon()
     return kIcon;
 }
 
+const juce::Path& stopIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::stop_svg, BinaryData::stop_svgSize);
+    return kIcon;
+}
+
 const juce::Path& closeIcon()
 {
     static const auto kIcon = iconPath(BinaryData::close_svg, BinaryData::close_svgSize);
