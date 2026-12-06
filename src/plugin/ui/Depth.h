@@ -29,11 +29,10 @@ void paintSunkenField(juce::Graphics& g, const Palette& palette, juce::Rectangle
 void paintSunkenTrack(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> track, juce::Colour fill);
 /// Leaves the outline of \p box to the caller.
 void paintCheckBoxWell(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> box);
-/// The shadow reaches 1 pixel to the sides of \p area and 2 pixels below it.
+/// Where paintFingertip(), paintChosenTile() and paintRaisedKnob() draw their shadow around \p area.
+juce::Rectangle<float> smallShadowArea(juce::Rectangle<float> area);
 void paintFingertip(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
-/// The shadow reaches 1 pixel to the sides of \p tile and 2 pixels below it.
 void paintChosenTile(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> tile);
-/// The shadow reaches 1 pixel to the sides of \p knob and 2 pixels below it.
 void paintRaisedKnob(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> knob, juce::Colour fill);
 
 } // namespace guitarcomposer::plugin

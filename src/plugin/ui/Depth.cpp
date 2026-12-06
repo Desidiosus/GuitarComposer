@@ -214,11 +214,10 @@ void paintSunken(juce::Graphics& g, const Palette& palette, const juce::Rectangl
 
 void paintSmallShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area, const float radius)
 {
-    const auto shadow = area.translated(0.0f, kSmallShadowDrop);
     g.setColour(palette.bevelDark.withMultipliedAlpha(kSmallShadowOuterAlpha));
-    g.fillRoundedRectangle(shadow.expanded(kSmallShadowSpread), radius + kSmallShadowSpread);
+    g.fillRoundedRectangle(smallShadowArea(area), radius + kSmallShadowSpread);
     g.setColour(palette.bevelDark.withMultipliedAlpha(kSmallShadowInnerAlpha));
-    g.fillRoundedRectangle(shadow, radius);
+    g.fillRoundedRectangle(area.translated(0.0f, kSmallShadowDrop), radius);
 }
 
 void paintRaisedCell(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
@@ -231,6 +230,11 @@ void paintRaisedCell(juce::Graphics& g, const Palette& palette, const juce::Rect
 }
 
 } // namespace
+
+juce::Rectangle<float> smallShadowArea(const juce::Rectangle<float> area)
+{
+    return area.translated(0.0f, kSmallShadowDrop).expanded(kSmallShadowSpread);
+}
 
 juce::Rectangle<float> barShadowArea(const juce::Rectangle<float> bar)
 {
