@@ -90,9 +90,11 @@ chord quality is matched to one in `data/theory/chords.json`.
 
 ### music21
 
-`tests/fixtures/chord_symbols.json` and `tests/fixtures/roman_numerals.json` record how
+`tests/fixtures/chord_symbols.json`, `tests/fixtures/roman_numerals.json` and
+`tests/fixtures/secondary_numerals.json` record how
 [music21](https://github.com/cuthbertLab/music21) 10.5.0 (BSD 3-Clause License) reads chord
-symbols and analyses chords as roman numerals. The tests check the engine against them.
+symbols and analyses chords as roman numerals, including secondary dominants. The tests check the
+engine against them.
 
 ### Material Symbols
 
@@ -113,6 +115,6 @@ CMake fetches these when it configures the project; none of them are stored in t
 | Project | Licence | Used for |
 |---|---|---|
 | [JUCE](https://github.com/juce-framework/JUCE) 9.0.5 | AGPLv3 or commercial | App and plugins, patched with `patches/juce-9.0.5-linux-external-drag.patch`, `patches/juce-9.0.5-linux-xwayland-resize.patch` and `patches/juce-9.0.5-linux-size-hints.patch` |
-| [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) | MIT | CLAP plugin |
+| [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) at commit `55525c98` | MIT | CLAP plugin |
 | [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 | MIT | Reading the data files |
 | [Catch2](https://github.com/catchorg/Catch2) 3.16.0 | BSL-1.0 | Tests |
