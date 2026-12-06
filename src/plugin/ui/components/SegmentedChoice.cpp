@@ -52,9 +52,7 @@ void SegmentedChoice::Segment::paintFocusLine(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
     g.setColour(getToggleState() ? palette.onChoiceOn : palette.focus);
-    const auto lineWidth = Metrics::kOutlineWidth;
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(lineWidth / 2), Metrics::kCellFillRadius - lineWidth / 2,
-                           lineWidth);
+    strokeInside(g, getLocalBounds().toFloat(), Metrics::kCellFillRadius, Metrics::kOutlineWidth);
 }
 
 void SegmentedChoice::Segment::paintTwoLines(juce::Graphics& g) const
