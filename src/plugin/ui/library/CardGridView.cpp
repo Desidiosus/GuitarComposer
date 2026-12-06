@@ -165,7 +165,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     const auto frame = onPixels(pixels, bounds.toFloat());
     g.setColour(fill);
     g.fillRoundedRectangle(frame, Metrics::kCornerRadius);
-    g.setColour(palette.outline);
+    g.setColour(palette.cardOutline);
     strokeInside(g, frame, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
 
     const auto star = rectangleOf(starOf(item.bounds));

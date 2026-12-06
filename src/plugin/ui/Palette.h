@@ -38,6 +38,7 @@ struct Palette
     juce::Colour rowStripe;
     juce::Colour outline;
     juce::Colour gridLine;
+    juce::Colour cardOutline;
     juce::Colour popupOutline;
     juce::Colour menuSeparator;
     juce::Colour bone;
