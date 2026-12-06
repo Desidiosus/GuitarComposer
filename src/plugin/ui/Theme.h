@@ -69,6 +69,7 @@ void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::
                juce::Rectangle<std::int32_t> area);
 
 std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
+float scaledLength(const juce::Component& component, std::int32_t pixels);
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component);
 juce::Rectangle<float> onPixels(const PixelGrid& pixels, juce::Rectangle<float> area);
 

@@ -293,6 +293,11 @@ std::int32_t widthForFont(const juce::Component& component, const std::int32_t w
     return scaledPixels(static_cast<float>(width), fontScaleOf(component));
 }
 
+float scaledLength(const juce::Component& component, const std::int32_t pixels)
+{
+    return static_cast<float>(widthForFont(component, pixels));
+}
+
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)
 {
     const auto origin = component.getTopLevelComponent()->getLocalPoint(&component, juce::Point<float>{});
