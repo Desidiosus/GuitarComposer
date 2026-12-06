@@ -166,21 +166,15 @@ void ScalesPanel::showDetectMenu()
     menu.addItem(menuIdOf(DetectSource::Current), "Current section", model_.detect.current);
     menu.addItem(menuIdOf(DetectSource::Selected), "Selected sections", model_.detect.selected);
     menu.addItem(menuIdOf(DetectSource::All), "All sections", model_.detect.all);
-    detect_.setToggleState(true, juce::dontSendNotification);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&detect_),
-                       [safe = SafePointer(this)](const std::int32_t chosen)
+    showMenuHeldBy(detect_, std::move(menu),
+                   [safe = SafePointer(this)](const std::int32_t chosen)
+                   {
+                       if (safe == nullptr || chosen == 0 || !safe->callbacks_.detect)
                        {
-                           if (safe == nullptr)
-                           {
-                               return;
-                           }
-                           safe->detect_.setToggleState(false, juce::dontSendNotification);
-                           if (chosen == 0 || !safe->callbacks_.detect)
-                           {
-                               return;
-                           }
-                           safe->callbacks_.detect(sourceOfMenuId(chosen));
-                       });
+                           return;
+                       }
+                       safe->callbacks_.detect(sourceOfMenuId(chosen));
+                   });
 }
 
 void ScalesPanel::scrollToCurrentScale()

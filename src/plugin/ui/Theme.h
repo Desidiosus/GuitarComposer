@@ -7,6 +7,7 @@
 #include "plugin/ui/PixelGrid.h"
 
 #include <cstdint>
+#include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace guitarcomposer::plugin
@@ -52,6 +53,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rec
 juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
+void showMenuHeldBy(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen = {});
 juce::PopupMenu::Options dropdownListOptions(juce::Component& field, std::int32_t selectedItemId);
 bool isDragAndDropActiveIn(juce::Component& component);
 /// Clicks on \p component and its present children leave the keyboard focus where it is. TabStop::Remove also takes

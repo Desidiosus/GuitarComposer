@@ -170,6 +170,25 @@ juce::PopupMenu themedMenu(const juce::Component& owner)
     return menu;
 }
 
+void showMenuHeldBy(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen)
+{
+    button.setToggleState(true, juce::dontSendNotification);
+    menu.showMenuAsync(
+        juce::PopupMenu::Options().withTargetComponent(&button),
+        [safe = juce::Component::SafePointer(&button), chosen = std::move(chosen)](const std::int32_t item)
+        {
+            if (safe == nullptr)
+            {
+                return;
+            }
+            safe->setToggleState(false, juce::dontSendNotification);
+            if (chosen)
+            {
+                chosen(item);
+            }
+        });
+}
+
 juce::PopupMenu::Options dropdownListOptions(juce::Component& field, const std::int32_t selectedItemId)
 {
     return juce::PopupMenu::Options()
