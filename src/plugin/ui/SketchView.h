@@ -61,8 +61,8 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] LabelCallbacks labelCallbacks();
-    [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks();
-    [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks();
+    [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks() const;
+    [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks() const;
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
     [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
     void showPlayback();

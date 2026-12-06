@@ -42,7 +42,7 @@ class ScaleChoices
     [[nodiscard]] std::string rankingLine() const;
     [[nodiscard]] DetectChoices detectChoicesNow() const;
     void pick(const theory::Scale& scale);
-    void setSongScale(std::string_view stepName, const theory::Scale& scale);
+    void setSongScale(std::string_view stepName, const theory::Scale& scale) const;
     void audition(const theory::Scale& scale) const;
 
     GuitarComposerProcessor& processor_;

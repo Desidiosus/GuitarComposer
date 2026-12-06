@@ -125,7 +125,7 @@ void ScaleChoices::pick(const theory::Scale& scale)
     setSongScale(kChangeScaleStep, scale);
 }
 
-void ScaleChoices::setSongScale(const std::string_view stepName, const theory::Scale& scale)
+void ScaleChoices::setSongScale(const std::string_view stepName, const theory::Scale& scale) const
 {
     processor_.editSketch(stepName, [&scale](sketch::Sketch& sketch) { sketch.scale = scale; });
     callbacks_.edited();

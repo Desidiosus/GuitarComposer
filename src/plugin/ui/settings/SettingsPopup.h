@@ -47,7 +47,7 @@ class SettingsPopup final : public ModalPopup, SharedUserSettings::Listener
         void resized() override;
 
       private:
-        void setCurrentTabIndex(std::int32_t index);
+        void setCurrentTabIndex(std::int32_t index) const;
 
         struct Tab
         {

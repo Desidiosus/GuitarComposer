@@ -207,13 +207,13 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
             .fileDropped = [this](const juce::File& file) { importAsSection(file); }};
 }
 
-SectionDragButton::Callbacks SketchView::sectionDragCallbacks()
+SectionDragButton::Callbacks SketchView::sectionDragCallbacks() const
 {
     return {.clip = [this] { return sectionClip(sectionOpenIn(*state_->sketch), state_->songMeter); },
             .bpm = [this] { return processor_.playbackTempo(); }};
 }
 
-PlaybackButtons::Callbacks SketchView::playbackCallbacks()
+PlaybackButtons::Callbacks SketchView::playbackCallbacks() const
 {
     return {.play = [this] { processor_.playSection(); },
             .stop = [this] { processor_.stopSection(); },

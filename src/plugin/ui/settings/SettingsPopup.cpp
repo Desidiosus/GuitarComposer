@@ -55,7 +55,7 @@ void SettingsPopup::PageTabs::addTab(const juce::String& name, juce::Component& 
     setCurrentTabIndex(0);
 }
 
-void SettingsPopup::PageTabs::setCurrentTabIndex(const std::int32_t index)
+void SettingsPopup::PageTabs::setCurrentTabIndex(const std::int32_t index) const
 {
     for (std::size_t tab = 0; tab < tabs_.size(); ++tab)
     {
