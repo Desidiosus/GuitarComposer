@@ -408,8 +408,7 @@ void FretboardBoard::paint(juce::Graphics& g)
 
 juce::Rectangle<float> FretboardBoard::neckArea(const PixelGrid& pixels) const
 {
-    return juce::Rectangle<float>::leftTopRightBottom(pixels.x(0.0f), pixels.y(0.0f), pixels.x(layout_.width),
-                                                      pixels.y(static_cast<float>(boardHeight())));
+    return onPixels(pixels, {0.0f, 0.0f, layout_.width, static_cast<float>(boardHeight())});
 }
 
 juce::Rectangle<float> FretboardBoard::columnArea(const FretColumn& column, const PixelGrid& pixels) const
