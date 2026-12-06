@@ -60,6 +60,12 @@ float scaledWidth(const juce::Component& component, const std::int32_t width)
     return static_cast<float>(widthForFont(component, width));
 }
 
+void fillLaneLine(juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
+                  const float width)
+{
+    g.fillRect(lane.withX(pixels.x(x)).withWidth(pixels.size(width)));
+}
+
 void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
                         const float lineWidth)
 {
@@ -960,14 +966,27 @@ void ChordRow::paintLane(juce::Graphics& g) const
     const auto& palette = paletteOf(*this);
     g.setColour(palette.well);
     g.fillRect(area);
-    for (const auto clip = g.getClipBounds().toFloat();
-         const auto& line : linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight()))
+    const auto clip = g.getClipBounds().toFloat();
+    const auto lines = linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight());
+    g.setColour(palette.gridLine);
+    for (const auto& line : lines)
     {
-        const bool bar = line.bar > 0;
-        g.setColour(bar ? palette.focus : palette.gridLine);
-        g.fillRect(area.withX(pixels.x(line.x)).withWidth(pixels.size(bar ? kBarLineWidth : Metrics::kOutlineWidth)));
+        if (line.bar == 0)
+        {
+            fillLaneLine(g, pixels, area, line.x, Metrics::kOutlineWidth);
+        }
     }
     paintPastEnd(g);
+    const auto sectionEnd = shownLayout().sectionEnd;
+    for (const auto& line : lines)
+    {
+        if (line.bar > 0)
+        {
+            g.setColour(line.x < sectionEnd ? palette.focus : palette.pastSectionBarLine);
+            fillLaneLine(g, pixels, area, line.x, kBarLineWidth);
+        }
+    }
+    paintSectionEnd(g);
 }
 
 void ChordRow::paintRuler(juce::Graphics& g) const
@@ -999,14 +1018,16 @@ void ChordRow::paintRuler(juce::Graphics& g) const
 void ChordRow::paintPastEnd(juce::Graphics& g) const
 {
     const auto pixels = pixelGridOf(g, *this);
-    const auto& palette = paletteOf(*this);
-    const auto area = gridArea().withLeft(pixels.x(shownLayout().sectionEnd));
-    g.setColour(palette.pastSectionShade);
-    g.fillRect(area);
+    g.setColour(paletteOf(*this).pastSectionShade);
+    g.fillRect(gridArea().withLeft(pixels.x(shownLayout().sectionEnd)));
+}
+
+void ChordRow::paintSectionEnd(juce::Graphics& g) const
+{
     if (!model_.section.slots.empty())
     {
-        g.setColour(palette.bone);
-        g.fillRect(area.withWidth(pixels.size(kEndLineWidth)));
+        g.setColour(paletteOf(*this).bone);
+        fillLaneLine(g, pixelGridOf(g, *this), gridArea(), shownLayout().sectionEnd, kEndLineWidth);
     }
 }
 
