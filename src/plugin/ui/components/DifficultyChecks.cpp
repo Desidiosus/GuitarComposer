@@ -66,7 +66,7 @@ juce::Rectangle<std::int32_t> DifficultyChecks::boundsAround(const juce::Rectang
 
 void DifficultyChecks::toggle(const guitar::Difficulty level)
 {
-    setValue(chosen_.toggled(level));
+    setValue(chosen_.toggledKeepingOne(level));
     if (onChange)
     {
         onChange(chosen_);
