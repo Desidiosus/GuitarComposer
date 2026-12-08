@@ -1,5 +1,5 @@
 diff --git a/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp b/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
-index 88b75111..be00b460 100644
+index 77b3dd6..2b2a5d0 100644
 --- a/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
 +++ b/modules/juce_gui_basics/native/juce_XWindowSystem_linux.cpp
 @@ -1635,6 +1635,9 @@ static int getAllEventsMask (bool ignoresMouseClicks)

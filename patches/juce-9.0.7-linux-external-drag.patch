@@ -1,5 +1,5 @@
 diff --git a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
-index 3f3116eb..9fd4c3a5 100644
+index 3f3116e..9fd4c3a 100644
 --- a/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
 +++ b/modules/juce_gui_basics/native/juce_DragAndDrop_linux.cpp
 @@ -44,6 +44,40 @@ class X11DragState

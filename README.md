@@ -114,7 +114,7 @@ CMake fetches these when it configures the project; none of them are stored in t
 
 | Project | Licence | Used for |
 |---|---|---|
-| [JUCE](https://github.com/juce-framework/JUCE) 9.0.5 | AGPLv3 or commercial | App and plugins, patched with `patches/juce-9.0.5-linux-external-drag.patch`, `patches/juce-9.0.5-linux-xwayland-resize.patch` and `patches/juce-9.0.5-linux-size-hints.patch` |
+| [JUCE](https://github.com/juce-framework/JUCE) 9.0.7 | AGPLv3 or commercial | App and plugins, patched with `patches/juce-9.0.7-linux-external-drag.patch`, `patches/juce-9.0.7-linux-xwayland-resize.patch` and `patches/juce-9.0.7-linux-size-hints.patch` |
 | [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) at commit `55525c98` | MIT | CLAP plugin |
 | [nlohmann/json](https://github.com/nlohmann/json) 3.12.0 | MIT | Reading the data files |
 | [Catch2](https://github.com/catchorg/Catch2) 3.16.0 | BSL-1.0 | Tests |
