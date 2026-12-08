@@ -1,0 +1,83 @@
+diff --git a/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.cpp b/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.cpp
+index 89b9ced..4380852 100644
+--- a/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.cpp
++++ b/modules/juce_audio_plugin_client/juce_audio_plugin_client_LV2.cpp
+@@ -297,7 +297,7 @@ private:
+     JUCE_LEAK_DETECTOR (ParameterStorage)
+ };
+ 
+-enum class PortKind { seqInput, seqOutput, latencyOutput, freeWheelingInput, enabledInput };
++enum class PortKind { seqInput, seqOutput, latencyOutput, freeWheelingInput, enabledInput, timeInput };
+ 
+ struct PortIndices
+ {
+@@ -499,6 +499,10 @@ public:
+         {
+             enabled = static_cast<float*> (data);
+         }
++        else if (port == indices.getPortIndexFor (PortKind::timeInput))
++        {
++            timeData = static_cast<const LV2_Atom_Sequence*> (data);
++        }
+         else if (isPositiveAndBelow (port, indices.getMaxAudioPortIndex()))
+         {
+             audioBuffers[(size_t) port] = static_cast<float*> (data);
+@@ -513,9 +517,13 @@ public:
+     template <typename Callback>
+     void forEachInputEvent (Callback&& callback)
+     {
+-        if (inputData != nullptr && inputData->atom.type == mLV2_ATOM__Sequence)
+-            for (const auto* event : lv2_shared::SequenceIterator { lv2_shared::SequenceWithSize { inputData } })
+-                callback (event);
++        forEachEvent (inputData, callback);
++    }
++
++    template <typename Callback>
++    void forEachTimeEvent (Callback&& callback)
++    {
++        forEachEvent (timeData, callback);
+     }
+ 
+     void prepareToWrite()
+@@ -561,8 +569,17 @@ public:
+     PortIndices indices;
+ 
+ private:
++    template <typename Callback>
++    void forEachEvent (const LV2_Atom_Sequence* sequence, Callback&& callback)
++    {
++        if (sequence != nullptr && sequence->atom.type == mLV2_ATOM__Sequence)
++            for (const auto* event : lv2_shared::SequenceIterator { lv2_shared::SequenceWithSize { sequence } })
++                callback (event);
++    }
++
+     static constexpr auto numParamPorts = 3;
+     const LV2_Atom_Sequence* inputData = nullptr;
++    const LV2_Atom_Sequence* timeData = nullptr;
+     LV2_Atom_Sequence* outputData = nullptr;
+     float* latency = nullptr;
+     float* freeWheeling = nullptr;
+@@ -663,6 +680,8 @@ public:
+                 midi.addEvent (event + 1, static_cast<int> (event->body.size), static_cast<int> (event->time.frames));
+         });
+ 
++        ports.forEachTimeEvent ([&] (const LV2_Atom_Event* event) { playHead.readNewInfo (event); });
++
+         processor->setNonRealtime (ports.isFreeWheeling());
+ 
+         for (auto i = 0, end = processor->getTotalNumInputChannels(); i < end; ++i)
+@@ -1455,6 +1474,14 @@ private:
+               "\t\tlv2:maximum 1.0 ;\n"
+               "\t\tlv2:index " << indices.getPortIndexFor (PortKind::enabledInput) << " ;\n"
+               "\t\tlv2:portProperty lv2:toggled , lv2:connectionOptional , pprop:notOnGUI ;\n"
++              "\t] , [\n"
++              "\t\ta lv2:InputPort , atom:AtomPort ;\n"
++              "\t\tatom:bufferType atom:Sequence ;\n"
++              "\t\tatom:supports time:Position ;\n"
++              "\t\tlv2:index " << indices.getPortIndexFor (PortKind::timeInput) << " ;\n"
++              "\t\tlv2:symbol \"time\" ;\n"
++              "\t\tlv2:name \"Time\" ;\n"
++              "\t\tlv2:portProperty lv2:connectionOptional ;\n"
+               "\t] ;\n"
+               "\topts:supportedOption\n"
+               "\t\tbufs:maxBlockLength .\n";
