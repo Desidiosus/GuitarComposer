@@ -17,6 +17,7 @@ juce_add_plugin(GuitarComposer
 clap_juce_extensions_plugin(TARGET GuitarComposer
     CLAP_ID "io.github.desidiosus.guitarcomposer"
     CLAP_FEATURES instrument note-effect)
+add_dependencies(GuitarComposer_All GuitarComposer_CLAP)
 
 juce_add_binary_data(guitarcomposer_data
     SOURCES
