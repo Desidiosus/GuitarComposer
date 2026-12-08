@@ -32,7 +32,7 @@ if(GUITARCOMPOSER_BUILD_PLUGIN)
     # No tagged release supports JUCE 9, so this pins a commit on main.
     FetchContent_Declare(clap_juce_extensions
         GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
-        GIT_TAG 55525c9858d4b25687be7759a5e0f70eccef218e
+        GIT_TAG 3837f4a6ed2ab0ba46aba69ae5b7041c7c64ce74
         GIT_SUBMODULES_RECURSE TRUE
         EXCLUDE_FROM_ALL)
 
