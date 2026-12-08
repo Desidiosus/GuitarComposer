@@ -87,7 +87,7 @@ jobs:
           strip --strip-unneeded "$package/GuitarComposer" "$package/GuitarComposer.clap" \
             "$package"/GuitarComposer.vst3/Contents/x86_64-linux/*.so "$package"/GuitarComposer.lv2/*.so
 
-          cp LICENSE README.md "$package/"
+          cp LICENSE packaging/linux/README.md packaging/linux/install.sh "$package/"
           cp data/fonts/OFL.txt "$package/licences/M-PLUS-1p-OFL.txt"
           cp data/icons/LICENSE "$package/licences/Material-Symbols-LICENSE.txt"
 
