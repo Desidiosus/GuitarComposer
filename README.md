@@ -9,14 +9,14 @@ plugins.
 GuitarComposer is developed on Linux. You need:
 
 - CMake 3.28 or newer
-- A C++23 compiler (GCC 15 is what CI uses)
+- A C++23 compiler, such as GCC 14 or newer
 - Ninja (optional, but the commands below use it)
 - Git, which CMake uses to fetch JUCE and the other dependencies
 
 On Debian or Ubuntu, the plugin also needs these development packages:
 
 ```sh
-sudo apt-get install ninja-build g++-15 libasound2-dev libjack-jackd2-dev \
+sudo apt-get install ninja-build g++-14 libasound2-dev libjack-jackd2-dev \
   libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
   libxi-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev
 ```
@@ -29,7 +29,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Pass `-DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15` when the default compiler is older.
+Pass `-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14` when the default compiler is older.
 
 The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
 plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap`.
