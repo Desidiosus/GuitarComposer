@@ -69,6 +69,16 @@ jobs:
             exit 1
           fi
 
+      - name: Take the release notes from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v version="$version" '/^## / { inSection = ($2 == version); next } inSection' CHANGELOG.md \
+            > "$RUNNER_TEMP/release-notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/release-notes.md"; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+
       - name: Build
         run: cmake --build build
 
@@ -100,4 +110,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" "${{ steps.package.outputs.archive }}"
-          --verify-tag --generate-notes --title "GuitarComposer ${GITHUB_REF_NAME#v}"
+          --verify-tag --notes-file "$RUNNER_TEMP/release-notes.md" --title "GuitarComposer ${GITHUB_REF_NAME#v}"
