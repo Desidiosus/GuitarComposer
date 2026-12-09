@@ -17,7 +17,7 @@ WindowSize sizeOf(const juce::Rectangle<float> area)
     return {.width = whole.getWidth(), .height = whole.getHeight()};
 }
 
-bool drawsOwnResizeCorner(const juce::AudioProcessor& processor)
+bool runsStandalone(const juce::AudioProcessor& processor)
 {
     return processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
 }
@@ -46,7 +46,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     topBar_.showPreviewSound(processor_.previewSoundEnabled());
     showTransport();
     setWantsKeyboardFocus(true);
-    setResizable(true, drawsOwnResizeCorner(processor_));
+    setResizable(true, runsStandalone(processor_));
     applyMinimumSize();
     openingSize_ = fittedSize(applied_.size);
     setSize(openingSize_.width, openingSize_.height);
@@ -166,7 +166,7 @@ void MainEditor::trackSize()
 void MainEditor::finishOpening()
 {
     shown_ = true;
-    if (currentSize() == openingSize_)
+    if (runsStandalone(processor_) && currentSize() == openingSize_)
     {
         resizeForSettings(fittedSize(applied_.size));
     }
