@@ -46,7 +46,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     topBar_.showPreviewSound(processor_.previewSoundEnabled());
     showTransport();
     setWantsKeyboardFocus(true);
-    setResizable(true, runsStandalone(processor_));
+    setResizable(true, true);
     applyMinimumSize();
     openingSize_ = fittedSize(applied_.size);
     setSize(openingSize_.width, openingSize_.height);
