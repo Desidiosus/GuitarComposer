@@ -32,15 +32,17 @@ ctest --test-dir build --output-on-failure
 Pass `-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14` when the default compiler is older.
 
 The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
-plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap`.
+plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap` unless `GUITARCOMPOSER_COPY_PLUGINS` is
+`OFF`.
 
-Three options turn parts of the build off or on:
+Four options turn parts of the build off or on:
 
 | Option | Default | Effect |
 |---|---|---|
 | `GUITARCOMPOSER_BUILD_PLUGIN` | `ON` | Builds the standalone app and the plugins. With `OFF`, only the engine is built and JUCE is not fetched. |
 | `GUITARCOMPOSER_BUILD_TESTS` | `ON` | Builds the test suites. |
 | `GUITARCOMPOSER_BUILD_LAB` | `OFF` | Adds the developer lab to the plugin as a Lab tab. |
+| `GUITARCOMPOSER_COPY_PLUGINS` | `ON` | Copies the plugins into `~/.vst3`, `~/.lv2` and `~/.clap` after each build. |
 
 An engine-only build is much faster when you are working on the theory code:
 

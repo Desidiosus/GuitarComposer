@@ -30,6 +30,7 @@ jobs:
         run: >
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
+          -DGUITARCOMPOSER_COPY_PLUGINS=OFF
 
       - name: Build
         run: cmake --build build
@@ -58,7 +59,7 @@ jobs:
         run: >
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
-          -DGUITARCOMPOSER_BUILD_LAB=OFF
+          -DGUITARCOMPOSER_BUILD_LAB=OFF -DGUITARCOMPOSER_COPY_PLUGINS=OFF
 
       - name: Check that the tag matches the project version
         run: |

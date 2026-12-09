@@ -11,6 +11,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 option(GUITARCOMPOSER_BUILD_PLUGIN "Build the JUCE plugin and standalone app" ON)
 option(GUITARCOMPOSER_BUILD_TESTS "Build the test suites" ON)
 option(GUITARCOMPOSER_BUILD_LAB "Build the developer lab into the plugin" OFF)
+option(GUITARCOMPOSER_COPY_PLUGINS "Copy the plugins into ~/.vst3, ~/.lv2 and ~/.clap after building" ON)
 
 include(cmake/Warnings.cmake)
 include(cmake/Dependencies.cmake)
