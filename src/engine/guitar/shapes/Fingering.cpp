@@ -22,9 +22,9 @@ template <typename Item> class PerString
     void pushBack(const Item& item) { items_[count_++] = item; }
     void insert(Item* position, const Item& item)
     {
-        std::move_backward(position, end(), end() + 1);
-        *position = item;
-        ++count_;
+        const auto index = position - begin();
+        pushBack(item);
+        std::rotate(begin() + index, end() - 1, end());
     }
     void erase(const std::size_t index)
     {
