@@ -13,21 +13,23 @@ env:
     libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev
     libxrender-dev libglu1-mesa-dev mesa-common-dev
 
+# Both jobs run on the oldest supported Ubuntu with its compiler. The release
+# binaries need a glibc and libstdc++ at least as new as the ones they were built with.
 jobs:
   linux:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-15 clang-tidy $PLUGIN_BUILD_PACKAGES
+          sudo apt-get install -y g++-14 clang-tidy-19 $PLUGIN_BUILD_PACKAGES
 
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER=gcc-15 -DCMAKE_CXX_COMPILER=g++-15
+          -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
 
       - name: Build
         run: cmake --build build
@@ -36,10 +38,8 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Lint
-        run: run-clang-tidy -p build -quiet -extra-arg=-w $(git ls-files 'src/*.cpp' 'tests/*.cpp')
+        run: run-clang-tidy-19 -p build -quiet -extra-arg=-w $(git ls-files 'src/*.cpp' 'tests/*.cpp')
 
-  # The oldest supported Ubuntu builds the release, because the binaries
-  # need a glibc and libstdc++ at least as new as the ones they were built with.
   release:
     if: startsWith(github.ref, 'refs/tags/')
     needs: linux
