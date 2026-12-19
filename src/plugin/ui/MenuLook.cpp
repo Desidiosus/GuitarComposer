@@ -76,9 +76,20 @@ std::int32_t MenuLook::textStart(const MenuRow& row) const
     return leadWidth(row) + swatch;
 }
 
+std::int32_t MenuLook::shortcutRoom(const MenuRow& row) const
+{
+    return row.shortcut.isEmpty() ? 0 : scaled(Metrics::kMenuTextEndGap) + textWidth(font(), row.shortcut);
+}
+
+// Shortcuts sit at the tile's edge. The wider end gap leaves room for submenu arrows.
+std::int32_t MenuLook::endGap(const MenuRow& row) const
+{
+    return scaled(row.shortcut.isEmpty() ? Metrics::kMenuTextEndGap : Metrics::kMenuTextInset);
+}
+
 std::int32_t MenuLook::rowWidth(const MenuRow& row) const
 {
-    return std::max(minTileWidth(), textStart(row) + textWidth(font(), row.text) + scaled(Metrics::kMenuTextEndGap));
+    return std::max(minTileWidth(), textStart(row) + textWidth(font(), row.text) + shortcutRoom(row) + endGap(row));
 }
 
 std::int32_t MenuLook::headingWidth(const juce::String& text) const
@@ -121,10 +132,16 @@ void MenuLook::paintRow(juce::Graphics& g, const juce::Rectangle<std::int32_t> t
         g.setColour(enabledColour(row.highlighted ? palette_.bone : palette_.parchment, row.enabled));
         fillIcon(g, submenuIcon(), iconBox(arrow));
     }
-    g.setColour(ink);
     g.setFont(font());
-    g.drawText(row.text, tile.withTrimmedLeft(textStart(row)).withTrimmedRight(scaled(Metrics::kMenuTextEndGap)),
-               juce::Justification::centredLeft, true);
+    auto textArea = tile.withTrimmedLeft(textStart(row)).withTrimmedRight(endGap(row));
+    const auto shortcutArea = textArea.removeFromRight(shortcutRoom(row));
+    if (row.shortcut.isNotEmpty())
+    {
+        g.setColour(enabledColour(palette_.parchment, row.enabled));
+        g.drawText(row.shortcut, shortcutArea, juce::Justification::centredRight, false);
+    }
+    g.setColour(ink);
+    g.drawText(row.text, textArea, juce::Justification::centredLeft, true);
 }
 
 void MenuLook::paintHeading(juce::Graphics& g, const juce::Rectangle<std::int32_t> tile, const juce::String& text) const

@@ -32,6 +32,20 @@ juce::Typeface::Ptr typefaceFrom(const char* data, const std::int32_t size)
     return juce::Typeface::createSystemTypefaceFor(data, static_cast<std::size_t>(size));
 }
 
+constexpr auto* kShortcutSeparator = "   ";
+
+MenuRow measuredRow(const juce::String& text, const bool hasTickColumn)
+{
+    const auto split = text.indexOf(kShortcutSeparator);
+    if (split < 0)
+    {
+        return {.text = text, .hasTickColumn = hasTickColumn};
+    }
+    return {.text = text.substring(0, split),
+            .shortcut = text.substring(split + juce::String(kShortcutSeparator).length()),
+            .hasTickColumn = hasTickColumn};
+}
+
 // Lists of values open with their value highlighted. A dropdown is one even before it has a value.
 bool isValueList(const juce::PopupMenu::Options& options)
 {
@@ -208,7 +222,7 @@ void ThemedLookAndFeel::getIdealPopupMenuItemSizeWithOptions(const juce::String&
                                                              const juce::PopupMenu::Options& options)
 {
     const auto look = menuLook();
-    idealWidth = look.rowWidth({.text = text, .hasTickColumn = isValueList(options)});
+    idealWidth = look.rowWidth(measuredRow(text, isValueList(options)));
     idealHeight = isSeparator ? MenuLook::separatorHeight() : look.rowHeight();
 }
 
@@ -224,6 +238,7 @@ void ThemedLookAndFeel::drawPopupMenuItemWithOptions(juce::Graphics& g, const ju
     }
     menuLook().paintRow(g, tile,
                         {.text = item.text,
+                         .shortcut = item.shortcutKeyDescription,
                          .hasTickColumn = isValueList(options),
                          .ticked = item.isTicked || (item.subMenu != nullptr && holdsTickedItem(*item.subMenu)),
                          .enabled = item.isEnabled,

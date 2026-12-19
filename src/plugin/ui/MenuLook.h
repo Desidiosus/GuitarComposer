@@ -14,6 +14,7 @@ namespace guitarcomposer::plugin
 struct MenuRow
 {
     juce::String text;
+    juce::String shortcut = {};
     bool hasTickColumn = false;
     bool ticked = false;
     bool enabled = true;
@@ -45,6 +46,8 @@ class MenuLook
     [[nodiscard]] std::int32_t minTileWidth() const;
     [[nodiscard]] std::int32_t leadWidth(const MenuRow& row) const;
     [[nodiscard]] std::int32_t textStart(const MenuRow& row) const;
+    [[nodiscard]] std::int32_t shortcutRoom(const MenuRow& row) const;
+    [[nodiscard]] std::int32_t endGap(const MenuRow& row) const;
     [[nodiscard]] juce::Font font(FontWeight weight = FontWeight::Regular) const;
     [[nodiscard]] juce::Rectangle<float> iconBox(juce::Rectangle<std::int32_t> area) const;
 
