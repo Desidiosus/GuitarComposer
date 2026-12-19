@@ -24,7 +24,7 @@ struct ImportedSlots
     analysis::Meter meter;
 };
 
-/// Chords past \p room are counted in ImportedSlots::leftOut and never voiced.
+/// Chords past \p room are counted in ImportedSlots::leftOut.
 ImportedSlots importedSlots(const MidiFileContents& contents, TrackChoice track, double gridStepBeats, std::size_t room,
                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
                             const guitar::Setup& setup);
