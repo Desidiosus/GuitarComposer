@@ -37,6 +37,8 @@ struct Place
 {
     Region region = Region::Tail;
     std::size_t ending = 0;
+
+    bool operator==(const Place&) const = default;
 };
 
 Place placeOf(const Repeat& repeat, const std::size_t index)
@@ -351,10 +353,30 @@ std::vector<std::size_t> takeSlots(Section& section, const std::span<const std::
     return removed;
 }
 
-bool isDroppedInsideOwnRun(const std::span<const std::size_t> from, const std::size_t to)
+bool isInBody(const Place place)
+{
+    return place.region == Region::Body;
+}
+
+// Signs stand only at the body's ends, so crossing another boundary is no move.
+bool staysInsideOrOutsideBody(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                              const Joins joins)
+{
+    if (!section.repeat)
+    {
+        return true;
+    }
+    const auto& repeat = *section.repeat;
+    const bool intoBody = isInBody(joinedPlace(repeat, to, joins));
+    return std::ranges::all_of(from,
+                               [&](const std::size_t index) { return isInBody(placeOf(repeat, index)) == intoBody; });
+}
+
+bool isDroppedInsideOwnRun(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                           const Joins joins)
 {
     const bool contiguous = from.back() - from.front() + 1 == from.size();
-    return contiguous && from.front() <= to && to <= from.back();
+    return contiguous && from.front() <= to && to <= from.back() && staysInsideOrOutsideBody(section, from, to, joins);
 }
 
 } // namespace
@@ -362,6 +384,41 @@ bool isDroppedInsideOwnRun(const std::span<const std::size_t> from, const std::s
 std::size_t boundaryAfterRemoving(const std::size_t boundary, const std::span<const std::size_t> removed)
 {
     return boundary - static_cast<std::size_t>(std::ranges::lower_bound(removed, boundary) - removed.begin());
+}
+
+namespace
+{
+
+InsertPoint insertPointAfterTaking(const Section& section, const Section& sectionWithoutMovedSlots,
+                                   const std::span<const std::size_t> removed, const InsertPoint target)
+{
+    auto point = target;
+    point.index = boundaryAfterRemoving(target.index, removed);
+    if (!section.repeat || !sectionWithoutMovedSlots.repeat)
+    {
+        return point;
+    }
+    const auto wanted = joinedPlace(*section.repeat, target.index, target.joins);
+    if (joinedPlace(*sectionWithoutMovedSlots.repeat, point.index, point.joins) == wanted)
+    {
+        return point;
+    }
+    const auto other = point.joins == Joins::Next ? Joins::Previous : Joins::Next;
+    if (joinedPlace(*sectionWithoutMovedSlots.repeat, point.index, other) == wanted)
+    {
+        point.joins = other;
+    }
+    return point;
+}
+
+} // namespace
+
+InsertPoint insertPointForMove(const Section& section, const std::span<const std::size_t> movedSlots,
+                               const InsertPoint target)
+{
+    auto sectionWithoutMovedSlots = section;
+    const auto removed = takeSlots(sectionWithoutMovedSlots, movedSlots);
+    return insertPointAfterTaking(section, sectionWithoutMovedSlots, removed, target);
 }
 
 std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std::size_t> indices)
@@ -425,22 +482,24 @@ void scaleSlots(Section& section, const std::span<const std::size_t> indices, co
     }
 }
 
-std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, const std::size_t to)
+std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                                     const Joins joins)
 {
     const auto moved = indicesInRange(section, from);
-    if (moved.empty() || isDroppedInsideOwnRun(moved, to))
+    if (moved.empty() || isDroppedInsideOwnRun(section, moved, to, joins))
     {
         return std::nullopt;
     }
     const auto slots = slotsAt(section, moved);
     auto result = section;
-    const auto landed = boundaryAfterRemoving(to, takeSlots(result, moved));
-    if (insertSlots(result, landed, slots) != slots.size() || result == section)
+    const auto removed = takeSlots(result, moved);
+    const auto point = insertPointAfterTaking(section, result, removed, {.index = to, .joins = joins});
+    if (insertSlots(result, point.index, slots, point.joins) != slots.size() || result == section)
     {
         return std::nullopt;
     }
     section = std::move(result);
-    return landed;
+    return point.index;
 }
 
 std::vector<std::size_t> slotsRemovedByMove(const Section& section, const std::span<const std::size_t> from)
@@ -456,10 +515,12 @@ bool canInsertSlotsFrom(const Section& section, const std::span<const std::size_
     return added <= freeSlots(section);
 }
 
-std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to)
+std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                                     const Joins joins)
 {
     const auto slots = slotsAt(section, from);
-    if (slots.empty() || !canInsertSlotsFrom(section, from, true) || insertSlots(section, to, slots) != slots.size())
+    if (slots.empty() || !canInsertSlotsFrom(section, from, true) ||
+        insertSlots(section, to, slots, joins) != slots.size())
     {
         return std::nullopt;
     }

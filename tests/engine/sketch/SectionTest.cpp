@@ -1022,6 +1022,27 @@ TEST_CASE("moving chords that leave rests in a full section changes nothing", "[
     CHECK(section == original);
 }
 
+TEST_CASE("chords across a repeat's end dropped inside its sign grow the body", "[sketch]")
+{
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
+    auto section = withRepeat(fourChords(), repeat);
+
+    REQUIRE(moveSlots(section, std::vector<std::size_t>{2, 3}, repeat.bodyEnd(), Joins::Previous).has_value());
+
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+}
+
+TEST_CASE("chords across a repeat's start dropped at their start stay before it", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
+
+    CHECK(moveSlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot, Joins::Next) == kFirstSlot);
+
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
+}
+
 TEST_CASE("copying chords leaves the originals", "[sketch]")
 {
     auto section = fourChords();
@@ -1042,4 +1063,18 @@ TEST_CASE("copying more chords than fit changes nothing", "[sketch]")
     CHECK(copySlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot) == std::nullopt);
 
     CHECK(section == original);
+}
+
+TEST_CASE("chords copied to a repeat's end sign join the side they are given", "[sketch]")
+{
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
+    const std::vector<std::size_t> copied{0, 3};
+    auto inside = withRepeat(fourChords(), repeat);
+    auto after = inside;
+
+    CHECK(copySlots(inside, copied, repeat.bodyEnd(), Joins::Previous) == repeat.bodyEnd());
+    CHECK(copySlots(after, copied, repeat.bodyEnd(), Joins::Next) == repeat.bodyEnd());
+
+    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
+    CHECK(after.repeat == repeat);
 }

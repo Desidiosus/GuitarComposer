@@ -43,7 +43,7 @@ std::optional<std::size_t> placeWithoutRests(sketch::Section& section, const std
     if (dragged.size() > 1)
     {
         const auto place = copying ? sketch::copySlots : sketch::moveSlots;
-        return place(section, dragged, drop.index);
+        return place(section, dragged, drop.index, sketch::Joins::Next);
     }
     const auto place = copying ? copyToDrop : moveToDrop;
     return place(section, dragged.front(), drop);

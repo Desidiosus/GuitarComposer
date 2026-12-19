@@ -83,6 +83,12 @@ enum class Joins : std::uint8_t
     Previous
 };
 
+struct InsertPoint
+{
+    std::size_t index = 0;
+    Joins joins = Joins::Next;
+};
+
 inline constexpr std::size_t kMaxSectionNameLength = 40;
 
 enum class SectionId : std::uint64_t
@@ -128,6 +134,10 @@ bool canInsertSlotFrom(const Section& section, std::size_t from, bool copying);
 std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
 /// \p removed is sorted ascending.
 std::size_t boundaryAfterRemoving(std::size_t boundary, std::span<const std::size_t> removed);
+/// \p target is counted before \p movedSlots are taken out. \p movedSlots is sorted ascending.
+/// The result is counted after \p movedSlots are taken out.
+/// An insert there lands in the same part of the section as \p target.
+InsertPoint insertPointForMove(const Section& section, std::span<const std::size_t> movedSlots, InsertPoint target);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
@@ -159,13 +169,15 @@ void cutSlots(Section& section, std::span<const std::size_t> indices);
 bool canScaleSlots(const Section& section, std::span<const std::size_t> indices, double factor, double shortestBeats);
 void scaleSlots(Section& section, std::span<const std::size_t> indices, double factor);
 /// \p to is a boundary counted before the move. Returns where the first slot lands.
-std::optional<std::size_t> moveSlots(Section& section, std::span<const std::size_t> from, std::size_t to);
+std::optional<std::size_t> moveSlots(Section& section, std::span<const std::size_t> from, std::size_t to,
+                                     Joins joins = Joins::Next);
 /// The result is sorted ascending. The other slots of \p from leave a rest behind.
 std::vector<std::size_t> slotsRemovedByMove(const Section& section, std::span<const std::size_t> from);
 /// A move adds a slot for each rest it leaves behind.
 bool canInsertSlotsFrom(const Section& section, std::span<const std::size_t> from, bool copying);
 /// \p to is a boundary counted before the copy. Returns where the first copy lands.
-std::optional<std::size_t> copySlots(Section& section, std::span<const std::size_t> from, std::size_t to);
+std::optional<std::size_t> copySlots(Section& section, std::span<const std::size_t> from, std::size_t to,
+                                     Joins joins = Joins::Next);
 
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 /// \p to is the boundary the copy goes before, counted before the copy is made.
