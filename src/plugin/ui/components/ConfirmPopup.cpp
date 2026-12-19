@@ -49,6 +49,7 @@ void ConfirmPopup::show(const Component& anchor, Confirmation confirmation, std:
     auto& host = popupHostOf(anchor);
     message_ = std::move(confirmation.message);
     action_.setButtonText(confirmation.action);
+    setChoice(confirmation.choice);
     onConfirm_ = std::move(onConfirm);
     if (getParentComponent() != &host)
     {
@@ -60,28 +61,62 @@ void ConfirmPopup::show(const Component& anchor, Confirmation confirmation, std:
     repaint();
 }
 
+void ConfirmPopup::setChoice(Component* const choice)
+{
+    if (choice_ != nullptr)
+    {
+        removeChildComponent(choice_);
+    }
+    choice_ = choice;
+    if (choice_ != nullptr)
+    {
+        addAndMakeVisible(choice_);
+    }
+}
+
 void ConfirmPopup::close()
 {
     onConfirm_ = nullptr;
+    setChoice(nullptr);
     ModalPopup::close();
+}
+
+ConfirmPopup::Layout ConfirmPopup::layout() const
+{
+    const auto font = textFont(*this);
+    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
+    const std::int32_t controlHeight = widthForFont(*this, Metrics::kControlHeight);
+    const std::int32_t buttonsWidth = 2 * widthForFont(*this, kButtonWidth) + Metrics::kGap;
+    const std::int32_t width = std::min(std::max(textWidth(font, message_), buttonsWidth) + 2 * padding, getWidth());
+    const std::int32_t textHeight = juce::roundToInt(font.getHeight());
+    const std::int32_t gutter = widthForFont(*this, Metrics::kGutter);
+    const std::int32_t choiceHeight = choice_ != nullptr ? gutter + controlHeight : 0;
+    Layout layout;
+    layout.box = getLocalBounds().withSizeKeepingCentre(width, 3 * padding + textHeight + choiceHeight + controlHeight);
+    auto rows = layout.box.reduced(padding);
+    layout.message = rows.removeFromTop(textHeight);
+    if (choice_ != nullptr)
+    {
+        rows.removeFromTop(gutter);
+        layout.choice = rows.removeFromTop(controlHeight);
+    }
+    layout.buttons = rows.removeFromBottom(controlHeight);
+    return layout;
 }
 
 juce::Rectangle<std::int32_t> ConfirmPopup::dialogArea() const
 {
-    const auto font = textFont(*this);
-    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
-    const std::int32_t buttonWidth = widthForFont(*this, kButtonWidth);
-    const std::int32_t buttonsWidth = 2 * buttonWidth + Metrics::kGap;
-    const std::int32_t width = std::max(textWidth(font, message_), buttonsWidth) + 2 * padding;
-    const std::int32_t height =
-        3 * padding + juce::roundToInt(font.getHeight()) + widthForFont(*this, Metrics::kControlHeight);
-    return getLocalBounds().withSizeKeepingCentre(std::min(width, getWidth()), height);
+    return layout().box;
 }
 
 void ConfirmPopup::resized()
 {
-    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
-    auto buttons = dialogArea().reduced(padding).removeFromBottom(widthForFont(*this, Metrics::kControlHeight));
+    const auto rows = layout();
+    if (choice_ != nullptr)
+    {
+        choice_->setBounds(rows.choice);
+    }
+    auto buttons = rows.buttons;
     const std::int32_t buttonWidth = widthForFont(*this, kButtonWidth);
     cancel_.setBounds(buttons.removeFromRight(buttonWidth));
     buttons.removeFromRight(Metrics::kGap);
@@ -92,15 +127,12 @@ void ConfirmPopup::paint(juce::Graphics& g)
 {
     ModalPopup::paint(g);
     const auto& palette = paletteOf(*this);
-    const auto box = dialogArea();
-    paintPopupShadow(g, palette, box.toFloat());
-    paintPopupBox(g, palette, box.toFloat());
-    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
-    const auto font = textFont(*this);
+    const auto rows = layout();
+    paintPopupShadow(g, palette, rows.box.toFloat());
+    paintPopupBox(g, palette, rows.box.toFloat());
     g.setColour(palette.bone);
-    g.setFont(font);
-    g.drawText(message_, box.reduced(padding).removeFromTop(juce::roundToInt(font.getHeight())),
-               juce::Justification::centredLeft, true);
+    g.setFont(textFont(*this));
+    g.drawText(message_, rows.message, juce::Justification::centredLeft, true);
 }
 
 bool ConfirmPopup::dialogKeyPressed(const juce::KeyPress& key)

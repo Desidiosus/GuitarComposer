@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <utility>
@@ -60,6 +61,8 @@ template <typename Value> class ValueMenu : public juce::ComboBox
         return listed;
     }
 
+    [[nodiscard]] std::optional<Value> selectedValue() const { return valueOf(getSelectedId()); }
+
     void showPopup() override
     {
         focusBeforeMenu_ = hasKeyboardFocus(false) ? nullptr : getCurrentlyFocusedComponent();
@@ -80,14 +83,24 @@ template <typename Value> class ValueMenu : public juce::ComboBox
   protected:
     void chooseItem(const std::int32_t id) const
     {
-        if (const auto index = id - kFirstItemId; index >= 0 && std::cmp_less(index, values_.size()) && onChoose)
+        if (const auto value = valueOf(id); value && onChoose)
         {
-            onChoose(values_[static_cast<std::size_t>(index)]);
+            onChoose(*value);
         }
     }
 
   private:
     static constexpr std::int32_t kFirstItemId = 1;
+
+    [[nodiscard]] std::optional<Value> valueOf(const std::int32_t id) const
+    {
+        const auto index = id - kFirstItemId;
+        if (index < 0 || std::cmp_greater_equal(index, values_.size()))
+        {
+            return std::nullopt;
+        }
+        return values_[static_cast<std::size_t>(index)];
+    }
 
     void addEntries(std::span<Entry> run, juce::PopupMenu& menu)
     {

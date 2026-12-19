@@ -15,7 +15,9 @@
 #include "plugin/ui/SketchLayout.h"
 #include "plugin/ui/Theme.h"
 
+#include <memory>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -54,6 +56,8 @@ constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr auto kNoChordsInFile = "This file has no chords to import.";
 constexpr auto kNoRoomForSection = "There's no room for another section.";
 constexpr auto kSectionFull = "The section is full, so nothing was added.";
+constexpr auto kWhichTrack = "This file has several tracks. Which one has the chords?";
+constexpr auto kImportAction = "Import";
 constexpr std::int32_t kImportProblemShownMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
@@ -151,6 +155,7 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
     addAndMakeVisible(editor_);
     addAndMakeVisible(fretboard_);
     addChildComponent(chordIdeas_.popup());
+    leaveFocusAlone(trackMenu_, TabStop::Keep);
     processor_.addChangeListener(this);
     refresh();
     playbackCheck_.startTimerHz(kPlaybackChecksPerSecond);
@@ -542,6 +547,14 @@ void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
     }
 }
 
+void SketchView::dismissImportOnSketchChange(const SketchViewState& state)
+{
+    if (!confirming_ && state_ && (state.sketch != state_->sketch || state.open != state_->open))
+    {
+        confirm_.close();
+    }
+}
+
 SketchViewState SketchView::readViewState() const
 {
     auto state = processor_.userSettings().read(
@@ -684,6 +697,7 @@ void SketchView::refresh()
     showPlayback();
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.sketch);
+    dismissImportOnSketchChange(state);
     keepSectionChoices(state);
     if (state == state_)
     {
@@ -717,16 +731,47 @@ void SketchView::startImport()
     editor_.finishTyping();
 }
 
-std::optional<ImportedSlots> SketchView::readImport(const juce::File& file, const std::size_t room)
+void SketchView::importChosenTrack(const juce::File& file, TrackImport import)
 {
-    const auto contents = readMidiFile(file);
+    auto contents = readMidiFile(file);
     if (!contents)
     {
         showImportProblem(contents.error());
-        return std::nullopt;
+        return;
     }
-    auto imported = importedSlots(*contents, busiestTrack(*contents), gridStepBeats(state_->chordRow.grid), room,
-                                  embeddedCatalogue(), processor_.displayOptions(), processor_.guitarSetup());
+    if (contents->tracks.size() == 1)
+    {
+        import(*contents, 0);
+        return;
+    }
+    askForTrack(std::make_shared<const MidiFileContents>(std::move(*contents)), std::move(import));
+}
+
+void SketchView::askForTrack(std::shared_ptr<const MidiFileContents> contents, TrackImport import)
+{
+    trackMenu_.setItems(
+        trackOptions(*contents) |
+        std::views::transform(
+            [](TrackOption option)
+            { return ValueMenu<TrackChoice>::Entry{.value = option.track, .label = std::move(option.label)}; }) |
+        std::ranges::to<std::vector>());
+    trackMenu_.setValue(busiestTrack(*contents));
+    confirming_.reset();
+    confirm_.show(*this, {.message = kWhichTrack, .action = kImportAction, .choice = &trackMenu_},
+                  [this, contents = std::move(contents), import = std::move(import)]
+                  {
+                      if (const auto track = trackMenu_.selectedValue())
+                      {
+                          import(*contents, *track);
+                      }
+                  });
+}
+
+std::optional<ImportedSlots> SketchView::slotsToImport(const MidiFileContents& contents, const TrackChoice track,
+                                                       const std::size_t room)
+{
+    auto imported = importedSlots(contents, track, gridStepBeats(state_->chordRow.grid), room, embeddedCatalogue(),
+                                  processor_.displayOptions(), processor_.guitarSetup());
     if (imported.slots.empty())
     {
         showImportProblem(kNoChordsInFile);
@@ -743,7 +788,13 @@ void SketchView::importAsSection(const juce::File& file)
         showImportProblem(kNoRoomForSection);
         return;
     }
-    const auto imported = readImport(file, sketch::kMaxSlotsPerSection);
+    importChosenTrack(file, [this, file](const MidiFileContents& contents, const TrackChoice track)
+                      { addImportedSection(file, contents, track); });
+}
+
+void SketchView::addImportedSection(const juce::File& file, const MidiFileContents& contents, const TrackChoice track)
+{
+    const auto imported = slotsToImport(contents, track, sketch::kMaxSlotsPerSection);
     if (!imported)
     {
         return;
@@ -762,13 +813,19 @@ void SketchView::importAsSection(const juce::File& file)
 void SketchView::importIntoRow(const juce::File& file, const std::size_t boundary)
 {
     startImport();
-    const auto& open = sectionOpenIn(*processor_.sketch());
-    if (sketch::isFull(open))
+    if (sketch::isFull(sectionOpenIn(*processor_.sketch())))
     {
         showImportProblem(kSectionFull);
         return;
     }
-    const auto imported = readImport(file, sketch::freeSlots(open));
+    importChosenTrack(file, [this, boundary](const MidiFileContents& contents, const TrackChoice track)
+                      { insertImported(boundary, contents, track); });
+}
+
+void SketchView::insertImported(const std::size_t boundary, const MidiFileContents& contents, const TrackChoice track)
+{
+    const auto room = sketch::freeSlots(sectionOpenIn(*processor_.sketch()));
+    const auto imported = slotsToImport(contents, track, room);
     if (!imported)
     {
         return;
