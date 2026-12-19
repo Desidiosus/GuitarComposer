@@ -197,6 +197,20 @@ bool applyTyping(sketch::Section& section, const std::size_t index, const std::o
                  : sketch::insertNoChord(section, index, songMeter);
 }
 
+std::string chordNamesText(const std::span<const SlotText> texts, const std::span<const std::size_t> indices)
+{
+    std::string names;
+    for (const auto index : indices)
+    {
+        if (!names.empty())
+        {
+            names += ' ';
+        }
+        names += texts[index].label;
+    }
+    return names;
+}
+
 std::string lengthLabel(const double lengthBeats, const double barBeats)
 {
     const double shownBeats = roundedForLabel(lengthBeats);

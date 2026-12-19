@@ -264,4 +264,26 @@ RowTarget hitAt(const ChordRowLayout& layout, const float x, const RowBand band,
     return {};
 }
 
+std::vector<RowSpan> liftedSpans(const ChordRowLayout& layout, const std::span<const std::size_t> dragged,
+                                 const std::size_t grabbed)
+{
+    const auto grabbedPosition = static_cast<std::size_t>(std::ranges::find(dragged, grabbed) - dragged.begin());
+    std::vector<RowSpan> spans(dragged.size());
+    float left = layout.blocks[grabbed].left;
+    for (std::size_t position = grabbedPosition; position < dragged.size(); ++position)
+    {
+        const float width = layout.blocks[dragged[position]].width;
+        spans[position] = {.left = left, .width = width};
+        left += width;
+    }
+    left = layout.blocks[grabbed].left;
+    for (std::size_t position = grabbedPosition; position-- > 0;)
+    {
+        const float width = layout.blocks[dragged[position]].width;
+        left -= width;
+        spans[position] = {.left = left, .width = width};
+    }
+    return spans;
+}
+
 } // namespace guitarcomposer::plugin

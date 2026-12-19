@@ -82,6 +82,7 @@ target_sources(GuitarComposer PRIVATE
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
     sketch/ChordText.cpp
+    sketch/ChordSelection.cpp
     sketch/ChordPlacement.cpp
     sketch/ScaleChips.cpp
     sketch/Suggestions.cpp

@@ -38,6 +38,15 @@ ScaleFit fitOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
     return slotText(slot, scale, shippedCatalogue(), {}).fit;
 }
 
+std::vector<SlotText> amRestAndF()
+{
+    return {
+        slotText(slot("Am", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
+        slotText(noChord(kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
+        slotText(slot("F", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
+    };
+}
+
 } // namespace
 
 TEST_CASE("a rest slot is labelled N.C.", "[chord-text]")
@@ -283,4 +292,12 @@ TEST_CASE("lengths off the grid read to two decimals", "[chord-text]")
     CHECK(lengthLabel(kCommonTimeBar + 2.0 / 3.0, kCommonTimeBar) == "1 bar + 0.67 beats");
     CHECK(lengthLabel(0.999, kCommonTimeBar) == "1 beat");
     CHECK(lengthLabel(2 * kCommonTimeBar - 0.001, kCommonTimeBar) == "2 bars");
+}
+
+TEST_CASE("chord names are joined by spaces with rests as N.C.", "[chord-text]")
+{
+    const auto texts = amRestAndF();
+    const std::vector<std::size_t> everySlot{0, 1, 2};
+
+    CHECK(chordNamesText(texts, everySlot) == "Am N.C. F");
 }

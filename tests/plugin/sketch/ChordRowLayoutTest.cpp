@@ -553,3 +553,38 @@ TEST_CASE("an ending's only chord moved to a later edge leaves its slot behind",
     CHECK(slotDropAt(layoutOf(section), section, 1, kBarWidth * 4, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 4});
 }
+
+TEST_CASE("lifted chords sit side by side around the grabbed one", "[chord-row-layout]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar * 2), slot("Am", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+    const std::vector<std::size_t> dragged{0, 2};
+
+    const auto lifted = liftedSpans(layout, dragged, 2);
+
+    REQUIRE(lifted.size() == dragged.size());
+    CHECK_THAT(lifted[1].left, WithinAbs(layout.blocks[2].left, kTolerance));
+    CHECK_THAT(lifted[1].width, WithinAbs(layout.blocks[2].width, kTolerance));
+    CHECK_THAT(lifted[0].right(), WithinAbs(layout.blocks[2].left, kTolerance));
+    CHECK_THAT(lifted[0].width, WithinAbs(layout.blocks[0].width, kTolerance));
+}
+
+TEST_CASE("lifted chords on both sides of the grabbed one keep their widths", "[chord-row-layout]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar * 2), slot("Am", kCommonTimeBar)}};
+    const auto layout = layoutOf(section);
+    const std::vector<std::size_t> dragged{0, 1, 2};
+
+    const auto lifted = liftedSpans(layout, dragged, 1);
+
+    REQUIRE(lifted.size() == dragged.size());
+    CHECK_THAT(lifted[1].left, WithinAbs(layout.blocks[1].left, kTolerance));
+    CHECK_THAT(lifted[0].right(), WithinAbs(lifted[1].left, kTolerance));
+    CHECK_THAT(lifted[2].left, WithinAbs(lifted[1].right(), kTolerance));
+    for (std::size_t position = 0; position < dragged.size(); ++position)
+    {
+        CHECK_THAT(lifted[position].width, WithinAbs(layout.blocks[dragged[position]].width, kTolerance));
+    }
+}

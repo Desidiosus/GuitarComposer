@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -106,6 +107,9 @@ std::size_t indexAfterMove(std::size_t index, std::size_t from, std::size_t to, 
 bool isEdge(RowHit hit);
 float leftInsideRow(float left, float width, float rowWidth);
 float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, float rowWidth);
+/// \p dragged must contain \p grabbed.
+std::vector<RowSpan> liftedSpans(const ChordRowLayout& layout, std::span<const std::size_t> dragged,
+                                 std::size_t grabbed);
 RowTarget hitAt(const ChordRowLayout& layout, float x, RowBand band, std::optional<std::size_t> selected,
                 RowReach reach);
 

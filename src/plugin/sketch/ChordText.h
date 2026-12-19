@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -72,6 +73,8 @@ std::optional<std::string> typingStartProblem(std::string_view typed);
 
 bool applyTyping(sketch::Section& section, std::size_t index, const std::optional<sketch::SketchChord>& chord,
                  const analysis::Meter& songMeter);
+
+std::string chordNamesText(std::span<const SlotText> texts, std::span<const std::size_t> indices);
 
 std::string lengthLabel(double lengthBeats, double barBeats);
 
