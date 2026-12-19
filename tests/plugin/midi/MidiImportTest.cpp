@@ -27,9 +27,10 @@ void addBlock(MidiTrack& track, const double start, const double length,
     }
 }
 
-std::vector<sketch::ChordSlot> slotsOf(const MidiFileContents& contents)
+std::vector<sketch::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
 {
-    return importedSlots(contents, kQuarterGrid, sketch::kMaxSlotsPerSection, shippedCatalogue(), {}, guitar::Setup{})
+    return importedSlots(contents, track, kQuarterGrid, sketch::kMaxSlotsPerSection, shippedCatalogue(), {},
+                         guitar::Setup{})
         .slots;
 }
 
@@ -83,12 +84,32 @@ TEST_CASE("imported chords keep their snapped timing", "[midiimport]")
     CHECK(math::almostEqual(slots[1].lengthBeats, 4.0));
 }
 
-TEST_CASE("imported chords use the busiest track", "[midiimport]")
+TEST_CASE("imported chords come from the chosen track", "[midiimport]")
 {
     MidiTrack quiet;
     addBlock(quiet, 0.0, 8.0, {40});
+    const MidiFileContents contents{.tracks = {quiet, cThenG()}, .meter = {}};
 
-    CHECK(slotsOf({.tracks = {quiet, cThenG()}, .meter = {}}).size() == 2);
+    CHECK(slotsOf(contents, 0).size() == 1);
+    CHECK(slotsOf(contents, 1).size() == 2);
+}
+
+TEST_CASE("all tracks import the notes of every track together", "[midiimport]")
+{
+    MidiTrack bass;
+    addBlock(bass, 0.0, 4.0, {36});
+    MidiTrack guitar;
+    addBlock(guitar, 0.0, 4.0, {52, 55});
+    const MidiFileContents contents{.tracks = {bass, guitar}, .meter = {}};
+
+    MidiTrack merged;
+    addBlock(merged, 0.0, 4.0, {36, 52, 55});
+
+    const auto slots = slotsOf(contents, std::nullopt);
+
+    REQUIRE(slots.size() == 1);
+    CHECK(slots == slotsOf({.tracks = {merged}, .meter = {}}));
+    CHECK(slots != slotsOf(contents, 1));
 }
 
 TEST_CASE("imported chords get the voicing closest to the file", "[midiimport]")
@@ -126,7 +147,7 @@ TEST_CASE("imported chords past the room are counted as left out", "[midiimport]
     addBlock(track, 12.0, 4.0, {45, 52, 57, 60, 64});
 
     const auto imported =
-        importedSlots({.tracks = {track}, .meter = {}}, kQuarterGrid, 2, shippedCatalogue(), {}, guitar::Setup{});
+        importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, 2, shippedCatalogue(), {}, guitar::Setup{});
 
     CHECK(imported.slots.size() == 2);
     CHECK(imported.leftOut == 2);

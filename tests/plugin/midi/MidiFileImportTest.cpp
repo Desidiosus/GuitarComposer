@@ -157,6 +157,35 @@ TEST_CASE("all tracks merge into one list in time order", "[midifile]")
     CHECK(events[1].note == 72);
 }
 
+TEST_CASE("the track options offer all tracks and then each track by name", "[midifile]")
+{
+    auto named = notes(1, {60}, 0.0, 1.0);
+    named.addEvent(juce::MidiMessage::textMetaEvent(3, "Piano"));
+
+    const auto contents = read({named, notes(2, {48}, 0.0, 1.0)});
+
+    REQUIRE(contents.has_value());
+    const auto options = trackOptions(*contents);
+    REQUIRE(options.size() == 3);
+    CHECK(options[0].label == "All tracks");
+    CHECK_FALSE(options[0].track.has_value());
+    CHECK(options[1].label == "Piano");
+    CHECK(options[1].track == 0);
+    CHECK(options[2].label == "Track 2");
+    CHECK(options[2].track == 1);
+}
+
+TEST_CASE("a chosen track gives only its own notes", "[midifile]")
+{
+    const auto contents = read({notes(1, {72}, 1.0, 2.0), notes(1, {48}, 0.0, 2.0)});
+
+    REQUIRE(contents.has_value());
+    const auto events = chosenEvents(*contents, 1);
+    REQUIRE(events.size() == 1);
+    CHECK(events[0].note == 48);
+    CHECK(chosenEvents(*contents, std::nullopt) == allTrackEvents(*contents));
+}
+
 TEST_CASE("time signatures from every track make up the meter", "[midifile]")
 {
     const auto contents =

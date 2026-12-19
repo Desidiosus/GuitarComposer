@@ -36,15 +36,11 @@ analysis::Meter withStartingSignature(analysis::Meter meter)
 
 } // namespace
 
-ImportedSlots importedSlots(const MidiFileContents& contents, const double gridStepBeats, const std::size_t room,
-                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
-                            const guitar::Setup& setup)
+ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice track, const double gridStepBeats,
+                            const std::size_t room, const theory::Catalogue& catalogue,
+                            const theory::DisplayOptions& options, const guitar::Setup& setup)
 {
-    if (contents.tracks.empty())
-    {
-        return {};
-    }
-    const auto& events = contents.tracks[busiestTrack(contents)].events;
+    const auto events = chosenEvents(contents, track);
     const auto chords = analysis::detectChords(events, catalogue, options).chords | std::views::transform(played) |
                         std::ranges::to<std::vector>();
     auto slots = sketch::slotsFrom(chords, gridStepBeats, contents.meter);

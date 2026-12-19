@@ -725,8 +725,8 @@ std::optional<ImportedSlots> SketchView::readImport(const juce::File& file, cons
         showImportProblem(contents.error());
         return std::nullopt;
     }
-    auto imported = importedSlots(*contents, gridStepBeats(state_->chordRow.grid), room, embeddedCatalogue(),
-                                  processor_.displayOptions(), processor_.guitarSetup());
+    auto imported = importedSlots(*contents, busiestTrack(*contents), gridStepBeats(state_->chordRow.grid), room,
+                                  embeddedCatalogue(), processor_.displayOptions(), processor_.guitarSetup());
     if (imported.slots.empty())
     {
         showImportProblem(kNoChordsInFile);

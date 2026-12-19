@@ -29,11 +29,22 @@ struct MidiFileContents
 
 using MidiFileResult = std::expected<MidiFileContents, juce::String>;
 
+/// std::nullopt takes the notes of all tracks together.
+using TrackChoice = std::optional<std::size_t>;
+
+struct TrackOption
+{
+    TrackChoice track;
+    juce::String label;
+};
+
 MidiFileResult readMidiFile(juce::InputStream& stream);
 MidiFileResult readMidiFile(const juce::File& file);
 
 std::size_t busiestTrack(const MidiFileContents& contents);
 std::vector<analysis::NoteEvent> allTrackEvents(const MidiFileContents& contents);
+std::vector<analysis::NoteEvent> chosenEvents(const MidiFileContents& contents, TrackChoice track);
+std::vector<TrackOption> trackOptions(const MidiFileContents& contents);
 std::optional<juce::File> firstMidiFile(const juce::StringArray& paths);
 
 } // namespace guitarcomposer::plugin

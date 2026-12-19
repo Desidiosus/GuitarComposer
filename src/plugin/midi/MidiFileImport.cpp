@@ -16,6 +16,7 @@ namespace
 {
 
 constexpr std::int32_t kDrumChannel = 10;
+constexpr auto kAllTracksLabel = "All tracks";
 
 struct HeldNote
 {
@@ -213,6 +214,21 @@ std::vector<analysis::NoteEvent> allTrackEvents(const MidiFileContents& contents
     }
     std::ranges::stable_sort(events, {}, &analysis::NoteEvent::startBeats);
     return events;
+}
+
+std::vector<analysis::NoteEvent> chosenEvents(const MidiFileContents& contents, const TrackChoice track)
+{
+    return track ? contents.tracks.at(*track).events : allTrackEvents(contents);
+}
+
+std::vector<TrackOption> trackOptions(const MidiFileContents& contents)
+{
+    std::vector<TrackOption> options{{.track = std::nullopt, .label = kAllTracksLabel}};
+    for (std::size_t index = 0; index < contents.tracks.size(); ++index)
+    {
+        options.push_back({.track = index, .label = contents.tracks[index].name});
+    }
+    return options;
 }
 
 std::optional<juce::File> firstMidiFile(const juce::StringArray& paths)

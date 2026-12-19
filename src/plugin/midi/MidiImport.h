@@ -25,7 +25,7 @@ struct ImportedSlots
 };
 
 /// Chords past \p room are counted in ImportedSlots::leftOut and never voiced.
-ImportedSlots importedSlots(const MidiFileContents& contents, double gridStepBeats, std::size_t room,
+ImportedSlots importedSlots(const MidiFileContents& contents, TrackChoice track, double gridStepBeats, std::size_t room,
                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
                             const guitar::Setup& setup);
 std::string sectionNameFor(const juce::File& file);

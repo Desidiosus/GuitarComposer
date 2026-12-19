@@ -185,7 +185,7 @@ void DetectTab::detect(Request request, const ScaleList::Selection selection)
 DetectTab::Analysis DetectTab::analyse(const Request& request, const theory::Catalogue& catalogue)
 {
     const auto& contents = *request.contents;
-    const auto events = request.track ? contents.tracks[*request.track].events : allTrackEvents(contents);
+    const auto events = chosenEvents(contents, request.track);
     auto [chords, scales] = analysis::detectChords(events, catalogue, request.options);
 
     auto [notes, unplaced] =
