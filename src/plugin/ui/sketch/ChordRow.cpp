@@ -199,9 +199,8 @@ NameRoom ChordRow::nameRoom(const juce::Rectangle<float> block) const
 
 void ChordRow::relayout()
 {
-    const auto beatWidth = scaledLength(*this, Metrics::kChordRowBeatWidth);
-    layout_ =
-        layoutChordRow(model_.section, model_.songMeter, gridStepBeats(), beatWidth, static_cast<float>(visibleWidth_));
+    layout_ = layoutChordRow(model_.section, model_.songMeter, gridStepBeats(), rowScale(),
+                             static_cast<float>(visibleWidth_));
     updateLanding();
     setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
     if (const auto index = field_.index())
@@ -209,6 +208,12 @@ void ChordRow::relayout()
         field_.place(fieldPlacement(*index));
     }
     repaint();
+}
+
+RowScale ChordRow::rowScale() const
+{
+    return {.beatWidth = scaledLength(*this, Metrics::kChordRowBeatWidth),
+            .signRoom = scaledLength(*this, Metrics::kRepeatSignRoom)};
 }
 
 double ChordRow::gridStepBeats() const
@@ -652,7 +657,7 @@ void ChordRow::updateLanding()
     {
         return;
     }
-    drag_.landing = Landing{.layout = layoutChordRow(landed, model_.songMeter, gridStepBeats(), layout_.beatWidth,
+    drag_.landing = Landing{.layout = layoutChordRow(landed, model_.songMeter, gridStepBeats(), rowScale(),
                                                      static_cast<float>(visibleWidth_)),
                             .first = *first};
 }

@@ -21,6 +21,7 @@ namespace
 
 constexpr float kBeatWidth = 36.0f;
 constexpr float kBarWidth = 144.0f;
+constexpr float kSignRoom = 24.0f;
 constexpr float kVisible = 1200.0f;
 constexpr double kEighth = 0.5;
 constexpr double kQuarter = 1.0;
@@ -34,7 +35,7 @@ constexpr bool kCopying = true;
 
 ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
 {
-    return layoutChordRow(section, kCommonTime, grid, kBeatWidth, kVisible);
+    return layoutChordRow(section, kCommonTime, grid, {.beatWidth = kBeatWidth, .signRoom = kSignRoom}, kVisible);
 }
 
 Section restBetweenChords()
@@ -599,4 +600,70 @@ TEST_CASE("lifted chords on both sides of the grabbed one keep their widths", "[
     {
         CHECK_THAT(lifted[position].width, WithinAbs(layout.blocks[dragged[position]].width, kTolerance));
     }
+}
+
+namespace
+{
+
+ChordRowLayout middleBarsRepeated()
+{
+    return layoutOf(withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2}));
+}
+
+} // namespace
+
+TEST_CASE("each repeat sign takes its own room between bars", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    REQUIRE(layout.signs.size() == 2);
+    CHECK(layout.signs[0].kind == SignKind::RepeatStart);
+    CHECK_THAT(layout.signs[0].left, WithinAbs(kBarWidth, kTolerance));
+    CHECK(layout.signs[1].kind == SignKind::RepeatEnd);
+    CHECK_THAT(layout.signs[1].left, WithinAbs(3 * kBarWidth + kSignRoom, kTolerance));
+}
+
+TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    checkSpan(layout.blocks[0], 0.0f, kBarWidth);
+    checkSpan(layout.blocks[1], kBarWidth + kSignRoom, kBarWidth);
+    checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignRoom, kBarWidth);
+    CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 2 * kSignRoom, kTolerance));
+}
+
+TEST_CASE("bar lines move right with the repeat signs", "[chord-row-layout]")
+{
+    const auto bars = barLines(middleBarsRepeated());
+
+    REQUIRE(bars.size() >= 5);
+    CHECK_THAT(bars[1].x, WithinAbs(kBarWidth + kSignRoom, kTolerance));
+    CHECK_THAT(bars[3].x, WithinAbs(3 * kBarWidth + 2 * kSignRoom, kTolerance));
+    CHECK_THAT(bars[4].x, WithinAbs(4 * kBarWidth + 2 * kSignRoom, kTolerance));
+}
+
+TEST_CASE("the playhead skips over a repeat sign's room", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    CHECK_THAT(xAt(layout, kCommonTimeBar), WithinAbs(kBarWidth + kSignRoom, kTolerance));
+    CHECK_THAT(xAt(layout, 2 * kCommonTimeBar), WithinAbs(2 * kBarWidth + kSignRoom, kTolerance));
+}
+
+TEST_CASE("a repeat sign's room takes no beats", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    CHECK_THAT(beatsAt(layout, kBarWidth + kSignRoom / 2), WithinAbs(kCommonTimeBar, kTolerance));
+    CHECK_THAT(beatsAt(layout, xAt(layout, 3.5 * kCommonTimeBar)), WithinAbs(3.5 * kCommonTimeBar, kTolerance));
+}
+
+TEST_CASE("a repeat sign stands in for the bar line after its room", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    CHECK(signReplacesLineAt(layout, kBarWidth + kSignRoom));
+    CHECK(signReplacesLineAt(layout, layout.sectionEnd - kBarWidth));
+    CHECK_FALSE(signReplacesLineAt(layout, 2 * kBarWidth + kSignRoom));
 }

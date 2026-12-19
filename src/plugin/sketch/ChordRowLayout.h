@@ -29,9 +29,27 @@ struct RowLine
     std::int32_t bar = 0;
 };
 
+enum class SignKind : std::uint8_t
+{
+    RepeatStart,
+    RepeatEnd
+};
+
+/// A sign takes room before the beat it stands at and no time.
+struct RowSign
+{
+    SignKind kind = SignKind::RepeatStart;
+    double beats = 0.0;
+    /// Where its room starts
+    float left = 0.0f;
+};
+
 struct ChordRowLayout
 {
     float beatWidth = 0.0f;
+    float signRoom = 0.0f;
+    /// In beat order
+    std::vector<RowSign> signs;
     std::vector<RowSpan> blocks;
     std::optional<RowSpan> ghost;
     float sectionEnd = 0.0f;
@@ -90,13 +108,21 @@ struct RowReach
     float edge = 0.0f;
 };
 
+struct RowScale
+{
+    float beatWidth = 0.0f;
+    float signRoom = 0.0f;
+};
+
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter, double gridStepBeats,
-                              float beatWidth, float visibleWidth);
+                              RowScale scale, float visibleWidth);
 double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
 float boundaryX(const ChordRowLayout& layout, std::size_t boundary);
+/// A sign stands in for the bar line right after its room.
+bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float reach);
 std::size_t insertBoundaryAt(const ChordRowLayout& layout, float x);

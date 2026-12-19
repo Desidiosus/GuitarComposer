@@ -26,6 +26,62 @@ constexpr float kHotGhostFillAlpha = 0.6f;
 constexpr float kFadedFillShare = 0.4f;
 constexpr float kLiftHeight = 6.0f;
 constexpr float kLandingLineWidth = 2.0f;
+constexpr std::int32_t kSignThickWidth = 5;
+constexpr std::int32_t kSignThinWidth = 2;
+constexpr std::int32_t kSignDotSize = 5;
+constexpr std::int32_t kSignPartGap = 3;
+constexpr std::int32_t kSignLineInset = 2;
+constexpr std::int32_t kSignDotSpacing = 17;
+
+struct SignParts
+{
+    float thickLeft = 0.0f;
+    float thinLeft = 0.0f;
+    float dotsLeft = 0.0f;
+};
+
+struct SignSizes
+{
+    float thick = 0.0f;
+    float thin = 0.0f;
+    float dot = 0.0f;
+    float gap = 0.0f;
+    float lineInset = 0.0f;
+    float dotSpacing = 0.0f;
+
+    [[nodiscard]] float width() const { return thick + gap + thin + gap + dot; }
+};
+
+SignSizes signSizesOf(const juce::Component& component)
+{
+    return {.thick = scaledLength(component, kSignThickWidth),
+            .thin = scaledLength(component, kSignThinWidth),
+            .dot = scaledLength(component, kSignDotSize),
+            .gap = scaledLength(component, kSignPartGap),
+            .lineInset = scaledLength(component, kSignLineInset),
+            .dotSpacing = scaledLength(component, kSignDotSpacing)};
+}
+
+SignParts signPartsOf(const SignKind kind, const float left, const SignSizes& sizes)
+{
+    if (kind == SignKind::RepeatStart)
+    {
+        const float thinLeft = left + sizes.thick + sizes.gap;
+        return {.thickLeft = left, .thinLeft = thinLeft, .dotsLeft = thinLeft + sizes.thin + sizes.gap};
+    }
+    const float thinLeft = left + sizes.dot + sizes.gap;
+    return {.thickLeft = thinLeft + sizes.thin + sizes.gap, .thinLeft = thinLeft, .dotsLeft = left};
+}
+
+void fillSignDots(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
+                  const SignSizes& sizes)
+{
+    const float size = pixels.size(sizes.dot);
+    for (const float offset : {-sizes.dotSpacing / 2, sizes.dotSpacing / 2})
+    {
+        g.fillEllipse(pixels.x(x), pixels.y(lane.getCentreY() + offset - sizes.dot / 2), size, size);
+    }
+}
 
 void fillLaneLine(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
                   const float width)
@@ -263,7 +319,7 @@ void ChordRow::paintLane(juce::Graphics& g) const
     g.setColour(palette.well);
     g.fillRect(area);
     const auto clip = g.getClipBounds().toFloat();
-    const auto lines = linesBetween(layout_, clip.getX() - kBarLineWidth, clip.getRight());
+    const auto lines = linesBetween(shownLayout(), clip.getX() - kBarLineWidth, clip.getRight());
     g.setColour(palette.gridLine);
     for (const auto& line : lines)
     {
@@ -276,13 +332,32 @@ void ChordRow::paintLane(juce::Graphics& g) const
     const auto sectionEnd = shownLayout().sectionEnd;
     for (const auto& line : lines)
     {
-        if (line.bar > 0)
+        if (line.bar > 0 && !signReplacesLineAt(shownLayout(), line.x))
         {
             g.setColour(line.x < sectionEnd ? palette.focus : palette.pastSectionBarLine);
             fillLaneLine(g, pixels, area, line.x, kBarLineWidth);
         }
     }
     paintSectionEnd(g);
+    paintRepeatSigns(g, area);
+}
+
+void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> lane) const
+{
+    const auto& layout = shownLayout();
+    const auto pixels = pixelGridOf(g, *this);
+    const auto sizes = signSizesOf(*this);
+    const auto linesLane =
+        juce::Rectangle<float>::leftTopRightBottom(lane.getX(), pixels.y(lane.getY() + sizes.lineInset),
+                                                   lane.getRight(), pixels.y(lane.getBottom() - sizes.lineInset));
+    g.setColour(paletteOf(*this).bone);
+    for (const auto& sign : layout.signs)
+    {
+        const auto parts = signPartsOf(sign.kind, sign.left + (layout.signRoom - sizes.width()) / 2, sizes);
+        fillLaneLine(g, pixels, linesLane, parts.thickLeft, sizes.thick);
+        fillLaneLine(g, pixels, linesLane, parts.thinLeft, sizes.thin);
+        fillSignDots(g, pixels, lane, parts.dotsLeft, sizes);
+    }
 }
 
 void ChordRow::paintRuler(juce::Graphics& g) const
@@ -295,7 +370,8 @@ void ChordRow::paintRuler(juce::Graphics& g) const
     const auto numberWidth = layout_.beatWidth * 2;
     const auto addButton = addButtonBounds();
     for (const auto clip = g.getClipBounds().toFloat();
-         const auto& [x, bar] : linesBetween(layout_, clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
+         const auto& [x, bar] :
+         linesBetween(shownLayout(), clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
     {
         if (bar == 0)
         {
@@ -320,10 +396,11 @@ void ChordRow::paintPastEnd(juce::Graphics& g) const
 
 void ChordRow::paintSectionEnd(juce::Graphics& g) const
 {
-    if (!model_.section.slots.empty())
+    if (const auto& layout = shownLayout();
+        !model_.section.slots.empty() && !signReplacesLineAt(layout, layout.sectionEnd))
     {
         g.setColour(paletteOf(*this).bone);
-        fillLaneLine(g, pixelGridOf(g, *this), gridArea(), shownLayout().sectionEnd, kEndLineWidth);
+        fillLaneLine(g, pixelGridOf(g, *this), gridArea(), layout.sectionEnd, kEndLineWidth);
     }
 }
 

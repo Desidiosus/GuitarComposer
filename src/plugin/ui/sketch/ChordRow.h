@@ -172,6 +172,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void relayout();
     void shapeBlockTexts();
     [[nodiscard]] NameRoom nameRoom(juce::Rectangle<float> block) const;
+    [[nodiscard]] RowScale rowScale() const;
     [[nodiscard]] double gridStepBeats() const;
     [[nodiscard]] float rulerHeight() const;
     [[nodiscard]] RowBand bandAt(float y) const;
@@ -256,6 +257,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintSectionEnd(juce::Graphics& g) const;
+    void paintRepeatSigns(juce::Graphics& g, juce::Rectangle<float> lane) const;
     void paintGhost(juce::Graphics& g) const;
     [[nodiscard]] bool isMoveBlocked() const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> addButtonBounds() const;

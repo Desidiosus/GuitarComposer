@@ -2,6 +2,7 @@
 #include "plugin/sketch/ChordRowLayout.h"
 
 #include "engine/analysis/Beats.h"
+#include "engine/math/FloatCompare.h"
 
 #include <algorithm>
 #include <cmath>
@@ -23,6 +24,16 @@ float xOf(const double beats, const float beatWidth)
     return static_cast<float>(beats) * beatWidth;
 }
 
+std::vector<RowSign> repeatSigns(const sketch::Section& section)
+{
+    if (!section.repeat)
+    {
+        return {};
+    }
+    return {{.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(section.repeat->startSlot)},
+            {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(section.repeat->bodyEnd())}};
+}
+
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
                        const double from, const double until)
 {
@@ -32,7 +43,7 @@ void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout
     {
         if (const double beat = static_cast<double>(step) * grid; beat - barStart >= analysis::kBeatTolerance)
         {
-            lines.push_back({.x = xOf(beat, layout.beatWidth), .bar = 0});
+            lines.push_back({.x = xAt(layout, beat), .bar = 0});
         }
     }
 }
@@ -100,19 +111,31 @@ float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
     return boundary < layout.blocks.size() ? layout.blocks[boundary].left : layout.sectionEnd;
 }
 
+bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
+{
+    return std::ranges::any_of(layout.signs, [&layout, x](const RowSign& sign)
+                               { return math::almostEqual(sign.left + layout.signRoom, x); });
+}
+
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter,
-                              const double gridStepBeats, const float beatWidth, const float visibleWidth)
+                              const double gridStepBeats, const RowScale scale, const float visibleWidth)
 {
     ChordRowLayout layout;
-    layout.beatWidth = beatWidth;
+    layout.beatWidth = scale.beatWidth;
+    layout.signRoom = scale.signRoom;
+    layout.signs = repeatSigns(section);
+    for (auto& sign : layout.signs)
+    {
+        sign.left = xAt(layout, sign.beats) - layout.signRoom;
+    }
     for (std::size_t index = 0; index < section.slots.size(); ++index)
     {
-        layout.blocks.push_back({.left = xOf(section.startBeatsOf(index), beatWidth),
-                                 .width = xOf(section.slots[index].lengthBeats, beatWidth)});
+        layout.blocks.push_back({.left = xAt(layout, section.startBeatsOf(index)),
+                                 .width = xOf(section.slots[index].lengthBeats, scale.beatWidth)});
     }
-    layout.sectionEnd = xOf(section.lengthBeats(), beatWidth);
+    layout.sectionEnd = xAt(layout, section.lengthBeats());
 
-    const float barAtEnd = xOf(sketch::oneBarAt(section, section.slots.size(), songMeter), beatWidth);
+    const float barAtEnd = xOf(sketch::oneBarAt(section, section.slots.size(), songMeter), scale.beatWidth);
     if (!sketch::isFull(section))
     {
         layout.ghost = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
@@ -126,12 +149,27 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
 
 double beatsAt(const ChordRowLayout& layout, const float x)
 {
-    return x / layout.beatWidth;
+    float rooms = 0.0f;
+    for (const auto& sign : layout.signs)
+    {
+        if (x < sign.left)
+        {
+            break;
+        }
+        if (x < sign.left + layout.signRoom)
+        {
+            return sign.beats;
+        }
+        rooms += layout.signRoom;
+    }
+    return (x - rooms) / layout.beatWidth;
 }
 
 float xAt(const ChordRowLayout& layout, const double beats)
 {
-    return xOf(beats, layout.beatWidth);
+    const auto signsUpTo = std::ranges::count_if(layout.signs, [beats](const RowSign& sign)
+                                                 { return sign.beats <= beats + analysis::kBeatTolerance; });
+    return xOf(beats, layout.beatWidth) + static_cast<float>(signsUpTo) * layout.signRoom;
 }
 
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left, const float right)
@@ -144,7 +182,7 @@ std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left
     {
         if (barStart >= from - analysis::kBeatTolerance)
         {
-            lines.push_back({.x = xOf(barStart, layout.beatWidth), .bar = bar});
+            lines.push_back({.x = xAt(layout, barStart), .bar = bar});
         }
         const double nextBar = barStart + analysis::barLengthBeats(analysis::signatureAt(layout.meter, barStart));
         addGridLinesInBar(lines, layout, barStart, from, std::min(until, nextBar - analysis::kBeatTolerance));
