@@ -4,6 +4,8 @@
 #include "SketchTestData.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <vector>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::sketch;
@@ -345,7 +347,7 @@ TEST_CASE("repeated bars play twice", "[repeat]")
 {
     Section section = halfBarInSecondBar();
 
-    repeatBars(section, kCommonTime, {.first = 1, .count = 1});
+    pressRepeat(section, kCommonTime, std::vector<std::size_t>{1});
 
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = kMinPassCount});
 }
@@ -354,7 +356,7 @@ TEST_CASE("a repeat that ends inside the last bar is filled with a rest", "[repe
 {
     Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar)}};
 
-    repeatBars(section, kCommonTime, {.first = 0, .count = 2});
+    pressRepeat(section, kCommonTime, std::vector<std::size_t>{0, 1});
 
     CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kHalfBar), noChord(kHalfBar)});
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = kMinPassCount});
@@ -445,4 +447,56 @@ TEST_CASE("an edit moving one sign into a bar fills only that sign's bar", "[rep
     CHECK(section.slots[1] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2});
     CHECK(section.slots.size() == fourChords().slots.size() + 1);
+}
+
+TEST_CASE("nothing selected repeats the whole section", "[repeat]")
+{
+    Section section = fourChords();
+
+    pressRepeat(section, kCommonTime, {});
+
+    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 4, .passCount = kMinPassCount});
+}
+
+TEST_CASE("chords selected outside the repeat move it there", "[repeat]")
+{
+    constexpr std::int32_t kFourPasses = 4;
+    Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = kFourPasses});
+    const std::vector<std::size_t> selected{2, 3};
+
+    CHECK(repeatPressFor(section, selected) == RepeatPress::Move);
+    pressRepeat(section, kCommonTime, selected);
+
+    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2, .passCount = kFourPasses});
+}
+
+TEST_CASE("a moved repeat loses its endings and keeps its chords", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.bodySlotCount = 2, .endings = {ending(1, {1})}});
+    Section section = original;
+
+    pressRepeat(section, kCommonTime, std::vector<std::size_t>{3});
+
+    CHECK(section.slots == original.slots);
+    CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 1});
+}
+
+TEST_CASE("a selection inside the repeat removes it", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    Section section = original;
+    const std::vector<std::size_t> selected{1, 2};
+
+    CHECK(repeatPressFor(section, selected) == RepeatPress::Remove);
+    pressRepeat(section, kCommonTime, selected);
+
+    CHECK(section.slots == original.slots);
+    CHECK_FALSE(section.repeat.has_value());
+}
+
+TEST_CASE("no selection removes a repeat", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    CHECK(repeatPressFor(section, {}) == RepeatPress::Remove);
 }

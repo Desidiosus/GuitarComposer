@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <set>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::sketch
@@ -16,9 +17,25 @@ bool fitsSection(const Repeat& repeat, std::size_t slotCount);
 
 void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(Section& section);
+bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, std::size_t boundary);
 /// Widens \p run out to the nearest bar lines no chord crosses, or to the section's ends.
 SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, SlotRun run);
-void repeatBars(Section& section, const analysis::Meter& songMeter, SlotRun run);
+
+enum class RepeatPress : std::uint8_t
+{
+    Add,
+    Move,
+    Remove
+};
+
+/// \p selected holds slot indices sorted ascending. No selection stands for the whole section.
+SlotRun selectedRun(const Section& section, std::span<const std::size_t> selected);
+bool canPressRepeat(const Section& section);
+/// With a repeat, a selection that reaches outside it moves the repeat. Any other selection removes it.
+RepeatPress repeatPressFor(const Section& section, std::span<const std::size_t> selected);
+/// A moved repeat keeps its pass count and loses its endings.
+/// \p selected holds slot indices sorted ascending. With no repeat yet, an empty selection repeats the whole section.
+void pressRepeat(Section& section, const analysis::Meter& songMeter, std::span<const std::size_t> selected);
 /// Adds a rest before each sign inside a bar, up to the next bar line. The start sign's rest goes outside the repeat.
 void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter);
 /// Adds a rest before each sign the edit from \p before moved inside a bar, up to the next bar line.

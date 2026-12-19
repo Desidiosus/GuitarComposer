@@ -400,6 +400,10 @@ void ChordRow::changeSelection(const std::function<void(ChordSelection&)>& chang
     {
         repaint();
         showHint();
+        if (callbacks_.selectionChanged)
+        {
+            callbacks_.selectionChanged();
+        }
     }
     if (selection_.single() != before.single() && callbacks_.selected)
     {

@@ -76,6 +76,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
         std::function<void()> resizeEnded;
         std::function<void(std::optional<std::size_t> slot)> selected;
+        std::function<void()> selectionChanged;
         std::function<void(RowDrop drop)> chipDropped;
         std::function<void(const juce::File& file, std::size_t boundary)> fileDropped;
     };
@@ -87,6 +88,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void finishTyping();
     void selectAndShow(std::size_t slot);
     void showPlayhead(std::optional<double> writtenBeats);
+    [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
+    [[nodiscard]] const ChordRowModel& model() const { return model_; }
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;

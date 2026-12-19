@@ -3,7 +3,10 @@
 
 #include "BinaryData.h"
 #include "engine/sketch/Moods.h"
+#include "engine/sketch/Repeat.h"
 #include "engine/text/Join.h"
+#include "plugin/Utf8Text.h"
+#include "plugin/sketch/RepeatHint.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
@@ -25,6 +28,7 @@ constexpr auto kRoleLabel = "Role";
 constexpr auto kMoodLabel = "Mood";
 constexpr auto kRoleHint = "What part of the song this section is. It sets the tab's colour.";
 const juce::String kMoodHint{std::format("Words for how this section should feel, up to {}.", sketch::kMaxMoods)};
+constexpr auto kRepeatLabel = "Repeat";
 constexpr std::int32_t kGridMenuWidth = 72;
 constexpr std::int32_t kRoleButtonWidth = 130;
 
@@ -42,15 +46,25 @@ void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label&
     label.setBounds(toolbar.removeFromRight(textWidth(label.getFont(), label.getText())));
 }
 
+ChordRow::Callbacks withSelectionChanged(ChordRow::Callbacks callbacks, std::function<void()> selectionChanged)
+{
+    callbacks.selectionChanged = std::move(selectionChanged);
+    return callbacks;
+}
+
 } // namespace
 
 SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
                              SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
-                             std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled)
+                             std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled,
+                             std::function<void(std::vector<std::size_t> selected)> repeatPressed)
     : tabs_(std::move(tabs)),
       ideas_("Ideas", WordButtonStyle::Raised, iconPath(BinaryData::lightbulb_2_svg, BinaryData::lightbulb_2_svgSize)),
+      repeat_(kRepeatLabel, WordButtonStyle::Raised,
+              iconPath(BinaryData::repeat_sign_svg, BinaryData::repeat_sign_svgSize)),
       roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel), mood_(std::move(labels.mood)),
-      gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)), row_(std::move(row))
+      gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)),
+      row_(withSelectionChanged(std::move(row), [this] { showRepeat(); }))
 {
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
@@ -81,9 +95,14 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     };
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
 
+    leaveFocusAlone(repeat_);
+    repeat_.onClick = [this, pressed = std::move(repeatPressed)] { pressed(row_.selectedSlots()); };
+    showRepeat();
+
     viewport_.setViewedComponent(&row_, false);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(ideas_);
+    addAndMakeVisible(repeat_);
     addAndMakeVisible(roleLabel_);
     addAndMakeVisible(role_);
     addAndMakeVisible(moodLabel_);
@@ -114,6 +133,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     drag_.setCanDrag(playable);
     playback_.setCanPlay(playable);
     row_.setModel(std::move(row));
+    showRepeat();
     resized();
     if (otherSection)
     {
@@ -124,6 +144,22 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
 void SectionEditor::showPlayback(const bool playing, const bool loop)
 {
     playback_.show(playing, loop);
+    if (playing != playing_)
+    {
+        playing_ = playing;
+        showRepeat();
+    }
+}
+
+void SectionEditor::showRepeat()
+{
+    const auto& model = row_.model();
+    const bool hasRepeat = model.section.repeat.has_value();
+    const auto selected = row_.selectedSlots();
+    repeat_.setToggleState(hasRepeat, juce::dontSendNotification);
+    repeat_.setEnabled(sketch::canPressRepeat(model.section) && !playing_);
+    setHint(repeat_, {.label = kRepeatLabel,
+                      .text = textOf(repeatHint(model.section, model.songMeter, selected, model.slotTexts, playing_))});
 }
 
 void SectionEditor::showPlayhead(const std::optional<double> writtenBeats)
@@ -200,6 +236,8 @@ void SectionEditor::resized()
                             .withX(panel.getX() + Metrics::kEdgeTileInset));
     toolbar.setLeft(playback_.getRight() + Metrics::kToolbarGap);
     ideas_.setBounds(toolbar.removeFromLeft(ideas_.preferredWidth()));
+    toolbar.removeFromLeft(Metrics::kToolbarGap);
+    repeat_.setBounds(toolbar.removeFromLeft(repeat_.preferredWidth()));
     toolbar.removeFromLeft(Metrics::kToolbarGap);
     drag_.setBounds(toolbar.removeFromRight(drag_.preferredWidth()));
     toolbar.removeFromRight(Metrics::kToolbarGap);

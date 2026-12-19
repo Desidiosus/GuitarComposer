@@ -16,6 +16,7 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -31,7 +32,8 @@ class SectionEditor final : public juce::Component
   public:
     SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
                   SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
-                  std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled);
+                  std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled,
+                  std::function<void(std::vector<std::size_t> selected)> repeatPressed);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
     void showPlayback(bool playing, bool loop);
@@ -50,9 +52,11 @@ class SectionEditor final : public juce::Component
   private:
     [[nodiscard]] std::int32_t toolbarHeight() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
+    void showRepeat();
 
     SectionTabs tabs_;
     WordButton ideas_;
+    WordButton repeat_;
     juce::Label roleLabel_;
     RoleButton role_{roleEntries()};
     juce::Label moodLabel_;
@@ -64,6 +68,7 @@ class SectionEditor final : public juce::Component
     ChordRow row_;
     HoverScrollViewport viewport_;
     std::optional<sketch::SectionId> shownSection_;
+    bool playing_ = false;
 };
 
 } // namespace guitarcomposer::plugin

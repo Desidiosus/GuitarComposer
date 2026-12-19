@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/guitar/FretboardNotes.h"
 
+#include "engine/text/Join.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Spelling.h"
 #include "engine/theory/pitch/Arithmetic.h"
@@ -95,12 +96,9 @@ std::string clashingNoteNames(const std::vector<std::int32_t>& notes, const std:
     {
         return capitalised(countWord(notes.size())) + " " + first + " notes";
     }
-    std::string names = first;
-    for (std::size_t index = 1; index < notes.size(); ++index)
-    {
-        names += (index + 1 == notes.size() ? " and " : ", ") + pitchName(notes[index], scale, display);
-    }
-    return names;
+    return text::listed(
+        notes | std::views::transform([&](const std::int32_t note) { return pitchName(note, scale, display); }) |
+        std::ranges::to<std::vector>());
 }
 
 std::string clashText(const guitar::StringClash& clash, const guitar::Tuning& tuning,

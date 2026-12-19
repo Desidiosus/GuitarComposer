@@ -150,11 +150,6 @@ bool passesAreDisjoint(const Repeat& repeat)
     return true;
 }
 
-bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, const std::size_t boundary)
-{
-    return analysis::isOnBarLine(meter, section.startBeatsOf(boundary));
-}
-
 // A full section has no room for the rest, so the slot before the boundary takes up the gap.
 std::optional<std::size_t> fillToBarLine(Section& section, const analysis::Meter& meter, const std::size_t boundary)
 {
@@ -234,6 +229,11 @@ void removeRepeat(Section& section)
     section.repeat.reset();
 }
 
+bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, const std::size_t boundary)
+{
+    return analysis::isOnBarLine(meter, section.startBeatsOf(boundary));
+}
+
 SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, const SlotRun run)
 {
     const auto meter = sectionMeter(section, songMeter);
@@ -251,10 +251,43 @@ SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, c
     return {.first = first, .count = end - first};
 }
 
-void repeatBars(Section& section, const analysis::Meter& songMeter, const SlotRun run)
+SlotRun selectedRun(const Section& section, const std::span<const std::size_t> selected)
 {
-    const auto bars = barRunAround(section, songMeter, run);
-    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
+    if (selected.empty())
+    {
+        return {.first = 0, .count = section.slots.size()};
+    }
+    return {.first = selected.front(), .count = selected.back() - selected.front() + 1};
+}
+
+bool canPressRepeat(const Section& section)
+{
+    return section.repeat.has_value() || hasChords(section);
+}
+
+RepeatPress repeatPressFor(const Section& section, const std::span<const std::size_t> selected)
+{
+    if (!section.repeat)
+    {
+        return RepeatPress::Add;
+    }
+    const auto& repeat = *section.repeat;
+    const bool reachesOutside = std::ranges::any_of(selected, [&repeat](const std::size_t slot)
+                                                    { return slot < repeat.startSlot || slot >= repeat.end(); });
+    return reachesOutside ? RepeatPress::Move : RepeatPress::Remove;
+}
+
+void pressRepeat(Section& section, const analysis::Meter& songMeter, const std::span<const std::size_t> selected)
+{
+    const auto press = repeatPressFor(section, selected);
+    const std::int32_t passCount = section.repeat ? section.repeat->passCount : kMinPassCount;
+    removeRepeat(section);
+    if (press == RepeatPress::Remove)
+    {
+        return;
+    }
+    const auto bars = barRunAround(section, songMeter, selectedRun(section, selected));
+    wrapInRepeat(section, bars.first, bars.count, passCount);
     keepRepeatOnBarLines(section, songMeter);
 }
 

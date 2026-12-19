@@ -32,6 +32,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         settings/WindowSizingTest.cpp
         sketch/ChordTextTest.cpp
         sketch/ChordSelectionTest.cpp
+        sketch/RepeatHintTest.cpp
         sketch/ChordPlacementTest.cpp
         sketch/ScaleChipsTest.cpp
         sketch/SuggestionsTest.cpp
@@ -72,6 +73,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/WindowSizing.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordText.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordSelection.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/RepeatHint.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordPlacement.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleChips.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/sketch/Suggestions.cpp

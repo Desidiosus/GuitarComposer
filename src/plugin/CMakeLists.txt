@@ -47,6 +47,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/stop.svg
         ${PROJECT_SOURCE_DIR}/data/icons/repeat.svg
         ${PROJECT_SOURCE_DIR}/data/icons/repeat_on.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/repeat_sign.svg
         ${PROJECT_SOURCE_DIR}/data/icons/priority_high.svg
         ${PROJECT_SOURCE_DIR}/data/icons/volume_up.svg
         ${PROJECT_SOURCE_DIR}/data/icons/volume_off.svg
@@ -83,6 +84,7 @@ target_sources(GuitarComposer PRIVATE
     guitar/FretboardNotes.cpp
     sketch/ChordText.cpp
     sketch/ChordSelection.cpp
+    sketch/RepeatHint.cpp
     sketch/ChordPlacement.cpp
     sketch/ScaleChips.cpp
     sketch/Suggestions.cpp

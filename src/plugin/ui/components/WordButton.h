@@ -20,7 +20,7 @@ std::int32_t wordButtonWidth(const juce::Component& button, WordButtonStyle styl
 void paintWordButton(juce::Graphics& g, const juce::Component& button, WordButtonStyle style, const juce::String& text,
                      const juce::Path& icon, const ButtonState& state);
 
-/// The toggle state marks an open popup.
+/// The toggle state makes it look held down, as for an open popup.
 class WordButton final : public juce::Button
 {
   public:

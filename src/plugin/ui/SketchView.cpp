@@ -53,6 +53,9 @@ constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
 constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
 constexpr std::string_view kImportMidiStep = "Import MIDI";
+constexpr std::string_view kRepeatStep = "Repeat chords";
+constexpr std::string_view kMoveRepeatStep = "Move repeat";
+constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
 constexpr std::int32_t kImportProblemShownMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
@@ -71,6 +74,20 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ske
 std::string_view deleteStepName(const std::size_t slotCount)
 {
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
+}
+
+std::string_view repeatStepFor(const sketch::RepeatPress press)
+{
+    switch (press)
+    {
+    case sketch::RepeatPress::Add:
+        return kRepeatStep;
+    case sketch::RepeatPress::Move:
+        return kMoveRepeatStep;
+    case sketch::RepeatPress::Remove:
+        return kRemoveRepeatStep;
+    }
+    return kRepeatStep;
 }
 
 std::string_view scaleStepName(const LengthChange change)
@@ -163,7 +180,8 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
           tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
           [this](const GridStep grid)
           { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); },
-          [this](const bool open) { chordIdeas_.setPopupOpen(open); }),
+          [this](const bool open) { chordIdeas_.setPopupOpen(open); },
+          [this](const std::vector<std::size_t>& selected) { pressRepeat(selected); }),
       scaleChoices_(processor, scaleChoicesCallbacks()), importer_(processor, editor_, importerCallbacks())
 {
     addAndMakeVisible(scaleChoices_.panel());
@@ -249,6 +267,7 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
                 resizedFrom_.reset();
             },
             .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
+            .selectionChanged = {},
             .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
             .fileDropped = [this](const juce::File& file, const std::size_t boundary)
             { importer_.importIntoRow(file, boundary); }};
@@ -353,6 +372,12 @@ void SketchView::resizeFromStart(const std::function<void(sketch::Section&)>& re
                     section = *resizedFrom_;
                     resize(section);
                 });
+}
+
+void SketchView::pressRepeat(const std::vector<std::size_t>& selected)
+{
+    editSection(repeatStepFor(sketch::repeatPressFor(sectionOpenIn(*state_->sketch), selected)),
+                [&](sketch::Section& open) { sketch::pressRepeat(open, state_->songMeter, selected); });
 }
 
 LabelCallbacks SketchView::labelCallbacks()

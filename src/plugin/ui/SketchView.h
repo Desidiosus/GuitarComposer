@@ -70,6 +70,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
     void showPlayback();
     void resizeFromStart(const std::function<void(sketch::Section&)>& resize);
+    void pressRepeat(const std::vector<std::size_t>& selected);
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     template <typename Change>
