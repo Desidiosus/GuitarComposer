@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -748,4 +750,249 @@ TEST_CASE("an empty name keeps the old one", "[sketch]")
 
     CHECK_FALSE(renameSection(section, "   "));
     CHECK(section.name == "Verse");
+}
+
+namespace
+{
+
+constexpr double kDoubled = 2.0;
+constexpr double kHalved = 0.5;
+constexpr std::size_t kPastedCount = 2;
+constexpr std::size_t kBodySlots = 2;
+constexpr std::size_t kLastBodySlot = kBodySlots - 1;
+constexpr std::size_t kFirstEndingSlot = 1;
+constexpr std::size_t kAfterEndings = 3;
+constexpr std::size_t kFirstSlot = 0;
+constexpr std::size_t kSecondSlot = 1;
+constexpr std::size_t kSectionEnd = 4;
+constexpr std::size_t kLandedAfterTakingTwo = kSectionEnd - 2;
+
+std::vector<ChordSlot> twoChords()
+{
+    return {slot("A", kCommonTimeBar), slot("B", kCommonTimeBar)};
+}
+
+Section sectionWithOneSlotEndings()
+{
+    return withRepeat(
+        fourChords(),
+        {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
+}
+
+} // namespace
+
+TEST_CASE("deleting several chords closes every gap", "[sketch]")
+{
+    auto section = fourChords();
+
+    deleteSlots(section, std::vector<std::size_t>{0, 2});
+
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("deleting an ending's only chord among several leaves a rest", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .endings = {ending(1, {1})}});
+
+    deleteSlots(section, std::vector<std::size_t>{1, 2});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("D", kCommonTimeBar)});
+    CHECK(section.repeat->endings == std::vector{ending(1, {1})});
+}
+
+TEST_CASE("cutting chords leaves rests of the same length", "[sketch]")
+{
+    auto section = unevenChords();
+
+    cutSlots(section, std::vector<std::size_t>{0, 1});
+
+    CHECK(section.slots ==
+          std::vector{noChord(kCommonTimeBar), noChord(kHalfBar), slot("G", kHalfBar), slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("cut chords at the end of the section are removed", "[sketch]")
+{
+    auto section = fourChords();
+
+    cutSlots(section, std::vector<std::size_t>{1, 3});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("G", kCommonTimeBar)});
+}
+
+TEST_CASE("a cut keeps a rest that was already at the end", "[sketch]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), noChord(kCommonTimeBar)}};
+
+    cutSlots(section, std::vector<std::size_t>{1});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), noChord(kCommonTimeBar)});
+}
+
+TEST_CASE("a cut keeps the bars before an ending chord that stays a rest", "[sketch]")
+{
+    auto section =
+        withRepeat({.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)}},
+                   {.startSlot = 0, .bodySlotCount = kBodySlots, .endings = {ending(1, {1})}});
+
+    cutSlots(section, std::vector<std::size_t>{1, 2});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), noChord(kCommonTimeBar)});
+    CHECK(section.repeat->bodySlotCount == kBodySlots);
+}
+
+TEST_CASE("cutting the last bar of a repeat leaves the repeat", "[sketch]")
+{
+    const Repeat oneBarRepeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 4};
+    auto section = withRepeat({.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar)}}, oneBarRepeat);
+
+    cutSlots(section, std::vector<std::size_t>{1});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar)});
+    CHECK(section.repeat == oneBarRepeat);
+}
+
+TEST_CASE("cutting a rest at the end of an ending keeps the ending", "[sketch]")
+{
+    auto section = withRepeat({.slots = {slot("Em", kCommonTimeBar), noChord(kCommonTimeBar)}},
+                              {.startSlot = 0, .bodySlotCount = 1, .endings = {ending(1, {1})}});
+    const auto repeat = section.repeat;
+
+    cutSlots(section, std::vector<std::size_t>{1});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar)});
+    CHECK(section.repeat == repeat);
+}
+
+TEST_CASE("pasting after a repeat body's last chord joins the body", "[sketch]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+    const auto pasted = twoChords();
+
+    const auto result = pasteSlots(section, kLastBodySlot, pasted);
+
+    CHECK(result.first == kBodySlots);
+    CHECK(result.count == kPastedCount);
+    CHECK(section.repeat->bodySlotCount == kBodySlots + kPastedCount);
+}
+
+TEST_CASE("pasting after an ending chord goes after the repeat", "[sketch]")
+{
+    auto section = sectionWithOneSlotEndings();
+    const auto pasted = twoChords();
+
+    const auto result = pasteSlots(section, kFirstEndingSlot, pasted);
+
+    CHECK(result.first == kAfterEndings);
+    CHECK(section.repeat->endings == std::vector{ending(1, {1}), ending(1, {2})});
+    CHECK(section.slots[kAfterEndings] == pasted[0]);
+    CHECK(section.slots[kAfterEndings + 1] == pasted[1]);
+    CHECK(section.slots[kAfterEndings + kPastedCount] == slot("D", kCommonTimeBar));
+}
+
+TEST_CASE("pasting with nothing selected goes after everything", "[sketch]")
+{
+    auto section = sectionWithOneSlotEndings();
+    section.slots.pop_back();
+    const auto pasted = twoChords();
+
+    const auto result = pasteSlots(section, std::nullopt, pasted);
+
+    CHECK(result.first == kAfterEndings);
+    CHECK(section.slots.size() == kAfterEndings + kPastedCount);
+    CHECK(section.slots[kAfterEndings] == pasted[0]);
+    CHECK(section.slots[kAfterEndings + 1] == pasted[1]);
+    CHECK(section.repeat->endings == std::vector{ending(1, {1}), ending(1, {2})});
+}
+
+TEST_CASE("pasting into a full section takes what fits", "[sketch]")
+{
+    auto section = fullSection();
+    section.slots.pop_back();
+    const auto pasted = twoChords();
+
+    const auto result = pasteSlots(section, kFirstSlot, pasted);
+
+    CHECK(result.first == kSecondSlot);
+    CHECK(result.count == 1);
+    CHECK(section.slots[kSecondSlot] == pasted[0]);
+    CHECK(isFull(section));
+}
+
+TEST_CASE("doubling chords doubles each length", "[sketch]")
+{
+    auto section = unevenChords();
+
+    scaleSlots(section, std::vector<std::size_t>{1, 2}, kDoubled);
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("halving is refused below the shortest length", "[sketch]")
+{
+    const auto section = unevenChords();
+    const std::vector<std::size_t> indices{1};
+
+    CHECK_FALSE(canScaleSlots(section, indices, kHalved, kHalfBar * 2));
+    CHECK(canScaleSlots(section, indices, kHalved, kHalfBar / 2));
+}
+
+TEST_CASE("doubling is refused past the longest chord", "[sketch]")
+{
+    const Section section{.slots = {slot("Em", kMaxSlotBeats), slot("C", kCommonTimeBar)}};
+
+    CHECK_FALSE(canScaleSlots(section, std::vector<std::size_t>{0}, kDoubled, kHalfBar));
+    CHECK(canScaleSlots(section, std::vector<std::size_t>{1}, kDoubled, kHalfBar));
+}
+
+TEST_CASE("moving two chords to the end puts them side by side", "[sketch]")
+{
+    auto section = fourChords();
+
+    CHECK(moveSlots(section, std::vector<std::size_t>{0, 2}, kSectionEnd) == kLandedAfterTakingTwo);
+
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("D", kCommonTimeBar), slot("Em", kCommonTimeBar),
+                                       slot("G", kCommonTimeBar)});
+}
+
+TEST_CASE("moving chords to the start keeps their order", "[sketch]")
+{
+    auto section = fourChords();
+
+    CHECK(moveSlots(section, std::vector<std::size_t>{1, 3}, kFirstSlot) == kFirstSlot);
+
+    CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("D", kCommonTimeBar), slot("Em", kCommonTimeBar),
+                                       slot("G", kCommonTimeBar)});
+}
+
+TEST_CASE("moving chords inside their own run changes nothing", "[sketch]")
+{
+    const auto original = fourChords();
+    auto section = original;
+
+    CHECK(moveSlots(section, std::vector<std::size_t>{1, 2}, 2) == std::nullopt);
+
+    CHECK(section == original);
+}
+
+TEST_CASE("copying chords leaves the originals", "[sketch]")
+{
+    auto section = fourChords();
+
+    CHECK(copySlots(section, std::vector<std::size_t>{0, 1}, kSectionEnd) == kSectionEnd);
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar), slot("Em", kCommonTimeBar),
+                                       slot("C", kCommonTimeBar)});
+}
+
+TEST_CASE("copying more chords than fit changes nothing", "[sketch]")
+{
+    auto section = fullSection();
+    section.slots.pop_back();
+    const auto original = section;
+
+    CHECK(copySlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot) == std::nullopt);
+
+    CHECK(section == original);
 }

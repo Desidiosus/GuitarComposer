@@ -131,8 +131,31 @@ bool insertChord(Section& section, std::size_t index, SketchChord chord, const a
                  Joins joins = Joins::Next);
 bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
-std::size_t insertSlots(Section& section, std::size_t index, std::span<const ChordSlot> slots);
+std::size_t insertSlots(Section& section, std::size_t index, std::span<const ChordSlot> slots,
+                        Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
+
+struct PastedSlots
+{
+    std::size_t first = 0;
+    std::size_t count = 0;
+};
+
+/// \p after is the last selected slot.
+PastedSlots pasteSlots(Section& section, std::optional<std::size_t> after, std::span<const ChordSlot> slots);
+
+// The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
+std::vector<ChordSlot> slotsAt(const Section& section, std::span<const std::size_t> indices);
+void deleteSlots(Section& section, std::span<const std::size_t> indices);
+/// Leaves rests of the same lengths. Cut slots at the end of the section after the repeat are removed.
+void cutSlots(Section& section, std::span<const std::size_t> indices);
+bool canScaleSlots(const Section& section, std::span<const std::size_t> indices, double factor, double shortestBeats);
+void scaleSlots(Section& section, std::span<const std::size_t> indices, double factor);
+/// \p to is a boundary counted before the move. Returns where the first slot lands.
+std::optional<std::size_t> moveSlots(Section& section, std::span<const std::size_t> from, std::size_t to);
+/// \p to is a boundary counted before the copy. Returns where the first copy lands.
+std::optional<std::size_t> copySlots(Section& section, std::span<const std::size_t> from, std::size_t to);
+
 bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
 /// \p to is the boundary the copy goes before, counted before the copy is made.
 bool copySlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);

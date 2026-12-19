@@ -284,7 +284,8 @@ bool insertChord(Section& section, const std::size_t index, SketchChord chord, c
     return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, joins);
 }
 
-std::size_t insertSlots(Section& section, const std::size_t index, const std::span<const ChordSlot> slots)
+std::size_t insertSlots(Section& section, const std::size_t index, const std::span<const ChordSlot> slots,
+                        const Joins joins)
 {
     if (index > section.slots.size())
     {
@@ -293,7 +294,7 @@ std::size_t insertSlots(Section& section, const std::size_t index, const std::sp
     const std::size_t fitting = std::min(slots.size(), freeSlots(section));
     for (const auto& slot : slots.first(fitting) | std::views::reverse)
     {
-        insertSlot(section, index, slot, Joins::Next);
+        insertSlot(section, index, slot, joins);
     }
     return fitting;
 }
@@ -310,6 +311,120 @@ void deleteSlot(Section& section, const std::size_t index)
         return;
     }
     takeSlot(section, index);
+}
+
+namespace
+{
+
+bool isInEnding(const Section& section, const std::size_t index)
+{
+    return section.repeat && placeOf(*section.repeat, index).region == Region::Ending;
+}
+
+bool isLastSlotAfterRepeat(const Section& section, const std::size_t index)
+{
+    const bool last = index + 1 == section.slots.size();
+    return last && (!section.repeat || index >= section.repeat->end());
+}
+
+std::vector<std::size_t> indicesInRange(const Section& section, const std::span<const std::size_t> indices)
+{
+    return {indices.begin(),
+            std::ranges::find_if(indices, [&](const std::size_t index) { return index >= section.slots.size(); })};
+}
+
+} // namespace
+
+std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std::size_t> indices)
+{
+    return indicesInRange(section, indices) |
+           std::views::transform([&](const std::size_t index) { return section.slots[index]; }) |
+           std::ranges::to<std::vector>();
+}
+
+PastedSlots pasteSlots(Section& section, const std::optional<std::size_t> after, const std::span<const ChordSlot> slots)
+{
+    if (!after)
+    {
+        return {.first = section.slots.size(), .count = insertSlots(section, section.slots.size(), slots)};
+    }
+    if (isInEnding(section, *after))
+    {
+        const auto first = section.repeat->end();
+        return {.first = first, .count = insertSlots(section, first, slots)};
+    }
+    const auto first = *after + 1;
+    return {.first = first, .count = insertSlots(section, first, slots, Joins::Previous)};
+}
+
+void deleteSlots(Section& section, const std::span<const std::size_t> indices)
+{
+    for (const auto index : indicesInRange(section, indices) | std::views::reverse)
+    {
+        takeSlot(section, index);
+    }
+}
+
+void cutSlots(Section& section, const std::span<const std::size_t> indices)
+{
+    auto cut = indicesInRange(section, indices);
+    while (!cut.empty() && isLastSlotAfterRepeat(section, cut.back()))
+    {
+        takeSlot(section, cut.back());
+        cut.pop_back();
+    }
+    for (const auto index : cut)
+    {
+        section.slots[index].chord.reset();
+    }
+}
+
+bool canScaleSlots(const Section& section, const std::span<const std::size_t> indices, const double factor,
+                   const double shortestBeats)
+{
+    return std::ranges::all_of(slotsAt(section, indices),
+                               [&](const ChordSlot& slot)
+                               {
+                                   const double scaled = slot.lengthBeats * factor;
+                                   return isValidSlotLength(scaled) &&
+                                          (scaled > shortestBeats || math::almostEqual(scaled, shortestBeats));
+                               });
+}
+
+void scaleSlots(Section& section, const std::span<const std::size_t> indices, const double factor)
+{
+    for (const auto index : indicesInRange(section, indices))
+    {
+        section.slots[index].lengthBeats *= factor;
+    }
+}
+
+std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, std::size_t to)
+{
+    const auto moved = indicesInRange(section, from);
+    const auto slots = slotsAt(section, from);
+    auto result = section;
+    for (const auto index : moved | std::views::reverse)
+    {
+        to = indexAfterTaking(result, index, to);
+        takeSlot(result, index);
+    }
+    if (slots.empty() || insertSlots(result, to, slots) != slots.size() || result == section)
+    {
+        return std::nullopt;
+    }
+    section = std::move(result);
+    return to;
+}
+
+std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to)
+{
+    const auto slots = slotsAt(section, from);
+    if (slots.empty() || slots.size() > freeSlots(section) || insertSlots(section, to, slots) != slots.size())
+    {
+        return std::nullopt;
+    }
+    return to;
 }
 
 bool moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
