@@ -156,6 +156,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/RoleButton.cpp
     ui/sketch/RoleColours.cpp
     ui/sketch/MoodPicker.cpp
+    ui/MidiImporter.cpp
     ui/SketchView.cpp
     ui/library/CardGridView.cpp
     ui/library/LibraryFilters.cpp

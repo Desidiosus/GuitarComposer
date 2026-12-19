@@ -4,14 +4,13 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/sketch/Sketch.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/midi/MidiImport.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/MidiImporter.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/components/SiblingShadow.h"
-#include "plugin/ui/components/ValueMenu.h"
 #include "plugin/ui/fretboard/FretboardView.h"
 #include "plugin/ui/sketch/ChordIdeas.h"
 #include "plugin/ui/sketch/ScaleChoices.h"
@@ -22,7 +21,6 @@
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -46,8 +44,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    using TrackImport = std::function<void(const MidiFileContents&, TrackChoice)>;
-
     struct Selection
     {
         sketch::SectionId open{};
@@ -70,6 +66,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks() const;
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
     [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
+    [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
     void showPlayback();
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
@@ -103,15 +100,6 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void showSelectedChord();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
     void dropChip(RowDrop drop);
-    void startImport();
-    void importChosenTrack(const juce::File& file, TrackImport import);
-    void askForTrack(std::shared_ptr<const MidiFileContents> contents, TrackImport import);
-    [[nodiscard]] std::optional<ImportedSlots> slotsToImport(const MidiFileContents& contents, TrackChoice track,
-                                                             std::size_t room);
-    void importAsSection(const juce::File& file);
-    void addImportedSection(const juce::File& file, const MidiFileContents& contents, TrackChoice track);
-    void importIntoRow(const juce::File& file, std::size_t boundary);
-    void insertImported(std::size_t boundary, const MidiFileContents& contents, TrackChoice track);
     void reportLeftOut(std::size_t leftOut);
     void showImportProblem(const juce::String& message);
 
@@ -124,7 +112,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     SiblingShadow sectionBarShadow_{editor_, kBarShadowStyle, [this] { return editor_.panelArea(); }};
     SiblingShadow scaleListBarShadow_{scaleChoices_.panel(), kBarShadowStyle,
                                       [this] { return scaleChoices_.panel().barArea(); }};
-    ValueMenu<TrackChoice> trackMenu_;
+    MidiImporter importer_;
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
     juce::TimedCallback importProblemTimeout_{[this]
