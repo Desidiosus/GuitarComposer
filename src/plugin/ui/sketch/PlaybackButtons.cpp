@@ -14,6 +14,7 @@ namespace
 {
 
 constexpr auto kPlaybackLabel = "Playback";
+constexpr auto kLoopLabel = "Loop";
 
 } // namespace
 
@@ -39,7 +40,7 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
         showLoop();
         callbacks_.loopChanged(loopOn_);
     };
-    setHint(loop_, {.label = kPlaybackLabel, .text = "Play this section again and again"});
+    setHint(loop_, {.label = kLoopLabel, .text = "Play this section again and again"});
     showPlayStop();
     addAndMakeVisible(playStop_);
     addAndMakeVisible(loop_);
