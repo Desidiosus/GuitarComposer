@@ -42,16 +42,6 @@ bool continuesLastChord(const std::vector<TimedSlot>& slots, const SketchChord& 
     return !slots.empty() && slots.back().chord && sameChord(*slots.back().chord, chord);
 }
 
-double nextBarLine(const analysis::Meter& meter, const double beat)
-{
-    const auto bar = analysis::barStartAt(meter, beat);
-    if (beat - bar.beats < analysis::kBeatTolerance)
-    {
-        return bar.beats;
-    }
-    return bar.beats + analysis::barLengthBeats(analysis::signatureAt(meter, bar.beats));
-}
-
 bool holdsWholeBar(const analysis::Meter& meter, const double from, const double to)
 {
     return from + analysis::barLengthBeats(analysis::signatureAt(meter, from)) < to + analysis::kBeatTolerance;
@@ -72,7 +62,7 @@ void fillGap(std::vector<TimedSlot>& slots, const double start, const analysis::
     {
         return;
     }
-    const double restStart = nextBarLine(meter, previous.end);
+    const double restStart = analysis::nextBarLine(meter, previous.end);
     if (!holdsWholeBar(meter, restStart, start))
     {
         previous.end = start;

@@ -307,3 +307,99 @@ TEST_CASE("a repeat with broken passes or counts does not fit", "[repeat]")
         CHECK_FALSE(fitsSection(broken, 8));
     }
 }
+
+namespace
+{
+
+constexpr double kHalfBar = kCommonTimeBar / 2;
+
+Section halfBarInSecondBar()
+{
+    return {.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar), slot("G", kHalfBar), slot("D", kCommonTimeBar)}};
+}
+
+Section chordAcrossFirstBarLine()
+{
+    return {.slots = {slot("Em", kHalfBar), slot("C", kCommonTimeBar), slot("G", kHalfBar), slot("D", kCommonTimeBar)}};
+}
+
+} // namespace
+
+TEST_CASE("a run inside a bar widens to the bar lines around it", "[repeat]")
+{
+    CHECK(barRunAround(halfBarInSecondBar(), kCommonTime, {.first = 2, .count = 1}) == SlotRun{.first = 1, .count = 2});
+}
+
+TEST_CASE("a chord across a bar line widens the run to the next free bar line", "[repeat]")
+{
+    CHECK(barRunAround(chordAcrossFirstBarLine(), kCommonTime, {.first = 2, .count = 1}) ==
+          SlotRun{.first = 0, .count = 3});
+}
+
+TEST_CASE("a run on bar lines stays as it is", "[repeat]")
+{
+    CHECK(barRunAround(fourChords(), kCommonTime, {.first = 1, .count = 2}) == SlotRun{.first = 1, .count = 2});
+}
+
+TEST_CASE("repeated bars play twice", "[repeat]")
+{
+    Section section = halfBarInSecondBar();
+
+    repeatBars(section, kCommonTime, {.first = 1, .count = 1});
+
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = kMinPassCount});
+}
+
+TEST_CASE("a repeat that ends inside the last bar is filled with a rest", "[repeat]")
+{
+    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar)}};
+
+    repeatBars(section, kCommonTime, {.first = 0, .count = 2});
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kHalfBar), noChord(kHalfBar)});
+    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = kMinPassCount});
+}
+
+TEST_CASE("a rest before the start sign goes outside the repeat", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 2, .bodySlotCount = 2});
+    section.slots[1].lengthBeats = kHalfBar;
+
+    keepRepeatOnBarLines(section, kCommonTime);
+
+    CHECK(section.slots[2] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 2});
+}
+
+TEST_CASE("a rest before the end sign goes inside the repeat", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+    section.slots[1].lengthBeats = kHalfBar;
+
+    keepRepeatOnBarLines(section, kCommonTime);
+
+    CHECK(section.slots[2] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
+}
+
+TEST_CASE("a rest before an ending's end goes inside the ending", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .endings = {ending(1, {1})}});
+    section.slots[2].lengthBeats = kHalfBar;
+
+    keepRepeatOnBarLines(section, kCommonTime);
+
+    CHECK(section.slots[3] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .endings = {ending(2, {1})}});
+}
+
+TEST_CASE("in a full section the chord before a sign fills its bar", "[repeat]")
+{
+    constexpr std::size_t kBodyInsideFirstBar = 3;
+    Section section = withRepeat(fullSection(), {.bodySlotCount = kBodyInsideFirstBar});
+
+    keepRepeatOnBarLines(section, kCommonTime);
+
+    CHECK(section.slots.size() == kMaxSlotsPerSection);
+    CHECK(section.startBeatsOf(kBodyInsideFirstBar) == kCommonTimeBar);
+}

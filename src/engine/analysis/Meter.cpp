@@ -65,6 +65,21 @@ BarStart barStartAt(const Meter& meter, const double beat)
     return {.bar = bar + fullBars, .beats = current.startBeats + fullBars * length};
 }
 
+bool isOnBarLine(const Meter& meter, const double beat)
+{
+    return beat - barStartAt(meter, beat).beats < kBeatTolerance;
+}
+
+double nextBarLine(const Meter& meter, const double beat)
+{
+    const auto bar = barStartAt(meter, beat);
+    if (beat - bar.beats < kBeatTolerance)
+    {
+        return bar.beats;
+    }
+    return bar.beats + barLengthBeats(signatureAt(meter, bar.beats));
+}
+
 BarPosition barPosition(const Meter& meter, const double beat)
 {
     const auto start = barStartAt(meter, beat);

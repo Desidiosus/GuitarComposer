@@ -371,7 +371,7 @@ std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std
            std::ranges::to<std::vector>();
 }
 
-PastedSlots pasteSlots(Section& section, const std::optional<std::size_t> after, const std::span<const ChordSlot> slots)
+SlotRun pasteSlots(Section& section, const std::optional<std::size_t> after, const std::span<const ChordSlot> slots)
 {
     if (!after)
     {

@@ -2,6 +2,7 @@
 #include "engine/sketch/Repeat.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -148,6 +149,27 @@ bool passesAreDisjoint(const Repeat& repeat)
     return true;
 }
 
+bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, const std::size_t boundary)
+{
+    return analysis::isOnBarLine(meter, section.startBeatsOf(boundary));
+}
+
+// A full section has no room for the rest, so the slot before the boundary takes up the gap.
+void fillToBarLine(Section& section, const analysis::Meter& meter, const std::size_t boundary)
+{
+    const double beats = section.startBeatsOf(boundary);
+    const double gap = analysis::nextBarLine(meter, beats) - beats;
+    const std::array rest{ChordSlot{.lengthBeats = gap}};
+    if (insertSlots(section, boundary, rest, Joins::Previous) == 0)
+    {
+        auto& before = section.slots[boundary - 1].lengthBeats;
+        if (isValidSlotLength(before + gap))
+        {
+            before += gap;
+        }
+    }
+}
+
 } // namespace
 
 bool fitsSection(const Repeat& repeat, const std::size_t slotCount)
@@ -171,6 +193,51 @@ void wrapInRepeat(Section& section, const std::size_t startSlot, const std::size
 void removeRepeat(Section& section)
 {
     section.repeat.reset();
+}
+
+SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, const SlotRun run)
+{
+    const auto meter = sectionMeter(section, songMeter);
+    const std::size_t slotCount = section.slots.size();
+    std::size_t first = std::min(run.first, slotCount);
+    while (first > 0 && !isBarLineBoundary(section, meter, first))
+    {
+        --first;
+    }
+    std::size_t end = std::min(run.end(), slotCount);
+    while (end < slotCount && !isBarLineBoundary(section, meter, end))
+    {
+        ++end;
+    }
+    return {.first = first, .count = end - first};
+}
+
+void repeatBars(Section& section, const analysis::Meter& songMeter, const SlotRun run)
+{
+    const auto bars = barRunAround(section, songMeter, run);
+    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
+    keepRepeatOnBarLines(section, songMeter);
+}
+
+void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter)
+{
+    if (!section.repeat)
+    {
+        return;
+    }
+    const auto meter = sectionMeter(section, songMeter);
+    const auto keepOnBarLine = [&section, &meter](const std::size_t boundary)
+    {
+        if (!isBarLineBoundary(section, meter, boundary))
+        {
+            fillToBarLine(section, meter, boundary);
+        }
+    };
+    keepOnBarLine(section.repeat->startSlot);
+    for (std::size_t ending = 0; ending <= section.repeat->endings.size(); ++ending)
+    {
+        keepOnBarLine(section.repeat->endingStart(ending));
+    }
 }
 
 void setPassCount(Section& section, const std::int32_t passCount)

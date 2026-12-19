@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/analysis/Meter.h"
 #include "engine/sketch/Section.h"
 
 #include <cstddef>
@@ -14,6 +15,11 @@ bool fitsSection(const Repeat& repeat, std::size_t slotCount);
 
 void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(Section& section);
+/// Widens \p run out to the nearest bar lines no chord crosses, or to the section's ends.
+SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, SlotRun run);
+void repeatBars(Section& section, const analysis::Meter& songMeter, SlotRun run);
+/// Adds a rest before each sign inside a bar, up to the next bar line. The start sign's rest goes outside the repeat.
+void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter);
 void setPassCount(Section& section, std::int32_t passCount);
 
 void markEnding(Section& section, std::size_t startSlot, std::size_t slotCount, std::set<std::int32_t> passes);
