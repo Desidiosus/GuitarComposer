@@ -363,9 +363,10 @@ TEST_CASE("a repeat that ends inside the last bar is filled with a rest", "[repe
 TEST_CASE("a rest before the start sign goes outside the repeat", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.startSlot = 2, .bodySlotCount = 2});
+    const Section before = section;
     section.slots[1].lengthBeats = kHalfBar;
 
-    keepRepeatOnBarLines(section, kCommonTime);
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[2] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 2});
@@ -374,9 +375,10 @@ TEST_CASE("a rest before the start sign goes outside the repeat", "[repeat]")
 TEST_CASE("a rest before the end sign goes inside the repeat", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+    const Section before = section;
     section.slots[1].lengthBeats = kHalfBar;
 
-    keepRepeatOnBarLines(section, kCommonTime);
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[2] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
@@ -385,9 +387,10 @@ TEST_CASE("a rest before the end sign goes inside the repeat", "[repeat]")
 TEST_CASE("a rest before an ending's end goes inside the ending", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .endings = {ending(1, {1})}});
+    const Section before = section;
     section.slots[2].lengthBeats = kHalfBar;
 
-    keepRepeatOnBarLines(section, kCommonTime);
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[3] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.bodySlotCount = 2, .endings = {ending(2, {1})}});
@@ -402,4 +405,44 @@ TEST_CASE("in a full section the chord before a sign fills its bar", "[repeat]")
 
     CHECK(section.slots.size() == kMaxSlotsPerSection);
     CHECK(section.startBeatsOf(kBodyInsideFirstBar) == kCommonTimeBar);
+}
+
+TEST_CASE("an edit before a sign already inside a bar leaves it there", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 2, .bodySlotCount = 2});
+    section.slots[1].lengthBeats = kHalfBar;
+    const Section before = section;
+    section.slots[0] = slot("Am", kCommonTimeBar);
+    const Section edited = section;
+
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
+
+    CHECK(section == edited);
+}
+
+TEST_CASE("an edit after a sign already inside a bar leaves it there", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+    section.slots[1].lengthBeats = kHalfBar;
+    const Section before = section;
+    section.slots[3].lengthBeats = kHalfBar;
+    const Section edited = section;
+
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
+
+    CHECK(section == edited);
+}
+
+TEST_CASE("an edit moving one sign into a bar fills only that sign's bar", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    section.slots[2].lengthBeats = kHalfBar;
+    const Section before = section;
+    section.slots[0].lengthBeats = kHalfBar;
+
+    keepMovedSignsOnBarLines(section, before, kCommonTime);
+
+    CHECK(section.slots[1] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2});
+    CHECK(section.slots.size() == fourChords().slots.size() + 1);
 }

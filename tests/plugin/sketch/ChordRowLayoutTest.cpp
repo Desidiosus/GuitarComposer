@@ -667,3 +667,12 @@ TEST_CASE("a repeat sign stands in for the bar line after its room", "[chord-row
     CHECK(signReplacesLineAt(layout, layout.sectionEnd - kBarWidth));
     CHECK_FALSE(signReplacesLineAt(layout, 2 * kBarWidth + kSignRoom));
 }
+
+TEST_CASE("a chord right after a repeat sign has no start edge", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const float justInside = layout.blocks[1].left + 1.0f;
+
+    CHECK(hitAt(layout, justInside, RowBand::Chords, 1, {.addButton = kReach, .edge = kReach}) ==
+          RowTarget{.hit = RowHit::Block, .index = 1});
+}

@@ -23,6 +23,7 @@ namespace guitarcomposer::plugin
 {
 
 inline constexpr std::size_t kShownProblemCharacters = 12;
+inline constexpr std::string_view kRestLabel = "N.C.";
 inline constexpr std::string_view kTooManyNotesMessage = "This chord has too many notes to play.";
 
 struct SlotText

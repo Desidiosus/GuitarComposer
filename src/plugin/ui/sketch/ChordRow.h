@@ -5,11 +5,13 @@
 #include "engine/sketch/Section.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordBlockFit.h"
+#include "plugin/sketch/ChordPlacement.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordSelection.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/components/NumeralPaint.h"
+#include "plugin/ui/sketch/ChordColours.h"
 #include "plugin/ui/sketch/ChordField.h"
 
 #include <cstddef>
@@ -121,7 +123,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct Landing
     {
         ChordRowLayout layout;
-        std::size_t first = 0;
+        DragLanding placed;
     };
 
     struct Drag
@@ -236,7 +238,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void autoScrollAt(juce::Point<float> position) const;
     void cancelMove();
     void updateLanding();
-    [[nodiscard]] std::optional<std::size_t> placeDragged(sketch::Section& section) const;
     [[nodiscard]] const ChordRowLayout& shownLayout() const;
     void paintMove(juce::Graphics& g) const;
     void paintLifted(juce::Graphics& g) const;
@@ -252,8 +253,11 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> shownBlockBounds(std::size_t slot) const;
     void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
+    void paintLandingRests(juce::Graphics& g) const;
+    void paintBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
+                        const BlockText& text, bool ringed) const;
     [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
-    void paintBlockText(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, const NameRoom& room,
+    void paintBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const NameRoom& room,
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintSectionEnd(juce::Graphics& g) const;
@@ -270,7 +274,10 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     Callbacks callbacks_;
     ChordRowModel model_;
     ChordRowLayout layout_;
+    [[nodiscard]] BlockText shapedText(const SlotText& texts, bool rest) const;
+
     std::vector<BlockText> blockTexts_;
+    BlockText restText_;
     std::int32_t visibleWidth_ = 0;
     ChordSelection selection_;
     std::vector<sketch::ChordSlot> copied_;

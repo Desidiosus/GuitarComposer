@@ -2,6 +2,7 @@
 #include "plugin/sketch/ChordPlacement.h"
 
 #include "SketchTestData.h"
+#include "engine/sketch/Repeat.h"
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
@@ -18,6 +19,22 @@ namespace
 constexpr double kTwoBars = 2 * kCommonTimeBar;
 constexpr std::array<std::size_t, 1> kFirstChord{0};
 constexpr std::array<std::size_t, 1> kSecondChord{1};
+constexpr double kHalfBar = kCommonTimeBar / 2;
+constexpr bool kMoving = false;
+
+Section repeatedHalfBars()
+{
+    return withRepeat({.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar), slot("G", kHalfBar),
+                                 slot("D", kCommonTimeBar), slot("Am", kCommonTimeBar)}},
+                      {.startSlot = 1, .bodySlotCount = 2});
+}
+
+Section committed(const Section& dropped, const Section& dragStart)
+{
+    auto section = dropped;
+    keepMovedSignsOnBarLines(section, dragStart, kCommonTime);
+    return section;
+}
 
 } // namespace
 
@@ -144,4 +161,53 @@ TEST_CASE("a move in a full section is blocked only when it leaves a rest", "[ch
 
     CHECK_FALSE(isDropBlocked(fullSection(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, false));
     CHECK(isDropBlocked(leavesRest, kSecondChord, {.kind = DropKind::Insert, .index = 3}, false));
+}
+
+TEST_CASE("a drag that pushes a sign into a bar lands after the added rest", "[chord-placement]")
+{
+    const auto dragStart = repeatedHalfBars();
+    auto section = dragStart;
+
+    const auto placed =
+        placeDragged(section, kSecondChord, {.kind = DropKind::Insert, .index = 4}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 5);
+    CHECK(placed->rests == std::vector<std::size_t>{2});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kHalfBar), noChord(kHalfBar),
+                                       slot("D", kCommonTimeBar), slot("Am", kCommonTimeBar), slot("C", kHalfBar)});
+    CHECK(section == committed(section, dragStart));
+}
+
+TEST_CASE("several dragged chords land after the rest the drop adds", "[chord-placement]")
+{
+    const auto dragStart = repeatedHalfBars();
+    auto section = dragStart;
+
+    const auto placed = placeDragged(section, std::vector<std::size_t>{1, 4}, {.kind = DropKind::Insert, .index = 5},
+                                     kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 4);
+    CHECK(placed->rests == std::vector<std::size_t>{2});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kHalfBar), noChord(kHalfBar),
+                                       slot("D", kCommonTimeBar), slot("C", kHalfBar), slot("Am", kCommonTimeBar)});
+    CHECK(section == committed(section, dragStart));
+}
+
+TEST_CASE("a drag leaves a sign that was already inside a bar alone", "[chord-placement]")
+{
+    auto dragStart = repeatedHalfBars();
+    dragStart.slots[1].lengthBeats = kCommonTimeBar;
+    auto section = dragStart;
+
+    const auto placed = placeDragged(section, std::array<std::size_t, 1>{4}, {.kind = DropKind::Insert, .index = 0},
+                                     kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 0);
+    CHECK(placed->rests.empty());
+    CHECK(section.slots.size() == dragStart.slots.size());
+    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2});
+    CHECK(section == committed(section, dragStart));
 }

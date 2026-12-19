@@ -22,6 +22,7 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -68,6 +69,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
     [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
     void showPlayback();
+    void resizeFromStart(const std::function<void(sketch::Section&)>& resize);
     [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     template <typename Change>
@@ -99,6 +101,8 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] FretboardModel fretboardModel(const SketchViewState& state) const;
     void showSelectedChord();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const sketch::Sketch& sketch) const;
+    std::optional<std::size_t> dropDragged(std::string_view stepName, std::span<const std::size_t> dragged,
+                                           RowDrop drop, bool copying);
     void dropChip(RowDrop drop);
     void reportLeftOut(std::size_t leftOut);
     void showImportProblem(const juce::String& message);
@@ -128,6 +132,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     // View state, outside undo and not saved.
     std::vector<sketch::SectionId> selectedSections_;
     std::optional<Selection> scrolledSelection_;
+    std::optional<sketch::Section> resizedFrom_;
 };
 
 } // namespace guitarcomposer::plugin

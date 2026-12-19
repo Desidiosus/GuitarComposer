@@ -171,18 +171,22 @@ void ChordRow::shapeBlockTexts()
     blockTexts_.clear();
     for (std::size_t slot = 0; slot < model_.slotTexts.size(); ++slot)
     {
-        const auto& texts = model_.slotTexts[slot];
-        const auto name = textOf(texts.label);
-        const bool rest = !model_.section.slots[slot].chord;
-        const auto numeral = texts.numeral.empty() ? ShapedNumeral{} : ShapedNumeral(texts.numeral, numeralFont(*this));
-        BlockTextWidths widths{.numeral = numeral.width()};
-        for (const auto size : kNameSizes)
-        {
-            widths.name[std::to_underlying(size)] =
-                juce::GlyphArrangement::getStringWidth(blockNameFont(*this, size, rest), name);
-        }
-        blockTexts_.push_back({.name = name, .rest = rest, .widths = widths, .numeral = numeral});
+        blockTexts_.push_back(shapedText(model_.slotTexts[slot], !model_.section.slots[slot].chord));
     }
+    restText_ = shapedText({.label = std::string(kRestLabel), .numeral = {}}, true);
+}
+
+ChordRow::BlockText ChordRow::shapedText(const SlotText& texts, const bool rest) const
+{
+    const auto name = textOf(texts.label);
+    const auto numeral = texts.numeral.empty() ? ShapedNumeral{} : ShapedNumeral(texts.numeral, numeralFont(*this));
+    BlockTextWidths widths{.numeral = numeral.width()};
+    for (const auto size : kNameSizes)
+    {
+        widths.name[std::to_underlying(size)] =
+            juce::GlyphArrangement::getStringWidth(blockNameFont(*this, size, rest), name);
+    }
+    return {.name = name, .rest = rest, .widths = widths, .numeral = numeral};
 }
 
 NameRoom ChordRow::nameRoom(const juce::Rectangle<float> block) const
@@ -652,25 +656,14 @@ void ChordRow::updateLanding()
         return;
     }
     auto landed = model_.section;
-    const auto first = placeDragged(landed);
-    if (!first)
+    auto placed = placeDragged(landed, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
+    if (!placed)
     {
         return;
     }
     drag_.landing = Landing{.layout = layoutChordRow(landed, model_.songMeter, gridStepBeats(), rowScale(),
                                                      static_cast<float>(visibleWidth_)),
-                            .first = *first};
-}
-
-std::optional<std::size_t> ChordRow::placeDragged(sketch::Section& section) const
-{
-    if (drag_.isSeveral())
-    {
-        const auto place = drag_.copying ? sketch::copySlots : sketch::moveSlots;
-        return place(section, drag_.dragged, drag_.drop->index);
-    }
-    const auto place = drag_.copying ? copyToDrop : moveToDrop;
-    return place(section, drag_.slot, *drag_.drop);
+                            .placed = std::move(*placed)};
 }
 
 const ChordRowLayout& ChordRow::shownLayout() const

@@ -2,6 +2,7 @@
 #include "plugin/ui/SketchView.h"
 
 #include "engine/sketch/Moods.h"
+#include "engine/sketch/Repeat.h"
 #include "engine/sketch/SongScale.h"
 #include "engine/sketch/Unroll.h"
 #include "plugin/EmbeddedData.h"
@@ -15,6 +16,7 @@
 #include "plugin/ui/SketchLayout.h"
 #include "plugin/ui/Theme.h"
 
+#include <array>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -96,17 +98,47 @@ SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId
     return model;
 }
 
+template <typename Run, typename After> auto invokeThen(const Run& run, const After& after)
+{
+    if constexpr (std::is_void_v<std::invoke_result_t<const Run&>>)
+    {
+        run();
+        after();
+    }
+    else
+    {
+        auto result = run();
+        after();
+        return result;
+    }
+}
+
+void keepMovedSignsIn(sketch::Sketch& sketch, const sketch::SectionId id, const sketch::Section& before,
+                      const analysis::Meter& songMeter)
+{
+    if (const auto edited = sketch::indexOf(sketch, id))
+    {
+        sketch::keepMovedSignsOnBarLines(sketch.sections[*edited], before, songMeter);
+    }
+}
+
 } // namespace
 
 template <typename Change>
 auto SketchView::editSectionWithId(const std::string_view stepName, const sketch::SectionId id, Change&& change) const
 {
     return processor_.editSketch(stepName,
-                                 [id, &change](sketch::Sketch& sketch)
+                                 [this, id, &change](sketch::Sketch& sketch)
                                  {
                                      using Result = std::invoke_result_t<Change&, sketch::Sketch&, std::size_t>;
                                      const auto index = sketch::indexOf(sketch, id);
-                                     return index ? change(sketch, *index) : Result();
+                                     if (!index)
+                                     {
+                                         return Result();
+                                     }
+                                     const auto before = sketch.sections[*index];
+                                     return invokeThen([&] { return change(sketch, *index); }, [&]
+                                                       { keepMovedSignsIn(sketch, id, before, state_->songMeter); });
                                  });
 }
 
@@ -114,17 +146,8 @@ template <typename Change> auto SketchView::editSection(const std::string_view s
 {
     const auto changeOpen = [&change](sketch::Sketch& sketch, const std::size_t index)
     { return change(sketch.sections[index]); };
-    if constexpr (std::is_void_v<std::invoke_result_t<Change&, sketch::Section&>>)
-    {
-        editSectionWithId(stepName, processor_.openSection(), changeOpen);
-        refresh();
-    }
-    else
-    {
-        const auto result = editSectionWithId(stepName, processor_.openSection(), changeOpen);
-        refresh();
-        return result;
-    }
+    return invokeThen([&] { return editSectionWithId(stepName, processor_.openSection(), changeOpen); },
+                      [this] { refresh(); });
 }
 
 SketchView::SketchView(GuitarComposerProcessor& processor)
@@ -193,44 +216,38 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             { return type(index, typed, opened); },
             .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
             { return problemWith(index, typed, opened); },
-            .moved =
-                [this](const std::size_t from, const RowDrop drop)
+            .moved = [this](const std::size_t from, const RowDrop drop)
+            { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
+            .copied = [this](const std::size_t from, const RowDrop drop)
+            { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
+            .movedSeveral = [this](const std::vector<std::size_t>& from, const std::size_t boundary)
+            { return dropDragged(kMoveChordsStep, from, {.kind = DropKind::Insert, .index = boundary}, false); },
+            .copiedSeveral = [this](const std::vector<std::size_t>& from, const std::size_t boundary)
+            { return dropDragged(kCopyChordsStep, from, {.kind = DropKind::Insert, .index = boundary}, true); },
+            .resizeStarted =
+                [this]
             {
-                return editSection(kMoveChordStep,
-                                   [from, drop](sketch::Section& section) { return moveToDrop(section, from, drop); });
+                processor_.beginSketchGesture(kResizeChordStep);
+                resizedFrom_ = sectionOpenIn(*state_->sketch);
             },
-            .copied =
-                [this](const std::size_t from, const RowDrop drop)
-            {
-                return editSection(kCopyChordStep,
-                                   [from, drop](sketch::Section& section) { return copyToDrop(section, from, drop); });
-            },
-            .movedSeveral =
-                [this](const std::vector<std::size_t>& from, const std::size_t boundary)
-            {
-                return editSection(kMoveChordsStep, [&from, boundary](sketch::Section& section)
-                                   { return sketch::moveSlots(section, from, boundary); });
-            },
-            .copiedSeveral =
-                [this](const std::vector<std::size_t>& from, const std::size_t boundary)
-            {
-                return editSection(kCopyChordsStep, [&from, boundary](sketch::Section& section)
-                                   { return sketch::copySlots(section, from, boundary); });
-            },
-            .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
             .resizedTo =
                 [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
             {
-                editSection(kResizeChordStep, [slot, lengthBeats, gridStepBeats](sketch::Section& section)
-                            { sketch::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
+                resizeFromStart([slot, lengthBeats, gridStepBeats](sketch::Section& section)
+                                { sketch::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
             },
             .startMovedTo =
                 [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
             {
-                editSection(kResizeChordStep, [slot, startBeats, gridStepBeats](sketch::Section& section)
-                            { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
+                resizeFromStart([slot, startBeats, gridStepBeats](sketch::Section& section)
+                                { sketch::moveSlotStart(section, slot, startBeats, gridStepBeats); });
             },
-            .resizeEnded = [this] { processor_.endSketchGesture(); },
+            .resizeEnded =
+                [this]
+            {
+                processor_.endSketchGesture();
+                resizedFrom_.reset();
+            },
             .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
             .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
             .fileDropped = [this](const juce::File& file, const std::size_t boundary)
@@ -320,6 +337,22 @@ void SketchView::showPlayback()
         return;
     }
     editor_.showPlayhead(sketch::writtenBeatAt(sectionOpenIn(*state_->sketch), state_->songMeter, *beat));
+}
+
+// Each step starts again from the section before the drag, so the rests that keep a repeat on its bar lines
+// don't pile up while the mouse moves.
+void SketchView::resizeFromStart(const std::function<void(sketch::Section&)>& resize)
+{
+    if (!resizedFrom_)
+    {
+        return;
+    }
+    editSection(kResizeChordStep,
+                [&](sketch::Section& section)
+                {
+                    section = *resizedFrom_;
+                    resize(section);
+                });
 }
 
 LabelCallbacks SketchView::labelCallbacks()
@@ -750,6 +783,15 @@ void SketchView::reportLeftOut(const std::size_t leftOut)
     {
         showImportProblem(leftOutMessage(leftOut));
     }
+}
+
+std::optional<std::size_t> SketchView::dropDragged(const std::string_view stepName,
+                                                   const std::span<const std::size_t> dragged, const RowDrop drop,
+                                                   const bool copying)
+{
+    const auto placed = editSection(stepName, [&](sketch::Section& section)
+                                    { return placeDragged(section, dragged, drop, copying, state_->songMeter); });
+    return placed ? std::optional(placed->first) : std::nullopt;
 }
 
 void SketchView::dropChip(const RowDrop drop)

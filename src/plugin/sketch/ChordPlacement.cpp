@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/sketch/ChordPlacement.h"
 
+#include "engine/sketch/Repeat.h"
+
+#include <utility>
+
 namespace guitarcomposer::plugin
 {
 
@@ -28,6 +32,52 @@ std::optional<std::size_t> copyToDrop(sketch::Section& section, const std::size_
     const bool copied = drop.kind == DropKind::Replace ? sketch::copySlotOnto(section, from, drop.index)
                                                        : sketch::copySlot(section, from, drop.index);
     return copied ? std::optional(drop.index) : std::nullopt;
+}
+
+namespace
+{
+
+std::optional<std::size_t> placeWithoutRests(sketch::Section& section, const std::span<const std::size_t> dragged,
+                                             const RowDrop drop, const bool copying)
+{
+    if (dragged.size() > 1)
+    {
+        const auto place = copying ? sketch::copySlots : sketch::moveSlots;
+        return place(section, dragged, drop.index);
+    }
+    const auto place = copying ? copyToDrop : moveToDrop;
+    return place(section, dragged.front(), drop);
+}
+
+} // namespace
+
+std::optional<DragLanding> placeDragged(sketch::Section& section, const std::span<const std::size_t> dragged,
+                                        const RowDrop drop, const bool copying, const analysis::Meter& songMeter)
+{
+    if (dragged.empty())
+    {
+        return std::nullopt;
+    }
+    const auto before = section;
+    const auto first = placeWithoutRests(section, dragged, drop, copying);
+    if (!first)
+    {
+        return std::nullopt;
+    }
+    auto rests = sketch::keepMovedSignsOnBarLines(section, before, songMeter);
+    return DragLanding{.first = indexAfterRests(*first, rests), .rests = std::move(rests)};
+}
+
+std::size_t indexAfterRests(std::size_t index, const std::span<const std::size_t> rests)
+{
+    for (const auto rest : rests)
+    {
+        if (rest <= index)
+        {
+            ++index;
+        }
+    }
+    return index;
 }
 
 bool isDropBlocked(const sketch::Section& section, const std::span<const std::size_t> from, const RowDrop drop,

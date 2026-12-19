@@ -24,7 +24,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::string_view kRestLabel = "N.C.";
 constexpr std::string_view kMissingRootMessage = "Start the chord with a note, like A or F♯.";
 constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
 constexpr std::string_view kCutMark = "…";

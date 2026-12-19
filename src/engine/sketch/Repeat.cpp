@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::sketch
 {
@@ -155,19 +156,57 @@ bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, con
 }
 
 // A full section has no room for the rest, so the slot before the boundary takes up the gap.
-void fillToBarLine(Section& section, const analysis::Meter& meter, const std::size_t boundary)
+std::optional<std::size_t> fillToBarLine(Section& section, const analysis::Meter& meter, const std::size_t boundary)
 {
     const double beats = section.startBeatsOf(boundary);
     const double gap = analysis::nextBarLine(meter, beats) - beats;
     const std::array rest{ChordSlot{.lengthBeats = gap}};
-    if (insertSlots(section, boundary, rest, Joins::Previous) == 0)
+    if (insertSlots(section, boundary, rest, Joins::Previous) == 1)
     {
-        auto& before = section.slots[boundary - 1].lengthBeats;
-        if (isValidSlotLength(before + gap))
+        return boundary;
+    }
+    auto& before = section.slots[boundary - 1].lengthBeats;
+    if (isValidSlotLength(before + gap))
+    {
+        before += gap;
+    }
+    return std::nullopt;
+}
+
+// Sign 0 is the start sign. The others close the body and each ending.
+std::size_t signCount(const Repeat& repeat)
+{
+    return repeat.endings.size() + 2;
+}
+
+std::size_t signSlot(const Repeat& repeat, const std::size_t sign)
+{
+    return sign == 0 ? repeat.startSlot : repeat.endingStart(sign - 1);
+}
+
+template <typename ShouldFill>
+std::vector<std::size_t> fillSignsToBarLines(Section& section, const analysis::Meter& songMeter,
+                                             const ShouldFill& shouldFill)
+{
+    std::vector<std::size_t> rests;
+    if (!section.repeat)
+    {
+        return rests;
+    }
+    const auto meter = sectionMeter(section, songMeter);
+    for (std::size_t sign = 0; sign < signCount(*section.repeat); ++sign)
+    {
+        const auto boundary = signSlot(*section.repeat, sign);
+        if (!shouldFill(sign) || isBarLineBoundary(section, meter, boundary))
         {
-            before += gap;
+            continue;
+        }
+        if (const auto rest = fillToBarLine(section, meter, boundary))
+        {
+            rests.push_back(*rest);
         }
     }
+    return rests;
 }
 
 } // namespace
@@ -221,23 +260,19 @@ void repeatBars(Section& section, const analysis::Meter& songMeter, const SlotRu
 
 void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter)
 {
-    if (!section.repeat)
-    {
-        return;
-    }
+    fillSignsToBarLines(section, songMeter, [](std::size_t) { return true; });
+}
+
+std::vector<std::size_t> keepMovedSignsOnBarLines(Section& section, const Section& before,
+                                                  const analysis::Meter& songMeter)
+{
     const auto meter = sectionMeter(section, songMeter);
-    const auto keepOnBarLine = [&section, &meter](const std::size_t boundary)
+    const auto wasNewOrOnBarLine = [&before, &meter](const std::size_t sign)
     {
-        if (!isBarLineBoundary(section, meter, boundary))
-        {
-            fillToBarLine(section, meter, boundary);
-        }
+        return !before.repeat || sign >= signCount(*before.repeat) ||
+               isBarLineBoundary(before, meter, signSlot(*before.repeat, sign));
     };
-    keepOnBarLine(section.repeat->startSlot);
-    for (std::size_t ending = 0; ending <= section.repeat->endings.size(); ++ending)
-    {
-        keepOnBarLine(section.repeat->endingStart(ending));
-    }
+    return fillSignsToBarLines(section, songMeter, wasNewOrOnBarLine);
 }
 
 void setPassCount(Section& section, const std::int32_t passCount)

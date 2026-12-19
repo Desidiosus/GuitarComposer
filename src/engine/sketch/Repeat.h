@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <set>
+#include <vector>
 
 namespace guitarcomposer::sketch
 {
@@ -20,6 +21,12 @@ SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, S
 void repeatBars(Section& section, const analysis::Meter& songMeter, SlotRun run);
 /// Adds a rest before each sign inside a bar, up to the next bar line. The start sign's rest goes outside the repeat.
 void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter);
+/// Adds a rest before each sign the edit from \p before moved inside a bar, up to the next bar line.
+/// The start sign's rest goes outside the repeat.
+/// A sign that was already inside a bar in \p before gets no rest.
+/// Returns the slots of the rests it added, in ascending order.
+std::vector<std::size_t> keepMovedSignsOnBarLines(Section& section, const Section& before,
+                                                  const analysis::Meter& songMeter);
 void setPassCount(Section& section, std::int32_t passCount);
 
 void markEnding(Section& section, std::size_t startSlot, std::size_t slotCount, std::set<std::int32_t> passes);

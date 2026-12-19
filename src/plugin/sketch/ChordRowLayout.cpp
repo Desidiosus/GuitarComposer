@@ -68,7 +68,8 @@ std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t 
                                 const float maxReach)
 {
     const auto& block = layout.blocks[slot];
-    const float toStart = slot > 0 ? std::abs(block.left - x) : std::numeric_limits<float>::infinity();
+    const bool hasStartEdge = slot > 0 && !signReplacesLineAt(layout, block.left);
+    const float toStart = hasStartEdge ? std::abs(block.left - x) : std::numeric_limits<float>::infinity();
     const float toEnd = std::abs(block.right() - x);
     if (std::min(toStart, toEnd) > resizeReachAt(layout, slot, x, maxReach))
     {

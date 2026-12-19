@@ -248,8 +248,9 @@ void ChordRow::paintMove(juce::Graphics& g) const
         for (std::size_t position = 0; position < drag_.dragged.size(); ++position)
         {
             paintLandingMark(g, *this,
-                             drag_.landing ? spanBounds(drag_.landing->layout.blocks[drag_.landing->first + position])
-                                           : blockBounds(drag_.dragged[position]));
+                             drag_.landing
+                                 ? spanBounds(drag_.landing->layout.blocks[drag_.landing->placed.first + position])
+                                 : blockBounds(drag_.dragged[position]));
         }
     }
     paintLifted(g);
@@ -415,8 +416,9 @@ std::optional<juce::Rectangle<float>> ChordRow::shownBlockBounds(const std::size
     {
         return std::nullopt;
     }
-    return spanBounds(
-        drag_.landing->layout.blocks[indexAfterDrop(slot, removed, drag_.landing->first, drag_.dragged.size())]);
+    const auto& placed = drag_.landing->placed;
+    const auto landed = indexAfterDrop(slot, removed, placed.first, drag_.dragged.size());
+    return spanBounds(drag_.landing->layout.blocks[indexAfterRests(landed, placed.rests)]);
 }
 
 void ChordRow::paintBlocks(juce::Graphics& g) const
@@ -436,10 +438,38 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
             paintLandingMark(g, *this, *area);
         }
     }
+    paintLandingRests(g);
+}
+
+void ChordRow::paintLandingRests(juce::Graphics& g) const
+{
+    if (!drag_.landing)
+    {
+        return;
+    }
+    const auto colours = restColours(paletteOf(*this));
+    for (const auto rest : drag_.landing->placed.rests)
+    {
+        paintBlockFace(g, spanBounds(drag_.landing->layout.blocks[rest]), BlockLook::Normal, colours, restText_, false);
+    }
 }
 
 void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
                           const BlockLook look) const
+{
+    const auto& palette = paletteOf(*this);
+    const bool rest = !model_.section.slots[slot].chord;
+    auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
+    if (look == BlockLook::Faded)
+    {
+        colours = fadedColours(palette, colours);
+    }
+    const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
+    paintBlockFace(g, area, look, colours, blockTexts_[slot], ringed);
+}
+
+void ChordRow::paintBlockFace(juce::Graphics& g, const juce::Rectangle<float> area, const BlockLook look,
+                              const ChordColours& colours, const BlockText& text, const bool ringed) const
 {
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
@@ -448,13 +478,6 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     {
         fillLiftedEdge(g, palette, block.area, block.cornerRadius, pixels.size(Metrics::kLiftedEdgeWidth));
     }
-    const bool rest = !model_.section.slots[slot].chord;
-    auto colours = rest ? restColours(palette) : chordColours(palette, model_.slotTexts[slot].fit);
-    if (look == BlockLook::Faded)
-    {
-        colours = fadedColours(palette, colours);
-    }
-    const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
     g.setColour(colours.fill);
     g.fillRoundedRectangle(block.area, block.cornerRadius);
     if (colours.outline && !ringed)
@@ -463,7 +486,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
         strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
     const auto room = nameRoom(block.area);
-    paintBlockText(g, slot, block.area, room, colours.name, colours.numeral);
+    paintBlockText(g, text, block.area, room, colours.name, colours.numeral);
 
     if (ringed)
     {
@@ -471,11 +494,10 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     }
 }
 
-void ChordRow::paintBlockText(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
+void ChordRow::paintBlockText(juce::Graphics& g, const BlockText& text, const juce::Rectangle<float> area,
                               const NameRoom& room, const juce::Colour nameColour,
                               const juce::Colour numeralColour) const
 {
-    const auto& text = blockTexts_[slot];
     const auto fit = fitName(room, text.widths);
     if (!fit)
     {
