@@ -31,6 +31,12 @@ constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
 constexpr std::string_view kCopyChordStep = "Copy chord";
+constexpr std::string_view kDeleteChordStep = "Delete chord";
+constexpr std::string_view kDeleteChordsStep = "Delete chords";
+constexpr std::string_view kCutChordsStep = "Cut chords";
+constexpr std::string_view kPasteChordsStep = "Paste chords";
+constexpr std::string_view kDoubleChordLengthsStep = "Double chord lengths";
+constexpr std::string_view kHalveChordLengthsStep = "Halve chord lengths";
 constexpr std::string_view kAddSectionStep = "Add section";
 constexpr std::string_view kRenameSectionStep = "Rename section";
 constexpr std::string_view kDuplicateSectionStep = "Duplicate section";
@@ -58,6 +64,16 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ske
         model.slotTexts.push_back(slotText(slot, scale, embeddedCatalogue(), display));
     }
     return model;
+}
+
+std::string_view deleteStepName(const std::size_t slotCount)
+{
+    return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
+}
+
+std::string_view scaleStepName(const LengthChange change)
+{
+    return change == LengthChange::Halve ? kHalveChordLengthsStep : kDoubleChordLengthsStep;
 }
 
 bool detectsSameScale(const sketch::Sketch& sketch, const sketch::Sketch& other)
@@ -151,8 +167,28 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
                 return editSection(kAddRestStep, [this, boundary](sketch::Section& section)
                                    { return sketch::insertNoChord(section, boundary, state_->songMeter); });
             },
-            .deleted = [this](const std::size_t slot)
-            { editSection("Delete chord", [slot](sketch::Section& section) { sketch::deleteSlot(section, slot); }); },
+            .deleted =
+                [this](const std::vector<std::size_t>& slots)
+            {
+                editSection(deleteStepName(slots.size()),
+                            [&slots](sketch::Section& section) { sketch::deleteSlots(section, slots); });
+            },
+            .cut = [this](const std::vector<std::size_t>& slots)
+            { editSection(kCutChordsStep, [&slots](sketch::Section& section) { sketch::cutSlots(section, slots); }); },
+            .pasted =
+                [this](const std::optional<std::size_t> after, const std::vector<sketch::ChordSlot>& slots)
+            {
+                const auto pasted = editSection(kPasteChordsStep, [after, &slots](sketch::Section& section)
+                                                { return sketch::pasteSlots(section, after, slots); });
+                reportLeftOut(slots.size() - pasted.count);
+                return pasted;
+            },
+            .lengthsScaled =
+                [this](const std::vector<std::size_t>& slots, const LengthChange change)
+            {
+                editSection(scaleStepName(change), [&slots, change](sketch::Section& section)
+                            { sketch::scaleSlots(section, slots, factorOf(change)); });
+            },
             .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
             { return type(index, typed, opened); },
             .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)

@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
 #include <vector>
@@ -30,6 +31,26 @@ struct ChordRowModel
     GridStep grid = ChordRowSettings{}.grid;
 };
 
+enum class ChordRowCommand : std::int32_t
+{
+    TypeChord = 1,
+    Cut,
+    Copy,
+    Paste,
+    Delete,
+    DoubleLength,
+    HalveLength,
+    CopyChordNames
+};
+
+enum class LengthChange : std::uint8_t
+{
+    Double,
+    Halve
+};
+
+double factorOf(LengthChange change);
+
 class ChordRow final : public juce::Component, public juce::DragAndDropTarget, public juce::FileDragAndDropTarget
 {
   public:
@@ -37,7 +58,11 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     {
         std::function<void(std::size_t slot)> auditioned;
         std::function<bool(std::size_t boundary)> restAdded;
-        std::function<void(std::size_t slot)> deleted;
+        std::function<void(std::vector<std::size_t> slots)> deleted;
+        std::function<void(std::vector<std::size_t> slots)> cut;
+        std::function<sketch::PastedSlots(std::optional<std::size_t> after, std::vector<sketch::ChordSlot> slots)>
+            pasted;
+        std::function<void(std::vector<std::size_t> slots, LengthChange change)> lengthsScaled;
         ChordField::ProblemCheck typed;
         ChordField::ProblemCheck checked;
         std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> moved;
@@ -157,6 +182,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void updateCursor();
     void select(std::optional<std::size_t> slot);
     void select(std::size_t slot, SelectMode mode);
+    void selectRange(std::size_t first, std::size_t count);
     void changeSelection(const std::function<void(ChordSelection&)>& change);
     bool selectWithModifiers(const juce::MouseEvent& event);
     void pressBlock(std::size_t slot);
@@ -165,7 +191,21 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectAddedRest(std::size_t boundary);
     void scrollToShow(juce::Rectangle<float> area) const;
     void scrollToShowBlock(std::size_t slot) const;
-    void showBlockMenu(std::size_t slot);
+    void showBlockMenu();
+    void addCommandGroup(juce::PopupMenu& menu, std::initializer_list<ChordRowCommand> commands) const;
+    [[nodiscard]] bool canRun(ChordRowCommand command) const;
+    bool runCommandKey(const juce::KeyPress& key);
+    bool runIfAllowed(ChordRowCommand command);
+    void run(ChordRowCommand command);
+    void typeSelected();
+    void copySelected();
+    void cutSelected();
+    void pasteCopied();
+    void deleteSelected();
+    [[nodiscard]] bool canScaleSelected(LengthChange change) const;
+    void scaleSelected(LengthChange change);
+    void copySelectedNames() const;
+    void keepSelectionWithinSlots();
     [[nodiscard]] bool hasChordAt(std::size_t index) const;
     [[nodiscard]] bool canType(std::size_t index) const;
     [[nodiscard]] juce::Rectangle<float> typedBlockBounds(std::size_t index) const;
@@ -217,6 +257,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     std::vector<BlockText> blockTexts_;
     std::int32_t visibleWidth_ = 0;
     ChordSelection selection_;
+    std::vector<sketch::ChordSlot> copied_;
     Hover hover_;
     ChordField field_;
     Drag drag_;

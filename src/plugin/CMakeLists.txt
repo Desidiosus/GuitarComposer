@@ -139,6 +139,7 @@ target_sources(GuitarComposer PRIVATE
     ui/sketch/ChordColours.cpp
     ui/sketch/ChordField.cpp
     ui/sketch/ChordRow.cpp
+    ui/sketch/ChordRowCommands.cpp
     ui/sketch/ChordRowDrop.cpp
     ui/sketch/ChordRowPaint.cpp
     ui/sketch/SectionTabs.cpp

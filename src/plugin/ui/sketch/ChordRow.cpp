@@ -31,10 +31,6 @@ constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
 constexpr auto kTypingHint =
     "Type a chord, like Am7 or D/F♯. Press Enter or click anywhere to keep it, or Tab to go on to the next one.";
-constexpr auto kTypeChordItem = "Type chord";
-constexpr auto kDeleteItem = "Delete";
-constexpr std::int32_t kTypeChordId = 1;
-constexpr std::int32_t kDeleteId = 2;
 
 constexpr float kPlayheadHeadWidth = 10.0f;
 constexpr float kPlayheadHeadHeight = 7.0f;
@@ -73,11 +69,6 @@ Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts, 
         break;
     }
     return {.label = kHintLabel, .text = kRowHint};
-}
-
-bool isSelectAllKey(const juce::KeyPress& key)
-{
-    return key == juce::KeyPress('a', juce::ModifierKeys::commandModifier, 0);
 }
 
 bool isSelectionStepKey(const juce::KeyPress& key)
@@ -131,7 +122,7 @@ void ChordRow::setModel(ChordRowModel model)
         field_.close();
         select(std::nullopt);
     }
-    changeSelection([count = model_.section.slots.size()](ChordSelection& selection) { selection.keepWithin(count); });
+    keepSelectionWithinSlots();
     if (labelsChanged)
     {
         field_.closeUnlessCommitting();
@@ -376,6 +367,11 @@ void ChordRow::select(const std::size_t slot, const SelectMode mode)
     changeSelection([slot, mode](ChordSelection& selection) { selection.select(slot, mode); });
 }
 
+void ChordRow::selectRange(const std::size_t first, const std::size_t count)
+{
+    changeSelection([first, count](ChordSelection& selection) { selection.selectRange(first, count); });
+}
+
 void ChordRow::changeSelection(const std::function<void(ChordSelection&)>& change)
 {
     const auto before = selection_;
@@ -459,7 +455,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
             {
                 select(index);
             }
-            showBlockMenu(index);
+            showBlockMenu();
         }
         return;
     }
@@ -670,27 +666,9 @@ void ChordRow::finishMove(const Drag& finished)
     }
 }
 
-void ChordRow::showBlockMenu(const std::size_t slot)
+void ChordRow::keepSelectionWithinSlots()
 {
-    auto menu = themedMenu(*this);
-    menu.addItem(kTypeChordId, kTypeChordItem);
-    menu.addItem(kDeleteId, kDeleteItem);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),
-                       [safe = SafePointer(this), slot](const std::int32_t chosen)
-                       {
-                           if (safe == nullptr || slot >= safe->model_.section.slots.size())
-                           {
-                               return;
-                           }
-                           if (chosen == kTypeChordId)
-                           {
-                               safe->openField(slot);
-                           }
-                           else if (chosen == kDeleteId)
-                           {
-                               safe->callbacks_.deleted(slot);
-                           }
-                       });
+    changeSelection([count = model_.section.slots.size()](ChordSelection& selection) { selection.keepWithin(count); });
 }
 
 bool ChordRow::canType(const std::size_t index) const
@@ -765,32 +743,11 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
         }
         return true;
     }
-    if (isSelectAllKey(key))
-    {
-        changeSelection([count = model_.section.slots.size()](ChordSelection& selection)
-                        { selection.selectAll(count); });
-        return true;
-    }
     if (isSelectionStepKey(key))
     {
         return stepSelection(key.getKeyCode() == juce::KeyPress::rightKey, key.getModifiers().isShiftDown());
     }
-    const auto single = selection_.single();
-    if (!single)
-    {
-        return false;
-    }
-    if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
-    {
-        callbacks_.deleted(*single);
-        return true;
-    }
-    if (key == juce::KeyPress::returnKey)
-    {
-        openField(*single);
-        return true;
-    }
-    return false;
+    return runCommandKey(key);
 }
 
 bool ChordRow::stepSelection(const bool towardsEnd, const bool extending)
