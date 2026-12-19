@@ -20,8 +20,12 @@ namespace
 {
 
 constexpr auto kHintLabel = "Chords";
-constexpr auto kRowHint = "Click a chord to hear it. Press Enter or right-click to type a new one. Drag to move it. "
-                          "Alt-drag to copy it or replace another chord.";
+constexpr auto kRowHint =
+    "Click a chord to hear it. Ctrl+click or Shift+click to select more. Press Enter or "
+    "right-click to type a new one. Drag to move it. Alt-drag to copy it or replace another chord.";
+constexpr auto kSeveralSelectedHint = "Ctrl+click a chord to add it or take it out. Shift+click selects a run. "
+                                      "Right-click for what you can do with them.";
+constexpr auto kSelectedLabelSeparator = ", ";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
@@ -44,7 +48,7 @@ float leftInside(const juce::Component& component, const float centreX, const fl
     return leftInsideRow(centreX - width / 2, width, static_cast<float>(component.getWidth()));
 }
 
-Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
+Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts, const ChordSelection& selection)
 {
     switch (target.hit)
     {
@@ -56,6 +60,10 @@ Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
     case RowHit::EndEdge:
         return {.label = kHintLabel, .text = kEndEdgeHint};
     case RowHit::Block:
+        if (selection.isOneOfSeveral(target.index))
+        {
+            return {.label = textOf(chordNamesText(slotTexts, selection.indices())), .text = kSeveralSelectedHint};
+        }
         if (target.index < slotTexts.size())
         {
             return {.label = textOf(slotTexts[target.index].label), .text = kRowHint};
@@ -65,6 +73,31 @@ Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts)
         break;
     }
     return {.label = kHintLabel, .text = kRowHint};
+}
+
+bool isSelectAllKey(const juce::KeyPress& key)
+{
+    return key == juce::KeyPress('a', juce::ModifierKeys::commandModifier, 0);
+}
+
+bool isSelectionStepKey(const juce::KeyPress& key)
+{
+    const auto code = key.getKeyCode();
+    const bool arrow = code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey;
+    return arrow && !key.getModifiers().withoutFlags(juce::ModifierKeys::shiftModifier).isAnyModifierKeyDown();
+}
+
+std::size_t steppedSlot(const std::optional<std::size_t> focus, const bool towardsEnd, const std::size_t count)
+{
+    if (!focus)
+    {
+        return towardsEnd ? 0 : count - 1;
+    }
+    if (towardsEnd)
+    {
+        return std::min(*focus + 1, count - 1);
+    }
+    return *focus > 0 ? *focus - 1 : 0;
 }
 
 } // namespace
@@ -98,10 +131,7 @@ void ChordRow::setModel(ChordRowModel model)
         field_.close();
         select(std::nullopt);
     }
-    if (selected_ && *selected_ >= model_.section.slots.size())
-    {
-        select(std::nullopt);
-    }
+    changeSelection([count = model_.section.slots.size()](ChordSelection& selection) { selection.keepWithin(count); });
     if (labelsChanged)
     {
         field_.closeUnlessCommitting();
@@ -199,6 +229,11 @@ float ChordRow::rulerHeight() const
     return scaledLength(*this, Metrics::kChordRowRulerHeight);
 }
 
+RowBand ChordRow::bandAt(const float y) const
+{
+    return y < rulerHeight() ? RowBand::Ruler : RowBand::Chords;
+}
+
 juce::Rectangle<float> ChordRow::rulerArea() const
 {
     return getLocalBounds().toFloat().withHeight(rulerHeight());
@@ -260,9 +295,9 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     {
         return {};
     }
-    const auto band = position.y < rulerHeight() ? RowBand::Ruler : RowBand::Chords;
+    const auto band = bandAt(position.y);
     const RowReach reach{.addButton = addButtonSize() / 2, .edge = scaledLength(*this, Metrics::kEdgeReach)};
-    const auto target = hitAt(layout_, position.x, band, selected_, reach);
+    const auto target = hitAt(layout_, position.x, band, selection_.single(), reach);
     if (target.hit == RowHit::Gap)
     {
         return {.target = target, .offeredGap = target.index};
@@ -317,20 +352,51 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
-    setHint(*this, hoverHint(hover_.dropping ? RowTarget{} : hover_.target, model_.slotTexts));
+    setHint(*this, hoverHint(hover_.dropping ? RowTarget{} : hover_.target, model_.slotTexts, selection_));
 }
 
 void ChordRow::select(const std::optional<std::size_t> slot)
 {
-    if (slot == selected_)
+    changeSelection(
+        [slot](ChordSelection& selection)
+        {
+            if (slot)
+            {
+                selection.selectOnly(*slot);
+            }
+            else
+            {
+                selection.clear();
+            }
+        });
+}
+
+void ChordRow::select(const std::size_t slot, const SelectMode mode)
+{
+    changeSelection([slot, mode](ChordSelection& selection) { selection.select(slot, mode); });
+}
+
+void ChordRow::changeSelection(const std::function<void(ChordSelection&)>& change)
+{
+    const auto before = selection_;
+    change(selection_);
+    if (selection_ != before)
     {
-        return;
+        repaint();
+        showHint();
     }
-    selected_ = slot;
-    repaint();
-    if (callbacks_.selected)
+    if (selection_.single() != before.single() && callbacks_.selected)
     {
-        callbacks_.selected(slot);
+        callbacks_.selected(selection_.single());
+    }
+}
+
+void ChordRow::selectAndAudition(const std::size_t slot)
+{
+    select(slot);
+    if (hasChordAt(slot))
+    {
+        callbacks_.auditioned(slot);
     }
 }
 
@@ -345,6 +411,11 @@ void ChordRow::selectAddedRest(const std::size_t boundary)
 void ChordRow::selectAndShow(const std::size_t slot)
 {
     select(slot);
+    scrollToShowBlock(slot);
+}
+
+void ChordRow::scrollToShowBlock(const std::size_t slot) const
+{
     scrollToShow(blockBounds(slot));
 }
 
@@ -384,9 +455,16 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     {
         if (hit == RowHit::Block || isEdge(hit))
         {
-            select(index);
+            if (!selection_.contains(index))
+            {
+                select(index);
+            }
             showBlockMenu(index);
         }
+        return;
+    }
+    if (selectWithModifiers(event))
+    {
         return;
     }
     switch (hit)
@@ -402,17 +480,38 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         callbacks_.resizeStarted();
         return;
     case RowHit::Block:
-        drag_ = {.kind = DragKind::Pressed, .slot = index};
-        beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-        select(index);
-        if (hasChordAt(index))
-        {
-            callbacks_.auditioned(index);
-        }
+        pressBlock(index);
         return;
     case RowHit::None:
         select(std::nullopt);
         return;
+    }
+}
+
+bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
+{
+    const bool toggling = event.mods.isCommandDown();
+    if (!toggling && !event.mods.isShiftDown())
+    {
+        return false;
+    }
+    const auto block = bandAt(event.position.y) == RowBand::Chords ? blockAt(layout_, event.position.x) : std::nullopt;
+    if (!block)
+    {
+        return false;
+    }
+    select(*block, toggling ? SelectMode::Toggle : SelectMode::Extend);
+    return true;
+}
+
+void ChordRow::pressBlock(const std::size_t slot)
+{
+    const bool keepsSeveral = selection_.isOneOfSeveral(slot);
+    drag_ = {.kind = DragKind::Pressed, .slot = slot, .selectsOnlyOnRelease = keepsSeveral};
+    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+    if (!keepsSeveral)
+    {
+        selectAndAudition(slot);
     }
 }
 
@@ -549,6 +648,10 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
     {
         finishMove(finished);
     }
+    else if (finished.selectsOnlyOnRelease)
+    {
+        selectAndAudition(finished.slot);
+    }
     refreshHover();
     updateCursor();
     repaint();
@@ -650,7 +753,6 @@ void ChordRow::typeNext(const std::size_t index)
 
 bool ChordRow::keyPressed(const juce::KeyPress& key)
 {
-    const auto count = model_.section.slots.size();
     if (key == juce::KeyPress::escapeKey)
     {
         if (drag_.kind == DragKind::Move)
@@ -663,36 +765,45 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
         }
         return true;
     }
-    if (!selected_)
+    if (isSelectAllKey(key))
     {
-        if (count > 0 && (key == juce::KeyPress::leftKey || key == juce::KeyPress::rightKey))
-        {
-            selectAndShow(key == juce::KeyPress::leftKey ? count - 1 : 0);
-            return true;
-        }
+        changeSelection([count = model_.section.slots.size()](ChordSelection& selection)
+                        { selection.selectAll(count); });
+        return true;
+    }
+    if (isSelectionStepKey(key))
+    {
+        return stepSelection(key.getKeyCode() == juce::KeyPress::rightKey, key.getModifiers().isShiftDown());
+    }
+    const auto single = selection_.single();
+    if (!single)
+    {
         return false;
     }
     if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
     {
-        callbacks_.deleted(*selected_);
+        callbacks_.deleted(*single);
         return true;
     }
     if (key == juce::KeyPress::returnKey)
     {
-        openField(*selected_);
-        return true;
-    }
-    if (key == juce::KeyPress::leftKey)
-    {
-        selectAndShow(*selected_ > 0 ? *selected_ - 1 : 0);
-        return true;
-    }
-    if (key == juce::KeyPress::rightKey)
-    {
-        selectAndShow(std::min(*selected_ + 1, count - 1));
+        openField(*single);
         return true;
     }
     return false;
+}
+
+bool ChordRow::stepSelection(const bool towardsEnd, const bool extending)
+{
+    const auto count = model_.section.slots.size();
+    if (count == 0)
+    {
+        return false;
+    }
+    const auto slot = steppedSlot(selection_.focus(), towardsEnd, count);
+    select(slot, extending ? SelectMode::Extend : SelectMode::Only);
+    scrollToShowBlock(slot);
+    return true;
 }
 
 void ChordRow::showPlayhead(const std::optional<double> writtenBeats)

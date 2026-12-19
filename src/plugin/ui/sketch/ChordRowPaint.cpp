@@ -366,7 +366,7 @@ void ChordRow::paintBlock(juce::Graphics& g, const std::size_t slot, const juce:
     {
         colours = fadedColours(palette, colours);
     }
-    const bool ringed = look == BlockLook::Normal && selected_ == slot && !isDragSource(slot);
+    const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
     g.setColour(colours.fill);
     g.fillRoundedRectangle(block.area, block.cornerRadius);
     if (colours.outline && !ringed)

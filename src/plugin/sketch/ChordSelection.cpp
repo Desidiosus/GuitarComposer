@@ -99,6 +99,11 @@ bool ChordSelection::contains(const std::size_t slot) const
     return slots_.contains(slot);
 }
 
+bool ChordSelection::isOneOfSeveral(const std::size_t slot) const
+{
+    return size() > 1 && contains(slot);
+}
+
 bool ChordSelection::empty() const
 {
     return slots_.empty();

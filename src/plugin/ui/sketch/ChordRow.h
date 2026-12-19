@@ -6,6 +6,7 @@
 #include "plugin/settings/UserSettings.h"
 #include "plugin/sketch/ChordBlockFit.h"
 #include "plugin/sketch/ChordRowLayout.h"
+#include "plugin/sketch/ChordSelection.h"
 #include "plugin/sketch/ChordText.h"
 #include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/components/NumeralPaint.h"
@@ -99,6 +100,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         bool copying = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<ChordRowLayout> landing{};
+        bool selectsOnlyOnRelease = false;
     };
 
     struct Hover
@@ -136,6 +138,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] NameRoom nameRoom(juce::Rectangle<float> block) const;
     [[nodiscard]] double gridStepBeats() const;
     [[nodiscard]] float rulerHeight() const;
+    [[nodiscard]] RowBand bandAt(float y) const;
     [[nodiscard]] juce::Rectangle<float> rulerArea() const;
     [[nodiscard]] juce::Rectangle<float> gridArea() const;
     [[nodiscard]] juce::Rectangle<float> spanBounds(const RowSpan& span) const;
@@ -153,8 +156,15 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] bool isResizing() const;
     void updateCursor();
     void select(std::optional<std::size_t> slot);
+    void select(std::size_t slot, SelectMode mode);
+    void changeSelection(const std::function<void(ChordSelection&)>& change);
+    bool selectWithModifiers(const juce::MouseEvent& event);
+    void pressBlock(std::size_t slot);
+    void selectAndAudition(std::size_t slot);
+    bool stepSelection(bool towardsEnd, bool extending);
     void selectAddedRest(std::size_t boundary);
     void scrollToShow(juce::Rectangle<float> area) const;
+    void scrollToShowBlock(std::size_t slot) const;
     void showBlockMenu(std::size_t slot);
     [[nodiscard]] bool hasChordAt(std::size_t index) const;
     [[nodiscard]] bool canType(std::size_t index) const;
@@ -206,7 +216,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     ChordRowLayout layout_;
     std::vector<BlockText> blockTexts_;
     std::int32_t visibleWidth_ = 0;
-    std::optional<std::size_t> selected_;
+    ChordSelection selection_;
     Hover hover_;
     ChordField field_;
     Drag drag_;
