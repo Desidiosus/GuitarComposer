@@ -146,8 +146,8 @@ void FretboardView::resized()
     viewport_.setScrollBarThickness(scrollBarThickness());
     const auto sidePanel = sidePanelArea();
     const auto buttonSize = widthForFont(*this, Metrics::kControlHeight);
-    settingsButton_.setBounds(sidePanel.withTrimmedBottom(Metrics::kGutter)
-                                  .removeFromBottom(buttonSize)
+    settingsButton_.setBounds(sidePanel.withTrimmedTop(Metrics::kGutter)
+                                  .removeFromTop(buttonSize)
                                   .withSizeKeepingCentre(buttonSize, buttonSize));
     const auto area = getLocalBounds()
                           .withTrimmedTop(Metrics::kGutter)
