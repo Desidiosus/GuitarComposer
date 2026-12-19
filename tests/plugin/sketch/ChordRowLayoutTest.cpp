@@ -345,25 +345,37 @@ TEST_CASE("the length label of a chord at the row's end stays inside the row", "
 
 TEST_CASE("a chord moved later pulls the chords it passes forward", "[chord-row-layout]")
 {
-    CHECK(indexAfterMove(0, 0, 2, false) == 2);
-    CHECK(indexAfterMove(1, 0, 2, false) == 0);
-    CHECK(indexAfterMove(2, 0, 2, false) == 1);
-    CHECK(indexAfterMove(3, 0, 2, false) == 3);
+    const std::vector<std::size_t> removed{0};
+
+    CHECK(indexAfterDrop(1, removed, 2, 1) == 0);
+    CHECK(indexAfterDrop(2, removed, 2, 1) == 1);
+    CHECK(indexAfterDrop(3, removed, 2, 1) == 3);
 }
 
 TEST_CASE("a chord moved earlier pushes the chords it passes back", "[chord-row-layout]")
 {
-    CHECK(indexAfterMove(3, 3, 1, false) == 1);
-    CHECK(indexAfterMove(0, 3, 1, false) == 0);
-    CHECK(indexAfterMove(1, 3, 1, false) == 2);
-    CHECK(indexAfterMove(2, 3, 1, false) == 3);
+    const std::vector<std::size_t> removed{3};
+
+    CHECK(indexAfterDrop(0, removed, 1, 1) == 0);
+    CHECK(indexAfterDrop(1, removed, 1, 1) == 2);
+    CHECK(indexAfterDrop(2, removed, 1, 1) == 3);
 }
 
 TEST_CASE("a chord that leaves a rest pushes back everything after its landing", "[chord-row-layout]")
 {
-    CHECK(indexAfterMove(0, 0, 3, true) == 0);
-    CHECK(indexAfterMove(2, 0, 3, true) == 2);
-    CHECK(indexAfterMove(3, 0, 3, true) == 4);
+    CHECK(indexAfterDrop(0, {}, 3, 1) == 0);
+    CHECK(indexAfterDrop(2, {}, 3, 1) == 2);
+    CHECK(indexAfterDrop(3, {}, 3, 1) == 4);
+}
+
+TEST_CASE("chords moved together close the gaps they leave", "[chord-row-layout]")
+{
+    const std::vector<std::size_t> removed{0, 2};
+    constexpr std::size_t kLanded = 2;
+
+    CHECK(indexAfterDrop(1, removed, kLanded, removed.size()) == 0);
+    CHECK(indexAfterDrop(3, removed, kLanded, removed.size()) == 1);
+    CHECK(indexAfterDrop(4, removed, kLanded, removed.size()) == 4);
 }
 
 TEST_CASE("a click past the last chord hits no block", "[chord-row-layout]")

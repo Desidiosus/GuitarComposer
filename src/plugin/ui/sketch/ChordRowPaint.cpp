@@ -6,6 +6,7 @@
 #include "plugin/ui/sketch/ChordRow.h"
 #include "plugin/ui/sketch/ChordRowStyle.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace guitarcomposer::plugin
@@ -188,8 +189,12 @@ void ChordRow::paintMove(juce::Graphics& g) const
     const bool blocked = isMoveBlocked();
     if (!blocked && !replacedSlot())
     {
-        paintLandingMark(
-            g, *this, drag_.landing ? spanBounds(drag_.landing->blocks[drag_.drop->index]) : blockBounds(drag_.slot));
+        for (std::size_t position = 0; position < drag_.dragged.size(); ++position)
+        {
+            paintLandingMark(g, *this,
+                             drag_.landing ? spanBounds(drag_.landing->layout.blocks[drag_.landing->first + position])
+                                           : blockBounds(drag_.dragged[position]));
+        }
     }
     paintLifted(g);
     if (blocked)
@@ -204,12 +209,16 @@ void ChordRow::paintLifted(juce::Graphics& g) const
     const auto pixels = pixelGridOf(g, *this);
     g.addTransform(juce::AffineTransform::translation(snappedToPixel(drag_.liftOffset, 0.0f, pixels.scale),
                                                       -snappedToPixel(kLiftHeight, 0.0f, pixels.scale)));
-    paintBlock(g, drag_.slot, blockBounds(drag_.slot), BlockLook::Lifted);
+    const auto spans = liftedSpans(layout_, drag_.dragged, drag_.slot);
+    for (std::size_t position = 0; position < spans.size(); ++position)
+    {
+        paintBlock(g, drag_.dragged[position], spanBounds(spans[position]), BlockLook::Lifted);
+    }
 }
 
 bool ChordRow::isDragSource(const std::size_t slot) const
 {
-    return drag_.kind == DragKind::Move && drag_.slot == slot;
+    return drag_.kind == DragKind::Move && std::ranges::binary_search(drag_.dragged, slot);
 }
 
 void ChordRow::paintResizeLabel(juce::Graphics& g) const
@@ -324,11 +333,13 @@ std::optional<juce::Rectangle<float>> ChordRow::shownBlockBounds(const std::size
     {
         return blockBounds(slot);
     }
-    if (slot == drag_.slot && !keepsDragged())
+    const auto removed = removedByDrop();
+    if (std::ranges::binary_search(removed, slot))
     {
         return std::nullopt;
     }
-    return spanBounds(drag_.landing->blocks[indexAfterMove(slot, drag_.slot, drag_.drop->index, keepsDragged())]);
+    return spanBounds(
+        drag_.landing->layout.blocks[indexAfterDrop(slot, removed, drag_.landing->first, drag_.dragged.size())]);
 }
 
 void ChordRow::paintBlocks(juce::Graphics& g) const
@@ -425,8 +436,11 @@ void ChordRow::paintGhost(juce::Graphics& g) const
 
 bool ChordRow::isMoveBlocked() const
 {
-    return drag_.kind == DragKind::Move && drag_.drop &&
-           isDropBlocked(model_.section, drag_.slot, *drag_.drop, drag_.copying);
+    if (drag_.kind != DragKind::Move || !drag_.drop)
+    {
+        return false;
+    }
+    return isDropBlocked(model_.section, drag_.dragged, *drag_.drop, drag_.copying);
 }
 
 std::optional<juce::Rectangle<float>> ChordRow::addButtonBounds() const

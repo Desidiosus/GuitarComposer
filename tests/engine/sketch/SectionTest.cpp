@@ -975,6 +975,53 @@ TEST_CASE("moving chords inside their own run changes nothing", "[sketch]")
     CHECK(section == original);
 }
 
+TEST_CASE("moving ending chords inside their own run changes nothing", "[sketch]")
+{
+    const auto original = sectionWithOneSlotEndings();
+    const std::vector<std::size_t> endingChords{1, 2};
+    auto droppedBefore = original;
+    auto droppedBetween = original;
+
+    CHECK(moveSlots(droppedBefore, endingChords, endingChords.front()) == std::nullopt);
+    CHECK(moveSlots(droppedBetween, endingChords, endingChords.back()) == std::nullopt);
+
+    CHECK(droppedBefore == original);
+    CHECK(droppedBetween == original);
+}
+
+TEST_CASE("ending chords dropped right after their run leave rests", "[sketch]")
+{
+    auto section = sectionWithOneSlotEndings();
+    const std::vector<std::size_t> endingChords{1, 2};
+    const auto afterRun = endingChords.back() + 1;
+
+    CHECK(moveSlots(section, endingChords, afterRun) == afterRun);
+
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), noChord(kCommonTimeBar),
+                                       slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
+                                       slot("D", kCommonTimeBar)});
+}
+
+TEST_CASE("moving every chord of an ending leaves one rest in it", "[sketch]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
+                                    slot("Em", kCommonTimeBar)},
+                          .repeat = Repeat{.endings = {ending(2, {1})}}};
+
+    CHECK(slotsRemovedByMove(section, std::vector<std::size_t>{1, 2, 3}) == std::vector<std::size_t>{2, 3});
+}
+
+TEST_CASE("moving chords that leave rests in a full section changes nothing", "[sketch]")
+{
+    const auto original = fullWithChordInOnlyEndingSlot();
+    auto section = original;
+    const std::vector<std::size_t> from{1};
+
+    CHECK_FALSE(canInsertSlotsFrom(section, from, false));
+    CHECK(moveSlots(section, from, original.slots.size()) == std::nullopt);
+    CHECK(section == original);
+}
+
 TEST_CASE("copying chords leaves the originals", "[sketch]")
 {
     auto section = fourChords();

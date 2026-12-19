@@ -6,6 +6,7 @@
 #include "engine/text/Search.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -220,13 +221,16 @@ bool takingLeavesRest(const Section& section, const std::size_t index)
 
 bool canInsertSlotFrom(const Section& section, const std::size_t from, const bool copying)
 {
-    const bool addsSlot = copying || takingLeavesRest(section, from);
-    return !addsSlot || !isFull(section);
+    return canInsertSlotsFrom(section, std::array{from}, copying);
 }
 
 std::size_t indexAfterTaking(const Section& section, const std::size_t from, const std::size_t index)
 {
-    return index > from && !takingLeavesRest(section, from) ? index - 1 : index;
+    if (takingLeavesRest(section, from))
+    {
+        return index;
+    }
+    return boundaryAfterRemoving(index, std::array{from});
 }
 
 double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
@@ -333,7 +337,32 @@ std::vector<std::size_t> indicesInRange(const Section& section, const std::span<
             std::ranges::find_if(indices, [&](const std::size_t index) { return index >= section.slots.size(); })};
 }
 
+std::vector<std::size_t> takeSlots(Section& section, const std::span<const std::size_t> indices)
+{
+    std::vector<std::size_t> removed;
+    for (const auto index : indicesInRange(section, indices) | std::views::reverse)
+    {
+        if (!takingLeavesRest(section, index))
+        {
+            removed.insert(removed.begin(), index);
+        }
+        takeSlot(section, index);
+    }
+    return removed;
+}
+
+bool isDroppedInsideOwnRun(const std::span<const std::size_t> from, const std::size_t to)
+{
+    const bool contiguous = from.back() - from.front() + 1 == from.size();
+    return contiguous && from.front() <= to && to <= from.back();
+}
+
 } // namespace
+
+std::size_t boundaryAfterRemoving(const std::size_t boundary, const std::span<const std::size_t> removed)
+{
+    return boundary - static_cast<std::size_t>(std::ranges::lower_bound(removed, boundary) - removed.begin());
+}
 
 std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std::size_t> indices)
 {
@@ -359,10 +388,7 @@ PastedSlots pasteSlots(Section& section, const std::optional<std::size_t> after,
 
 void deleteSlots(Section& section, const std::span<const std::size_t> indices)
 {
-    for (const auto index : indicesInRange(section, indices) | std::views::reverse)
-    {
-        takeSlot(section, index);
-    }
+    takeSlots(section, indices);
 }
 
 void cutSlots(Section& section, const std::span<const std::size_t> indices)
@@ -399,28 +425,41 @@ void scaleSlots(Section& section, const std::span<const std::size_t> indices, co
     }
 }
 
-std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, std::size_t to)
+std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, const std::size_t to)
 {
     const auto moved = indicesInRange(section, from);
-    const auto slots = slotsAt(section, from);
-    auto result = section;
-    for (const auto index : moved | std::views::reverse)
+    if (moved.empty() || isDroppedInsideOwnRun(moved, to))
     {
-        to = indexAfterTaking(result, index, to);
-        takeSlot(result, index);
+        return std::nullopt;
     }
-    if (slots.empty() || insertSlots(result, to, slots) != slots.size() || result == section)
+    const auto slots = slotsAt(section, moved);
+    auto result = section;
+    const auto landed = boundaryAfterRemoving(to, takeSlots(result, moved));
+    if (insertSlots(result, landed, slots) != slots.size() || result == section)
     {
         return std::nullopt;
     }
     section = std::move(result);
-    return to;
+    return landed;
+}
+
+std::vector<std::size_t> slotsRemovedByMove(const Section& section, const std::span<const std::size_t> from)
+{
+    auto result = section;
+    return takeSlots(result, from);
+}
+
+bool canInsertSlotsFrom(const Section& section, const std::span<const std::size_t> from, const bool copying)
+{
+    const auto count = indicesInRange(section, from).size();
+    const auto added = copying ? count : count - slotsRemovedByMove(section, from).size();
+    return added <= freeSlots(section);
 }
 
 std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to)
 {
     const auto slots = slotsAt(section, from);
-    if (slots.empty() || slots.size() > freeSlots(section) || insertSlots(section, to, slots) != slots.size())
+    if (slots.empty() || !canInsertSlotsFrom(section, from, true) || insertSlots(section, to, slots) != slots.size())
     {
         return std::nullopt;
     }

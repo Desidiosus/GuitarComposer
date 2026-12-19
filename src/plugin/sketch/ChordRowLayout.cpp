@@ -204,19 +204,11 @@ std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Se
     return target == from ? std::nullopt : std::optional(RowDrop{.kind = DropKind::Insert, .index = target});
 }
 
-std::size_t indexAfterMove(const std::size_t index, const std::size_t from, const std::size_t to,
-                           const bool keepsDragged)
+std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> removed, const std::size_t first,
+                           const std::size_t landedCount)
 {
-    if (keepsDragged)
-    {
-        return index >= to ? index + 1 : index;
-    }
-    if (index == from)
-    {
-        return to;
-    }
-    const std::size_t withoutMoved = index > from ? index - 1 : index;
-    return withoutMoved >= to ? withoutMoved + 1 : withoutMoved;
+    const std::size_t taken = sketch::boundaryAfterRemoving(index, removed);
+    return taken >= first ? taken + landedCount : taken;
 }
 
 bool isEdge(const RowHit hit)

@@ -31,6 +31,9 @@ constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
 constexpr std::string_view kCopyChordStep = "Copy chord";
+constexpr std::string_view kMoveChordStep = "Move chord";
+constexpr std::string_view kMoveChordsStep = "Move chords";
+constexpr std::string_view kCopyChordsStep = "Copy chords";
 constexpr std::string_view kDeleteChordStep = "Delete chord";
 constexpr std::string_view kDeleteChordsStep = "Delete chords";
 constexpr std::string_view kCutChordsStep = "Cut chords";
@@ -196,7 +199,7 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             .moved =
                 [this](const std::size_t from, const RowDrop drop)
             {
-                return editSection("Move chord",
+                return editSection(kMoveChordStep,
                                    [from, drop](sketch::Section& section) { return moveToDrop(section, from, drop); });
             },
             .copied =
@@ -204,6 +207,18 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             {
                 return editSection(kCopyChordStep,
                                    [from, drop](sketch::Section& section) { return copyToDrop(section, from, drop); });
+            },
+            .movedSeveral =
+                [this](const std::vector<std::size_t>& from, const std::size_t boundary)
+            {
+                return editSection(kMoveChordsStep, [&from, boundary](sketch::Section& section)
+                                   { return sketch::moveSlots(section, from, boundary); });
+            },
+            .copiedSeveral =
+                [this](const std::vector<std::size_t>& from, const std::size_t boundary)
+            {
+                return editSection(kCopyChordsStep, [&from, boundary](sketch::Section& section)
+                                   { return sketch::copySlots(section, from, boundary); });
             },
             .resizeStarted = [this] { processor_.beginSketchGesture(kResizeChordStep); },
             .resizedTo =

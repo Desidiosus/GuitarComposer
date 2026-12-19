@@ -103,7 +103,10 @@ std::size_t insertBoundaryAt(const ChordRowLayout& layout, float x);
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, float x);
 std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, std::size_t from,
                                   float x, bool copying);
-std::size_t indexAfterMove(std::size_t index, std::size_t from, std::size_t to, bool keepsDragged);
+/// \p removed are the dragged slots taken out, sorted ascending. \p first counts after taking them out.
+/// \p index must not be in \p removed.
+std::size_t indexAfterDrop(std::size_t index, std::span<const std::size_t> removed, std::size_t first,
+                           std::size_t landedCount);
 bool isEdge(RowHit hit);
 float leftInsideRow(float left, float width, float rowWidth);
 float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, float rowWidth);

@@ -25,6 +25,7 @@ constexpr auto kRowHint =
     "right-click to type a new one. Drag to move it. Alt-drag to copy it or replace another chord.";
 constexpr auto kSeveralSelectedHint = "Ctrl+click a chord to add it or take it out. Shift+click selects a run. "
                                       "Right-click for what you can do with them.";
+constexpr auto kSeveralDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
 constexpr auto kSelectedLabelSeparator = ", ";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
@@ -44,6 +45,11 @@ float leftInside(const juce::Component& component, const float centreX, const fl
     return leftInsideRow(centreX - width / 2, width, static_cast<float>(component.getWidth()));
 }
 
+Hint severalHint(const std::size_t count, const char* text)
+{
+    return {.label = countText(count, "chord"), .text = text};
+}
+
 Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts, const ChordSelection& selection)
 {
     switch (target.hit)
@@ -58,7 +64,7 @@ Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts, 
     case RowHit::Block:
         if (selection.isOneOfSeveral(target.index))
         {
-            return {.label = textOf(chordNamesText(slotTexts, selection.indices())), .text = kSeveralSelectedHint};
+            return severalHint(selection.size(), kSeveralSelectedHint);
         }
         if (target.index < slotTexts.size())
         {
@@ -112,6 +118,10 @@ void ChordRow::setModel(ChordRowModel model)
     const bool sectionChanged = model.section != model_.section;
     const bool otherSection = model.section.id != model_.section.id;
     const bool textsChanged = model.slotTexts != model_.slotTexts;
+    if ((sectionChanged || otherSection) && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
+    {
+        cancelMove();
+    }
     model_ = std::move(model);
     if (textsChanged)
     {
@@ -130,10 +140,6 @@ void ChordRow::setModel(ChordRowModel model)
     if (const auto index = field_.index(); index && !canType(*index))
     {
         field_.close();
-    }
-    if ((sectionChanged || otherSection) && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
-    {
-        cancelMove();
     }
     relayout();
     refreshHover();
@@ -343,6 +349,11 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
+    if (drag_.kind == DragKind::Move && drag_.isSeveral())
+    {
+        setHint(*this, severalHint(drag_.dragged.size(), kSeveralDraggedHint));
+        return;
+    }
     setHint(*this, hoverHint(hover_.dropping ? RowTarget{} : hover_.target, model_.slotTexts, selection_));
 }
 
@@ -503,7 +514,8 @@ bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
 void ChordRow::pressBlock(const std::size_t slot)
 {
     const bool keepsSeveral = selection_.isOneOfSeveral(slot);
-    drag_ = {.kind = DragKind::Pressed, .slot = slot, .selectsOnlyOnRelease = keepsSeveral};
+    drag_ = {
+        .kind = DragKind::Pressed, .slot = slot, .dragged = keepsSeveral ? selection_.indices() : std::vector{slot}};
     beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
     if (!keepsSeveral)
     {
@@ -523,9 +535,7 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
     case DragKind::Pressed:
         if (event.mouseWasDraggedSinceMouseDown())
         {
-            drag_.kind = DragKind::Move;
-            setHover({});
-            dragMove(event);
+            startMove(event);
         }
         return;
     case DragKind::Move:
@@ -555,14 +565,22 @@ void ChordRow::dragResize(const float x)
     }
 }
 
-bool ChordRow::draggedLeavesRest() const
+void ChordRow::startMove(const juce::MouseEvent& event)
 {
-    return sketch::takingLeavesRest(model_.section, drag_.slot);
+    drag_.kind = DragKind::Move;
+    drag_.removedIfMoved = sketch::slotsRemovedByMove(model_.section, drag_.dragged);
+    setHover({});
+    showHint();
+    dragMove(event);
 }
 
-bool ChordRow::keepsDragged() const
+std::span<const std::size_t> ChordRow::removedByDrop() const
 {
-    return drag_.copying || draggedLeavesRest();
+    if (drag_.copying)
+    {
+        return {};
+    }
+    return drag_.removedIfMoved;
 }
 
 void ChordRow::dragMove(const juce::MouseEvent& event)
@@ -583,9 +601,18 @@ void ChordRow::modifierKeysChanged(const juce::ModifierKeys& modifiers)
     }
 }
 
+std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
+{
+    if (drag_.isSeveral())
+    {
+        return RowDrop{.kind = DropKind::Insert, .index = insertBoundaryAt(layout_, x)};
+    }
+    return slotDropAt(layout_, model_.section, drag_.slot, x, copying);
+}
+
 void ChordRow::updateDrop(const float x, const bool copying)
 {
-    const auto drop = slotDropAt(layout_, model_.section, drag_.slot, x, copying);
+    const auto drop = dropAt(x, copying);
     if (drop != drag_.drop || copying != drag_.copying)
     {
         drag_.drop = drop;
@@ -608,6 +635,7 @@ void ChordRow::autoScrollAt(const juce::Point<float> position) const
 void ChordRow::cancelMove()
 {
     drag_ = {};
+    showHint();
     repaint();
 }
 
@@ -619,17 +647,30 @@ void ChordRow::updateLanding()
         return;
     }
     auto landed = model_.section;
-    if (const auto place = drag_.copying ? copyToDrop : moveToDrop; !place(landed, drag_.slot, *drag_.drop))
+    const auto first = placeDragged(landed);
+    if (!first)
     {
         return;
     }
-    drag_.landing =
-        layoutChordRow(landed, model_.songMeter, gridStepBeats(), layout_.beatWidth, static_cast<float>(visibleWidth_));
+    drag_.landing = Landing{.layout = layoutChordRow(landed, model_.songMeter, gridStepBeats(), layout_.beatWidth,
+                                                     static_cast<float>(visibleWidth_)),
+                            .first = *first};
+}
+
+std::optional<std::size_t> ChordRow::placeDragged(sketch::Section& section) const
+{
+    if (drag_.isSeveral())
+    {
+        const auto place = drag_.copying ? sketch::copySlots : sketch::moveSlots;
+        return place(section, drag_.dragged, drag_.drop->index);
+    }
+    const auto place = drag_.copying ? copyToDrop : moveToDrop;
+    return place(section, drag_.slot, *drag_.drop);
 }
 
 const ChordRowLayout& ChordRow::shownLayout() const
 {
-    return drag_.landing ? *drag_.landing : layout_;
+    return drag_.landing ? drag_.landing->layout : layout_;
 }
 
 void ChordRow::mouseUp(const juce::MouseEvent&)
@@ -644,11 +685,12 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
     {
         finishMove(finished);
     }
-    else if (finished.selectsOnlyOnRelease)
+    else if (finished.isSeveral())
     {
         selectAndAudition(finished.slot);
     }
     refreshHover();
+    showHint();
     updateCursor();
     repaint();
 }
@@ -659,10 +701,24 @@ void ChordRow::finishMove(const Drag& finished)
     {
         return;
     }
+    if (finished.isSeveral())
+    {
+        finishSeveralMove(finished);
+        return;
+    }
     const auto& place = finished.copying ? callbacks_.copied : callbacks_.moved;
     if (const auto landed = place(finished.slot, *finished.drop))
     {
         select(*landed);
+    }
+}
+
+void ChordRow::finishSeveralMove(const Drag& finished)
+{
+    const auto& place = finished.copying ? callbacks_.copiedSeveral : callbacks_.movedSeveral;
+    if (const auto first = place(finished.dragged, finished.drop->index))
+    {
+        selectRange(*first, finished.dragged.size());
     }
 }
 

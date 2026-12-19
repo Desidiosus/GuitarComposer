@@ -126,6 +126,8 @@ bool takingLeavesRest(const Section& section, std::size_t index);
 /// A move adds a slot when it leaves a rest behind in a repeat ending.
 bool canInsertSlotFrom(const Section& section, std::size_t from, bool copying);
 std::size_t indexAfterTaking(const Section& section, std::size_t from, std::size_t index);
+/// \p removed is sorted ascending.
+std::size_t boundaryAfterRemoving(std::size_t boundary, std::span<const std::size_t> removed);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
                  Joins joins = Joins::Next);
@@ -153,6 +155,10 @@ bool canScaleSlots(const Section& section, std::span<const std::size_t> indices,
 void scaleSlots(Section& section, std::span<const std::size_t> indices, double factor);
 /// \p to is a boundary counted before the move. Returns where the first slot lands.
 std::optional<std::size_t> moveSlots(Section& section, std::span<const std::size_t> from, std::size_t to);
+/// The result is sorted ascending. The other slots of \p from leave a rest behind.
+std::vector<std::size_t> slotsRemovedByMove(const Section& section, std::span<const std::size_t> from);
+/// A move adds a slot for each rest it leaves behind.
+bool canInsertSlotsFrom(const Section& section, std::span<const std::size_t> from, bool copying);
 /// \p to is a boundary counted before the copy. Returns where the first copy lands.
 std::optional<std::size_t> copySlots(Section& section, std::span<const std::size_t> from, std::size_t to);
 
