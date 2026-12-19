@@ -12,9 +12,9 @@
 #include "plugin/sketch/ChordText.h"
 #include "plugin/sketch/SectionSelection.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/ui/SketchLayout.h"
 #include "plugin/ui/Theme.h"
 
-#include <algorithm>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -146,10 +146,10 @@ SketchView::SketchView(GuitarComposerProcessor& processor)
           [this](const bool open) { chordIdeas_.setPopupOpen(open); }),
       scaleChoices_(processor, scaleChoicesCallbacks())
 {
-    addAndMakeVisible(fretboard_);
+    addAndMakeVisible(scaleChoices_.panel());
     addAndMakeVisible(chordIdeas_.scaleBar());
     addAndMakeVisible(editor_);
-    addAndMakeVisible(scaleChoices_.panel());
+    addAndMakeVisible(fretboard_);
     addChildComponent(chordIdeas_.popup());
     processor_.addChangeListener(this);
     refresh();
@@ -809,17 +809,22 @@ void SketchView::lookAndFeelChanged()
 
 void SketchView::resized()
 {
-    auto area = viewContent(*this);
-    fretboard_.setBounds(area.removeFromTop(fretboard_.preferredHeight()));
-    area.removeFromTop(Metrics::kGap);
+    const auto content = viewContent(*this);
     auto& scaleBar = chordIdeas_.scaleBar();
-    scaleBar.setBounds(area.removeFromTop(scaleBar.preferredHeight()));
-    area.removeFromTop(Metrics::kSectionGap - editor_.spaceAboveTabs());
-    editor_.setBounds(area.removeFromTop(editor_.preferredHeight()));
-    area.removeFromTop(Metrics::kSectionGap);
-    scaleChoices_.panel().setBounds(area);
     auto& popup = chordIdeas_.popup();
-    popup.setBounds(area.withHeight(std::min(popup.preferredHeight(), area.getHeight())));
+    const auto layout = layOutSketch({.top = content.getY(), .height = content.getHeight()},
+                                     {.scaleBar = scaleBar.preferredHeight(),
+                                      .section = editor_.preferredHeight(),
+                                      .spaceAboveTabs = editor_.spaceAboveTabs(),
+                                      .neck = fretboard_.preferredHeight(),
+                                      .chordIdeas = popup.preferredHeight()});
+    const auto fullWidth = [&content](const SketchBand band)
+    { return content.withY(band.top).withHeight(band.height); };
+    scaleChoices_.panel().setBounds(fullWidth(layout.work));
+    scaleBar.setBounds(fullWidth(layout.scaleBar));
+    editor_.setBounds(fullWidth(layout.section));
+    fretboard_.setBounds(fullWidth(layout.neck));
+    popup.setBounds(fullWidth(layout.chordIdeas));
 }
 
 } // namespace guitarcomposer::plugin
