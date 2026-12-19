@@ -23,6 +23,8 @@ struct DiagramStyle
     std::span<const std::int32_t> rootStrings;
 };
 
+float chordDiagramHeight(const juce::Component& component, float width, const guitar::Shape& shape, bool showPosition);
+
 /// \p component is the one \p g paints into. Its place in the window keeps the lines on whole pixels.
 void drawChordDiagram(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> bounds,
                       const guitar::Shape& shape, const guitar::Fingering& fingering, const DiagramStyle& style);

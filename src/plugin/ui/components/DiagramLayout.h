@@ -3,6 +3,7 @@
 
 #include "engine/guitar/shapes/Fingering.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "plugin/ui/Metrics.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -25,6 +26,86 @@ inline DiagramLayout diagramLayout(const guitar::Shape& shape, const bool showPo
                                   ? guitar::kFirstFret
                                   : shape.lowestFret().value_or(guitar::kFirstFret);
     return DiagramLayout{.baseFret = base, .rows = std::max(kMinimumDiagramRows, highest - base + 1)};
+}
+
+struct DiagramSpacing
+{
+    float stringGap = 0.0f;
+    float fretHeight = 0.0f;
+};
+
+struct DiagramMargins
+{
+    float fretNumbersLeft = 0.0f;
+    float left = 0.0f;
+    float right = 0.0f;
+    float top = 0.0f;
+    float bottom = 0.0f;
+
+    [[nodiscard]] float sideRoom() const { return left + right; }
+    [[nodiscard]] float endRoom() const { return top + bottom; }
+};
+
+inline DiagramMargins diagramMargins(const float fontScale)
+{
+    const float padding = Metrics::kDiagramPadding * fontScale;
+    const float fretNumbers = Metrics::kDiagramFretNumberWidth * fontScale;
+    return {.fretNumbersLeft = padding,
+            .left = padding + fretNumbers,
+            .right = padding + fretNumbers / 2.0f,
+            .top = padding + Metrics::kDiagramMarkerHeight * fontScale,
+            .bottom = padding};
+}
+
+inline float widestStringGap(const float width, const std::int32_t strings, const DiagramMargins& margins)
+{
+    return (width - margins.sideRoom()) / static_cast<float>(strings - 1);
+}
+
+inline DiagramSpacing fitDiagram(const float width, const float height, const std::int32_t strings,
+                                 const std::int32_t rows, const DiagramMargins& margins)
+{
+    const float tallestFret = (height - margins.endRoom()) / static_cast<float>(rows);
+    const float stringGap =
+        std::min(widestStringGap(width, strings, margins), tallestFret / Metrics::kDiagramFretToStringRatio);
+    return {.stringGap = stringGap, .fretHeight = stringGap * Metrics::kDiagramFretToStringRatio};
+}
+
+inline DiagramSpacing fitDiagram(const float width, const float height, const std::int32_t strings,
+                                 const std::int32_t rows, const float fontScale)
+{
+    return fitDiagram(width, height, strings, rows, diagramMargins(fontScale));
+}
+
+struct DiagramFrame
+{
+    float fretNumbersLeft = 0.0f;
+    float gridLeft = 0.0f;
+    float gridTop = 0.0f;
+    float gridWidth = 0.0f;
+    float gridHeight = 0.0f;
+};
+
+inline DiagramFrame frameDiagram(const float x, const float y, const float width, const float height,
+                                 const std::int32_t strings, const std::int32_t rows, const float fontScale)
+{
+    const auto margins = diagramMargins(fontScale);
+    const auto spacing = fitDiagram(width, height, strings, rows, margins);
+    const float gridWidth = spacing.stringGap * static_cast<float>(strings - 1);
+    const float gridHeight = spacing.fretHeight * static_cast<float>(rows);
+    return {.fretNumbersLeft = x + margins.fretNumbersLeft,
+            .gridLeft = x + margins.left + (width - margins.sideRoom() - gridWidth) / 2.0f,
+            .gridTop = y + margins.top + (height - margins.endRoom() - gridHeight) / 2.0f,
+            .gridWidth = gridWidth,
+            .gridHeight = gridHeight};
+}
+
+inline float diagramHeight(const float width, const std::int32_t strings, const std::int32_t rows,
+                           const float fontScale)
+{
+    const auto margins = diagramMargins(fontScale);
+    const float fretHeight = widestStringGap(width, strings, margins) * Metrics::kDiagramFretToStringRatio;
+    return margins.endRoom() + fretHeight * static_cast<float>(rows);
 }
 
 inline std::int32_t barreFret(const guitar::Shape& shape, const guitar::Barre& barre)

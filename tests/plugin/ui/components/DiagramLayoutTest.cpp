@@ -2,9 +2,22 @@
 #include "plugin/ui/components/DiagramLayout.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
+
+namespace
+{
+constexpr std::int32_t kSixStrings = 6;
+constexpr std::int32_t kSevenRows = 7;
+constexpr float kCardDiagramWidth = 150.0f;
+constexpr float kShortHeight = 125.0f;
+constexpr float kUnlimitedHeight = 10000.0f;
+constexpr float kLargeFont = 1.5f;
+constexpr float kOnePixel = 1.0f;
+constexpr float kTolerance = 1e-5f;
+} // namespace
 
 TEST_CASE("shapes near the nut are drawn from the first fret", "[diagram]")
 {
@@ -53,4 +66,41 @@ TEST_CASE("notes beside a partial barre are not under it", "[diagram]")
     const guitar::Fingering fingering{.fingers = {1, 3, 4, 2, 1, 1}, .barres = {{.firstString = 4, .lastString = 5}}};
     CHECK_FALSE(liesUnderBarre(shape, fingering, 0));
     CHECK(liesUnderBarre(shape, fingering, 4));
+}
+
+TEST_CASE("a short diagram keeps its fret to string ratio", "[diagram]")
+{
+    const auto [stringGap, fretHeight] =
+        fitDiagram(kCardDiagramWidth, kShortHeight, kSixStrings, kMinimumDiagramRows, 1.0f);
+    CHECK_THAT(fretHeight / stringGap, Catch::Matchers::WithinRel(Metrics::kDiagramFretToStringRatio, kTolerance));
+}
+
+TEST_CASE("a diagram at its own height uses the full width", "[diagram]")
+{
+    for (const float fontScale : {1.0f, kLargeFont})
+    {
+        for (const std::int32_t rows : {kMinimumDiagramRows, kSevenRows})
+        {
+            const float height = diagramHeight(kCardDiagramWidth, kSixStrings, rows, fontScale);
+            const auto fitted = fitDiagram(kCardDiagramWidth, height, kSixStrings, rows, fontScale);
+            const auto unlimited = fitDiagram(kCardDiagramWidth, kUnlimitedHeight, kSixStrings, rows, fontScale);
+            CHECK_THAT(fitted.stringGap, Catch::Matchers::WithinRel(unlimited.stringGap, kTolerance));
+            CHECK_THAT(fitted.fretHeight / fitted.stringGap,
+                       Catch::Matchers::WithinRel(Metrics::kDiagramFretToStringRatio, kTolerance));
+        }
+    }
+}
+
+TEST_CASE("a diagram shorter than its own height gets narrower", "[diagram]")
+{
+    for (const float fontScale : {1.0f, kLargeFont})
+    {
+        for (const std::int32_t rows : {kMinimumDiagramRows, kSevenRows})
+        {
+            const float height = diagramHeight(kCardDiagramWidth, kSixStrings, rows, fontScale);
+            const auto shorter = fitDiagram(kCardDiagramWidth, height - kOnePixel, kSixStrings, rows, fontScale);
+            const auto unlimited = fitDiagram(kCardDiagramWidth, kUnlimitedHeight, kSixStrings, rows, fontScale);
+            CHECK(shorter.stringGap < unlimited.stringGap);
+        }
+    }
 }

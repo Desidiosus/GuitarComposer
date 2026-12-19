@@ -13,7 +13,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kMarkerHeight = 14.0f;
 constexpr float kMarkerRise = 8.5f;
 constexpr float kMutedMarkerSize = 7.0f;
 constexpr float kOpenMarkerSize = 8.0f;
@@ -22,11 +21,7 @@ constexpr float kOpenRootLineWidth = 2.0f;
 constexpr float kOpenRootCornerRadius = 1.5f;
 constexpr float kRootCornerRadius = 3.0f;
 constexpr float kNutOverhang = 1.0f;
-constexpr float kFretNumberWidth = 24.0f;
 constexpr float kFretNumberGap = 2.0f;
-constexpr float kPadding = 4.0f;
-constexpr float kFretToStringGap = 1.2f;
-constexpr float kShortestFretToStringGap = 0.97f;
 
 struct DiagramGrid
 {
@@ -103,20 +98,10 @@ DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, c
 {
     const auto [baseFret, rows] = diagramLayout(shape, style.showPosition);
     const float scale = fontScaleOf(component);
-    const float markerHeight = kMarkerHeight * scale;
-    const float fretNumberWidth = kFretNumberWidth * scale;
-    auto room = bounds.reduced(kPadding * scale);
-    const auto fretNumbers = room.removeFromLeft(fretNumberWidth);
-    room.removeFromRight(fretNumberWidth / 2.0f);
-    const auto gaps = static_cast<float>(shape.stringCount() - 1);
-    const auto fretRows = static_cast<float>(rows);
-    const auto widestGap = room.getWidth() / gaps;
-    const auto rowHeight = std::min(widestGap * kFretToStringGap, (room.getHeight() - markerHeight) / fretRows);
-    const auto stringGap = std::min(widestGap, rowHeight / kShortestFretToStringGap);
-    auto area = room.withSizeKeepingCentre(stringGap * gaps, markerHeight + rowHeight * fretRows);
-    area.removeFromTop(markerHeight);
-    return DiagramGrid{.area = area,
-                       .fretNumbersLeft = fretNumbers.getX(),
+    const auto frame = frameDiagram(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(),
+                                    shape.stringCount(), rows, scale);
+    return DiagramGrid{.area = {frame.gridLeft, frame.gridTop, frame.gridWidth, frame.gridHeight},
+                       .fretNumbersLeft = frame.fretNumbersLeft,
                        .strings = shape.stringCount(),
                        .baseFret = baseFret,
                        .rows = rows,
@@ -282,6 +267,12 @@ void drawFingers(juce::Graphics& g, const juce::Component& component, const Diag
 }
 
 } // namespace
+
+float chordDiagramHeight(const juce::Component& component, const float width, const guitar::Shape& shape,
+                         const bool showPosition)
+{
+    return diagramHeight(width, shape.stringCount(), diagramLayout(shape, showPosition).rows, fontScaleOf(component));
+}
 
 void drawChordDiagram(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> bounds,
                       const guitar::Shape& shape, const guitar::Fingering& fingering, const DiagramStyle& style)

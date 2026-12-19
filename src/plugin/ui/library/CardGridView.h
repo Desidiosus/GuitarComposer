@@ -54,7 +54,7 @@ class CardGridView final : public juce::Component
 
     [[nodiscard]] bool showsNoMatch() const;
     [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
-    [[nodiscard]] GridRect starOf(const GridRect& card) const;
+    [[nodiscard]] std::int32_t tallestCardHeight(std::int32_t cardWidth) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
     void setHovered(const std::optional<Target>& target);
     void hoverUnderMouse();

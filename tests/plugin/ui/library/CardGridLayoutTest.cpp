@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/library/CardGridLayout.h"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 
 using namespace guitarcomposer::plugin;
@@ -54,6 +55,13 @@ TEST_CASE("a width that doesn't divide evenly still fills the row", "[card-grid]
         CHECK(items[i].bounds.width - items[0].bounds.width <= 1);
     }
     CHECK(items.back().bounds.right() == kUnevenWidth);
+}
+
+TEST_CASE("the widest card width matches the widest laid out card", "[card-grid]")
+{
+    const auto [items, height] = layoutCardGrid(kUnevenWidth, {kSixColumns}, false, kSizes);
+    CHECK(std::ranges::max(items, {}, [](const GridItem& item) { return item.bounds.width; }).bounds.width ==
+          widestCardWidth(kUnevenWidth, kSizes));
 }
 
 TEST_CASE("a wider grid gets more columns of at least the minimum width", "[card-grid]")

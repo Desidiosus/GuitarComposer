@@ -48,12 +48,29 @@ struct CardGrid
     std::int32_t height = 0;
 };
 
+inline std::int32_t cardGridColumns(const std::int32_t width, const CardGridSizes& sizes)
+{
+    return std::max(1, (width + sizes.gap) / (sizes.minCardWidth + sizes.gap));
+}
+
+inline std::int32_t cardsWidth(const std::int32_t width, const std::int32_t columns, const CardGridSizes& sizes)
+{
+    return width - (columns - 1) * sizes.gap;
+}
+
+inline std::int32_t widestCardWidth(const std::int32_t width, const CardGridSizes& sizes)
+{
+    const std::int32_t columns = cardGridColumns(width, sizes);
+    return (cardsWidth(width, columns, sizes) + columns - 1) / columns;
+}
+
 inline CardGrid layoutCardGrid(const std::int32_t width, const std::vector<std::size_t>& sectionSizes,
                                const bool withHeadings, const CardGridSizes& sizes)
 {
-    const std::int32_t columns = std::max(1, (width + sizes.gap) / (sizes.minCardWidth + sizes.gap));
-    const std::int32_t cardsWidth = width - (columns - 1) * sizes.gap;
-    const auto cardLeft = [&](const std::int32_t column) { return column * sizes.gap + column * cardsWidth / columns; };
+    const std::int32_t columns = cardGridColumns(width, sizes);
+    const std::int32_t allCardsWidth = cardsWidth(width, columns, sizes);
+    const auto cardLeft = [&](const std::int32_t column)
+    { return column * sizes.gap + column * allCardsWidth / columns; };
 
     CardGrid grid;
     std::int32_t y = 0;

@@ -8,8 +8,10 @@
 #include "plugin/ui/components/IconButton.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -40,9 +42,41 @@ juce::Rectangle<std::int32_t> rectangleOf(const GridRect& rect)
 CardGridSizes gridSizesFor(const juce::Component& component)
 {
     return {.minCardWidth = widthForFont(component, Metrics::kLibraryCardMinWidth),
-            .cardHeight = widthForFont(component, Metrics::kLibraryCardHeight),
             .gap = Metrics::kLibraryCardGap,
             .headingHeight = widthForFont(component, Metrics::kHeadingHeight)};
+}
+
+bool showsPosition(const guitar::LibraryCard& card)
+{
+    return !guitar::movesFreely(card);
+}
+
+std::int32_t diagramHeightFor(const juce::Component& component, const std::int32_t width,
+                              const guitar::LibraryCard& card)
+{
+    const float height = chordDiagramHeight(component, static_cast<float>(width), card.shape, showsPosition(card));
+    return static_cast<std::int32_t>(std::ceil(height));
+}
+
+GridRect starOf(const juce::Component& component, const GridRect& cardBounds)
+{
+    return starBounds(cardBounds, widthForFont(component, Metrics::kSmallButtonSize), kCardInset);
+}
+
+juce::Rectangle<std::int32_t> cardDiagramArea(const juce::Component& component, const GridRect& cardBounds,
+                                              const guitar::LibraryCard& card)
+{
+    const auto star = rectangleOf(starOf(component, cardBounds));
+    const auto inside = rectangleOf(cardBounds).reduced(kCardInset, 0);
+    return inside.withTop(star.getBottom() + Metrics::kLibraryCardDiagramGap)
+        .withHeight(diagramHeightFor(component, inside.getWidth(), card));
+}
+
+std::int32_t libraryCardHeight(const juce::Component& component, const std::int32_t cardWidth,
+                               const guitar::LibraryCard& card)
+{
+    const auto diagram = cardDiagramArea(component, GridRect{.width = cardWidth}, card);
+    return diagram.getBottom() + widthForFont(component, Metrics::kLibraryCardBottomGap) + kCardInset;
 }
 
 juce::String sectionName(const guitar::CardSection section)
@@ -107,11 +141,19 @@ bool CardGridView::showsNoMatch() const
 
 void CardGridView::layOut(const std::int32_t width)
 {
-    const auto sizes = gridSizesFor(*this);
+    auto sizes = gridSizesFor(*this);
+    sizes.cardHeight = tallestCardHeight(widestCardWidth(width, sizes));
     grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), sizes);
     setSize(width, showsNoMatch() ? sizes.headingHeight : grid_.height);
     repaint();
     hoverUnderMouse();
+}
+
+std::int32_t CardGridView::tallestCardHeight(const std::int32_t cardWidth) const
+{
+    const auto heights = cards_ | std::views::transform([&](const guitar::LibraryCard& card)
+                                                        { return libraryCardHeight(*this, cardWidth, card); });
+    return std::ranges::fold_left(heights, 0, std::ranges::max);
 }
 
 void CardGridView::paint(juce::Graphics& g)
@@ -168,33 +210,25 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     g.setColour(palette.cardOutline);
     strokeInside(g, frame, Metrics::kCornerRadius, pixels.size(Metrics::kOutlineWidth));
 
-    const auto star = rectangleOf(starOf(item.bounds));
+    const auto star = rectangleOf(starOf(*this, item.bounds));
     paintIconButton(g, *this, star.toFloat(), starIcon(card.known), kSmallIconButtonStyle,
                     {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
 
-    auto area = bounds.reduced(kCardInset);
-    const auto header = area.removeFromTop(star.getHeight()).withRight(star.getX());
+    const auto header = bounds.reduced(kCardInset).withHeight(star.getHeight()).withRight(star.getX());
     g.setColour(palette.bone);
     g.setFont(boldFont(*this));
     g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),
                      juce::Justification::centredLeft, 1, kNarrowestName);
 
-    area.removeFromTop(Metrics::kLibraryCardDiagramGap);
-    const auto diagram = area.removeFromTop(widthForFont(*this, Metrics::kLibraryCardDiagramHeight));
-    drawChordDiagram(g, *this, diagram.toFloat(), card.shape, card.fingering,
+    drawChordDiagram(g, *this, cardDiagramArea(*this, item.bounds, card).toFloat(), card.shape, card.fingering,
                      {.lines = palette.popupOutline,
                       .nut = palette.boneNut,
                       .ink = palette.parchment,
                       .root = palette.bone,
                       .background = fill,
                       .mirrored = mirrored_,
-                      .showPosition = !guitar::movesFreely(card),
+                      .showPosition = showsPosition(card),
                       .rootStrings = card.rootStrings});
-}
-
-GridRect CardGridView::starOf(const GridRect& card) const
-{
-    return starBounds(card, widthForFont(*this, Metrics::kSmallButtonSize), kCardInset);
 }
 
 std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std::int32_t> position) const
@@ -204,7 +238,7 @@ std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std
     {
         return std::nullopt;
     }
-    return Target{.card = *item->card, .star = starOf(item->bounds).contains(position.x, position.y)};
+    return Target{.card = *item->card, .star = starOf(*this, item->bounds).contains(position.x, position.y)};
 }
 
 void CardGridView::setHovered(const std::optional<Target>& target)
