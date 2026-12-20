@@ -18,8 +18,8 @@ bool fitsSection(const Repeat& repeat, std::size_t slotCount);
 void wrapInRepeat(Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(Section& section);
 bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, std::size_t boundary);
-/// Widens \p run out to the nearest bar lines no chord crosses, or to the section's ends.
-SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, SlotRun run);
+/// Widens \p range out to the nearest bar lines no chord crosses, or to the section's ends.
+SlotRange wholeBarsAround(const Section& section, const analysis::Meter& songMeter, SlotRange range);
 
 enum class RepeatPress : std::uint8_t
 {
@@ -29,7 +29,7 @@ enum class RepeatPress : std::uint8_t
 };
 
 /// \p selected holds slot indices sorted ascending. No selection stands for the whole section.
-SlotRun selectedRun(const Section& section, std::span<const std::size_t> selected);
+SlotRange selectionSpan(const Section& section, std::span<const std::size_t> selected);
 bool canPressRepeat(const Section& section);
 /// With a repeat, a selection that reaches outside it moves the repeat. Any other selection removes it.
 RepeatPress repeatPressFor(const Section& section, std::span<const std::size_t> selected);

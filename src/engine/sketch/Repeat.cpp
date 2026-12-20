@@ -234,16 +234,16 @@ bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, con
     return analysis::isOnBarLine(meter, section.startBeatsOf(boundary));
 }
 
-SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, const SlotRun run)
+SlotRange wholeBarsAround(const Section& section, const analysis::Meter& songMeter, const SlotRange range)
 {
     const auto meter = sectionMeter(section, songMeter);
     const std::size_t slotCount = section.slots.size();
-    std::size_t first = std::min(run.first, slotCount);
+    std::size_t first = std::min(range.first, slotCount);
     while (first > 0 && !isBarLineBoundary(section, meter, first))
     {
         --first;
     }
-    std::size_t end = std::min(run.end(), slotCount);
+    std::size_t end = std::min(range.end(), slotCount);
     while (end < slotCount && !isBarLineBoundary(section, meter, end))
     {
         ++end;
@@ -251,7 +251,7 @@ SlotRun barRunAround(const Section& section, const analysis::Meter& songMeter, c
     return {.first = first, .count = end - first};
 }
 
-SlotRun selectedRun(const Section& section, const std::span<const std::size_t> selected)
+SlotRange selectionSpan(const Section& section, const std::span<const std::size_t> selected)
 {
     if (selected.empty())
     {
@@ -286,7 +286,7 @@ void pressRepeat(Section& section, const analysis::Meter& songMeter, const std::
     {
         return;
     }
-    const auto bars = barRunAround(section, songMeter, selectedRun(section, selected));
+    const auto bars = wholeBarsAround(section, songMeter, selectionSpan(section, selected));
     wrapInRepeat(section, bars.first, bars.count, passCount);
     keepRepeatOnBarLines(section, songMeter);
 }

@@ -33,7 +33,7 @@ TEST_CASE("ctrl click adds and removes chords anywhere", "[chord-selection]")
     CHECK(selection.indices() == Indices{kFourth});
 }
 
-TEST_CASE("shift click selects the run from the last clicked chord", "[chord-selection]")
+TEST_CASE("shift click selects every chord from the last clicked one", "[chord-selection]")
 {
     ChordSelection selection;
     selection.selectOnly(kSecond);

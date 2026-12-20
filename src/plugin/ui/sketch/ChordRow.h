@@ -64,7 +64,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<bool(std::size_t boundary)> restAdded;
         std::function<void(std::vector<std::size_t> slots)> deleted;
         std::function<void(std::vector<std::size_t> slots)> cut;
-        std::function<sketch::SlotRun(std::optional<std::size_t> after, std::vector<sketch::ChordSlot> slots)> pasted;
+        std::function<sketch::SlotRange(std::optional<std::size_t> after, std::vector<sketch::ChordSlot> slots)> pasted;
         std::function<void(std::vector<std::size_t> slots, LengthChange change)> lengthsScaled;
         ChordField::ProblemCheck typed;
         ChordField::ProblemCheck checked;

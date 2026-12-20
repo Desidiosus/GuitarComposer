@@ -372,8 +372,8 @@ bool staysInsideOrOutsideBody(const Section& section, const std::span<const std:
                                [&](const std::size_t index) { return isInBody(placeOf(repeat, index)) == intoBody; });
 }
 
-bool isDroppedInsideOwnRun(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                           const Joins joins)
+bool dropLeavesSlotsInPlace(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                            const Joins joins)
 {
     const bool contiguous = from.back() - from.front() + 1 == from.size();
     return contiguous && from.front() <= to && to <= from.back() && staysInsideOrOutsideBody(section, from, to, joins);
@@ -428,7 +428,7 @@ std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std
            std::ranges::to<std::vector>();
 }
 
-SlotRun pasteSlots(Section& section, const std::optional<std::size_t> after, const std::span<const ChordSlot> slots)
+SlotRange pasteSlots(Section& section, const std::optional<std::size_t> after, const std::span<const ChordSlot> slots)
 {
     if (!after)
     {
@@ -486,7 +486,7 @@ std::optional<std::size_t> moveSlots(Section& section, const std::span<const std
                                      const Joins joins)
 {
     const auto moved = indicesInRange(section, from);
-    if (moved.empty() || isDroppedInsideOwnRun(section, moved, to, joins))
+    if (moved.empty() || dropLeavesSlotsInPlace(section, moved, to, joins))
     {
         return std::nullopt;
     }

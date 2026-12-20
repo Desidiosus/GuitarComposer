@@ -30,7 +30,7 @@ TEST_CASE("a section holds only one repeat", "[repeat]")
     CHECK(section == original);
 }
 
-TEST_CASE("an empty run or a pass count out of range is not wrapped", "[repeat]")
+TEST_CASE("zero slots or a pass count out of range is not wrapped", "[repeat]")
 {
     Section section = fourChords();
 
@@ -327,20 +327,21 @@ Section chordAcrossFirstBarLine()
 
 } // namespace
 
-TEST_CASE("a run inside a bar widens to the bar lines around it", "[repeat]")
+TEST_CASE("a range inside a bar widens to the bar lines around it", "[repeat]")
 {
-    CHECK(barRunAround(halfBarInSecondBar(), kCommonTime, {.first = 2, .count = 1}) == SlotRun{.first = 1, .count = 2});
+    CHECK(wholeBarsAround(halfBarInSecondBar(), kCommonTime, {.first = 2, .count = 1}) ==
+          SlotRange{.first = 1, .count = 2});
 }
 
-TEST_CASE("a chord across a bar line widens the run to the next free bar line", "[repeat]")
+TEST_CASE("a chord across a bar line widens the range to the next free bar line", "[repeat]")
 {
-    CHECK(barRunAround(chordAcrossFirstBarLine(), kCommonTime, {.first = 2, .count = 1}) ==
-          SlotRun{.first = 0, .count = 3});
+    CHECK(wholeBarsAround(chordAcrossFirstBarLine(), kCommonTime, {.first = 2, .count = 1}) ==
+          SlotRange{.first = 0, .count = 3});
 }
 
-TEST_CASE("a run on bar lines stays as it is", "[repeat]")
+TEST_CASE("a range on bar lines stays as it is", "[repeat]")
 {
-    CHECK(barRunAround(fourChords(), kCommonTime, {.first = 1, .count = 2}) == SlotRun{.first = 1, .count = 2});
+    CHECK(wholeBarsAround(fourChords(), kCommonTime, {.first = 1, .count = 2}) == SlotRange{.first = 1, .count = 2});
 }
 
 TEST_CASE("repeated bars play twice", "[repeat]")

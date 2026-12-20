@@ -965,7 +965,7 @@ TEST_CASE("moving chords to the start keeps their order", "[sketch]")
                                        slot("G", kCommonTimeBar)});
 }
 
-TEST_CASE("moving chords inside their own run changes nothing", "[sketch]")
+TEST_CASE("moving chords to where they already are changes nothing", "[sketch]")
 {
     const auto original = fourChords();
     auto section = original;
@@ -975,7 +975,7 @@ TEST_CASE("moving chords inside their own run changes nothing", "[sketch]")
     CHECK(section == original);
 }
 
-TEST_CASE("moving ending chords inside their own run changes nothing", "[sketch]")
+TEST_CASE("moving ending chords to where they already are changes nothing", "[sketch]")
 {
     const auto original = sectionWithOneSlotEndings();
     const std::vector<std::size_t> endingChords{1, 2};
@@ -989,13 +989,13 @@ TEST_CASE("moving ending chords inside their own run changes nothing", "[sketch]
     CHECK(droppedBetween == original);
 }
 
-TEST_CASE("ending chords dropped right after their run leave rests", "[sketch]")
+TEST_CASE("ending chords dropped right after themselves leave rests", "[sketch]")
 {
     auto section = sectionWithOneSlotEndings();
     const std::vector<std::size_t> endingChords{1, 2};
-    const auto afterRun = endingChords.back() + 1;
+    const auto rightAfter = endingChords.back() + 1;
 
-    CHECK(moveSlots(section, endingChords, afterRun) == afterRun);
+    CHECK(moveSlots(section, endingChords, rightAfter) == rightAfter);
 
     CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), noChord(kCommonTimeBar),
                                        slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),

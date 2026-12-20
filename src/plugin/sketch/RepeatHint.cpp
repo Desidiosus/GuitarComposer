@@ -20,7 +20,7 @@ namespace
 constexpr auto kRepeatWhilePlayingHint = "Stop playback to change the repeat.";
 constexpr auto kNothingToRepeatHint = "Add chords to repeat them.";
 constexpr auto kRemoveRepeatHint = "Removes the repeat. The chords stay.";
-constexpr auto kRepeatHint = "Repeats the selected chords. Shift+click a chord to select a run.";
+constexpr auto kRepeatHint = "Repeats the selected chords. Shift+click a chord to select the chords up to it.";
 constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to repeat only those.";
 constexpr auto kEndingsGoHint = " Its endings go.";
 constexpr auto kWholeBarsHint = " A repeat holds whole bars";
@@ -32,7 +32,7 @@ std::string moveHint(const sketch::Repeat& repeat)
                        repeat.endings.empty() ? "" : kEndingsGoHint);
 }
 
-std::string barsText(const sketch::Section& section, const analysis::Meter& meter, const sketch::SlotRun bars)
+std::string barsText(const sketch::Section& section, const analysis::Meter& meter, const sketch::SlotRange bars)
 {
     const double endBeats = section.startBeatsOf(bars.end());
     const std::int32_t first = analysis::barStartAt(meter, section.startBeatsOf(bars.first)).bar;
@@ -51,13 +51,13 @@ std::optional<std::string> chordNameAt(const sketch::Section& section, std::span
     return slotTexts[slot].label;
 }
 
-std::vector<std::string> chordsComingAlong(const sketch::Section& section, const sketch::SlotRun bars,
-                                           const sketch::SlotRun run, std::span<const SlotText> slotTexts)
+std::vector<std::string> chordsComingAlong(const sketch::Section& section, const sketch::SlotRange bars,
+                                           const sketch::SlotRange selection, std::span<const SlotText> slotTexts)
 {
     std::vector<std::string> names;
     for (std::size_t slot = bars.first; slot < bars.end(); ++slot)
     {
-        if (const auto name = chordNameAt(section, slotTexts, slot); name && !run.contains(slot))
+        if (const auto name = chordNameAt(section, slotTexts, slot); name && !selection.contains(slot))
         {
             names.push_back(*name);
         }
@@ -82,14 +82,14 @@ std::string addHint(const sketch::Section& section, const analysis::Meter& songM
     {
         return kRepeatSectionHint;
     }
-    const auto run = sketch::selectedRun(section, selected);
-    const auto bars = sketch::barRunAround(section, songMeter, run);
+    const auto selection = sketch::selectionSpan(section, selected);
+    const auto bars = sketch::wholeBarsAround(section, songMeter, selection);
     const auto meter = sketch::sectionMeter(section, songMeter);
-    if (bars == run && sketch::isBarLineBoundary(section, meter, run.end()))
+    if (bars == selection && sketch::isBarLineBoundary(section, meter, selection.end()))
     {
         return kRepeatHint;
     }
-    return barsText(section, meter, bars) + wholeBarsText(chordsComingAlong(section, bars, run, slotTexts));
+    return barsText(section, meter, bars) + wholeBarsText(chordsComingAlong(section, bars, selection, slotTexts));
 }
 
 std::string insideRepeatHint(const std::string_view action, const std::string_view beforeOrAfter,

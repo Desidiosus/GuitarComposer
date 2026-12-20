@@ -24,7 +24,8 @@ namespace
 constexpr auto kRowHint =
     "Click a chord to hear it. Ctrl+click or Shift+click to select more. Press Enter or "
     "right-click to type a new one. Drag to move it. Alt-drag to copy it or replace another chord.";
-constexpr auto kSeveralSelectedHint = "Ctrl+click a chord to add it or take it out. Shift+click selects a run. "
+constexpr auto kSeveralSelectedHint = "Ctrl+click a chord to add it or take it out. "
+                                      "Shift+click selects the chords up to it. "
                                       "Right-click for what you can do with them.";
 constexpr auto kSeveralDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
 constexpr auto kSelectedLabelSeparator = ", ";

@@ -147,7 +147,7 @@ std::size_t insertSlots(Section& section, std::size_t index, std::span<const Cho
                         Joins joins = Joins::Next);
 void deleteSlot(Section& section, std::size_t index);
 
-struct SlotRun
+struct SlotRange
 {
     std::size_t first = 0;
     std::size_t count = 0;
@@ -155,11 +155,11 @@ struct SlotRun
     [[nodiscard]] std::size_t end() const { return first + count; }
     [[nodiscard]] bool contains(const std::size_t slot) const { return slot >= first && slot < end(); }
 
-    bool operator==(const SlotRun&) const = default;
+    bool operator==(const SlotRange&) const = default;
 };
 
 /// \p after is the last selected slot.
-SlotRun pasteSlots(Section& section, std::optional<std::size_t> after, std::span<const ChordSlot> slots);
+SlotRange pasteSlots(Section& section, std::optional<std::size_t> after, std::span<const ChordSlot> slots);
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const Section& section, std::span<const std::size_t> indices);

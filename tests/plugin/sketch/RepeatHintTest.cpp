@@ -78,9 +78,10 @@ TEST_CASE("the repeat hint asks for chords in an empty section", "[repeat-hint]"
     CHECK(hintFor({}, {}) == "Add chords to repeat them.");
 }
 
-TEST_CASE("the repeat hint for whole bars explains selecting a run", "[repeat-hint]")
+TEST_CASE("the repeat hint for whole bars explains shift click", "[repeat-hint]")
 {
-    CHECK(hintFor(kFourBars, {1, 2}) == "Repeats the selected chords. Shift+click a chord to select a run.");
+    CHECK(hintFor(kFourBars, {1, 2}) ==
+          "Repeats the selected chords. Shift+click a chord to select the chords up to it.");
 }
 
 TEST_CASE("the repeat hint with nothing selected repeats the whole section", "[repeat-hint]")
@@ -105,7 +106,7 @@ TEST_CASE("the repeat hint lists every chord that comes along", "[repeat-hint]")
           "Repeats bar 1. A repeat holds whole bars, so C, D and E come too.");
 }
 
-TEST_CASE("the repeat hint names a run of bars", "[repeat-hint]")
+TEST_CASE("the repeat hint names several bars", "[repeat-hint]")
 {
     CHECK(hintFor({{"C", kHalfBar}, {"G", kHalfBar}, {"Am", kHalfBar}, {"F", kHalfBar}}, {1, 2}) ==
           "Repeats bars 1–2. A repeat holds whole bars, so C and F come too.");
