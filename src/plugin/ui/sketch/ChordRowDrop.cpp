@@ -2,6 +2,7 @@
 #include "plugin/midi/MidiFileImport.h"
 #include "plugin/sketch/ScaleChips.h"
 #include "plugin/ui/sketch/ChordRow.h"
+#include "plugin/ui/sketch/ChordRowStyle.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,23 +11,35 @@
 namespace guitarcomposer::plugin
 {
 
-ChordRow::Hover ChordRow::dropHoverAt(const float x) const
+ChordRow::Hover ChordRow::dropHoverAt(const float x, const IncomingDrag incomingDrag) const
 {
-    const auto [kind, index] = dropTargetAt(layout_, model_.section, x);
-    if (kind == DropKind::Replace)
+    const auto drop =
+        incomingDrag == IncomingDrag::MidiFile ? insertDropAt(layout_, x) : dropTargetAt(layout_, model_.section, x);
+    if (drop.kind == DropKind::Replace)
     {
-        return {.target = {.hit = RowHit::Block, .index = index}, .offeredGap = {}, .dropping = true};
+        return {.target = {.hit = RowHit::Block, .index = drop.index}, .offered = {}, .incomingDrag = incomingDrag};
     }
-    return insertHoverAt(index);
+    const bool atEndSign = signAt(layout_, drop.index) && x < layout_.sectionEnd;
+    if (drop.index >= layout_.blocks.size() && layout_.ghost && !atEndSign)
+    {
+        return {.target = {.hit = RowHit::Ghost, .index = drop.index}, .offered = {}, .incomingDrag = incomingDrag};
+    }
+    return {.target = {.hit = RowHit::Gap, .index = drop.index}, .offered = drop, .incomingDrag = incomingDrag};
 }
 
-ChordRow::Hover ChordRow::insertHoverAt(const std::size_t index) const
+std::optional<RowDrop> ChordRow::hoveredGapDrop() const
 {
-    if (index >= layout_.blocks.size() && layout_.ghost)
+    return hover_.target.hit == RowHit::Gap ? hover_.offered : std::nullopt;
+}
+
+float ChordRow::signOffsetX(const RowSign& sign) const
+{
+    const auto drop = hoveredGapDrop();
+    if (!drop || drop->index != sign.boundary)
     {
-        return {.target = {.hit = RowHit::Ghost, .index = index}, .offeredGap = {}, .dropping = true};
+        return 0.0f;
     }
-    return {.target = {.hit = RowHit::Gap, .index = index}, .offeredGap = index, .dropping = true};
+    return drop->joins == sketch::Joins::Previous ? kGapSpread : -kGapSpread;
 }
 
 std::optional<std::size_t> ChordRow::replacedSlot() const
@@ -35,7 +48,7 @@ std::optional<std::size_t> ChordRow::replacedSlot() const
     {
         return drag_.drop->index;
     }
-    if (hover_.dropping && hover_.target.hit == RowHit::Block)
+    if (hover_.incomingDrag != IncomingDrag::None && hover_.target.hit == RowHit::Block)
     {
         return hover_.target.index;
     }
@@ -49,12 +62,12 @@ bool ChordRow::isInterestedInDragSource(const SourceDetails& details)
 
 void ChordRow::itemDragEnter(const SourceDetails& details)
 {
-    setHover(dropHoverAt(static_cast<float>(details.localPosition.x)));
+    setHover(dropHoverAt(static_cast<float>(details.localPosition.x), IncomingDrag::Chord));
 }
 
 void ChordRow::itemDragMove(const SourceDetails& details)
 {
-    setHover(dropHoverAt(static_cast<float>(details.localPosition.x)));
+    setHover(dropHoverAt(static_cast<float>(details.localPosition.x), IncomingDrag::Chord));
     autoScrollAt(details.localPosition.toFloat());
 }
 
@@ -82,7 +95,7 @@ bool ChordRow::isInterestedInFileDrag(const juce::StringArray& files)
 
 void ChordRow::fileDragMove(const juce::StringArray&, const std::int32_t x, const std::int32_t y)
 {
-    setHover(insertHoverAt(insertBoundaryAt(layout_, static_cast<float>(x))));
+    setHover(dropHoverAt(static_cast<float>(x), IncomingDrag::MidiFile));
     autoScrollAt(juce::Point(x, y).toFloat());
 }
 
@@ -93,11 +106,11 @@ void ChordRow::fileDragExit(const juce::StringArray&)
 
 void ChordRow::filesDropped(const juce::StringArray& files, const std::int32_t x, const std::int32_t)
 {
-    const auto boundary = insertBoundaryAt(layout_, static_cast<float>(x));
+    const auto drop = insertDropAt(layout_, static_cast<float>(x));
     setHover({});
     if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
     {
-        callbacks_.fileDropped(*midi, boundary);
+        callbacks_.fileDropped(*midi, drop);
     }
     grabKeyboardFocus();
 }

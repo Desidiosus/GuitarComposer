@@ -4,6 +4,7 @@
 #include "engine/sketch/Section.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/midi/MidiImport.h"
+#include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ValueMenu.h"
 
@@ -25,14 +26,14 @@ class MidiImporter
         std::function<void(const juce::String& message)> problemFound;
         std::function<std::size_t()> roomInOpenSection;
         std::function<void(const sketch::Section& section, std::size_t leftOut)> sectionImported;
-        std::function<void(std::size_t boundary, const std::vector<sketch::ChordSlot>& slots, std::size_t leftOut)>
+        std::function<void(RowDrop drop, const std::vector<sketch::ChordSlot>& slots, std::size_t leftOut)>
             chordsImported;
     };
 
     MidiImporter(GuitarComposerProcessor& processor, juce::Component& popupAnchor, Callbacks callbacks);
 
     void importAsSection(const juce::File& file);
-    void importIntoRow(const juce::File& file, std::size_t boundary);
+    void importIntoRow(const juce::File& file, RowDrop drop);
     void dismissQuestion();
 
   private:
@@ -43,7 +44,7 @@ class MidiImporter
     [[nodiscard]] std::optional<ImportedSlots> slotsToImport(const MidiFileContents& contents, TrackChoice track,
                                                              std::size_t room);
     void addImportedSection(const juce::File& file, const MidiFileContents& contents, TrackChoice track);
-    void insertImported(std::size_t boundary, const MidiFileContents& contents, TrackChoice track);
+    void insertImported(RowDrop drop, const MidiFileContents& contents, TrackChoice track);
 
     GuitarComposerProcessor& processor_;
     juce::Component& popupAnchor_;

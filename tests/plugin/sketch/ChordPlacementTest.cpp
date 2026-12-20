@@ -21,6 +21,7 @@ constexpr std::array<std::size_t, 1> kFirstChord{0};
 constexpr std::array<std::size_t, 1> kSecondChord{1};
 constexpr double kHalfBar = kCommonTimeBar / 2;
 constexpr bool kMoving = false;
+constexpr bool kCopying = true;
 
 Section repeatedHalfBars()
 {
@@ -210,4 +211,151 @@ TEST_CASE("a drag leaves a sign that was already inside a bar alone", "[chord-pl
     CHECK(section.slots.size() == dragStart.slots.size());
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2});
     CHECK(section == committed(section, dragStart));
+}
+
+TEST_CASE("the last chord in a repeat moves out after it", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    const auto placed =
+        placeDragged(section, std::array<std::size_t, 1>{2},
+                     {.kind = DropKind::Insert, .index = 2, .joins = Joins::Next}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 2);
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("a chord moves before a repeat that starts the section", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+
+    const auto placed =
+        placeDragged(section, std::array<std::size_t, 1>{3},
+                     {.kind = DropKind::Insert, .index = 0, .joins = Joins::Previous}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 0);
+    CHECK(section.slots.front() == fourChords().slots.back());
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
+}
+
+TEST_CASE("several chords at a repeat's start move out before it", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 3});
+
+    const auto placed =
+        placeDragged(section, std::vector<std::size_t>{1, 2},
+                     {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 1});
+}
+
+TEST_CASE("a chord dropped before the end sign goes inside the repeat", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    CHECK(placeDroppedChord(section, {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous},
+                            sketchChord("Am"), kCommonTime));
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+}
+
+TEST_CASE("a half-bar chord moved out of a repeat leaves rests by both signs", "[chord-placement]")
+{
+    const auto dragStart = repeatedHalfBars();
+    auto section = dragStart;
+
+    const auto placed = placeDragged(
+        section, kSecondChord, {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 1);
+    CHECK(placed->rests == std::vector<std::size_t>{2, 4});
+    CHECK(section.slots[2] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 2});
+    CHECK(section == committed(section, dragStart));
+}
+
+TEST_CASE("chords across a repeat's start move to either side of its sign", "[chord-placement]")
+{
+    const auto dragStart = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const std::vector<std::size_t> dragged{0, 1};
+    auto inside = dragStart;
+    auto before = dragStart;
+
+    const auto movedInside = placeDragged(inside, dragged, {.kind = DropKind::Insert, .index = 1, .joins = Joins::Next},
+                                          kMoving, kCommonTime);
+    const auto movedBefore = placeDragged(
+        before, dragged, {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}, kMoving, kCommonTime);
+
+    REQUIRE(movedInside.has_value());
+    REQUIRE(movedBefore.has_value());
+    CHECK(inside.slots == fourChords().slots);
+    CHECK(inside.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
+    CHECK(before.slots == fourChords().slots);
+    CHECK(before.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
+}
+
+TEST_CASE("chords across a repeat's start dropped at bar 1 stay before it", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    const auto placed =
+        placeDragged(section, std::vector<std::size_t>{0, 1},
+                     {.kind = DropKind::Insert, .index = 0, .joins = Joins::Next}, kMoving, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(placed->first == 0);
+    CHECK(section.slots == fourChords().slots);
+    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
+}
+
+TEST_CASE("chords across a repeat's end move to either side of its sign", "[chord-placement]")
+{
+    const auto dragStart = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const std::vector<std::size_t> dragged{2, 3};
+    auto inside = dragStart;
+    auto after = dragStart;
+
+    const auto movedInside = placeDragged(
+        inside, dragged, {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, kMoving, kCommonTime);
+    const auto movedAfter = placeDragged(after, dragged, {.kind = DropKind::Insert, .index = 3, .joins = Joins::Next},
+                                         kMoving, kCommonTime);
+
+    REQUIRE(movedInside.has_value());
+    REQUIRE(movedAfter.has_value());
+    CHECK(inside.slots == fourChords().slots);
+    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+    CHECK(after.slots == fourChords().slots);
+    CHECK(after.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("a chord copied before the end sign goes inside the repeat", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    const auto placed =
+        placeDragged(section, std::array<std::size_t, 1>{3},
+                     {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, kCopying, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(section.slots[3] == fourChords().slots[3]);
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+}
+
+TEST_CASE("chords copied before the end sign go inside the repeat", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    const auto placed =
+        placeDragged(section, std::vector<std::size_t>{0, 3},
+                     {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, kCopying, kCommonTime);
+
+    REQUIRE(placed.has_value());
+    CHECK(section.slots[3] == fourChords().slots[0]);
+    CHECK(section.slots[4] == fourChords().slots[3]);
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
 }

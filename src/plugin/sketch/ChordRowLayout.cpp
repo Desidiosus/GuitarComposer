@@ -5,6 +5,7 @@
 #include "engine/math/FloatCompare.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <ranges>
@@ -30,8 +31,10 @@ std::vector<RowSign> repeatSigns(const sketch::Section& section)
     {
         return {};
     }
-    return {{.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(section.repeat->startSlot)},
-            {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(section.repeat->bodyEnd())}};
+    const auto& repeat = *section.repeat;
+    return {
+        {.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(repeat.startSlot), .boundary = repeat.startSlot},
+        {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(repeat.bodyEnd()), .boundary = repeat.bodyEnd()}};
 }
 
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
@@ -87,6 +90,29 @@ bool isInMiddle(const ChordRowLayout& layout, const RowSpan& block, const float 
 bool isReplacedAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t slot, const float x)
 {
     return sketch::isRestAt(section, slot) || isInMiddle(layout, layout.blocks[slot], x);
+}
+
+bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x)
+{
+    return x >= sign.left && x < sign.left + layout.signRoom;
+}
+
+sketch::Joins outsideSegmentSource(const RowSign& sign)
+{
+    return sign.kind == SignKind::RepeatStart ? sketch::Joins::Previous : sketch::Joins::Next;
+}
+
+std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
+{
+    const auto found =
+        std::ranges::find_if(layout.signs, [&layout, x](const RowSign& sign) { return isInSignArea(layout, sign, x); });
+    return found == layout.signs.end() ? std::nullopt : std::optional(*found);
+}
+
+bool changesSection(const sketch::Section& section, const std::size_t from, const RowDrop drop)
+{
+    auto moved = section;
+    return sketch::moveSlot(moved, from, drop.index, drop.joins) && moved != section;
 }
 
 bool eitherIsRest(const sketch::Section& section, const std::size_t first, const std::size_t second)
@@ -157,7 +183,7 @@ double beatsAt(const ChordRowLayout& layout, const float x)
         {
             break;
         }
-        if (x < sign.left + layout.signRoom)
+        if (isInSignArea(layout, sign, x))
         {
             return sign.beats;
         }
@@ -213,9 +239,36 @@ std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, co
     return distanceToBoundary(layout, nearest, x) <= reach ? std::optional(nearest) : std::nullopt;
 }
 
+std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t boundary)
+{
+    const auto found =
+        std::ranges::find_if(layout.signs, [boundary](const RowSign& sign) { return sign.boundary == boundary; });
+    return found == layout.signs.end() ? std::nullopt : std::optional(*found);
+}
+
 std::size_t insertBoundaryAt(const ChordRowLayout& layout, const float x)
 {
-    return nearestBoundary(layout, 0, layout.blocks.size() + 1, x);
+    return insertDropAt(layout, x).index;
+}
+
+RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
+{
+    if (const auto sign = signWithAreaAt(layout, x))
+    {
+        return {.kind = DropKind::Insert, .index = sign->boundary, .joins = outsideSegmentSource(*sign)};
+    }
+    const auto boundary = nearestBoundary(layout, 0, layout.blocks.size() + 1, x);
+    const auto sign = signAt(layout, boundary);
+    const bool beforeSign = sign && x < sign->left;
+    return {.kind = DropKind::Insert,
+            .index = boundary,
+            .joins = beforeSign ? sketch::Joins::Previous : sketch::Joins::Next};
+}
+
+float insertX(const ChordRowLayout& layout, const RowDrop drop)
+{
+    const auto sign = signAt(layout, drop.index);
+    return sign && drop.joins == sketch::Joins::Previous ? sign->left : boundaryX(layout, drop.index);
 }
 
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
@@ -224,7 +277,7 @@ RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& sectio
     {
         return {.kind = DropKind::Replace, .index = *block};
     }
-    return {.kind = DropKind::Insert, .index = insertBoundaryAt(layout, x)};
+    return insertDropAt(layout, x);
 }
 
 std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t from,
@@ -239,8 +292,11 @@ std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Se
     {
         return drop;
     }
-    const auto target = sketch::indexAfterTaking(section, from, insertBoundaryAt(layout, x));
-    return target == from ? std::nullopt : std::optional(RowDrop{.kind = DropKind::Insert, .index = target});
+    const auto insert = insertDropAt(layout, x);
+    const auto point =
+        sketch::insertPointForMove(section, std::array{from}, {.index = insert.index, .joins = insert.joins});
+    const RowDrop target{.kind = DropKind::Insert, .index = point.index, .joins = point.joins};
+    return target.index == from && !changesSection(section, from, target) ? std::nullopt : std::optional(target);
 }
 
 std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> removed, const std::size_t first,

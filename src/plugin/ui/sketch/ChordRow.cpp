@@ -35,7 +35,6 @@ constexpr auto kTypingHint =
 
 constexpr float kPlayheadHeadWidth = 10.0f;
 constexpr float kPlayheadHeadHeight = 7.0f;
-constexpr float kGapSpread = 3.0f;
 constexpr float kAddButtonMinScale = 1.1f;
 constexpr std::int32_t kAutoScrollEdge = 30;
 constexpr std::int32_t kAutoScrollSpeed = 12;
@@ -43,6 +42,11 @@ constexpr std::int32_t kAutoScrollSpeed = 12;
 float leftInside(const juce::Component& component, const float centreX, const float width)
 {
     return leftInsideRow(centreX - width / 2, width, static_cast<float>(component.getWidth()));
+}
+
+RowDrop insertAt(const std::size_t boundary)
+{
+    return {.kind = DropKind::Insert, .index = boundary};
 }
 
 Hint severalHint(const std::size_t count, const char* text)
@@ -258,16 +262,22 @@ juce::Rectangle<float> ChordRow::spanBounds(const RowSpan& span) const
 juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
 {
     auto area = spanBounds(layout_.blocks[slot]);
-    if (hover_.target.hit == RowHit::Gap)
+    const auto drop = hoveredGapDrop();
+    if (!drop)
     {
-        if (slot + 1 == hover_.target.index)
-        {
-            area.removeFromRight(kGapSpread);
-        }
-        else if (slot == hover_.target.index)
-        {
-            area.removeFromLeft(kGapSpread);
-        }
+        return area;
+    }
+    const auto gap = drop->index;
+    const bool gapHasSign = signAt(layout_, gap).has_value();
+    const bool shrinkBlockBefore = !gapHasSign || drop->joins == sketch::Joins::Previous;
+    const bool shrinkBlockAfter = !gapHasSign || drop->joins == sketch::Joins::Next;
+    if (shrinkBlockBefore && slot + 1 == gap)
+    {
+        area.removeFromRight(kGapSpread);
+    }
+    else if (shrinkBlockAfter && slot == gap)
+    {
+        area.removeFromLeft(kGapSpread);
     }
     return area;
 }
@@ -306,17 +316,20 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     const auto target = hitAt(layout_, position.x, band, selection_.single(), reach);
     if (target.hit == RowHit::Gap)
     {
-        return {.target = target, .offeredGap = target.index};
+        return {.target = target, .offered = insertAt(target.index)};
     }
     const auto offerReach = scaledLength(*this, Metrics::kAddButtonOfferReach);
-    return {.target = target, .offeredGap = gapAt(layout_, position.x, offerReach)};
+    const auto gap = gapAt(layout_, position.x, offerReach);
+    return {.target = target, .offered = gap ? std::optional(insertAt(*gap)) : std::nullopt};
 }
 
 void ChordRow::refreshHover()
 {
-    if (hover_.dropping)
+    if (hover_.incomingDrag != IncomingDrag::None)
     {
-        setHover(isDragAndDropActiveIn(*this) ? dropHoverAt(static_cast<float>(getMouseXYRelative().x)) : Hover{});
+        setHover(isDragAndDropActiveIn(*this)
+                     ? dropHoverAt(static_cast<float>(getMouseXYRelative().x), hover_.incomingDrag)
+                     : Hover{});
     }
     else if (drag_.kind == DragKind::None && isMouseOver())
     {
@@ -363,7 +376,8 @@ void ChordRow::showHint()
         setHint(*this, severalHint(drag_.dragged.size(), kSeveralDraggedHint));
         return;
     }
-    setHint(*this, hoverHint(hover_.dropping ? RowTarget{} : hover_.target, model_.slotTexts, selection_));
+    const bool hasIncomingDrag = hover_.incomingDrag != IncomingDrag::None;
+    setHint(*this, hoverHint(hasIncomingDrag ? RowTarget{} : hover_.target, model_.slotTexts, selection_));
 }
 
 void ChordRow::select(const std::optional<std::size_t> slot)
@@ -618,7 +632,7 @@ std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
 {
     if (drag_.isSeveral())
     {
-        return RowDrop{.kind = DropKind::Insert, .index = insertBoundaryAt(layout_, x)};
+        return insertDropAt(layout_, x);
     }
     return slotDropAt(layout_, model_.section, drag_.slot, x, copying);
 }
@@ -718,7 +732,7 @@ void ChordRow::finishMove(const Drag& finished)
 void ChordRow::finishSeveralMove(const Drag& finished)
 {
     const auto& place = finished.copying ? callbacks_.copiedSeveral : callbacks_.movedSeveral;
-    if (const auto first = place(finished.dragged, finished.drop->index))
+    if (const auto first = place(finished.dragged, *finished.drop))
     {
         selectRange(*first, finished.dragged.size());
     }

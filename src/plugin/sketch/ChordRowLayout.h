@@ -42,6 +42,7 @@ struct RowSign
     double beats = 0.0;
     /// Where its room starts
     float left = 0.0f;
+    std::size_t boundary = 0;
 };
 
 struct ChordRowLayout
@@ -86,6 +87,8 @@ struct RowDrop
 {
     DropKind kind = DropKind::Insert;
     std::size_t index = 0;
+    /// Which side of a sign at RowDrop::index an insert goes on
+    sketch::Joins joins = sketch::Joins::Next;
 
     bool operator==(const RowDrop&) const = default;
 };
@@ -125,7 +128,12 @@ float boundaryX(const ChordRowLayout& layout, std::size_t boundary);
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float reach);
+std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t boundary);
 std::size_t insertBoundaryAt(const ChordRowLayout& layout, float x);
+/// A drop on a sign's area goes outside the repeat.
+/// A drop on a chord's edge next to a sign goes on that chord's side.
+RowDrop insertDropAt(const ChordRowLayout& layout, float x);
+float insertX(const ChordRowLayout& layout, RowDrop drop);
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, float x);
 std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, std::size_t from,
                                   float x, bool copying);

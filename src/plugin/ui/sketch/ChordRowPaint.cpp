@@ -256,7 +256,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
     paintLifted(g);
     if (blocked)
     {
-        paintBlockedInsert(g, boundaryX(layout_, drag_.drop->index));
+        paintBlockedInsert(g, insertX(layout_, *drag_.drop));
     }
 }
 
@@ -354,7 +354,8 @@ void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> 
     g.setColour(paletteOf(*this).bone);
     for (const auto& sign : layout.signs)
     {
-        const auto parts = signPartsOf(sign.kind, sign.left + (layout.signRoom - sizes.width()) / 2, sizes);
+        const auto left = sign.left + (layout.signRoom - sizes.width()) / 2 + signOffsetX(sign);
+        const auto parts = signPartsOf(sign.kind, left, sizes);
         fillLaneLine(g, pixels, linesLane, parts.thickLeft, sizes.thick);
         fillLaneLine(g, pixels, linesLane, parts.thinLeft, sizes.thin);
         fillSignDots(g, pixels, lane, parts.dotsLeft, sizes);
@@ -544,25 +545,26 @@ bool ChordRow::isMoveBlocked() const
 
 std::optional<juce::Rectangle<float>> ChordRow::addButtonBounds() const
 {
-    if (hover_.offeredGap)
+    if (const auto& offered = hover_.offered)
     {
-        return insertButtonBounds(boundaryX(layout_, *hover_.offeredGap));
+        return insertButtonBounds(insertX(layout_, *offered));
     }
     if (isMoveBlocked())
     {
-        return insertButtonBounds(boundaryX(layout_, drag_.drop->index));
+        return insertButtonBounds(insertX(layout_, *drag_.drop));
     }
     return std::nullopt;
 }
 
 void ChordRow::paintAddButton(juce::Graphics& g) const
 {
-    if (!hover_.offeredGap)
+    const auto& offered = hover_.offered;
+    if (!offered)
     {
         return;
     }
-    const auto x = boundaryX(layout_, *hover_.offeredGap);
-    if (hover_.dropping && sketch::isFull(model_.section))
+    const auto x = insertX(layout_, *offered);
+    if (hover_.incomingDrag != IncomingDrag::None && sketch::isFull(model_.section))
     {
         paintBlockedInsert(g, x);
         return;

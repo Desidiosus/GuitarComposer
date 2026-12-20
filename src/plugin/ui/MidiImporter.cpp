@@ -107,7 +107,7 @@ void MidiImporter::addImportedSection(const juce::File& file, const MidiFileCont
     callbacks_.sectionImported(section, imported->leftOut);
 }
 
-void MidiImporter::importIntoRow(const juce::File& file, const std::size_t boundary)
+void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
 {
     callbacks_.importStarted();
     if (callbacks_.roomInOpenSection() == 0)
@@ -115,18 +115,18 @@ void MidiImporter::importIntoRow(const juce::File& file, const std::size_t bound
         callbacks_.problemFound(kSectionFull);
         return;
     }
-    importChosenTrack(file, [this, boundary](const MidiFileContents& contents, const TrackChoice track)
-                      { insertImported(boundary, contents, track); });
+    importChosenTrack(file, [this, drop](const MidiFileContents& contents, const TrackChoice track)
+                      { insertImported(drop, contents, track); });
 }
 
-void MidiImporter::insertImported(const std::size_t boundary, const MidiFileContents& contents, const TrackChoice track)
+void MidiImporter::insertImported(const RowDrop drop, const MidiFileContents& contents, const TrackChoice track)
 {
     const auto imported = slotsToImport(contents, track, callbacks_.roomInOpenSection());
     if (!imported)
     {
         return;
     }
-    callbacks_.chordsImported(boundary, imported->slots, imported->leftOut);
+    callbacks_.chordsImported(drop, imported->slots, imported->leftOut);
 }
 
 void MidiImporter::dismissQuestion()

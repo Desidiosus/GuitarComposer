@@ -69,8 +69,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         ChordField::ProblemCheck checked;
         std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> moved;
         std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> copied;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, std::size_t boundary)> movedSeveral;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, std::size_t boundary)> copiedSeveral;
+        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> movedSeveral;
+        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> copiedSeveral;
         std::function<void()> resizeStarted;
         std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
@@ -78,7 +78,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::optional<std::size_t> slot)> selected;
         std::function<void()> selectionChanged;
         std::function<void(RowDrop drop)> chipDropped;
-        std::function<void(const juce::File& file, std::size_t boundary)> fileDropped;
+        std::function<void(const juce::File& file, RowDrop drop)> fileDropped;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -144,11 +144,18 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         [[nodiscard]] bool isSeveral() const { return dragged.size() > 1; }
     };
 
+    enum class IncomingDrag : std::uint8_t
+    {
+        None,
+        Chord,
+        MidiFile
+    };
+
     struct Hover
     {
         RowTarget target;
-        std::optional<std::size_t> offeredGap;
-        bool dropping = false;
+        std::optional<RowDrop> offered;
+        IncomingDrag incomingDrag = IncomingDrag::None;
 
         bool operator==(const Hover&) const = default;
     };
@@ -190,8 +197,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] float addButtonSize() const;
     [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
-    [[nodiscard]] Hover dropHoverAt(float x) const;
-    [[nodiscard]] Hover insertHoverAt(std::size_t index) const;
+    [[nodiscard]] Hover dropHoverAt(float x, IncomingDrag incomingDrag) const;
+    [[nodiscard]] std::optional<RowDrop> hoveredGapDrop() const;
+    [[nodiscard]] float signOffsetX(const RowSign& sign) const;
     void refreshHover();
     void setHover(const Hover& hover);
     void showHint();

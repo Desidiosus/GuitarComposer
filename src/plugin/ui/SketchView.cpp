@@ -238,10 +238,10 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
             .copied = [this](const std::size_t from, const RowDrop drop)
             { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
-            .movedSeveral = [this](const std::vector<std::size_t>& from, const std::size_t boundary)
-            { return dropDragged(kMoveChordsStep, from, {.kind = DropKind::Insert, .index = boundary}, false); },
-            .copiedSeveral = [this](const std::vector<std::size_t>& from, const std::size_t boundary)
-            { return dropDragged(kCopyChordsStep, from, {.kind = DropKind::Insert, .index = boundary}, true); },
+            .movedSeveral = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            { return dropDragged(kMoveChordsStep, from, drop, false); },
+            .copiedSeveral = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            { return dropDragged(kCopyChordsStep, from, drop, true); },
             .resizeStarted =
                 [this]
             {
@@ -269,8 +269,7 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
             .selectionChanged = {},
             .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
-            .fileDropped = [this](const juce::File& file, const std::size_t boundary)
-            { importer_.importIntoRow(file, boundary); }};
+            .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); }};
 }
 
 SectionTabs::Callbacks SketchView::tabCallbacks()
@@ -314,29 +313,28 @@ ChordIdeas::Callbacks SketchView::chordIdeasCallbacks()
 
 MidiImporter::Callbacks SketchView::importerCallbacks()
 {
-    return {
-        .importStarted =
-            [this]
-        {
-            importProblem_.dismiss();
-            editor_.finishTyping();
-        },
-        .problemFound = [this](const juce::String& message) { showImportProblem(message); },
-        .roomInOpenSection = [this] { return sketch::freeSlots(sectionOpenIn(*processor_.sketch())); },
-        .sectionImported =
-            [this](const sketch::Section& section, const std::size_t leftOut)
-        {
-            addAndOpen(kImportMidiStep,
-                       [&section](sketch::Sketch& sketch) { return sketch::addSection(sketch, section); });
-            reportLeftOut(leftOut);
-        },
-        .chordsImported =
-            [this](const std::size_t boundary, const std::vector<sketch::ChordSlot>& slots, const std::size_t leftOut)
-        {
-            editSection(kImportMidiStep,
-                        [&](sketch::Section& section) { return sketch::insertSlots(section, boundary, slots); });
-            reportLeftOut(leftOut);
-        }};
+    return {.importStarted =
+                [this]
+            {
+                importProblem_.dismiss();
+                editor_.finishTyping();
+            },
+            .problemFound = [this](const juce::String& message) { showImportProblem(message); },
+            .roomInOpenSection = [this] { return sketch::freeSlots(sectionOpenIn(*processor_.sketch())); },
+            .sectionImported =
+                [this](const sketch::Section& section, const std::size_t leftOut)
+            {
+                addAndOpen(kImportMidiStep,
+                           [&section](sketch::Sketch& sketch) { return sketch::addSection(sketch, section); });
+                reportLeftOut(leftOut);
+            },
+            .chordsImported =
+                [this](const RowDrop drop, const std::vector<sketch::ChordSlot>& slots, const std::size_t leftOut)
+            {
+                editSection(kImportMidiStep, [&](sketch::Section& section)
+                            { return sketch::insertSlots(section, drop.index, slots, drop.joins); });
+                reportLeftOut(leftOut);
+            }};
 }
 
 ScaleChoices::Callbacks SketchView::scaleChoicesCallbacks()
