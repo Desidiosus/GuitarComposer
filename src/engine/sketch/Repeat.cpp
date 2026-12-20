@@ -156,7 +156,7 @@ std::optional<std::size_t> fillToBarLine(Section& section, const analysis::Meter
     const double beats = section.startBeatsOf(boundary);
     const double gap = analysis::nextBarLine(meter, beats) - beats;
     const std::array rest{ChordSlot{.lengthBeats = gap}};
-    if (insertSlots(section, boundary, rest, Joins::Previous) == 1)
+    if (insertSlots(section, boundary, rest, SegmentSource::PreviousSlot) == 1)
     {
         return boundary;
     }

@@ -147,7 +147,7 @@ struct Metrics
     // 8 bars of 4/4 fit in the panel at every font size's minimum window width.
     static constexpr std::int32_t kChordRowBeatWidth = 36;
     static constexpr std::int32_t kChordRowRulerHeight = 22;
-    static constexpr std::int32_t kRepeatSignRoom = 24;
+    static constexpr std::int32_t kRepeatSignWidth = 24;
     static constexpr std::int32_t kChordBlockHeight = 72;
     static constexpr float kChordLaneRadius = 3.0f;
     static constexpr std::int32_t kChordBlockPadding = 8;

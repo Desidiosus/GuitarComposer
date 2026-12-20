@@ -141,8 +141,8 @@ TEST_CASE("a drop before the start sign is added before the repeat", "[repeat-hi
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
 
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
-                         {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}, kAddAction,
-                         {}) == "Drop it to add it before the repeat.");
+                         {.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot},
+                         kAddAction, {}) == "Drop it to add it before the repeat.");
 }
 
 TEST_CASE("a drop after the start sign names the chord it goes before", "[repeat-hint]")
@@ -158,8 +158,8 @@ TEST_CASE("a drop before the end sign names the chord it goes after", "[repeat-h
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
 
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
-                         {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, kAddAction,
-                         {}) == "Drop it to add it inside the repeat, after G.");
+                         {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
+                         kAddAction, {}) == "Drop it to add it inside the repeat, after G.");
 }
 
 TEST_CASE("a drop after the end sign is added after the repeat", "[repeat-hint]")
@@ -175,7 +175,8 @@ TEST_CASE("a moved chord is not named as its own neighbour", "[repeat-hint]")
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
 
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
-                         {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, "Drop it to move it",
+                         {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
+                         "Drop it to move it",
                          std::vector<std::size_t>{2}) == "Drop it to move it inside the repeat, after C.");
 }
 
@@ -186,7 +187,8 @@ TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hin
     const auto repeated = withRepeat(sectionOf(kFourBars), oneChordWithEndings);
 
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
-                         {.kind = DropKind::Insert, .index = 2, .joins = Joins::Previous}, "Drop it to move it",
+                         {.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot},
+                         "Drop it to move it",
                          std::vector<std::size_t>{1}) == "Drop it to move it inside the repeat, after the rest.");
 }
 

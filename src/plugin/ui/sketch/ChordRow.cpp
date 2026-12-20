@@ -223,7 +223,7 @@ void ChordRow::relayout()
 RowScale ChordRow::rowScale() const
 {
     return {.beatWidth = scaledLength(*this, Metrics::kChordRowBeatWidth),
-            .signRoom = scaledLength(*this, Metrics::kRepeatSignRoom)};
+            .signWidth = scaledLength(*this, Metrics::kRepeatSignWidth)};
 }
 
 double ChordRow::gridStepBeats() const
@@ -271,15 +271,15 @@ juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
     }
     const auto gap = drop->index;
     const bool gapHasSign = signAt(layout_, gap).has_value();
-    const bool shrinkBlockBefore = !gapHasSign || drop->joins == sketch::Joins::Previous;
-    const bool shrinkBlockAfter = !gapHasSign || drop->joins == sketch::Joins::Next;
+    const bool shrinkBlockBefore = !gapHasSign || drop->segmentSource == sketch::SegmentSource::PreviousSlot;
+    const bool shrinkBlockAfter = !gapHasSign || drop->segmentSource == sketch::SegmentSource::NextSlot;
     if (shrinkBlockBefore && slot + 1 == gap)
     {
-        area.removeFromRight(kGapSpread);
+        area.removeFromRight(kHoveredGapOffset);
     }
     else if (shrinkBlockAfter && slot == gap)
     {
-        area.removeFromLeft(kGapSpread);
+        area.removeFromLeft(kHoveredGapOffset);
     }
     return area;
 }

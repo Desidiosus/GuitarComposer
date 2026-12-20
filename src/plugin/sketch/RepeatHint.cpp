@@ -131,7 +131,7 @@ std::optional<std::string> repeatDropHint(const sketch::Section& section, const 
         return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    const bool beforeSign = drop.joins == sketch::Joins::Previous;
+    const bool beforeSign = drop.segmentSource == sketch::SegmentSource::PreviousSlot;
     const auto body = std::views::iota(repeat.startSlot, repeat.bodyEnd());
     if (drop.index == repeat.startSlot)
     {

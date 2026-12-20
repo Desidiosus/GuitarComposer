@@ -77,16 +77,16 @@ struct Repeat
     bool operator==(const Repeat&) const = default;
 };
 
-enum class Joins : std::uint8_t
+enum class SegmentSource : std::uint8_t
 {
-    Next,
-    Previous
+    PreviousSlot,
+    NextSlot
 };
 
 struct InsertPoint
 {
     std::size_t index = 0;
-    Joins joins = Joins::Next;
+    SegmentSource segmentSource = SegmentSource::NextSlot;
 };
 
 inline constexpr std::size_t kMaxSectionNameLength = 40;
@@ -140,11 +140,12 @@ std::size_t boundaryAfterRemoving(std::size_t boundary, std::span<const std::siz
 InsertPoint insertPointForMove(const Section& section, std::span<const std::size_t> movedSlots, InsertPoint target);
 
 bool insertChord(Section& section, std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
-                 Joins joins = Joins::Next);
-bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter, Joins joins = Joins::Next);
+                 SegmentSource segmentSource = SegmentSource::NextSlot);
+bool insertNoChord(Section& section, std::size_t index, const analysis::Meter& songMeter,
+                   SegmentSource segmentSource = SegmentSource::NextSlot);
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(Section& section, std::size_t index, std::span<const ChordSlot> slots,
-                        Joins joins = Joins::Next);
+                        SegmentSource segmentSource = SegmentSource::NextSlot);
 void deleteSlot(Section& section, std::size_t index);
 
 struct SlotRange
@@ -170,18 +171,20 @@ bool canScaleSlots(const Section& section, std::span<const std::size_t> indices,
 void scaleSlots(Section& section, std::span<const std::size_t> indices, double factor);
 /// \p to is a boundary counted before the move. Returns where the first slot lands.
 std::optional<std::size_t> moveSlots(Section& section, std::span<const std::size_t> from, std::size_t to,
-                                     Joins joins = Joins::Next);
+                                     SegmentSource segmentSource = SegmentSource::NextSlot);
 /// The result is sorted ascending. The other slots of \p from leave a rest behind.
 std::vector<std::size_t> slotsRemovedByMove(const Section& section, std::span<const std::size_t> from);
 /// A move adds a slot for each rest it leaves behind.
 bool canInsertSlotsFrom(const Section& section, std::span<const std::size_t> from, bool copying);
 /// \p to is a boundary counted before the copy. Returns where the first copy lands.
 std::optional<std::size_t> copySlots(Section& section, std::span<const std::size_t> from, std::size_t to,
-                                     Joins joins = Joins::Next);
+                                     SegmentSource segmentSource = SegmentSource::NextSlot);
 
-bool moveSlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
+bool moveSlot(Section& section, std::size_t from, std::size_t to,
+              SegmentSource segmentSource = SegmentSource::NextSlot);
 /// \p to is the boundary the copy goes before, counted before the copy is made.
-bool copySlot(Section& section, std::size_t from, std::size_t to, Joins joins = Joins::Next);
+bool copySlot(Section& section, std::size_t from, std::size_t to,
+              SegmentSource segmentSource = SegmentSource::NextSlot);
 /// Returns where the replaced slot ends up.
 std::optional<std::size_t> moveSlotOnto(Section& section, std::size_t from, std::size_t to);
 bool copySlotOnto(Section& section, std::size_t from, std::size_t to);

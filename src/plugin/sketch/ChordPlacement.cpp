@@ -13,7 +13,7 @@ bool placeDroppedChord(sketch::Section& section, const RowDrop drop, const sketc
 {
     if (drop.kind == DropKind::Insert)
     {
-        return sketch::insertChord(section, drop.index, chord, songMeter, drop.joins);
+        return sketch::insertChord(section, drop.index, chord, songMeter, drop.segmentSource);
     }
     return sketch::replaceChord(section, drop.index, chord);
 }
@@ -24,13 +24,14 @@ std::optional<std::size_t> moveToDrop(sketch::Section& section, const std::size_
     {
         return sketch::moveSlotOnto(section, from, drop.index);
     }
-    return sketch::moveSlot(section, from, drop.index, drop.joins) ? std::optional(drop.index) : std::nullopt;
+    return sketch::moveSlot(section, from, drop.index, drop.segmentSource) ? std::optional(drop.index) : std::nullopt;
 }
 
 std::optional<std::size_t> copyToDrop(sketch::Section& section, const std::size_t from, const RowDrop drop)
 {
-    const bool copied = drop.kind == DropKind::Replace ? sketch::copySlotOnto(section, from, drop.index)
-                                                       : sketch::copySlot(section, from, drop.index, drop.joins);
+    const bool copied = drop.kind == DropKind::Replace
+                            ? sketch::copySlotOnto(section, from, drop.index)
+                            : sketch::copySlot(section, from, drop.index, drop.segmentSource);
     return copied ? std::optional(drop.index) : std::nullopt;
 }
 
@@ -43,7 +44,7 @@ std::optional<std::size_t> placeWithoutRests(sketch::Section& section, const std
     if (dragged.size() > 1)
     {
         const auto place = copying ? sketch::copySlots : sketch::moveSlots;
-        return place(section, dragged, drop.index, drop.joins);
+        return place(section, dragged, drop.index, drop.segmentSource);
     }
     const auto place = copying ? copyToDrop : moveToDrop;
     return place(section, dragged.front(), drop);

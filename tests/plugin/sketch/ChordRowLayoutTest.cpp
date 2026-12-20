@@ -21,7 +21,7 @@ namespace
 
 constexpr float kBeatWidth = 36.0f;
 constexpr float kBarWidth = 144.0f;
-constexpr float kSignRoom = 24.0f;
+constexpr float kSignWidth = 24.0f;
 constexpr float kVisible = 1200.0f;
 constexpr double kEighth = 0.5;
 constexpr double kQuarter = 1.0;
@@ -35,7 +35,7 @@ constexpr bool kCopying = true;
 
 ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
 {
-    return layoutChordRow(section, kCommonTime, grid, {.beatWidth = kBeatWidth, .signRoom = kSignRoom}, kVisible);
+    return layoutChordRow(section, kCommonTime, grid, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
 }
 
 Section restBetweenChords()
@@ -623,7 +623,7 @@ ChordRowLayout middleBarsRepeated()
 
 } // namespace
 
-TEST_CASE("each repeat sign takes its own room between bars", "[chord-row-layout]")
+TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
 
@@ -631,7 +631,7 @@ TEST_CASE("each repeat sign takes its own room between bars", "[chord-row-layout
     CHECK(layout.signs[0].kind == SignKind::RepeatStart);
     CHECK_THAT(layout.signs[0].left, WithinAbs(kBarWidth, kTolerance));
     CHECK(layout.signs[1].kind == SignKind::RepeatEnd);
-    CHECK_THAT(layout.signs[1].left, WithinAbs(3 * kBarWidth + kSignRoom, kTolerance));
+    CHECK_THAT(layout.signs[1].left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
 }
 
 TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-layout]")
@@ -639,9 +639,9 @@ TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-lay
     const auto layout = middleBarsRepeated();
 
     checkSpan(layout.blocks[0], 0.0f, kBarWidth);
-    checkSpan(layout.blocks[1], kBarWidth + kSignRoom, kBarWidth);
-    checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignRoom, kBarWidth);
-    CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 2 * kSignRoom, kTolerance));
+    checkSpan(layout.blocks[1], kBarWidth + kSignWidth, kBarWidth);
+    checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignWidth, kBarWidth);
+    CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
 }
 
 TEST_CASE("bar lines move right with the repeat signs", "[chord-row-layout]")
@@ -649,34 +649,34 @@ TEST_CASE("bar lines move right with the repeat signs", "[chord-row-layout]")
     const auto bars = barLines(middleBarsRepeated());
 
     REQUIRE(bars.size() >= 5);
-    CHECK_THAT(bars[1].x, WithinAbs(kBarWidth + kSignRoom, kTolerance));
-    CHECK_THAT(bars[3].x, WithinAbs(3 * kBarWidth + 2 * kSignRoom, kTolerance));
-    CHECK_THAT(bars[4].x, WithinAbs(4 * kBarWidth + 2 * kSignRoom, kTolerance));
+    CHECK_THAT(bars[1].x, WithinAbs(kBarWidth + kSignWidth, kTolerance));
+    CHECK_THAT(bars[3].x, WithinAbs(3 * kBarWidth + 2 * kSignWidth, kTolerance));
+    CHECK_THAT(bars[4].x, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
 }
 
-TEST_CASE("the playhead skips over a repeat sign's room", "[chord-row-layout]")
+TEST_CASE("the playhead skips over a repeat sign's area", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
 
-    CHECK_THAT(xAt(layout, kCommonTimeBar), WithinAbs(kBarWidth + kSignRoom, kTolerance));
-    CHECK_THAT(xAt(layout, 2 * kCommonTimeBar), WithinAbs(2 * kBarWidth + kSignRoom, kTolerance));
+    CHECK_THAT(xAt(layout, kCommonTimeBar), WithinAbs(kBarWidth + kSignWidth, kTolerance));
+    CHECK_THAT(xAt(layout, 2 * kCommonTimeBar), WithinAbs(2 * kBarWidth + kSignWidth, kTolerance));
 }
 
-TEST_CASE("a repeat sign's room takes no beats", "[chord-row-layout]")
+TEST_CASE("a repeat sign's area takes no beats", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
 
-    CHECK_THAT(beatsAt(layout, kBarWidth + kSignRoom / 2), WithinAbs(kCommonTimeBar, kTolerance));
+    CHECK_THAT(beatsAt(layout, kBarWidth + kSignWidth / 2), WithinAbs(kCommonTimeBar, kTolerance));
     CHECK_THAT(beatsAt(layout, xAt(layout, 3.5 * kCommonTimeBar)), WithinAbs(3.5 * kCommonTimeBar, kTolerance));
 }
 
-TEST_CASE("a repeat sign stands in for the bar line after its room", "[chord-row-layout]")
+TEST_CASE("a repeat sign stands in for the bar line after its area", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
 
-    CHECK(signReplacesLineAt(layout, kBarWidth + kSignRoom));
+    CHECK(signReplacesLineAt(layout, kBarWidth + kSignWidth));
     CHECK(signReplacesLineAt(layout, layout.sectionEnd - kBarWidth));
-    CHECK_FALSE(signReplacesLineAt(layout, 2 * kBarWidth + kSignRoom));
+    CHECK_FALSE(signReplacesLineAt(layout, 2 * kBarWidth + kSignWidth));
 }
 
 TEST_CASE("a chord right after a repeat sign has no start edge", "[chord-row-layout]")
@@ -693,10 +693,10 @@ TEST_CASE("a drop on a start sign's area goes before the repeat", "[chord-row-la
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
     const float signLeft = layout.signs.front().left;
-    const RowDrop before{.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous};
+    const RowDrop before{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot};
 
-    CHECK(dropTargetAt(layout, section, signLeft + kSignRoom * 0.25f) == before);
-    CHECK(dropTargetAt(layout, section, signLeft + kSignRoom * 0.75f) == before);
+    CHECK(dropTargetAt(layout, section, signLeft + kSignWidth * 0.25f) == before);
+    CHECK(dropTargetAt(layout, section, signLeft + kSignWidth * 0.75f) == before);
 }
 
 TEST_CASE("a drop on an end sign's area goes after the repeat", "[chord-row-layout]")
@@ -704,10 +704,10 @@ TEST_CASE("a drop on an end sign's area goes after the repeat", "[chord-row-layo
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
     const float signLeft = layout.signs.back().left;
-    const RowDrop after{.kind = DropKind::Insert, .index = 3, .joins = Joins::Next};
+    const RowDrop after{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::NextSlot};
 
-    CHECK(dropTargetAt(layout, section, signLeft + kSignRoom * 0.25f) == after);
-    CHECK(dropTargetAt(layout, section, signLeft + kSignRoom * 0.75f) == after);
+    CHECK(dropTargetAt(layout, section, signLeft + kSignWidth * 0.25f) == after);
+    CHECK(dropTargetAt(layout, section, signLeft + kSignWidth * 0.75f) == after);
 }
 
 TEST_CASE("a drop on the edge of a repeat's first chord goes inside", "[chord-row-layout]")
@@ -716,9 +716,9 @@ TEST_CASE("a drop on the edge of a repeat's first chord goes inside", "[chord-ro
     const auto layout = layoutOf(section);
 
     CHECK(dropTargetAt(layout, section, layout.blocks[1].left + kReach) ==
-          RowDrop{.kind = DropKind::Insert, .index = 1, .joins = Joins::Next});
+          RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::NextSlot});
     CHECK(dropTargetAt(layout, section, layout.blocks[0].right() - kReach) ==
-          RowDrop{.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous});
+          RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});
 }
 
 TEST_CASE("a drop on the edge of a repeat's last chord goes inside", "[chord-row-layout]")
@@ -727,9 +727,9 @@ TEST_CASE("a drop on the edge of a repeat's last chord goes inside", "[chord-row
     const auto layout = layoutOf(section);
 
     CHECK(dropTargetAt(layout, section, layout.blocks[2].right() - kReach) ==
-          RowDrop{.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous});
+          RowDrop{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot});
     CHECK(dropTargetAt(layout, section, layout.blocks[3].left + kReach) ==
-          RowDrop{.kind = DropKind::Insert, .index = 3, .joins = Joins::Next});
+          RowDrop{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::NextSlot});
 }
 
 TEST_CASE("a drop at bar 1 goes before or inside a repeat that starts there", "[chord-row-layout]")
@@ -737,8 +737,8 @@ TEST_CASE("a drop at bar 1 goes before or inside a repeat that starts there", "[
     const auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
 
-    CHECK(insertDropAt(layout, kSignRoom * 0.75f) ==
-          RowDrop{.kind = DropKind::Insert, .index = 0, .joins = Joins::Previous});
+    CHECK(insertDropAt(layout, kSignWidth * 0.75f) ==
+          RowDrop{.kind = DropKind::Insert, .index = 0, .segmentSource = SegmentSource::PreviousSlot});
     CHECK(insertDropAt(layout, layout.blocks[0].left + kReach) == RowDrop{.kind = DropKind::Insert, .index = 0});
 }
 
@@ -748,10 +748,10 @@ TEST_CASE("a drop at the section's end goes inside or after a repeat there", "[c
     const auto layout = layoutOf(section);
     const auto end = section.slots.size();
 
-    CHECK(insertDropAt(layout, layout.sectionEnd - kSignRoom * 0.75f) ==
+    CHECK(insertDropAt(layout, layout.sectionEnd - kSignWidth * 0.75f) ==
           RowDrop{.kind = DropKind::Insert, .index = end});
     CHECK(insertDropAt(layout, layout.blocks.back().right() - kReach) ==
-          RowDrop{.kind = DropKind::Insert, .index = end, .joins = Joins::Previous});
+          RowDrop{.kind = DropKind::Insert, .index = end, .segmentSource = SegmentSource::PreviousSlot});
 }
 
 TEST_CASE("the insert marker stands on the side of the sign a drop goes on", "[chord-row-layout]")
@@ -759,9 +759,9 @@ TEST_CASE("the insert marker stands on the side of the sign a drop goes on", "[c
     const auto layout = middleBarsRepeated();
     const auto& sign = layout.signs.front();
 
-    CHECK_THAT(insertX(layout, {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}),
+    CHECK_THAT(insertX(layout, {.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot}),
                WithinAbs(sign.left, kTolerance));
-    CHECK_THAT(insertX(layout, {.kind = DropKind::Insert, .index = 1}), WithinAbs(sign.left + kSignRoom, kTolerance));
+    CHECK_THAT(insertX(layout, {.kind = DropKind::Insert, .index = 1}), WithinAbs(sign.left + kSignWidth, kTolerance));
 }
 
 TEST_CASE("the insert marker for a sign area drop stands outside the sign", "[chord-row-layout]")
@@ -770,9 +770,9 @@ TEST_CASE("the insert marker for a sign area drop stands outside the sign", "[ch
     const auto& start = layout.signs.front();
     const auto& end = layout.signs.back();
 
-    CHECK_THAT(insertX(layout, insertDropAt(layout, start.left + kSignRoom / 2)), WithinAbs(start.left, kTolerance));
-    CHECK_THAT(insertX(layout, insertDropAt(layout, end.left + kSignRoom / 2)),
-               WithinAbs(end.left + kSignRoom, kTolerance));
+    CHECK_THAT(insertX(layout, insertDropAt(layout, start.left + kSignWidth / 2)), WithinAbs(start.left, kTolerance));
+    CHECK_THAT(insertX(layout, insertDropAt(layout, end.left + kSignWidth / 2)),
+               WithinAbs(end.left + kSignWidth, kTolerance));
 }
 
 TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[chord-row-layout]")
@@ -781,8 +781,8 @@ TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[ch
     const auto layout = layoutOf(section);
     const float signLeft = layout.signs.back().left;
 
-    CHECK(slotDropAt(layout, section, 2, signLeft + kSignRoom / 2, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2, .joins = Joins::Next});
+    CHECK(slotDropAt(layout, section, 2, signLeft + kSignWidth / 2, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::NextSlot});
     CHECK_FALSE(slotDropAt(layout, section, 2, layout.blocks[2].right() - kReach, kMoving).has_value());
 }
 
@@ -792,7 +792,7 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
     const auto layout = layoutOf(section);
     const float signLeft = layout.signs.front().left;
 
-    CHECK(slotDropAt(layout, section, 1, signLeft + kSignRoom / 2, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous});
+    CHECK(slotDropAt(layout, section, 1, signLeft + kSignWidth / 2, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});
     CHECK_FALSE(slotDropAt(layout, section, 1, layout.blocks[1].left + kReach, kMoving).has_value());
 }

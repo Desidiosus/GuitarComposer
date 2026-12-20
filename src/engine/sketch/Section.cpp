@@ -19,78 +19,95 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
+#include <variant>
 
 namespace guitarcomposer::sketch
 {
 namespace
 {
 
-enum class Region : std::uint8_t
+namespace segment
 {
-    LeadIn,
-    Body,
-    Ending,
-    Tail
+
+struct BeforeRepeat
+{
+    bool operator==(const BeforeRepeat&) const = default;
 };
 
-struct Place
+struct RepeatBody
 {
-    Region region = Region::Tail;
-    std::size_t ending = 0;
-
-    bool operator==(const Place&) const = default;
+    bool operator==(const RepeatBody&) const = default;
 };
 
-Place placeOf(const Repeat& repeat, const std::size_t index)
+struct RepeatEnding
+{
+    /// Index into Repeat::endings
+    std::size_t index = 0;
+
+    bool operator==(const RepeatEnding&) const = default;
+};
+
+struct AfterRepeat
+{
+    bool operator==(const AfterRepeat&) const = default;
+};
+
+} // namespace segment
+
+using SectionSegment =
+    std::variant<segment::BeforeRepeat, segment::RepeatBody, segment::RepeatEnding, segment::AfterRepeat>;
+
+SectionSegment segmentOf(const Repeat& repeat, const std::size_t index)
 {
     if (index < repeat.startSlot)
     {
-        return {.region = Region::LeadIn};
+        return segment::BeforeRepeat{};
     }
     if (index < repeat.bodyEnd())
     {
-        return {.region = Region::Body};
+        return segment::RepeatBody{};
     }
     for (std::size_t ending = 0; ending < repeat.endings.size(); ++ending)
     {
         if (index < repeat.endingEnd(ending))
         {
-            return {.region = Region::Ending, .ending = ending};
+            return segment::RepeatEnding{.index = ending};
         }
     }
-    return {.region = Region::Tail};
+    return segment::AfterRepeat{};
 }
 
-Place joinedPlace(const Repeat& repeat, const std::size_t index, const Joins joins)
+SectionSegment segmentForInsert(const Repeat& repeat, const std::size_t index, const SegmentSource segmentSource)
 {
-    if (joins == Joins::Next)
+    if (segmentSource == SegmentSource::NextSlot)
     {
-        return placeOf(repeat, index);
+        return segmentOf(repeat, index);
     }
     if (index == 0)
     {
-        return {.region = Region::LeadIn};
+        return segment::BeforeRepeat{};
     }
-    return placeOf(repeat, index - 1);
+    return segmentOf(repeat, index - 1);
 }
 
-std::size_t* slotCountOf(Repeat& repeat, const Place place)
+std::size_t* slotCountOf(Repeat& repeat, const SectionSegment& sectionSegment)
 {
-    switch (place.region)
+    if (std::holds_alternative<segment::BeforeRepeat>(sectionSegment))
     {
-    case Region::LeadIn:
         return &repeat.startSlot;
-    case Region::Body:
+    }
+    if (std::holds_alternative<segment::RepeatBody>(sectionSegment))
+    {
         return &repeat.bodySlotCount;
-    case Region::Ending:
-        return &repeat.endings[place.ending].slotCount;
-    case Region::Tail:
-        return nullptr;
+    }
+    if (const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment))
+    {
+        return &repeat.endings[ending->index].slotCount;
     }
     return nullptr;
 }
 
-bool insertSlot(Section& section, const std::size_t index, ChordSlot slot, const Joins joins)
+bool insertSlot(Section& section, const std::size_t index, ChordSlot slot, const SegmentSource segmentSource)
 {
     if (index > section.slots.size())
     {
@@ -98,7 +115,7 @@ bool insertSlot(Section& section, const std::size_t index, ChordSlot slot, const
     }
     if (section.repeat)
     {
-        if (auto* const count = slotCountOf(*section.repeat, joinedPlace(*section.repeat, index, joins)))
+        if (auto* const count = slotCountOf(*section.repeat, segmentForInsert(*section.repeat, index, segmentSource)))
         {
             ++*count;
         }
@@ -114,21 +131,22 @@ ChordSlot eraseSlot(Section& section, const std::size_t index)
     return erased;
 }
 
-bool isOnlySlot(const Repeat& repeat, const Place place)
+bool isOnlySlot(const Repeat& repeat, const SectionSegment& sectionSegment)
 {
-    if (place.region == Region::Body)
+    if (std::holds_alternative<segment::RepeatBody>(sectionSegment))
     {
         return repeat.bodySlotCount == 1;
     }
-    return place.region == Region::Ending && repeat.endings[place.ending].slotCount == 1;
+    const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment);
+    return ending && repeat.endings[ending->index].slotCount == 1;
 }
 
-void removeRegion(Section& section, const Place place)
+void removeRepeatSegment(Section& section, const SectionSegment& sectionSegment)
 {
     auto& endings = section.repeat->endings;
-    if (place.region == Region::Ending)
+    if (const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment))
     {
-        endings.erase(endings.begin() + static_cast<std::ptrdiff_t>(place.ending));
+        endings.erase(endings.begin() + static_cast<std::ptrdiff_t>(ending->index));
     }
     else
     {
@@ -145,11 +163,11 @@ ChordSlot takeSlot(Section& section, const std::size_t index)
     }
     if (section.repeat)
     {
-        if (const auto place = placeOf(*section.repeat, index); isOnlySlot(*section.repeat, place))
+        if (const auto sectionSegment = segmentOf(*section.repeat, index); isOnlySlot(*section.repeat, sectionSegment))
         {
-            removeRegion(section, place);
+            removeRepeatSegment(section, sectionSegment);
         }
-        else if (auto* const count = slotCountOf(*section.repeat, place))
+        else if (auto* const count = slotCountOf(*section.repeat, sectionSegment))
         {
             --*count;
         }
@@ -159,7 +177,7 @@ ChordSlot takeSlot(Section& section, const std::size_t index)
 
 bool staysInPlace(const Section& section, const std::size_t index)
 {
-    return !section.repeat || isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
+    return !section.repeat || isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
 }
 
 } // namespace
@@ -218,7 +236,7 @@ bool takingLeavesRest(const Section& section, const std::size_t index)
     {
         return false;
     }
-    return isOnlySlot(*section.repeat, placeOf(*section.repeat, index));
+    return isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
 }
 
 bool canInsertSlotFrom(const Section& section, const std::size_t from, const bool copying)
@@ -272,26 +290,26 @@ namespace
 {
 
 bool insertOneBar(Section& section, const std::size_t index, std::optional<SketchChord> chord,
-                  const analysis::Meter& songMeter, const Joins joins)
+                  const analysis::Meter& songMeter, const SegmentSource segmentSource)
 {
     const double lengthBeats = std::min(oneBarAt(section, index, songMeter), kMaxSlotBeats);
     if (isFull(section) || !isValidSlotLength(lengthBeats))
     {
         return false;
     }
-    return insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = lengthBeats}, joins);
+    return insertSlot(section, index, {.chord = std::move(chord), .lengthBeats = lengthBeats}, segmentSource);
 }
 
 } // namespace
 
 bool insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
-                 const Joins joins)
+                 const SegmentSource segmentSource)
 {
-    return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, joins);
+    return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, segmentSource);
 }
 
 std::size_t insertSlots(Section& section, const std::size_t index, const std::span<const ChordSlot> slots,
-                        const Joins joins)
+                        const SegmentSource segmentSource)
 {
     if (index > section.slots.size())
     {
@@ -300,14 +318,15 @@ std::size_t insertSlots(Section& section, const std::size_t index, const std::sp
     const std::size_t fitting = std::min(slots.size(), freeSlots(section));
     for (const auto& slot : slots.first(fitting) | std::views::reverse)
     {
-        insertSlot(section, index, slot, joins);
+        insertSlot(section, index, slot, segmentSource);
     }
     return fitting;
 }
 
-bool insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter, const Joins joins)
+bool insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter,
+                   const SegmentSource segmentSource)
 {
-    return insertOneBar(section, index, std::nullopt, songMeter, joins);
+    return insertOneBar(section, index, std::nullopt, songMeter, segmentSource);
 }
 
 void deleteSlot(Section& section, const std::size_t index)
@@ -324,7 +343,7 @@ namespace
 
 bool isInEnding(const Section& section, const std::size_t index)
 {
-    return section.repeat && placeOf(*section.repeat, index).region == Region::Ending;
+    return section.repeat && std::holds_alternative<segment::RepeatEnding>(segmentOf(*section.repeat, index));
 }
 
 bool isLastSlotAfterRepeat(const Section& section, const std::size_t index)
@@ -353,30 +372,27 @@ std::vector<std::size_t> takeSlots(Section& section, const std::span<const std::
     return removed;
 }
 
-bool isInBody(const Place place)
-{
-    return place.region == Region::Body;
-}
-
 // Signs stand only at the body's ends, so crossing another boundary is no move.
 bool staysInsideOrOutsideBody(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                              const Joins joins)
+                              const SegmentSource segmentSource)
 {
     if (!section.repeat)
     {
         return true;
     }
     const auto& repeat = *section.repeat;
-    const bool intoBody = isInBody(joinedPlace(repeat, to, joins));
-    return std::ranges::all_of(from,
-                               [&](const std::size_t index) { return isInBody(placeOf(repeat, index)) == intoBody; });
+    const bool intoBody = std::holds_alternative<segment::RepeatBody>(segmentForInsert(repeat, to, segmentSource));
+    return std::ranges::all_of(
+        from, [&](const std::size_t index)
+        { return std::holds_alternative<segment::RepeatBody>(segmentOf(repeat, index)) == intoBody; });
 }
 
 bool dropLeavesSlotsInPlace(const Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                            const Joins joins)
+                            const SegmentSource segmentSource)
 {
     const bool contiguous = from.back() - from.front() + 1 == from.size();
-    return contiguous && from.front() <= to && to <= from.back() && staysInsideOrOutsideBody(section, from, to, joins);
+    return contiguous && from.front() <= to && to <= from.back() &&
+           staysInsideOrOutsideBody(section, from, to, segmentSource);
 }
 
 } // namespace
@@ -398,15 +414,16 @@ InsertPoint insertPointAfterTaking(const Section& section, const Section& sectio
     {
         return point;
     }
-    const auto wanted = joinedPlace(*section.repeat, target.index, target.joins);
-    if (joinedPlace(*sectionWithoutMovedSlots.repeat, point.index, point.joins) == wanted)
+    const auto wanted = segmentForInsert(*section.repeat, target.index, target.segmentSource);
+    if (segmentForInsert(*sectionWithoutMovedSlots.repeat, point.index, point.segmentSource) == wanted)
     {
         return point;
     }
-    const auto other = point.joins == Joins::Next ? Joins::Previous : Joins::Next;
-    if (joinedPlace(*sectionWithoutMovedSlots.repeat, point.index, other) == wanted)
+    const auto other =
+        point.segmentSource == SegmentSource::NextSlot ? SegmentSource::PreviousSlot : SegmentSource::NextSlot;
+    if (segmentForInsert(*sectionWithoutMovedSlots.repeat, point.index, other) == wanted)
     {
-        point.joins = other;
+        point.segmentSource = other;
     }
     return point;
 }
@@ -440,7 +457,7 @@ SlotRange pasteSlots(Section& section, const std::optional<std::size_t> after, c
         return {.first = first, .count = insertSlots(section, first, slots)};
     }
     const auto first = *after + 1;
-    return {.first = first, .count = insertSlots(section, first, slots, Joins::Previous)};
+    return {.first = first, .count = insertSlots(section, first, slots, SegmentSource::PreviousSlot)};
 }
 
 void deleteSlots(Section& section, const std::span<const std::size_t> indices)
@@ -483,18 +500,18 @@ void scaleSlots(Section& section, const std::span<const std::size_t> indices, co
 }
 
 std::optional<std::size_t> moveSlots(Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                                     const Joins joins)
+                                     const SegmentSource segmentSource)
 {
     const auto moved = indicesInRange(section, from);
-    if (moved.empty() || dropLeavesSlotsInPlace(section, moved, to, joins))
+    if (moved.empty() || dropLeavesSlotsInPlace(section, moved, to, segmentSource))
     {
         return std::nullopt;
     }
     const auto slots = slotsAt(section, moved);
     auto result = section;
     const auto removed = takeSlots(result, moved);
-    const auto point = insertPointAfterTaking(section, result, removed, {.index = to, .joins = joins});
-    if (insertSlots(result, point.index, slots, point.joins) != slots.size() || result == section)
+    const auto point = insertPointAfterTaking(section, result, removed, {.index = to, .segmentSource = segmentSource});
+    if (insertSlots(result, point.index, slots, point.segmentSource) != slots.size() || result == section)
     {
         return std::nullopt;
     }
@@ -516,18 +533,18 @@ bool canInsertSlotsFrom(const Section& section, const std::span<const std::size_
 }
 
 std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                                     const Joins joins)
+                                     const SegmentSource segmentSource)
 {
     const auto slots = slotsAt(section, from);
     if (slots.empty() || !canInsertSlotsFrom(section, from, true) ||
-        insertSlots(section, to, slots, joins) != slots.size())
+        insertSlots(section, to, slots, segmentSource) != slots.size())
     {
         return std::nullopt;
     }
     return to;
 }
 
-bool moveSlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
+bool moveSlot(Section& section, const std::size_t from, const std::size_t to, const SegmentSource segmentSource)
 {
     if (from >= section.slots.size())
     {
@@ -546,16 +563,16 @@ bool moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     {
         return false;
     }
-    return insertSlot(section, to, takeSlot(section, from), joins);
+    return insertSlot(section, to, takeSlot(section, from), segmentSource);
 }
 
-bool copySlot(Section& section, const std::size_t from, const std::size_t to, const Joins joins)
+bool copySlot(Section& section, const std::size_t from, const std::size_t to, const SegmentSource segmentSource)
 {
     if (from >= section.slots.size() || !canInsertSlotFrom(section, from, true))
     {
         return false;
     }
-    return insertSlot(section, to, section.slots[from], joins);
+    return insertSlot(section, to, section.slots[from], segmentSource);
 }
 
 std::optional<std::size_t> moveSlotOnto(Section& section, const std::size_t from, const std::size_t to)

@@ -332,7 +332,7 @@ MidiImporter::Callbacks SketchView::importerCallbacks()
                 [this](const RowDrop drop, const std::vector<sketch::ChordSlot>& slots, const std::size_t leftOut)
             {
                 editSection(kImportMidiStep, [&](sketch::Section& section)
-                            { return sketch::insertSlots(section, drop.index, slots, drop.joins); });
+                            { return sketch::insertSlots(section, drop.index, slots, drop.segmentSource); });
                 reportLeftOut(leftOut);
             }};
 }

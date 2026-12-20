@@ -94,12 +94,12 @@ bool isReplacedAt(const ChordRowLayout& layout, const sketch::Section& section, 
 
 bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x)
 {
-    return x >= sign.left && x < sign.left + layout.signRoom;
+    return x >= sign.left && x < sign.left + layout.signWidth;
 }
 
-sketch::Joins outsideSegmentSource(const RowSign& sign)
+sketch::SegmentSource outsideSegmentSource(const RowSign& sign)
 {
-    return sign.kind == SignKind::RepeatStart ? sketch::Joins::Previous : sketch::Joins::Next;
+    return sign.kind == SignKind::RepeatStart ? sketch::SegmentSource::PreviousSlot : sketch::SegmentSource::NextSlot;
 }
 
 std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
@@ -112,7 +112,7 @@ std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float 
 bool changesSection(const sketch::Section& section, const std::size_t from, const RowDrop drop)
 {
     auto moved = section;
-    return sketch::moveSlot(moved, from, drop.index, drop.joins) && moved != section;
+    return sketch::moveSlot(moved, from, drop.index, drop.segmentSource) && moved != section;
 }
 
 bool eitherIsRest(const sketch::Section& section, const std::size_t first, const std::size_t second)
@@ -141,7 +141,7 @@ float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
 bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
 {
     return std::ranges::any_of(layout.signs, [&layout, x](const RowSign& sign)
-                               { return math::almostEqual(sign.left + layout.signRoom, x); });
+                               { return math::almostEqual(sign.left + layout.signWidth, x); });
 }
 
 ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter,
@@ -149,11 +149,11 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
 {
     ChordRowLayout layout;
     layout.beatWidth = scale.beatWidth;
-    layout.signRoom = scale.signRoom;
+    layout.signWidth = scale.signWidth;
     layout.signs = repeatSigns(section);
     for (auto& sign : layout.signs)
     {
-        sign.left = xAt(layout, sign.beats) - layout.signRoom;
+        sign.left = xAt(layout, sign.beats) - layout.signWidth;
     }
     for (std::size_t index = 0; index < section.slots.size(); ++index)
     {
@@ -176,7 +176,7 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
 
 double beatsAt(const ChordRowLayout& layout, const float x)
 {
-    float rooms = 0.0f;
+    float signWidths = 0.0f;
     for (const auto& sign : layout.signs)
     {
         if (x < sign.left)
@@ -187,16 +187,16 @@ double beatsAt(const ChordRowLayout& layout, const float x)
         {
             return sign.beats;
         }
-        rooms += layout.signRoom;
+        signWidths += layout.signWidth;
     }
-    return (x - rooms) / layout.beatWidth;
+    return (x - signWidths) / layout.beatWidth;
 }
 
 float xAt(const ChordRowLayout& layout, const double beats)
 {
     const auto signsUpTo = std::ranges::count_if(layout.signs, [beats](const RowSign& sign)
                                                  { return sign.beats <= beats + analysis::kBeatTolerance; });
-    return xOf(beats, layout.beatWidth) + static_cast<float>(signsUpTo) * layout.signRoom;
+    return xOf(beats, layout.beatWidth) + static_cast<float>(signsUpTo) * layout.signWidth;
 }
 
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left, const float right)
@@ -255,20 +255,21 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
 {
     if (const auto sign = signWithAreaAt(layout, x))
     {
-        return {.kind = DropKind::Insert, .index = sign->boundary, .joins = outsideSegmentSource(*sign)};
+        return {.kind = DropKind::Insert, .index = sign->boundary, .segmentSource = outsideSegmentSource(*sign)};
     }
     const auto boundary = nearestBoundary(layout, 0, layout.blocks.size() + 1, x);
     const auto sign = signAt(layout, boundary);
     const bool beforeSign = sign && x < sign->left;
     return {.kind = DropKind::Insert,
             .index = boundary,
-            .joins = beforeSign ? sketch::Joins::Previous : sketch::Joins::Next};
+            .segmentSource = beforeSign ? sketch::SegmentSource::PreviousSlot : sketch::SegmentSource::NextSlot};
 }
 
 float insertX(const ChordRowLayout& layout, const RowDrop drop)
 {
     const auto sign = signAt(layout, drop.index);
-    return sign && drop.joins == sketch::Joins::Previous ? sign->left : boundaryX(layout, drop.index);
+    return sign && drop.segmentSource == sketch::SegmentSource::PreviousSlot ? sign->left
+                                                                             : boundaryX(layout, drop.index);
 }
 
 RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
@@ -293,9 +294,9 @@ std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Se
         return drop;
     }
     const auto insert = insertDropAt(layout, x);
-    const auto point =
-        sketch::insertPointForMove(section, std::array{from}, {.index = insert.index, .joins = insert.joins});
-    const RowDrop target{.kind = DropKind::Insert, .index = point.index, .joins = point.joins};
+    const auto point = sketch::insertPointForMove(section, std::array{from},
+                                                  {.index = insert.index, .segmentSource = insert.segmentSource});
+    const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
     return target.index == from && !changesSection(section, from, target) ? std::nullopt : std::optional(target);
 }
 

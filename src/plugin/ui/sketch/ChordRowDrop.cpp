@@ -95,7 +95,7 @@ float ChordRow::signOffsetX(const RowSign& sign) const
     {
         return 0.0f;
     }
-    return drop->joins == sketch::Joins::Previous ? kGapSpread : -kGapSpread;
+    return drop->segmentSource == sketch::SegmentSource::PreviousSlot ? kHoveredGapOffset : -kHoveredGapOffset;
 }
 
 std::optional<std::size_t> ChordRow::replacedSlot() const

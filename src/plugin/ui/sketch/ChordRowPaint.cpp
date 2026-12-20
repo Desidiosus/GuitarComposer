@@ -49,7 +49,7 @@ struct SignSizes
     float lineInset = 0.0f;
     float dotSpacing = 0.0f;
 
-    [[nodiscard]] float width() const { return thick + gap + thin + gap + dot; }
+    [[nodiscard]] float glyphWidth() const { return thick + gap + thin + gap + dot; }
 };
 
 SignSizes signSizesOf(const juce::Component& component)
@@ -354,7 +354,7 @@ void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> 
     g.setColour(paletteOf(*this).bone);
     for (const auto& sign : layout.signs)
     {
-        const auto left = sign.left + (layout.signRoom - sizes.width()) / 2 + signOffsetX(sign);
+        const auto left = sign.left + (layout.signWidth - sizes.glyphWidth()) / 2 + signOffsetX(sign);
         const auto parts = signPartsOf(sign.kind, left, sizes);
         fillLaneLine(g, pixels, linesLane, parts.thickLeft, sizes.thick);
         fillLaneLine(g, pixels, linesLane, parts.thinLeft, sizes.thin);

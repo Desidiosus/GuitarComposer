@@ -486,43 +486,43 @@ TEST_CASE("deleting the rest left in the body removes the repeat", "[sketch]")
     CHECK_FALSE(section.repeat.has_value());
 }
 
-TEST_CASE("a chord inserted at the start sign joins the side it is given", "[sketch]")
+TEST_CASE("a chord inserted at the start sign takes the segment it is given", "[sketch]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                            .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
     Section before = original;
     Section inside = original;
 
-    insertChord(before, 1, sketchChord("Am"), kCommonTime, Joins::Previous);
-    insertChord(inside, 1, sketchChord("Am"), kCommonTime, Joins::Next);
+    insertChord(before, 1, sketchChord("Am"), kCommonTime, SegmentSource::PreviousSlot);
+    insertChord(inside, 1, sketchChord("Am"), kCommonTime, SegmentSource::NextSlot);
 
     CHECK(before.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
     CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
 }
 
-TEST_CASE("a chord inserted at the end sign joins the side it is given", "[sketch]")
+TEST_CASE("a chord inserted at the end sign takes the segment it is given", "[sketch]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                            .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
     Section inside = original;
     Section after = original;
 
-    insertChord(inside, 2, sketchChord("Am"), kCommonTime, Joins::Previous);
-    insertChord(after, 2, sketchChord("Am"), kCommonTime, Joins::Next);
+    insertChord(inside, 2, sketchChord("Am"), kCommonTime, SegmentSource::PreviousSlot);
+    insertChord(after, 2, sketchChord("Am"), kCommonTime, SegmentSource::NextSlot);
 
     CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
     CHECK(after.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
 }
 
-TEST_CASE("a rest inserted between endings joins the side it is given", "[sketch]")
+TEST_CASE("a rest inserted between endings takes the segment it is given", "[sketch]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("D", kCommonTimeBar)},
                            .repeat = Repeat{.endings = {ending(1, {1}), ending(1, {2})}}};
     Section first = original;
     Section second = original;
 
-    insertNoChord(first, 2, kCommonTime, Joins::Previous);
-    insertNoChord(second, 2, kCommonTime, Joins::Next);
+    insertNoChord(first, 2, kCommonTime, SegmentSource::PreviousSlot);
+    insertNoChord(second, 2, kCommonTime, SegmentSource::NextSlot);
 
     CHECK(first.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
     CHECK(second.repeat->endings == std::vector{ending(1, {1}), ending(2, {2})});
@@ -573,7 +573,7 @@ TEST_CASE("dropping a chord on its own place keeps the repeat", "[sketch]")
     Section second = twoChordBody;
 
     moveSlot(first, 0, 0);
-    moveSlot(second, 1, 1, Joins::Previous);
+    moveSlot(second, 1, 1, SegmentSource::PreviousSlot);
 
     CHECK(first == loneBody);
     CHECK(second == twoChordBody);
@@ -588,7 +588,7 @@ TEST_CASE("dropping the only slot of a body or ending on its own place keeps it"
     Section rest = restEnding;
 
     moveSlot(body, 0, 0);
-    moveSlot(rest, 1, 1, Joins::Previous);
+    moveSlot(rest, 1, 1, SegmentSource::PreviousSlot);
 
     CHECK(body == loneBody);
     CHECK(rest == restEnding);
@@ -599,7 +599,7 @@ TEST_CASE("dropping a chord past the end sign moves it out of the body", "[sketc
     Section section{.slots = {slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)},
                     .repeat = Repeat{.bodySlotCount = 2}};
 
-    moveSlot(section, 1, 1, Joins::Next);
+    moveSlot(section, 1, 1, SegmentSource::NextSlot);
 
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBar), slot("G", kCommonTimeBar)});
     CHECK(section.repeat == Repeat{.bodySlotCount = 1});
@@ -1027,7 +1027,8 @@ TEST_CASE("chords across a repeat's end dropped inside its sign grow the body", 
     const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
     auto section = withRepeat(fourChords(), repeat);
 
-    REQUIRE(moveSlots(section, std::vector<std::size_t>{2, 3}, repeat.bodyEnd(), Joins::Previous).has_value());
+    REQUIRE(
+        moveSlots(section, std::vector<std::size_t>{2, 3}, repeat.bodyEnd(), SegmentSource::PreviousSlot).has_value());
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
@@ -1037,7 +1038,7 @@ TEST_CASE("chords across a repeat's start dropped at their start stay before it"
 {
     auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
 
-    CHECK(moveSlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot, Joins::Next) == kFirstSlot);
+    CHECK(moveSlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot, SegmentSource::NextSlot) == kFirstSlot);
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
@@ -1065,15 +1066,15 @@ TEST_CASE("copying more chords than fit changes nothing", "[sketch]")
     CHECK(section == original);
 }
 
-TEST_CASE("chords copied to a repeat's end sign join the side they are given", "[sketch]")
+TEST_CASE("chords copied to a repeat's end sign take the segment they are given", "[sketch]")
 {
     const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
     const std::vector<std::size_t> copied{0, 3};
     auto inside = withRepeat(fourChords(), repeat);
     auto after = inside;
 
-    CHECK(copySlots(inside, copied, repeat.bodyEnd(), Joins::Previous) == repeat.bodyEnd());
-    CHECK(copySlots(after, copied, repeat.bodyEnd(), Joins::Next) == repeat.bodyEnd());
+    CHECK(copySlots(inside, copied, repeat.bodyEnd(), SegmentSource::PreviousSlot) == repeat.bodyEnd());
+    CHECK(copySlots(after, copied, repeat.bodyEnd(), SegmentSource::NextSlot) == repeat.bodyEnd());
 
     CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
     CHECK(after.repeat == repeat);
