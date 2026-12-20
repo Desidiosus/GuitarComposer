@@ -9,6 +9,7 @@
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordSelection.h"
 #include "plugin/sketch/ChordText.h"
+#include "plugin/ui/Hint.h"
 #include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/components/NumeralPaint.h"
 #include "plugin/ui/sketch/ChordColours.h"
@@ -137,6 +138,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::vector<std::size_t> removedIfMoved{};
         float liftOffset = 0.0f;
         std::optional<RowDrop> drop{};
+        /// Counted before the dragged chords are taken out
+        std::optional<RowDrop> insertUnderPointer{};
         bool copying = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<Landing> landing{};
@@ -198,6 +201,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] juce::Rectangle<float> insertButtonBounds(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     [[nodiscard]] Hover dropHoverAt(float x, IncomingDrag incomingDrag) const;
+    [[nodiscard]] std::optional<Hint> signDropHint() const;
+    [[nodiscard]] std::optional<Hint> signDropHintForRowDrag() const;
+    [[nodiscard]] std::optional<Hint> signDropHintForIncomingDrag() const;
     [[nodiscard]] std::optional<RowDrop> hoveredGapDrop() const;
     [[nodiscard]] float signOffsetX(const RowSign& sign) const;
     void refreshHover();

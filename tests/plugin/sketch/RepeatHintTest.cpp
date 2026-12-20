@@ -43,21 +43,28 @@ Section sectionOf(const std::vector<Written>& written)
     return section;
 }
 
-std::string hintFor(const std::vector<Written>& written, const std::vector<std::size_t>& selected,
-                    const std::optional<Repeat>& repeat = {}, const bool playing = kStopped)
+std::vector<SlotText> labelsOf(const std::vector<Written>& written)
 {
-    auto section = sectionOf(written);
-    section.repeat = repeat;
     std::vector<SlotText> texts;
     for (const auto& each : written)
     {
         texts.push_back({.label = std::string(each.label), .numeral = {}});
     }
-    return repeatHint(section, kCommonTime, selected, texts, playing);
+    return texts;
+}
+
+std::string hintFor(const std::vector<Written>& written, const std::vector<std::size_t>& selected,
+                    const std::optional<Repeat>& repeat = {}, const bool playing = kStopped)
+{
+    auto section = sectionOf(written);
+    section.repeat = repeat;
+    return repeatHint(section, kCommonTime, selected, labelsOf(written), playing);
 }
 
 const std::vector<Written> kFourBars{{"Em"}, {"C"}, {"G"}, {"D"}};
 const Repeat kFirstTwoBars{.startSlot = 0, .bodySlotCount = 2, .passCount = kFourPasses};
+const Repeat kMiddleBars{.startSlot = 1, .bodySlotCount = 2};
+constexpr std::string_view kAddAction = "Drop it to add it";
 
 } // namespace
 
@@ -126,4 +133,66 @@ TEST_CASE("the repeat hint warns that a moved repeat loses its endings", "[repea
         .startSlot = 0, .bodySlotCount = 1, .passCount = kMinPassCount, .endings = {ending(1, {1}), ending(1, {2})}};
     CHECK(hintFor(kFourBars, {3}, withEndings) ==
           "Moves the repeat to the selected chords. It still plays 2 times. Its endings go.");
+}
+
+TEST_CASE("a drop before the start sign is added before the repeat", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 1, .joins = Joins::Previous}, kAddAction,
+                         {}) == "Drop it to add it before the repeat.");
+}
+
+TEST_CASE("a drop after the start sign names the chord it goes before", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars), {.kind = DropKind::Insert, .index = 1}, kAddAction, {}) ==
+          "Drop it to add it inside the repeat, before C.");
+}
+
+TEST_CASE("a drop before the end sign names the chord it goes after", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, kAddAction,
+                         {}) == "Drop it to add it inside the repeat, after G.");
+}
+
+TEST_CASE("a drop after the end sign is added after the repeat", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars), {.kind = DropKind::Insert, .index = 3}, kAddAction, {}) ==
+          "Drop it to add it after the repeat.");
+}
+
+TEST_CASE("a moved chord is not named as its own neighbour", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 3, .joins = Joins::Previous}, "Drop it to move it",
+                         std::vector<std::size_t>{2}) == "Drop it to move it inside the repeat, after C.");
+}
+
+TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hint]")
+{
+    const Repeat oneChordWithEndings{
+        .startSlot = 1, .bodySlotCount = 1, .passCount = kMinPassCount, .endings = {ending(1, {1}), ending(1, {2})}};
+    const auto repeated = withRepeat(sectionOf(kFourBars), oneChordWithEndings);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 2, .joins = Joins::Previous}, "Drop it to move it",
+                         std::vector<std::size_t>{1}) == "Drop it to move it inside the repeat, after the rest.");
+}
+
+TEST_CASE("a drop away from the signs has no repeat hint", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK_FALSE(repeatDropHint(repeated, labelsOf(kFourBars), {.kind = DropKind::Insert, .index = 2}, kAddAction, {})
+                    .has_value());
 }

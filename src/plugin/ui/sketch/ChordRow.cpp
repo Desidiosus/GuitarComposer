@@ -7,10 +7,12 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/sketch/ChordRowHint.h"
 #include "plugin/ui/sketch/ChordRowStyle.h"
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -19,7 +21,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kHintLabel = "Chords";
 constexpr auto kRowHint =
     "Click a chord to hear it. Ctrl+click or Shift+click to select more. Press Enter or "
     "right-click to type a new one. Drag to move it. Alt-drag to copy it or replace another chord.";
@@ -51,7 +52,7 @@ RowDrop insertAt(const std::size_t boundary)
 
 Hint severalHint(const std::size_t count, const char* text)
 {
-    return {.label = countText(count, "chord"), .text = text};
+    return {.label = chordsLabel(count), .text = text};
 }
 
 Hint hoverHint(const RowTarget& target, const std::vector<SlotText>& slotTexts, const ChordSelection& selection)
@@ -371,6 +372,11 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
+    if (const auto hint = signDropHint())
+    {
+        setHint(*this, *hint);
+        return;
+    }
     if (drag_.kind == DragKind::Move && drag_.isSeveral())
     {
         setHint(*this, severalHint(drag_.dragged.size(), kSeveralDraggedHint));
@@ -640,12 +646,16 @@ std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
 void ChordRow::updateDrop(const float x, const bool copying)
 {
     const auto drop = dropAt(x, copying);
-    if (drop != drag_.drop || copying != drag_.copying)
+    const auto insertUnderPointer =
+        drop && drop->kind == DropKind::Insert ? std::optional(insertDropAt(layout_, x)) : std::nullopt;
+    if (drop != drag_.drop || insertUnderPointer != drag_.insertUnderPointer || copying != drag_.copying)
     {
         drag_.drop = drop;
+        drag_.insertUnderPointer = insertUnderPointer;
         drag_.copying = copying;
         updateLanding();
         updateCursor();
+        showHint();
     }
 }
 

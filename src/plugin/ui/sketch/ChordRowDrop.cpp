@@ -1,15 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/MidiFileImport.h"
+#include "plugin/sketch/RepeatHint.h"
 #include "plugin/sketch/ScaleChips.h"
+#include "plugin/ui/Hint.h"
 #include "plugin/ui/sketch/ChordRow.h"
+#include "plugin/ui/sketch/ChordRowHint.h"
 #include "plugin/ui/sketch/ChordRowStyle.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 
 namespace guitarcomposer::plugin
 {
+
+namespace
+{
+
+constexpr std::string_view kAddChordAction = "Drop it to add it";
+constexpr std::string_view kAddFileAction = "Drop it to add its chords";
+
+std::string dragAction(const std::size_t count, const bool copying)
+{
+    const auto verb = copying ? "copy" : "move";
+    return count > 1 ? std::format("Drop them to {} them", verb) : std::format("Drop it to {} it", verb);
+}
+
+std::optional<Hint> hintWith(const juce::String& label, const std::optional<std::string>& text)
+{
+    return text.transform([&label](const std::string& words) { return Hint{.label = label, .text = textOf(words)}; });
+}
+
+} // namespace
 
 ChordRow::Hover ChordRow::dropHoverAt(const float x, const IncomingDrag incomingDrag) const
 {
@@ -25,6 +51,36 @@ ChordRow::Hover ChordRow::dropHoverAt(const float x, const IncomingDrag incoming
         return {.target = {.hit = RowHit::Ghost, .index = drop.index}, .offered = {}, .incomingDrag = incomingDrag};
     }
     return {.target = {.hit = RowHit::Gap, .index = drop.index}, .offered = drop, .incomingDrag = incomingDrag};
+}
+
+std::optional<Hint> ChordRow::signDropHint() const
+{
+    return drag_.kind == DragKind::Move ? signDropHintForRowDrag() : signDropHintForIncomingDrag();
+}
+
+std::optional<Hint> ChordRow::signDropHintForRowDrag() const
+{
+    if (!drag_.insertUnderPointer)
+    {
+        return std::nullopt;
+    }
+    const auto count = drag_.dragged.size();
+    const auto action = dragAction(count, drag_.copying);
+    const auto text = repeatDropHint(model_.section, model_.slotTexts, *drag_.insertUnderPointer, action,
+                                     drag_.copying ? std::span<const std::size_t>{} : drag_.dragged);
+    return hintWith(chordsLabel(count), text);
+}
+
+std::optional<Hint> ChordRow::signDropHintForIncomingDrag() const
+{
+    const auto& offered = hover_.offered;
+    if (hover_.incomingDrag == IncomingDrag::None || !offered)
+    {
+        return std::nullopt;
+    }
+    const auto action = hover_.incomingDrag == IncomingDrag::MidiFile ? kAddFileAction : kAddChordAction;
+    const auto text = repeatDropHint(model_.section, model_.slotTexts, *offered, action, {});
+    return hintWith(kHintLabel, text);
 }
 
 std::optional<RowDrop> ChordRow::hoveredGapDrop() const
