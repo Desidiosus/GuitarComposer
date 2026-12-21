@@ -30,6 +30,8 @@ class Chord
 
     [[nodiscard]] Chord withBass(std::optional<Note> bass) const;
     [[nodiscard]] Chord withoutBass() const;
+    /// A bass from outside the chord stays, as in C/D.
+    [[nodiscard]] Chord withoutInversion() const;
     [[nodiscard]] Chord transposed(Interval interval) const;
 
     bool operator==(const Chord&) const = default;

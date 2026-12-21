@@ -2,6 +2,7 @@
 #pragma once
 
 #include "TestHelpers.h"
+#include "engine/guitar/ChordLibrary.h"
 #include "engine/guitar/CommonShapes.h"
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
@@ -14,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace testdata
 {
@@ -76,6 +78,27 @@ inline std::optional<guitarcomposer::theory::ChordName> notesName(const guitarco
 {
     return guitarcomposer::theory::nameNotes(guitarcomposer::theory::NoteInput::fromMidi(shape.midiNotes(tuning, capo)),
                                              shippedCatalogue(), {}, {});
+}
+
+inline guitarcomposer::guitar::LibraryContext libraryContext(const guitarcomposer::guitar::Profile& profile = {})
+{
+    guitarcomposer::guitar::LibraryContext context;
+    context.catalogue = &shippedCatalogue();
+    context.library = &shippedShapes();
+    context.profile = profile;
+    return context;
+}
+
+inline std::vector<guitarcomposer::guitar::LibraryEntry>
+standardEntries(const guitarcomposer::guitar::LibraryContext& context)
+{
+    return guitarcomposer::guitar::libraryEntries(context, shippedCommonShapes().standard());
+}
+
+inline const std::vector<guitarcomposer::guitar::LibraryEntry>& defaultEntries()
+{
+    static const auto kEntries = standardEntries(libraryContext());
+    return kEntries;
 }
 
 inline std::string shapesJson(const std::string& entries)

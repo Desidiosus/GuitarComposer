@@ -10,6 +10,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/chords/Chord.h"
 #include "engine/theory/chords/ChordGroups.h"
+#include "engine/theory/chords/ChordTones.h"
 
 #include <cstdint>
 #include <optional>
@@ -53,6 +54,10 @@ struct LibraryEntry
 /// \p shape has no open strings. Returns 'C', 'A', 'G', 'E' or 'D', or nothing when no family puts the root on
 /// \p rootString.
 std::optional<char> cagedFamily(const Shape& shape, std::int32_t rootString);
+
+std::optional<char> cagedFamilyForRoot(const Shape& shape, std::int32_t rootPitchClass, const LibraryContext& context);
+
+Fingering fingeringFor(const Shape& shape, const ShapeId& id, const ShapeLibrary& library);
 
 std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const CommonShapeList& common);
 
@@ -101,6 +106,12 @@ struct LibraryFilter
 
     bool operator==(const LibraryFilter&) const = default;
 };
+
+/// The lowest move inside \p position for a movable entry, and 0 for any other entry.
+std::optional<std::int32_t> moveForEntry(const LibraryEntry& entry, const theory::ChordTones& tones,
+                                         NeckPosition position, const LibraryContext& context);
+
+bool isBuiltOnRootAfterMove(const LibraryEntry& entry, std::int32_t distance, std::int32_t rootPitchClass);
 
 struct LibraryCard
 {

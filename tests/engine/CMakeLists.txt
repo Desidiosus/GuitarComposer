@@ -43,6 +43,7 @@ add_executable(guitarcomposer_engine_tests
         guitar/shapes/ShapeLibraryTest.cpp
         guitar/CommonShapesTest.cpp
         guitar/ChordLibraryTest.cpp
+        guitar/ChordShapesTest.cpp
         guitar/shapes/ShapeGeneratorTest.cpp
         guitar/CapoSuggestionTest.cpp
         guitar/VoicingTest.cpp)

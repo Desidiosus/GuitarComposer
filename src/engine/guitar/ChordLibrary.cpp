@@ -67,11 +67,6 @@ constexpr std::int32_t kPlainTriadHighestFret = 5;
 constexpr std::int32_t kFirstToMiddleFret = 5;
 constexpr std::int32_t kMiddleToHighFret = 9;
 
-Fingering fingeringFor(const Shape& shape, const ShapeId& id, const ShapeLibrary& library)
-{
-    return storedOrFingered(shape, library.fingeringFor(id), kHandFingers).value_or(Fingering{});
-}
-
 double shapeDifficulty(const Shape& shape, const Fingering& fingering)
 {
     return shapeDifficulty(shape, fingering, RankingWeights{});
@@ -110,13 +105,10 @@ std::string qualityName(const theory::ChordQuality& quality, const theory::Displ
     return symbol.empty() ? kMajorWord : symbol;
 }
 
-std::optional<std::int32_t> rootString(const LibraryEntry& entry, const LibraryContext& context)
+std::optional<std::int32_t> rootString(const Shape& shape, const std::int32_t rootPitchClass,
+                                       const LibraryContext& context)
 {
-    if (!entry.chord)
-    {
-        return std::nullopt;
-    }
-    const auto strings = entry.shape.stringsPlaying(entry.chord->root().pitchClass(), context.profile);
+    const auto strings = shape.stringsPlaying(rootPitchClass, context.profile);
     return strings.empty() ? std::nullopt : std::optional{strings.front()};
 }
 
@@ -132,13 +124,17 @@ std::optional<char> familyOf(const Shape& shape, const std::int32_t rootString, 
 
 std::optional<std::string> movableName(const LibraryEntry& entry, const LibraryContext& context)
 {
-    const auto root = rootString(entry, context);
-    if (!root || entry.quality == nullptr)
+    if (!entry.chord || entry.quality == nullptr)
+    {
+        return std::nullopt;
+    }
+    const auto lowestRootString = rootString(entry.shape, entry.chord->root().pitchClass(), context);
+    if (!lowestRootString)
     {
         return std::nullopt;
     }
     const auto quality = qualityName(*entry.quality, context.options);
-    if (const auto family = familyOf(entry.shape, *root, context))
+    if (const auto family = familyOf(entry.shape, *lowestRootString, context))
     {
         return std::string(1, *family) + "-shape " + quality;
     }
@@ -237,8 +233,8 @@ ListRank openRank(const LibraryEntry& entry, const LibraryContext& context)
 
 std::int32_t familyRank(const LibraryEntry& entry, const LibraryContext& context)
 {
-    const auto root = rootString(entry, context);
-    const auto family = root ? familyOf(entry.shape, *root, context) : std::nullopt;
+    const auto family =
+        entry.chord ? cagedFamilyForRoot(entry.shape, entry.chord->root().pitchClass(), context) : std::nullopt;
     const auto position = std::ranges::find(kFamilyOrder, family.value_or('\0'));
     return static_cast<std::int32_t>(std::distance(kFamilyOrder.begin(), position));
 }
@@ -435,9 +431,8 @@ std::optional<std::int32_t> moveForChord(const Shape& shape, const theory::Chord
 std::optional<std::int32_t> moveToRoot(const LibraryEntry& entry, const std::int32_t rootPitchClass,
                                        const NeckPosition position, const LibraryContext& context)
 {
-    const auto entryRoot = entry.chord->root().pitchClass();
     return firstMove(entry.shape, position, context, [&](const std::int32_t distance)
-                     { return theory::pitchClassOf(entryRoot + distance) == rootPitchClass; });
+                     { return isBuiltOnRootAfterMove(entry, distance, rootPitchClass); });
 }
 
 LibraryCard cardAsListed(const LibraryEntry& entry)
@@ -491,21 +486,11 @@ std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const
 std::optional<LibraryCard> cardForChord(const LibraryEntry& entry, const NamedChord& searched,
                                         const NeckPosition position, const LibraryContext& context)
 {
-    if (entry.category != ShapeCategory::Movable)
-    {
-        if (!playsNotes(entry.shape, searched.chordTones, context.profile))
-        {
-            return std::nullopt;
-        }
-        auto card = cardAsListed(entry);
-        card.name = nameAsSearched(entry.shape, searched, context);
-        return card;
-    }
-    return moveForChord(entry.shape, searched.chordTones, position, context)
+    return moveForEntry(entry, searched.chordTones, position, context)
         .transform(
             [&](const std::int32_t distance)
             {
-                auto card = movedCard(entry, distance);
+                auto card = entry.category == ShapeCategory::Movable ? movedCard(entry, distance) : cardAsListed(entry);
                 card.name = nameAsSearched(card.shape, searched, context);
                 return card;
             });
@@ -730,6 +715,18 @@ std::optional<char> cagedFamily(const Shape& shape, const std::int32_t rootStrin
     return position->family;
 }
 
+std::optional<char> cagedFamilyForRoot(const Shape& shape, const std::int32_t rootPitchClass,
+                                       const LibraryContext& context)
+{
+    const auto lowestRootString = rootString(shape, rootPitchClass, context);
+    return lowestRootString ? familyOf(shape, *lowestRootString, context) : std::nullopt;
+}
+
+Fingering fingeringFor(const Shape& shape, const ShapeId& id, const ShapeLibrary& library)
+{
+    return storedOrFingered(shape, library.fingeringFor(id), kHandFingers).value_or(Fingering{});
+}
+
 std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const CommonShapeList& common)
 {
     std::set<ShapeId> listed;
@@ -792,6 +789,21 @@ std::optional<theory::Chord> searchedChord(const std::string_view search)
 bool playsChord(const Shape& shape, const theory::Chord& chord, const LibraryContext& context)
 {
     return playsNotes(shape, theory::chordTones(chord, context.catalogue), context.profile);
+}
+
+std::optional<std::int32_t> moveForEntry(const LibraryEntry& entry, const theory::ChordTones& tones,
+                                         const NeckPosition position, const LibraryContext& context)
+{
+    if (entry.category != ShapeCategory::Movable)
+    {
+        return playsNotes(entry.shape, tones, context.profile) ? std::optional(0) : std::nullopt;
+    }
+    return moveForChord(entry.shape, tones, position, context);
+}
+
+bool isBuiltOnRootAfterMove(const LibraryEntry& entry, const std::int32_t distance, const std::int32_t rootPitchClass)
+{
+    return entry.chord && theory::pitchClassOf(entry.chord->root().pitchClass() + distance) == rootPitchClass;
 }
 
 std::vector<LibraryEntry> generatedEntries(const theory::Chord& chord, const LibraryContext& context)

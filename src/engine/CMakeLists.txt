@@ -44,6 +44,7 @@ add_library(guitarcomposer_engine STATIC
         guitar/shapes/ShapeLibrary.cpp
         guitar/CommonShapes.cpp
         guitar/ChordLibrary.cpp
+        guitar/ChordShapes.cpp
         guitar/shapes/Ranking.cpp
         guitar/shapes/ShapeGenerator.cpp
         guitar/CapoSuggestion.cpp

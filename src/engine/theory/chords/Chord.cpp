@@ -76,6 +76,12 @@ Chord Chord::withoutBass() const
     return {root_, formula_};
 }
 
+Chord Chord::withoutInversion() const
+{
+    auto rootPosition = withoutBass();
+    return rootPosition.pitchClasses().contains(bassPitchClass()) ? rootPosition : *this;
+}
+
 Chord Chord::transposed(const Interval interval) const
 {
     const auto bass = bass_.transform([&](const Note note) { return transpose(note, interval); });

@@ -69,25 +69,6 @@ constexpr std::int32_t kSmallHandSpan = 3;
 constexpr std::int32_t kPlainTriadHighestFret = 5;
 const Shape kHighOpenAShape{{-1, 0, 7, 9, 10, 9}};
 
-LibraryContext standardContext()
-{
-    LibraryContext context;
-    context.catalogue = &shippedCatalogue();
-    context.library = &shippedShapes();
-    return context;
-}
-
-std::vector<LibraryEntry> standardEntries(const LibraryContext& context)
-{
-    return libraryEntries(context, shippedCommonShapes().standard());
-}
-
-const std::vector<LibraryEntry>& defaultEntries()
-{
-    static const auto kEntries = standardEntries(standardContext());
-    return kEntries;
-}
-
 const Shape kOneFrettedNoteShape{{3, -1, 0, 0, 0, 0}};
 
 std::vector<const LibraryEntry*> entriesWhere(const std::vector<LibraryEntry>& entries,
@@ -139,7 +120,7 @@ ShapeLibrary libraryHolding(const Shape& shape, const std::string& tuningId)
 
 std::vector<LibraryEntry> entriesFromLibraryOnly(const ShapeLibrary& library, const Tuning& tuning)
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.library = &library;
     context.profile.tuning = tuning;
     return libraryEntries(context, CommonShapeList{.tuning = tuning, .shapes = {}});
@@ -189,7 +170,7 @@ bool hasMovedCardWithId(const std::vector<LibraryCard>& cards, const Shape& shap
 
 std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const KnownShapes& known = {})
 {
-    return libraryCards(defaultEntries(), {}, filter, known, standardContext());
+    return libraryCards(defaultEntries(), {}, filter, known, libraryContext());
 }
 
 std::vector<LibraryCard> cardsFor(const LibraryFilter& filter, const LibraryContext& context,
@@ -330,7 +311,7 @@ TEST_CASE("movable shapes without a chord type keep their note name", "[chord-li
 TEST_CASE("library shapes that need other string intervals are left out", "[chord-library]")
 {
     const auto dropD = tuningNamed("drop-d");
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.tuning = dropD;
     const auto* common = shippedCommonShapes().listFor(dropD);
     REQUIRE(common != nullptr);
@@ -444,7 +425,7 @@ TEST_CASE("open variations go simplest chord type first", "[chord-library]")
 
 TEST_CASE("shapes stay below the highest fret above the capo", "[chord-library]")
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.capo = kCapoTen;
     const auto fretsAboveCapo = context.profile.highestFret - context.profile.capo;
     const auto entries = standardEntries(context);
@@ -459,7 +440,7 @@ TEST_CASE("shapes stay below the highest fret above the capo", "[chord-library]"
 
 TEST_CASE("capo 2 names open e as f sharp", "[chord-library]")
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.capo = kCapoTwo;
 
     CHECK(standardEntries(context).front().name == "F#");
@@ -475,7 +456,7 @@ TEST_CASE("known counts split open and movable shapes", "[chord-library]")
 
 TEST_CASE("searching bm9 finds movable shapes rooted on b", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto bm9 = chordOf("Bm9");
     const auto cards = cardsFor(LibraryFilter{.search = "Bm9"});
 
@@ -570,7 +551,7 @@ TEST_CASE("text search ignores case", "[chord-library]")
 
 TEST_CASE("a shape that cannot be moved below the highest fret is dropped", "[chord-library]")
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.capo = kCapoNine;
     const auto fretsAboveCapo = context.profile.highestFret - context.profile.capo;
     const auto cards = cardsFor(LibraryFilter{.search = "Bm9"}, context, standardEntries(context));
@@ -584,7 +565,7 @@ TEST_CASE("a shape that cannot be moved below the highest fret is dropped", "[ch
 
 TEST_CASE("generated shapes are not repeated after library shapes", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto generated = generatedEntries(chordOf("Bm9"), context);
     REQUIRE_FALSE(generated.empty());
     const auto cards = libraryCards(defaultEntries(), generated, LibraryFilter{.search = "Bm9"}, {}, context);
@@ -604,7 +585,7 @@ TEST_CASE("generated shapes stay inside the player's hand span", "[chord-library
         return std::ranges::max(entries |
                                 std::views::transform([](const LibraryEntry& entry) { return entry.shape.span(); }));
     };
-    auto context = standardContext();
+    auto context = libraryContext();
     REQUIRE(widestSpan(generatedEntries(chordOf("Bm9"), context)) > kSmallHandSpan);
 
     context.profile.maxSpan = kSmallHandSpan;
@@ -616,7 +597,7 @@ TEST_CASE("generated shapes stay inside the player's hand span", "[chord-library
 
 TEST_CASE("root and neck position move movable shapes inside the range", "[chord-library]")
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.highestFret = kHighestFretUpTheNeck;
     const LibraryFilter filter{.rootPitchClass = kPitchClassB, .position = NeckPosition::HighFrets};
     const auto cards = cardsFor(filter, context, standardEntries(context));
@@ -632,7 +613,7 @@ TEST_CASE("root and neck position move movable shapes inside the range", "[chord
 
 TEST_CASE("a chord search finds movable shapes inside the neck position", "[chord-library]")
 {
-    auto context = standardContext();
+    auto context = libraryContext();
     context.profile.highestFret = kHighestFretUpTheNeck;
     const LibraryFilter filter{.search = "B", .position = NeckPosition::HighFrets};
     const auto cards = cardsFor(filter, context, standardEntries(context));
@@ -670,8 +651,8 @@ TEST_CASE("picking a chord group hides shapes without a chord type", "[chord-lib
     const auto entries = entriesFromLibraryOnly(library, standardTuning());
     const LibraryFilter powerChords{.chordGroups = chordGroupsOf({theory::ChordGroup::Power})};
 
-    CHECK(hasCardWithId(cardsFor(LibraryFilter{}, standardContext(), entries), kOctaveShape));
-    CHECK(cardsFor(powerChords, standardContext(), entries).empty());
+    CHECK(hasCardWithId(cardsFor(LibraryFilter{}, libraryContext(), entries), kOctaveShape));
+    CHECK(cardsFor(powerChords, libraryContext(), entries).empty());
 }
 
 TEST_CASE("no picked chord group shows every chord", "[chord-library]")
@@ -697,7 +678,7 @@ TEST_CASE("search text narrows a root and chord group filter", "[chord-library]"
 
 TEST_CASE("root c sharp names every card c sharp", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassCSharp,
                                               .chordGroups = chordGroupsOf({theory::ChordGroup::MajorMinor})},
                                 context, standardEntries(context));
@@ -712,7 +693,7 @@ TEST_CASE("root c sharp names every card c sharp", "[chord-library]")
 
 TEST_CASE("root alone names moved shapes b flat", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassBFlat}, context, standardEntries(context));
 
     REQUIRE(std::ranges::any_of(cards, &LibraryCard::moved));
@@ -835,7 +816,7 @@ TEST_CASE("movable shapes sound at least four strings", "[chord-library]")
 
 TEST_CASE("c sharp add sharp nine has no double accidental", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto cards = cardsWithGenerated(LibraryFilter{.search = "C#add#9"}, context, standardEntries(context));
 
     REQUIRE_FALSE(cards.empty());
@@ -848,7 +829,7 @@ TEST_CASE("c sharp add sharp nine has no double accidental", "[chord-library]")
 
 TEST_CASE("a g sharp minor search names every card g sharp minor", "[chord-library]")
 {
-    const auto cards = cardsWithGenerated(LibraryFilter{.search = "G#m"}, standardContext(), defaultEntries());
+    const auto cards = cardsWithGenerated(LibraryFilter{.search = "G#m"}, libraryContext(), defaultEntries());
 
     REQUIRE(std::ranges::any_of(cards, std::not_fn(&LibraryCard::moved)));
     for (const auto& card : cards)
@@ -861,14 +842,14 @@ TEST_CASE("a g sharp minor search names every card g sharp minor", "[chord-libra
 
 TEST_CASE("a chord search names a card without the root in the bass as a slash chord", "[chord-library]")
 {
-    const auto cards = cardsWithGenerated(LibraryFilter{.search = "G#m"}, standardContext(), defaultEntries());
+    const auto cards = cardsWithGenerated(LibraryFilter{.search = "G#m"}, libraryContext(), defaultEntries());
 
     CHECK(hasCardNamed(cards, "G#m/B"));
 }
 
 TEST_CASE("library names never use double accidentals", "[chord-library]")
 {
-    const auto context = standardContext();
+    const auto context = libraryContext();
     const auto entries = standardEntries(context);
     for (std::int32_t root = 0; root < theory::kSemitonesPerOctave; ++root)
     {
