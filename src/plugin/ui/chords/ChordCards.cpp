@@ -23,18 +23,6 @@ constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kDragThreshold = 4;
 constexpr auto kDragImageMargin = static_cast<std::int32_t>(Metrics::kDragBorderWidth);
 
-void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
-                   const bool isMouseOver)
-{
-    g.setColour(isMouseOver ? colours.hoverFill : colours.fill);
-    g.fillRoundedRectangle(area, Metrics::kControlRadius);
-    if (colours.outline)
-    {
-        g.setColour(*colours.outline);
-        strokeInside(g, area, Metrics::kControlRadius, Metrics::kOutlineWidth);
-    }
-}
-
 } // namespace
 
 class ChordCards::Card final : public Component
@@ -95,19 +83,7 @@ class ChordCards::Card final : public Component
 
     void paintChip(juce::Graphics& g, const bool hovered) const
     {
-        const auto colours = chordColours(paletteOf(*this), chip().fit);
-        paintChipFill(g, colours, getLocalBounds().toFloat(), hovered);
-
-        auto text = getLocalBounds().reduced(scaledToFont(*this, Metrics::kScaleChipSidePadding),
-                                             scaledToFont(*this, Metrics::kScaleChipTopPadding));
-        const auto nameArea = text.removeFromTop(scaledToFont(*this, Metrics::kScaleChipNameHeight));
-        text.removeFromTop(scaledToFont(*this, Metrics::kScaleChipNumeralGap));
-        const auto numeralArea = text.withHeight(scaledToFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
-        g.setColour(colours.name);
-        g.setFont(chordNameFont(*this));
-        g.drawText(name_, nameArea, juce::Justification::centredLeft, true);
-        g.setColour(colours.numeral);
-        numeral_.paint(g, numeralArea, juce::Justification::centredLeft);
+        paintChordChip(g, *this, getLocalBounds(), {.fit = chip().fit, .name = name_, .numeral = numeral_}, hovered);
     }
 
     [[nodiscard]] juce::ScaledImage dragImage() const
@@ -140,6 +116,35 @@ class ChordCards::Card final : public Component
     juce::String name_;
     ShapedNumeral numeral_;
 };
+
+void paintChordChip(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<std::int32_t> area,
+                    const ChipFace& face, const bool hovered)
+{
+    const auto colours = chordColours(paletteOf(component), face.fit);
+    g.setColour(hovered ? colours.hoverFill : colours.fill);
+    g.fillRoundedRectangle(area.toFloat(), Metrics::kControlRadius);
+    if (colours.outline)
+    {
+        g.setColour(*colours.outline);
+        strokeInside(g, area.toFloat(), Metrics::kControlRadius, Metrics::kOutlineWidth);
+    }
+
+    auto text = area.reduced(scaledToFont(component, Metrics::kScaleChipSidePadding),
+                             scaledToFont(component, Metrics::kScaleChipTopPadding));
+    const auto nameArea = text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNameHeight));
+    text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNumeralGap));
+    const auto numeralArea = text.withHeight(scaledToFont(component, Metrics::kScaleChipNumeralHeight)).toFloat();
+    auto nameFont = chordNameFont(component);
+    if (textWidth(nameFont, face.name) > nameArea.getWidth())
+    {
+        nameFont = scaledFont(component, Metrics::kChipLongNameFontSize, FontWeight::Bold);
+    }
+    g.setColour(colours.name);
+    g.setFont(nameFont);
+    g.drawText(face.name, nameArea, juce::Justification::centredLeft, true);
+    g.setColour(colours.numeral);
+    face.numeral.paint(g, numeralArea, juce::Justification::centredLeft);
+}
 
 ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns)
     : callbacks_(std::move(callbacks)), columns_(columns)

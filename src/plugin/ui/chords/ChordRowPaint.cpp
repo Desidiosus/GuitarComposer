@@ -22,7 +22,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
 constexpr std::int32_t kAddBlockButtonPlusSize = 11;
 constexpr float kInsertButtonPlusSize = 8.0f;
@@ -273,16 +272,12 @@ ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
             .outline = colours.outline};
 }
 
-void drawSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
-                       const PixelGrid& pixels)
+void drawBlockSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
+                            const PixelGrid& pixels)
 {
     const auto ringWidth = pixels.size(kSelectionWidth);
     const auto ring = outside ? block.area.expanded(ringWidth) : block.area;
-    const auto ringRadius = outside ? block.cornerRadius + ringWidth : block.cornerRadius;
-    g.setColour(palette.selectionRing);
-    strokeInside(g, ring, ringRadius, ringWidth);
-    g.setColour(palette.background);
-    strokeInside(g, ring.reduced(ringWidth), ringRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+    paintSelectionRing(g, palette, ring, outside ? block.cornerRadius + ringWidth : block.cornerRadius, pixels);
 }
 
 void drawRotatedName(juce::Graphics& g, const juce::String& name, const juce::Rectangle<float> block,
@@ -666,7 +661,7 @@ void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::
 
     if (ringed)
     {
-        drawSelectionRing(g, palette, block, hasRingOutside(sizes.blockWidth, sizes.narrowWidth), pixels);
+        drawBlockSelectionRing(g, palette, block, hasRingOutside(sizes.blockWidth, sizes.narrowWidth), pixels);
     }
 }
 

@@ -173,6 +173,7 @@ struct Metrics
     static constexpr std::int32_t kScaleChipNameHeight = 19;
     static constexpr std::int32_t kScaleChipNumeralGap = 3;
     static constexpr std::int32_t kScaleChipNumeralHeight = 14;
+    static constexpr float kChipLongNameFontSize = 13.0f;
     static constexpr std::int32_t kScaleNameWidth = 174;
     static constexpr std::int32_t kScaleLabelLineHeight = 14;
     static constexpr std::int32_t kScaleLabelGap = 2;

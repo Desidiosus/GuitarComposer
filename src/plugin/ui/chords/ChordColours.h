@@ -10,6 +10,8 @@
 namespace guitarcomposer::plugin
 {
 
+inline constexpr float kSelectionWidth = 2.0f;
+
 struct ChordColours
 {
     juce::Colour fill;
@@ -20,6 +22,9 @@ struct ChordColours
 };
 
 ChordColours chordColours(const Palette& palette, ScaleFit fit);
+
+void paintSelectionRing(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
+                        const PixelGrid& pixels);
 void fillDragBorder(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
                     float edgeWidth);
 
