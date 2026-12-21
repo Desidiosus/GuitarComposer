@@ -41,7 +41,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
                             const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     const auto events = chosenEvents(contents, track);
-    const auto chords = analysis::detectChords(events, catalogue, options).chords |
+    const auto chords = analysis::detectChords(events, contents.meter, catalogue, options).chords |
                         std::views::transform(importedChord) | std::ranges::to<std::vector>();
     auto slots = progression::slotsFrom(chords, gridStepBeats, contents.meter);
     const std::size_t kept = progression::slotCountWithin(slots, maxBeats);

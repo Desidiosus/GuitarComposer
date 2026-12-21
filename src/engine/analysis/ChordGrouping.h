@@ -6,6 +6,7 @@
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/scales/ScaleFinder.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstdint>
 #include <span>
@@ -36,9 +37,9 @@ struct Detection
     std::vector<theory::ScaleMatch> scales;
 };
 
-std::vector<NoteGroup> groupNotes(std::span<const NoteEvent> events);
+std::vector<NoteGroup> groupNotes(std::span<const NoteEvent> events, const theory::Meter& meter);
 
-Detection detectChords(std::span<const NoteEvent> events, const theory::Catalogue& catalogue,
-                       const theory::DisplayOptions& options);
+Detection detectChords(std::span<const NoteEvent> events, const theory::Meter& meter,
+                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
 } // namespace guitarcomposer::analysis

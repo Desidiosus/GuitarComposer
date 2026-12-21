@@ -75,6 +75,22 @@ TEST_CASE("imported rests follow the file meter", "[midiimport]")
     CHECK(math::almostEqual(slots[1].lengthBeats, 3.0));
 }
 
+TEST_CASE("an imported arpeggio ends at the bar line of the file meter", "[midiimport]")
+{
+    MidiTrack track;
+    addBlock(track, 0.0, 1.0, {48});
+    addBlock(track, 1.0, 1.0, {52});
+    addBlock(track, 2.0, 1.0, {55});
+    addBlock(track, 3.0, 1.0, {59});
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+
+    const auto slots = slotsOf({.tracks = {track}, .meter = threeFour});
+
+    REQUIRE(slots.size() == 2);
+    CHECK(math::almostEqual(slots[0].lengthBeats, 3.0));
+    CHECK(math::almostEqual(slots[1].lengthBeats, 1.0));
+}
+
 TEST_CASE("imported chords keep their snapped timing", "[midiimport]")
 {
     const auto slots = slotsOf({.tracks = {cThenG()}, .meter = {}});
