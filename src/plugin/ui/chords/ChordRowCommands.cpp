@@ -18,6 +18,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr auto kEditChordItem = "Edit chord";
 constexpr auto kTypeChordItem = "Type chord";
 constexpr auto kRepeatItem = "Repeat";
 constexpr auto kRemoveRepeatItem = "Remove repeat";
@@ -73,6 +74,8 @@ CommandText commandText(const ChordRowCommand command)
         return {.label = kHalveLengthItem};
     case ChordRowCommand::CopyChordNames:
         return {.label = kCopyChordNamesItem};
+    case ChordRowCommand::EditChord:
+        return {.label = kEditChordItem};
     }
     return {.label = ""};
 }
@@ -112,7 +115,7 @@ double factorOf(const LengthChange change)
 void ChordRow::showBlockMenu()
 {
     auto menu = themedMenu(*this);
-    std::vector firstGroup{ChordRowCommand::TypeChord, ChordRowCommand::Repeat};
+    std::vector firstGroup{ChordRowCommand::EditChord, ChordRowCommand::TypeChord, ChordRowCommand::Repeat};
     if (model_.section.repeat)
     {
         firstGroup.push_back(ChordRowCommand::Endings);
@@ -167,6 +170,8 @@ bool ChordRow::canRun(const ChordRowCommand command) const
     {
     case ChordRowCommand::TypeChord:
         return selection_.single().has_value();
+    case ChordRowCommand::EditChord:
+        return selection_.single() && hasChordAt(*selection_.single());
     case ChordRowCommand::Repeat:
         return callbacks_.isRepeatEnabled();
     case ChordRowCommand::Endings:
@@ -241,6 +246,9 @@ void ChordRow::run(const ChordRowCommand command)
     case ChordRowCommand::CopyChordNames:
         copySelectedNames();
         return;
+    case ChordRowCommand::EditChord:
+        callbacks_.onEditChordRequest(*selection_.single());
+        return;
     }
 }
 
@@ -301,7 +309,7 @@ void ChordRow::copySelectedNames() const
 
 bool ChordRow::runCommandKey(const juce::KeyPress& key)
 {
-    if (isLetterShortcut(key, 'a'))
+    if (isLetterShortcut(key, 'a') && !editingChord_)
     {
         changeSelection([count = model_.section.slots.size()](ChordSelection& selection)
                         { selection.selectAll(count); });

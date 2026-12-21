@@ -199,10 +199,6 @@ void MoodPicker::openList()
     {
         return;
     }
-    if (callbacks_.onOpen)
-    {
-        callbacks_.onOpen();
-    }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
     popup_ = &FieldPopup::open(std::move(list), *this, PopupEdge::Right, Metrics::kFieldPopupGap,

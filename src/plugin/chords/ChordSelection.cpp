@@ -140,4 +140,19 @@ std::optional<std::size_t> ChordSelection::focus() const
     return focus_;
 }
 
+std::optional<std::size_t> nearestSlotWithChord(const std::span<const progression::ChordSlot> slots,
+                                                const std::size_t slot, const bool towardsEnd)
+{
+    auto next = slot;
+    while (towardsEnd ? next + 1 < slots.size() : next > 0)
+    {
+        next = towardsEnd ? next + 1 : next - 1;
+        if (slots[next].chord)
+        {
+            return next;
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace guitarcomposer::plugin

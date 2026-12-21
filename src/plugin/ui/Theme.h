@@ -74,6 +74,8 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
 void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
 void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour outline);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
+void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
+               juce::Rectangle<std::int32_t> area);
 void setScrollAreaBounds(juce::Component& scrolled, juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
 void setScrollAreaBounds(juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
 /// Scrolls when \p position is within \p edgeSize of the viewport's edge, or outside the viewport.

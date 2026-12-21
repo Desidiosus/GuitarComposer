@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 
 namespace
@@ -20,6 +21,8 @@ constexpr std::size_t kFourth = 3;
 constexpr std::size_t kFifth = 4;
 constexpr std::size_t kSectionSlots = 5;
 constexpr std::size_t kShortenedSlots = 3;
+const progression::ChordSlot kChordSlot{.chord = progression::Chord{}};
+const progression::ChordSlot kRestSlot{};
 
 } // namespace
 
@@ -123,4 +126,20 @@ TEST_CASE("shift click extends from the old anchor when no chords are added", "[
     selection.extendTo(kThird);
 
     CHECK(selection.indices() == Indices{kSecond, kThird});
+}
+
+TEST_CASE("stepping to the next chord skips rests", "[chord-selection]")
+{
+    const std::vector slots{kChordSlot, kRestSlot, kRestSlot, kChordSlot};
+
+    CHECK(nearestSlotWithChord(slots, kFirst, true) == kFourth);
+    CHECK(nearestSlotWithChord(slots, kFourth, false) == kFirst);
+}
+
+TEST_CASE("stepping to the next chord stops at the first and last chord", "[chord-selection]")
+{
+    const std::vector slots{kRestSlot, kChordSlot, kChordSlot, kRestSlot};
+
+    CHECK(nearestSlotWithChord(slots, kThird, true) == std::nullopt);
+    CHECK(nearestSlotWithChord(slots, kSecond, false) == std::nullopt);
 }

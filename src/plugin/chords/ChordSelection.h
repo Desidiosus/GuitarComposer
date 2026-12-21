@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/ChordSlot.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -46,5 +48,8 @@ class ChordSelection
     std::optional<std::size_t> anchor_;
     std::optional<std::size_t> focus_;
 };
+
+std::optional<std::size_t> nearestSlotWithChord(std::span<const progression::ChordSlot> slots, std::size_t slot,
+                                                bool towardsEnd);
 
 } // namespace guitarcomposer::plugin

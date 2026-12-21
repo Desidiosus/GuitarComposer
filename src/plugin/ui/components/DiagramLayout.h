@@ -84,6 +84,8 @@ struct DiagramFrame
     float gridTop = 0.0f;
     float gridWidth = 0.0f;
     float gridHeight = 0.0f;
+
+    [[nodiscard]] float gridCentreX() const { return gridLeft + gridWidth / 2.0f; }
 };
 
 inline DiagramFrame frameDiagram(const float x, const float y, const float width, const float height,

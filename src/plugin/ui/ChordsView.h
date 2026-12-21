@@ -2,12 +2,14 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordText.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/MidiImporter.h"
+#include "plugin/ui/chords/ChordEditor.h"
 #include "plugin/ui/chords/ChordIdeas.h"
 #include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/RecordingEditor.h"
@@ -62,7 +64,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
-    void refresh();
+    void refresh(std::optional<progression::SlotRange> droppedSlots = std::nullopt);
     void keepSectionChoices(ChordsViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
@@ -74,6 +76,10 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
     [[nodiscard]] RecordingEditor::Callbacks recordingEditorCallbacks();
     void openPanel(WorkAreaPanel panel);
+    void setWorkAreaVisible(bool visible);
+    [[nodiscard]] ChordEditor::Callbacks chordEditorCallbacks();
+    void openChordEditor(std::size_t slot);
+    void updateChordEditor();
     void showPlayback();
     void resizeDragged(const std::function<void(session::Section&)>& resize);
     void pressRepeat(const std::vector<std::size_t>& selected);
@@ -103,7 +109,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
-    [[nodiscard]] static guitar::Profile fretboardProfile(const ChordsViewState& state);
     [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<FretboardChord> selectedChord(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
@@ -123,6 +128,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     SectionEditor editor_;
     ScaleChoices scaleChoices_;
     RecordingEditor recordingEditor_;
+    ChordEditor chordEditor_;
     SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kSurfaceShadowStyle};
     SiblingShadow sectionEditorShadow_{editor_, kSurfaceShadowStyle, [this] { return editor_.panelArea(); }};
     SiblingShadow scaleListShadow_{scaleChoices_.panel(), kSurfaceShadowStyle,

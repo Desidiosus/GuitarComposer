@@ -36,4 +36,11 @@ struct ChordsViewState
     bool operator==(const ChordsViewState&) const = default;
 };
 
+inline guitar::Profile fretboardProfile(const ChordsViewState& state)
+{
+    auto fretboard = state.profile;
+    fretboard.highestFret = state.fretboard.frets;
+    return fretboard;
+}
+
 } // namespace guitarcomposer::plugin

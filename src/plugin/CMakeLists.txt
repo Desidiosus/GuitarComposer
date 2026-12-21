@@ -169,6 +169,8 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/NextChordPopup.cpp
     ui/chords/ChordIdeas.cpp
     ui/chords/ScaleBar.cpp
+    ui/chords/EditChordPanel.cpp
+    ui/chords/ChordEditor.cpp
     ui/chords/ScalesPanel.cpp
     ui/chords/RectangleDrag.cpp
     ui/chords/RecordPanel.cpp

@@ -11,6 +11,7 @@ namespace
 {
 constexpr std::int32_t kSixStrings = 6;
 constexpr std::int32_t kSevenRows = 7;
+constexpr float kDiagramLeft = 20.0f;
 constexpr float kCardDiagramWidth = 150.0f;
 constexpr float kShortHeight = 125.0f;
 constexpr float kUnlimitedHeight = 10000.0f;
@@ -103,4 +104,13 @@ TEST_CASE("a diagram shorter than its own height gets narrower", "[diagram]")
             CHECK(shorter.stringGap < unlimited.stringGap);
         }
     }
+}
+
+TEST_CASE("the fret numbers move the grid's centre to the right", "[diagram]")
+{
+    const auto frame =
+        frameDiagram(kDiagramLeft, 0.0f, kCardDiagramWidth, kShortHeight, kSixStrings, kMinimumDiagramRows, kLargeFont);
+    const float diagramCentre = kDiagramLeft + kCardDiagramWidth / 2.0f;
+    const float extraLeftMargin = Metrics::kDiagramFretNumberWidth * kLargeFont / 2.0f;
+    CHECK_THAT(frame.gridCentreX(), Catch::Matchers::WithinRel(diagramCentre + extraLeftMargin / 2.0f, kTolerance));
 }

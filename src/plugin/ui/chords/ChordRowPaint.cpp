@@ -210,6 +210,7 @@ struct PlusButton
     float plusLineScale = 1.0f;
     float plusLength = 0.0f;
     bool hovered = false;
+    bool enabled = true;
 };
 
 void drawPlusButton(juce::Graphics& g, const juce::Component& component, const PlusButton& button)
@@ -217,9 +218,10 @@ void drawPlusButton(juce::Graphics& g, const juce::Component& component, const P
     const auto& palette = paletteOf(component);
     const auto pixels = pixelGridOf(g, component);
     const auto area = snappedToPixels(pixels, button.area);
-    g.setColour(palette.control.withAlpha(button.hovered ? kHoveredPlusButtonFillAlpha : kPlusButtonFillAlpha));
+    const auto fill = palette.control.withAlpha(button.hovered ? kHoveredPlusButtonFillAlpha : kPlusButtonFillAlpha);
+    g.setColour(enabledColour(fill, button.enabled));
     g.fillRoundedRectangle(area, button.cornerRadius);
-    g.setColour(button.hovered ? palette.text : palette.secondaryText);
+    g.setColour(enabledColour(button.hovered ? palette.text : palette.secondaryText, button.enabled));
     if (button.outline == Outline::Solid)
     {
         strokeInside(g, area, button.cornerRadius, pixels.size(Metrics::kOutlineWidth));
@@ -270,6 +272,16 @@ ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
             .name = palette.text,
             .numeral = palette.text,
             .outline = colours.outline};
+}
+
+ChordColours disabledColours(const ChordColours& colours)
+{
+    const auto disabled = [](const juce::Colour colour) { return enabledColour(colour, false); };
+    return {.fill = disabled(colours.fill),
+            .name = disabled(colours.name),
+            .numeral = disabled(colours.numeral),
+            .hoverFill = disabled(colours.hoverFill),
+            .outline = colours.outline.transform(disabled)};
 }
 
 void drawBlockSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
@@ -648,12 +660,21 @@ void ChordRow::drawBlocks(juce::Graphics& g) const
         }
         const bool replaced = slot == replacedSlot();
         const bool faded = (isDragSource(slot) && !drag_.copying) || (replaced && hasChordAt(slot));
-        drawBlock(g, slot, *area, faded ? BlockLook::Faded : BlockLook::Normal);
+        drawBlock(g, slot, *area, blockLook(slot, faded));
         if (replaced)
         {
             drawDropOutline(g, *this, *area);
         }
     }
+}
+
+ChordRow::BlockLook ChordRow::blockLook(const std::size_t slot, const bool faded) const
+{
+    if (editingChord_ && !hasChordAt(slot))
+    {
+        return BlockLook::Disabled;
+    }
+    return faded ? BlockLook::Faded : BlockLook::Normal;
 }
 
 void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
@@ -665,6 +686,10 @@ void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::
     if (look == BlockLook::Faded)
     {
         colours = fadedColours(palette, colours);
+    }
+    if (look == BlockLook::Disabled)
+    {
+        colours = disabledColours(colours);
     }
     const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
     drawBlockFace(g, area, look, colours, blockTexts_[slot], ringed);
@@ -731,7 +756,8 @@ void ChordRow::drawAddBlockButton(juce::Graphics& g) const
         drawPlusButton(g, *this,
                        {.area = addBlockButtonBounds(layout),
                         .plusLength = scaledLength(*this, kAddBlockButtonPlusSize),
-                        .hovered = hover_.hit.kind == RowHitKind::AddBlockButton});
+                        .hovered = hover_.hit.kind == RowHitKind::AddBlockButton,
+                        .enabled = !editingChord_});
     }
 }
 

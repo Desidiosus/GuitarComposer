@@ -225,6 +225,12 @@ struct Metrics
     static constexpr std::int32_t kRecordedLineOffset = 11;
     static constexpr std::int32_t kRecordedLineOverhang = 8;
     static constexpr std::int32_t kRecordedNumberBottomGap = 5;
+    static constexpr std::int32_t kShapeColumnInset = 24;
+    static constexpr std::int32_t kShapeDiagramWidth = 200;
+    static constexpr std::int32_t kEditedChordNameHeight = 24;
+    static constexpr float kEditedChordNameFontSize = 17.0f;
+    static constexpr std::int32_t kShapeStepperWidth = 138;
+    static constexpr std::int32_t kStepperBarPadding = 4;
 };
 
 } // namespace guitarcomposer::plugin

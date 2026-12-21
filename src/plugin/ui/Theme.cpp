@@ -329,6 +329,14 @@ void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
 }
 
+void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
+               const juce::Rectangle<std::int32_t> area)
+{
+    g.setColour(paletteOf(component).text);
+    g.setFont(titleFont(component));
+    g.drawText(title, area, juce::Justification::centredLeft, false);
+}
+
 juce::Font scaledFont(const juce::Component& component, const float emPixels, const FontWeight weight)
 {
     return fontOf(emPixels * fontScaleOf(component), weight);

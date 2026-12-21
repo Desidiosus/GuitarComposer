@@ -194,13 +194,14 @@ ChordsView::ChordsView(GuitarComposerProcessor& processor)
           [this](const bool open) { chordIdeas_.setPopupOpen(open); },
           [this](const std::vector<std::size_t>& selected) { pressRepeat(selected); }),
       scaleChoices_(processor, scaleChoicesCallbacks()), recordingEditor_(processor, recordingEditorCallbacks()),
-      importer_(processor, editor_, importerCallbacks())
+      chordEditor_(processor, chordEditorCallbacks()), importer_(processor, editor_, importerCallbacks())
 {
     addAndMakeVisible(scaleChoices_.panel());
     addChildComponent(recordingEditor_.panel());
     addAndMakeVisible(chordIdeas_.scaleBar());
     addAndMakeVisible(editor_);
     addAndMakeVisible(fretboard_);
+    addChildComponent(chordEditor_.panel());
     addChildComponent(chordIdeas_.popup());
     processor_.addChangeListener(this);
     refresh();
@@ -211,6 +212,7 @@ ChordsView::~ChordsView()
 {
     processor_.removeChangeListener(this);
     processor_.stopRecording();
+    processor_.cancelPendingSessionEdit();
 }
 
 ChordRow::Callbacks ChordsView::chordRowCallbacks()
@@ -227,12 +229,14 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onDelete =
             [this](const std::vector<std::size_t>& slots)
         {
+            chordEditor_.close();
             editSection(deleteStepName(slots.size()),
                         [&slots](session::Section& section) { progression::deleteSlots(section, slots); });
         },
         .onCut =
             [this](const std::vector<std::size_t>& slots)
         {
+            chordEditor_.close();
             editSection(kCutChordsStep, [&slots](session::Section& section) { progression::cutSlots(section, slots); });
         },
         .onPaste =
@@ -266,6 +270,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             [this](const std::size_t resizedSlotCount)
         {
             processor_.beginSessionTransaction(resizeStepName(resizedSlotCount));
+            refresh();
             resizedFrom_ = currentSectionIn(*state_->session);
         },
         .onResize =
@@ -314,7 +319,37 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                         },
                         .onClose = [this] { processor_.endSessionTransaction(); }},
         .onSignMove = [this](const SignPosition target)
-        { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); }};
+        { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); },
+        .onEditChordRequest = [this](const std::size_t slot) { openChordEditor(slot); }};
+}
+
+ChordEditor::Callbacks ChordsView::chordEditorCallbacks()
+{
+    return {.onEditStart = [this] { editor_.finishTyping(); },
+            .onEdit = [this] { refresh(); },
+            .onAudition = [this](const std::size_t slot) { audition(slot); },
+            .onOpenChange =
+                [this](const bool open)
+            {
+                setWorkAreaVisible(!open);
+                chordIdeas_.scaleBar().setVisible(!open);
+                editor_.setEditingChord(open);
+            }};
+}
+
+void ChordsView::openChordEditor(const std::size_t slot)
+{
+    editor_.finishTyping();
+    chordIdeas_.setPopupOpen(false);
+    editor_.selectAndScrollTo(slot);
+    processor_.stopRecording();
+    chordEditor_.open();
+    updateChordEditor();
+}
+
+void ChordsView::updateChordEditor()
+{
+    chordEditor_.setState(*state_, selectedSlot_, selectedSlot(*state_));
 }
 
 void ChordsView::pressEndings(const std::size_t firstSelected)
@@ -435,9 +470,14 @@ void ChordsView::openPanel(const WorkAreaPanel panel)
     {
         processor_.stopRecording();
     }
-    scaleChoices_.panel().setVisible(panel == WorkAreaPanel::Scales);
-    recordingEditor_.panel().setVisible(panel == WorkAreaPanel::Record);
+    setWorkAreaVisible(true);
     refresh();
+}
+
+void ChordsView::setWorkAreaVisible(const bool visible)
+{
+    scaleChoices_.panel().setVisible(visible && workAreaPanel_ == WorkAreaPanel::Scales);
+    recordingEditor_.panel().setVisible(visible && workAreaPanel_ == WorkAreaPanel::Record);
 }
 
 void ChordsView::showPlayback()
@@ -483,10 +523,11 @@ RoleAndMoodCallbacks ChordsView::labelCallbacks()
 {
     return {.onRoleChange = [this](const std::optional<session::SectionRole> role)
             { editSection(kChangeRoleStep, [role](session::Section& section) { section.role = role; }); },
-            .mood = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeMoodStep); },
-                     .onToggle =
+            .mood = {.onToggle =
                          [this](const std::string& word)
                      {
+                         // Starts with the first toggle, because opening the popup changes nothing.
+                         processor_.beginSessionTransaction(kChangeMoodStep);
                          editSection(kChangeMoodStep, [&word](session::Section& section)
                                      { section.moods = session::toggledMoods(section.moods, word); });
                      },
@@ -501,6 +542,10 @@ const session::Section& ChordsView::currentSectionIn(const session::Session& ses
 void ChordsView::openSection(const session::SectionId id)
 {
     editor_.finishTyping();
+    if (id != processor_.currentSectionId())
+    {
+        chordEditor_.close();
+    }
     processor_.setCurrentSection(id);
     selectedSections_ = {id};
     refresh();
@@ -769,8 +814,10 @@ std::optional<theory::Scale> ChordsView::songScaleOf(const session::Session& ses
 void ChordsView::select(const std::optional<std::size_t> slot)
 {
     selectedSlot_ = slot;
+    chordEditor_.cancelPendingEdit();
     if (state_)
     {
+        updateChordEditor();
         chordIdeas_.setSelectedSlot(selectedSlot(*state_));
         updateFretboard();
     }
@@ -785,24 +832,27 @@ void ChordsView::editNotesAt(const FretClick& click)
     }
     const auto slot = *selectedSlot_;
     const auto fretboard = fretboardProfile(*state_);
-    editSection(kChangeChordNotesStep,
-                [&](session::Section& section)
-                {
-                    if (slot < section.slots.size())
+    const auto editNotes = [&](std::optional<progression::Chord>& chord)
+    {
+        chord =
+            progression::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard, embeddedCatalogue());
+    };
+    if (processor_.hasPendingSessionEdit())
+    {
+        chordEditor_.applyPendingEdit(editNotes);
+    }
+    else
+    {
+        editSection(kChangeChordNotesStep,
+                    [&](session::Section& section)
                     {
-                        auto& chord = section.slots[slot].chord;
-                        chord = progression::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard,
-                                                      embeddedCatalogue());
-                    }
-                });
+                        if (slot < section.slots.size())
+                        {
+                            editNotes(section.slots[slot].chord);
+                        }
+                    });
+    }
     audition(slot);
-}
-
-guitar::Profile ChordsView::fretboardProfile(const ChordsViewState& state)
-{
-    auto fretboard = state.profile;
-    fretboard.highestFret = state.fretboard.frets;
-    return fretboard;
 }
 
 const progression::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& state) const
@@ -871,7 +921,7 @@ void ChordsView::updateFretboard()
     }
 }
 
-void ChordsView::refresh()
+void ChordsView::refresh(const std::optional<progression::SlotRange> droppedSlots)
 {
     refreshedAtChange_ = processor_.changeCount();
     showPlayback();
@@ -882,15 +932,18 @@ void ChordsView::refresh()
     recordingEditor_.setState(state);
     if (state == state_)
     {
+        updateChordEditor();
         return;
     }
     state_ = std::move(state);
     editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selectedSections),
                      chordRowModel(state_->scale, currentSectionIn(*state_->session), state_->songMeter,
-                                   state_->chordNames, state_->chordRow.grid));
+                                   state_->chordNames, state_->chordRow.grid),
+                     droppedSlots);
     chordIdeas_.setState(*state_, selectedSlot(*state_));
     scaleChoices_.setState(*state_);
     updateFretboard();
+    updateChordEditor();
     resized();
     reportSectionPastMaxLength();
 }
@@ -933,8 +986,11 @@ std::optional<std::size_t> ChordsView::dropDraggedSlots(const std::string_view s
                                                         const std::span<const std::size_t> dragged, const RowDrop drop,
                                                         const bool copying)
 {
-    return editSection(stepName, [&](session::Section& section)
-                       { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
+    const auto first = editSectionWithId(
+        stepName, processor_.currentSectionId(), [&](session::Session& session, const std::size_t index)
+        { return moveOrCopyDragged(session.sections[index], dragged, drop, copying, state_->songMeter); });
+    refresh(first ? std::optional(progression::SlotRange{.first = *first, .count = dragged.size()}) : std::nullopt);
+    return first;
 }
 
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
@@ -964,6 +1020,7 @@ void ChordsView::visibilityChanged()
     if (!isVisible())
     {
         processor_.stopRecording();
+        chordEditor_.close();
     }
 }
 
@@ -983,6 +1040,8 @@ void ChordsView::resized()
     scaleChoices_.panel().setBounds(fullWidth(layout.workArea));
     recordingEditor_.panel().setBounds(fullWidth(layout.workArea));
     scaleBar.setBounds(fullWidth(layout.scaleBar));
+    chordEditor_.panel().setBounds(
+        fullWidth({.top = layout.workArea.top, .height = layout.scaleBar.bottom() - layout.workArea.top}));
     editor_.setBounds(fullWidth(layout.section));
     fretboard_.setBounds(fullWidth(layout.neck));
     popup.setBounds(fullWidth(layout.chordIdeas));

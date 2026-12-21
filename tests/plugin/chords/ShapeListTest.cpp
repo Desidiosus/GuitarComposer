@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <optional>
+#include <utility>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
@@ -19,14 +20,55 @@ namespace
 constexpr std::size_t kShapeCount = 23;
 constexpr std::size_t kLastShapeIndex = kShapeCount - 1;
 const guitar::Shape kOpenC{{guitar::kMutedString, 3, 2, 0, 1, 0}};
+const guitar::Shape kOpenAm{{guitar::kMutedString, 0, 2, 2, 1, 0}};
 const guitar::Shape kOpenCOverE{{0, 3, 2, 0, 1, 0}};
 const guitar::Shape kOpenCWithoutTopString{{guitar::kMutedString, 3, 2, 0, 1, guitar::kMutedString}};
 
+ShapeListRequest requestForC()
+{
+    return {.slotIndex = 0, .chord = chordOf("C"), .currentShape = kOpenC, .context = {}};
+}
+
+ShapeListRequest requestForCWithoutTopString()
+{
+    return {.slotIndex = 0, .chord = chordOf("C"), .currentShape = kOpenCWithoutTopString, .context = {}};
+}
+
+ShapeListRequest requestForCOverE()
+{
+    return {.slotIndex = 0, .chord = chordOf("C/E"), .currentShape = kOpenCOverE, .context = {}};
+}
+
+ShapeListRequest requestForAm()
+{
+    return {.slotIndex = 1, .chord = chordOf("Am"), .currentShape = kOpenAm, .context = {}};
+}
+
 ShapeList listForC()
 {
-    return {.request = {.slotIndex = 0, .chord = chordOf("C"), .currentShape = kOpenC, .context = {}},
+    return {.request = requestForC(),
             .shapes = {{.shape = kOpenC, .fingering = {}, .group = guitar::ShapeGroup::Common},
                        {.shape = kOpenCOverE, .fingering = {}, .group = guitar::ShapeGroup::OtherLibrary}}};
+}
+
+EditedChordShapes shapesOfC()
+{
+    EditedChordShapes shapes;
+    shapes.setChord(requestForC(), false);
+    shapes.setList(listForC());
+    return shapes;
+}
+
+EditedChordShapes shapesOfCWithoutTopString()
+{
+    auto list = listForC();
+    list.request = requestForCWithoutTopString();
+    list.shapes.insert(list.shapes.begin(),
+                       {.shape = kOpenCWithoutTopString, .fingering = {}, .group = guitar::ShapeGroup::Current});
+    EditedChordShapes shapes;
+    shapes.setChord(requestForCWithoutTopString(), false);
+    shapes.setList(std::move(list));
+    return shapes;
 }
 
 } // namespace
@@ -95,4 +137,142 @@ TEST_CASE("another tuning or capo needs a new list", "[shape-list]")
 TEST_CASE("a chord without a shape keeps the list", "[shape-list]")
 {
     CHECK(listForC().covers({.slotIndex = 0, .chord = chordOf("C"), .currentShape = std::nullopt, .context = {}}));
+}
+
+TEST_CASE("a chord's shapes are requested once", "[shape-list]")
+{
+    EditedChordShapes shapes;
+
+    CHECK(shapes.setChord(requestForC(), false) == requestForC());
+    CHECK(shapes.setChord(requestForC(), false) == std::nullopt);
+    CHECK(shapes.list() == nullptr);
+
+    shapes.setList(listForC());
+    CHECK(shapes.setChord(requestForC(), false) == std::nullopt);
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("another chord has no list until its own arrives", "[shape-list]")
+{
+    auto shapes = shapesOfC();
+
+    CHECK(shapes.setChord(requestForAm(), false) == requestForAm());
+    CHECK(shapes.list() == nullptr);
+
+    shapes.setList({.request = requestForAm(), .shapes = {}});
+    REQUIRE(shapes.list() != nullptr);
+    CHECK(shapes.list()->request == requestForAm());
+}
+
+TEST_CASE("another chord gets its own list while the first one is being made", "[shape-list]")
+{
+    EditedChordShapes shapes;
+    shapes.setChord(requestForC(), false);
+
+    CHECK(shapes.setChord(requestForAm(), false) == requestForAm());
+    shapes.setList(listForC());
+    CHECK(shapes.list() == nullptr);
+}
+
+TEST_CASE("returning to a chord with a list ignores the other chord's list", "[shape-list]")
+{
+    auto shapes = shapesOfC();
+    shapes.setChord(requestForAm(), false);
+
+    CHECK(shapes.setChord(requestForC(), false) == std::nullopt);
+    shapes.setList({.request = requestForAm(), .shapes = {}});
+
+    REQUIRE(shapes.list() != nullptr);
+    CHECK(shapes.list()->request == requestForC());
+}
+
+TEST_CASE("keeping or cancelling a pending shape keeps the list", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+    shapes.setChord(requestForC(), true);
+
+    SECTION("kept")
+    {
+        CHECK(shapes.setChord(requestForC(), false) == std::nullopt);
+    }
+    SECTION("cancelled")
+    {
+        CHECK(shapes.setChord(requestForCWithoutTopString(), false) == std::nullopt);
+    }
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("cancelling after keeping another shape keeps the list", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+    shapes.setChord(requestForC(), true);
+    shapes.setChord(requestForC(), false);
+    shapes.setChord(requestForCOverE(), true);
+
+    CHECK(shapes.setChord(requestForC(), false) == std::nullopt);
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("changing to another listed shape keeps the list", "[shape-list]")
+{
+    auto shapes = shapesOfC();
+
+    CHECK(shapes.setChord(requestForCOverE(), false) == std::nullopt);
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("returning to a chord with its own shape keeps the list", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+    shapes.setChord(requestForAm(), false);
+
+    CHECK(shapes.setChord(requestForCWithoutTopString(), false) == std::nullopt);
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("a chord replaced by a listed shape drops the old chord's own shape", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+
+    CHECK(shapes.setChord(requestForC(), false) == requestForC());
+    CHECK(shapes.list() == nullptr);
+}
+
+TEST_CASE("undoing a kept shape keeps the list", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+    shapes.setChord(requestForC(), true);
+    shapes.setChord(requestForC(), false);
+
+    CHECK(shapes.setChord(requestForCWithoutTopString(), false) == std::nullopt);
+    CHECK(shapes.list() != nullptr);
+}
+
+TEST_CASE("going back to the original shape brings back an unnamed chord", "[shape-list]")
+{
+    const guitar::Profile fretboard;
+    const progression::Chord unnamed{.midiNotes = progression::withShape(chordOf("C"), kOpenC, fretboard).midiNotes,
+                                     .shape = kOpenC};
+
+    CHECK(originalIfSameShape(progression::withShape(chordOf("C"), kOpenC, fretboard), unnamed, fretboard) == unnamed);
+}
+
+TEST_CASE("going back to the original shape brings back a chord without a saved shape", "[shape-list]")
+{
+    const guitar::Profile fretboard;
+    const auto withSavedShape = progression::withShape(chordOf("C"), kOpenC, fretboard);
+    auto original = withSavedShape;
+    original.shape.reset();
+    REQUIRE(progression::displayedShape(original, fretboard) == kOpenC);
+
+    CHECK(originalIfSameShape(withSavedShape, original, fretboard) == original);
+}
+
+TEST_CASE("another shape replaces the original chord", "[shape-list]")
+{
+    const guitar::Profile fretboard;
+    const auto original = progression::withShape(chordOf("C"), kOpenC, fretboard);
+    const auto inversion = progression::withShape(chordOf("C"), kOpenCOverE, fretboard);
+
+    CHECK(originalIfSameShape(inversion, original, fretboard) == inversion);
 }

@@ -19,7 +19,6 @@ class MoodPicker final : public juce::Button
   public:
     struct Callbacks
     {
-        std::function<void()> onOpen;
         std::function<void(std::string)> onToggle;
         std::function<void()> onClose;
     };

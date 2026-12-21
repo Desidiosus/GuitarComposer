@@ -32,6 +32,8 @@ constexpr auto kRowHint =
 constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add or remove it. "
                                        "Shift+click selects the chords up to it. "
                                        "Right-click for what you can do with them.";
+constexpr auto kEditingRowHint = "Click a chord to edit its shape. Press Enter to type a new one. "
+                                 "Drag to move it. Alt-drag to copy it or replace another chord.";
 constexpr auto kMultipleDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
@@ -60,7 +62,8 @@ Hint multipleHint(const std::size_t count, const char* text)
     return {.label = chordsLabel(count), .text = text};
 }
 
-Hint hoverHint(const RowHit& hit, const std::vector<SlotText>& slotTexts, const ChordSelection& selection)
+Hint hoverHint(const RowHit& hit, const std::vector<SlotText>& slotTexts, const ChordSelection& selection,
+               const char* rowHint)
 {
     switch (hit.kind)
     {
@@ -82,14 +85,19 @@ Hint hoverHint(const RowHit& hit, const std::vector<SlotText>& slotTexts, const 
         }
         if (hit.index < slotTexts.size())
         {
-            return {.label = textOf(slotTexts[hit.index].label), .text = kRowHint};
+            return {.label = textOf(slotTexts[hit.index].label), .text = rowHint};
         }
         break;
     case RowHitKind::Sign:
     case RowHitKind::None:
         break;
     }
-    return {.label = kHintLabel, .text = kRowHint};
+    return {.label = kHintLabel, .text = rowHint};
+}
+
+bool isOnBlock(const RowHitKind hit)
+{
+    return hit == RowHitKind::Block || isEdge(hit);
 }
 
 bool isSelectionStepKey(const juce::KeyPress& key)
@@ -142,7 +150,7 @@ ChordRow::~ChordRow()
     repeatCount_.closePopup();
 }
 
-void ChordRow::setModel(ChordRowModel model)
+void ChordRow::setModel(ChordRowModel model, const std::optional<progression::SlotRange> droppedSlots)
 {
     const bool labelsChanged =
         !std::ranges::equal(model.slotTexts, model_.slotTexts, {}, &SlotText::label, &SlotText::label);
@@ -167,6 +175,10 @@ void ChordRow::setModel(ChordRowModel model)
     {
         field_.close();
         select(std::nullopt);
+    }
+    if (droppedSlots)
+    {
+        selectRange(droppedSlots->first, droppedSlots->count);
     }
     clampSelectionToSlots();
     if (labelsChanged)
@@ -374,6 +386,10 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     const RowHitDistances hitDistances{.insertButton = insertButtonSize() / 2,
                                        .edge = scaledLength(*this, Metrics::kEdgeHitDistance)};
     const auto hit = hitAt(layout_, model_.section, position.x, areaAt(position.y), selection_.indices(), hitDistances);
+    if (editingChord_)
+    {
+        return isOnBlock(hit.kind) && hasChordAt(hit.index) ? Hover{.hit = hit, .insertDrop = std::nullopt} : Hover{};
+    }
     if (hit.kind == RowHitKind::Sign)
     {
         return {.hit = hit, .insertDrop = std::nullopt};
@@ -458,7 +474,8 @@ void ChordRow::showHint()
         return;
     }
     const bool hasIncomingDrag = hover_.incomingDrag != IncomingDrag::None;
-    setHint(*this, hoverHint(hasIncomingDrag ? RowHit{} : hover_.hit, model_.slotTexts, selection_));
+    setHint(*this, hoverHint(hasIncomingDrag ? RowHit{} : hover_.hit, model_.slotTexts, selection_,
+                             editingChord_ ? kEditingRowHint : kRowHint));
 }
 
 void ChordRow::select(const std::optional<std::size_t> slot)
@@ -489,6 +506,11 @@ void ChordRow::select(const std::size_t slot, const SelectMode mode)
 
 void ChordRow::selectRange(const std::size_t first, const std::size_t count)
 {
+    if (editingChord_)
+    {
+        select(first);
+        return;
+    }
     changeSelection([first, count](ChordSelection& selection) { selection.selectRange(first, count); });
 }
 
@@ -526,6 +548,14 @@ void ChordRow::selectAddedRest(const RowDrop drop)
     {
         select(drop.index);
     }
+}
+
+void ChordRow::setEditingChord(const bool editing)
+{
+    editingChord_ = editing;
+    refreshHover();
+    showHint();
+    repaint();
 }
 
 void ChordRow::selectAndScrollTo(const progression::SlotRange range)
@@ -574,7 +604,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     const auto [kind, index] = hover.hit;
     if (event.mods.isPopupMenu())
     {
-        if (kind == RowHitKind::Block || isEdge(kind))
+        if (isOnBlock(kind))
         {
             if (!selection_.contains(index))
             {
@@ -582,7 +612,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
             }
             showBlockMenu();
         }
-        else if (kind == RowHitKind::AddBlockButton || kind == RowHitKind::None)
+        else if (!editingChord_ && (kind == RowHitKind::AddBlockButton || kind == RowHitKind::None))
         {
             clearSelection();
         }
@@ -615,7 +645,10 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         return;
     case RowHitKind::AddBlockButton:
     case RowHitKind::None:
-        pressEmptyArea(event);
+        if (!editingChord_)
+        {
+            pressEmptyArea(event);
+        }
         return;
     }
 }
@@ -623,7 +656,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
 bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
 {
     const auto mode = selectModeOf(event.mods);
-    if (mode == SelectMode::Only)
+    if (editingChord_ || mode == SelectMode::Only)
     {
         return false;
     }
@@ -643,12 +676,13 @@ std::vector<std::size_t> ChordRow::draggedSlotsFor(const std::size_t pressedSlot
 
 void ChordRow::pressBlock(const std::size_t slot, const float mouseDownX)
 {
-    drag_ = {.kind = DragKind::Pressed, .slot = slot, .mouseDownX = mouseDownX, .dragged = draggedSlotsFor(slot)};
-    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-    if (!drag_.isMultiple())
+    // Selecting can cancel a pending edit, and that change to the section would cancel the drag.
+    if (!selection_.isInMultiSelection(slot))
     {
         selectAndAudition(slot);
     }
+    drag_ = {.kind = DragKind::Pressed, .slot = slot, .mouseDownX = mouseDownX, .dragged = draggedSlotsFor(slot)};
+    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
 }
 
 void ChordRow::pressEdge(const RowHit& edge, const float mouseDownX)
@@ -660,7 +694,6 @@ void ChordRow::pressEdge(const RowHit& edge, const float mouseDownX)
              .pressedEdgeBeats = model_.section.startBeatsOf(isStartEdge ? edge.index : edge.index + 1),
              .dragged = isStartEdge ? std::vector{edge.index} : draggedSlotsFor(edge.index)};
     beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-    callbacks_.onResizeStart(drag_.dragged.size());
 }
 
 void ChordRow::pressEmptyArea(const juce::MouseEvent& event)
@@ -758,6 +791,10 @@ void ChordRow::dragResize(const float x)
     if (step == drag_.snappedStep || drag_.slot >= model_.section.slots.size())
     {
         return;
+    }
+    if (!drag_.snappedStep)
+    {
+        callbacks_.onResizeStart(drag_.dragged.size());
     }
     drag_.snappedStep = step;
     if (drag_.kind == DragKind::ResizeStartEdge)
@@ -924,7 +961,10 @@ void ChordRow::finishDrag(const Drag& finished)
     {
     case DragKind::ResizeStartEdge:
     case DragKind::ResizeEndEdge:
-        callbacks_.onResizeEnd();
+        if (finished.snappedStep)
+        {
+            callbacks_.onResizeEnd();
+        }
         return;
     case DragKind::Pressed:
         if (finished.isMultiple())
@@ -1069,6 +1109,11 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
 
 bool ChordRow::stepSelection(const bool towardsEnd, const bool extending)
 {
+    if (editingChord_)
+    {
+        stepSelectionToNextChord(towardsEnd);
+        return true;
+    }
     const auto count = model_.section.slots.size();
     if (count == 0)
     {
@@ -1078,6 +1123,19 @@ bool ChordRow::stepSelection(const bool towardsEnd, const bool extending)
     select(slot, extending ? SelectMode::Extend : SelectMode::Only);
     scrollBlockIntoView(slot);
     return true;
+}
+
+void ChordRow::stepSelectionToNextChord(const bool towardsEnd)
+{
+    const auto focus = selection_.focus();
+    if (!focus)
+    {
+        return;
+    }
+    if (const auto slot = nearestSlotWithChord(model_.section.slots, *focus, towardsEnd))
+    {
+        selectAndScrollTo({.first = *slot, .count = 1});
+    }
 }
 
 void ChordRow::setPlayhead(const std::optional<double> writtenBeats)

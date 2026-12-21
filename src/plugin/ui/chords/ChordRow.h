@@ -49,7 +49,8 @@ enum class ChordRowCommand : std::int32_t
     Delete,
     DoubleLength,
     HalveLength,
-    CopyChordNames
+    CopyChordNames,
+    EditChord
 };
 
 enum class LengthChange : std::uint8_t
@@ -96,16 +97,22 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(const juce::File& file, RowDrop drop)> onFileDrop;
         RepeatCount::Callbacks repeatCount;
         std::function<void(SignPosition target)> onSignMove;
+        std::function<void(std::size_t slot)> onEditChordRequest;
     };
 
     explicit ChordRow(Callbacks callbacks);
     ~ChordRow() override;
 
-    void setModel(ChordRowModel model);
+    /// \p droppedSlots become the selection.
+    void setModel(ChordRowModel model, std::optional<progression::SlotRange> droppedSlots);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
     bool openRepeatCount();
     void clearSelection();
+    void selectAndScrollTo(progression::SlotRange range);
+    /// While a chord is edited, one chord at a time can be selected.
+    /// Rests, repeat signs and the buttons that add a bar can't be clicked.
+    void setEditingChord(bool editing);
     void setPlayhead(std::optional<double> writtenBeats);
     void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
@@ -202,6 +209,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     {
         Normal,
         Faded,
+        Disabled,
         Dragged
     };
 
@@ -275,7 +283,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void select(std::optional<std::size_t> slot);
     void select(std::size_t slot, SelectMode mode);
     void selectRange(std::size_t first, std::size_t count);
-    void selectAndScrollTo(progression::SlotRange range);
     void changeSelection(const std::function<void(ChordSelection&)>& change);
     bool selectWithModifiers(const juce::MouseEvent& event);
     [[nodiscard]] std::vector<std::size_t> draggedSlotsFor(std::size_t pressedSlot) const;
@@ -288,6 +295,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void finishRectangleDrag(const RectangleDrag& finished);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
+    void stepSelectionToNextChord(bool towardsEnd);
     void selectAddedRest(RowDrop drop);
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
@@ -355,6 +363,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> drawnBlockBounds(std::size_t slot) const;
     void drawBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
+    [[nodiscard]] BlockLook blockLook(std::size_t slot, bool faded) const;
     [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
     void drawBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
                        const BlockText& text, bool ringed) const;
@@ -389,6 +398,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     IncomingChords incoming_;
     std::optional<double> playheadBeats_;
     bool playing_ = false;
+    bool editingChord_ = false;
 };
 
 } // namespace guitarcomposer::plugin

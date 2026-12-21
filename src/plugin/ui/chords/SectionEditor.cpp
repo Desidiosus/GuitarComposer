@@ -104,7 +104,8 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setMouseClickGrabsKeyboardFocus(false);
 }
 
-void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
+void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row,
+                             const std::optional<progression::SlotRange> droppedSlots)
 {
     role_.setValue(row.section.role);
     const juce::String moodText(text::joined(row.section.moods, ", "));
@@ -121,7 +122,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     const bool playable = session::hasChords(row.section);
     drag_.setCanDrag(playable);
     playback_.setCanPlay(playable);
-    row_.setModel(std::move(row));
+    row_.setModel(std::move(row), droppedSlots);
     showRepeat();
     resized();
     if (otherSection)
@@ -206,6 +207,17 @@ void SectionEditor::clearSelection()
 bool SectionEditor::hasSelection() const
 {
     return !row_.selectedSlots().empty();
+}
+
+void SectionEditor::selectAndScrollTo(const std::size_t slot)
+{
+    row_.selectAndScrollTo({.first = slot, .count = 1});
+}
+
+void SectionEditor::setEditingChord(const bool editing)
+{
+    row_.setEditingChord(editing);
+    ideas_.setEnabled(!editing);
 }
 
 std::int32_t SectionEditor::toolbarHeight() const
