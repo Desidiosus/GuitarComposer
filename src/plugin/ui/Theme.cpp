@@ -164,6 +164,16 @@ void strokeInside(const juce::Graphics& g, const juce::Rectangle<float> area, co
     g.drawRoundedRectangle(area.reduced(lineWidth / 2), cornerRadius - lineWidth / 2, lineWidth);
 }
 
+void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                        const float cornerRadius, const PixelGrid& pixels)
+{
+    const auto ringWidth = pixels.size(Metrics::kSelectionRingWidth);
+    g.setColour(palette.selectionRing);
+    strokeInside(g, area, cornerRadius, ringWidth);
+    g.setColour(palette.background);
+    strokeInside(g, area.reduced(ringWidth), cornerRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+}
+
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> shape,
                          const float cornerRadius)
 {

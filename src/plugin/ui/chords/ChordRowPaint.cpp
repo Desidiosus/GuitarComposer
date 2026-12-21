@@ -287,7 +287,7 @@ ChordColours disabledColours(const ChordColours& colours)
 void drawBlockSelectionRing(juce::Graphics& g, const Palette& palette, const BlockShape& block, const bool outside,
                             const PixelGrid& pixels)
 {
-    const auto ringWidth = pixels.size(kSelectionWidth);
+    const auto ringWidth = pixels.size(Metrics::kSelectionRingWidth);
     const auto ring = outside ? block.area.expanded(ringWidth) : block.area;
     paintSelectionRing(g, palette, ring, outside ? block.cornerRadius + ringWidth : block.cornerRadius, pixels);
 }
@@ -654,7 +654,8 @@ void ChordRow::drawBlocks(juce::Graphics& g) const
     for (std::size_t slot = 0; slot < layout_.blocks.size(); ++slot)
     {
         const auto area = drawnBlockBounds(slot);
-        if (!area || !g.clipRegionIntersects(area->expanded(kSelectionWidth).getSmallestIntegerContainer()))
+        if (!area ||
+            !g.clipRegionIntersects(area->expanded(Metrics::kSelectionRingWidth).getSmallestIntegerContainer()))
         {
             continue;
         }

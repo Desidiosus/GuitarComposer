@@ -53,6 +53,9 @@ void fillSwatch(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, float lineWidth);
 void strokeInside(const juce::Graphics& g, juce::Rectangle<float> area, float cornerRadius, float lineWidth);
+/// Paints inside \p area.
+void paintSelectionRing(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
+                        const PixelGrid& pixels);
 /// Needs Metrics::kFocusRingOutset of space around \p shape.
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> shape, float cornerRadius);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
