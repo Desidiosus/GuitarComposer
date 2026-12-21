@@ -33,6 +33,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         settings/UserSettingsFileTest.cpp
         settings/WindowSizingTest.cpp
         chords/ChordTextTest.cpp
+        chords/ShapeListTest.cpp
         chords/ChordSelectionTest.cpp
         chords/RepeatHintTest.cpp
         chords/ChordPlacementTest.cpp
@@ -94,7 +95,8 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleRanking.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleText.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleRows.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/chords/RecordedChords.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/RecordedChords.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ShapeList.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE

@@ -105,6 +105,7 @@ target_sources(GuitarComposer PRIVATE
     chords/ScaleText.cpp
     chords/ScaleRows.cpp
     chords/RecordedChords.cpp
+    chords/ShapeList.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/LookAndFeel.cpp
