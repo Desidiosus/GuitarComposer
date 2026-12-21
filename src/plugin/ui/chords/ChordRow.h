@@ -89,6 +89,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(RowDrop drop)> onChipDrop;
         std::function<void(const juce::File& file, RowDrop drop)> onFileDrop;
         RepeatCount::Callbacks repeatCount;
+        std::function<void(SignPosition target)> onSignMove;
     };
 
     explicit ChordRow(Callbacks callbacks);
@@ -134,7 +135,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         Pressed,
         Move,
         ResizeStart,
-        ResizeEnd
+        ResizeEnd,
+        SignPressed,
+        SignDragged
     };
 
     struct DropPreview
@@ -143,10 +146,17 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         DropResult result;
     };
 
+    struct SignDrag
+    {
+        RowSign from;
+        SignPosition target;
+    };
+
     struct Drag
     {
         DragKind kind = DragKind::None;
         std::size_t slot = 0;
+        float mouseDownX = 0.0f;
         std::vector<std::size_t> dragged{};
         std::vector<std::size_t> erasedIfMoved{};
         float dragOffsetX = 0.0f;
@@ -156,6 +166,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         bool copying = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<DropPreview> preview{};
+        std::optional<SignDrag> sign{};
 
         [[nodiscard]] bool isMultiple() const { return dragged.size() > 1; }
     };
@@ -207,6 +218,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] juce::Rectangle<float> rulerArea() const;
     [[nodiscard]] juce::Rectangle<float> laneArea() const;
     [[nodiscard]] juce::Rectangle<float> spanBounds(const RowSpan& span) const;
+    [[nodiscard]] juce::Rectangle<float> signBounds(const RowSign& sign) const;
     [[nodiscard]] juce::Rectangle<float> blockBounds(std::size_t slot) const;
     [[nodiscard]] juce::Rectangle<float> openedForInsert(juce::Rectangle<float> area, std::size_t index) const;
     [[nodiscard]] juce::Rectangle<float> addBlockButtonBounds(const ChordRowLayout& layout) const;
@@ -223,6 +235,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] float signOffsetX(const RowSign& sign) const;
     [[nodiscard]] InsertLineSizes insertLineSizes() const;
     [[nodiscard]] InsertLine insertLine(RowDrop drop) const;
+    [[nodiscard]] std::optional<SignKind> hintedSign() const;
+    [[nodiscard]] std::optional<Hint> signHint() const;
     void refreshHover();
     void setHover(const Hover& hover);
     void showHint();
@@ -271,7 +285,13 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<RowDrop> dropAt(float x, bool copying) const;
     void updateDrop(float x, bool copying);
     void autoScrollAt(juce::Point<float> position) const;
-    void cancelMove();
+    void cancelDrag();
+    void pressSign(std::size_t slotIndex, float mouseDownX);
+    void startSignDrag(const juce::MouseEvent& event);
+    void dragSign(const juce::MouseEvent& event);
+    void finishSignDrag(const SignDrag& finished) const;
+    [[nodiscard]] const SignDrag* currentSignDrag() const;
+    void paintDraggedSign(juce::Graphics& g) const;
     void updatePreview();
     [[nodiscard]] const ChordRowLayout& paintedLayout() const;
     void paintMove(juce::Graphics& g) const;
@@ -284,7 +304,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> repeatCountBounds() const;
     [[nodiscard]] std::optional<RowSpan> repeatCountSpanIn(const ChordRowLayout& layout) const;
-    [[nodiscard]] bool isEndSign(std::size_t slotIndex) const;
     void layOutRepeatCount();
 
     void paintLane(juce::Graphics& g) const;
@@ -300,7 +319,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
                         juce::Colour nameColour, juce::Colour numeralColour) const;
     void paintPastEnd(juce::Graphics& g) const;
     void paintSectionEnd(juce::Graphics& g) const;
-    void paintRepeatSigns(juce::Graphics& g, juce::Rectangle<float> lane) const;
+    void paintRepeatSigns(juce::Graphics& g) const;
     void paintAddBlockButton(juce::Graphics& g) const;
     [[nodiscard]] bool isMoveRejected() const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> insertButtonBounds() const;

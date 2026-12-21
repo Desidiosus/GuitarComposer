@@ -24,6 +24,7 @@ constexpr auto kRepeatHint = "Repeats the selected chords. Shift+click a chord t
 constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to repeat only those.";
 constexpr auto kWholeBarsHint = " A repeat holds whole bars";
 constexpr auto kRestName = "the rest";
+constexpr auto kDragSignHint = "Drag it to change which bars repeat.";
 
 std::string barsText(const session::Section& section, const theory::Meter& meter, const progression::SlotRange bars)
 {
@@ -146,13 +147,17 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
     return std::nullopt;
 }
 
-std::string repeatCountHint(const std::int32_t passCount, const bool playing)
+std::string repeatSignHint(const bool playing, const std::optional<std::int32_t> passCount)
 {
     if (playing)
     {
         return kRepeatWhilePlayingHint;
     }
-    return std::format("Plays {} times. Click to change how many.", passCount);
+    if (passCount)
+    {
+        return std::format("Plays {} times. Click to change how many. {}", *passCount, kDragSignHint);
+    }
+    return kDragSignHint;
 }
 
 std::string repeatHint(const session::Section& section, const theory::Meter& songMeter,

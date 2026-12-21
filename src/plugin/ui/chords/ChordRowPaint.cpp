@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/Slots.h"
 #include "plugin/chords/ChordPlacement.h"
+#include "plugin/ui/Depth.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/ChordRow.h"
 #include "plugin/ui/chords/ChordRowStyle.h"
+#include "plugin/ui/components/ButtonState.h"
+#include "plugin/ui/components/IconButton.h"
 
 #include <algorithm>
 #include <cmath>
@@ -94,6 +97,29 @@ void paintVerticalLineCentredOn(const juce::Graphics& g, const PixelGrid& pixels
                                 const float centreX, const float width)
 {
     paintVerticalLine(g, pixels, area, centreX - width / 2, width);
+}
+
+void paintSign(const juce::Graphics& g, const PixelGrid& pixels, const SignKind kind, const juce::Rectangle<float> area,
+               const SignSizes& sizes)
+{
+    const auto lineArea =
+        juce::Rectangle<float>::leftTopRightBottom(area.getX(), pixels.y(area.getY() + sizes.lineInset),
+                                                   area.getRight(), pixels.y(area.getBottom() - sizes.lineInset));
+    const auto parts = signPartsOf(kind, area.getX() + signGlyphInset(area.getWidth(), sizes.glyphWidth()), sizes);
+    paintVerticalLine(g, pixels, lineArea, parts.thickLeft, sizes.thick);
+    paintVerticalLine(g, pixels, lineArea, parts.thinLeft, sizes.thin);
+    drawSignDots(g, pixels, area, parts.dotsLeft, sizes);
+}
+
+void liftDragged(juce::Graphics& g, const PixelGrid& pixels, const float offsetX)
+{
+    g.addTransform(juce::AffineTransform::translation(snappedToPixel(offsetX, 0.0f, pixels.scale),
+                                                      -snappedToPixel(kDraggedOffsetY, 0.0f, pixels.scale)));
+}
+
+juce::Colour fadedOnLane(const Palette& palette, const juce::Colour colour)
+{
+    return palette.sunken.interpolatedWith(colour, kFadedFillMix);
 }
 
 void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
@@ -187,7 +213,7 @@ void paintDropOutline(juce::Graphics& g, const juce::Component& component, const
 
 ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
 {
-    return {.fill = palette.sunken.interpolatedWith(colours.fill, kFadedFillMix),
+    return {.fill = fadedOnLane(palette, colours.fill),
             .name = palette.text,
             .numeral = palette.text,
             .outline = colours.outline};
@@ -226,6 +252,7 @@ void ChordRow::paint(juce::Graphics& g)
     paintAddBlockButton(g);
     paintInsertButton(g);
     paintMove(g);
+    paintDraggedSign(g);
     paintResizeLabel(g);
     paintPlayhead(g);
 }
@@ -272,9 +299,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
 void ChordRow::paintDragged(juce::Graphics& g) const
 {
     const juce::Graphics::ScopedSaveState saved(g);
-    const auto pixels = pixelGridOf(g, *this);
-    g.addTransform(juce::AffineTransform::translation(snappedToPixel(drag_.dragOffsetX, 0.0f, pixels.scale),
-                                                      -snappedToPixel(kDraggedOffsetY, 0.0f, pixels.scale)));
+    liftDragged(g, pixelGridOf(g, *this), drag_.dragOffsetX);
     const auto spans = draggedSpans(layout_, drag_.dragged, drag_.slot);
     for (std::size_t position = 0; position < spans.size(); ++position)
     {
@@ -349,7 +374,7 @@ void ChordRow::paintLane(juce::Graphics& g) const
         }
     }
     paintSectionEnd(g);
-    paintRepeatSigns(g, area);
+    paintRepeatSigns(g);
 }
 
 InsertLineSizes ChordRow::insertLineSizes() const
@@ -365,27 +390,47 @@ InsertLine ChordRow::insertLine(const RowDrop drop) const
     return insertLineAt(layout_, drop, insertLineSizes());
 }
 
-void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> lane) const
+void ChordRow::paintRepeatSigns(juce::Graphics& g) const
 {
     const auto& layout = paintedLayout();
     if (!layout.repeatSigns)
     {
         return;
     }
+    const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto sizes = signSizesOf(*this);
-    const auto signLineArea =
-        juce::Rectangle<float>::leftTopRightBottom(lane.getX(), pixels.y(lane.getY() + sizes.lineInset),
-                                                   lane.getRight(), pixels.y(lane.getBottom() - sizes.lineInset));
-    g.setColour(paletteOf(*this).text);
+    const auto* signDrag = currentSignDrag();
     for (const auto& sign : layout.repeatSigns->both())
     {
-        const auto left = sign.left + signGlyphInset(layout, sizes.glyphWidth()) + signOffsetX(sign);
-        const auto parts = signPartsOf(sign.kind, left, sizes);
-        paintVerticalLine(g, pixels, signLineArea, parts.thickLeft, sizes.thick);
-        paintVerticalLine(g, pixels, signLineArea, parts.thinLeft, sizes.thin);
-        drawSignDots(g, pixels, lane, parts.dotsLeft, sizes);
+        const bool leftBehind = signDrag && sign.kind == signDrag->from.kind;
+        const auto area = signBounds(sign).translated(signOffsetX(sign), 0.0f);
+        const RowHit hit{.kind = RowHitKind::Sign, .index = sign.index};
+        drawButtonTile(g, palette, area, {.enabled = !playing_, .highlighted = hover_.hit == hit});
+        g.setColour(leftBehind ? fadedOnLane(palette, palette.text) : palette.text);
+        paintSign(g, pixels, sign.kind, area, sizes);
     }
+}
+
+void ChordRow::paintDraggedSign(juce::Graphics& g) const
+{
+    const auto* signDrag = currentSignDrag();
+    if (signDrag == nullptr)
+    {
+        return;
+    }
+    const juce::Graphics::ScopedSaveState saved(g);
+    const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
+    liftDragged(g, pixels, drag_.dragOffsetX);
+    const auto& sign = signDrag->from;
+    const auto area = snappedToPixels(pixels, signBounds(sign));
+    paintPopupShadow(g, palette, area);
+    drawButtonTile(g, palette, area, {.highlighted = true});
+    g.setColour(palette.popupOutline);
+    strokeInside(g, area, Metrics::kControlRadius, pixels.size(Metrics::kOutlineWidth));
+    g.setColour(palette.text);
+    paintSign(g, pixels, sign.kind, area, signSizesOf(*this));
 }
 
 void ChordRow::paintRuler(juce::Graphics& g) const

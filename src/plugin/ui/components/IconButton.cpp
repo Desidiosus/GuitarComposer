@@ -12,13 +12,18 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-juce::Colour iconColour(const Palette& palette, const ButtonState& state, const bool isActive)
+bool isActive(const ButtonState& state)
+{
+    return state.enabled && (state.popupOpen || state.pressed);
+}
+
+juce::Colour iconColour(const Palette& palette, const ButtonState& state)
 {
     if (!state.enabled)
     {
         return palette.secondaryText.withMultipliedAlpha(Metrics::kDisabledAlpha);
     }
-    if (isActive)
+    if (isActive(state))
     {
         return palette.onToggleOn;
     }
@@ -27,20 +32,26 @@ juce::Colour iconColour(const Palette& palette, const ButtonState& state, const 
 
 } // namespace
 
+void drawButtonTile(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                    const ButtonState& state)
+{
+    const bool active = isActive(state);
+    if (const bool hovered = state.enabled && state.highlighted; active || hovered)
+    {
+        g.setColour(active ? palette.toggleOn : palette.controlHover);
+        g.fillRoundedRectangle(area, Metrics::kControlRadius);
+    }
+}
+
 void paintIconButton(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area,
                      const juce::Path& icon, const IconButtonStyle& style, const ButtonState& state)
 {
     const auto& palette = paletteOf(component);
-    const bool isActive = state.enabled && (state.popupOpen || state.pressed);
-    if (const bool hovered = state.enabled && state.highlighted; isActive || hovered)
-    {
-        g.setColour(isActive ? palette.toggleOn : palette.controlHover);
-        g.fillRoundedRectangle(area, Metrics::kControlRadius);
-    }
+    drawButtonTile(g, palette, area, state);
 
     const float iconSize =
         std::min(area.getWidth(), area.getHeight()) * style.iconSize * Metrics::kIconCanvasScale / style.buttonSize;
-    g.setColour(iconColour(palette, state, isActive));
+    g.setColour(iconColour(palette, state));
     fillIcon(g, icon, area.withSizeKeepingCentre(iconSize, iconSize));
 }
 

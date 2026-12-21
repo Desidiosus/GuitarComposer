@@ -162,7 +162,7 @@ double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
-float signGlyphInset(const ChordRowLayout& layout, float glyphWidth);
+float signGlyphInset(float signWidth, float glyphWidth);
 SignPosition positionOf(const RowSign& sign);
 float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.

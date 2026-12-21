@@ -115,6 +115,33 @@ float ChordRow::signOffsetX(const RowSign& sign) const
     return drop->segmentSource == progression::SegmentSource::PreviousSlot ? line.rightShift : -line.leftShift;
 }
 
+std::optional<SignKind> ChordRow::hintedSign() const
+{
+    if (drag_.sign)
+    {
+        return drag_.sign->from.kind;
+    }
+    if (hover_.hit.kind != RowHitKind::Sign)
+    {
+        return std::nullopt;
+    }
+    return signAt(layout_, hover_.hit.index).transform([](const RowSign& sign) { return sign.kind; });
+}
+
+std::optional<Hint> ChordRow::signHint() const
+{
+    const auto kind = hintedSign();
+    if (!kind)
+    {
+        return std::nullopt;
+    }
+    const auto& repeat = model_.section.repeat;
+    const bool clickOpensCount = *kind == SignKind::RepeatEnd && !drag_.sign && repeat;
+    const auto passCount = clickOpensCount ? std::optional(repeat->passCount) : std::nullopt;
+    return Hint{.label = *kind == SignKind::RepeatStart ? kRepeatStartLabel : kRepeatEndLabel,
+                .text = textOf(repeatSignHint(playing_, passCount))};
+}
+
 std::optional<std::size_t> ChordRow::replacedSlot() const
 {
     if (drag_.drop && drag_.drop->kind == DropKind::Replace)

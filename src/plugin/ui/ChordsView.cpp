@@ -56,6 +56,7 @@ constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
 constexpr std::string_view kChangeRepeatCountStep = "Change repeat count";
+constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
 constexpr std::int32_t kImportProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
@@ -275,7 +276,9 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                                 editSection(kChangeRepeatCountStep, [passCount](session::Section& section)
                                             { progression::setPassCount(section, passCount); });
                             },
-                            .onClose = [this] { processor_.endSessionTransaction(); }}};
+                            .onClose = [this] { processor_.endSessionTransaction(); }},
+            .onSignMove = [this](const SignPosition target)
+            { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); }};
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()

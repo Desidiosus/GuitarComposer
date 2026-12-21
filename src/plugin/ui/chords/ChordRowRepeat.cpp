@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/chords/ChordPlacement.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordRow.h"
 #include "plugin/ui/chords/ChordRowStyle.h"
@@ -10,16 +11,68 @@
 namespace guitarcomposer::plugin
 {
 
+void ChordRow::pressSign(const std::size_t slotIndex, const float mouseDownX)
+{
+    const auto sign = *signAt(layout_, slotIndex);
+    drag_ = {.kind = DragKind::SignPressed,
+             .mouseDownX = mouseDownX,
+             .sign = SignDrag{.from = sign, .target = positionOf(sign)}};
+    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+}
+
+void ChordRow::startSignDrag(const juce::MouseEvent& event)
+{
+    drag_.kind = DragKind::SignDragged;
+    setHover({});
+    updateCursor();
+    dragSign(event);
+}
+
+void ChordRow::dragSign(const juce::MouseEvent& event)
+{
+    auto& sign = *drag_.sign;
+    drag_.dragOffsetX = event.position.x - drag_.mouseDownX;
+    const float signCentre = sign.from.left + layout_.signWidth / 2 + drag_.dragOffsetX;
+    if (const auto target = nearestSignPosition(layout_, model_.section, model_.songMeter, sign.from, signCentre);
+        target != sign.target)
+    {
+        sign.target = target;
+        updatePreview();
+    }
+    layOutRepeatCount();
+    autoScrollAt(event.position);
+    repaint();
+}
+
+void ChordRow::finishSignDrag(const SignDrag& finished) const
+{
+    if (finished.target.slotIndex != finished.from.index)
+    {
+        callbacks_.onSignMove(finished.target);
+    }
+}
+
+const ChordRow::SignDrag* ChordRow::currentSignDrag() const
+{
+    return drag_.kind == DragKind::SignDragged ? &*drag_.sign : nullptr;
+}
+
 std::optional<juce::Rectangle<std::int32_t>> ChordRow::repeatCountBounds() const
 {
     if (!model_.section.repeat)
     {
         return std::nullopt;
     }
-    auto span = repeatCountSpanIn(paintedLayout());
+    const auto* signDrag = currentSignDrag();
+    const bool endSignDragged = signDrag && signDrag->from.kind == SignKind::RepeatEnd;
+    auto span = repeatCountSpanIn(endSignDragged ? layout_ : paintedLayout());
     if (!span)
     {
         return std::nullopt;
+    }
+    if (endSignDragged)
+    {
+        span->left += drag_.dragOffsetX;
     }
     const auto height = scaledLength(*this, Metrics::kRepeatCountHeight);
     return juce::Rectangle(span->left, (rulerHeight() - height) / 2, span->width, height).toNearestInt();
@@ -31,18 +84,13 @@ std::optional<RowSpan> ChordRow::repeatCountSpanIn(const ChordRowLayout& layout)
                            kRulerTextInset - kRepeatCountBarNumberGap);
 }
 
-bool ChordRow::isEndSign(const std::size_t slotIndex) const
-{
-    return layout_.repeatSigns && layout_.repeatSigns->end.index == slotIndex;
-}
-
 bool ChordRow::openRepeatCount()
 {
     if (playing_ || !layout_.repeatSigns)
     {
         return false;
     }
-    const auto endSign = laneArea().withX(layout_.repeatSigns->end.left).withWidth(layout_.signWidth);
+    const auto endSign = signBounds(layout_.repeatSigns->end);
     scrollIntoView(endSign);
     repeatCount_.openPopup(*this, endSign.toNearestInt());
     layOutRepeatCount();

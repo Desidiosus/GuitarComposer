@@ -5,7 +5,6 @@
 #include "engine/theory/time/Beats.h"
 #include "plugin/ScrollRange.h"
 #include "plugin/chords/ChordPlacement.h"
-#include "plugin/chords/RepeatHint.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -143,9 +142,10 @@ void ChordRow::setModel(ChordRowModel model)
     const bool sectionChanged = model.section != model_.section;
     const bool otherSection = model.section.id != model_.section.id;
     const bool textsChanged = model.slotTexts != model_.slotTexts;
-    if ((sectionChanged || otherSection) && (drag_.kind == DragKind::Move || drag_.kind == DragKind::Pressed))
+    const bool draggingBlockOrSign = drag_.kind != DragKind::None && !isResizing();
+    if ((sectionChanged || otherSection) && draggingBlockOrSign)
     {
-        cancelMove();
+        cancelDrag();
     }
     model_ = std::move(model);
     if (const auto& repeat = model_.section.repeat)
@@ -285,6 +285,11 @@ juce::Rectangle<float> ChordRow::spanBounds(const RowSpan& span) const
     return laneArea().withX(span.left).withWidth(span.width).reduced(kBlockInset);
 }
 
+juce::Rectangle<float> ChordRow::signBounds(const RowSign& sign) const
+{
+    return laneArea().withX(sign.left).withWidth(layout_.signWidth);
+}
+
 juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
 {
     return openedForInsert(spanBounds(layout_.blocks[slot]), slot);
@@ -391,16 +396,20 @@ void ChordRow::updateCursor()
         setMouseCursor(juce::MouseCursor::CopyingCursor);
         return;
     }
+    if (currentSignDrag() != nullptr)
+    {
+        setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+        return;
+    }
     const bool resize = isResizing() || isEdge(hover_.hit.kind);
     setMouseCursor(resize ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
 }
 
 void ChordRow::showHint()
 {
-    if (const auto& repeat = model_.section.repeat;
-        repeat && hover_.hit.kind == RowHitKind::Sign && isEndSign(hover_.hit.index))
+    if (const auto hint = signHint())
     {
-        setHint(*this, {.label = kRepeatLabel, .text = textOf(repeatCountHint(repeat->passCount, playing_))});
+        setHint(*this, *hint);
         return;
     }
     if (const auto hint = signDropHint())
@@ -560,9 +569,9 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         pressBlock(index);
         return;
     case RowHitKind::Sign:
-        if (isEndSign(index))
+        if (!playing_)
         {
-            openRepeatCount();
+            pressSign(index, event.position.x);
         }
         return;
     case RowHitKind::None:
@@ -616,6 +625,15 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
         return;
     case DragKind::Move:
         dragMove(event);
+        return;
+    case DragKind::SignPressed:
+        if (event.mouseWasDraggedSinceMouseDown())
+        {
+            startSignDrag(event);
+        }
+        return;
+    case DragKind::SignDragged:
+        dragSign(event);
         return;
     case DragKind::None:
         return;
@@ -713,17 +731,26 @@ void ChordRow::autoScrollAt(const juce::Point<float> position) const
     }
 }
 
-void ChordRow::cancelMove()
+void ChordRow::cancelDrag()
 {
     drag_ = {};
     layOutRepeatCount();
     showHint();
+    updateCursor();
     repaint();
 }
 
 void ChordRow::updatePreview()
 {
     drag_.preview.reset();
+    if (const auto* signDrag = currentSignDrag())
+    {
+        drag_.preview =
+            DropPreview{.layout = layoutSignMove(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
+                                                 static_cast<float>(visibleWidth_), signDrag->target),
+                        .result = {}};
+        return;
+    }
     if (drag_.kind != DragKind::Move || !drag_.drop || replacedSlot())
     {
         return;
@@ -755,6 +782,14 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
     else if (finished.kind == DragKind::Move)
     {
         finishMove(finished);
+    }
+    else if (finished.kind == DragKind::SignDragged)
+    {
+        finishSignDrag(*finished.sign);
+    }
+    else if (finished.kind == DragKind::SignPressed && finished.sign->from.kind == SignKind::RepeatEnd)
+    {
+        openRepeatCount();
     }
     else if (finished.isMultiple())
     {
@@ -861,9 +896,9 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
 {
     if (key == juce::KeyPress::escapeKey)
     {
-        if (drag_.kind == DragKind::Move)
+        if (drag_.kind == DragKind::Move || drag_.sign)
         {
-            cancelMove();
+            cancelDrag();
         }
         else
         {
@@ -907,8 +942,14 @@ void ChordRow::setPlaying(const bool playing)
     playing_ = playing;
     if (playing)
     {
+        if (drag_.sign)
+        {
+            cancelDrag();
+        }
         repeatCount_.closePopup();
     }
+    showHint();
+    repaint();
 }
 
 std::optional<ChordRow::Playhead> ChordRow::playhead() const

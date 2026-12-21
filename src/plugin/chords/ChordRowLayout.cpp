@@ -228,7 +228,7 @@ InsertEdges edgesAroundInsert(const ChordRowLayout& layout, const RowDrop drop, 
         const float x = xAtIndex(layout, drop.index);
         return {.left = x - sizes.blockInset, .right = x + sizes.blockInset};
     }
-    const float glyphInset = signGlyphInset(layout, sizes.signGlyphWidth);
+    const float glyphInset = signGlyphInset(layout.signWidth, sizes.signGlyphWidth);
     if (drop.segmentSource == progression::SegmentSource::PreviousSlot)
     {
         return {.left = sign->left - sizes.blockInset, .right = sign->left + glyphInset};
@@ -239,9 +239,9 @@ InsertEdges edgesAroundInsert(const ChordRowLayout& layout, const RowDrop drop, 
 
 } // namespace
 
-float signGlyphInset(const ChordRowLayout& layout, const float glyphWidth)
+float signGlyphInset(const float signWidth, const float glyphWidth)
 {
-    return (layout.signWidth - glyphWidth) / 2;
+    return (signWidth - glyphWidth) / 2;
 }
 
 SignPosition positionOf(const RowSign& sign)

@@ -128,14 +128,20 @@ TEST_CASE("the repeat hint removes when the selection has a chord outside", "[re
     CHECK(hintFor(kFourBars, {1, 2}, kFirstTwoBars) == "Removes the repeat. The chords stay.");
 }
 
-TEST_CASE("the count hint says how many times the repeat plays", "[repeat-hint]")
+TEST_CASE("the end sign hint says how many times the repeat plays", "[repeat-hint]")
 {
-    CHECK(repeatCountHint(kFourPasses, kStopped) == "Plays 4 times. Click to change how many.");
+    CHECK(repeatSignHint(kStopped, kFourPasses) ==
+          "Plays 4 times. Click to change how many. Drag it to change which bars repeat.");
 }
 
-TEST_CASE("the count hint asks to stop playback while playing", "[repeat-hint]")
+TEST_CASE("the start sign hint says what dragging it does", "[repeat-hint]")
 {
-    CHECK(repeatCountHint(kFourPasses, kPlaying) == "Stop playback to change the repeat.");
+    CHECK(repeatSignHint(kStopped, std::nullopt) == "Drag it to change which bars repeat.");
+}
+
+TEST_CASE("the sign hint asks to stop playback while playing", "[repeat-hint]")
+{
+    CHECK(repeatSignHint(kPlaying, kFourPasses) == "Stop playback to change the repeat.");
 }
 
 TEST_CASE("a drop before the start sign is added before the repeat", "[repeat-hint]")

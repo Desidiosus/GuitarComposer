@@ -17,12 +17,15 @@ namespace guitarcomposer::plugin
 {
 
 inline constexpr auto kRepeatLabel = "Repeat";
+inline constexpr auto kRepeatStartLabel = "Repeat start";
+inline constexpr auto kRepeatEndLabel = "Repeat end";
 
 /// \p selected is sorted ascending. \p slotTexts has one entry per slot.
 std::string repeatHint(const session::Section& section, const theory::Meter& songMeter,
                        std::span<const std::size_t> selected, std::span<const SlotText> slotTexts, bool playing);
 
-std::string repeatCountHint(std::int32_t passCount, bool playing);
+/// Give \p passCount only when a click opens the repeat count.
+std::string repeatSignHint(bool playing, std::optional<std::int32_t> passCount);
 
 /// \p action starts the text, like "Drop it to add it".
 /// \p moved are the dragged slots of a move, sorted ascending.
