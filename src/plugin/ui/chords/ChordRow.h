@@ -12,6 +12,7 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/chords/ChordColours.h"
+#include "plugin/ui/chords/ChordDrag.h"
 #include "plugin/ui/chords/ChordField.h"
 #include "plugin/ui/chords/RepeatCount.h"
 #include "plugin/ui/components/NumeralPaint.h"
@@ -88,7 +89,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<bool()> isRepeatEnabled;
         std::function<void()> onRepeatClick;
         std::function<void(std::size_t firstSelected)> onEndingsClick;
-        std::function<void(RowDrop drop)> onChipDrop;
+        std::function<std::optional<progression::SlotRange>(RowDrop drop, std::span<const DraggedChord> chords)>
+            onChordsDrop;
         std::function<void(const juce::File& file, RowDrop drop)> onFileDrop;
         RepeatCount::Callbacks repeatCount;
         std::function<void(SignPosition target)> onSignMove;

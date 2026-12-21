@@ -41,7 +41,6 @@ class ChordIdeas
     void setSelectedSlot(const progression::ChordSlot* slot);
     void setPopupOpen(bool open);
     void checkAuditionEnded();
-    [[nodiscard]] std::optional<progression::Chord> takeDraggedChord();
 
   private:
     [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
@@ -64,8 +63,6 @@ class ChordIdeas
     theory::DisplayOptions display_;
     std::optional<progression::ChordSlot> selected_;
     AuditionHandle scaleRun_;
-    // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
-    std::optional<progression::Chord> draggedChord_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -159,6 +159,7 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/SectionDragButton.cpp
     ui/chords/PlaybackButtons.cpp
     ui/chords/ChordCards.cpp
+    ui/chords/ChordDrag.cpp
     ui/chords/NextChordPopup.cpp
     ui/chords/ChordIdeas.cpp
     ui/chords/ScaleBar.cpp

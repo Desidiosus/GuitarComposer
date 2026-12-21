@@ -48,11 +48,6 @@ void ChordIdeas::setPopupOpen(const bool open)
     callbacks_.onPopupOpenChange(open);
 }
 
-std::optional<progression::Chord> ChordIdeas::takeDraggedChord()
-{
-    return std::exchange(draggedChord_, std::nullopt);
-}
-
 ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
 {
     return {.onPlay = [this](const std::span<const ScaleChip> chips) { playScaleRun(chips); },
@@ -94,12 +89,8 @@ NextChordPopup::Callbacks ChordIdeas::popupCallbacks()
 ChordCards::Callbacks ChordIdeas::cardCallbacks()
 {
     return {.onClick = [this](const ScaleChip& chip) { playChip(chip); },
-            .onDragStart =
-                [this](const ScaleChip& chip)
-            {
-                draggedChord_ = chipChord(chip);
-                callbacks_.onEditStart();
-            }};
+            .chordOf = [this](const ScaleChip& chip) { return chipChord(chip); },
+            .onDragStart = [this] { callbacks_.onEditStart(); }};
 }
 
 NextChordPopup::Model ChordIdeas::popupModel() const

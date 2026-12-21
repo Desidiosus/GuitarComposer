@@ -291,7 +291,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .isRepeatEnabled = {},
         .onRepeatClick = {},
         .onEndingsClick = [this](const std::size_t firstSelected) { pressEndings(firstSelected); },
-        .onChipDrop = [this](const RowDrop drop) { dropChip(drop); },
+        .onChordsDrop = [this](const RowDrop drop, const std::span<const DraggedChord> chords)
+        { return dropDraggedChords(drop, chords); },
         .onFileDrop = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
         .repeatCount = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
                         .onPassCountChange =
@@ -924,20 +925,13 @@ std::optional<std::size_t> ChordsView::dropDragged(const std::string_view stepNa
                        { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
 }
 
-void ChordsView::dropChip(const RowDrop drop)
+std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
+                                                                    const std::span<const DraggedChord> chords)
 {
-    const auto chord = chordIdeas_.takeDraggedChord();
-    if (!chord)
-    {
-        return;
-    }
     const bool sectionChanged =
-        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep,
-                    [&](session::Section& section) { return dropChord(section, drop, *chord, state_->songMeter); });
-    if (sectionChanged)
-    {
-        editor_.selectAndScrollTo(drop.index);
-    }
+        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep, [&](session::Section& section)
+                    { return dropChord(section, drop, chords.front().chord, state_->songMeter); });
+    return sectionChanged ? std::optional(progression::SlotRange{.first = drop.index, .count = 1}) : std::nullopt;
 }
 
 void ChordsView::lookAndFeelChanged()

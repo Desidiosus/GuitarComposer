@@ -112,7 +112,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
     std::optional<std::size_t> dropDragged(std::string_view stepName, std::span<const std::size_t> dragged,
                                            RowDrop drop, bool copying);
-    void dropChip(RowDrop drop);
+    std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
     void reportLeftOut(std::size_t leftOut);
     void reportSectionPastMaxLength();
     void showProblem(const juce::String& message);

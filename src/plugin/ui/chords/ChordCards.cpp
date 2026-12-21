@@ -6,9 +6,11 @@
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordColours.h"
+#include "plugin/ui/chords/ChordDrag.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -63,7 +65,7 @@ class ChordCards::Card final : public Component
     // The font size comes from the look-and-feel, which a card only has once it is in the window.
     void parentHierarchyChanged() override { shapeNumeral(); }
 
-    void paint(juce::Graphics& g) override { paintChip(g, isMouseOver()); }
+    void paint(juce::Graphics& g) override { paintChordChip(g, *this, getLocalBounds(), face(), isMouseOver()); }
 
     void mouseDown(const juce::MouseEvent&) override
     {
@@ -82,13 +84,16 @@ class ChordCards::Card final : public Component
         if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this);
             container != nullptr && !container->isDragAndDropActive())
         {
-            const auto offsetFromMouse =
-                -(event.getMouseDownPosition() + juce::Point(kDragImageMargin, kDragImageMargin));
+            const auto size = getLocalBounds().getBottomRight();
+            const auto offsetFromMouse = chipDragOffset(0, event.getMouseDownPosition(), size, 0);
+            const std::array faces{face()};
             // Start the drag before onDragStart, which may commit typing and change the cards.
-            container->startDragging(kScaleChipDragDescription, this, dragImage(), false, &offsetFromMouse);
+            container->startDragging(
+                chordDragDescription({{.chord = cards_.callbacks_.chordOf(chip()), .text = slotTextOf(chip())}}), this,
+                chipDragImage(*this, faces, size, 0), false, &offsetFromMouse);
             if (cards_.callbacks_.onDragStart)
             {
-                cards_.callbacks_.onDragStart(chip());
+                cards_.callbacks_.onDragStart();
             }
             // Keeps the chord row scrolling while the pointer rests at its edge.
             beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
@@ -98,25 +103,11 @@ class ChordCards::Card final : public Component
   private:
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
 
-    void paintChip(juce::Graphics& g, const bool hovered) const
-    {
-        paintChordChip(g, *this, getLocalBounds(), {.fit = chip().fit, .name = name_, .numeral = numeral_}, hovered);
-    }
+    [[nodiscard]] ChipFace face() const { return {.fit = chip().fit, .name = name_, .numeral = numeral_}; }
 
-    [[nodiscard]] juce::ScaledImage dragImage() const
+    [[nodiscard]] static SlotText slotTextOf(const ScaleChip& chip)
     {
-        const auto scale = getApproximateScaleFactorForComponent(this);
-        const auto area = getLocalBounds().expanded(kDragImageMargin);
-        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(area.getWidth()) * scale),
-                          juce::roundToInt(static_cast<float>(area.getHeight()) * scale), true);
-        juce::Graphics g(image);
-        g.addTransform(juce::AffineTransform::translation(static_cast<float>(kDragImageMargin),
-                                                          static_cast<float>(kDragImageMargin))
-                           .scaled(scale));
-        fillDragBorder(g, paletteOf(*this), getLocalBounds().toFloat(), Metrics::kControlRadius,
-                       Metrics::kDragBorderWidth);
-        paintChip(g, false);
-        return {image, scale};
+        return {.label = chip.name, .numeral = chip.numeral, .fit = chip.fit};
     }
 
     void shapeNumeral()
@@ -156,6 +147,35 @@ void paintChordChip(juce::Graphics& g, const juce::Component& component, const j
     g.drawText(face.name, nameArea, juce::Justification::centredLeft, true);
     g.setColour(colours.numeral);
     face.numeral.paint(g, numeralArea, juce::Justification::centredLeft);
+}
+
+juce::ScaledImage chipDragImage(const juce::Component& component, const std::span<const ChipFace> faces,
+                                const juce::Point<std::int32_t> chipSize, const std::int32_t gap)
+{
+    const auto scale = juce::Component::getApproximateScaleFactorForComponent(&component);
+    const auto count = static_cast<std::int32_t>(faces.size());
+    const auto width = count * chipSize.x + (count - 1) * gap + 2 * kDragImageMargin;
+    const auto height = chipSize.y + 2 * kDragImageMargin;
+    juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(width) * scale),
+                      juce::roundToInt(static_cast<float>(height) * scale), true);
+    juce::Graphics g(image);
+    g.addTransform(
+        juce::AffineTransform::translation(static_cast<float>(kDragImageMargin), static_cast<float>(kDragImageMargin))
+            .scaled(scale));
+    for (std::int32_t index = 0; index < count; ++index)
+    {
+        const juce::Rectangle area(index * (chipSize.x + gap), 0, chipSize.x, chipSize.y);
+        fillDragBorder(g, paletteOf(component), area.toFloat(), Metrics::kControlRadius, Metrics::kDragBorderWidth);
+        paintChordChip(g, component, area, faces[static_cast<std::size_t>(index)], false);
+    }
+    return {image, scale};
+}
+
+juce::Point<std::int32_t> chipDragOffset(const std::size_t index, const juce::Point<std::int32_t> grabbedAt,
+                                         const juce::Point<std::int32_t> chipSize, const std::int32_t gap)
+{
+    const auto chipLeft = static_cast<std::int32_t>(index) * (chipSize.x + gap);
+    return -(grabbedAt + juce::Point(chipLeft + kDragImageMargin, kDragImageMargin));
 }
 
 ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns)

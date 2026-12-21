@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/RepeatHint.h"
-#include "plugin/chords/ScaleChips.h"
 #include "plugin/midi/MidiFileImport.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/chords/ChordRow.h"
@@ -169,7 +168,7 @@ std::optional<std::size_t> ChordRow::replacedSlot() const
 
 bool ChordRow::isInterestedInDragSource(const SourceDetails& details)
 {
-    return details.description == kScaleChipDragDescription;
+    return !draggedChordsIn(details.description).empty();
 }
 
 void ChordRow::itemDragEnter(const SourceDetails& details)
@@ -192,11 +191,12 @@ void ChordRow::itemDropped(const SourceDetails& details)
 {
     const auto drop = replaceOrInsertDropAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
     setHover({});
-    if (callbacks_.onChipDrop)
+    if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)))
     {
-        callbacks_.onChipDrop(drop);
+        selectRange(dropped->first, dropped->count);
+        scrollBlockIntoView(dropped->first);
     }
-    // The keys should act on the dropped chord.
+    // The keys should act on the dropped chords.
     grabKeyboardFocus();
 }
 

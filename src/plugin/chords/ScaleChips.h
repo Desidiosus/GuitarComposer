@@ -25,8 +25,6 @@ struct ScaleChip
     bool operator==(const ScaleChip&) const = default;
 };
 
-inline constexpr auto kScaleChipDragDescription = "scale-chip";
-
 /// \p chordScale is parentScaleOf() of \p scale.
 ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const theory::Scale& chordScale,
                  const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
