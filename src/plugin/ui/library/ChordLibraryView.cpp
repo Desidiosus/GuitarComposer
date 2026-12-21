@@ -2,6 +2,7 @@
 #include "plugin/ui/library/ChordLibraryView.h"
 
 #include "plugin/EmbeddedData.h"
+#include "plugin/guitar/CommonShapeLists.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
@@ -11,27 +12,6 @@
 
 namespace guitarcomposer::plugin
 {
-
-namespace
-{
-
-// The lists outlive the editor window so reopening it doesn't generate them again. Message thread only.
-std::vector<guitar::CommonShapeList>& generatedCommonShapes()
-{
-    static std::vector<guitar::CommonShapeList> lists;
-    return lists;
-}
-
-const guitar::CommonShapeList* commonShapesFor(const guitar::Tuning& tuning)
-{
-    if (const auto* stored = embeddedData().commonShapes.listFor(tuning))
-    {
-        return stored;
-    }
-    return guitar::findListFor(generatedCommonShapes(), tuning);
-}
-
-} // namespace
 
 ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     : processor_(processor), filters_([this](const guitar::LibraryFilter& filter) { filterChanged(filter); }),
@@ -97,13 +77,11 @@ void ChordLibraryView::refresh()
 void ChordLibraryView::rebuildEntries()
 {
     const auto& tuning = context_.profile.tuning;
-    const auto* common = commonShapesFor(tuning);
-    if (common == nullptr)
+    if (!hasCommonShapes(tuning))
     {
         requestCommonShapes();
     }
-    listed_ = guitar::libraryEntries(
-        context_, common != nullptr ? *common : guitar::CommonShapeList{.tuning = tuning, .shapes = {}});
+    listed_ = guitar::libraryEntries(context_, commonShapesOrEmpty(tuning));
 }
 
 bool ChordLibraryView::commonShapesPending() const
@@ -130,7 +108,7 @@ void ChordLibraryView::requestCommonShapes()
         {
             commonShapesPendingFor_.reset();
             const bool forCurrentTuning = guitar::sameStringIntervals(list.tuning, context_.profile.tuning);
-            generatedCommonShapes().push_back(std::move(list));
+            addGeneratedCommonShapes(std::move(list));
             if (forCurrentTuning)
             {
                 rebuildEntries();

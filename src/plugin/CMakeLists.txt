@@ -86,6 +86,7 @@ target_sources(GuitarComposer PRIVATE
     settings/WindowSizing.cpp
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
+    guitar/CommonShapeLists.cpp
     chords/ChordText.cpp
     chords/ChordSelection.cpp
     chords/RepeatHint.cpp
