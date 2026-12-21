@@ -54,6 +54,9 @@ std::expected<guitar::Shape, guitar::NoPlacement> displayedShape(const Chord& ch
 std::optional<Chord> editedAt(const std::optional<Chord>& chord, FretPosition position,
                               const guitar::Profile& fretboard, const theory::Catalogue& catalogue);
 
+/// The name follows the bass of \p shape, so C becomes C/E with E in the bass.
+Chord withShape(const theory::Chord& chord, const guitar::Shape& shape, const guitar::Profile& fretboard);
+
 Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 Chord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
                       const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);

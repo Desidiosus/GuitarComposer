@@ -479,8 +479,8 @@ std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const
     {
         return searched.name;
     }
-    const auto bass = theory::bassNote(searched.chord, *bassPitchClass, {});
-    return theory::describeChord(searched.chord.withBass(bass), *context.catalogue, context.options).text;
+    const auto chord = theory::withBassPitchClass(searched.chord, *bassPitchClass);
+    return theory::describeChord(chord, *context.catalogue, context.options).text;
 }
 
 std::optional<LibraryCard> cardForChord(const LibraryEntry& entry, const NamedChord& searched,

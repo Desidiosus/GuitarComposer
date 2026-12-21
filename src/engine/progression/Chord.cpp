@@ -85,6 +85,13 @@ std::optional<guitar::Shape> editableShape(const std::optional<Chord>& chord, co
     return displayed ? std::optional(*std::move(displayed)) : std::nullopt;
 }
 
+std::vector<std::int32_t> sortedMidiNotes(const guitar::Shape& shape, const guitar::Profile& fretboard)
+{
+    auto notes = shape.midiNotes(fretboard);
+    std::ranges::sort(notes);
+    return notes;
+}
+
 } // namespace
 
 std::optional<Chord> editedAt(const std::optional<Chord>& chord, const FretPosition position,
@@ -101,14 +108,21 @@ std::optional<Chord> editedAt(const std::optional<Chord>& chord, const FretPosit
     {
         return std::nullopt;
     }
-    auto notes = shape->midiNotes(fretboard.tuning, fretboard.capo);
-    std::ranges::sort(notes);
+    auto notes = sortedMidiNotes(*shape, fretboard);
     std::optional<theory::Chord> name;
     if (chord && chord->name && theory::agreesWithNotes(*chord->name, notes, catalogue))
     {
         name = chord->name;
     }
     return Chord{.midiNotes = std::move(notes), .shape = *std::move(shape), .name = std::move(name)};
+}
+
+Chord withShape(const theory::Chord& chord, const guitar::Shape& shape, const guitar::Profile& fretboard)
+{
+    auto notes = sortedMidiNotes(shape, fretboard);
+    const auto bass = shape.bassPitchClass(fretboard);
+    auto name = bass ? theory::withBassPitchClass(chord, *bass) : chord;
+    return {.midiNotes = std::move(notes), .shape = shape, .name = std::move(name)};
 }
 
 Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)

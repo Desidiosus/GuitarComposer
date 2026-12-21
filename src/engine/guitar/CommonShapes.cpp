@@ -141,7 +141,7 @@ std::optional<theory::Chord> chordForCandidate(const Candidate& candidate, const
     const auto fromNotes = chordFromNotes(shape, profile, catalogue);
     if (fromNotes && fromNotes->root().pitchClass() == rootPitchClass)
     {
-        return candidate.chord.withBass(theory::bassNote(candidate.chord, bassPitchClass, {}));
+        return theory::withBassPitchClass(candidate.chord, bassPitchClass);
     }
     return fromNotes;
 }

@@ -131,6 +131,11 @@ Note bassNote(const Chord& chord, const std::int32_t bassPitchClass, const Spell
     return withoutDoubleAccidental(*chordTone, context);
 }
 
+Chord withBassPitchClass(const Chord& chord, const std::int32_t bassPitchClass)
+{
+    return bassPitchClass == chord.bassPitchClass() ? chord : chord.withBass(bassNote(chord, bassPitchClass, {}));
+}
+
 Chord spelledChord(const Chord& chord, const SpellingContext& context)
 {
     const Note root = spell(chord.root().pitchClass(), context);

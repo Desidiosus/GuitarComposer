@@ -542,3 +542,61 @@ TEST_CASE("a chord with no displayed shape is not edited", "[progression-chord]"
     CHECK(editedAt(belowTheStrings, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue()) ==
           belowTheStrings);
 }
+
+namespace
+{
+
+const guitar::Shape kOpenC{{guitar::kMutedString, 3, 2, 0, 1, 0}};
+const guitar::Shape kOpenCOverE{{0, 3, 2, 0, 1, 0}};
+const guitar::Shape kOpenCOverD{{guitar::kMutedString, guitar::kMutedString, 0, 0, 1, 0}};
+
+} // namespace
+
+TEST_CASE("a chosen shape plays its notes under the chord's name", "[progression-chord]")
+{
+    const auto chosen = withShape(chordOf("C"), kOpenC, fretboard());
+
+    CHECK(chosen.midiNotes == std::vector{kC3, kE3, kG3, kC4, kE4});
+    CHECK(chosen.shape == kOpenC);
+    CHECK(chosen.name == chordOf("C"));
+}
+
+TEST_CASE("a chosen shape sounds above the capo", "[progression-chord]")
+{
+    const auto chosen = withShape(chordOf("C"), kOpenC, fretboard(kCapoTwo));
+
+    CHECK(chosen.midiNotes == std::vector{kD3, kFSharp3, kA3, kD4, kFSharp4});
+}
+
+TEST_CASE("a chosen shape lists its notes from low to high", "[progression-chord]")
+{
+    const guitar::Shape bassOnTheDString{{guitar::kMutedString, 10, 2, 0, 1, 0}};
+
+    CHECK(withShape(chordOf("C"), bassOnTheDString, fretboard()).midiNotes == std::vector{kE3, kG3, kG3, kC4, kE4});
+}
+
+TEST_CASE("a chosen shape with another chord note in the bass gets a slash", "[progression-chord]")
+{
+    CHECK(withShape(chordOf("C"), kOpenCOverE, fretboard()).name == chordOf("C/E"));
+    CHECK(withShape(chordOf("C/G"), kOpenCOverE, fretboard()).name == chordOf("C/E"));
+}
+
+TEST_CASE("a chosen shape names its bass without a double accidental", "[progression-chord]")
+{
+    const guitar::Shape dSharpOverG{{3, 6, 5, 3, 4, 3}};
+
+    CHECK(withShape(chordOf("D#"), dSharpOverG, fretboard()).name == chordOf("D#/G"));
+}
+
+TEST_CASE("a chosen shape with the root in the bass drops the slash", "[progression-chord]")
+{
+    CHECK(withShape(chordOf("C/E"), kOpenC, fretboard()).name == chordOf("C"));
+}
+
+TEST_CASE("a chosen shape keeps a bass from outside the chord", "[progression-chord]")
+{
+    const guitar::Shape abOverGb{{2, 3, 1, 1, 1, guitar::kMutedString}};
+
+    CHECK(withShape(chordOf("C/D"), kOpenCOverD, fretboard()).name == chordOf("C/D"));
+    CHECK(withShape(chordOf("Ab/Gb"), abOverGb, fretboard()).name == chordOf("Ab/Gb"));
+}
