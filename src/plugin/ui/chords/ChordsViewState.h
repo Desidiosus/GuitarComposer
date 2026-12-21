@@ -6,6 +6,7 @@
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ScaleChordType.h"
+#include "plugin/chords/ScaleRanking.h"
 #include "plugin/settings/UserSettings.h"
 
 #include <memory>
@@ -28,7 +29,7 @@ struct ChordsViewState
     session::SectionId currentSection{};
     std::vector<session::SectionId> selectedSections;
     ScaleChordType scaleChordType = kDefaultScaleChordType;
-    std::vector<session::SectionId> scaleRankingSections;
+    ScaleRankingSource scaleRankingSource;
     theory::Meter songMeter;
 
     bool operator==(const ChordsViewState&) const = default;

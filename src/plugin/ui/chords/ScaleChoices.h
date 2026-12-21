@@ -6,6 +6,7 @@
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/chords/ScaleRanking.h"
 #include "plugin/chords/SectionSelection.h"
 #include "plugin/ui/AuditionHandle.h"
 #include "plugin/ui/chords/ChordsViewState.h"
@@ -36,6 +37,7 @@ class ScaleChoices
 
     void setState(const ChordsViewState& state);
     void detectFrom(std::vector<session::SectionId> sections);
+    void detectFromRecordedChords(std::vector<progression::Chord> chords);
     void checkAuditionEnded();
 
   private:
@@ -46,6 +48,7 @@ class ScaleChoices
     [[nodiscard]] AvailableDetectSources detectChoicesNow() const;
     void pick(const theory::Scale& scale);
     void setSongScale(std::string_view stepName, const theory::Scale& scale) const;
+    void useDetectedScale(const theory::Scale& scale);
     void audition(const theory::Scale& scale);
 
     GuitarComposerProcessor& processor_;
@@ -53,8 +56,8 @@ class ScaleChoices
     ScalesPanel panel_;
     std::optional<ChordsViewState> state_;
     theory::ScaleFilters filters_;
-    std::vector<session::SectionId> rankedBy_;
-    std::optional<std::vector<progression::Chord>> rankedChords_;
+    ScaleRankingSource rankingSource_;
+    std::optional<std::vector<progression::Chord>> rankingChords_;
     AuditionHandle scaleAudition_;
 };
 

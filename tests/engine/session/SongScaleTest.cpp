@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <initializer_list>
 #include <string_view>
+#include <vector>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::session;
@@ -98,5 +99,12 @@ TEST_CASE("scale input can come from included sections", "[song-scale]")
     const auto session = sessionOf({minor, major});
     const std::array included{major.id};
 
-    CHECK(detectedScale(scaleInputOf(session, included, shippedCatalogue()), shippedCatalogue()) == cMajor());
+    CHECK(detectedScale(scaleInputOf(chordsIn(session, included), shippedCatalogue()), shippedCatalogue()) == cMajor());
+}
+
+TEST_CASE("scale input can come from chords outside the sections", "[song-scale]")
+{
+    const std::vector chords{chordNamed("Am"), chordNamed("F"), chordNamed("C"), chordNamed("G")};
+
+    CHECK(detectedScale(scaleInputOf(chords, shippedCatalogue()), shippedCatalogue()) == kAMinor);
 }

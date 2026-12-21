@@ -99,6 +99,7 @@ target_sources(GuitarComposer PRIVATE
     chords/ChipRowLayout.cpp
     state/Project.cpp
     chords/SectionSelection.cpp
+    chords/ScaleRanking.cpp
     chords/ScaleText.cpp
     chords/ScaleRows.cpp
     chords/RecordedChords.cpp

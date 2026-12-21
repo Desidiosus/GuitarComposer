@@ -29,6 +29,7 @@ class RecordingEditor
         std::function<void(WorkAreaPanel panel)> onPanelChange;
         std::function<void()> onSelect;
         std::function<void()> onHoveredChordChange;
+        std::function<void(std::vector<progression::Chord> chords)> onDetectScale;
     };
 
     RecordingEditor(GuitarComposerProcessor& processor, Callbacks callbacks);

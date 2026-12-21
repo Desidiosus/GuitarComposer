@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/session/SongScale.h"
 
-#include "engine/progression/Chord.h"
-
 namespace guitarcomposer::session
 {
 
-theory::ScaleInput scaleInputOf(const Session& session, const std::span<const SectionId> sections,
-                                const theory::Catalogue& catalogue)
+theory::ScaleInput scaleInputOf(const std::span<const progression::Chord> chords, const theory::Catalogue& catalogue)
 {
     theory::ScaleInput input;
-    for (const auto& progressionChord : chordsIn(session, sections))
+    for (const auto& progressionChord : chords)
     {
         // No scale here, or detection would depend on its own result.
         if (const auto chord = progression::displayedName(progressionChord, std::nullopt, catalogue, {}))
@@ -42,7 +39,7 @@ std::optional<theory::Scale> songScale(const Session& session, const theory::Cat
     {
         return session.scale;
     }
-    return detectedScale(scaleInputOf(session, {}, catalogue), catalogue);
+    return detectedScale(scaleInputOf(chordsIn(session, {}), catalogue), catalogue);
 }
 
 } // namespace guitarcomposer::session

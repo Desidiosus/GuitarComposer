@@ -4,6 +4,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/midi/MidiClip.h"
 
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -71,6 +72,14 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
                 const auto stepName = chordIndices.size() == 1 ? kDeleteRecordedChordStep : kDeleteRecordedChordsStep;
                 edit(stepName, [&](std::vector<analysis::NoteEvent>& notes)
                      { notes = withoutChords(notes, chords_, chordIndices); });
+            },
+            .onDetectScale =
+                [this](const std::vector<std::size_t>& chordIndices)
+            {
+                callbacks_.onDetectScale(
+                    chordIndices |
+                    std::views::transform([this](const std::size_t index) { return chords_[index].chord; }) |
+                    std::ranges::to<std::vector>());
             }};
 }
 

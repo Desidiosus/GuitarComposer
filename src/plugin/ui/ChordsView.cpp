@@ -407,7 +407,9 @@ RecordingEditor::Callbacks ChordsView::recordingEditorCallbacks()
                 {
                     updateFretboard();
                 }
-            }};
+            },
+            .onDetectScale = [this](std::vector<progression::Chord> chords)
+            { scaleChoices_.detectFromRecordedChords(std::move(chords)); }};
 }
 
 void ChordsView::openPanel(const WorkAreaPanel panel)
@@ -728,7 +730,7 @@ ChordsViewState ChordsView::readViewState() const
                                    .currentSection = {},
                                    .selectedSections = {},
                                    .scaleChordType = {},
-                                   .scaleRankingSections = {},
+                                   .scaleRankingSource = {},
                                    .songMeter = {}};
         });
     state.profile = processor_.profileWith(state.hand);
@@ -736,7 +738,7 @@ ChordsViewState ChordsView::readViewState() const
     state.currentSection = processor_.currentSectionId();
     state.scale = songScaleOf(*state.session);
     state.scaleChordType = processor_.scaleChordType();
-    state.scaleRankingSections = processor_.scaleRankingSections();
+    state.scaleRankingSource = processor_.scaleRankingSource();
     state.songMeter = processor_.songMeter();
     return state;
 }

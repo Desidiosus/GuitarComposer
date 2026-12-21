@@ -463,15 +463,26 @@ void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
     changeSaved([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
 }
 
-std::vector<session::SectionId> GuitarComposerProcessor::scaleRankingSections() const
+ScaleRankingSource GuitarComposerProcessor::scaleRankingSource() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return scaleRankingSections_;
+    return scaleRankingSource_;
 }
 
 void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session::SectionId>& sections)
 {
-    changeSaved([&] { return std::exchange(scaleRankingSections_, sections) != sections; });
+    changeSaved(
+        [&]
+        {
+            scaleRankingSource_.recordedChords.reset();
+            return std::exchange(scaleRankingSource_.sections, sections) != sections;
+        });
+}
+
+void GuitarComposerProcessor::setScaleRankingRecordedChords(std::vector<progression::Chord> chords)
+{
+    const juce::ScopedLock lock(stateLock_);
+    scaleRankingSource_.recordedChords = std::move(chords);
 }
 
 void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
@@ -540,7 +551,7 @@ PluginState GuitarComposerProcessor::currentState() const
     state.session.recordedNotes = recordedNotesWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
-    state.scaleRankingSections = scaleRankingSections_;
+    state.scaleRankingSections = scaleRankingSource_.sections;
     state.loopSection = loopSection_.load();
     state.followHost = followHost_.load();
     state.internalBpm = internalBpm_.load();
@@ -556,7 +567,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
         instrument_ = std::move(state.instrument);
         project_.reset(std::move(state.session), state.currentSectionId);
         scaleChordType_ = state.scaleChordType;
-        scaleRankingSections_ = std::move(state.scaleRankingSections);
+        scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
         previewSound_.store(state.previewSound);
         loopSection_.store(state.loopSection);
         followHost_.store(state.followHost);

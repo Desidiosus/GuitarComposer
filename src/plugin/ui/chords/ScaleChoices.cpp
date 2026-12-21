@@ -8,6 +8,8 @@
 #include "plugin/midi/ScaleRun.h"
 
 #include <algorithm>
+#include <optional>
+#include <span>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -32,6 +34,12 @@ std::vector<std::string> sectionNames(const session::Session& session, const std
     return names;
 }
 
+std::optional<theory::Scale> detectScale(const std::span<const progression::Chord> chords)
+{
+    const auto& catalogue = embeddedCatalogue();
+    return session::detectedScale(session::scaleInputOf(chords, catalogue), catalogue);
+}
+
 } // namespace
 
 ScaleChoices::ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks)
@@ -47,10 +55,11 @@ ScalesPanel& ScaleChoices::panel()
 
 void ScaleChoices::setState(const ChordsViewState& state)
 {
-    auto existing = existingSections(state.scaleRankingSections, *state.session);
-    const bool rankedByChanged = existing != rankedBy_;
-    rankedBy_ = std::move(existing);
-    const bool rowsChanged = !state_ || rankedByChanged || rerankedByChords(state);
+    auto rankingSource = state.scaleRankingSource;
+    rankingSource.sections = existingSections(rankingSource.sections, *state.session);
+    const bool rankingSourceChanged = rankingSource != rankingSource_;
+    rankingSource_ = std::move(rankingSource);
+    const bool rowsChanged = !state_ || rankingSourceChanged || rerankedByChords(state);
     state_ = state;
     if (rowsChanged)
     {
@@ -65,17 +74,29 @@ void ScaleChoices::setState(const ChordsViewState& state)
 void ScaleChoices::detectFrom(std::vector<session::SectionId> sections)
 {
     callbacks_.onEditStart();
-    const auto& catalogue = embeddedCatalogue();
-    const auto scale =
-        session::detectedScale(session::scaleInputOf(*processor_.session(), sections, catalogue), catalogue);
+    const auto scale = detectScale(session::chordsIn(*processor_.session(), sections));
     if (!scale)
     {
         return;
     }
     processor_.setScaleRankingSections(sections);
-    rankedBy_ = std::move(sections);
-    setSongScale(kDetectScaleStep, *scale);
-    showRows();
+    rankingSource_ = {.sections = std::move(sections), .recordedChords = std::nullopt};
+    useDetectedScale(*scale);
+}
+
+void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chords)
+{
+    callbacks_.onEditStart();
+    const auto scale = detectScale(chords);
+    if (!scale)
+    {
+        return;
+    }
+    // Opening the panel stops the recording. Its undo step must come before the one for the scale.
+    callbacks_.onPanelChange(WorkAreaPanel::Scales);
+    processor_.setScaleRankingRecordedChords(chords);
+    rankingSource_.recordedChords = std::move(chords);
+    useDetectedScale(*scale);
 }
 
 ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
@@ -101,23 +122,26 @@ void ScaleChoices::showRows()
         return;
     }
     const auto& catalogue = embeddedCatalogue();
-    rankedChords_ = session::chordsIn(*state_->session, rankedBy_);
-    panel_.setModel(
-        {.rows = scaleRows(session::scaleInputOf(*state_->session, rankedBy_, catalogue), filters_, catalogue),
-         .current = state_->scale,
-         .ranking = rankingLine(),
-         .detect = detectChoicesNow()});
+    rankingChords_ = scaleRankingChords(rankingSource_, *state_->session);
+    panel_.setModel({.rows = scaleRows(session::scaleInputOf(*rankingChords_, catalogue), filters_, catalogue),
+                     .current = state_->scale,
+                     .ranking = rankingLine(),
+                     .detect = detectChoicesNow()});
 }
 
 // A picked scale keeps the list still while the chords change.
 bool ScaleChoices::rerankedByChords(const ChordsViewState& state) const
 {
-    return !state.session->scale && rankedChords_ != session::chordsIn(*state.session, rankedBy_);
+    return !state.session->scale && rankingChords_ != scaleRankingChords(rankingSource_, *state.session);
 }
 
 std::string ScaleChoices::rankingLine() const
 {
-    return rankingText(sectionNames(*state_->session, rankedBy_));
+    if (rankingSource_.recordedChords)
+    {
+        return recordedChordsRankingText(*rankingSource_.recordedChords);
+    }
+    return rankingText(sectionNames(*state_->session, rankingSource_.sections));
 }
 
 AvailableDetectSources ScaleChoices::detectChoicesNow() const
@@ -135,6 +159,12 @@ void ScaleChoices::setSongScale(const std::string_view stepName, const theory::S
 {
     processor_.editSession(stepName, [&scale](session::Session& session) { session.scale = scale; });
     callbacks_.onEdit();
+}
+
+void ScaleChoices::useDetectedScale(const theory::Scale& scale)
+{
+    setSongScale(kDetectScaleStep, scale);
+    showRows();
 }
 
 void ScaleChoices::audition(const theory::Scale& scale)

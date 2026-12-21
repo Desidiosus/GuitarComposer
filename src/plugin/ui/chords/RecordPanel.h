@@ -36,6 +36,7 @@ class RecordPanel final : public juce::Component
         std::function<void()> onSelect;
         std::function<void()> onHoveredChordChange;
         std::function<void(const std::vector<std::size_t>& chordIndices)> onDelete;
+        std::function<void(const std::vector<std::size_t>& chordIndices)> onDetectScale;
     };
 
     explicit RecordPanel(Callbacks callbacks);

@@ -20,11 +20,16 @@ namespace
 {
 
 constexpr auto kEmptyText = "Press record and play. Your chords and notes show up here.";
-constexpr auto kChipHint = "Click to play and select it. Ctrl+click or Shift+click to select more.";
-constexpr auto kDeleteHint = "Right-click to delete it.";
-constexpr auto kMultipleSelectedHint = "Ctrl+click to add or remove one.";
-constexpr auto kDeleteMultipleHint = "Right-click them or press Delete to delete them.";
-constexpr std::int32_t kDeleteItem = 1;
+constexpr auto kChipHint = "Click to play and select it. Ctrl+click or Shift+click to select more. "
+                           "Right-click to delete it or detect the scale.";
+constexpr auto kChipHintWhileRecording = "Click to play and select it. Ctrl+click or Shift+click to select more. "
+                                         "Right-click to detect the scale.";
+constexpr auto kMultipleSelectedHint =
+    "Ctrl+click to add or remove one. Right-click them to detect the scale, or press Delete to delete them.";
+constexpr auto kMultipleSelectedHintWhileRecording =
+    "Ctrl+click to add or remove one. Right-click them to detect the scale.";
+constexpr std::int32_t kDetectScaleItem = 1;
+constexpr std::int32_t kDeleteItem = 2;
 
 } // namespace
 
@@ -248,17 +253,12 @@ class RecordPanel::ChipList final : public Component
         else if (selection_.isInMultiSelection(*hovered_))
         {
             setHint(*this, {.label = juce::String(selection_.size()) + " selected",
-                            .text = withDeleteHintIfEnabled(kMultipleSelectedHint, kDeleteMultipleHint)});
+                            .text = deleteEnabled_ ? kMultipleSelectedHint : kMultipleSelectedHintWhileRecording});
         }
         else
         {
-            setHint(*this, {.label = names_[*hovered_], .text = withDeleteHintIfEnabled(kChipHint, kDeleteHint)});
+            setHint(*this, {.label = names_[*hovered_], .text = deleteEnabled_ ? kChipHint : kChipHintWhileRecording});
         }
-    }
-
-    [[nodiscard]] juce::String withDeleteHintIfEnabled(const juce::String& hint, const juce::String& deleteHint) const
-    {
-        return deleteEnabled_ ? hint + " " + deleteHint : hint;
     }
 
     void changeSelection(const std::function<void(ChordSelection&)>& change)
@@ -280,15 +280,32 @@ class RecordPanel::ChipList final : public Component
     void showMenu()
     {
         auto menu = themedMenu(*this);
+        menu.addItem(kDetectScaleItem, "Detect scale");
         menu.addItem(kDeleteItem, "Delete", deleteEnabled_);
         menu.showMenuAsync(juce::PopupMenu::Options(),
                            [safe = SafePointer(this)](const std::int32_t item)
                            {
-                               if (safe != nullptr && item == kDeleteItem)
+                               if (safe == nullptr)
+                               {
+                                   return;
+                               }
+                               if (item == kDetectScaleItem)
+                               {
+                                   safe->detectScale();
+                               }
+                               else if (item == kDeleteItem)
                                {
                                    safe->deleteSelected();
                                }
                            });
+    }
+
+    void detectScale() const
+    {
+        if (!selection_.empty() && panel_.callbacks_.onDetectScale)
+        {
+            panel_.callbacks_.onDetectScale(selection_.indices());
+        }
     }
 
     void deleteSelected()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/text/Count.h"
 #include "plugin/Utf8Text.h"
 
 #include <concepts>
@@ -16,9 +17,9 @@ inline constexpr std::string_view kCommandClick = "Cmd+click";
 inline constexpr std::string_view kCommandClick = "Ctrl+click";
 #endif
 
-template <std::integral Count> juce::String countText(const Count count, const juce::String& noun)
+template <std::integral Count> juce::String countText(const Count count, const std::string_view noun)
 {
-    return juce::String(count) + " " + noun + (count == 1 ? "" : "s");
+    return textOf(text::countText(count, noun));
 }
 
 } // namespace guitarcomposer::plugin

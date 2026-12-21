@@ -13,6 +13,7 @@
 #include "plugin/audio/SectionTransport.h"
 #include "plugin/audio/Tempo.h"
 #include "plugin/chords/ScaleChordType.h"
+#include "plugin/chords/ScaleRanking.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/midi/MidiRecorder.h"
@@ -99,10 +100,11 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     /// Saved with the project. Switching chord types is not an undo step.
     ScaleChordType scaleChordType() const;
     void setScaleChordType(ScaleChordType chordType);
-    /// Empty means every section. The list can name deleted sections.
-    /// Saved with the project. Changing it is not an undo step.
-    std::vector<session::SectionId> scaleRankingSections() const;
+    /// ScaleRankingSource::sections can name deleted sections.
+    /// The sections are saved with the project. The recorded chords aren't. Changing the ranking is not an undo step.
+    ScaleRankingSource scaleRankingSource() const;
     void setScaleRankingSections(const std::vector<session::SectionId>& sections);
+    void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
     void playSection() { sectionPlayer_.requestPlay(); }
     void stopSection() { sectionPlayer_.requestStop(); }
     bool sectionPlaying() const { return sectionPlayer_.playing(); }
@@ -190,7 +192,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     SongInstrument instrument_;
     Project project_;
     ScaleChordType scaleChordType_{};
-    std::vector<session::SectionId> scaleRankingSections_;
+    ScaleRankingSource scaleRankingSource_;
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
