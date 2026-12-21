@@ -11,6 +11,7 @@ add_library(guitarcomposer_engine STATIC
         theory/Spelling.cpp
         theory/chords/ChordParser.cpp
         theory/chords/ChordGroups.cpp
+        theory/chords/TriadsAndSevenths.cpp
         theory/chords/Harte.cpp
         theory/chords/Naming.cpp
         theory/chords/SymbolSuffix.cpp
