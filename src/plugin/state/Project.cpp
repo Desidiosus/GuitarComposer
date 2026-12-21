@@ -60,6 +60,7 @@ bool Project::open(const session::SectionId id)
     {
         return false;
     }
+    history_.cancelPendingEdit();
     current_ = id;
     return true;
 }

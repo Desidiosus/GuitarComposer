@@ -24,14 +24,28 @@ class Project
     [[nodiscard]] std::shared_ptr<const session::Session> shared() const { return history_.shared(); }
     [[nodiscard]] session::SectionId currentSectionId() const { return current_; }
     [[nodiscard]] const session::Section& currentSection() const;
-    /// Returns whether the current section changed.
+    /// Returns whether the current section changed. Leaving a section cancels a pending edit.
     bool open(session::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(session::Session&)>& change);
     bool addTake(std::span<const analysis::NoteEvent> take, const theory::Meter& songMeter);
     void beginTransaction(const std::string_view stepName) { history_.beginTransaction(stepName); }
     bool endTransaction() { return history_.endTransaction(); }
-    [[nodiscard]] bool inTransaction() const { return history_.inTransaction(); }
+    bool applyPendingEdit(const std::string_view stepName, const std::function<void(session::Session&)>& change)
+    {
+        return history_.applyPendingEdit(stepName, change);
+    }
+    bool keepPendingEdit() { return history_.keepPendingEdit(); }
+    bool cancelPendingEdit() { return history_.cancelPendingEdit(); }
+    [[nodiscard]] bool hasPendingEdit() const { return history_.hasPendingEdit(); }
+    [[nodiscard]] const session::Session& sessionWithoutPendingEdit() const
+    {
+        return history_.sessionWithoutPendingEdit();
+    }
+    [[nodiscard]] std::shared_ptr<const session::Session> committedSession() const
+    {
+        return history_.committedSession();
+    }
     bool undo();
     bool redo();
     [[nodiscard]] session::StepNames stepNames() const { return history_.stepNames(); }

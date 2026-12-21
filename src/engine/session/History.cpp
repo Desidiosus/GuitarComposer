@@ -120,6 +120,15 @@ const Session& History::sessionWithoutPendingEdit() const
     return beforePendingEdit_ ? *beforePendingEdit_->session : *session_;
 }
 
+std::shared_ptr<const Session> History::committedSession() const
+{
+    if (beforePendingEdit_)
+    {
+        return beforePendingEdit_->session;
+    }
+    return transaction_ ? transaction_->session : session_;
+}
+
 std::optional<StepChange> History::undo()
 {
     return moveStep(undo_, redo_);

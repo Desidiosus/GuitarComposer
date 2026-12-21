@@ -408,6 +408,32 @@ TEST_CASE("the session without the pending edit holds what was there before it",
     CHECK(history.sessionWithoutPendingEdit() == history.session());
 }
 
+TEST_CASE("the committed session changes only when a pending edit is kept", "[history]")
+{
+    History history;
+
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+    CHECK(*history.committedSession() == Session{});
+    history.cancelPendingEdit();
+    CHECK(*history.committedSession() == Session{});
+
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+    history.keepPendingEdit();
+    CHECK(*history.committedSession() == sessionWith("C"));
+}
+
+TEST_CASE("the committed session changes when a transaction ends", "[history]")
+{
+    History history;
+    history.beginTransaction("Resize chord");
+    history.edit("Resize chord", withChord("C"));
+    CHECK(*history.committedSession() == Session{});
+
+    history.endTransaction();
+
+    CHECK(*history.committedSession() == sessionWith("C"));
+}
+
 TEST_CASE("resetting the session drops the pending edit", "[history]")
 {
     History history;

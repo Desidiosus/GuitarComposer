@@ -175,3 +175,15 @@ TEST_CASE("undo removes only the last take", "[project-session]")
 
     CHECK(project.session().recordedNotes == kTake);
 }
+
+TEST_CASE("opening another section cancels the pending edit", "[project-session]")
+{
+    auto project = projectWithSections(2);
+    const auto before = project.session();
+    project.applyPendingEdit(kStep, [](Session& session) { session.sections[0].name = "Pending"; });
+
+    REQUIRE(project.open(idAt(project, 1)));
+
+    CHECK_FALSE(project.hasPendingEdit());
+    CHECK(project.session() == before);
+}

@@ -49,6 +49,8 @@ class History
     bool cancelPendingEdit();
     [[nodiscard]] bool hasPendingEdit() const { return beforePendingEdit_.has_value(); }
     [[nodiscard]] const Session& sessionWithoutPendingEdit() const;
+    /// Leaves out a transaction or pending edit until it ends.
+    [[nodiscard]] std::shared_ptr<const Session> committedSession() const;
     std::optional<StepChange> undo();
     std::optional<StepChange> redo();
     [[nodiscard]] StepNames stepNames() const;
