@@ -15,6 +15,9 @@ enum class WordButtonStyle : std::uint8_t
     Outlined
 };
 
+struct Palette;
+
+juce::Colour wordButtonFill(const Palette& palette, WordButtonStyle style, bool isActive, bool hovered);
 std::int32_t wordButtonWidth(const juce::Component& button, WordButtonStyle style, const juce::String& text,
                              bool hasIcon = false);
 void paintWordButton(juce::Graphics& g, const juce::Component& button, WordButtonStyle style, const juce::String& text,

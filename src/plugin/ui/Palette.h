@@ -91,6 +91,8 @@ struct Palette
     juce::Colour errorRed;
     juce::Colour barError;
     juce::Colour onBarError;
+    juce::Colour recordingButton;
+    juce::Colour recordingOutline;
     juce::Colour closedTab;
     juce::Colour tabLine;
     juce::Colour noRoleLine;

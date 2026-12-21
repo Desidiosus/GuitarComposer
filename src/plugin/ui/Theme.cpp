@@ -111,6 +111,18 @@ const juce::Path& closeIcon()
     return kIcon;
 }
 
+const juce::Path& unfoldMoreIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::unfold_more_svg, BinaryData::unfold_more_svgSize);
+    return kIcon;
+}
+
+const juce::Path& recordIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::fiber_manual_record_svg, BinaryData::fiber_manual_record_svgSize);
+    return kIcon;
+}
+
 juce::Colour enabledColour(const juce::Colour colour, const bool enabled)
 {
     return colour.withMultipliedAlpha(enabled ? 1.0f : Metrics::kDisabledAlpha);
@@ -286,18 +298,24 @@ void paintPopupBox(juce::Graphics& g, const Palette& palette, const juce::Rectan
     paintPopupBody(g, palette, body, outline);
 }
 
+// The thumb is centred in its band, so the band extends a gap past the content to put the thumb at its edge.
+void setScrollAreaBounds(juce::Component& scrolled, juce::Viewport& viewport,
+                         const juce::Rectangle<std::int32_t> content)
+{
+    const auto gap = scaledToFont(scrolled, Metrics::kGap);
+    scrolled.setBounds(content.withTrimmedRight(-gap));
+    viewport.setScrollBarThickness(scaledToFont(scrolled, Metrics::kScrollThumbThickness) + 2 * gap);
+}
+
+void setScrollAreaBounds(juce::Viewport& viewport, const juce::Rectangle<std::int32_t> content)
+{
+    setScrollAreaBounds(viewport, viewport, content);
+}
+
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
     g.setColour(paletteOf(component).panel);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
-}
-
-void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
-               const juce::Rectangle<std::int32_t> area)
-{
-    g.setColour(paletteOf(component).text);
-    g.setFont(titleFont(component));
-    g.drawText(title, area, juce::Justification::centredLeft, false);
 }
 
 juce::Font scaledFont(const juce::Component& component, const float emPixels, const FontWeight weight)

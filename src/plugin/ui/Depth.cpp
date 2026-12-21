@@ -311,6 +311,27 @@ void paintRaisedFill(juce::Graphics& g, const Palette& palette, const juce::Rect
     paintRaisedCell(g, palette, area, fill, palette.raisedFillHighlight);
 }
 
+void paintHeaderButtonShadow(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> button)
+{
+    paintSmallShadow(g, palette, button, Metrics::kControlRadius);
+}
+
+void paintHeaderButtonFill(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> button,
+                           const juce::Colour fill)
+{
+    g.setColour(fill);
+    g.fillRoundedRectangle(button, Metrics::kControlRadius);
+    paintTopHighlight(g, button, Metrics::kControlRadius, palette.bevelLight);
+}
+
+void paintPressedHeaderButtonFill(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> button,
+                                  const juce::Colour fill)
+{
+    g.setColour(fill);
+    g.fillRoundedRectangle(button, Metrics::kControlRadius);
+    paintInnerShadow(g, button, Metrics::kControlRadius, palette.bevelDark, kFieldShadow);
+}
+
 void paintSelectedSegment(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> segment)
 {
     paintRaisedCell(g, palette, segment, palette.choiceOn, palette.selectedSegmentHighlight);

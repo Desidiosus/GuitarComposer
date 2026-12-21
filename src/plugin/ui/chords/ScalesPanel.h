@@ -5,6 +5,8 @@
 #include "engine/theory/scales/Scale.h"
 #include "plugin/chords/ScaleRows.h"
 #include "plugin/chords/SectionSelection.h"
+#include "plugin/ui/chords/WorkAreaPanel.h"
+#include "plugin/ui/components/HeaderMenuButton.h"
 #include "plugin/ui/components/SearchField.h"
 #include "plugin/ui/components/ValueMenu.h"
 
@@ -38,6 +40,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
         std::function<void(const theory::Scale& scale)> onAudition;
         std::function<void()> onAuditionStop;
         std::function<void(DetectSource source)> onDetect;
+        std::function<void(WorkAreaPanel panel)> onPanelChange;
     };
 
     ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
@@ -84,6 +87,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
                          bool isCurrent) const;
 
     Callbacks callbacks_;
+    HeaderMenuButton panelMenuButton_;
     Model model_;
     std::optional<std::int32_t> currentRow_;
     std::optional<theory::Scale> playing_;
@@ -100,7 +104,6 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     juce::TextButton detect_;
     juce::ListBox list_;
     juce::Rectangle<std::int32_t> header_;
-    juce::Rectangle<std::int32_t> title_;
     juce::Rectangle<std::int32_t> rootLabel_;
     juce::Rectangle<std::int32_t> familyLabel_;
     juce::Rectangle<std::int32_t> rankingArea_;

@@ -90,7 +90,8 @@ ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
             .onAudition = [this](const theory::Scale& scale) { audition(scale); },
             .onAuditionStop = [this] { scaleAudition_.stop(); },
             .onDetect = [this](const DetectSource source)
-            { detectFrom(detectSections(source, state_->currentSection, state_->selectedSections)); }};
+            { detectFrom(detectSections(source, state_->currentSection, state_->selectedSections)); },
+            .onPanelChange = callbacks_.onPanelChange};
 }
 
 void ScaleChoices::showRows()

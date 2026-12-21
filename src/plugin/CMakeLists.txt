@@ -55,7 +55,9 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/icons/sync_disabled.svg
         ${PROJECT_SOURCE_DIR}/data/icons/lightbulb_2.svg
         ${PROJECT_SOURCE_DIR}/data/icons/add.svg
-        ${PROJECT_SOURCE_DIR}/data/icons/remove.svg)
+        ${PROJECT_SOURCE_DIR}/data/icons/remove.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/unfold_more.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/fiber_manual_record.svg)
 
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp
@@ -112,6 +114,8 @@ target_sources(GuitarComposer PRIVATE
     ui/ClipDrag.cpp
     ui/components/IconButton.cpp
     ui/components/WordButton.cpp
+    ui/components/HeaderMenuButton.cpp
+    ui/components/RecordButton.cpp
     ui/components/TopBar.cpp
     ui/components/TypedField.cpp
     ui/components/StatusBar.cpp
@@ -158,6 +162,9 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/ChordIdeas.cpp
     ui/chords/ScaleBar.cpp
     ui/chords/ScalesPanel.cpp
+    ui/chords/RecordPanel.cpp
+    ui/chords/RecordingEditor.cpp
+    ui/chords/WorkAreaPanel.cpp
     ui/chords/ScaleChoices.cpp
     ui/AuditionHandle.cpp
     ui/chords/RoleButton.cpp

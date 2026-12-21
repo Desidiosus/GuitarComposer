@@ -8,6 +8,7 @@
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <ranges>
@@ -22,6 +23,22 @@ namespace
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kDragThreshold = 4;
 constexpr auto kDragImageMargin = static_cast<std::int32_t>(Metrics::kDragBorderWidth);
+
+juce::Font chipNameFont(const juce::Component& component, const juce::String& name, const std::int32_t maxWidth)
+{
+    if (const auto font = chordNameFont(component); textWidth(font, name) <= maxWidth)
+    {
+        return font;
+    }
+    const auto longNameFont = scaledFont(component, Metrics::kChipLongNameFontSize, FontWeight::Bold);
+    const auto width = textWidth(longNameFont, name);
+    if (width <= maxWidth)
+    {
+        return longNameFont;
+    }
+    const auto fittingSize = Metrics::kChipLongNameFontSize * static_cast<float>(maxWidth) / static_cast<float>(width);
+    return scaledFont(component, std::max(fittingSize, Metrics::kChipNameMinFontSize), FontWeight::Bold);
+}
 
 } // namespace
 
@@ -134,13 +151,8 @@ void paintChordChip(juce::Graphics& g, const juce::Component& component, const j
     const auto nameArea = text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNameHeight));
     text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNumeralGap));
     const auto numeralArea = text.withHeight(scaledToFont(component, Metrics::kScaleChipNumeralHeight)).toFloat();
-    auto nameFont = chordNameFont(component);
-    if (textWidth(nameFont, face.name) > nameArea.getWidth())
-    {
-        nameFont = scaledFont(component, Metrics::kChipLongNameFontSize, FontWeight::Bold);
-    }
     g.setColour(colours.name);
-    g.setFont(nameFont);
+    g.setFont(chipNameFont(component, face.name, nameArea.getWidth()));
     g.drawText(face.name, nameArea, juce::Justification::centredLeft, true);
     g.setColour(colours.numeral);
     face.numeral.paint(g, numeralArea, juce::Justification::centredLeft);

@@ -42,6 +42,8 @@ const juce::Path& playIcon();
 const juce::Path& stopIcon();
 const juce::Path& playOrStopIcon(bool playing);
 const juce::Path& closeIcon();
+const juce::Path& unfoldMoreIcon();
+const juce::Path& recordIcon();
 /// Fits the icon's whole SVG canvas, margin included, to the largest square centred in \p area.
 juce::Colour enabledColour(juce::Colour colour, bool enabled);
 void fillIcon(const juce::Graphics& g, const juce::Path& icon, juce::Rectangle<float> area);
@@ -72,8 +74,8 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
 void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
 void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour outline);
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
-void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
-               juce::Rectangle<std::int32_t> area);
+void setScrollAreaBounds(juce::Component& scrolled, juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
+void setScrollAreaBounds(juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
 
 std::int32_t scaledToFont(const juce::Component& component, std::int32_t width);
 float scaledLength(const juce::Component& component, std::int32_t pixels);

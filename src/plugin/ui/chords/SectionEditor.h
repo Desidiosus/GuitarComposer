@@ -42,6 +42,8 @@ class SectionEditor final : public juce::Component
     void finishTyping();
     bool openRepeatCount();
     void selectAndScrollTo(std::size_t slot);
+    void clearSelection();
+    [[nodiscard]] bool hasSelection() const;
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;

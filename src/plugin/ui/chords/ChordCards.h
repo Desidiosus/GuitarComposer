@@ -22,7 +22,6 @@ struct ChipFace
     const ShapedNumeral& numeral;
 };
 
-/// A name too wide for the chip takes a smaller font.
 void paintChordChip(juce::Graphics& g, const juce::Component& component, juce::Rectangle<std::int32_t> area,
                     const ChipFace& face, bool hovered);
 

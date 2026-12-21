@@ -10,8 +10,10 @@
 #include "plugin/ui/MidiImporter.h"
 #include "plugin/ui/chords/ChordIdeas.h"
 #include "plugin/ui/chords/ChordsViewState.h"
+#include "plugin/ui/chords/RecordingEditor.h"
 #include "plugin/ui/chords/ScaleChoices.h"
 #include "plugin/ui/chords/SectionEditor.h"
+#include "plugin/ui/chords/WorkAreaPanel.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ErrorPopup.h"
 #include "plugin/ui/components/SiblingShadow.h"
@@ -42,15 +44,17 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
 
     void resized() override;
     void lookAndFeelChanged() override;
+    void visibilityChanged() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    struct ScrolledSlot
+    struct ScrollTarget
     {
         session::SectionId section{};
         std::optional<std::size_t> slot;
+        std::optional<progression::Chord> recordedChord;
 
-        bool operator==(const ScrolledSlot&) const = default;
+        bool operator==(const ScrollTarget&) const = default;
     };
 
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, progression::Chord>;
@@ -68,6 +72,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
     [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
     [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
+    [[nodiscard]] RecordingEditor::Callbacks recordingEditorCallbacks();
+    void openPanel(WorkAreaPanel panel);
     void showPlayback();
     void resizeDragged(const std::function<void(session::Section&)>& resize);
     void pressRepeat(const std::vector<std::size_t>& selected);
@@ -100,8 +106,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] static guitar::Profile fretboardProfile(const ChordsViewState& state);
     [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const ChordsViewState& state) const;
+    [[nodiscard]] std::optional<SelectedChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
-    void showSelectedChord();
+    void updateFretboard();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
     std::optional<std::size_t> dropDragged(std::string_view stepName, std::span<const std::size_t> dragged,
                                            RowDrop drop, bool copying);
@@ -115,10 +122,13 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     ChordIdeas chordIdeas_;
     SectionEditor editor_;
     ScaleChoices scaleChoices_;
+    RecordingEditor recordingEditor_;
     SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kSurfaceShadowStyle};
     SiblingShadow sectionEditorShadow_{editor_, kSurfaceShadowStyle, [this] { return editor_.panelArea(); }};
     SiblingShadow scaleListShadow_{scaleChoices_.panel(), kSurfaceShadowStyle,
                                    [this] { return scaleChoices_.panel().headerArea(); }};
+    SiblingShadow recordHeaderShadow_{recordingEditor_.panel(), kSurfaceShadowStyle,
+                                      [this] { return recordingEditor_.panel().headerArea(); }};
     MidiImporter importer_;
     ConfirmPopup confirm_;
     ErrorPopup problemPopup_;
@@ -134,9 +144,10 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     std::optional<std::size_t> selectedSlot_;
     // View state, outside undo and not saved.
     std::vector<session::SectionId> selectedSections_;
-    std::optional<ScrolledSlot> scrolledSlot_;
+    std::optional<ScrollTarget> lastScrollTarget_;
     std::optional<session::Section> resizedFrom_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
+    WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;
 };
 
 } // namespace guitarcomposer::plugin

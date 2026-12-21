@@ -28,7 +28,7 @@ struct ChordsViewHeights
 
 struct ChordsViewLayout
 {
-    VerticalSpan scalesPanel;
+    VerticalSpan workArea;
     VerticalSpan scaleBar;
     VerticalSpan section;
     VerticalSpan neck;
@@ -41,12 +41,10 @@ constexpr ChordsViewLayout layOutChordsView(const VerticalSpan content, const Ch
     const VerticalSpan section{.top = neck.top - Metrics::kSectionGap - heights.section, .height = heights.section};
     const std::int32_t gapAboveSection = Metrics::kSectionGap - heights.spaceAboveTabs;
     const VerticalSpan scaleBar{.top = section.top - gapAboveSection - heights.scaleBar, .height = heights.scaleBar};
-    const VerticalSpan scalesPanel{.top = content.top,
-                                   .height = std::max(0, scaleBar.top - Metrics::kGap - content.top)};
+    const VerticalSpan workArea{.top = content.top, .height = std::max(0, scaleBar.top - Metrics::kGap - content.top)};
     const std::int32_t chordIdeasTop = std::max(content.top, scaleBar.bottom() - heights.chordIdeas);
     const VerticalSpan chordIdeas{.top = chordIdeasTop, .height = scaleBar.bottom() - chordIdeasTop};
-    return {
-        .scalesPanel = scalesPanel, .scaleBar = scaleBar, .section = section, .neck = neck, .chordIdeas = chordIdeas};
+    return {.workArea = workArea, .scaleBar = scaleBar, .section = section, .neck = neck, .chordIdeas = chordIdeas};
 }
 
 } // namespace guitarcomposer::plugin

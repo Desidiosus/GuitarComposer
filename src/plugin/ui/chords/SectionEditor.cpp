@@ -147,7 +147,14 @@ void SectionEditor::setPlaybackState(const bool playing, const bool loop)
 
 ChordRow::Callbacks SectionEditor::withEditorCallbacks(ChordRow::Callbacks row)
 {
-    row.onSelectionChange = [this] { showRepeat(); };
+    row.onSelectionChange = [this, onRowSelectionChange = std::move(row.onSelectionChange)]
+    {
+        showRepeat();
+        if (onRowSelectionChange)
+        {
+            onRowSelectionChange();
+        }
+    };
     row.isRepeatEnabled = [this] { return isRepeatEnabled(); };
     row.onRepeatClick = [this] { pressRepeat(); };
     return row;
@@ -197,6 +204,16 @@ bool SectionEditor::openRepeatCount()
 void SectionEditor::selectAndScrollTo(const std::size_t slot)
 {
     row_.selectAndScrollTo(slot);
+}
+
+void SectionEditor::clearSelection()
+{
+    row_.clearSelection();
+}
+
+bool SectionEditor::hasSelection() const
+{
+    return !row_.selectedSlots().empty();
 }
 
 std::int32_t SectionEditor::toolbarHeight() const

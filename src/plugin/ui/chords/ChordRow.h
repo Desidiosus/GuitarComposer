@@ -102,6 +102,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void finishTyping();
     void selectAndScrollTo(std::size_t slot);
     bool openRepeatCount();
+    void clearSelection();
     void setPlayhead(std::optional<double> writtenBeats);
     void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }

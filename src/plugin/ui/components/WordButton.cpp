@@ -13,19 +13,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-juce::Colour fillOf(const Palette& palette, const WordButtonStyle style, const bool isActive, const bool hovered)
-{
-    if (isActive)
-    {
-        return palette.buttonOn;
-    }
-    if (style == WordButtonStyle::Outlined)
-    {
-        return hovered ? palette.controlHover : juce::Colours::transparentBlack;
-    }
-    return hovered ? palette.buttonHover : palette.surfaceButton;
-}
-
 std::int32_t leftPaddingOf(const WordButtonStyle style, const bool hasIcon)
 {
     const bool raisedWithIcon = hasIcon && style == WordButtonStyle::Raised;
@@ -80,7 +67,7 @@ void paintFace(juce::Graphics& g, const juce::Component& button, const WordButto
     const auto area = snappedToPixels(pixels, button.getLocalBounds().toFloat());
     const float lineWidth = pixels.size(Metrics::kOutlineWidth);
     const bool isActive = state.pressed || state.popupOpen;
-    g.setColour(fillOf(palette, style, isActive, state.highlighted));
+    g.setColour(wordButtonFill(palette, style, isActive, state.highlighted));
     g.fillRoundedRectangle(area, Metrics::kControlRadius);
 
     auto inside = area;
@@ -103,6 +90,20 @@ void paintFace(juce::Graphics& g, const juce::Component& button, const WordButto
 }
 
 } // namespace
+
+juce::Colour wordButtonFill(const Palette& palette, const WordButtonStyle style, const bool isActive,
+                            const bool hovered)
+{
+    if (isActive)
+    {
+        return palette.buttonOn;
+    }
+    if (style == WordButtonStyle::Outlined)
+    {
+        return hovered ? palette.controlHover : juce::Colours::transparentBlack;
+    }
+    return hovered ? palette.buttonHover : palette.surfaceButton;
+}
 
 std::int32_t wordButtonWidth(const juce::Component& button, const WordButtonStyle style, const juce::String& text,
                              const bool hasIcon)

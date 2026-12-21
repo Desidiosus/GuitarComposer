@@ -17,12 +17,12 @@ constexpr VerticalSpan kTallContent{.top = 50, .height = 1370};
 
 } // namespace
 
-TEST_CASE("Scales panel then scale bar then section then neck from the top")
+TEST_CASE("Work area then scale bar then section then neck from the top")
 {
     const auto layout = layOutChordsView(kSmallestContent, kHeightsAt100);
 
-    CHECK(layout.scalesPanel.top == kSmallestContent.top);
-    CHECK(layout.scalesPanel.bottom() < layout.scaleBar.top);
+    CHECK(layout.workArea.top == kSmallestContent.top);
+    CHECK(layout.workArea.bottom() < layout.scaleBar.top);
     CHECK(layout.scaleBar.bottom() < layout.section.top);
     CHECK(layout.section.bottom() < layout.neck.top);
 }
@@ -41,21 +41,21 @@ TEST_CASE("Neck sits at the bottom of the view in every size")
     }
 }
 
-TEST_CASE("A taller window gives the extra height to the scales panel")
+TEST_CASE("A taller window gives the extra height to the work area")
 {
     const auto small = layOutChordsView(kSmallestContent, kHeightsAt100);
     const auto tall = layOutChordsView(kTallContent, kHeightsAt100);
 
-    CHECK(tall.scalesPanel.height - small.scalesPanel.height == kTallContent.height - kSmallestContent.height);
+    CHECK(tall.workArea.height - small.workArea.height == kTallContent.height - kSmallestContent.height);
     CHECK(tall.section.height == small.section.height);
     CHECK(tall.scaleBar.height == small.scaleBar.height);
 }
 
-TEST_CASE("each area from the scales panel down to the neck keeps its gap")
+TEST_CASE("Chords view areas keep their gaps")
 {
     const auto layout = layOutChordsView(kSmallestContent, kHeightsAt100);
 
-    CHECK(layout.scaleBar.top - layout.scalesPanel.bottom() == Metrics::kGap);
+    CHECK(layout.scaleBar.top - layout.workArea.bottom() == Metrics::kGap);
     CHECK(layout.neck.top - layout.section.bottom() == Metrics::kSectionGap);
     CHECK(layout.section.top + kHeightsAt100.spaceAboveTabs - layout.scaleBar.bottom() == Metrics::kSectionGap);
 }
@@ -79,11 +79,11 @@ TEST_CASE("Chord ideas taller than the space above them start at the top")
     CHECK(layout.chordIdeas.bottom() == layout.scaleBar.bottom());
 }
 
-TEST_CASE("Scales panel has no height when the fixed parts fill the view")
+TEST_CASE("Work area has no height when the fixed parts fill the view")
 {
     constexpr VerticalSpan kTooShortContent{.top = 50, .height = 300};
 
     const auto layout = layOutChordsView(kTooShortContent, kHeightsAt100);
 
-    CHECK(layout.scalesPanel.height == 0);
+    CHECK(layout.workArea.height == 0);
 }

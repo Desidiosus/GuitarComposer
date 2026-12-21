@@ -174,6 +174,7 @@ struct Metrics
     static constexpr std::int32_t kScaleChipNumeralGap = 3;
     static constexpr std::int32_t kScaleChipNumeralHeight = 14;
     static constexpr float kChipLongNameFontSize = 13.0f;
+    static constexpr float kChipNameMinFontSize = 8.0f;
     static constexpr std::int32_t kScaleNameWidth = 174;
     static constexpr std::int32_t kScaleLabelLineHeight = 14;
     static constexpr std::int32_t kScaleLabelGap = 2;
@@ -206,6 +207,22 @@ struct Metrics
     static constexpr std::int32_t kSelectedRowBarWidth = 3;
     static constexpr std::int32_t kOpenTabOverlap = 1;
     static constexpr std::int32_t kNextChordIdeasHeight = 64;
+    static constexpr std::int32_t kHeaderMenuButtonHeight = 28;
+    static constexpr std::int32_t kHeaderMenuButtonLeftPadding = 10;
+    static constexpr std::int32_t kHeaderMenuButtonRightPadding = 7;
+    static constexpr std::int32_t kHeaderMenuButtonIconGap = 5;
+    static constexpr std::int32_t kHeaderMenuButtonGap = 22;
+    static constexpr float kHeaderIconSize = 14.0f;
+    static constexpr std::int32_t kRecordButtonSize = 28;
+    static constexpr std::int32_t kRecordedListPadding = 12;
+    static constexpr std::int32_t kRecordedChipMinWidth = 110;
+    static constexpr std::int32_t kRecordedChipGap = 14;
+    static constexpr std::int32_t kRecordedRowGap = 22;
+    static constexpr std::int32_t kRecordedNumberHeight = 12;
+    static constexpr std::int32_t kRecordedNumberLineGap = 6;
+    static constexpr std::int32_t kRecordedLineOffset = 11;
+    static constexpr std::int32_t kRecordedLineOverhang = 8;
+    static constexpr std::int32_t kRecordedNumberBottomGap = 5;
 };
 
 } // namespace guitarcomposer::plugin

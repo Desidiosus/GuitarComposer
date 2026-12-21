@@ -21,7 +21,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kTitle = "Scales";
 constexpr auto kAnyLabel = "Any";
 constexpr auto kRootLabel = "Root";
 constexpr auto kFamilyLabel = "Family";
@@ -93,6 +92,8 @@ std::int32_t columnWidth(const std::int32_t width, const float fraction)
 
 ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue) : callbacks_(std::move(callbacks))
 {
+    setUpPanelMenuButton(panelMenuButton_, WorkAreaPanel::Scales, callbacks_.onPanelChange);
+    addAndMakeVisible(panelMenuButton_);
     addAndMakeVisible(search_);
 
     root_.setItems(rootEntries());
@@ -384,17 +385,16 @@ void ScalesPanel::resized()
     layOutHeader(header_.reduced(Metrics::kGutter, 0));
     area.reduce(Metrics::kGutter, 0);
     columnHeader_ = area.removeFromTop(scaledToFont(*this, Metrics::kColumnHeaderHeight));
-    // The thumb is centred in its band, so the band extends a gap past the content to put the thumb at its edge.
-    const auto gap = scaledToFont(*this, Metrics::kGap);
-    list_.setBounds(area.withTrimmedRight(-gap));
-    list_.getViewport()->setScrollBarThickness(scaledToFont(*this, Metrics::kScrollThumbThickness) + 2 * gap);
+    setScrollAreaBounds(list_, *list_.getViewport(), area);
 }
 
 void ScalesPanel::layOutHeader(const juce::Rectangle<std::int32_t> content)
 {
     const auto gap = scaledToFont(*this, Metrics::kGap);
     auto row = content.withSizeKeepingCentre(content.getWidth(), scaledToFont(*this, Metrics::kControlHeight));
-    title_ = row.removeFromLeft(textWidth(titleFont(*this), kTitle));
+    panelMenuButton_.setBounds(row.removeFromLeft(panelMenuButton_.preferredWidth())
+                                   .withSizeKeepingCentre(panelMenuButton_.preferredWidth(),
+                                                          scaledToFont(*this, Metrics::kHeaderMenuButtonHeight)));
     row.removeFromLeft(scaledToFont(*this, kTitleGap));
     search_.setBounds(row.removeFromLeft(scaledToFont(*this, kSearchWidth)));
     const auto placeLabelled = [&](juce::Rectangle<std::int32_t>& label, const juce::String& text, Component& menu,
@@ -416,7 +416,7 @@ void ScalesPanel::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     paintRaisedSurface(g, palette, header_.toFloat());
-    drawTitle(g, *this, kTitle, title_);
+    paintHeaderButtonShadow(g, palette, panelMenuButton_.getBounds().toFloat());
     g.setFont(textFont(*this));
     g.setColour(palette.secondaryText);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);

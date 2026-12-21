@@ -32,6 +32,11 @@ void paintSunkenCheckBox(juce::Graphics& g, const Palette& palette, juce::Rectan
 /// Where paintRaisedFill(), paintSelectedSegment() and paintRaisedKnob() draw their shadow around \p area.
 juce::Rectangle<float> smallShadowArea(juce::Rectangle<float> area);
 void paintRaisedFill(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
+/// Call from the component behind \p button, since the shadow falls outside it.
+void paintHeaderButtonShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> button);
+void paintHeaderButtonFill(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> button, juce::Colour fill);
+void paintPressedHeaderButtonFill(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> button,
+                                  juce::Colour fill);
 void paintSelectedSegment(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> segment);
 void paintRaisedKnob(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> knob, juce::Colour fill);
 

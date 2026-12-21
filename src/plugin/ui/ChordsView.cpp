@@ -83,6 +83,14 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ses
     return model;
 }
 
+SelectedChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard)
+{
+    const auto shape = progression::displayedShape(chord, fretboard);
+    return SelectedChord{.midiNotes = chord.midiNotes,
+                         .shape = shape ? std::optional(*shape) : std::nullopt,
+                         .problem = shape ? std::nullopt : std::optional(shape.error())};
+}
+
 std::string_view deleteStepName(const std::size_t slotCount)
 {
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
@@ -175,9 +183,11 @@ ChordsView::ChordsView(GuitarComposerProcessor& processor)
           { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); },
           [this](const bool open) { chordIdeas_.setPopupOpen(open); },
           [this](const std::vector<std::size_t>& selected) { pressRepeat(selected); }),
-      scaleChoices_(processor, scaleChoicesCallbacks()), importer_(processor, editor_, importerCallbacks())
+      scaleChoices_(processor, scaleChoicesCallbacks()), recordingEditor_(processor, recordingEditorCallbacks()),
+      importer_(processor, editor_, importerCallbacks())
 {
     addAndMakeVisible(scaleChoices_.panel());
+    addChildComponent(recordingEditor_.panel());
     addAndMakeVisible(chordIdeas_.scaleBar());
     addAndMakeVisible(editor_);
     addAndMakeVisible(fretboard_);
@@ -190,6 +200,7 @@ ChordsView::ChordsView(GuitarComposerProcessor& processor)
 ChordsView::~ChordsView()
 {
     processor_.removeChangeListener(this);
+    processor_.stopRecording();
 }
 
 ChordRow::Callbacks ChordsView::chordRowCallbacks()
@@ -269,7 +280,14 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             resizedFrom_.reset();
         },
         .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
-        .onSelectionChange = {},
+        .onSelectionChange =
+            [this]
+        {
+            if (editor_.hasSelection())
+            {
+                recordingEditor_.panel().clearSelection();
+            }
+        },
         .isRepeatEnabled = {},
         .onRepeatClick = {},
         .onEndingsClick = [this](const std::size_t firstSelected) { pressEndings(firstSelected); },
@@ -371,7 +389,41 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
 
 ScaleChoices::Callbacks ChordsView::scaleChoicesCallbacks()
 {
-    return {.onEditStart = [this] { editor_.finishTyping(); }, .onEdit = [this] { refresh(); }};
+    return {.onEditStart = [this] { editor_.finishTyping(); },
+            .onEdit = [this] { refresh(); },
+            .onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); }};
+}
+
+RecordingEditor::Callbacks ChordsView::recordingEditorCallbacks()
+{
+    return {.onEditStart = [this] { editor_.finishTyping(); },
+            .onChange = [this] { refresh(); },
+            .onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); },
+            .onSelect = [this] { editor_.clearSelection(); },
+            .onHoveredChordChange =
+                [this]
+            {
+                if (state_)
+                {
+                    updateFretboard();
+                }
+            }};
+}
+
+void ChordsView::openPanel(const WorkAreaPanel panel)
+{
+    if (panel == workAreaPanel_)
+    {
+        return;
+    }
+    workAreaPanel_ = panel;
+    if (panel != WorkAreaPanel::Record)
+    {
+        processor_.stopRecording();
+    }
+    scaleChoices_.panel().setVisible(panel == WorkAreaPanel::Scales);
+    recordingEditor_.panel().setVisible(panel == WorkAreaPanel::Record);
+    refresh();
 }
 
 void ChordsView::showPlayback()
@@ -705,7 +757,7 @@ void ChordsView::select(const std::optional<std::size_t> slot)
     if (state_)
     {
         chordIdeas_.setSelectedSlot(selectedSlot(*state_));
-        showSelectedChord();
+        updateFretboard();
     }
 }
 
@@ -755,10 +807,16 @@ std::optional<SelectedChord> ChordsView::selectedChord(const ChordsViewState& st
     {
         return SelectedChord{};
     }
-    const auto shape = progression::displayedShape(*slot->chord, fretboardProfile(state));
-    return SelectedChord{.midiNotes = slot->chord->midiNotes,
-                         .shape = shape ? std::optional(*shape) : std::nullopt,
-                         .problem = shape ? std::nullopt : std::optional(shape.error())};
+    return fretboardChordOf(*slot->chord, fretboardProfile(state));
+}
+
+std::optional<SelectedChord> ChordsView::fretboardChord(const ChordsViewState& state) const
+{
+    if (const auto recorded = recordingEditor_.hoveredChord())
+    {
+        return fretboardChordOf(*recorded, fretboardProfile(state));
+    }
+    return selectedChord(state);
 }
 
 // ReSharper disable CppUseStructuredBinding
@@ -776,23 +834,25 @@ FretboardModel ChordsView::fretboardModel(const ChordsViewState& state) const
             .scale = state.scale,
             .display = displayOptionsOf(state.chordNames),
             .colour = look.colour,
-            .selected = selectedChord(state)};
+            .selected = fretboardChord(state)};
 }
 // ReSharper restore CppUseStructuredBinding
 
-void ChordsView::showSelectedChord()
+void ChordsView::updateFretboard()
 {
     const auto model = fretboardModel(*state_);
     fretboard_.setModel(model);
     if (!model.selected || !model.selected->shape)
     {
-        scrolledSlot_.reset();
+        lastScrollTarget_.reset();
         return;
     }
-    if (const ScrolledSlot slot{.section = state_->currentSection, .slot = selectedSlot_}; slot != scrolledSlot_)
+    if (const ScrollTarget target{
+            .section = state_->currentSection, .slot = selectedSlot_, .recordedChord = recordingEditor_.hoveredChord()};
+        target != lastScrollTarget_)
     {
         fretboard_.scrollIntoView(*model.selected->shape);
-        scrolledSlot_ = slot;
+        lastScrollTarget_ = target;
     }
 }
 
@@ -804,6 +864,7 @@ void ChordsView::refresh()
     dismissConfirmWithoutSection(*state.session);
     dismissImportOnSessionChange(state);
     keepSectionChoices(state);
+    recordingEditor_.setState(state);
     if (state == state_)
     {
         return;
@@ -814,7 +875,7 @@ void ChordsView::refresh()
                                    state_->chordNames, state_->chordRow.grid));
     chordIdeas_.setState(*state_, selectedSlot(*state_));
     scaleChoices_.setState(*state_);
-    showSelectedChord();
+    updateFretboard();
     resized();
     reportSectionPastMaxLength();
 }
@@ -882,6 +943,14 @@ void ChordsView::lookAndFeelChanged()
     resized();
 }
 
+void ChordsView::visibilityChanged()
+{
+    if (!isVisible())
+    {
+        processor_.stopRecording();
+    }
+}
+
 void ChordsView::resized()
 {
     const auto content = viewContent(*this);
@@ -895,7 +964,8 @@ void ChordsView::resized()
                                           .chordIdeas = popup.preferredHeight()});
     const auto fullWidth = [&content](const VerticalSpan band)
     { return content.withY(band.top).withHeight(band.height); };
-    scaleChoices_.panel().setBounds(fullWidth(layout.scalesPanel));
+    scaleChoices_.panel().setBounds(fullWidth(layout.workArea));
+    recordingEditor_.panel().setBounds(fullWidth(layout.workArea));
     scaleBar.setBounds(fullWidth(layout.scaleBar));
     editor_.setBounds(fullWidth(layout.section));
     fretboard_.setBounds(fullWidth(layout.neck));

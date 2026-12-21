@@ -461,6 +461,11 @@ void ChordRow::select(const std::optional<std::size_t> slot)
         });
 }
 
+void ChordRow::clearSelection()
+{
+    select(std::nullopt);
+}
+
 void ChordRow::select(const std::size_t slot, const SelectMode mode)
 {
     changeSelection([slot, mode](ChordSelection& selection) { selection.select(slot, mode); });

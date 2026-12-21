@@ -27,6 +27,7 @@ class ScaleChoices
     {
         std::function<void()> onEditStart;
         std::function<void()> onEdit;
+        std::function<void(WorkAreaPanel panel)> onPanelChange;
     };
 
     ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks);
