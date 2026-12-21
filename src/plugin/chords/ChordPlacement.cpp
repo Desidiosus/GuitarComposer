@@ -13,14 +13,30 @@
 namespace guitarcomposer::plugin
 {
 
-bool dropChord(session::Section& section, const RowDrop drop, const progression::Chord& chord,
-               const theory::Meter& songMeter)
+std::optional<progression::SlotRange> dropChords(session::Section& section, const RowDrop drop,
+                                                 const std::span<const progression::Chord> chords,
+                                                 const theory::Meter& songMeter)
 {
-    if (drop.kind == DropKind::Insert)
+    if (!std::ranges::all_of(chords, progression::hasPlayableNotes))
     {
-        return progression::insertChord(section, drop.index, chord, songMeter, drop.segmentSource);
+        return std::nullopt;
     }
-    return progression::replaceChord(section, drop.index, chord);
+    if (chords.size() == 1 && drop.kind == DropKind::Replace)
+    {
+        return progression::replaceChord(section, drop.index, chords.front())
+                   ? std::optional(progression::SlotRange{.first = drop.index, .count = 1})
+                   : std::nullopt;
+    }
+    progression::SlotRange dropped{.first = drop.index, .count = 0};
+    for (const auto& chord : chords)
+    {
+        if (!progression::insertChord(section, dropped.end(), chord, songMeter, drop.segmentSource))
+        {
+            break;
+        }
+        ++dropped.count;
+    }
+    return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
 }
 
 std::optional<std::size_t> moveToDrop(session::Section& section, const std::size_t from, const RowDrop drop,

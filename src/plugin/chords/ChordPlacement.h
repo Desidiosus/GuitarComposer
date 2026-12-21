@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ChordRowLayout.h"
@@ -13,8 +14,11 @@
 namespace guitarcomposer::plugin
 {
 
-bool dropChord(session::Section& section, RowDrop drop, const progression::Chord& chord,
-               const theory::Meter& songMeter);
+/// Several chords are inserted one bar each, whatever the kind of \p drop. The last ones are left out if they don't
+/// fit.
+std::optional<progression::SlotRange> dropChords(session::Section& section, RowDrop drop,
+                                                 std::span<const progression::Chord> chords,
+                                                 const theory::Meter& songMeter);
 /// Returns the slot the chord ends up in.
 std::optional<std::size_t> moveToDrop(session::Section& section, std::size_t from, RowDrop drop,
                                       const theory::Meter& songMeter);

@@ -26,6 +26,8 @@ struct RecordedChord
 };
 
 bool isSingleNote(const RecordedChord& chord);
+bool hasTooManyNotes(const RecordedChord& chord);
+bool canBeAddedToSection(const RecordedChord& chord);
 
 std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> notes, const theory::Meter& songMeter,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,

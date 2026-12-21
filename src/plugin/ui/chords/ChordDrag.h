@@ -18,6 +18,8 @@ struct DraggedChord
 };
 
 juce::var chordDragDescription(std::vector<DraggedChord> chords);
+/// The chords live as long as \p description.
 std::span<const DraggedChord> draggedChordsIn(const juce::var& description);
+std::vector<progression::Chord> chordsOf(std::span<const DraggedChord> chords);
 
 } // namespace guitarcomposer::plugin

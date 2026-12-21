@@ -29,9 +29,11 @@ void paintChordChip(juce::Graphics& g, const juce::Component& component, juce::R
                     const ChipFace& face, bool hovered);
 
 bool canStartChipDrag(juce::Component& source, const juce::MouseEvent& event);
-/// \p faces are painted side by side, and the point \p grabbedAt of the one at \p grabbed stays under the pointer.
+/// \p faces are painted side by side at the size of \p grabbedChipArea.
+/// The pointer stays on the face at \p grabbedChipIndex, at the point where the mouse button went down.
 void startChipDrag(juce::Component& source, std::vector<DraggedChord> chords, std::span<const ChipFace> faces,
-                   std::size_t grabbed, juce::Point<std::int32_t> grabbedAt, juce::Point<std::int32_t> chipSize);
+                   std::size_t grabbedChipIndex, juce::Rectangle<std::int32_t> grabbedChipArea,
+                   juce::Point<std::int32_t> mouseDownPosition);
 
 class ChordCards final : public juce::Component
 {

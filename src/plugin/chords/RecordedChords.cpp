@@ -53,6 +53,16 @@ bool isSingleNote(const RecordedChord& chord)
     return theory::PitchClassSet::of(chord.chord.midiNotes).size() == 1;
 }
 
+bool hasTooManyNotes(const RecordedChord& chord)
+{
+    return chord.chord.midiNotes.size() > progression::kMaxChordNotes;
+}
+
+bool canBeAddedToSection(const RecordedChord& chord)
+{
+    return !isSingleNote(chord) && !hasTooManyNotes(chord);
+}
+
 std::vector<RecordedChord> recordedChords(const std::span<const analysis::NoteEvent> notes,
                                           const theory::Meter& songMeter, const std::optional<theory::Scale>& scale,
                                           const theory::Catalogue& catalogue, const theory::DisplayOptions& options)

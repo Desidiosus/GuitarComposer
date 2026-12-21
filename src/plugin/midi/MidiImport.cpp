@@ -82,4 +82,13 @@ juce::String leftOutMessage(const std::size_t leftOut)
     return std::format("The section is full, so the last {} chords and rests were left out.", leftOut);
 }
 
+juce::String leftOutChordsMessage(const std::size_t leftOutChordCount)
+{
+    if (leftOutChordCount == 1)
+    {
+        return "The section is full, so the last chord was left out.";
+    }
+    return std::format("The section is full, so the last {} chords were left out.", leftOutChordCount);
+}
+
 } // namespace guitarcomposer::plugin

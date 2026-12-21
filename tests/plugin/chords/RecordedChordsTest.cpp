@@ -89,6 +89,22 @@ TEST_CASE("a note and its octave are single notes but a fifth is a chord", "[rec
     CHECK_FALSE(isSingleNote(chords[3]));
 }
 
+TEST_CASE("a recorded chord goes into a section unless it is one note or too many", "[recorded-chords]")
+{
+    const std::vector<std::int32_t> mostNotes{36, 40, 43, 48, 52, 55, 60, 64};
+    REQUIRE(mostNotes.size() == progression::kMaxChordNotes);
+    auto tooManyNotes = mostNotes;
+    tooManyNotes.push_back(67);
+    const auto chords = recordedChords(playedNotes({{64}, {52, 59}, mostNotes, tooManyNotes}), {}, std::nullopt,
+                                       shippedCatalogue(), {});
+
+    REQUIRE(chords.size() == 4);
+    CHECK_FALSE(canBeAddedToSection(chords[0]));
+    CHECK(canBeAddedToSection(chords[1]));
+    CHECK(canBeAddedToSection(chords[2]));
+    CHECK_FALSE(canBeAddedToSection(chords[3]));
+}
+
 TEST_CASE("deleting recorded chords removes only their notes", "[recorded-chords]")
 {
     const auto notes = playedNotes({{57, 60, 64}, {64}, {53, 57, 60}, {55, 59, 62}});

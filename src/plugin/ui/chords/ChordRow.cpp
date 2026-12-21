@@ -249,16 +249,27 @@ BlockSizes ChordRow::blockSizes(const juce::Rectangle<float> block) const
 
 void ChordRow::relayout()
 {
-    layout_ = layoutChordRow(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
-                             static_cast<float>(visibleWidth_));
+    layout_ = layoutOf(model_.section);
     updatePreview();
-    setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
+    updateIncomingPreview();
+    updateSize();
     if (const auto index = field_.index())
     {
         field_.setGeometry(fieldGeometry(*index));
     }
     layOutRepeatCount();
     repaint();
+}
+
+void ChordRow::updateSize()
+{
+    const float width = incoming_.preview ? std::max(layout_.width, incoming_.preview->layout.width) : layout_.width;
+    setSize(static_cast<std::int32_t>(std::ceil(width)), preferredHeight());
+}
+
+ChordRowLayout ChordRow::layoutOf(const session::Section& section) const
+{
+    return layoutChordRow(section, model_.songMeter, gridStepBeats(), rowWidths(), static_cast<float>(visibleWidth_));
 }
 
 RowWidths ChordRow::rowWidths() const
@@ -377,9 +388,14 @@ void ChordRow::refreshHover()
 {
     if (hover_.incomingDrag != IncomingDrag::None)
     {
-        setHover(isDragAndDropActiveIn(*this)
-                     ? dropHoverAt(static_cast<float>(getMouseXYRelative().x), hover_.incomingDrag)
-                     : Hover{});
+        if (isDragAndDropActiveIn(*this))
+        {
+            setIncomingDragX(static_cast<float>(getMouseXYRelative().x));
+        }
+        else
+        {
+            endIncomingDrag();
+        }
     }
     else if (drag_.kind == DragKind::None && isMouseOver())
     {
@@ -513,10 +529,10 @@ void ChordRow::selectAddedRest(const RowDrop drop)
     }
 }
 
-void ChordRow::selectAndScrollTo(const std::size_t slot)
+void ChordRow::selectAndScrollTo(const progression::SlotRange range)
 {
-    select(slot);
-    scrollBlockIntoView(slot);
+    selectRange(range.first, range.count);
+    scrollBlockIntoView(range.first);
 }
 
 void ChordRow::scrollBlockIntoView(const std::size_t slot) const
@@ -789,7 +805,8 @@ void ChordRow::updatePreview()
     {
         drag_.preview =
             DropPreview{.layout = layoutSignMove(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
-                                                 static_cast<float>(visibleWidth_), signDrag->target)};
+                                                 static_cast<float>(visibleWidth_), signDrag->target),
+                        .droppedSlots = {}};
         return;
     }
     if (drag_.kind != DragKind::Move || !drag_.drop || replacedSlot())
@@ -803,14 +820,35 @@ void ChordRow::updatePreview()
     {
         return;
     }
-    drag_.preview = DropPreview{.layout = layoutChordRow(previewSection, model_.songMeter, gridStepBeats(), rowWidths(),
-                                                         static_cast<float>(visibleWidth_)),
-                                .firstDropped = *firstDropped};
+    drag_.preview = DropPreview{.layout = layoutOf(previewSection),
+                                .droppedSlots = {.first = *firstDropped, .count = drag_.dragged.size()}};
+}
+
+std::optional<ChordRow::DropPreview>
+ChordRow::makeDropPreview(const std::function<std::optional<progression::SlotRange>(session::Section&)>& dropInto) const
+{
+    auto section = model_.section;
+    const auto droppedSlots = dropInto(section);
+    if (!droppedSlots)
+    {
+        return std::nullopt;
+    }
+    return DropPreview{.layout = layoutOf(section), .droppedSlots = *droppedSlots};
+}
+
+const ChordRow::DropPreview* ChordRow::dropPreview() const
+{
+    if (drag_.preview)
+    {
+        return &*drag_.preview;
+    }
+    return incoming_.preview ? &*incoming_.preview : nullptr;
 }
 
 const ChordRowLayout& ChordRow::drawnLayout() const
 {
-    return drag_.preview ? drag_.preview->layout : layout_;
+    const auto* preview = dropPreview();
+    return preview != nullptr ? preview->layout : layout_;
 }
 
 void ChordRow::mouseUp(const juce::MouseEvent&)

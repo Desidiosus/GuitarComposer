@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/chords/ChordDrag.h"
 
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -33,6 +34,11 @@ std::span<const DraggedChord> draggedChordsIn(const juce::var& description)
         return dragged->chords();
     }
     return {};
+}
+
+std::vector<progression::Chord> chordsOf(const std::span<const DraggedChord> chords)
+{
+    return chords | std::views::transform(&DraggedChord::chord) | std::ranges::to<std::vector>();
 }
 
 } // namespace guitarcomposer::plugin

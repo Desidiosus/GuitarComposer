@@ -31,13 +31,18 @@ Section repeatedHalfBars()
                       {.startSlot = 1, .bodySlotCount = 2});
 }
 
+bool dropAm(Section& section, const RowDrop drop)
+{
+    return dropChords(section, drop, std::array{chordNamed("Am")}, kCommonTime).has_value();
+}
+
 } // namespace
 
 TEST_CASE("a full section rejects a dropped chord", "[chord-placement]")
 {
     auto section = fullSection();
 
-    CHECK_FALSE(dropChord(section, {.kind = DropKind::Insert, .index = 1}, chordNamed("Am"), kCommonTime));
+    CHECK_FALSE(dropAm(section, {.kind = DropKind::Insert, .index = 1}));
     CHECK(section == fullSection());
 }
 
@@ -45,7 +50,7 @@ TEST_CASE("a dropped chord goes in at the drop's edge", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK(dropChord(section, {.kind = DropKind::Insert, .index = 0}, chordNamed("Am"), kCommonTime));
+    CHECK(dropAm(section, {.kind = DropKind::Insert, .index = 0}));
     CHECK(section.slots.size() == 5);
     CHECK(section.slots.front() == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kCommonTimeBarBeats});
 }
@@ -55,7 +60,7 @@ TEST_CASE("a chord dropped on a rest fills it and keeps its length", "[chord-pla
     Section section;
     section.slots = {slot("C", kCommonTimeBarBeats), noChord(kTwoBars), slot("G", kCommonTimeBarBeats)};
 
-    CHECK(dropChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
+    CHECK(dropAm(section, {.kind = DropKind::Replace, .index = 1}));
     CHECK(section.slots.size() == 3);
     CHECK(section.slots[1] == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kTwoBars});
 }
@@ -64,7 +69,7 @@ TEST_CASE("a chord dropped on a chord replaces it and keeps its length", "[chord
 {
     Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kTwoBars)}};
 
-    CHECK(dropChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
+    CHECK(dropAm(section, {.kind = DropKind::Replace, .index = 1}));
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("Am", kTwoBars)});
 }
 
@@ -72,7 +77,7 @@ TEST_CASE("a full section accepts a chord that replaces another", "[chord-placem
 {
     auto section = fullSection();
 
-    CHECK(dropChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
+    CHECK(dropAm(section, {.kind = DropKind::Replace, .index = 1}));
     CHECK(section.slots.size() == kQuarterNotesInFullSection);
     CHECK(section.slots[1].chord == chordNamed("Am"));
 }
@@ -81,8 +86,62 @@ TEST_CASE("a replacing drop past the last chord is refused", "[chord-placement]"
 {
     auto section = fourChords();
 
-    CHECK_FALSE(
-        dropChord(section, {.kind = DropKind::Replace, .index = section.slots.size()}, chordNamed("Am"), kCommonTime));
+    CHECK_FALSE(dropAm(section, {.kind = DropKind::Replace, .index = section.slots.size()}));
+    CHECK(section == fourChords());
+}
+
+TEST_CASE("several dropped chords go in one bar each in the order given", "[chord-placement]")
+{
+    Section section{.slots = {slot("C", kTwoBars), slot("G", kCommonTimeBarBeats)}};
+    const std::array chords{chordNamed("Am"), chordNamed("F"), chordNamed("Em")};
+
+    const auto result = dropChords(section, {.kind = DropKind::Insert, .index = 1}, chords, kCommonTime);
+
+    REQUIRE(result.has_value());
+    CHECK(result->first == 1);
+    CHECK(result->count == 3);
+    CHECK(section.slots == std::vector{slot("C", kTwoBars), slot("Am", kCommonTimeBarBeats),
+                                       slot("F", kCommonTimeBarBeats), slot("Em", kCommonTimeBarBeats),
+                                       slot("G", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("several chords dropped on a chord go before it and replace nothing", "[chord-placement]")
+{
+    auto section = fourChords();
+    const std::array chords{chordNamed("Am"), chordNamed("F")};
+
+    const auto result = dropChords(section, {.kind = DropKind::Replace, .index = 1}, chords, kCommonTime);
+
+    REQUIRE(result.has_value());
+    CHECK(section.slots.size() == 6);
+    CHECK(section.slots[1].chord == chordNamed("Am"));
+    CHECK(section.slots[2].chord == chordNamed("F"));
+    CHECK(section.slots[3] == fourChords().slots[1]);
+}
+
+TEST_CASE("dropped chords that don't fit are left out from the end", "[chord-placement]")
+{
+    auto section = fullSection();
+    section.slots.resize(kQuarterNotesInFullSection - static_cast<std::size_t>(kCommonTimeBarBeats));
+    const std::array chords{chordNamed("Am"), chordNamed("F")};
+
+    const auto result = dropChords(section, {.kind = DropKind::Insert, .index = 0}, chords, kCommonTime);
+
+    REQUIRE(result.has_value());
+    CHECK(result->count == 1);
+    CHECK(section.slots.front().chord == chordNamed("Am"));
+}
+
+TEST_CASE("a dropped chord with too many notes is refused", "[chord-placement]")
+{
+    auto section = fourChords();
+    const Chord tooManyNotes{.midiNotes = {36, 40, 43, 48, 52, 55, 60, 64, 67}};
+    REQUIRE(tooManyNotes.midiNotes.size() == kMaxChordNotes + 1);
+
+    CHECK_FALSE(dropChords(section, {.kind = DropKind::Replace, .index = 1}, std::array{tooManyNotes}, kCommonTime));
+    CHECK_FALSE(dropChords(section, {.kind = DropKind::Insert, .index = 1}, std::array{tooManyNotes}, kCommonTime));
+    CHECK_FALSE(dropChords(section, {.kind = DropKind::Insert, .index = 1},
+                           std::array{chordNamed("Am"), tooManyNotes, chordNamed("F")}, kCommonTime));
     CHECK(section == fourChords());
 }
 
@@ -247,9 +306,23 @@ TEST_CASE("a chord dropped before the end sign goes inside the repeat", "[chord-
 {
     auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
 
-    CHECK(dropChord(section, {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
-                    chordNamed("Am"), kCommonTime));
+    CHECK(dropAm(section, {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot}));
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+}
+
+TEST_CASE("several chords dropped before the end sign go inside the repeat", "[chord-placement]")
+{
+    auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const std::array chords{chordNamed("Am"), chordNamed("F")};
+
+    const auto result =
+        dropChords(section, {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
+                   chords, kCommonTime);
+
+    REQUIRE(result.has_value());
+    CHECK(section.slots[3].chord == chordNamed("Am"));
+    CHECK(section.slots[4].chord == chordNamed("F"));
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
 }
 
 TEST_CASE("chords across a repeat's start move to either side of its sign", "[chord-placement]")

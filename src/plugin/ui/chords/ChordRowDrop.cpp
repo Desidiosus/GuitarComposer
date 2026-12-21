@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/RepeatHint.h"
 #include "plugin/midi/MidiFileImport.h"
 #include "plugin/ui/Hint.h"
@@ -173,31 +174,87 @@ bool ChordRow::isInterestedInDragSource(const SourceDetails& details)
 
 void ChordRow::itemDragEnter(const SourceDetails& details)
 {
-    setHover(dropHoverAt(static_cast<float>(details.localPosition.x), IncomingDrag::Chord));
+    setIncomingChords(draggedChordsIn(details.description));
+    setIncomingDragX(static_cast<float>(details.localPosition.x));
 }
 
 void ChordRow::itemDragMove(const SourceDetails& details)
 {
-    setHover(dropHoverAt(static_cast<float>(details.localPosition.x), IncomingDrag::Chord));
+    setIncomingDragX(static_cast<float>(details.localPosition.x));
     autoScrollAt(details.localPosition.toFloat());
+}
+
+RowDrop ChordRow::incomingDropAt(const float x) const
+{
+    return incoming_.chords.size() > 1 ? insertDropAt(layout_, x) : replaceOrInsertDropAt(layout_, model_.section, x);
+}
+
+void ChordRow::setIncomingDragX(const float x)
+{
+    if (incoming_.chords.size() > 1)
+    {
+        setHover({.hit = {}, .insertDrop = {}, .incomingDrag = IncomingDrag::Chord});
+        setIncomingDrop(incomingDropAt(x));
+        return;
+    }
+    setHover(dropHoverAt(x, IncomingDrag::Chord));
+}
+
+void ChordRow::endIncomingDrag()
+{
+    setIncomingChords({});
+    setHover({});
 }
 
 void ChordRow::itemDragExit(const SourceDetails&)
 {
-    setHover({});
+    endIncomingDrag();
 }
 
 void ChordRow::itemDropped(const SourceDetails& details)
 {
-    const auto drop = replaceOrInsertDropAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
-    setHover({});
+    const auto drop = incomingDropAt(static_cast<float>(details.localPosition.x));
+    endIncomingDrag();
     if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)))
     {
-        selectRange(dropped->first, dropped->count);
-        scrollBlockIntoView(dropped->first);
+        selectAndScrollTo(*dropped);
     }
     // The keys should act on the dropped chords.
     grabKeyboardFocus();
+}
+
+void ChordRow::setIncomingChords(const std::span<const DraggedChord> chords)
+{
+    incoming_ = {.chords = {chords.begin(), chords.end()}, .texts = {}, .drop = {}, .preview = {}};
+    for (const auto& chord : chords)
+    {
+        incoming_.texts.push_back(shapedText(chord.text, false));
+    }
+    updateSize();
+    repaint();
+}
+
+void ChordRow::setIncomingDrop(const RowDrop drop)
+{
+    if (drop != incoming_.drop)
+    {
+        incoming_.drop = drop;
+        updateIncomingPreview();
+        updateSize();
+        layOutRepeatCount();
+        repaint();
+    }
+}
+
+void ChordRow::updateIncomingPreview()
+{
+    incoming_.preview.reset();
+    if (incoming_.drop)
+    {
+        incoming_.preview = makeDropPreview(
+            [this](session::Section& section)
+            { return dropChords(section, *incoming_.drop, chordsOf(incoming_.chords), model_.songMeter); });
+    }
 }
 
 bool ChordRow::isInterestedInFileDrag(const juce::StringArray& files)

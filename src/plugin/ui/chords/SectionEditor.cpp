@@ -201,11 +201,6 @@ bool SectionEditor::openRepeatCount()
     return row_.openRepeatCount();
 }
 
-void SectionEditor::selectAndScrollTo(const std::size_t slot)
-{
-    row_.selectAndScrollTo(slot);
-}
-
 void SectionEditor::clearSelection()
 {
     row_.clearSelection();

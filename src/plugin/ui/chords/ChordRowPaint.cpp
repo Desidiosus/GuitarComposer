@@ -302,6 +302,7 @@ void ChordRow::paint(juce::Graphics& g)
     drawInsertButton(g);
     drawMove(g);
     drawDraggedSign(g);
+    drawIncomingChords(g);
     drawResizeLabel(g);
     drawPlayhead(g);
 }
@@ -333,7 +334,7 @@ void ChordRow::drawMove(juce::Graphics& g) const
         {
             drawDropOutline(g, *this,
                             drag_.preview
-                                ? spanBounds(drag_.preview->layout.blocks[drag_.preview->firstDropped + position])
+                                ? spanBounds(drag_.preview->layout.blocks[drag_.preview->droppedSlots.first + position])
                                 : blockBounds(drag_.dragged[position]));
         }
     }
@@ -352,6 +353,28 @@ void ChordRow::drawDragged(juce::Graphics& g) const
     for (std::size_t position = 0; position < spans.size(); ++position)
     {
         drawBlock(g, drag_.dragged[position], spanBounds(spans[position]), BlockLook::Dragged);
+    }
+}
+
+void ChordRow::drawIncomingChords(juce::Graphics& g) const
+{
+    if (!incoming_.drop)
+    {
+        return;
+    }
+    const auto& preview = incoming_.preview;
+    if (!preview)
+    {
+        drawRejectedInsert(g, insertLine(*incoming_.drop).centre);
+        return;
+    }
+    const auto& palette = paletteOf(*this);
+    for (std::size_t position = 0; position < preview->droppedSlots.count; ++position)
+    {
+        const auto area = spanBounds(preview->layout.blocks[preview->droppedSlots.first + position]);
+        const auto colours = fadedColours(palette, chordColours(palette, incoming_.chords[position].text.fit));
+        drawBlockFace(g, area, BlockLook::Faded, colours, incoming_.texts[position], false);
+        drawDropOutline(g, *this, area);
     }
 }
 
@@ -600,7 +623,8 @@ void ChordRow::drawSectionEnd(juce::Graphics& g) const
 
 std::optional<juce::Rectangle<float>> ChordRow::drawnBlockBounds(const std::size_t slot) const
 {
-    if (!drag_.preview)
+    const auto* preview = dropPreview();
+    if (preview == nullptr)
     {
         return blockBounds(slot);
     }
@@ -609,8 +633,8 @@ std::optional<juce::Rectangle<float>> ChordRow::drawnBlockBounds(const std::size
     {
         return std::nullopt;
     }
-    const auto& preview = *drag_.preview;
-    return spanBounds(preview.layout.blocks[indexAfterDrop(slot, erased, preview.firstDropped, drag_.dragged.size())]);
+    const auto& dropped = preview->droppedSlots;
+    return spanBounds(preview->layout.blocks[indexAfterDrop(slot, erased, dropped.first, dropped.count)]);
 }
 
 void ChordRow::drawBlocks(juce::Graphics& g) const
@@ -643,6 +667,13 @@ void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::
         colours = fadedColours(palette, colours);
     }
     const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
+    drawBlockFace(g, area, look, colours, blockTexts_[slot], ringed);
+}
+
+void ChordRow::drawBlockFace(juce::Graphics& g, const juce::Rectangle<float> area, const BlockLook look,
+                             const ChordColours& colours, const BlockText& text, const bool ringed) const
+{
+    const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto block = blockShapeOn(pixels, area);
     if (look == BlockLook::Dragged)
@@ -657,7 +688,7 @@ void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::
         strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
     const auto sizes = blockSizes(block.area);
-    drawBlockText(g, blockTexts_[slot], block.area, sizes, colours.name, colours.numeral);
+    drawBlockText(g, text, block.area, sizes, colours.name, colours.numeral);
 
     if (ringed)
     {
@@ -736,6 +767,10 @@ std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
     if (drag_.rejected)
     {
         return insertButtonBoundsAt(insertLine(*drag_.insertUnderPointer).centre);
+    }
+    if (incoming_.drop && !incoming_.preview)
+    {
+        return insertButtonBoundsAt(insertLine(*incoming_.drop).centre);
     }
     return std::nullopt;
 }

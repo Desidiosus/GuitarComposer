@@ -17,6 +17,8 @@
 namespace guitarcomposer::plugin
 {
 
+inline constexpr auto kSectionFullMessage = "The section is full, so nothing was added.";
+
 struct ImportedSlots
 {
     std::vector<progression::ChordSlot> slots;
@@ -29,5 +31,6 @@ ImportedSlots importedSlots(const MidiFileContents& contents, TrackChoice track,
 std::string sectionNameFor(const juce::File& file);
 std::optional<theory::Meter> sectionMeterFor(const theory::Meter& fileMeter, const theory::Meter& songMeter);
 juce::String leftOutMessage(std::size_t leftOut);
+juce::String leftOutChordsMessage(std::size_t leftOutChordCount);
 
 } // namespace guitarcomposer::plugin

@@ -182,6 +182,12 @@ TEST_CASE("the left out message counts what didn't fit", "[midiimport]")
     CHECK(leftOutMessage(3) == "The section is full, so the last 3 chords and rests were left out.");
 }
 
+TEST_CASE("the left out message for chords doesn't mention rests", "[midiimport]")
+{
+    CHECK(leftOutChordsMessage(1) == "The section is full, so the last chord was left out.");
+    CHECK(leftOutChordsMessage(3) == "The section is full, so the last 3 chords were left out.");
+}
+
 TEST_CASE("a file in common time keeps the song meter", "[midiimport]")
 {
     const theory::Meter commonTime{.changes = {{.startBeats = 0.0, .numerator = 4, .denominator = 4}}};

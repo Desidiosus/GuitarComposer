@@ -9,10 +9,12 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/chords/ChordColours.h"
+#include "plugin/ui/chords/ChordRowHint.h"
 #include "plugin/ui/chords/SelectModifiers.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
-#include <array>
+#include <algorithm>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -21,17 +23,29 @@ namespace
 {
 
 constexpr auto kEmptyText = "Press record and play. Your chords and notes show up here.";
-constexpr auto kSingleNoteHint = "Click to play and select it. Ctrl+click or Shift+click to select more.";
+constexpr auto kNotDraggableHint = "Click to play and select it. Ctrl+click or Shift+click to select more.";
 constexpr auto kChordHint = "Click to play and select it. Drag it onto the chords to add it. "
                             "Ctrl+click or Shift+click to select more.";
 constexpr auto kMenuHint = "Right-click to delete it or detect the scale.";
 constexpr auto kMenuHintWhileRecording = "Right-click to detect the scale.";
 constexpr auto kDraggedChordHint = "Drop it to add it here. Drop it on a chord to replace that chord.";
-constexpr auto kMultipleSelectedHint = "Ctrl+click to add or remove one.";
+constexpr auto kDraggedChordsHint = "Drop them to add them here, one bar each.";
+constexpr auto kSingleNotesLeftOutHint = "Single notes are left out.";
+constexpr auto kDraggedSingleNotesHint = "Single notes can't be added to a section.";
+static_assert(progression::kMaxChordNotes == 8, "The hints below name the limit.");
+constexpr auto kChordsWithTooManyNotesLeftOutHint = "Chords with more than 8 notes are left out.";
+constexpr auto kDraggedChordsWithTooManyNotesHint = "Chords with more than 8 notes can't be added to a section.";
+constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. Ctrl+click to add or remove one.";
+constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
 constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
 constexpr auto kMultipleMenuHintWhileRecording = "Right-click them to detect the scale.";
 constexpr std::int32_t kDetectScaleItem = 1;
 constexpr std::int32_t kDeleteItem = 2;
+
+juce::String selectedCountLabel(const std::size_t count)
+{
+    return juce::String(count) + " selected";
+}
 
 } // namespace
 
@@ -59,10 +73,14 @@ class RecordPanel::ChipList final : public Component
         if (pressed_ && *pressed_ >= chords_.size())
         {
             pressed_.reset();
+            chordToSelectOnRelease_.reset();
         }
         shapeTexts();
         layOut(getWidth());
-        showHint();
+        if (!isDragAndDropActiveIn(*this))
+        {
+            showHint();
+        }
     }
 
     void setDeleteEnabled(const bool enabled) { deleteEnabled_ = enabled; }
@@ -150,32 +168,33 @@ class RecordPanel::ChipList final : public Component
             showMenu();
             return;
         }
-        changeSelection([&](ChordSelection& selection) { selection.select(*chordIndex, selectModeOf(event.mods)); });
-        if (selection_.contains(*chordIndex) && panel_.callbacks_.onPlay)
-        {
-            panel_.callbacks_.onPlay(*chordIndex);
-        }
         pressed_ = chordIndex;
+        const auto mode = selectModeOf(event.mods);
+        if (mode == SelectMode::Only && selection_.isInMultiSelection(*chordIndex))
+        {
+            chordToSelectOnRelease_ = chordIndex;
+            return;
+        }
+        selectAndPlay(*chordIndex, mode);
     }
 
     void mouseDrag(const juce::MouseEvent& event) override
     {
-        if (!pressed_ || isSingleNote(chords_[*pressed_]) || !canStartChipDrag(*this, event))
+        if (!pressed_ || !canStartChipDrag(*this, event))
         {
             return;
         }
-        const auto chordIndex = *std::exchange(pressed_, std::nullopt);
-        const auto& recorded = chords_[chordIndex];
-        const auto chip = chipAreas_[chordIndex];
-        const std::array faces{faceOf(chordIndex)};
-        setHint(*this, {.label = names_[chordIndex], .text = kDraggedChordHint});
-        startChipDrag(*this, {{.chord = recorded.chord, .text = recorded.text}}, faces, 0,
-                      event.getMouseDownPosition() - chip.getPosition(), chip.getBottomRight() - chip.getPosition());
+        chordToSelectOnRelease_.reset();
+        startDrag(*std::exchange(pressed_, std::nullopt), event.getMouseDownPosition());
     }
 
     void mouseUp(const juce::MouseEvent&) override
     {
         pressed_.reset();
+        if (const auto chordIndex = std::exchange(chordToSelectOnRelease_, std::nullopt))
+        {
+            selectAndPlay(*chordIndex, SelectMode::Only);
+        }
         showHint();
     }
 
@@ -205,6 +224,78 @@ class RecordPanel::ChipList final : public Component
     {
         return numberHeightWithGap() + scaledToFont(*this, Metrics::kScaleChipHeight) +
                scaledToFont(*this, Metrics::kRecordedRowGap);
+    }
+
+    void selectAndPlay(const std::size_t chordIndex, const SelectMode mode)
+    {
+        changeSelection([&](ChordSelection& selection) { selection.select(chordIndex, mode); });
+        if (selection_.contains(chordIndex) && panel_.callbacks_.onPlay)
+        {
+            panel_.callbacks_.onPlay(chordIndex);
+        }
+    }
+
+    void startDrag(const std::size_t pressedChord, const juce::Point<std::int32_t> mouseDownPosition)
+    {
+        const auto chordsToDrag = selection_.contains(pressedChord) ? selection_.indices() : std::vector{pressedChord};
+        const auto draggable = draggableAmong(chordsToDrag);
+        setHint(*this, dragHint(draggable, chordsToDrag));
+        if (draggable.empty())
+        {
+            return;
+        }
+        std::vector<DraggedChord> dragged;
+        std::vector<ChipFace> faces;
+        std::size_t grabbedChipIndex = 0;
+        for (const auto chordIndex : draggable)
+        {
+            if (chordIndex == pressedChord)
+            {
+                grabbedChipIndex = dragged.size();
+            }
+            dragged.push_back({.chord = chords_[chordIndex].chord, .text = chords_[chordIndex].text});
+            faces.push_back(faceOf(chordIndex));
+        }
+        startChipDrag(*this, std::move(dragged), faces, grabbedChipIndex, chipAreas_[pressedChord], mouseDownPosition);
+    }
+
+    [[nodiscard]] std::vector<std::size_t> draggableAmong(const std::vector<std::size_t>& chords) const
+    {
+        return chords |
+               std::views::filter([this](const std::size_t chordIndex)
+                                  { return canBeAddedToSection(chords_[chordIndex]); }) |
+               std::ranges::to<std::vector>();
+    }
+
+    [[nodiscard]] Hint dragHint(const std::vector<std::size_t>& draggable,
+                                const std::vector<std::size_t>& chordsToDrag) const
+    {
+        const auto chordAt = [this](const std::size_t chordIndex) -> const RecordedChord&
+        { return chords_[chordIndex]; };
+        juce::StringArray sentences;
+        if (!draggable.empty())
+        {
+            sentences.add(draggable.size() == 1 ? kDraggedChordHint : kDraggedChordsHint);
+        }
+        if (std::ranges::any_of(chordsToDrag, isSingleNote, chordAt))
+        {
+            sentences.add(draggable.empty() ? kDraggedSingleNotesHint : kSingleNotesLeftOutHint);
+        }
+        if (std::ranges::any_of(chordsToDrag, hasTooManyNotes, chordAt))
+        {
+            sentences.add(draggable.empty() ? kDraggedChordsWithTooManyNotesHint : kChordsWithTooManyNotesLeftOutHint);
+        }
+        return {.label = dragLabel(draggable, chordsToDrag), .text = sentences.joinIntoString(" ")};
+    }
+
+    [[nodiscard]] juce::String dragLabel(const std::vector<std::size_t>& draggable,
+                                         const std::vector<std::size_t>& chordsToDrag) const
+    {
+        if (draggable.empty())
+        {
+            return chordsToDrag.size() == 1 ? names_[chordsToDrag.front()] : selectedCountLabel(chordsToDrag.size());
+        }
+        return draggable.size() == 1 ? names_[draggable.front()] : chordsLabel(draggable.size());
     }
 
     [[nodiscard]] ChipFace faceOf(const std::size_t chordIndex) const
@@ -282,13 +373,15 @@ class RecordPanel::ChipList final : public Component
         }
         else if (selection_.isInMultiSelection(*hovered_))
         {
+            const auto* const text =
+                draggableAmong(selection_.indices()).empty() ? kNotDraggableMultipleHint : kMultipleSelectedHint;
             const auto* const menuHint = deleteEnabled_ ? kMultipleMenuHint : kMultipleMenuHintWhileRecording;
-            setHint(*this, {.label = juce::String(selection_.size()) + " selected",
-                            .text = juce::String(kMultipleSelectedHint) + " " + menuHint});
+            setHint(*this,
+                    {.label = selectedCountLabel(selection_.size()), .text = juce::String(text) + " " + menuHint});
         }
         else
         {
-            const auto* const text = isSingleNote(chords_[*hovered_]) ? kSingleNoteHint : kChordHint;
+            const auto* const text = canBeAddedToSection(chords_[*hovered_]) ? kChordHint : kNotDraggableHint;
             const auto* const menuHint = deleteEnabled_ ? kMenuHint : kMenuHintWhileRecording;
             setHint(*this, {.label = names_[*hovered_], .text = juce::String(text) + " " + menuHint});
         }
@@ -360,6 +453,7 @@ class RecordPanel::ChipList final : public Component
     bool deleteEnabled_ = true;
     std::optional<std::size_t> hovered_;
     std::optional<std::size_t> pressed_;
+    std::optional<std::size_t> chordToSelectOnRelease_;
     std::size_t columns_ = kMinRecordedChipColumns;
     std::vector<juce::Rectangle<std::int32_t>> chipAreas_;
 };

@@ -55,6 +55,7 @@ constexpr std::string_view kChangeMoodStep = "Change mood";
 constexpr std::string_view kChangeChordNotesStep = "Change chord notes";
 constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
+constexpr std::string_view kAddChordsStep = "Add chords";
 constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
@@ -99,6 +100,15 @@ std::string_view deleteStepName(const std::size_t slotCount)
 std::string_view resizeStepName(const std::size_t resizedSlotCount)
 {
     return resizedSlotCount == 1 ? kResizeChordStep : kResizeChordsStep;
+}
+
+std::string_view dropStepName(const RowDrop drop, const std::size_t chordCount)
+{
+    if (chordCount > 1)
+    {
+        return kAddChordsStep;
+    }
+    return drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep;
 }
 
 std::string_view repeatStepFor(const session::Section& section)
@@ -928,10 +938,18 @@ std::optional<std::size_t> ChordsView::dropDragged(const std::string_view stepNa
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
                                                                     const std::span<const DraggedChord> chords)
 {
-    const bool sectionChanged =
-        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep, [&](session::Section& section)
-                    { return dropChord(section, drop, chords.front().chord, state_->songMeter); });
-    return sectionChanged ? std::optional(progression::SlotRange{.first = drop.index, .count = 1}) : std::nullopt;
+    const auto dropped = editSection(dropStepName(drop, chords.size()), [&](session::Section& section)
+                                     { return dropChords(section, drop, chordsOf(chords), state_->songMeter); });
+    if (!dropped)
+    {
+        showProblem(kSectionFullMessage);
+        return std::nullopt;
+    }
+    if (const auto leftOutChordCount = chords.size() - dropped->count; leftOutChordCount > 0)
+    {
+        showProblem(leftOutChordsMessage(leftOutChordCount));
+    }
+    return dropped;
 }
 
 void ChordsView::lookAndFeelChanged()

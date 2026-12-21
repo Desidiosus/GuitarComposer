@@ -102,7 +102,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setModel(ChordRowModel model);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
-    void selectAndScrollTo(std::size_t slot);
     bool openRepeatCount();
     void clearSelection();
     void setPlayhead(std::optional<double> writtenBeats);
@@ -148,7 +147,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct DropPreview
     {
         ChordRowLayout layout;
-        std::size_t firstDropped = 0;
+        progression::SlotRange droppedSlots;
     };
 
     struct SignDrag
@@ -209,6 +208,14 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         ShapedNumeral numeral;
     };
 
+    struct IncomingChords
+    {
+        std::vector<DraggedChord> chords;
+        std::vector<BlockText> texts;
+        std::optional<RowDrop> drop;
+        std::optional<DropPreview> preview;
+    };
+
     struct Playhead
     {
         juce::Rectangle<float> line;
@@ -216,6 +223,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     };
 
     void relayout();
+    void updateSize();
+    [[nodiscard]] ChordRowLayout layoutOf(const session::Section& section) const;
     void shapeBlockTexts();
     [[nodiscard]] BlockSizes blockSizes(juce::Rectangle<float> block) const;
     [[nodiscard]] RowWidths rowWidths() const;
@@ -234,6 +243,15 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] juce::Rectangle<float> insertButtonBoundsAt(float x) const;
     [[nodiscard]] Hover hoverAt(juce::Point<float> position) const;
     [[nodiscard]] Hover dropHoverAt(float x, IncomingDrag incomingDrag) const;
+    [[nodiscard]] RowDrop incomingDropAt(float x) const;
+    void setIncomingDragX(float x);
+    void endIncomingDrag();
+    void setIncomingChords(std::span<const DraggedChord> chords);
+    void setIncomingDrop(RowDrop drop);
+    void updateIncomingPreview();
+    [[nodiscard]] std::optional<DropPreview>
+    makeDropPreview(const std::function<std::optional<progression::SlotRange>(session::Section&)>& dropInto) const;
+    [[nodiscard]] const DropPreview* dropPreview() const;
     [[nodiscard]] std::optional<Hint> signDropHint() const;
     [[nodiscard]] std::optional<Hint> signDropHintForRowDrag() const;
     [[nodiscard]] std::string_view hoverAction() const;
@@ -252,6 +270,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void select(std::optional<std::size_t> slot);
     void select(std::size_t slot, SelectMode mode);
     void selectRange(std::size_t first, std::size_t count);
+    void selectAndScrollTo(progression::SlotRange range);
     void changeSelection(const std::function<void(ChordSelection&)>& change);
     bool selectWithModifiers(const juce::MouseEvent& event);
     [[nodiscard]] std::vector<std::size_t> draggedSlotsFor(std::size_t pressedSlot) const;
@@ -307,6 +326,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] const ChordRowLayout& drawnLayout() const;
     void drawMove(juce::Graphics& g) const;
     void drawDragged(juce::Graphics& g) const;
+    void drawIncomingChords(juce::Graphics& g) const;
     [[nodiscard]] bool isDragSource(std::size_t slot) const;
     void drawResizeLabel(juce::Graphics& g) const;
     [[nodiscard]] std::optional<Playhead> playhead() const;
@@ -325,6 +345,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<juce::Rectangle<float>> drawnBlockBounds(std::size_t slot) const;
     void drawBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
     [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
+    void drawBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
+                       const BlockText& text, bool ringed) const;
     void drawBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const BlockSizes& sizes,
                        juce::Colour nameColour, juce::Colour numeralColour) const;
     void drawPastEnd(juce::Graphics& g) const;
@@ -353,6 +375,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     ChordField field_;
     RepeatCount repeatCount_;
     Drag drag_;
+    IncomingChords incoming_;
     std::optional<double> playheadBeats_;
     bool playing_ = false;
 };

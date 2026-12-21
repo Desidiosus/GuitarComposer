@@ -18,7 +18,6 @@ namespace
 
 constexpr auto kNoChordsInFile = "This file has no chords to import.";
 constexpr auto kSessionFull = "The session is full, so no section was added.";
-constexpr auto kSectionFull = "The section is full, so nothing was added.";
 constexpr auto kWhichTrack = "This file has several tracks. Which one has the chords?";
 constexpr auto kImportAction = "Import";
 
@@ -77,7 +76,7 @@ std::optional<ImportedSlots> MidiImporter::slotsToImport(const MidiFileContents&
                                   processor_.displayOptions(), processor_.guitarSetup());
     if (imported.slots.empty())
     {
-        callbacks_.onProblem(imported.leftOut > 0 ? kSectionFull : kNoChordsInFile);
+        callbacks_.onProblem(imported.leftOut > 0 ? kSectionFullMessage : kNoChordsInFile);
         return std::nullopt;
     }
     return imported;
@@ -113,7 +112,7 @@ void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
     callbacks_.onImportStart();
     if (callbacks_.beatsLeftInCurrentSection() <= 0.0)
     {
-        callbacks_.onProblem(kSectionFull);
+        callbacks_.onProblem(kSectionFullMessage);
         return;
     }
     importChosenTrack(file, [this, drop](const MidiFileContents& contents, const TrackChoice track)
