@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/SessionState.h"
 
+#include "engine/analysis/NoteEvent.h"
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/progression/Chord.h"
 #include "engine/progression/Repeat.h"
 #include "engine/session/Moods.h"
 #include "engine/text/Number.h"
+#include "engine/theory/Constants.h"
 #include "engine/theory/Tokens.h"
 #include "engine/theory/chords/ChordTones.h"
 #include "engine/theory/pitch/Interval.h"
@@ -327,6 +329,56 @@ session::Section restoreSection(const juce::ValueTree& saved, const theory::Cata
     return section;
 }
 
+juce::ValueTree recordingTree(const std::vector<analysis::NoteEvent>& notes)
+{
+    juce::ValueTree tree(sessionIds::kRecording);
+    for (const auto& note : notes)
+    {
+        tree.appendChild(juce::ValueTree(sessionIds::kRecordedNote,
+                                         {{.name = sessionIds::kStart, .value = doubleText(note.startBeats)},
+                                          {.name = sessionIds::kLength, .value = doubleText(note.durationBeats)},
+                                          {.name = sessionIds::kNoteNumber, .value = note.note},
+                                          {.name = sessionIds::kVelocity, .value = note.velocity}}),
+                         nullptr);
+    }
+    return tree;
+}
+
+bool isValidRecordedNote(const analysis::NoteEvent& note)
+{
+    return note.startBeats >= 0.0 && note.durationBeats > 0.0 && note.note >= theory::kLowestMidiNote &&
+           note.note <= theory::kHighestMidiNote && note.velocity > 0 && note.velocity <= theory::kHighestMidiVelocity;
+}
+
+std::optional<analysis::NoteEvent> restoreRecordedNote(const juce::ValueTree& saved)
+{
+    const auto start = doubleFrom(saved.getProperty(sessionIds::kStart));
+    const auto length = doubleFrom(saved.getProperty(sessionIds::kLength));
+    const auto note = integerFrom(saved.getProperty(sessionIds::kNoteNumber));
+    const auto velocity = integerFrom(saved.getProperty(sessionIds::kVelocity));
+    if (!start || !length || !note || !velocity)
+    {
+        return std::nullopt;
+    }
+    const analysis::NoteEvent restored{
+        .startBeats = *start, .durationBeats = *length, .note = *note, .velocity = *velocity};
+    return isValidRecordedNote(restored) ? std::optional(restored) : std::nullopt;
+}
+
+std::vector<analysis::NoteEvent> restoreRecording(const juce::ValueTree& session)
+{
+    std::vector<analysis::NoteEvent> notes;
+    for (const auto& saved :
+         childrenOfType(session.getChildWithName(sessionIds::kRecording), sessionIds::kRecordedNote))
+    {
+        if (const auto note = restoreRecordedNote(saved))
+        {
+            notes.push_back(*note);
+        }
+    }
+    return notes;
+}
+
 std::optional<theory::Scale> restoreScale(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
 {
     const auto tonic = noteFrom(saved.getProperty(sessionIds::kTonic));
@@ -374,6 +426,10 @@ juce::ValueTree sessionTree(const session::Session& session)
     {
         tree.appendChild(sectionTree(section), nullptr);
     }
+    if (!session.recordedNotes.empty())
+    {
+        tree.appendChild(recordingTree(session.recordedNotes), nullptr);
+    }
     return tree;
 }
 
@@ -397,6 +453,7 @@ session::Session restoreSession(const juce::ValueTree& saved, const theory::Cata
     {
         session.sections = session::newSession().sections;
     }
+    session.recordedNotes = restoreRecording(saved);
     return session;
 }
 

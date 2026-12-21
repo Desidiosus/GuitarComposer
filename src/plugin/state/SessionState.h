@@ -40,6 +40,10 @@ inline const juce::Identifier kRepeat{"Repeat"};
 inline const juce::Identifier kBody{"body"};
 inline const juce::Identifier kPasses{"passes"};
 inline const juce::Identifier kFirstEnding{"firstEnding"};
+inline const juce::Identifier kRecording{"Recording"};
+inline const juce::Identifier kRecordedNote{"Note"};
+inline const juce::Identifier kNoteNumber{"note"};
+inline const juce::Identifier kVelocity{"velocity"};
 } // namespace ids::session
 
 juce::String sectionIdText(session::SectionId id);

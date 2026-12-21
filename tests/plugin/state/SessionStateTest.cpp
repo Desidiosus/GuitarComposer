@@ -2,12 +2,15 @@
 #include "plugin/state/SessionState.h"
 
 #include "SessionTestData.h"
+#include "engine/analysis/NoteEvent.h"
 #include "engine/guitar/Voicing.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/theory/Constants.h"
 #include "engine/theory/pitch/Interval.h"
 #include "plugin/state/StateValues.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -334,7 +337,7 @@ TEST_CASE("loading keeps the first 64 sections and every chord in them", "[sessi
     const Section tooLong{.name = "Verse", .slots = std::vector(kTooManySlots, slot("Em", kCommonTimeBarBeats))};
     const auto tree = sessionTree(Session{.sections = std::vector(kMaxSections + 1, tooLong)});
 
-    const auto [scale, sections] = restored(tree);
+    const auto sections = restored(tree).sections;
 
     CHECK(sections.size() == kMaxSections);
     CHECK(sections.back().slots.size() == kTooManySlots);
@@ -355,4 +358,30 @@ TEST_CASE("a saved blank name loads as the next free section name", "[session-st
     childrenOfType(tree, ids::session::kSection)[1].setProperty(ids::session::kName, "  ", nullptr);
 
     CHECK(restored(tree).sections[1].name == "Section 2");
+}
+
+TEST_CASE("recorded notes round-trip with their timing and velocity", "[session-state]")
+{
+    const std::vector<analysis::NoteEvent> notes{
+        {.startBeats = 0.0, .durationBeats = 1.5, .note = 60, .velocity = theory::kHighestMidiVelocity},
+        {.startBeats = 0.25, .durationBeats = 0.75, .note = 64, .velocity = 40}};
+
+    CHECK(roundTrip({.recordedNotes = notes}).recordedNotes == notes);
+}
+
+TEST_CASE("a saved note with a value out of range is dropped", "[session-state]")
+{
+    const auto [property, value] = GENERATE(table<juce::Identifier, juce::var>({{ids::session::kNoteNumber, -1},
+                                                                                {ids::session::kNoteNumber, 128},
+                                                                                {ids::session::kVelocity, 0},
+                                                                                {ids::session::kVelocity, 128},
+                                                                                {ids::session::kStart, "-1"},
+                                                                                {ids::session::kLength, "0"},
+                                                                                {ids::session::kLength, "-1"}}));
+    const std::vector<analysis::NoteEvent> notes{{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
+                                                 {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
+    auto tree = sessionTree({.recordedNotes = notes});
+    tree.getChildWithName(ids::session::kRecording).getChild(0).setProperty(property, value, nullptr);
+
+    CHECK(restored(tree).recordedNotes == std::vector{notes[1]});
 }
