@@ -115,6 +115,8 @@ target_sources(GuitarComposer PRIVATE
     ui/Hint.cpp
     ui/ClipDrag.cpp
     ui/components/IconButton.cpp
+    ui/components/TextLink.cpp
+    ui/components/StepperField.cpp
     ui/components/WordButton.cpp
     ui/components/HeaderMenuButton.cpp
     ui/components/RecordButton.cpp

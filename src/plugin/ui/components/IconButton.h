@@ -22,8 +22,8 @@ inline constexpr IconButtonStyle kSmallIconButtonStyle{.buttonSize = Metrics::kS
 
 inline constexpr IconButtonStyle kPlayButtonStyle{.iconSize = Metrics::kLargeIconSize};
 
-inline constexpr IconButtonStyle kScaleBarButtonStyle{.iconSize = Metrics::kLargeIconSize,
-                                                      .buttonSize = Metrics::kSmallButtonSize};
+inline constexpr IconButtonStyle kLargeIconSmallButtonStyle{.iconSize = Metrics::kLargeIconSize,
+                                                            .buttonSize = Metrics::kSmallButtonSize};
 
 void drawButtonTile(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, const ButtonState& state);
 

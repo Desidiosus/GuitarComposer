@@ -5,11 +5,12 @@
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/components/IconButton.h"
+#include "plugin/ui/components/StepperField.h"
+#include "plugin/ui/components/TextLink.h"
 
 #include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -41,7 +42,6 @@ class ScaleBar final : public juce::Component
     };
 
     explicit ScaleBar(Callbacks callbacks);
-    ~ScaleBar() override;
 
     void setModel(Model model);
     void setPlaying(bool playing);
@@ -51,17 +51,6 @@ class ScaleBar final : public juce::Component
     void resized() override;
 
   private:
-    class TextLink;
-    class ChordTypeField;
-
-    struct LinkLook
-    {
-        juce::Font font;
-        juce::String text;
-        juce::Colour colour;
-        juce::Justification justification;
-    };
-
     struct TextAreas
     {
         juce::Rectangle<float> label;
@@ -72,7 +61,6 @@ class ScaleBar final : public juce::Component
     void showPlayButton();
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
-    [[nodiscard]] LinkLook chordTypeLook() const;
     void showChordTypeMenu();
     void togglePlayback() const;
     void clickName() const;
@@ -86,10 +74,10 @@ class ScaleBar final : public juce::Component
     Callbacks callbacks_;
     Model model_;
     bool playing_ = false;
-    std::unique_ptr<TextLink> name_;
+    TextLink name_;
     IconButton play_;
     ChordCards cards_;
-    std::unique_ptr<ChordTypeField> chordType_;
+    StepperField chordType_;
 };
 
 } // namespace guitarcomposer::plugin
