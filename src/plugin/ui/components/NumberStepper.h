@@ -12,17 +12,26 @@
 namespace guitarcomposer::plugin
 {
 
+enum class StepReport : std::uint8_t
+{
+    AfterPause,
+    AtOnce
+};
+
 class NumberStepper final : public SettingControl, juce::Timer
 {
   public:
-    NumberStepper(std::int32_t minimum, std::int32_t maximum);
+    NumberStepper(std::int32_t minimum, std::int32_t maximum, StepReport stepReport = StepReport::AfterPause);
     ~NumberStepper() override;
 
     std::function<void(std::int32_t)> onChange;
     void setValue(std::int32_t value);
 
+    /// Uses \p scaledBy's font size, for a stepper that has no parent yet.
+    [[nodiscard]] static juce::Point<std::int32_t> preferredSizeFor(const juce::Component& scaledBy);
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
+    void parentHierarchyChanged() override { resized(); }
     void lookAndFeelChanged() override { resized(); }
     void timerCallback() override;
 
@@ -34,6 +43,7 @@ class NumberStepper final : public SettingControl, juce::Timer
     std::int32_t minimum_;
     std::int32_t maximum_;
     std::int32_t value_;
+    StepReport stepReport_;
     NumberField field_;
     IconButton decrease_;
     IconButton increase_;

@@ -20,8 +20,8 @@ constexpr std::int32_t kRepeatIntervalMs = 100;
 
 } // namespace
 
-NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maximum)
-    : minimum_(minimum), maximum_(maximum), value_(minimum), field_(maximum),
+NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maximum, const StepReport stepReport)
+    : minimum_(minimum), maximum_(maximum), value_(minimum), stepReport_(stepReport), field_(maximum),
       decrease_("Decrease", iconPath(BinaryData::remove_svg, BinaryData::remove_svgSize), kSmallIconButtonStyle),
       increase_("Increase", iconPath(BinaryData::add_svg, BinaryData::add_svgSize), kSmallIconButtonStyle)
 {
@@ -69,6 +69,11 @@ void NumberStepper::step(const std::int32_t change)
 {
     field_.hideEditor(false);
     show(value_ + change);
+    if (stepReport_ == StepReport::AtOnce)
+    {
+        report();
+        return;
+    }
     startTimer(kStepReportDelayMs);
 }
 
@@ -86,11 +91,16 @@ void NumberStepper::report()
     }
 }
 
+juce::Point<std::int32_t> NumberStepper::preferredSizeFor(const juce::Component& scaledBy)
+{
+    return {scaledToFont(scaledBy, Metrics::kNumberFieldWidth) + scaledToFont(scaledBy, Metrics::kNumberButtonsGap) +
+                2 * scaledToFont(scaledBy, Metrics::kSmallButtonSize),
+            scaledToFont(scaledBy, Metrics::kControlHeight)};
+}
+
 juce::Point<std::int32_t> NumberStepper::preferredSize() const
 {
-    return {scaledToFont(*this, Metrics::kNumberFieldWidth) + scaledToFont(*this, Metrics::kNumberButtonsGap) +
-                2 * scaledToFont(*this, Metrics::kSmallButtonSize),
-            scaledToFont(*this, Metrics::kControlHeight)};
+    return preferredSizeFor(*this);
 }
 
 void NumberStepper::resized()
