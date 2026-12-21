@@ -26,7 +26,26 @@ struct NoteChange
     std::int32_t note = 0;
 };
 
+struct SoundingNote
+{
+    double start = 0.0;
+    double end = 0.0;
+    std::int32_t note = 0;
+
+    [[nodiscard]] double length() const { return end - start; }
+};
+
 constexpr double kTimeGridPerBeat = 1e6;
+
+// A note that already rings with others goes on ringing with a slightly smaller overlap,
+// so an overlap of exactly half doesn't end it.
+constexpr double kMinRingingOverlapFraction = 0.51;
+constexpr double kMinContinuedRingingOverlapFraction = 0.49;
+
+// Shorter than a 32nd note triplet, the fastest notes likely to be played one by one.
+constexpr double kMaxStrumGapBeats = 0.08;
+
+constexpr std::int32_t kMinChordPitchClassCount = 3;
 
 double snapped(const double time)
 {
@@ -39,14 +58,102 @@ bool isSounding(const NoteEvent& event)
            snapped(event.startBeats + event.durationBeats) > snapped(event.startBeats);
 }
 
-std::vector<NoteChange> noteChanges(const std::span<const NoteEvent> events)
+std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
+{
+    auto notes = events | std::views::filter(&isSounding) |
+                 std::views::transform(
+                     [](const NoteEvent& event)
+                     {
+                         return SoundingNote{.start = snapped(event.startBeats),
+                                             .end = snapped(event.startBeats + event.durationBeats),
+                                             .note = event.note};
+                     }) |
+                 std::ranges::to<std::vector>();
+    std::ranges::sort(notes, {}, [](const SoundingNote& note) { return std::tuple(note.start, note.note); });
+    return notes;
+}
+
+bool ringTogether(const SoundingNote& first, const SoundingNote& second, const double minOverlapFraction)
+{
+    const double overlap = std::min(first.end, second.end) - std::max(first.start, second.start);
+    return overlap > minOverlapFraction * std::min(first.length(), second.length());
+}
+
+auto notesStartingWhileHeld(const SoundingNote& held, const std::span<const SoundingNote> later)
+{
+    return later | std::views::take_while([&held](const SoundingNote& note) { return note.start < held.end; });
+}
+
+bool ringsWithLaterNote(const SoundingNote& held, const std::span<const SoundingNote> later,
+                        const double minOverlapFraction)
+{
+    return std::ranges::any_of(notesStartingWhileHeld(held, later),
+                               [&](const SoundingNote& note) { return ringTogether(held, note, minOverlapFraction); });
+}
+
+bool startTogether(const SoundingNote& first, const SoundingNote& second)
+{
+    return second.start - first.start <= kMaxStrumGapBeats;
+}
+
+bool makesChord(const std::span<const SoundingNote> struckNotes)
+{
+    return theory::PitchClassSet::of(struckNotes | std::views::transform(&SoundingNote::note)).size() >=
+           kMinChordPitchClassCount;
+}
+
+struct RingingNote
+{
+    SoundingNote* note = nullptr;
+    bool ringsWithLaterNote = false;
+};
+
+bool ringsOn(const RingingNote& ringing, const std::span<const SoundingNote> later)
+{
+    return ringsWithLaterNote(*ringing.note, later,
+                              ringing.ringsWithLaterNote ? kMinContinuedRingingOverlapFraction
+                                                         : kMinRingingOverlapFraction);
+}
+
+bool canReplace(const std::span<const SoundingNote> struckNotes, const RingingNote& ringing)
+{
+    return makesChord(struckNotes) || !ringing.ringsWithLaterNote;
+}
+
+void trimLegatoOverlaps(std::vector<SoundingNote>& notes)
+{
+    std::vector<RingingNote> ringingNotes;
+    for (const auto struckNotes : notes | std::views::chunk_by(&startTogether))
+    {
+        const double time = struckNotes.front().start;
+        std::erase_if(ringingNotes, [&](const RingingNote& ringing) { return ringing.note->end <= time; });
+        const std::span<const SoundingNote> struckAndLaterNotes(struckNotes.begin(), notes.end());
+        const bool noneRingOn = std::ranges::none_of(ringingNotes, [&](const RingingNote& ringing)
+                                                     { return ringsOn(ringing, struckAndLaterNotes); });
+        for (const auto& ringing : ringingNotes)
+        {
+            // The chord can change while its bass note rings on.
+            if (noneRingOn || (!ringsOn(ringing, struckAndLaterNotes) && canReplace(struckNotes, ringing)))
+            {
+                ringing.note->end = time;
+            }
+        }
+        const auto later = struckAndLaterNotes.subspan(struckNotes.size());
+        for (auto& note : struckNotes)
+        {
+            ringingNotes.push_back(
+                {.note = &note, .ringsWithLaterNote = ringsWithLaterNote(note, later, kMinRingingOverlapFraction)});
+        }
+    }
+}
+
+std::vector<NoteChange> noteChanges(const std::span<const SoundingNote> notes)
 {
     std::vector<NoteChange> changes;
-    for (const auto& event : events | std::views::filter(&isSounding))
+    for (const auto& note : notes)
     {
-        changes.push_back({.time = snapped(event.startBeats), .pressed = true, .note = event.note});
-        changes.push_back(
-            {.time = snapped(event.startBeats + event.durationBeats), .pressed = false, .note = event.note});
+        changes.push_back({.time = note.start, .pressed = true, .note = note.note});
+        changes.push_back({.time = note.end, .pressed = false, .note = note.note});
     }
     std::ranges::sort(changes, {},
                       [](const NoteChange& change) { return std::tuple(change.time, change.pressed, change.note); });
@@ -188,7 +295,9 @@ theory::ScaleInput scaleInputOf(const std::span<const NoteEvent> events, const s
 
 std::vector<NoteGroup> groupNotes(const std::span<const NoteEvent> events)
 {
-    return HeldNotes().replay(noteChanges(events));
+    auto notes = soundingNotes(events);
+    trimLegatoOverlaps(notes);
+    return HeldNotes().replay(noteChanges(notes));
 }
 
 Detection detectChords(const std::span<const NoteEvent> events, const theory::Catalogue& catalogue,
