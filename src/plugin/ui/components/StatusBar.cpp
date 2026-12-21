@@ -4,6 +4,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -24,6 +25,8 @@ void StatusBar::visibilityChanged()
 {
     if (isVisible())
     {
+        // Messages from before the bar was hidden are out of date by now.
+        clearStatusMessage(*this);
         startTimerHz(kHintChecksPerSecond);
     }
     else
@@ -53,17 +56,29 @@ void StatusBar::paint(juce::Graphics& g)
 
 void StatusBar::timerCallback()
 {
+    const auto hint = hintUnderMouse();
+    if (hintWhenMessageDisplayed_ && hint != *hintWhenMessageDisplayed_)
+    {
+        clearStatusMessage(*this);
+    }
+    const auto message = statusMessageOf(*this);
+    hintWhenMessageDisplayed_ = message ? std::optional(hint) : std::nullopt;
+    if (const auto hintToDisplay = message.value_or(hint); hintToDisplay != displayedHint_)
+    {
+        displayedHint_ = hintToDisplay;
+        repaint();
+    }
+}
+
+Hint StatusBar::hintUnderMouse() const
+{
     const auto* under = juce::Desktop::getInstance().getMainMouseSource().getComponentUnderMouse();
     if (under != nullptr && under->isCurrentlyBlockedByAnotherModalComponent())
     {
         under = getCurrentlyModalComponent();
     }
     const bool inside = getParentComponent()->isParentOf(under);
-    if (const auto hint = inside ? hintFor(under).value_or(Hint{}) : Hint{}; hint != displayedHint_)
-    {
-        displayedHint_ = hint;
-        repaint();
-    }
+    return inside ? hintFor(under).value_or(Hint{}) : Hint{};
 }
 
 } // namespace guitarcomposer::plugin

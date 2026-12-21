@@ -3,9 +3,11 @@
 
 #include "engine/session/SongScale.h"
 #include "plugin/EmbeddedData.h"
+#include "plugin/Utf8Text.h"
 #include "plugin/chords/ScaleRows.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/midi/ScaleRun.h"
+#include "plugin/ui/Hint.h"
 
 #include <algorithm>
 #include <optional>
@@ -20,6 +22,9 @@ namespace
 
 constexpr std::string_view kChangeScaleStep = "Change scale";
 constexpr std::string_view kDetectScaleStep = "Detect scale";
+constexpr auto kDetectedScaleMessage =
+    "The best fit for what you selected. Click another scale to use it, or undo to go back.";
+constexpr auto kDetectedCurrentScaleMessage = "The best fit for what you selected. Click another scale to use it.";
 
 std::vector<std::string> sectionNames(const session::Session& session, const std::vector<session::SectionId>& ids)
 {
@@ -55,6 +60,10 @@ ScalesPanel& ScaleChoices::panel()
 
 void ScaleChoices::setState(const ChordsViewState& state)
 {
+    if (state_ && state.session != state_->session)
+    {
+        clearStatusMessage(panel_);
+    }
     auto rankingSource = state.scaleRankingSource;
     rankingSource.sections = existingSections(rankingSource.sections, *state.session);
     const bool rankingSourceChanged = rankingSource != rankingSource_;
@@ -96,7 +105,10 @@ void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chor
     callbacks_.onPanelChange(WorkAreaPanel::Scales);
     processor_.setScaleRankingRecordedChords(chords);
     rankingSource_.recordedChords = std::move(chords);
+    const bool isCurrentScale = processor_.session()->scale == *scale;
     useDetectedScale(*scale);
+    setStatusMessage(panel_, {.label = textOf(theory::formatKey(*scale, theory::Accidentals::Unicode)),
+                              .text = isCurrentScale ? kDetectedCurrentScaleMessage : kDetectedScaleMessage});
 }
 
 ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
