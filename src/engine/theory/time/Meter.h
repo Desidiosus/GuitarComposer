@@ -59,6 +59,7 @@ bool isValid(const TimeSignature& signature);
 bool isValid(const Meter& meter);
 BarPosition barPosition(const Meter& meter, double beat);
 BarStart barStartAt(const Meter& meter, double beat);
+double barStartBeats(const Meter& meter, std::int32_t barNumber);
 bool isOnBarLine(const Meter& meter, double beat);
 /// A \p beat on a bar line is its own next bar line.
 double nextBarLine(const Meter& meter, double beat);

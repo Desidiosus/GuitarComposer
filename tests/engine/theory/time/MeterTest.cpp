@@ -52,6 +52,16 @@ TEST_CASE("a bar starts where its time signature's bars line up", "[meter]")
     CHECK(afterChange.beats == 9.0);
 }
 
+TEST_CASE("a bar number finds its start across time signature changes", "[meter]")
+{
+    const Meter meter{.changes = {{.startBeats = 6.0, .numerator = 3, .denominator = 4}}};
+
+    CHECK(barStartBeats(meter, 1) == 0.0);
+    CHECK(barStartBeats(meter, 2) == 4.0);
+    CHECK(barStartBeats(meter, 3) == 6.0);
+    CHECK(barStartBeats(meter, 5) == 12.0);
+}
+
 TEST_CASE("the time signature at a beat is the last change before it", "[meter]")
 {
     constexpr TimeSignature kThreeFour{.startBeats = 8.0, .numerator = 3, .denominator = 4};

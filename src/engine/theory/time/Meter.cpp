@@ -65,6 +65,23 @@ BarStart barStartAt(const Meter& meter, const double beat)
     return {.bar = bar + fullBars, .beats = current.startBeats + fullBars * length};
 }
 
+double barStartBeats(const Meter& meter, const std::int32_t barNumber)
+{
+    TimeSignature current;
+    std::int32_t currentBar = 1;
+    for (const auto& change : meter.changes)
+    {
+        const std::int32_t barsBeforeChange = barsUntil(current, change.startBeats);
+        if (barNumber < currentBar + barsBeforeChange)
+        {
+            break;
+        }
+        currentBar += barsBeforeChange;
+        current = change;
+    }
+    return current.startBeats + static_cast<double>(barNumber - currentBar) * barLengthBeats(current);
+}
+
 bool isOnBarLine(const Meter& meter, const double beat)
 {
     return beat - barStartAt(meter, beat).beats < kBeatTolerance;
