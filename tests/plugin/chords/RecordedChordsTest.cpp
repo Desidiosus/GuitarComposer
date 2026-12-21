@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/chords/RecordedChords.h"
+
+#include "TestHelpers.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace guitarcomposer;
+using namespace guitarcomposer::plugin;
+using analysis::NoteEvent;
+using testdata::shippedCatalogue;
+
+namespace
+{
+
+std::vector<NoteEvent> playedNotes(const std::initializer_list<std::vector<std::int32_t>> chords)
+{
+    std::vector<NoteEvent> notes;
+    double start = 0.0;
+    for (const auto& chord : chords)
+    {
+        for (const std::int32_t note : chord)
+        {
+            notes.push_back({.startBeats = start, .durationBeats = 1.0, .note = note});
+        }
+        start += 1.0;
+    }
+    return notes;
+}
+
+std::vector<std::string> chordLabelsOf(const std::vector<NoteEvent>& notes)
+{
+    std::vector<std::string> labels;
+    for (const auto& recorded : recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {}))
+    {
+        labels.push_back(recorded.text.label);
+    }
+    return labels;
+}
+
+} // namespace
+
+TEST_CASE("recorded chords and single notes keep the order played", "[recorded-chords]")
+{
+    CHECK(chordLabelsOf(playedNotes({{57, 60, 64}, {64}, {53, 57, 60}})) ==
+          std::vector<std::string>{"Am", "E unison", "F"});
+}
+
+TEST_CASE("recorded chords take their numerals from the song scale", "[recorded-chords]")
+{
+    const auto chords = recordedChords(playedNotes({{57, 60, 64}}), {}, testdata::cMajor(), shippedCatalogue(), {});
+
+    REQUIRE(chords.size() == 1);
+    CHECK(chords.front().text.numeral.text() == "vi");
+}
+
+TEST_CASE("deleting recorded chords removes only their notes", "[recorded-chords]")
+{
+    const auto notes = playedNotes({{57, 60, 64}, {64}, {53, 57, 60}, {55, 59, 62}});
+    const auto chords = recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {});
+
+    CHECK(chordLabelsOf(withoutChords(notes, chords, std::vector<std::size_t>{1, 3})) ==
+          std::vector<std::string>{"Am", "F"});
+}
+
+TEST_CASE("deleting a strummed chord removes all of its notes", "[recorded-chords]")
+{
+    auto notes = playedNotes({{57, 60, 64}});
+    for (const auto& [start, note] : {std::pair{1.0000006, 53}, std::pair{1.00002, 57}, std::pair{1.00004, 60}})
+    {
+        notes.push_back({.startBeats = start, .durationBeats = 1.0, .note = note});
+    }
+    const auto chords = recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {});
+
+    REQUIRE(chords.size() == 2);
+    CHECK(withoutChords(notes, chords, std::vector<std::size_t>{1}) == playedNotes({{57, 60, 64}}));
+}
+
+TEST_CASE("deleting a chord longer than a beat removes all of it", "[recorded-chords]")
+{
+    constexpr NoteEvent kLongNote{.startBeats = 0.0, .durationBeats = 3.0, .note = 57};
+    constexpr NoteEvent kNextNote{.startBeats = 3.0, .durationBeats = 1.0, .note = 64};
+    const std::vector notes{kLongNote, kNextNote};
+    const auto chords = recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {});
+
+    REQUIRE(chords.size() == 2);
+    CHECK(withoutChords(notes, chords, std::vector<std::size_t>{0}) == std::vector{kNextNote});
+}
+
+TEST_CASE("deleting a chord changes which chord the later indices hold", "[recorded-chords]")
+{
+    const auto notes = playedNotes({{57, 60, 64}, {64}, {53, 57, 60}});
+    const auto before = recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {});
+    const auto after = recordedChords(withoutChords(notes, before, std::vector<std::size_t>{1}), {}, std::nullopt,
+                                      shippedCatalogue(), {});
+
+    CHECK(areSameChords(before, after, std::vector<std::size_t>{0}));
+    CHECK_FALSE(areSameChords(before, after, std::vector<std::size_t>{1}));
+    CHECK_FALSE(areSameChords(before, after, std::vector<std::size_t>{0, 1}));
+}
+
+TEST_CASE("a recorded chord that gains a note is still the same chord", "[recorded-chords]")
+{
+    const auto before = recordedChords(playedNotes({{57, 60, 64}}), {}, std::nullopt, shippedCatalogue(), {});
+    const auto after = recordedChords(playedNotes({{57, 60, 64, 67}}), {}, std::nullopt, shippedCatalogue(), {});
+
+    CHECK(areSameChords(before, after, std::vector<std::size_t>{0}));
+}
+
+TEST_CASE("deleting a chord keeps the chords that share a ringing note", "[recorded-chords]")
+{
+    constexpr NoteEvent kRingingBass{.startBeats = 0.0, .durationBeats = 3.0, .note = 48};
+    auto notes = playedNotes({{52, 55}, {53, 57}, {52, 55}});
+    notes.push_back(kRingingBass);
+    const auto chords = recordedChords(notes, {}, std::nullopt, shippedCatalogue(), {});
+    REQUIRE(chordLabelsOf(notes) == std::vector<std::string>{"C", "F/C", "C"});
+
+    const auto labelsWithout = [&](const std::size_t deleted)
+    { return chordLabelsOf(withoutChords(notes, chords, std::vector{deleted})); };
+
+    CHECK(labelsWithout(0) == std::vector<std::string>{"F/C", "C"});
+    CHECK(labelsWithout(1) == std::vector<std::string>{"C", "C"});
+    CHECK(labelsWithout(2) == std::vector<std::string>{"C", "F/C"});
+}

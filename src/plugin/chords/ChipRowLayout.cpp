@@ -6,6 +6,12 @@
 namespace guitarcomposer::plugin
 {
 
+std::size_t recordedChipColumns(const std::int32_t rowWidth, const std::int32_t minChipWidth, const std::int32_t gap)
+{
+    const auto fittingColumns = static_cast<std::size_t>(std::max(0, rowWidth + gap) / (minChipWidth + gap));
+    return std::max(kMinRecordedChipColumns, fittingColumns / kRecordedChipColumnStep * kRecordedChipColumnStep);
+}
+
 std::vector<ChipSpan> layoutChipRow(const std::size_t count, const std::size_t columns, const std::int32_t rowWidth,
                                     const std::int32_t gap)
 {

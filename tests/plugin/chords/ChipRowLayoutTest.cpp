@@ -18,6 +18,22 @@ constexpr std::int32_t kSeventhOfMinimumRow = 122;
 constexpr std::int32_t kEighthOfMinimumRow = 106;
 constexpr std::size_t kSevenChips = 7;
 constexpr std::size_t kEightChips = 8;
+constexpr std::int32_t kRecordedChipWidth = 110;
+constexpr std::int32_t kRecordedChipGap = 14;
+constexpr std::int32_t kMinRecordedRowWidth = 1228;
+constexpr std::int32_t kRowWidthTooNarrowForTen = 1000;
+constexpr std::int32_t kRecordedRowWidthBelow1920 = 1700;
+constexpr std::int32_t kMinRowWidthForFifteen = 1846;
+constexpr std::int32_t kRecordedRowWidthAt1920 = 1868;
+constexpr std::int32_t kRecordedRowWidthAt2560 = 2508;
+constexpr std::size_t kRecordedChipsInSmallestWindow = 10;
+constexpr std::size_t kRecordedChipsAt1920 = 15;
+constexpr std::size_t kRecordedChipsAt2560 = 20;
+
+std::size_t recordedColumns(const std::int32_t rowWidth)
+{
+    return recordedChipColumns(rowWidth, kRecordedChipWidth, kRecordedChipGap);
+}
 
 std::vector<ChipSpan> scaleBarRow(const std::size_t count)
 {
@@ -61,4 +77,27 @@ TEST_CASE("eight chips share the space of seven", "[chip-row-layout]")
 
     CHECK(widthsOf(spans) == std::vector<std::int32_t>(kEightChips, kEighthOfMinimumRow));
     CHECK(rowEnd(spans) <= kMinimumWindowRow);
+}
+
+TEST_CASE("recorded chips fit ten on a row in the smallest window", "[chip-row-layout]")
+{
+    CHECK(recordedColumns(kMinRecordedRowWidth) == kRecordedChipsInSmallestWindow);
+}
+
+TEST_CASE("a row too narrow for ten recorded chips still gets ten", "[chip-row-layout]")
+{
+    CHECK(recordedColumns(kRowWidthTooNarrowForTen) == kRecordedChipsInSmallestWindow);
+}
+
+TEST_CASE("wider rows take five more recorded chips at a time", "[chip-row-layout]")
+{
+    CHECK(recordedColumns(kRecordedRowWidthBelow1920) == kRecordedChipsInSmallestWindow);
+    CHECK(recordedColumns(kRecordedRowWidthAt1920) == kRecordedChipsAt1920);
+    CHECK(recordedColumns(kRecordedRowWidthAt2560) == kRecordedChipsAt2560);
+}
+
+TEST_CASE("fifteen recorded chips fit as soon as each gets its smallest width", "[chip-row-layout]")
+{
+    CHECK(recordedColumns(kMinRowWidthForFifteen) == kRecordedChipsAt1920);
+    CHECK(recordedColumns(kMinRowWidthForFifteen - 1) == kRecordedChipsInSmallestWindow);
 }
