@@ -3,6 +3,7 @@
 
 #include "engine/analysis/ChordGrouping.h"
 #include "engine/math/FloatCompare.h"
+#include "engine/theory/pitch/PitchClassSet.h"
 
 #include <algorithm>
 #include <limits>
@@ -46,6 +47,11 @@ std::vector<analysis::NoteEvent> withoutBeatRange(const std::span<const analysis
 }
 
 } // namespace
+
+bool isSingleNote(const RecordedChord& chord)
+{
+    return theory::PitchClassSet::of(chord.chord.midiNotes).size() == 1;
+}
 
 std::vector<RecordedChord> recordedChords(const std::span<const analysis::NoteEvent> notes,
                                           const theory::Meter& songMeter, const std::optional<theory::Scale>& scale,

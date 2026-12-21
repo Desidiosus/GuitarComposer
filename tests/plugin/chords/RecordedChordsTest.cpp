@@ -78,6 +78,17 @@ TEST_CASE("recorded chords take their numerals from the song scale", "[recorded-
     CHECK(chords.front().text.numeral.text() == "vi");
 }
 
+TEST_CASE("a note and its octave are single notes but a fifth is a chord", "[recorded-chords]")
+{
+    const auto chords =
+        recordedChords(playedNotes({{64}, {52, 64}, {52, 59}, {57, 60, 64}}), {}, std::nullopt, shippedCatalogue(), {});
+    REQUIRE(chords.size() == 4);
+    CHECK(isSingleNote(chords[0]));
+    CHECK(isSingleNote(chords[1]));
+    CHECK_FALSE(isSingleNote(chords[2]));
+    CHECK_FALSE(isSingleNote(chords[3]));
+}
+
 TEST_CASE("deleting recorded chords removes only their notes", "[recorded-chords]")
 {
     const auto notes = playedNotes({{57, 60, 64}, {64}, {53, 57, 60}, {55, 59, 62}});

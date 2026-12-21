@@ -25,6 +25,8 @@ struct RecordedChord
     SlotText text;
 };
 
+bool isSingleNote(const RecordedChord& chord);
+
 std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> notes, const theory::Meter& songMeter,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
                                           const theory::DisplayOptions& options);

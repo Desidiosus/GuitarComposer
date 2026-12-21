@@ -12,6 +12,7 @@
 #include "plugin/ui/chords/SelectModifiers.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
+#include <array>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -20,14 +21,15 @@ namespace
 {
 
 constexpr auto kEmptyText = "Press record and play. Your chords and notes show up here.";
-constexpr auto kChipHint = "Click to play and select it. Ctrl+click or Shift+click to select more. "
-                           "Right-click to delete it or detect the scale.";
-constexpr auto kChipHintWhileRecording = "Click to play and select it. Ctrl+click or Shift+click to select more. "
-                                         "Right-click to detect the scale.";
-constexpr auto kMultipleSelectedHint =
-    "Ctrl+click to add or remove one. Right-click them to detect the scale, or press Delete to delete them.";
-constexpr auto kMultipleSelectedHintWhileRecording =
-    "Ctrl+click to add or remove one. Right-click them to detect the scale.";
+constexpr auto kSingleNoteHint = "Click to play and select it. Ctrl+click or Shift+click to select more.";
+constexpr auto kChordHint = "Click to play and select it. Drag it onto the chords to add it. "
+                            "Ctrl+click or Shift+click to select more.";
+constexpr auto kMenuHint = "Right-click to delete it or detect the scale.";
+constexpr auto kMenuHintWhileRecording = "Right-click to detect the scale.";
+constexpr auto kDraggedChordHint = "Drop it to add it here. Drop it on a chord to replace that chord.";
+constexpr auto kMultipleSelectedHint = "Ctrl+click to add or remove one.";
+constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
+constexpr auto kMultipleMenuHintWhileRecording = "Right-click them to detect the scale.";
 constexpr std::int32_t kDetectScaleItem = 1;
 constexpr std::int32_t kDeleteItem = 2;
 
@@ -53,6 +55,10 @@ class RecordPanel::ChipList final : public Component
         if (hovered_ && *hovered_ >= chords_.size())
         {
             hovered_.reset();
+        }
+        if (pressed_ && *pressed_ >= chords_.size())
+        {
+            pressed_.reset();
         }
         shapeTexts();
         layOut(getWidth());
@@ -113,10 +119,7 @@ class RecordPanel::ChipList final : public Component
             {
                 drawNumberAndLine(g, chordIndex);
                 const auto area = chipAreas_[chordIndex];
-                paintChordChip(
-                    g, *this, area,
-                    {.fit = chords_[chordIndex].text.fit, .name = names_[chordIndex], .numeral = numerals_[chordIndex]},
-                    hovered_ == chordIndex);
+                paintChordChip(g, *this, area, faceOf(chordIndex), hovered_ == chordIndex);
                 if (selection_.contains(chordIndex))
                 {
                     paintSelectionRing(g, paletteOf(*this), area.toFloat(), Metrics::kControlRadius, pixels);
@@ -152,6 +155,28 @@ class RecordPanel::ChipList final : public Component
         {
             panel_.callbacks_.onPlay(*chordIndex);
         }
+        pressed_ = chordIndex;
+    }
+
+    void mouseDrag(const juce::MouseEvent& event) override
+    {
+        if (!pressed_ || isSingleNote(chords_[*pressed_]) || !canStartChipDrag(*this, event))
+        {
+            return;
+        }
+        const auto chordIndex = *std::exchange(pressed_, std::nullopt);
+        const auto& recorded = chords_[chordIndex];
+        const auto chip = chipAreas_[chordIndex];
+        const std::array faces{faceOf(chordIndex)};
+        setHint(*this, {.label = names_[chordIndex], .text = kDraggedChordHint});
+        startChipDrag(*this, {{.chord = recorded.chord, .text = recorded.text}}, faces, 0,
+                      event.getMouseDownPosition() - chip.getPosition(), chip.getBottomRight() - chip.getPosition());
+    }
+
+    void mouseUp(const juce::MouseEvent&) override
+    {
+        pressed_.reset();
+        showHint();
     }
 
     bool keyPressed(const juce::KeyPress& key) override
@@ -180,6 +205,11 @@ class RecordPanel::ChipList final : public Component
     {
         return numberHeightWithGap() + scaledToFont(*this, Metrics::kScaleChipHeight) +
                scaledToFont(*this, Metrics::kRecordedRowGap);
+    }
+
+    [[nodiscard]] ChipFace faceOf(const std::size_t chordIndex) const
+    {
+        return {.fit = chords_[chordIndex].text.fit, .name = names_[chordIndex], .numeral = numerals_[chordIndex]};
     }
 
     [[nodiscard]] std::optional<std::size_t> chipAt(const juce::Point<std::int32_t> point) const
@@ -252,12 +282,15 @@ class RecordPanel::ChipList final : public Component
         }
         else if (selection_.isInMultiSelection(*hovered_))
         {
+            const auto* const menuHint = deleteEnabled_ ? kMultipleMenuHint : kMultipleMenuHintWhileRecording;
             setHint(*this, {.label = juce::String(selection_.size()) + " selected",
-                            .text = deleteEnabled_ ? kMultipleSelectedHint : kMultipleSelectedHintWhileRecording});
+                            .text = juce::String(kMultipleSelectedHint) + " " + menuHint});
         }
         else
         {
-            setHint(*this, {.label = names_[*hovered_], .text = deleteEnabled_ ? kChipHint : kChipHintWhileRecording});
+            const auto* const text = isSingleNote(chords_[*hovered_]) ? kSingleNoteHint : kChordHint;
+            const auto* const menuHint = deleteEnabled_ ? kMenuHint : kMenuHintWhileRecording;
+            setHint(*this, {.label = names_[*hovered_], .text = juce::String(text) + " " + menuHint});
         }
     }
 
@@ -326,6 +359,7 @@ class RecordPanel::ChipList final : public Component
     ChordSelection selection_;
     bool deleteEnabled_ = true;
     std::optional<std::size_t> hovered_;
+    std::optional<std::size_t> pressed_;
     std::size_t columns_ = kMinRecordedChipColumns;
     std::vector<juce::Rectangle<std::int32_t>> chipAreas_;
 };
