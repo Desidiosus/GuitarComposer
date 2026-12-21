@@ -239,11 +239,6 @@ bool canLengthenBy(const session::Section& section, const double beats, const th
     return beats < beatsLeft(section, songMeter) + theory::kBeatTolerance;
 }
 
-std::size_t freeSlotCount(const session::Section& section)
-{
-    return section.slots.size() >= kMaxSlotsPerSection ? 0 : kMaxSlotsPerSection - section.slots.size();
-}
-
 std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double maxBeats)
 {
     std::size_t count = 0;

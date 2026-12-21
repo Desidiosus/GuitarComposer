@@ -24,7 +24,7 @@ class MidiImporter
     {
         std::function<void()> onImportStart;
         std::function<void(const juce::String& message)> onProblem;
-        std::function<std::size_t()> freeSlotsInCurrentSection;
+        std::function<double()> beatsLeftInCurrentSection;
         std::function<void(const session::Section& section, std::size_t leftOut)> onSectionImport;
         std::function<void(RowDrop drop, const std::vector<progression::ChordSlot>& slots, std::size_t leftOut)>
             onChordsImport;
@@ -42,7 +42,7 @@ class MidiImporter
     void importChosenTrack(const juce::File& file, TrackImport import);
     void askForTrack(MidiFileContents contents, TrackImport import);
     [[nodiscard]] std::optional<ImportedSlots> slotsToImport(const MidiFileContents& contents, TrackChoice track,
-                                                             std::size_t maxSlots);
+                                                             double maxBeats);
     void addImportedSection(const juce::File& file, const MidiFileContents& contents, TrackChoice track);
     void insertImported(RowDrop drop, const MidiFileContents& contents, TrackChoice track);
 

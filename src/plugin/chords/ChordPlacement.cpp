@@ -139,6 +139,18 @@ progression::SlotRange pasteWhatFits(session::Section& section, const std::optio
                           { return progression::pasteSlots(result, after, fitting, songMeter); });
 }
 
+std::size_t importWhatFits(session::Section& section, const RowDrop drop,
+                           const std::span<const progression::ChordSlot> slots, const theory::Meter& songMeter)
+{
+    const auto insert = [&](session::Section& result, const std::span<const progression::ChordSlot> fitting)
+    {
+        return progression::SlotRange{
+            .first = drop.index,
+            .count = progression::insertSlots(result, drop.index, fitting, songMeter, drop.segmentSource)};
+    };
+    return insertWhatFits(section, slots, songMeter, insert).count;
+}
+
 std::size_t indexAfterAddedRests(std::size_t index, const std::span<const std::size_t> addedRests)
 {
     for (const auto rest : addedRests)

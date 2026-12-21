@@ -230,6 +230,25 @@ TEST_CASE("a resize whose rest doesn't fit leaves the section as it was", "[chor
     CHECK(section == dragStart);
 }
 
+TEST_CASE("an import before a repeat adds nothing when no chord fits with its rest", "[chord-placement]")
+{
+    auto section = repeatedSectionWithBeatsLeft(3);
+    const auto original = section;
+
+    CHECK(importWhatFits(section, {.kind = DropKind::Insert, .index = 0}, std::vector(3, slot("Am", 1.0)),
+                         kCommonTime) == 0);
+    CHECK(section == original);
+}
+
+TEST_CASE("an import before a repeat adds the chords that fit with their rest", "[chord-placement]")
+{
+    auto section = repeatedSectionWithBeatsLeft(5);
+
+    CHECK(importWhatFits(section, {.kind = DropKind::Insert, .index = 0}, std::vector(5, slot("Am", 1.0)),
+                         kCommonTime) == 4);
+    CHECK(section.repeat == Repeat{.startSlot = 8, .bodySlotCount = 4});
+}
+
 TEST_CASE("a paste before a repeat adds the chords that fit with their rest", "[chord-placement]")
 {
     auto section = repeatedSectionWithBeatsLeft(5);

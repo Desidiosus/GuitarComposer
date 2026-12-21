@@ -348,8 +348,8 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
                 editor_.finishTyping();
             },
             .onProblem = [this](const juce::String& message) { showProblem(message); },
-            .freeSlotsInCurrentSection = [this]
-            { return progression::freeSlotCount(currentSectionIn(*processor_.session())); },
+            .beatsLeftInCurrentSection = [this]
+            { return progression::beatsLeft(currentSectionIn(*processor_.session()), processor_.songMeter()); },
             .onSectionImport =
                 [this](const session::Section& section, const std::size_t leftOut)
             {
@@ -360,13 +360,10 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
             .onChordsImport =
                 [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
             {
-                editSection(kImportMidiStep,
-                            [&](session::Section& section)
-                            {
-                                return progression::insertSlots(section, drop.index, slots, state_->songMeter,
-                                                                drop.segmentSource);
-                            });
-                reportLeftOut(leftOut);
+                const auto imported =
+                    editSectionWithoutAligning(kImportMidiStep, [&](session::Section& section)
+                                               { return importWhatFits(section, drop, slots, state_->songMeter); });
+                reportLeftOut(leftOut + slots.size() - imported);
             }};
 }
 

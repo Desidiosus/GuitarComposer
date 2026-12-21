@@ -23,7 +23,6 @@ bool isFull(const session::Section& section, const theory::Meter& songMeter);
 /// Zero or negative \p beats always fit, even when the section is already too long.
 bool canLengthenBy(const session::Section& section, double beats, const theory::Meter& songMeter);
 bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
-std::size_t freeSlotCount(const session::Section& section);
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
 bool removingLeavesRest(const session::Section& section, std::size_t index);

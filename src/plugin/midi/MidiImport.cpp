@@ -4,8 +4,8 @@
 #include "engine/analysis/ChordGrouping.h"
 #include "engine/progression/Chord.h"
 #include "engine/progression/Import.h"
+#include "engine/progression/Slots.h"
 
-#include <algorithm>
 #include <format>
 #include <optional>
 #include <ranges>
@@ -37,14 +37,14 @@ theory::Meter withStartingSignature(theory::Meter meter)
 } // namespace
 
 ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice track, const double gridStepBeats,
-                            const std::size_t maxSlots, const theory::Catalogue& catalogue,
+                            const double maxBeats, const theory::Catalogue& catalogue,
                             const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     const auto events = chosenEvents(contents, track);
     const auto chords = analysis::detectChords(events, catalogue, options).chords |
                         std::views::transform(importedChord) | std::ranges::to<std::vector>();
     auto slots = progression::slotsFrom(chords, gridStepBeats, contents.meter);
-    const std::size_t kept = std::min(slots.size(), maxSlots);
+    const std::size_t kept = progression::slotCountWithin(slots, maxBeats);
     const std::size_t leftOut = slots.size() - kept;
     slots.resize(kept);
     for (auto& slot : slots)
@@ -54,7 +54,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
             slot.chord = progression::chordFromPlayed(*slot.chord->name, slot.chord->midiNotes, catalogue, setup);
         }
     }
-    return {.slots = std::move(slots), .leftOut = leftOut, .meter = contents.meter};
+    return {.slots = std::move(slots), .leftOut = leftOut};
 }
 
 std::string sectionNameFor(const juce::File& file)

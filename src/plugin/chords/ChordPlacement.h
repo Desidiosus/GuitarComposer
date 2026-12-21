@@ -40,6 +40,9 @@ void resizeFromDragStart(session::Section& section, const session::Section& drag
                          const std::function<void(session::Section&)>& resize, const theory::Meter& songMeter);
 progression::SlotRange pasteWhatFits(session::Section& section, std::optional<std::size_t> after,
                                      std::span<const progression::ChordSlot> slots, const theory::Meter& songMeter);
+/// Returns how many slots went in.
+std::size_t importWhatFits(session::Section& section, RowDrop drop, std::span<const progression::ChordSlot> slots,
+                           const theory::Meter& songMeter);
 /// Where a slot that was at \p index ends up once \p addedRests are added.
 std::size_t indexAfterAddedRests(std::size_t index, std::span<const std::size_t> addedRests);
 /// \p sign can stay where it is even when that is inside a bar.
