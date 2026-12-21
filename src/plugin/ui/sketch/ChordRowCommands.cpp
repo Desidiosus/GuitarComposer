@@ -15,6 +15,8 @@ namespace
 {
 
 constexpr auto kTypeChordItem = "Type chord";
+constexpr auto kRepeatItem = "Repeat";
+constexpr auto kRemoveRepeatItem = "Remove repeat";
 constexpr auto kCutItem = "Cut";
 constexpr auto kCopyItem = "Copy";
 constexpr auto kPasteItem = "Paste";
@@ -47,6 +49,8 @@ CommandText commandText(const ChordRowCommand command)
     {
     case ChordRowCommand::TypeChord:
         return {.label = kTypeChordItem, .shortcut = kEnterShortcut};
+    case ChordRowCommand::Repeat:
+        return {.label = kRepeatItem};
     case ChordRowCommand::Cut:
         return {.label = kCutItem, .shortcut = kCutShortcut};
     case ChordRowCommand::Copy:
@@ -100,7 +104,7 @@ double factorOf(const LengthChange change)
 void ChordRow::showBlockMenu()
 {
     auto menu = themedMenu(*this);
-    addCommandGroup(menu, {ChordRowCommand::TypeChord});
+    addCommandGroup(menu, {ChordRowCommand::TypeChord, ChordRowCommand::Repeat});
     addCommandGroup(menu,
                     {ChordRowCommand::Cut, ChordRowCommand::Copy, ChordRowCommand::Paste, ChordRowCommand::Delete});
     addCommandGroup(menu, {ChordRowCommand::DoubleLength, ChordRowCommand::HalveLength});
@@ -123,13 +127,21 @@ void ChordRow::addCommandGroup(juce::PopupMenu& menu, const std::initializer_lis
     }
     for (const auto command : commands)
     {
-        const auto [label, shortcut] = commandText(command);
-        juce::PopupMenu::Item item(label);
+        juce::PopupMenu::Item item(commandLabel(command));
         item.itemID = std::to_underlying(command);
-        item.shortcutKeyDescription = shortcut;
+        item.shortcutKeyDescription = commandText(command).shortcut;
         item.isEnabled = canRun(command);
         menu.addItem(item);
     }
+}
+
+const char* ChordRow::commandLabel(const ChordRowCommand command) const
+{
+    if (command == ChordRowCommand::Repeat)
+    {
+        return model_.section.repeat ? kRemoveRepeatItem : kRepeatItem;
+    }
+    return commandText(command).label;
 }
 
 bool ChordRow::canRun(const ChordRowCommand command) const
@@ -138,6 +150,8 @@ bool ChordRow::canRun(const ChordRowCommand command) const
     {
     case ChordRowCommand::TypeChord:
         return selection_.single().has_value();
+    case ChordRowCommand::Repeat:
+        return callbacks_.repeatEnabled();
     case ChordRowCommand::Paste:
         return !copied_.empty();
     case ChordRowCommand::DoubleLength:
@@ -169,6 +183,9 @@ void ChordRow::run(const ChordRowCommand command)
     {
     case ChordRowCommand::TypeChord:
         typeSelected();
+        return;
+    case ChordRowCommand::Repeat:
+        callbacks_.repeatPressed();
         return;
     case ChordRowCommand::Cut:
         cutSelected();

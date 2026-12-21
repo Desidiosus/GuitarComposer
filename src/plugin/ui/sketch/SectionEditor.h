@@ -52,6 +52,9 @@ class SectionEditor final : public juce::Component
   private:
     [[nodiscard]] std::int32_t toolbarHeight() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
+    [[nodiscard]] ChordRow::Callbacks withEditorCallbacks(ChordRow::Callbacks row);
+    [[nodiscard]] bool isRepeatEnabled() const;
+    void pressRepeat();
     void showRepeat();
 
     SectionTabs tabs_;
@@ -66,6 +69,7 @@ class SectionEditor final : public juce::Component
     SectionDragButton drag_;
     PlaybackButtons playback_;
     ChordRow row_;
+    std::function<void(std::vector<std::size_t> selected)> repeatPressed_;
     HoverScrollViewport viewport_;
     std::optional<sketch::SectionId> sectionId_;
     bool playing_ = false;

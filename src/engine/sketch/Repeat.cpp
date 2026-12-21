@@ -265,29 +265,15 @@ bool canChangeRepeat(const Section& section)
     return section.repeat.has_value() || hasChords(section);
 }
 
-RepeatAction repeatActionFor(const Section& section, const std::span<const std::size_t> selected)
+void toggleRepeat(Section& section, const theory::Meter& songMeter, const std::span<const std::size_t> selected)
 {
-    if (!section.repeat)
+    if (section.repeat)
     {
-        return RepeatAction::Add;
-    }
-    const auto& repeat = *section.repeat;
-    const bool hasSlotOutside = std::ranges::any_of(selected, [&repeat](const std::size_t slot)
-                                                    { return slot < repeat.startSlot || slot >= repeat.end(); });
-    return hasSlotOutside ? RepeatAction::Move : RepeatAction::Remove;
-}
-
-void applyRepeatAction(Section& section, const theory::Meter& songMeter, const std::span<const std::size_t> selected)
-{
-    const auto press = repeatActionFor(section, selected);
-    const std::int32_t passCount = section.repeat ? section.repeat->passCount : kMinPassCount;
-    removeRepeat(section);
-    if (press == RepeatAction::Remove)
-    {
+        removeRepeat(section);
         return;
     }
     const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, selected));
-    wrapInRepeat(section, bars.first, bars.count, passCount);
+    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
     alignRepeatToBarLines(section, songMeter);
 }
 

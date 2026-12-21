@@ -46,12 +46,6 @@ void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label&
     label.setBounds(toolbar.removeFromRight(textWidth(label.getFont(), label.getText())));
 }
 
-ChordRow::Callbacks withSelectionChanged(ChordRow::Callbacks callbacks, std::function<void()> selectionChanged)
-{
-    callbacks.selectionChanged = std::move(selectionChanged);
-    return callbacks;
-}
-
 } // namespace
 
 SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, RoleAndMoodCallbacks labels,
@@ -64,7 +58,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
               iconPath(BinaryData::repeat_sign_svg, BinaryData::repeat_sign_svgSize)),
       roleLabel_(kRoleLabel, kRoleLabel), moodLabel_(kMoodLabel, kMoodLabel), mood_(std::move(labels.mood)),
       gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)),
-      row_(withSelectionChanged(std::move(row), [this] { showRepeat(); }))
+      row_(withEditorCallbacks(std::move(row))), repeatPressed_(std::move(repeatPressed))
 {
     setUpLabel(roleLabel_);
     setUpLabel(moodLabel_);
@@ -96,7 +90,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
 
     disableClickFocus(repeat_);
-    repeat_.onClick = [this, pressed = std::move(repeatPressed)] { pressed(row_.selectedSlots()); };
+    repeat_.onClick = [this] { pressRepeat(); };
     showRepeat();
 
     viewport_.setViewedComponent(&row_, false);
@@ -151,13 +145,31 @@ void SectionEditor::showPlayback(const bool playing, const bool loop)
     }
 }
 
+ChordRow::Callbacks SectionEditor::withEditorCallbacks(ChordRow::Callbacks row)
+{
+    row.selectionChanged = [this] { showRepeat(); };
+    row.repeatEnabled = [this] { return isRepeatEnabled(); };
+    row.repeatPressed = [this] { pressRepeat(); };
+    return row;
+}
+
+bool SectionEditor::isRepeatEnabled() const
+{
+    return sketch::canChangeRepeat(row_.model().section) && !playing_;
+}
+
+void SectionEditor::pressRepeat()
+{
+    repeatPressed_(row_.selectedSlots());
+}
+
 void SectionEditor::showRepeat()
 {
     const auto& model = row_.model();
     const bool hasRepeat = model.section.repeat.has_value();
     const auto selected = row_.selectedSlots();
     repeat_.setToggleState(hasRepeat, juce::dontSendNotification);
-    repeat_.setEnabled(sketch::canChangeRepeat(model.section) && !playing_);
+    repeat_.setEnabled(isRepeatEnabled());
     setHint(repeat_, {.label = kRepeatLabel,
                       .text = textOf(repeatHint(model.section, model.songMeter, selected, model.slotTexts, playing_))});
 }

@@ -22,15 +22,8 @@ constexpr auto kNothingToRepeatHint = "Add chords to repeat them.";
 constexpr auto kRemoveRepeatHint = "Removes the repeat. The chords stay.";
 constexpr auto kRepeatHint = "Repeats the selected chords. Shift+click a chord to select the chords up to it.";
 constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to repeat only those.";
-constexpr auto kEndingsGoHint = " Its endings go.";
 constexpr auto kWholeBarsHint = " A repeat holds whole bars";
 constexpr auto kRestName = "the rest";
-
-std::string moveHint(const sketch::Repeat& repeat)
-{
-    return std::format("Moves the repeat to the selected chords. It still plays {} times.{}", repeat.passCount,
-                       repeat.endings.empty() ? "" : kEndingsGoHint);
-}
 
 std::string barsText(const sketch::Section& section, const theory::Meter& meter, const sketch::SlotRange bars)
 {
@@ -164,14 +157,9 @@ std::string repeatHint(const sketch::Section& section, const theory::Meter& song
     {
         return kNothingToRepeatHint;
     }
-    switch (sketch::repeatActionFor(section, selected))
+    if (section.repeat)
     {
-    case sketch::RepeatAction::Remove:
         return kRemoveRepeatHint;
-    case sketch::RepeatAction::Move:
-        return moveHint(*section.repeat);
-    case sketch::RepeatAction::Add:
-        break;
     }
     return addHint(section, songMeter, selected, slotTexts);
 }

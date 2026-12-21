@@ -122,18 +122,9 @@ TEST_CASE("the repeat hint removes when the selection is inside", "[repeat-hint]
     CHECK(hintFor(kFourBars, {1}, kFirstTwoBars) == "Removes the repeat. The chords stay.");
 }
 
-TEST_CASE("the repeat hint moves when the selection has a chord outside", "[repeat-hint]")
+TEST_CASE("the repeat hint removes when the selection has a chord outside", "[repeat-hint]")
 {
-    CHECK(hintFor(kFourBars, {1, 2}, kFirstTwoBars) ==
-          "Moves the repeat to the selected chords. It still plays 4 times.");
-}
-
-TEST_CASE("the repeat hint warns that a moved repeat loses its endings", "[repeat-hint]")
-{
-    const Repeat withEndings{
-        .startSlot = 0, .bodySlotCount = 1, .passCount = kMinPassCount, .endings = {ending(1, {1}), ending(1, {2})}};
-    CHECK(hintFor(kFourBars, {3}, withEndings) ==
-          "Moves the repeat to the selected chords. It still plays 2 times. Its endings go.");
+    CHECK(hintFor(kFourBars, {1, 2}, kFirstTwoBars) == "Removes the repeat. The chords stay.");
 }
 
 TEST_CASE("a drop before the start sign is added before the repeat", "[repeat-hint]")

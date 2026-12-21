@@ -38,6 +38,7 @@ struct ChordRowModel
 enum class ChordRowCommand : std::int32_t
 {
     TypeChord = 1,
+    Repeat,
     Cut,
     Copy,
     Paste,
@@ -78,6 +79,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void()> resizeEnded;
         std::function<void(std::optional<std::size_t> slot)> selected;
         std::function<void()> selectionChanged;
+        std::function<bool()> repeatEnabled;
+        std::function<void()> repeatPressed;
         std::function<void(RowDrop drop)> chipDropped;
         std::function<void(const juce::File& file, RowDrop drop)> fileDropped;
     };
@@ -224,6 +227,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void scrollToShowBlock(std::size_t slot) const;
     void showBlockMenu();
     void addCommandGroup(juce::PopupMenu& menu, std::initializer_list<ChordRowCommand> commands) const;
+    [[nodiscard]] const char* commandLabel(ChordRowCommand command) const;
     [[nodiscard]] bool canRun(ChordRowCommand command) const;
     bool runCommandKey(const juce::KeyPress& key);
     bool runIfAllowed(ChordRowCommand command);

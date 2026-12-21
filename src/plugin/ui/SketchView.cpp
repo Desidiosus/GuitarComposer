@@ -54,7 +54,6 @@ constexpr std::string_view kPickChordStep = "Pick chord";
 constexpr std::string_view kAddChordStep = "Add chord";
 constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr std::string_view kRepeatStep = "Repeat chords";
-constexpr std::string_view kMoveRepeatStep = "Move repeat";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
 constexpr std::int32_t kImportProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
@@ -76,18 +75,9 @@ std::string_view deleteStepName(const std::size_t slotCount)
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
 }
 
-std::string_view repeatStepFor(const sketch::RepeatAction action)
+std::string_view repeatStepFor(const sketch::Section& section)
 {
-    switch (action)
-    {
-    case sketch::RepeatAction::Add:
-        return kRepeatStep;
-    case sketch::RepeatAction::Move:
-        return kMoveRepeatStep;
-    case sketch::RepeatAction::Remove:
-        return kRemoveRepeatStep;
-    }
-    return kRepeatStep;
+    return section.repeat ? kRemoveRepeatStep : kRepeatStep;
 }
 
 std::string_view scaleStepName(const LengthChange change)
@@ -268,6 +258,8 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             },
             .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
             .selectionChanged = {},
+            .repeatEnabled = {},
+            .repeatPressed = {},
             .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
             .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); }};
 }
@@ -374,8 +366,8 @@ void SketchView::resizeFromStart(const std::function<void(sketch::Section&)>& re
 
 void SketchView::pressRepeat(const std::vector<std::size_t>& selected)
 {
-    editSection(repeatStepFor(sketch::repeatActionFor(currentSectionIn(*state_->sketch), selected)),
-                [&](sketch::Section& section) { sketch::applyRepeatAction(section, state_->songMeter, selected); });
+    editSection(repeatStepFor(currentSectionIn(*state_->sketch)),
+                [&](sketch::Section& section) { sketch::toggleRepeat(section, state_->songMeter, selected); });
 }
 
 RoleAndMoodCallbacks SketchView::labelCallbacks()

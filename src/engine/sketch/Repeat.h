@@ -21,21 +21,12 @@ bool isBarLineAt(const Section& section, const theory::Meter& meter, std::size_t
 /// Widens \p range out to the nearest bar lines no chord crosses, or to the section's ends.
 SlotRange wholeBarsAround(const Section& section, const theory::Meter& songMeter, SlotRange range);
 
-enum class RepeatAction : std::uint8_t
-{
-    Add,
-    Move,
-    Remove
-};
-
 /// \p selected holds slot indices sorted ascending. No selection stands for the whole section.
 SlotRange selectionRange(const Section& section, std::span<const std::size_t> selected);
 bool canChangeRepeat(const Section& section);
-/// With a repeat, a selection with a chord outside it moves the repeat. Any other selection removes it.
-RepeatAction repeatActionFor(const Section& section, std::span<const std::size_t> selected);
-/// A moved repeat keeps its pass count and loses its endings.
+/// Removes an existing repeat whatever \p selected holds.
 /// \p selected holds slot indices sorted ascending. With no repeat yet, an empty selection repeats the whole section.
-void applyRepeatAction(Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
+void toggleRepeat(Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
 /// Adds a rest before each sign inside a bar, up to the next bar line. The start sign's rest goes outside the repeat.
 void alignRepeatToBarLines(Section& section, const theory::Meter& songMeter);
 /// Adds a rest before each sign the edit from \p before moved inside a bar, up to the next bar line.
