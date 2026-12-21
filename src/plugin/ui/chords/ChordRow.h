@@ -323,6 +323,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintRepeatSigns(juce::Graphics& g) const;
     void paintAddBlockButton(juce::Graphics& g) const;
     [[nodiscard]] bool isMoveRejected() const;
+    [[nodiscard]] bool isIncomingDropRejected(std::size_t index) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> insertButtonBounds() const;
     void paintInsertButton(juce::Graphics& g) const;
     [[nodiscard]] juce::Rectangle<float> fillInsertButton(juce::Graphics& g, float x) const;

@@ -20,6 +20,9 @@ namespace testdata
 
 inline const guitarcomposer::theory::Meter kCommonTime;
 inline constexpr double kCommonTimeBarBeats = 4.0;
+inline constexpr auto kBarsInFullSection = static_cast<std::size_t>(guitarcomposer::progression::kMaxBarsPerSection);
+inline constexpr std::size_t kQuarterNotesInFullSection =
+    kBarsInFullSection * static_cast<std::size_t>(guitarcomposer::theory::kCommonTimeBeats);
 
 inline guitarcomposer::progression::Chord chordNamed(const std::string_view symbol)
 {
@@ -57,10 +60,15 @@ inline guitarcomposer::session::Section fourChords()
                       slot("D", kCommonTimeBarBeats)}};
 }
 
+inline guitarcomposer::session::Section oneBarChords(const std::size_t count)
+{
+    return {.slots = std::vector(count, slot("Em", kCommonTimeBarBeats))};
+}
+
 inline guitarcomposer::session::Section fullSection()
 {
     guitarcomposer::session::Section section;
-    section.slots.assign(guitarcomposer::progression::kMaxSlotsPerSection, slot("C", 1.0));
+    section.slots.assign(kQuarterNotesInFullSection, slot("C", 1.0));
     return section;
 }
 

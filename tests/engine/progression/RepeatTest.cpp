@@ -444,15 +444,36 @@ TEST_CASE("a rest before an ending's end goes inside the ending", "[repeat]")
     CHECK(section.repeat == Repeat{.bodySlotCount = 2, .endings = {ending(2, {1})}});
 }
 
-TEST_CASE("in a full section the chord before a sign fills its bar", "[repeat]")
+TEST_CASE("a full section takes no edit that needs a rest before a sign", "[repeat]")
 {
-    constexpr std::size_t kBodyInsideFirstBar = 3;
-    Section section = withRepeat(fullSection(), {.bodySlotCount = kBodyInsideFirstBar});
+    const Section before = withRepeat(fullSection(), {.bodySlotCount = 4});
+    Section section = before;
+    section.repeat->bodySlotCount = 3;
+    const Section edited = section;
 
-    alignRepeatToBarLines(section, kCommonTime);
+    CHECK_FALSE(alignMovedSignsToBarLines(section, before, kCommonTime).has_value());
+    CHECK(section == edited);
+}
 
-    CHECK(section.slots.size() == kMaxSlotsPerSection);
-    CHECK(section.startBeatsOf(kBodyInsideFirstBar) == kCommonTimeBarBeats);
+TEST_CASE("a chord deleted in a section past bar 64 leaves a rest before the sign", "[repeat]")
+{
+    auto section = withRepeat(fullSection(), {.bodySlotCount = 4});
+    section.slots.push_back(slot("C", kCommonTimeBarBeats));
+    const Section before = section;
+    deleteSlot(section, 0);
+
+    CHECK(alignMovedSignsToBarLines(section, before, kCommonTime) == std::vector<std::size_t>{3});
+    CHECK(section.slots[3] == noChord(1.0));
+}
+
+TEST_CASE("a section past bar 64 that ends inside a bar can't be repeated whole", "[repeat]")
+{
+    auto section = fullSection();
+    section.slots.push_back(slot("C", kHalfBar));
+    const Section before = section;
+
+    CHECK_FALSE(toggleRepeat(section, kCommonTime, {}));
+    CHECK(section == before);
 }
 
 TEST_CASE("an edit before a sign already inside a bar leaves it there", "[repeat]")

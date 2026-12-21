@@ -253,7 +253,8 @@ void ChordRow::deleteSelected()
 bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 {
     return !selection_.empty() &&
-           progression::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats());
+           progression::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats(),
+                                               model_.songMeter);
 }
 
 void ChordRow::changeSelectedLengths(const LengthChange change)

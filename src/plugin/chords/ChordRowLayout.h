@@ -168,7 +168,7 @@ float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 /// Near a repeat sign the half of it under \p x picks the side of the sign.
-std::optional<RowDrop> gapAt(const ChordRowLayout& layout, float x, float hitDistance);
+std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const session::Section& section, float x, float hitDistance);
 std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t slotIndex);
 /// The count ends at most \p maxRightOffset past the end sign's area, so a wide count grows to the left.
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth, float maxRightOffset);
@@ -189,7 +189,7 @@ float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, f
 /// \p dragged must contain \p pressedSlot.
 std::vector<RowSpan> draggedSpans(const ChordRowLayout& layout, std::span<const std::size_t> dragged,
                                   std::size_t pressedSlot);
-RowHit hitAt(const ChordRowLayout& layout, float x, RowArea band, std::optional<std::size_t> selected,
-             RowHitDistances hitDistances);
+RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, float x, RowArea band,
+             std::optional<std::size_t> selected, RowHitDistances hitDistances);
 
 } // namespace guitarcomposer::plugin

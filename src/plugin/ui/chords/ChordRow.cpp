@@ -342,14 +342,14 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     }
     const RowHitDistances hitDistances{.insertButton = insertButtonSize() / 2,
                                        .edge = scaledLength(*this, Metrics::kEdgeHitDistance)};
-    const auto hit = hitAt(layout_, position.x, areaAt(position.y), selection_.single(), hitDistances);
+    const auto hit = hitAt(layout_, model_.section, position.x, areaAt(position.y), selection_.single(), hitDistances);
     if (hit.kind == RowHitKind::Sign)
     {
         return {.hit = hit, .insertDrop = std::nullopt};
     }
     const auto gapDistance = hit.kind == RowHitKind::Gap ? hitDistances.insertButton
                                                          : scaledLength(*this, Metrics::kInsertButtonDisplayDistance);
-    return {.hit = hit, .insertDrop = gapAt(layout_, position.x, gapDistance)};
+    return {.hit = hit, .insertDrop = gapAt(layout_, model_.section, position.x, gapDistance)};
 }
 
 void ChordRow::refreshHover()
@@ -848,7 +848,7 @@ void ChordRow::clampSelectionToSlots()
 bool ChordRow::canType(const std::size_t index) const
 {
     const auto count = model_.section.slots.size();
-    return index < count || (index == count && !progression::isFull(model_.section));
+    return index < count || (index == count && progression::canInsertBar(model_.section, count, model_.songMeter));
 }
 
 juce::Rectangle<float> ChordRow::typedBlockBounds(const std::size_t index) const

@@ -175,7 +175,7 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
 
     const float barAtEnd =
         xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
-    if (!progression::isFull(section))
+    if (progression::canInsertBar(section, section.slots.size(), songMeter))
     {
         layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
     }
@@ -192,10 +192,11 @@ progression::SegmentSource sideOfSignAt(const ChordRowLayout& layout, const RowS
                                                 : progression::SegmentSource::NextSlot;
 }
 
-bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop)
+bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop,
+                    const theory::Meter& songMeter)
 {
     auto moved = section;
-    return progression::moveSlot(moved, from, drop.index, drop.segmentSource) && moved != section;
+    return progression::moveSlot(moved, from, drop.index, songMeter, drop.segmentSource) && moved != section;
 }
 
 bool eitherIsRest(const session::Section& section, const std::size_t first, const std::size_t second)
@@ -330,12 +331,11 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)
     return static_cast<std::size_t>(found - layout.blocks.begin());
 }
 
-std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const float hitDistance)
+namespace
 {
-    if (!layout.addBlockButton)
-    {
-        return std::nullopt;
-    }
+
+std::optional<RowDrop> insertDropNear(const ChordRowLayout& layout, const float x, const float hitDistance)
+{
     if (const auto sign = signWithAreaAt(layout, x, hitDistance))
     {
         return RowDrop{
@@ -351,6 +351,15 @@ std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const 
         return std::nullopt;
     }
     return RowDrop{.kind = DropKind::Insert, .index = nearest};
+}
+
+} // namespace
+
+std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const session::Section& section, const float x,
+                             const float hitDistance)
+{
+    const auto drop = insertDropNear(layout, x, hitDistance);
+    return drop && progression::canInsertBar(section, drop->index, layout.meter) ? drop : std::nullopt;
 }
 
 std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t slotIndex)
@@ -418,7 +427,8 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
         section, std::array{from},
         {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
     const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
-    return target.index == from && !changesSection(section, from, target) ? std::nullopt : std::optional(target);
+    return target.index == from && !changesSection(section, from, target, layout.meter) ? std::nullopt
+                                                                                        : std::optional(target);
 }
 
 std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> erased,
@@ -444,12 +454,12 @@ float lengthLabelLeft(const RowSpan& block, const RowEdge dragged, const float l
     return leftInsideRow(left, labelWidth, rowWidth);
 }
 
-RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, const std::optional<std::size_t> selected,
-             const RowHitDistances hitDistances)
+RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, const float x, const RowArea band,
+             const std::optional<std::size_t> selected, const RowHitDistances hitDistances)
 {
     if (band == RowArea::Ruler)
     {
-        if (const auto gap = gapAt(layout, x, hitDistances.insertButton))
+        if (const auto gap = gapAt(layout, section, x, hitDistances.insertButton))
         {
             return {.kind = RowHitKind::Gap, .index = gap->index};
         }

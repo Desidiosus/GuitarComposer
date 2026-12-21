@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <span>
 #include <vector>
@@ -27,15 +28,16 @@ SlotRange selectionRange(const session::Section& section, std::span<const std::s
 bool canChangeRepeat(const session::Section& section);
 /// Removes an existing repeat whatever \p selected holds.
 /// \p selected holds slot indices sorted ascending. With no repeat yet, an empty selection repeats the whole section.
-void toggleRepeat(session::Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
-/// Adds a rest before each sign inside a bar, up to the next bar line. The start sign's rest goes outside the repeat.
-void alignRepeatToBarLines(session::Section& section, const theory::Meter& songMeter);
+/// A new repeat that would end inside a bar gets a rest up to the next bar line.
+/// Returns false and changes nothing when the rests don't fit in the section.
+bool toggleRepeat(session::Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
 /// Adds a rest before each sign the edit from \p before moved inside a bar, up to the next bar line.
 /// The start sign's rest goes outside the repeat.
 /// A sign that was already inside a bar in \p before gets no rest.
 /// Returns the slots of the rests it added, in ascending order.
-std::vector<std::size_t> alignMovedSignsToBarLines(session::Section& section, const session::Section& before,
-                                                   const theory::Meter& songMeter);
+/// On failure \p section still holds the edit without the rests.
+std::optional<std::vector<std::size_t>>
+alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter);
 void setPassCount(session::Section& section, std::int32_t passCount);
 
 void markEnding(session::Section& section, std::size_t startSlot, std::size_t slotCount, std::set<std::int32_t> passes);

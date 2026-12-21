@@ -2,7 +2,6 @@
 #include "engine/progression/Repeat.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -150,23 +149,11 @@ bool passesAreDisjoint(const Repeat& repeat)
     return true;
 }
 
-// A full section has no free slot for the rest, so the previous slot takes up the gap.
-std::optional<std::size_t> addRestUpToBarLine(session::Section& section, const theory::Meter& meter,
-                                              const std::size_t index)
+void addRestUpToBarLine(session::Section& section, const theory::Meter& meter, const std::size_t index)
 {
     const double beats = section.startBeatsOf(index);
     const double gap = theory::nextBarLine(meter, beats) - beats;
-    const std::array rest{ChordSlot{.lengthBeats = gap}};
-    if (insertSlots(section, index, rest, SegmentSource::PreviousSlot) == 1)
-    {
-        return index;
-    }
-    auto& before = section.slots[index - 1].lengthBeats;
-    if (isValidSlotLength(before + gap))
-    {
-        before += gap;
-    }
-    return std::nullopt;
+    insertSlotUnchecked(section, index, {.lengthBeats = gap}, SegmentSource::PreviousSlot);
 }
 
 // Sign 0 is the start sign. The others close the body and each ending.
@@ -181,7 +168,7 @@ std::size_t indexAtSign(const Repeat& repeat, const std::size_t sign)
 }
 
 template <typename ShouldAlign>
-std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const theory::Meter& songMeter,
+std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const theory::Meter& meter,
                                               const ShouldAlign& shouldAlign)
 {
     std::vector<std::size_t> addedRests;
@@ -189,17 +176,13 @@ std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const t
     {
         return addedRests;
     }
-    const auto meter = session::sectionMeter(section, songMeter);
     for (std::size_t sign = 0; sign < signCount(*section.repeat); ++sign)
     {
         const auto index = indexAtSign(*section.repeat, sign);
-        if (!shouldAlign(sign) || isBarLineAt(section, meter, index))
+        if (shouldAlign(sign) && !isBarLineAt(section, meter, index))
         {
-            continue;
-        }
-        if (const auto rest = addRestUpToBarLine(section, meter, index))
-        {
-            addedRests.push_back(*rest);
+            addRestUpToBarLine(section, meter, index);
+            addedRests.push_back(index);
         }
     }
     return addedRests;
@@ -275,26 +258,27 @@ bool canChangeRepeat(const session::Section& section)
     return section.repeat.has_value() || hasChords(section);
 }
 
-void toggleRepeat(session::Section& section, const theory::Meter& songMeter,
+bool toggleRepeat(session::Section& section, const theory::Meter& songMeter,
                   const std::span<const std::size_t> selected)
 {
     if (section.repeat)
     {
         removeRepeat(section);
-        return;
+        return true;
     }
     const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, selected));
-    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
-    alignRepeatToBarLines(section, songMeter);
+    auto repeated = section;
+    wrapInRepeat(repeated, bars.first, bars.count, kMinPassCount);
+    if (!alignMovedSignsToBarLines(repeated, section, songMeter))
+    {
+        return false;
+    }
+    section = std::move(repeated);
+    return true;
 }
 
-void alignRepeatToBarLines(session::Section& section, const theory::Meter& songMeter)
-{
-    alignSignsToBarLines(section, songMeter, [](std::size_t) { return true; });
-}
-
-std::vector<std::size_t> alignMovedSignsToBarLines(session::Section& section, const session::Section& before,
-                                                   const theory::Meter& songMeter)
+std::optional<std::vector<std::size_t>>
+alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter)
 {
     const auto meter = session::sectionMeter(section, songMeter);
     const auto wasNewOrOnBarLine = [&before, &meter](const std::size_t sign)
@@ -302,7 +286,14 @@ std::vector<std::size_t> alignMovedSignsToBarLines(session::Section& section, co
         return !before.repeat || sign >= signCount(*before.repeat) ||
                isBarLineAt(before, meter, indexAtSign(*before.repeat, sign));
     };
-    return alignSignsToBarLines(section, songMeter, wasNewOrOnBarLine);
+    auto aligned = section;
+    auto addedRests = alignSignsToBarLines(aligned, meter, wasNewOrOnBarLine);
+    if (!canLengthenBy(before, aligned.lengthBeats() - before.lengthBeats(), songMeter))
+    {
+        return std::nullopt;
+    }
+    section = std::move(aligned);
+    return addedRests;
 }
 
 void setPassCount(session::Section& section, const std::int32_t passCount)

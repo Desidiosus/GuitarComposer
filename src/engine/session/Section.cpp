@@ -36,10 +36,11 @@ theory::Meter sectionMeter(const Section& section, const theory::Meter& songMete
 
 bool isValidSectionMeter(const theory::Meter& meter)
 {
-    constexpr double kLongestSectionBeats =
-        static_cast<double>(progression::kMaxSlotsPerSection) * progression::kMaxSlotBeats;
-    return theory::isValid(meter) && std::ranges::all_of(meter.changes, [](const theory::TimeSignature& change)
-                                                         { return change.startBeats < kLongestSectionBeats; });
+    const double longestSectionBeats =
+        static_cast<double>(progression::kMaxBarsPerSection) * theory::barLengthBeats(theory::kLongestBarSignature);
+    return theory::isValid(meter) &&
+           std::ranges::all_of(meter.changes, [longestSectionBeats](const theory::TimeSignature& change)
+                               { return change.startBeats < longestSectionBeats; });
 }
 
 namespace

@@ -69,13 +69,15 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] ScaleChoices::Callbacks scaleChoicesCallbacks();
     [[nodiscard]] MidiImporter::Callbacks importerCallbacks();
     void showPlayback();
-    void resizeFromStart(const std::function<void(session::Section&)>& resize);
+    void resizeDragged(const std::function<void(session::Section&)>& resize);
     void pressRepeat(const std::vector<std::size_t>& selected);
     [[nodiscard]] const session::Section& currentSectionIn(const session::Session& session) const;
     void openSection(session::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
-    template <typename Change> auto editSection(std::string_view stepName, Change&& change);
+    /// For changes that keep repeat signs on bar lines themselves.
+    template <typename Change> auto editSectionWithoutAligning(std::string_view stepName, Change&& change);
+    template <typename Change> bool editSection(std::string_view stepName, Change&& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void addSection();
     void renameSection(session::SectionId id, const std::string& name);
@@ -106,7 +108,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
                                            RowDrop drop, bool copying);
     void dropChip(RowDrop drop);
     void reportLeftOut(std::size_t leftOut);
-    void showImportProblem(const juce::String& message);
+    void showProblem(const juce::String& message);
 
     GuitarComposerProcessor& processor_;
     FretboardView fretboard_;
@@ -119,12 +121,12 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
                                    [this] { return scaleChoices_.panel().headerArea(); }};
     MidiImporter importer_;
     ConfirmPopup confirm_;
-    ErrorPopup importProblem_;
-    juce::TimedCallback importProblemTimeout_{[this]
-                                              {
-                                                  importProblemTimeout_.stopTimer();
-                                                  importProblem_.dismiss();
-                                              }};
+    ErrorPopup problemPopup_;
+    juce::TimedCallback problemTimeout_{[this]
+                                        {
+                                            problemTimeout_.stopTimer();
+                                            problemPopup_.dismiss();
+                                        }};
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<ChordsViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;

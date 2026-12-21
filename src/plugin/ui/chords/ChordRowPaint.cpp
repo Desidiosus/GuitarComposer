@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -620,7 +621,21 @@ bool ChordRow::isMoveRejected() const
     {
         return false;
     }
-    return isDropRejected(model_.section, drag_.dragged, *drag_.drop, drag_.copying);
+    return isDropRejected(model_.section, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
+}
+
+bool ChordRow::isIncomingDropRejected(const std::size_t index) const
+{
+    switch (hover_.incomingDrag)
+    {
+    case IncomingDrag::None:
+        return false;
+    case IncomingDrag::Chord:
+        return !progression::canInsertBar(model_.section, index, model_.songMeter);
+    case IncomingDrag::MidiFile:
+        return progression::isFull(model_.section, model_.songMeter);
+    }
+    std::unreachable();
 }
 
 std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
@@ -644,7 +659,7 @@ void ChordRow::paintInsertButton(juce::Graphics& g) const
         return;
     }
     const auto x = insertLine(*insertDrop).centre;
-    if (hover_.incomingDrag != IncomingDrag::None && progression::isFull(model_.section))
+    if (isIncomingDropRejected(insertDrop->index))
     {
         paintRejectedInsert(g, x);
         return;

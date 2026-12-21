@@ -104,7 +104,7 @@ void MidiImporter::addImportedSection(const juce::File& file, const MidiFileCont
     }
     session::Section section{.name = sectionNameFor(file),
                              .meter = sectionMeterFor(imported->meter, processor_.songMeter())};
-    progression::insertSlots(section, 0, imported->slots);
+    progression::insertSlots(section, 0, imported->slots, processor_.songMeter());
     callbacks_.onSectionImport(section, imported->leftOut);
 }
 

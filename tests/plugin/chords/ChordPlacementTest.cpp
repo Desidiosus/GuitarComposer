@@ -24,6 +24,7 @@ constexpr std::array<std::size_t, 1> kSecondChord{1};
 constexpr double kHalfBar = kCommonTimeBarBeats / 2;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
+const guitarcomposer::theory::Meter kTwoFour{.changes = {{.startBeats = 0.0, .numerator = 2, .denominator = 4}}};
 const guitarcomposer::theory::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 
 Section repeatedHalfBars()
@@ -31,6 +32,13 @@ Section repeatedHalfBars()
     return withRepeat({.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar),
                                  slot("D", kCommonTimeBarBeats), slot("Am", kCommonTimeBarBeats)}},
                       {.startSlot = 1, .bodySlotCount = 2});
+}
+
+Section repeatedSectionWithBeatsLeft(const std::size_t beatsLeft)
+{
+    auto section = withRepeat(fullSection(), {.startSlot = 4, .bodySlotCount = 4});
+    section.slots.resize(kQuarterNotesInFullSection - beatsLeft);
+    return section;
 }
 
 Section committed(const Section& dropped, const Section& dragStart)
@@ -82,7 +90,7 @@ TEST_CASE("a full section takes a chord that replaces another", "[chord-placemen
     auto section = fullSection();
 
     CHECK(dropChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
-    CHECK(section.slots.size() == kMaxSlotsPerSection);
+    CHECK(section.slots.size() == kQuarterNotesInFullSection);
     CHECK(section.slots[1].chord == chordNamed("Am"));
 }
 
@@ -100,7 +108,7 @@ TEST_CASE("a move onto a later rest lands one slot earlier", "[chord-placement]"
     auto section = fourChords();
     section.slots[2] = noChord(kCommonTimeBarBeats);
 
-    CHECK(moveToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}) == 1);
+    CHECK(moveToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}, kCommonTime) == 1);
     CHECK(section.slots ==
           std::vector{slot("C", kCommonTimeBarBeats), slot("Em", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
 }
@@ -109,7 +117,7 @@ TEST_CASE("a move to an edge lands at that slot", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK(moveToDrop(section, 0, {.kind = DropKind::Insert, .index = 2}) == 2);
+    CHECK(moveToDrop(section, 0, {.kind = DropKind::Insert, .index = 2}, kCommonTime) == 2);
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
                                        slot("Em", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
 }
@@ -118,7 +126,7 @@ TEST_CASE("a copy onto a chord lands in its slot", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}) == 2);
+    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}, kCommonTime) == 2);
     CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
                                        slot("Em", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
 }
@@ -129,9 +137,9 @@ TEST_CASE("a full section refuses a copy at an edge but not onto a chord", "[cho
     section.slots[0] = slot("Em", kCommonTimeBarBeats);
     const auto original = section;
 
-    CHECK_FALSE(copyToDrop(section, 0, {.kind = DropKind::Insert, .index = 1}).has_value());
+    CHECK_FALSE(copyToDrop(section, 0, {.kind = DropKind::Insert, .index = 1}, kCommonTime).has_value());
     CHECK(section == original);
-    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 1}) == 1);
+    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 1}, kCommonTime) == 1);
     CHECK(section.slots[1].chord == chordNamed("Em"));
 }
 
@@ -141,7 +149,7 @@ TEST_CASE("a full section refuses to insert a chord that would leave a rest", "[
         withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
     auto section = original;
 
-    CHECK_FALSE(moveToDrop(section, 1, {.kind = DropKind::Insert, .index = 3}).has_value());
+    CHECK_FALSE(moveToDrop(section, 1, {.kind = DropKind::Insert, .index = 3}, kCommonTime).has_value());
     CHECK(section == original);
 }
 
@@ -149,13 +157,13 @@ TEST_CASE("an Alt-copy between chords of a full section is rejected", "[chord-pl
 {
     const auto section = fullSection();
 
-    CHECK(isDropRejected(section, kFirstChord, {.kind = DropKind::Insert, .index = 3}, true));
-    CHECK_FALSE(isDropRejected(section, kFirstChord, {.kind = DropKind::Replace, .index = 3}, true));
+    CHECK(isDropRejected(section, kFirstChord, {.kind = DropKind::Insert, .index = 3}, true, kCommonTime));
+    CHECK_FALSE(isDropRejected(section, kFirstChord, {.kind = DropKind::Replace, .index = 3}, true, kCommonTime));
 }
 
-TEST_CASE("an Alt-copy into a section with free slots is not rejected", "[chord-placement]")
+TEST_CASE("an Alt-copy into a section with bars left is not rejected", "[chord-placement]")
 {
-    CHECK_FALSE(isDropRejected(fourChords(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, true));
+    CHECK_FALSE(isDropRejected(fourChords(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, true, kCommonTime));
 }
 
 TEST_CASE("a move in a full section is rejected only when it leaves a rest", "[chord-placement]")
@@ -163,8 +171,71 @@ TEST_CASE("a move in a full section is rejected only when it leaves a rest", "[c
     const auto leavesRest =
         withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
 
-    CHECK_FALSE(isDropRejected(fullSection(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, false));
-    CHECK(isDropRejected(leavesRest, kSecondChord, {.kind = DropKind::Insert, .index = 3}, false));
+    CHECK_FALSE(isDropRejected(fullSection(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, false, kCommonTime));
+    CHECK(isDropRejected(leavesRest, kSecondChord, {.kind = DropKind::Insert, .index = 3}, false, kCommonTime));
+}
+
+TEST_CASE("a move across a sign in a full section is rejected when it needs a rest", "[chord-placement]")
+{
+    const auto original = repeatedSectionWithBeatsLeft(0);
+    auto section = original;
+    constexpr RowDrop kAfterRepeat{.kind = DropKind::Insert, .index = 10};
+
+    CHECK(isDropRejected(section, kFirstChord, kAfterRepeat, kMoving, kCommonTime));
+    CHECK_FALSE(moveOrCopyDragged(section, kFirstChord, kAfterRepeat, kMoving, kCommonTime).has_value());
+    CHECK(section == original);
+}
+
+TEST_CASE("several chords dropped back in their own place are not rejected", "[chord-placement]")
+{
+    CHECK_FALSE(isDropRejected(fullSection(), std::vector<std::size_t>{1, 2}, {.kind = DropKind::Insert, .index = 2},
+                               kMoving, kCommonTime));
+}
+
+TEST_CASE("an edit whose rest doesn't fit in the section is undone", "[chord-placement]")
+{
+    const auto before = repeatedSectionWithBeatsLeft(0);
+    auto section = before;
+    moveSlot(section, 0, 10, kCommonTime);
+
+    CHECK_FALSE(alignMovedSignsOrRevert(section, before, kCommonTime));
+    CHECK(section == before);
+}
+
+TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[chord-placement]")
+{
+    const auto dragStart = oneBarChords(kBarsInFullSection);
+    auto section = dragStart;
+    const auto dragTo = [&](const double lengthBeats)
+    {
+        resizeFromDragStart(
+            section, dragStart, [&](Section& resized) { resizeSlot(resized, 0, lengthBeats, 1.0, kTwoFour); },
+            kTwoFour);
+    };
+
+    dragTo(kHalfBar);
+    CHECK(section.slots.front() == slot("Em", kHalfBar));
+    dragTo(kCommonTimeBarBeats);
+    CHECK(section == dragStart);
+}
+
+TEST_CASE("a resize whose rest doesn't fit leaves the section as it was", "[chord-placement]")
+{
+    const auto dragStart = repeatedSectionWithBeatsLeft(1);
+    auto section = dragStart;
+
+    resizeFromDragStart(
+        section, dragStart, [](Section& resized) { resizeSlot(resized, 0, 2.0, 1.0, kCommonTime); }, kCommonTime);
+
+    CHECK(section == dragStart);
+}
+
+TEST_CASE("a paste before a repeat adds the chords that fit with their rest", "[chord-placement]")
+{
+    auto section = repeatedSectionWithBeatsLeft(5);
+
+    CHECK(pasteWhatFits(section, 0, std::vector(5, slot("Am", 1.0)), kCommonTime) == SlotRange{.first = 1, .count = 4});
+    CHECK(section.repeat == Repeat{.startSlot = 8, .bodySlotCount = 4});
 }
 
 TEST_CASE("a drag that pushes a sign into a bar lands after the added rest", "[chord-placement]")

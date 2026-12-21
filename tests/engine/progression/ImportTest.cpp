@@ -116,7 +116,7 @@ TEST_CASE("inserted slots go in at the index in order", "[import]")
 {
     auto section = fourChords();
 
-    CHECK(insertSlots(section, 1, twoSlots()) == 2);
+    CHECK(insertSlots(section, 1, twoSlots(), kCommonTime) == 2);
     REQUIRE(section.slots.size() == 6);
     CHECK(section.slots[1] == slot("A", kCommonTimeBarBeats));
     CHECK(section.slots[2] == slot("B", kCommonTimeBarBeats));
@@ -127,7 +127,7 @@ TEST_CASE("slots inserted inside a repeat body grow the body", "[import]")
 {
     auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
 
-    insertSlots(section, 2, twoSlots());
+    insertSlots(section, 2, twoSlots(), kCommonTime);
 
     REQUIRE(section.repeat.has_value());
     CHECK(section.repeat->bodySlotCount == 4);
@@ -138,7 +138,8 @@ TEST_CASE("only the slots that fit are inserted", "[import]")
     auto section = fullSection();
     section.slots.pop_back();
 
-    CHECK(insertSlots(section, 0, std::vector<ChordSlot>{slot("A", 1.0), slot("B", 1.0), slot("D", 1.0)}) == 1);
+    CHECK(insertSlots(section, 0, std::vector<ChordSlot>{slot("A", 1.0), slot("B", 1.0), slot("D", 1.0)},
+                      kCommonTime) == 1);
     CHECK(section.slots.front() == slot("A", 1.0));
-    CHECK(isFull(section));
+    CHECK(isFull(section, kCommonTime));
 }

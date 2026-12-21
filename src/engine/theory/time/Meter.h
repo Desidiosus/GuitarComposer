@@ -27,6 +27,8 @@ struct TimeSignature
     }
 };
 
+inline constexpr TimeSignature kLongestBarSignature{.numerator = kMaxNumerator, .denominator = 1};
+
 /// Changes are in start order. Default meter is 4/4.
 struct Meter
 {

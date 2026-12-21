@@ -263,8 +263,8 @@ TEST_CASE("typing on the add block button appends one bar", "[chord-text]")
 TEST_CASE("typing on the add block button of a full section changes nothing", "[chord-text]")
 {
     auto section = fullSection();
-    CHECK_FALSE(applyTyping(section, kMaxSlotsPerSection, chordNamed("Am"), kCommonTime));
-    CHECK(section.slots.size() == kMaxSlotsPerSection);
+    CHECK_FALSE(applyTyping(section, kQuarterNotesInFullSection, chordNamed("Am"), kCommonTime));
+    CHECK(section == fullSection());
 }
 
 TEST_CASE("typing a chord with too many notes changes nothing", "[chord-text]")
