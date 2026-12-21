@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/theory/Constants.h"
 #include "engine/theory/time/Meter.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_core/juce_core.h>
@@ -13,8 +15,15 @@ namespace guitarcomposer::plugin
 {
 
 constexpr std::int32_t kMidiChannelCount = 16;
+constexpr std::size_t kChannelNoteCount = static_cast<std::size_t>(kMidiChannelCount) * theory::kMidiNoteCount;
 constexpr std::int32_t kClipChannel = 1;
 constexpr juce::uint8 kClipVelocity = 96;
+
+/// \p channel counts from 1.
+constexpr std::size_t channelNoteIndex(const std::int32_t channel, const std::int32_t note)
+{
+    return static_cast<std::size_t>((channel - 1) * theory::kMidiNoteCount + note);
+}
 
 struct ChordTiming
 {

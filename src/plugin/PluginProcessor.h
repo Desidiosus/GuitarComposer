@@ -15,6 +15,7 @@
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/midi/MidiRecorder.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
@@ -76,6 +77,12 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::TimeSignature songSignature() const;
     theory::Meter songMeter() const { return {.changes = {songSignature()}}; }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
+
+    void startRecording();
+    /// Adds the current take to the recording as one undo step.
+    void stopRecording();
+    bool isRecording() const { return recorder_.isRecording(); }
+    std::vector<analysis::NoteEvent> recordedNotesWithCurrentTake() const;
 
 #if GUITARCOMPOSER_LAB
     void readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const;
@@ -145,6 +152,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
     void changeProject(const std::function<bool(Project&)>& change);
     void collectGarbage();
+    void collectPlayedNotes();
     void checkSongMeter();
     HostTransport readHostPosition();
     HostTransport readDawPosition();
@@ -175,6 +183,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::TimeSignature reportedSignature_{};
     bool previewWasOn_{};
     HeldNotes heldNotes_;
+    MidiRecorder recorder_;
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
@@ -191,6 +200,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::TimedCallback housekeepingTimer_{[this]
                                            {
                                                collectGarbage();
+                                               collectPlayedNotes();
                                                checkSongMeter();
                                            }};
 

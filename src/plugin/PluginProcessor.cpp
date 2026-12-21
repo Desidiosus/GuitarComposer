@@ -2,6 +2,7 @@
 #include "plugin/PluginProcessor.h"
 
 #include "engine/math/FloatCompare.h"
+#include "engine/session/Recording.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/audio/InternalTransport.h"
 #include "plugin/midi/MidiClip.h"
@@ -57,6 +58,7 @@ void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_
     auditionPlayer_.prepare(sampleRate);
     sectionPlayer_.prepare(sampleRate);
     synth_.prepare(sampleRate);
+    recorder_.prepare(sampleRate);
     for (auto* buffer : {&inputMidi_, &sectionMidi_, &auditionMidi_})
     {
         buffer->ensureSize(kMidiBufferBytes);
@@ -77,6 +79,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     const auto transport = readHostPosition();
     heldNotes_.track(midi);
+    recorder_.process(midi, buffer.getNumSamples(), transport.bpm);
     inputMidi_.clear();
     inputMidi_.swapWith(midi);
     sectionMidi_.clear();
@@ -87,6 +90,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         auditionPlayer_.requestStop();
         sectionPlayer_.requestStop();
         heldNotes_.releaseAll();
+        recorder_.endHeldNotes();
         noteMerge_.panic(midi);
         synth_.allNotesOff();
     }
@@ -190,6 +194,48 @@ void GuitarComposerProcessor::collectGarbage()
 {
     auditionPlayer_.collectGarbage();
     sectionPlayer_.collectGarbage();
+}
+
+void GuitarComposerProcessor::startRecording()
+{
+    {
+        const juce::ScopedLock lock(stateLock_);
+        recorder_.start();
+    }
+    notifyListeners();
+}
+
+void GuitarComposerProcessor::stopRecording()
+{
+    changeProject([this](Project& project) { return project.addTake(recorder_.stop()); });
+    notifyListeners();
+}
+
+void GuitarComposerProcessor::collectPlayedNotes()
+{
+    if (!isRecording())
+    {
+        return;
+    }
+    bool changed = false;
+    {
+        const juce::ScopedLock lock(stateLock_);
+        changed = recorder_.collectPlayedNotes();
+    }
+    if (changed)
+    {
+        // The user may save during a take, so the host needs to hear about the notes played after the save.
+        markProjectChanged();
+        notifyListeners();
+    }
+}
+
+std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurrentTake() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    auto notes = project_.session().recordedNotes;
+    session::appendTake(notes, recorder_.currentTake());
+    return notes;
 }
 
 void GuitarComposerProcessor::checkSongMeter()
@@ -491,6 +537,7 @@ PluginState GuitarComposerProcessor::currentState() const
     state.previewSound = previewSound_.load();
     state.instrument = instrument_;
     state.session = project_.session();
+    state.session.recordedNotes = recordedNotesWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSections_;
@@ -505,6 +552,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
 {
     {
         const juce::ScopedLock lock(stateLock_);
+        recorder_.stop();
         instrument_ = std::move(state.instrument);
         project_.reset(std::move(state.session), state.currentSectionId);
         scaleChordType_ = state.scaleChordType;

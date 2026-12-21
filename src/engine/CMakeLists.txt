@@ -33,6 +33,7 @@ add_library(guitarcomposer_engine STATIC
         progression/Unroll.cpp
         progression/Import.cpp
         session/Moods.cpp
+        session/Recording.cpp
         session/SongScale.cpp
         guitar/instrument/Tuning.cpp
         guitar/instrument/TuningCatalogue.cpp

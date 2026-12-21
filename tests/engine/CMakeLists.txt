@@ -31,6 +31,7 @@ add_executable(guitarcomposer_engine_tests
         progression/UnrollTest.cpp
         progression/ImportTest.cpp
         session/MoodsTest.cpp
+        session/RecordingTest.cpp
         session/SongScaleTest.cpp
         theory/chords/NamingTest.cpp
         theory/GoldensTest.cpp

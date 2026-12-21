@@ -60,6 +60,7 @@ juce_add_binary_data(guitarcomposer_data
 target_sources(GuitarComposer PRIVATE
     midi/ClipExport.cpp
     midi/HeldNotes.cpp
+    midi/MidiRecorder.cpp
     midi/MidiClip.cpp
     midi/MidiFileImport.cpp
     midi/SectionClip.cpp

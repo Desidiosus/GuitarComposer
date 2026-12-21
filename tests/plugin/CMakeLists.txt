@@ -12,6 +12,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         audio/SoundingNotesTest.cpp
         midi/ClipExportTest.cpp
         midi/HeldNotesTest.cpp
+        midi/MidiRecorderTest.cpp
         guitar/FretboardLayoutTest.cpp
         guitar/FretboardNotesTest.cpp
         midi/MidiClipTest.cpp
@@ -58,6 +59,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SoundingNotes.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/ClipExport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/HeldNotes.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiRecorder.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/guitar/FretboardNotes.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiClip.cpp

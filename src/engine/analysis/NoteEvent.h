@@ -25,4 +25,9 @@ struct NoteEvent
     }
 };
 
+inline double endBeats(const NoteEvent& note)
+{
+    return note.startBeats + note.durationBeats;
+}
+
 } // namespace guitarcomposer::analysis
