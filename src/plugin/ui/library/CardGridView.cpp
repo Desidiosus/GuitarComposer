@@ -220,15 +220,11 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),
                      juce::Justification::centredLeft, 1, kNarrowestName);
 
-    drawChordDiagram(g, *this, cardDiagramArea(*this, item.bounds, card).toFloat(), card.shape, card.fingering,
-                     {.lines = palette.popupOutline,
-                      .nut = palette.boneNut,
-                      .foreground = palette.secondaryText,
-                      .root = palette.text,
-                      .background = fill,
-                      .mirrored = mirrored_,
-                      .positionVisible = isPositionVisible(card),
-                      .rootStrings = card.rootStrings});
+    auto style = diagramStyle(palette, fill);
+    style.mirrored = mirrored_;
+    style.positionVisible = isPositionVisible(card);
+    style.rootStrings = card.rootStrings;
+    drawChordDiagram(g, *this, cardDiagramArea(*this, item.bounds, card).toFloat(), card.shape, card.fingering, style);
 }
 
 std::optional<CardGridView::Target> CardGridView::targetAt(const juce::Point<std::int32_t> position) const

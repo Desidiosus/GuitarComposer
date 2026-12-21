@@ -268,6 +268,18 @@ void drawFingers(juce::Graphics& g, const juce::Component& component, const Diag
 
 } // namespace
 
+DiagramStyle diagramStyle(const Palette& palette, const juce::Colour background)
+{
+    return {.lines = palette.popupOutline,
+            .nut = palette.boneNut,
+            .foreground = palette.secondaryText,
+            .root = palette.text,
+            .background = background,
+            .mirrored = false,
+            .positionVisible = true,
+            .rootStrings = {}};
+}
+
 float chordDiagramHeight(const juce::Component& component, const float width, const guitar::Shape& shape,
                          const bool positionVisible)
 {

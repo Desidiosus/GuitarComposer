@@ -11,6 +11,8 @@
 namespace guitarcomposer::plugin
 {
 
+struct Palette;
+
 struct DiagramStyle
 {
     juce::Colour lines;
@@ -22,6 +24,8 @@ struct DiagramStyle
     bool positionVisible = true;
     std::span<const std::int32_t> rootStrings;
 };
+
+DiagramStyle diagramStyle(const Palette& palette, juce::Colour background);
 
 float chordDiagramHeight(const juce::Component& component, float width, const guitar::Shape& shape,
                          bool positionVisible);
