@@ -234,6 +234,11 @@ bool isFull(const session::Section& section, const theory::Meter& songMeter)
     return beatsLeft(section, songMeter) <= 0.0;
 }
 
+bool isPastMaxLength(const session::Section& section, const theory::Meter& songMeter)
+{
+    return section.lengthBeats() > maxLengthInBeats(section, songMeter) + theory::kBeatTolerance;
+}
+
 bool canLengthenBy(const session::Section& section, const double beats, const theory::Meter& songMeter)
 {
     return beats < beatsLeft(section, songMeter) + theory::kBeatTolerance;

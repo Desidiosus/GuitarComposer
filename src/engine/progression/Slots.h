@@ -20,6 +20,7 @@ bool isValidSlotLength(double lengthBeats);
 double maxLengthInBeats(const session::Section& section, const theory::Meter& songMeter);
 double beatsLeft(const session::Section& section, const theory::Meter& songMeter);
 bool isFull(const session::Section& section, const theory::Meter& songMeter);
+bool isPastMaxLength(const session::Section& section, const theory::Meter& songMeter);
 /// Zero or negative \p beats always fit, even when the section is already too long.
 bool canLengthenBy(const session::Section& section, double beats, const theory::Meter& songMeter);
 bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);

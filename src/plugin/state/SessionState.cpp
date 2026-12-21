@@ -275,7 +275,7 @@ RestoredSlots restoreSlots(const juce::ValueTree& section, const theory::Catalog
     std::size_t savedIndex = 0;
     for (const auto& saved : childrenOfType(section, sessionIds::kSlot))
     {
-        if (auto slot = savedIndex < progression::kMaxSlotsPerSection ? restoreSlot(saved, catalogue) : std::nullopt)
+        if (auto slot = restoreSlot(saved, catalogue))
         {
             restored.slots.push_back(*std::move(slot));
         }

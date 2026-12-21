@@ -108,6 +108,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
                                            RowDrop drop, bool copying);
     void dropChip(RowDrop drop);
     void reportLeftOut(std::size_t leftOut);
+    void reportSectionPastMaxLength();
     void showProblem(const juce::String& message);
 
     GuitarComposerProcessor& processor_;
@@ -136,6 +137,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     std::vector<session::SectionId> selectedSections_;
     std::optional<ScrolledSlot> scrolledSlot_;
     std::optional<session::Section> resizedFrom_;
+    std::optional<session::SectionId> sectionReportedPastMaxLength_;
 };
 
 } // namespace guitarcomposer::plugin

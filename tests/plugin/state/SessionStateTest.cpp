@@ -331,15 +331,16 @@ TEST_CASE("a session with no readable sections gets one empty section", "[sessio
     CHECK(restored(tree) == Session{});
 }
 
-TEST_CASE("loading keeps the first 64 sections and the first 64 slots of each", "[session-state]")
+TEST_CASE("loading keeps the first 64 sections and every chord in them", "[session-state]")
 {
-    const Section full{.name = "Verse", .slots = std::vector(kMaxSlotsPerSection + 1, slot("Em", kCommonTimeBarBeats))};
-    const auto tree = sessionTree(Session{.sections = std::vector(kMaxSections + 1, full)});
+    constexpr std::size_t kTooManySlots = kBarsInFullSection + 1;
+    const Section tooLong{.name = "Verse", .slots = std::vector(kTooManySlots, slot("Em", kCommonTimeBarBeats))};
+    const auto tree = sessionTree(Session{.sections = std::vector(kMaxSections + 1, tooLong)});
 
     const auto [scale, sections] = restored(tree);
 
     CHECK(sections.size() == kMaxSections);
-    CHECK(sections.back().slots.size() == kMaxSlotsPerSection);
+    CHECK(sections.back().slots.size() == kTooManySlots);
 }
 
 TEST_CASE("a saved name longer than the limit loads truncated", "[session-state]")

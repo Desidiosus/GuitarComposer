@@ -24,7 +24,6 @@ struct ChordSlot
     }
 };
 
-inline constexpr std::size_t kMaxSlotsPerSection = 64;
 inline constexpr std::int32_t kMaxBarsPerSection = 64;
 inline constexpr double kMaxSlotBeats = 256.0;
 inline constexpr std::int32_t kMinPassCount = 2;

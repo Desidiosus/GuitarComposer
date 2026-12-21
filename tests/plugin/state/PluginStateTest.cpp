@@ -202,6 +202,17 @@ TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[s
     CHECK(restored.internalSignature == kSevenEight);
 }
 
+TEST_CASE("a section past bar 64 in the song's time signature opens with every chord", "[state]")
+{
+    PluginState state;
+    state.followHost = false;
+    state.internalSignature = kSevenEight;
+    state.session.sections.front().slots.assign(testdata::kBarsInFullSection + 1,
+                                                testdata::slot("Em", testdata::kCommonTimeBarBeats));
+
+    CHECK(testdata::restoredFrom(*stateXml(state)).session == state.session);
+}
+
 TEST_CASE("default transport settings save no attributes", "[state]")
 {
     const auto xml = stateXml(PluginState{});

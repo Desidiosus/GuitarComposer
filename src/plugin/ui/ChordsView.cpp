@@ -2,6 +2,7 @@
 #include "plugin/ui/ChordsView.h"
 
 #include "engine/progression/Repeat.h"
+#include "engine/progression/Slots.h"
 #include "engine/progression/Unroll.h"
 #include "engine/session/Moods.h"
 #include "engine/session/SongScale.h"
@@ -17,6 +18,7 @@
 #include "plugin/ui/Theme.h"
 
 #include <array>
+#include <format>
 #include <optional>
 #include <string_view>
 #include <type_traits>
@@ -60,6 +62,12 @@ constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
 constexpr auto kSectionFullNothingChanged = "The section is full, so nothing was changed.";
 constexpr std::int32_t kProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
+
+juce::String sectionPastMaxLengthMessage()
+{
+    return std::format("This section is longer than {} bars, so no more chords can be added.",
+                       progression::kMaxBarsPerSection);
+}
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const session::Section& section,
                             const theory::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
@@ -824,6 +832,7 @@ void ChordsView::refresh()
     scaleChoices_.setState(*state_);
     showSelectedChord();
     resized();
+    reportSectionPastMaxLength();
 }
 
 void ChordsView::keepSectionChoices(ChordsViewState& state)
@@ -836,6 +845,20 @@ void ChordsView::showProblem(const juce::String& message)
 {
     problemPopup_.showWithoutArrow(editor_, message);
     problemTimeout_.startTimer(kProblemDisplayMs);
+}
+
+void ChordsView::reportSectionPastMaxLength()
+{
+    if (!progression::isPastMaxLength(currentSectionIn(*state_->session), state_->songMeter))
+    {
+        sectionReportedPastMaxLength_.reset();
+        return;
+    }
+    if (sectionReportedPastMaxLength_ != state_->currentSection)
+    {
+        sectionReportedPastMaxLength_ = state_->currentSection;
+        showProblem(sectionPastMaxLengthMessage());
+    }
 }
 
 void ChordsView::reportLeftOut(const std::size_t leftOut)

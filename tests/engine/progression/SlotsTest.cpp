@@ -1119,6 +1119,8 @@ TEST_CASE("a section past bar 64 after a time signature change keeps its chords"
     auto section = oneBarChords(kBarsInFullSection);
     const auto original = section;
 
+    CHECK_FALSE(isPastMaxLength(section, kCommonTime));
+    CHECK(isPastMaxLength(section, kTwoFour));
     CHECK(isFull(section, kTwoFour));
     CHECK_FALSE(insertRest(section, 0, kTwoFour));
     resizeSlot(section, 0, kTwoBars, kQuarterNote, kTwoFour);
