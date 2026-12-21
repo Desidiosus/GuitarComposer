@@ -30,7 +30,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     lookAndFeel_.setLook(applied_);
 
     addAndMakeVisible(topBar_);
-    addView(sketchView_, "Sketch", "Write a song's chords section by section.");
+    addView(sketchView_, "Chords", "Write a song's chords section by section.");
     addView(chordLibraryView_, "Chord library", "Mark the chord shapes you can play.");
 #if GUITARCOMPOSER_LAB
     addView(labView_, "Lab", "Developer tools for trying out the engine.");
