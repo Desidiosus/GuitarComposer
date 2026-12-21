@@ -658,13 +658,23 @@ TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]
 {
     const auto layout = middleBarsRepeated();
 
-    checkSpan(repeatCountSpan(layout, kCountWidth), 3 * kBarWidth + kSignWidth + (kSignWidth - kCountWidth) / 2,
-              kCountWidth);
+    checkSpan(repeatCountSpan(layout, kCountWidth, kCountWidth),
+              3 * kBarWidth + kSignWidth + (kSignWidth - kCountWidth) / 2, kCountWidth);
+}
+
+TEST_CASE("a wide repeat count grows left to keep clear of the next bar number", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const float maxRightOffset = 4.0f;
+    const float wideCount = 2 * kCountWidth;
+
+    checkSpan(repeatCountSpan(layout, wideCount, maxRightOffset),
+              3 * kBarWidth + 2 * kSignWidth + maxRightOffset - wideCount, wideCount);
 }
 
 TEST_CASE("a section without a repeat has no repeat count", "[chord-row-layout]")
 {
-    CHECK_FALSE(repeatCountSpan(layoutOf(fourChords()), kCountWidth).has_value());
+    CHECK_FALSE(repeatCountSpan(layoutOf(fourChords()), kCountWidth, kCountWidth).has_value());
 }
 
 TEST_CASE("the mouse on a repeat sign hits the sign before a chord's edge", "[chord-row-layout]")

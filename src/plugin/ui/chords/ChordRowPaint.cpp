@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace guitarcomposer::plugin
 {
@@ -21,7 +22,6 @@ constexpr float kEndLineWidth = 2.0f;
 constexpr std::int32_t kAddBlockButtonPlusSize = 11;
 constexpr float kInsertButtonPlusSize = 8.0f;
 constexpr float kPlusLineWidth = 1.5f;
-constexpr float kRulerTextInset = 5.0f;
 constexpr float kPlusButtonFillAlpha = 0.35f;
 constexpr float kHoveredPlusButtonFillAlpha = 0.6f;
 constexpr float kFadedFillMix = 0.4f;
@@ -374,6 +374,15 @@ void ChordRow::paintRuler(juce::Graphics& g) const
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
     const auto insertButton = insertButtonBounds();
+    const auto repeatCountArea =
+        repeatCount_.isVisible()
+            ? std::optional(repeatCount_.getBounds().toFloat().expanded(kRepeatCountBarNumberGap, 0.0f))
+            : std::nullopt;
+    const auto isCovered = [&insertButton, &repeatCountArea](const juce::Rectangle<float> text)
+    {
+        return (insertButton && insertButton->intersects(text)) ||
+               (repeatCountArea && repeatCountArea->intersects(text));
+    };
     for (const auto clip = g.getClipBounds().toFloat();
          const auto& [x, barNumber] :
          linesBetween(paintedLayout(), clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
@@ -384,7 +393,7 @@ void ChordRow::paintRuler(juce::Graphics& g) const
         }
         const auto number = juce::String(*barNumber);
         const auto area = ruler.withX(x + kRulerTextInset).withWidth(numberWidth);
-        if (insertButton && insertButton->intersects(area.withWidth(static_cast<float>(textWidth(font, number)))))
+        if (isCovered(area.withWidth(static_cast<float>(textWidth(font, number)))))
         {
             continue;
         }

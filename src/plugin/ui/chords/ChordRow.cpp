@@ -917,7 +917,8 @@ std::optional<juce::Rectangle<std::int32_t>> ChordRow::repeatCountBounds() const
     {
         return std::nullopt;
     }
-    auto span = repeatCountSpan(paintedLayout(), static_cast<float>(repeatCount_.preferredWidth()));
+    auto span = repeatCountSpan(paintedLayout(), static_cast<float>(repeatCount_.preferredWidth()),
+                                kRulerTextInset - kRepeatCountBarNumberGap);
     if (!span)
     {
         return std::nullopt;

@@ -268,14 +268,17 @@ std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout)
     return static_cast<std::size_t>(end - layout.signs.begin());
 }
 
-std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, const float countWidth)
+std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, const float countWidth, const float maxRightOffset)
 {
     const auto end = endSignPosition(layout);
     if (!end)
     {
         return std::nullopt;
     }
-    return RowSpan{.left = layout.signs[*end].left + (layout.signWidth - countWidth) / 2, .width = countWidth};
+    const float endLeft = layout.signs[*end].left;
+    const float centredLeft = endLeft + (layout.signWidth - countWidth) / 2;
+    const float maxLeft = endLeft + layout.signWidth + maxRightOffset - countWidth;
+    return RowSpan{.left = std::min(centredLeft, maxLeft), .width = countWidth};
 }
 
 RowDrop insertDropAt(const ChordRowLayout& layout, const float x)

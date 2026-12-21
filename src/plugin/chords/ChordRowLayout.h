@@ -133,7 +133,8 @@ std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float hi
 std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
 /// The end sign's position in ChordRowLayout::signs.
 std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout);
-std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth);
+/// The count ends at most \p maxRightOffset past the end sign's area, so a wide count grows to the left.
+std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth, float maxRightOffset);
 /// A drop on a sign's area goes outside the repeat.
 /// A drop on a chord's edge next to a sign goes on that chord's side.
 RowDrop insertDropAt(const ChordRowLayout& layout, float x);
