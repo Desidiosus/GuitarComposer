@@ -2,6 +2,8 @@
 #pragma once
 
 #include "engine/guitar/ChordLibrary.h"
+#include "plugin/ui/Hint.h"
+#include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/library/CardGridLayout.h"
 
 #include <cstddef>
@@ -14,20 +16,30 @@
 namespace guitarcomposer::plugin
 {
 
+struct CardMarks
+{
+    std::optional<std::size_t> ringedCard;
+    std::optional<std::size_t> outlinedCard;
+};
+
 class CardGridView final : public juce::Component
 {
   public:
     struct Callbacks
     {
-        std::function<void(const guitar::LibraryCard&)> onPlay;
+        std::function<void(const guitar::LibraryCard&)> onClick;
+        /// Leave empty for cards without the star.
         std::function<void(const guitar::LibraryCard&)> onToggleKnown;
     };
 
-    explicit CardGridView(Callbacks callbacks);
+    /// The label of \p clickHint names the cards without a name.
+    CardGridView(Callbacks callbacks, Hint clickHint);
 
     void setCards(std::vector<guitar::LibraryCard> cards, bool withHeadings, bool mirrored);
+    void setMarks(const CardMarks& marks);
+    [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> cardBounds(std::size_t card) const;
     void setWaitingForCards(bool waiting);
-    void layOut(std::int32_t width);
+    void layOut(const juce::Viewport& viewport);
 
     void paint(juce::Graphics& g) override;
     void moved() override;
@@ -53,6 +65,7 @@ class CardGridView final : public juce::Component
     };
 
     [[nodiscard]] bool isNoMatchVisible() const;
+    [[nodiscard]] bool isStarVisible() const;
     [[nodiscard]] static CardGroups cardGroups(const std::vector<guitar::LibraryCard>& cards, bool byCategory);
     [[nodiscard]] std::int32_t tallestCardHeight(std::int32_t cardWidth) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
@@ -63,8 +76,12 @@ class CardGridView final : public juce::Component
     void paintNoMatch(juce::Graphics& g) const;
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;
+    void paintCardBorder(juce::Graphics& g, std::size_t card, juce::Rectangle<float> frame,
+                         const PixelGrid& pixels) const;
 
     Callbacks callbacks_;
+    Hint clickHint_;
+    CardMarks marks_;
     std::vector<guitar::LibraryCard> cards_;
     CardGroups groups_;
     bool mirrored_ = false;

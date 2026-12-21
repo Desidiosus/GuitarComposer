@@ -15,8 +15,9 @@ namespace guitarcomposer::plugin
 
 ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     : processor_(processor), filters_([this](const guitar::LibraryFilter& filter) { filterChanged(filter); }),
-      grid_({.onPlay = [this](const guitar::LibraryCard& card) { play(card); },
-             .onToggleKnown = [this](const guitar::LibraryCard& card) { toggleKnown(card); }})
+      grid_({.onClick = [this](const guitar::LibraryCard& card) { play(card); },
+             .onToggleKnown = [this](const guitar::LibraryCard& card) { toggleKnown(card); }},
+            {.label = {}, .text = "Click to hear this shape."})
 {
     addAndMakeVisible(filters_);
     viewport_.setViewedComponent(&grid_, false);
@@ -162,7 +163,7 @@ void ChordLibraryView::updateCards()
 
 void ChordLibraryView::layOutGrid()
 {
-    grid_.layOut(viewport_.getWidth() - viewport_.getScrollBarThickness() - Metrics::kGap);
+    grid_.layOut(viewport_);
 }
 
 void ChordLibraryView::play(const guitar::LibraryCard& card) const

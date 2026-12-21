@@ -28,6 +28,7 @@ struct Metrics
     static constexpr float kControlRadius = 4.0f;
     static constexpr float kOutlineWidth = 1.0f;
     static constexpr float kSelectionRingWidth = 2.0f;
+    static constexpr float kOutlinedCardLineWidth = 1.5f;
     static constexpr float kDragBorderWidth = 2.0f;
     static constexpr std::int32_t kTabPadding = 13;
     static constexpr float kTabUnderlineHeight = 2.0f;
