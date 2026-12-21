@@ -20,6 +20,11 @@ std::function<void(Session&)> withChord(const std::string_view symbol)
     return [symbol](Session& session) { session.sections.front().slots.push_back(slot(symbol, kCommonTimeBarBeats)); };
 }
 
+void removeLastChord(Session& session)
+{
+    session.sections.front().slots.pop_back();
+}
+
 Session sessionWith(const std::string_view symbol)
 {
     Session session;
@@ -259,4 +264,158 @@ TEST_CASE("an undo of a key change reports no section", "[history]")
 
     REQUIRE(undone);
     CHECK_FALSE(undone->section.has_value());
+}
+
+TEST_CASE("a kept pending edit becomes one step however many edits it holds", "[history]")
+{
+    History history;
+
+    history.applyPendingEdit("Change chord shape", withChord("Em"));
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.hasPendingEdit());
+    CHECK(history.keepPendingEdit());
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.stepNames().undo == "Change chord shape");
+    REQUIRE(history.undo());
+    CHECK(history.session() == Session{});
+}
+
+TEST_CASE("a pending edit back at the original ends", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    history.edit("Insert chord", withChord("G"));
+    history.undo();
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.applyPendingEdit("Change chord shape", removeLastChord));
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == sessionWith("Em"));
+    CHECK(history.stepNames().undo == "Insert chord");
+    CHECK(history.stepNames().redo == "Insert chord");
+}
+
+TEST_CASE("a cancelled pending edit brings back the session from before it", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.cancelPendingEdit());
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == sessionWith("Em"));
+    CHECK(history.stepNames().undo == "Insert chord");
+}
+
+TEST_CASE("another edit cancels the pending edit and becomes its own step", "[history]")
+{
+    History history;
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.edit("Insert chord", withChord("Em")));
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == sessionWith("Em"));
+    CHECK(history.stepNames().undo == "Insert chord");
+    REQUIRE(history.undo());
+    CHECK(history.session() == Session{});
+}
+
+TEST_CASE("undo and redo during a pending edit only cancel it", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    history.edit("Insert chord", withChord("G"));
+    history.undo();
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.undo());
+    CHECK(history.session() == sessionWith("Em"));
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+    CHECK(history.redo());
+    CHECK(history.session() == sessionWith("Em"));
+    CHECK(history.stepNames().redo == "Insert chord");
+}
+
+TEST_CASE("undo is named after the pending edit while it is pending", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+    history.edit("Insert chord", withChord("G"));
+    history.undo();
+
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.stepNames().undo == "Change chord shape");
+    CHECK_FALSE(history.stepNames().redo.has_value());
+}
+
+TEST_CASE("an edit that changes nothing leaves no pending edit", "[history]")
+{
+    History history;
+
+    CHECK_FALSE(history.applyPendingEdit("Change chord shape", [](Session&) {}));
+
+    CHECK_FALSE(history.hasPendingEdit());
+}
+
+TEST_CASE("another edit that changes nothing still cancels the pending edit", "[history]")
+{
+    History history;
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.edit("Insert chord", [](Session&) {}));
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == Session{});
+    CHECK_FALSE(history.stepNames().undo.has_value());
+}
+
+TEST_CASE("a pending edit is ignored during a transaction", "[history]")
+{
+    History history;
+    history.beginTransaction("Resize chord");
+
+    CHECK_FALSE(history.applyPendingEdit("Change chord shape", withChord("C")));
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == Session{});
+}
+
+TEST_CASE("a transaction during a pending edit cancels it", "[history]")
+{
+    History history;
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    history.beginTransaction("Resize chord");
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK(history.session() == Session{});
+}
+
+TEST_CASE("the session without the pending edit holds what was there before it", "[history]")
+{
+    History history;
+    history.edit("Insert chord", withChord("Em"));
+
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    CHECK(history.sessionWithoutPendingEdit() == sessionWith("Em"));
+    history.keepPendingEdit();
+    CHECK(history.sessionWithoutPendingEdit() == history.session());
+}
+
+TEST_CASE("resetting the session drops the pending edit", "[history]")
+{
+    History history;
+    history.applyPendingEdit("Change chord shape", withChord("C"));
+
+    history.reset(sessionWith("G"));
+
+    CHECK_FALSE(history.hasPendingEdit());
+    CHECK_FALSE(history.keepPendingEdit());
+    CHECK(history.session() == sessionWith("G"));
 }
