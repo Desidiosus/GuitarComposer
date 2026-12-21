@@ -29,7 +29,6 @@ class ConfirmPopup final : public ModalPopup
 
     void paint(juce::Graphics& g) override;
     void resized() override;
-    void parentSizeChanged() override;
 
   private:
     struct Layout

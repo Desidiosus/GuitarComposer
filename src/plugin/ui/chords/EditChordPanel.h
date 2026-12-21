@@ -7,6 +7,7 @@
 #include "engine/theory/chords/Chord.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/chords/ShapeList.h"
+#include "plugin/ui/chords/ShapesPopup.h"
 #include "plugin/ui/components/StepperField.h"
 #include "plugin/ui/components/WordButton.h"
 
@@ -16,6 +17,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -67,6 +69,10 @@ class EditChordPanel final : public juce::Component
     [[nodiscard]] std::optional<DisplayedShape> displayedShape() const;
     [[nodiscard]] bool isShapeListEmpty() const;
     void step(std::int32_t change) const;
+    void applyPendingShape(const guitar::Shape& shape) const;
+    void openShapesPopup();
+    [[nodiscard]] std::vector<std::int32_t> rootStringsOf(const guitar::Shape& shape) const;
+    [[nodiscard]] ShapesPopup::Model shapesPopupModel() const;
     void updateDisplay();
     [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> contentArea() const;
@@ -86,6 +92,7 @@ class EditChordPanel final : public juce::Component
     WordButton cancel_;
     WordButton keep_;
     StepperField stepper_;
+    ShapesPopup shapesPopup_;
     LatestRequest latestListRequest_;
     EngineWorker worker_;
 };

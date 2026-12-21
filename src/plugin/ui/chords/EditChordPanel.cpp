@@ -2,6 +2,7 @@
 #include "plugin/ui/chords/EditChordPanel.h"
 
 #include "engine/guitar/ChordShapes.h"
+#include "engine/theory/chords/Naming.h"
 #include "plugin/chords/SteppedIndex.h"
 #include "plugin/guitar/CommonShapeLists.h"
 #include "plugin/ui/Depth.h"
@@ -29,6 +30,7 @@ constexpr auto kCancelLabel = "Cancel";
 constexpr auto kKeepLabel = "Keep";
 constexpr auto kNoShapesText = "No shapes fit this chord on this tuning.";
 constexpr auto kStepHint = "Step through the shapes to try them.";
+constexpr auto kCountHint = "Click to see all the shapes.";
 constexpr auto kPreviousHint = "Try the previous shape.";
 constexpr auto kNextHint = "Try the next shape.";
 constexpr auto kCloseHint = "Stop editing the chord.";
@@ -48,10 +50,13 @@ EditChordPanel::EditChordPanel(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), close_(kCloseLabel, WordButtonStyle::Raised, closeIcon()),
       cancel_(kCancelLabel, WordButtonStyle::Outlined, closeIcon()),
       keep_(kKeepLabel, WordButtonStyle::Raised, checkIcon()),
-      stepper_("shape", {.onStep = [this](const std::int32_t change) { step(change); }, .onTextClick = {}},
-               {.text = {.label = kTitle, .text = kStepHint},
-                .previous = {.label = kTitle, .text = kPreviousHint},
-                .next = {.label = kTitle, .text = kNextHint}})
+      stepper_(
+          "shape",
+          {.onStep = [this](const std::int32_t change) { step(change); }, .onTextClick = [this] { openShapesPopup(); }},
+          {.text = {.label = kTitle, .text = kCountHint},
+           .previous = {.label = kTitle, .text = kPreviousHint},
+           .next = {.label = kTitle, .text = kNextHint}}),
+      shapesPopup_({.onPick = [this](const guitar::Shape& shape) { applyPendingShape(shape); }}, kTitle)
 {
     close_.onClick = [this] { callbacks_.onClose(); };
     cancel_.onClick = [this] { callbacks_.onCancel(); };
@@ -150,8 +155,51 @@ void EditChordPanel::step(const std::int32_t change) const
         return;
     }
     const auto& shapes = shapes_.list()->shapes;
-    const auto stepped = steppedIndex(displayedShapeIndex_, change, shapes.size());
-    callbacks_.onShapeChange(progression::withShape(chord_->name, shapes[stepped].shape, chord_->context.profile));
+    applyPendingShape(shapes[steppedIndex(displayedShapeIndex_, change, shapes.size())].shape);
+}
+
+void EditChordPanel::applyPendingShape(const guitar::Shape& shape) const
+{
+    callbacks_.onShapeChange(progression::withShape(chord_->name, shape, chord_->context.profile));
+}
+
+std::vector<std::int32_t> EditChordPanel::rootStringsOf(const guitar::Shape& shape) const
+{
+    return shape.stringsPlaying(chord_->name.root().pitchClass(), chord_->context.profile);
+}
+
+void EditChordPanel::openShapesPopup()
+{
+    if (hasShapes())
+    {
+        shapesPopup_.setModel(shapesPopupModel());
+        shapesPopup_.open(*this);
+    }
+}
+
+ShapesPopup::Model EditChordPanel::shapesPopupModel() const
+{
+    const auto& context = chord_->context;
+    const auto chordNameText = [&context](const theory::Chord& chord)
+    { return theory::describeChord(chord, *context.catalogue, context.options).text; };
+    std::vector<guitar::LibraryCard> cards;
+    cards.reserve(shapes_.list()->shapes.size());
+    for (const auto& listed : shapes_.list()->shapes)
+    {
+        const auto inversion = inversionOf(chord_->name, listed.shape, context.profile);
+        cards.push_back({.shape = listed.shape,
+                         .fingering = listed.fingering,
+                         .category = guitar::ShapeCategory::Generated,
+                         .name = inversion ? chordNameText(*inversion) : std::string(),
+                         .rootStrings = rootStringsOf(listed.shape),
+                         .moved = false,
+                         .known = false});
+    }
+    return {
+        .title = textOf(chordNameText(chord_->name.withoutInversion())) + " shapes",
+        .cards = std::move(cards),
+        .marks = {.ringedCard = displayedShapeIndex_, .outlinedCard = shapes_.list()->indexOf(shapes_.originalShape())},
+        .mirrored = chord_->mirrored};
 }
 
 void EditChordPanel::updateDisplay()
@@ -169,6 +217,14 @@ void EditChordPanel::updateDisplay()
     if (chord_)
     {
         setHint(*this, {.label = textOf(chord_->nameText), .text = kStepHint});
+    }
+    if (!hasShapes())
+    {
+        shapesPopup_.close();
+    }
+    else if (shapesPopup_.isVisible())
+    {
+        shapesPopup_.setModel(shapesPopupModel());
     }
     resized();
     repaint();
@@ -280,7 +336,7 @@ void EditChordPanel::paint(juce::Graphics& g)
     paintRaisedSurface(g, palette, stepperBar);
     if (const auto& shape = displayedShape_)
     {
-        const auto rootStrings = shape->shape.stringsPlaying(chord_->name.root().pitchClass(), chord_->context.profile);
+        const auto rootStrings = rootStringsOf(shape->shape);
         auto style = diagramStyle(palette, palette.background);
         style.mirrored = chord_->mirrored;
         style.rootStrings = rootStrings;

@@ -44,6 +44,7 @@ class EditedChordShapes
     void setList(ShapeList list);
     /// Null while the chord's list is being made.
     [[nodiscard]] const ShapeList* list() const;
+    [[nodiscard]] const std::optional<guitar::Shape>& originalShape() const;
 
   private:
     [[nodiscard]] bool listStartsWithReplacedShape(const ShapeListRequest& wantedRequest) const;
@@ -58,5 +59,9 @@ progression::Chord originalIfSameShape(const progression::Chord& edited, const p
                                        const guitar::Profile& fretboard);
 
 std::string shapeCountText(std::optional<std::size_t> index, std::size_t count);
+
+/// The chord named after the bass of \p shape, when that bass is another note of \p chord.
+std::optional<theory::Chord> inversionOf(const theory::Chord& chord, const guitar::Shape& shape,
+                                         const guitar::Profile& fretboard);
 
 } // namespace guitarcomposer::plugin

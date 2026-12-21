@@ -26,14 +26,6 @@ ConfirmPopup::ConfirmPopup()
     addAndMakeVisible(cancel_);
 }
 
-void ConfirmPopup::parentSizeChanged()
-{
-    if (isVisible())
-    {
-        setBounds(getParentComponent()->getLocalBounds());
-    }
-}
-
 void ConfirmPopup::confirm()
 {
     const auto confirmed = std::move(onConfirm_);
@@ -46,17 +38,11 @@ void ConfirmPopup::confirm()
 
 void ConfirmPopup::show(const Component& anchor, Confirmation confirmation, std::function<void()> onConfirm)
 {
-    auto& host = popupHostOf(anchor);
     message_ = std::move(confirmation.message);
     action_.setButtonText(confirmation.action);
     setChoice(confirmation.choice);
     onConfirm_ = std::move(onConfirm);
-    if (getParentComponent() != &host)
-    {
-        host.addChildComponent(this);
-    }
-    setBounds(host.getLocalBounds());
-    showOnTop();
+    showOverWindowOf(anchor);
     resized();
     repaint();
 }

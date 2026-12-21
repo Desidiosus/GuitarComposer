@@ -68,6 +68,11 @@ const ShapeList* EditedChordShapes::list() const
     return list_ && !waitingForList_ ? &*list_ : nullptr;
 }
 
+const std::optional<guitar::Shape>& EditedChordShapes::originalShape() const
+{
+    return originalShape_;
+}
+
 // The original can have another name or no saved shape, so all of it comes back with its shape.
 progression::Chord originalIfSameShape(const progression::Chord& edited, const progression::Chord& original,
                                        const guitar::Profile& fretboard)
@@ -83,6 +88,17 @@ std::string shapeCountText(const std::optional<std::size_t> index, const std::si
         return std::to_string(count) + (count == 1 ? " shape" : " shapes");
     }
     return std::to_string(*index + 1) + " of " + std::to_string(count);
+}
+
+std::optional<theory::Chord> inversionOf(const theory::Chord& chord, const guitar::Shape& shape,
+                                         const guitar::Profile& fretboard)
+{
+    auto named = progression::withShape(chord, shape, fretboard).name;
+    if (!named || *named == chord.withoutInversion())
+    {
+        return std::nullopt;
+    }
+    return named;
 }
 
 } // namespace guitarcomposer::plugin

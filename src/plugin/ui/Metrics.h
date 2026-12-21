@@ -233,6 +233,10 @@ struct Metrics
     static constexpr float kEditedChordNameFontSize = 17.0f;
     static constexpr std::int32_t kShapeStepperWidth = 138;
     static constexpr std::int32_t kStepperBarPadding = 4;
+    static constexpr float kShapesPopupWindowFraction = 0.86f;
+    static constexpr std::int32_t kShapesPopupMaxWidth = 1088;
+    static constexpr std::int32_t kShapesPopupHeaderHeight = 30;
+    static constexpr std::int32_t kShapesPopupFooterPadding = 8;
 };
 
 } // namespace guitarcomposer::plugin

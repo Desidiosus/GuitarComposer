@@ -37,6 +37,7 @@ class CardGridView final : public juce::Component
 
     void setCards(std::vector<guitar::LibraryCard> cards, bool withHeadings, bool mirrored);
     void setMarks(const CardMarks& marks);
+    [[nodiscard]] const CardMarks& marks() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> cardBounds(std::size_t card) const;
     void setWaitingForCards(bool waiting);
     void layOut(const juce::Viewport& viewport);

@@ -135,6 +135,11 @@ void CardGridView::setMarks(const CardMarks& marks)
     marks_ = marks;
 }
 
+const CardMarks& CardGridView::marks() const
+{
+    return marks_;
+}
+
 std::optional<juce::Rectangle<std::int32_t>> CardGridView::cardBounds(const std::size_t card) const
 {
     const auto found = std::ranges::find(grid_.items, std::optional(card), &GridItem::card);

@@ -23,6 +23,7 @@ const guitar::Shape kOpenC{{guitar::kMutedString, 3, 2, 0, 1, 0}};
 const guitar::Shape kOpenAm{{guitar::kMutedString, 0, 2, 2, 1, 0}};
 const guitar::Shape kOpenCOverE{{0, 3, 2, 0, 1, 0}};
 const guitar::Shape kOpenCWithoutTopString{{guitar::kMutedString, 3, 2, 0, 1, guitar::kMutedString}};
+const guitar::Shape kOpenCOverD{{guitar::kMutedString, guitar::kMutedString, 0, 0, 1, 0}};
 
 ShapeListRequest requestForC()
 {
@@ -202,6 +203,17 @@ TEST_CASE("keeping or cancelling a pending shape keeps the list", "[shape-list]"
     CHECK(shapes.list() != nullptr);
 }
 
+TEST_CASE("a pending shape becomes the original shape once kept", "[shape-list]")
+{
+    auto shapes = shapesOfC();
+
+    shapes.setChord(requestForCOverE(), true);
+    CHECK(shapes.originalShape() == kOpenC);
+
+    shapes.setChord(requestForCOverE(), false);
+    CHECK(shapes.originalShape() == kOpenCOverE);
+}
+
 TEST_CASE("cancelling after keeping another shape keeps the list", "[shape-list]")
 {
     auto shapes = shapesOfCWithoutTopString();
@@ -275,4 +287,21 @@ TEST_CASE("another shape replaces the original chord", "[shape-list]")
     const auto inversion = progression::withShape(chordOf("C"), kOpenCOverE, fretboard);
 
     CHECK(originalIfSameShape(inversion, original, fretboard) == inversion);
+}
+
+TEST_CASE("a shape with another chord note in the bass is an inversion", "[shape-list]")
+{
+    CHECK(inversionOf(chordOf("C"), kOpenCOverE, {}) == chordOf("C/E"));
+    CHECK(inversionOf(chordOf("C/E"), kOpenCOverE, {}) == chordOf("C/E"));
+}
+
+TEST_CASE("a shape with the root in the bass is no inversion", "[shape-list]")
+{
+    CHECK_FALSE(inversionOf(chordOf("C"), kOpenC, {}));
+    CHECK_FALSE(inversionOf(chordOf("C/E"), kOpenC, {}));
+}
+
+TEST_CASE("a shape with a bass from outside the chord is no inversion", "[shape-list]")
+{
+    CHECK_FALSE(inversionOf(chordOf("C/D"), kOpenCOverD, {}));
 }

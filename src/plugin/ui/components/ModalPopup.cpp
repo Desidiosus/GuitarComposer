@@ -19,6 +19,18 @@ void ModalPopup::showOnTop()
     grabKeyboardFocus();
 }
 
+void ModalPopup::showOverWindowOf(const Component& anchor)
+{
+    auto& host = popupHostOf(anchor);
+    if (getParentComponent() != &host)
+    {
+        host.addChildComponent(this);
+    }
+    coversWindow_ = true;
+    setBounds(host.getLocalBounds());
+    showOnTop();
+}
+
 void ModalPopup::moveFocusIntoDialog(const bool forwards)
 {
     if (const auto controls = createKeyboardFocusTraverser()->getAllComponents(this); !controls.empty())
@@ -30,6 +42,14 @@ void ModalPopup::moveFocusIntoDialog(const bool forwards)
 void ModalPopup::close()
 {
     setVisible(false);
+}
+
+void ModalPopup::parentSizeChanged()
+{
+    if (coversWindow_ && isVisible())
+    {
+        setBounds(getParentComponent()->getLocalBounds());
+    }
 }
 
 void ModalPopup::paint(juce::Graphics& g)
