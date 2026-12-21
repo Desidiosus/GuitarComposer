@@ -48,7 +48,7 @@ struct NumeralText
     std::string text() const { return base + suffix + target; }
     bool empty() const { return base.empty(); }
 
-    bool operator==(const NumeralText&) const = default;
+    auto operator<=>(const NumeralText&) const = default;
 };
 
 struct RomanNumeral

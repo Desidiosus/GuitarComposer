@@ -13,7 +13,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <map>
 #include <string>
+#include <tuple>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -194,12 +197,22 @@ void ChordRow::lookAndFeelChanged()
     relayout();
 }
 
+// A long section repeats a few chord names, so each name is shaped once.
 void ChordRow::shapeBlockTexts()
 {
+    std::map<std::tuple<std::string, theory::NumeralText, bool>, BlockText> shapedTexts;
     blockTexts_.clear();
+    blockTexts_.reserve(model_.slotTexts.size());
     for (std::size_t slot = 0; slot < model_.slotTexts.size(); ++slot)
     {
-        blockTexts_.push_back(shapedText(model_.slotTexts[slot], !model_.section.slots[slot].chord));
+        const auto& texts = model_.slotTexts[slot];
+        const bool rest = !model_.section.slots[slot].chord;
+        const auto [entry, isNew] = shapedTexts.try_emplace({texts.label, texts.numeral, rest});
+        if (isNew)
+        {
+            entry->second = shapedText(texts, rest);
+        }
+        blockTexts_.push_back(entry->second);
     }
     restText_ = shapedText({.label = std::string(kRestLabel), .numeral = {}}, true);
 }
