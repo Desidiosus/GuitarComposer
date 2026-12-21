@@ -42,11 +42,6 @@ bool continuesLastChord(const std::vector<TimedSlot>& slots, const Chord& chord)
     return !slots.empty() && slots.back().chord && sameChord(*slots.back().chord, chord);
 }
 
-bool spansWholeBar(const theory::Meter& meter, const double from, const double to)
-{
-    return from + theory::barLengthBeats(theory::signatureAt(meter, from)) < to + theory::kBeatTolerance;
-}
-
 void closeGapBefore(std::vector<TimedSlot>& slots, const double start, const theory::Meter& meter)
 {
     if (slots.empty())
@@ -63,7 +58,7 @@ void closeGapBefore(std::vector<TimedSlot>& slots, const double start, const the
         return;
     }
     const double restStart = theory::nextBarLine(meter, previous.end);
-    if (!spansWholeBar(meter, restStart, start))
+    if (!theory::spansWholeBar(meter, restStart, start))
     {
         previous.end = start;
         return;

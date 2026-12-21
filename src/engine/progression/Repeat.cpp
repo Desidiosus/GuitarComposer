@@ -205,6 +205,15 @@ std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const t
     return addedRests;
 }
 
+bool canMoveSign(const session::Section& section, const theory::Meter& songMeter, const std::size_t startSlot,
+                 const std::size_t endSlot, const std::size_t movedSlot)
+{
+    const auto meter = session::sectionMeter(section, songMeter);
+    return endSlot <= section.slots.size() && isBarLineAt(section, meter, movedSlot) &&
+           theory::spansWholeBar(meter, theory::nextBarLine(meter, section.startBeatsOf(startSlot)),
+                                 section.startBeatsOf(endSlot));
+}
+
 } // namespace
 
 bool isValidRepeat(const Repeat& repeat, const std::size_t slotCount)
@@ -351,6 +360,18 @@ void removeEnding(session::Section& section, const std::size_t ending)
         return;
     }
     removeEndingUnchecked(section, ending);
+}
+
+bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSlot)
+{
+    return section.repeat && firstSlot < section.repeat->bodyEnd() &&
+           canMoveSign(section, songMeter, firstSlot, section.repeat->bodyEnd(), firstSlot);
+}
+
+bool canMoveRepeatEnd(const session::Section& section, const theory::Meter& songMeter, const std::size_t endSlot)
+{
+    return section.repeat && endSlot > section.repeat->startSlot &&
+           canMoveSign(section, songMeter, section.repeat->startSlot, endSlot, endSlot);
 }
 
 void moveRepeatStart(session::Section& section, const std::size_t firstSlot)

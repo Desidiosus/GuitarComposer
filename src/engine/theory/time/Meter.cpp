@@ -70,6 +70,11 @@ bool isOnBarLine(const Meter& meter, const double beat)
     return beat - barStartAt(meter, beat).beats < kBeatTolerance;
 }
 
+bool spansWholeBar(const Meter& meter, const double from, const double to)
+{
+    return from + barLengthBeats(signatureAt(meter, from)) < to + kBeatTolerance;
+}
+
 double nextBarLine(const Meter& meter, const double beat)
 {
     const auto bar = barStartAt(meter, beat);

@@ -12,6 +12,19 @@ using namespace guitarcomposer::session;
 using namespace guitarcomposer::progression;
 using namespace testdata;
 
+namespace
+{
+
+constexpr double kHalfBar = kCommonTimeBarBeats / 2;
+
+Section halfBarsInSecondBar()
+{
+    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar),
+                      slot("D", kCommonTimeBarBeats)}};
+}
+
+} // namespace
+
 TEST_CASE("wrapped chords become the body of a repeat", "[repeat]")
 {
     Section section = fourChords();
@@ -245,6 +258,41 @@ TEST_CASE("dragging the end sign moves chords in or out of the body", "[repeat]"
     CHECK(ontoTheStart == original);
 }
 
+TEST_CASE("a repeat sign moves only to bar lines", "[repeat]")
+{
+    const Section section = withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 1});
+
+    CHECK(canMoveRepeatEnd(section, kCommonTime, 3));
+    CHECK(canMoveRepeatEnd(section, kCommonTime, 4));
+    CHECK_FALSE(canMoveRepeatEnd(section, kCommonTime, 2));
+}
+
+TEST_CASE("a repeat sign stays a whole bar away from the other sign", "[repeat]")
+{
+    const Section startInsideBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 2, .bodySlotCount = 2});
+    const Section endInsideBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 2});
+
+    CHECK_FALSE(canMoveRepeatEnd(startInsideBar, kCommonTime, 3));
+    CHECK(canMoveRepeatEnd(startInsideBar, kCommonTime, 4));
+    CHECK_FALSE(canMoveRepeatStart(endInsideBar, kCommonTime, 1));
+    CHECK(canMoveRepeatStart(endInsideBar, kCommonTime, 0));
+}
+
+TEST_CASE("the start sign can't pass the end sign", "[repeat]")
+{
+    const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+
+    CHECK(canMoveRepeatStart(section, kCommonTime, 2));
+    CHECK_FALSE(canMoveRepeatStart(section, kCommonTime, 3));
+    CHECK_FALSE(canMoveRepeatEnd(section, kCommonTime, 1));
+}
+
+TEST_CASE("a section without a repeat has no signs to move", "[repeat]")
+{
+    CHECK_FALSE(canMoveRepeatStart(fourChords(), kCommonTime, 0));
+    CHECK_FALSE(canMoveRepeatEnd(fourChords(), kCommonTime, 4));
+}
+
 TEST_CASE("dragging the end sign removes the endings", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1})}});
@@ -316,14 +364,6 @@ TEST_CASE("a repeat with broken passes or counts is not valid", "[repeat]")
 namespace
 {
 
-constexpr double kHalfBar = kCommonTimeBarBeats / 2;
-
-Section halfBarInSecondBar()
-{
-    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar),
-                      slot("D", kCommonTimeBarBeats)}};
-}
-
 Section chordAcrossFirstBarLine()
 {
     return {.slots = {slot("Em", kHalfBar), slot("C", kCommonTimeBarBeats), slot("G", kHalfBar),
@@ -334,7 +374,7 @@ Section chordAcrossFirstBarLine()
 
 TEST_CASE("a range inside a bar widens to the bar lines around it", "[repeat]")
 {
-    CHECK(wholeBarsAround(halfBarInSecondBar(), kCommonTime, {.first = 2, .count = 1}) ==
+    CHECK(wholeBarsAround(halfBarsInSecondBar(), kCommonTime, {.first = 2, .count = 1}) ==
           SlotRange{.first = 1, .count = 2});
 }
 
@@ -351,7 +391,7 @@ TEST_CASE("a range on bar lines stays as it is", "[repeat]")
 
 TEST_CASE("repeated bars play twice", "[repeat]")
 {
-    Section section = halfBarInSecondBar();
+    Section section = halfBarsInSecondBar();
 
     toggleRepeat(section, kCommonTime, std::vector<std::size_t>{1});
 

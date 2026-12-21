@@ -62,6 +62,8 @@ BarStart barStartAt(const Meter& meter, double beat);
 bool isOnBarLine(const Meter& meter, double beat);
 /// A \p beat on a bar line is its own next bar line.
 double nextBarLine(const Meter& meter, double beat);
+/// \p from must be on a bar line.
+bool spansWholeBar(const Meter& meter, double from, double to);
 TimeSignature signatureAt(const Meter& meter, double beat);
 double barLengthBeats(const TimeSignature& signature);
 
