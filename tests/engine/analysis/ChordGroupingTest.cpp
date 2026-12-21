@@ -47,6 +47,19 @@ std::vector<NoteEvent> block(const double start, const double duration, const st
     return events;
 }
 
+std::vector<NoteEvent> strum(const double start, const double duration, const std::initializer_list<std::int32_t> notes)
+{
+    constexpr double kStrumStep = 0.03;
+    std::vector<NoteEvent> events;
+    double offset = 0.0;
+    for (const std::int32_t midiNote : notes)
+    {
+        events.push_back(note(start + offset, duration - offset, midiNote));
+        offset += kStrumStep;
+    }
+    return events;
+}
+
 std::vector<NoteEvent> joined(const std::initializer_list<std::vector<NoteEvent>> parts)
 {
     std::vector<NoteEvent> events;
@@ -79,6 +92,40 @@ TEST_CASE("block chords give one chord each with their real timing", "[chord-gro
     const auto events = joined({block(0.0, 2.0, {48, 52, 55}), block(2.0, 1.5, {53, 57, 60})});
 
     CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 1.5, "F"}});
+}
+
+TEST_CASE("back to back strums give one chord each", "[chord-grouping]")
+{
+    const auto events = joined({strum(0.0, 2.0, {40, 47, 52, 55, 59, 64}), strum(2.0, 2.0, {43, 47, 50, 55, 59, 67}),
+                                strum(4.0, 2.0, {45, 52, 57, 60, 64}), strum(6.0, 2.0, {41, 48, 53, 57, 60, 65})});
+
+    CHECK(detectedSummary(events) ==
+          std::vector<Grouped>{{0.0, 2.0, "Em"}, {2.0, 2.0, "G"}, {4.0, 2.0, "Am"}, {6.0, 2.0, "F"}});
+}
+
+TEST_CASE("a riff of block power chords keeps each power chord", "[chord-grouping]")
+{
+    const auto events = joined(
+        {block(0.0, 1.0, {40, 47}), block(1.0, 1.0, {43, 50}), block(2.0, 1.0, {45, 52}), block(3.0, 1.0, {40, 47})});
+
+    CHECK(detectedSummary(events) ==
+          std::vector<Grouped>{{0.0, 1.0, "E5"}, {1.0, 1.0, "G5"}, {2.0, 1.0, "A5"}, {3.0, 1.0, "E5"}});
+}
+
+TEST_CASE("a block chord struck again gives the chord twice", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 1.0, {48, 52, 55}), block(1.0, 1.0, {48, 52, 55})});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 1.0, "C"}, {1.0, 1.0, "C"}});
+}
+
+TEST_CASE("the order of the notes does not change the chords", "[chord-grouping]")
+{
+    const auto events = joined(
+        {strum(0.0, 2.0, {48, 52, 55, 60}), {note(2.0, 1.0, 57), note(3.0, 1.0, 64)}, block(4.0, 2.0, {53, 57, 60})});
+    const std::vector reversed(events.rbegin(), events.rend());
+
+    CHECK(detectedSummary(reversed) == detectedSummary(events));
 }
 
 TEST_CASE("a strum with staggered note-ons is one chord", "[chord-grouping]")
