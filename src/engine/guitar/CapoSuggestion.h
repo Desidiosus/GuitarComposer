@@ -15,7 +15,7 @@ inline constexpr std::int32_t kDefaultHighestCapo = 7;
 struct CapoOption
 {
     std::int32_t capo = 0;
-    double total = 0.0;
+    double totalCost = 0.0;
     /// As fingered under the capo
     std::vector<theory::Chord> chords;
     std::vector<std::optional<RankedShape>> shapes;

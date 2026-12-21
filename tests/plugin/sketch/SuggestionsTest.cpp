@@ -19,13 +19,13 @@ namespace
 
 std::vector<ScaleChip> chromaticAfterGInCMajor()
 {
-    return suggestionChips(chordOf("G"), cMajor(), theory::SuggestionPool::Chromatic, shippedCatalogue(), {});
+    return suggestionChips(chordOf("G"), cMajor(), theory::SuggestionScope::Chromatic, shippedCatalogue(), {});
 }
 
 std::vector<ScaleChip> afterAmInAMinorPentatonic()
 {
     return suggestionChips(chordOf("Am"), key(theory::Letter::A, 0, "minor-pentatonic"),
-                           theory::SuggestionPool::InScale, shippedCatalogue(), {});
+                           theory::SuggestionScope::InScale, shippedCatalogue(), {});
 }
 
 const ScaleChip& chipFor(const std::vector<ScaleChip>& chips, const std::string_view symbol)
@@ -40,11 +40,11 @@ const ScaleChip& chipFor(const std::vector<ScaleChip>& chips, const std::string_
 TEST_CASE("ideas are the top eight suggested chords in order", "[suggestions]")
 {
     const auto suggestions =
-        theory::suggestNextChords(chordOf("G"), cMajor(), theory::SuggestionPool::Chromatic, shippedCatalogue());
+        theory::suggestNextChords(chordOf("G"), cMajor(), theory::SuggestionScope::Chromatic, shippedCatalogue());
     const auto chips = chromaticAfterGInCMajor();
 
-    REQUIRE(suggestions.size() > kShownIdeas);
-    CHECK(chordsOf(chips) == (suggestions | std::views::take(kShownIdeas) |
+    REQUIRE(suggestions.size() > kMaxIdeas);
+    CHECK(chordsOf(chips) == (suggestions | std::views::take(kMaxIdeas) |
                               std::views::transform(&theory::Suggestion::chord) | std::ranges::to<std::vector>()));
 }
 

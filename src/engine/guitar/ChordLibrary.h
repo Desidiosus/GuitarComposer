@@ -21,7 +21,7 @@
 namespace guitarcomposer::guitar
 {
 
-enum class CardSection : std::uint8_t
+enum class ShapeCategory : std::uint8_t
 {
     Common,
     Open,
@@ -39,22 +39,22 @@ struct LibraryContext
     bool operator==(const LibraryContext&) const = default;
 };
 
-struct Grip
+struct LibraryEntry
 {
     Shape shape;
     Fingering fingering;
-    CardSection section = CardSection::Common;
+    ShapeCategory category = ShapeCategory::Common;
     double difficulty = 0.0;
     std::optional<theory::Chord> chord;
     const theory::ChordQuality* quality = nullptr;
     std::string name;
 };
 
-/// \p grip has no open strings. Returns 'C', 'A', 'G', 'E' or 'D', or nothing when no family puts the root on
+/// \p shape has no open strings. Returns 'C', 'A', 'G', 'E' or 'D', or nothing when no family puts the root on
 /// \p rootString.
-std::optional<char> cagedFamily(const Shape& grip, std::int32_t rootString);
+std::optional<char> cagedFamily(const Shape& shape, std::int32_t rootString);
 
-std::vector<Grip> libraryGrips(const LibraryContext& context, const CommonShapeList& common);
+std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const CommonShapeList& common);
 
 struct KnownCounts
 {
@@ -87,7 +87,7 @@ enum class KnownFilter : std::uint8_t
 {
     All,
     Known,
-    NotYet
+    NotKnown
 };
 
 struct LibraryFilter
@@ -106,23 +106,23 @@ struct LibraryCard
 {
     Shape shape;
     Fingering fingering;
-    CardSection section = CardSection::Common;
+    ShapeCategory category = ShapeCategory::Common;
     std::string name;
     std::vector<std::int32_t> rootStrings;
-    /// A movable grip moved to a real fret.
-    bool placed = false;
+    /// A movable shape moved to a real fret.
+    bool moved = false;
     bool known = false;
 };
 
-bool movesFreely(const LibraryCard& card);
+bool canMoveToAnyRoot(const LibraryCard& card);
 
 std::optional<theory::Chord> searchedChord(std::string_view search);
 
 bool playsChord(const Shape& shape, const theory::Chord& chord, const LibraryContext& context);
 
-std::vector<Grip> generatedGrips(const theory::Chord& chord, const LibraryContext& context);
+std::vector<LibraryEntry> generatedEntries(const theory::Chord& chord, const LibraryContext& context);
 
-std::vector<LibraryCard> libraryCards(std::span<const Grip> listed, std::span<const Grip> generated,
+std::vector<LibraryCard> libraryCards(std::span<const LibraryEntry> listed, std::span<const LibraryEntry> generated,
                                       const LibraryFilter& filter, const KnownShapes& known,
                                       const LibraryContext& context);
 

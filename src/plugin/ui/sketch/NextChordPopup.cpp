@@ -17,7 +17,7 @@ namespace
 
 constexpr auto kNoSeedText = "Select a chord to see what could come next.";
 constexpr auto kNoScaleText = "No scale yet. Pick one in the Scales panel to get ideas.";
-constexpr std::int32_t kPoolWidth = 160;
+constexpr std::int32_t kScopeWidth = 160;
 constexpr std::int32_t kItemGap = 12;
 constexpr std::int32_t kCloseEdgeInset = 6;
 
@@ -25,20 +25,20 @@ constexpr std::int32_t kCloseEdgeInset = 6;
 
 NextChordPopup::NextChordPopup(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), close_("Close ideas", closeIcon(), kIconButtonStyle),
-      cards_(callbacks_.cards, kShownIdeas)
+      cards_(callbacks_.cards, kMaxIdeas)
 {
     setHint(*this, {.label = kNextChordIdeasLabel, .text = "Chords that could come after the selected one."});
 
-    pool_.onChange = [this](const theory::SuggestionPool pool)
+    scope_.onChange = [this](const theory::SuggestionScope scope)
     {
-        if (callbacks_.poolChosen)
+        if (callbacks_.scopeChosen)
         {
-            callbacks_.poolChosen(pool);
+            callbacks_.scopeChosen(scope);
         }
     };
-    setHint(pool_, {.label = kNextChordIdeasLabel,
-                    .text = "Suggest chords from the scale only, or also a few borrowed from outside it."});
-    addAndMakeVisible(pool_);
+    setHint(scope_, {.label = kNextChordIdeasLabel,
+                     .text = "Suggest chords from the scale only, or also a few borrowed from outside it."});
+    addAndMakeVisible(scope_);
 
     close_.onClick = [this]
     {
@@ -52,7 +52,7 @@ NextChordPopup::NextChordPopup(Callbacks callbacks)
 
     addAndMakeVisible(cards_);
     // Focus stays with the chord row so its keys keep working.
-    leaveFocusAlone(*this);
+    disableClickFocus(*this);
 }
 
 void NextChordPopup::setModel(Model model)
@@ -62,14 +62,14 @@ void NextChordPopup::setModel(Model model)
         return;
     }
     model_ = std::move(model);
-    pool_.setValue(model_.pool);
+    scope_.setValue(model_.scope);
     cards_.setChips(model_.chips);
     repaint();
 }
 
 std::int32_t NextChordPopup::preferredHeight() const
 {
-    return widthForFont(*this, Metrics::kNextChordIdeasHeight);
+    return scaledToFont(*this, Metrics::kNextChordIdeasHeight);
 }
 
 juce::String NextChordPopup::emptyText() const
@@ -87,15 +87,15 @@ juce::String NextChordPopup::emptyText() const
 
 void NextChordPopup::resized()
 {
-    const auto gap = widthForFont(*this, kItemGap);
-    const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
+    const auto gap = scaledToFont(*this, kItemGap);
+    const auto controlHeight = scaledToFont(*this, Metrics::kControlHeight);
     auto row = getLocalBounds().withTrimmedLeft(Metrics::kGutter).withTrimmedRight(kCloseEdgeInset);
     close_.setBounds(row.removeFromRight(controlHeight).withSizeKeepingCentre(controlHeight, controlHeight));
     row.removeFromRight(gap);
-    const auto poolWidth = widthForFont(*this, kPoolWidth);
-    pool_.setBounds(row.removeFromLeft(poolWidth).withSizeKeepingCentre(poolWidth, controlHeight));
+    const auto scopeWidth = scaledToFont(*this, kScopeWidth);
+    scope_.setBounds(row.removeFromLeft(scopeWidth).withSizeKeepingCentre(scopeWidth, controlHeight));
     row.removeFromLeft(gap);
-    cards_.setBounds(row.withSizeKeepingCentre(row.getWidth(), widthForFont(*this, Metrics::kScaleChipHeight)));
+    cards_.setBounds(row.withSizeKeepingCentre(row.getWidth(), scaledToFont(*this, Metrics::kScaleChipHeight)));
 }
 
 void NextChordPopup::paint(juce::Graphics& g)
@@ -105,7 +105,7 @@ void NextChordPopup::paint(juce::Graphics& g)
 
     if (model_.chips.empty())
     {
-        g.setColour(palette.parchment);
+        g.setColour(palette.secondaryText);
         g.setFont(textFont(*this));
         g.drawText(emptyText(), cards_.getBounds(), juce::Justification::centredLeft, true);
     }

@@ -44,7 +44,7 @@ class TransformTab final : public LabTab
     };
 
     static Analysis analyse(const Request& request, const theory::Catalogue& catalogue,
-                            const theory::DisplayOptions& options, const guitar::Setup& setup);
+                            const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
     static std::expected<theory::Progression, std::string>
     transformed(const std::vector<theory::Chord>& chords, const Request& request, theory::Accidentals accidentals);
     [[nodiscard]] TransformOperation operation() const;

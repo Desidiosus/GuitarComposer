@@ -54,7 +54,7 @@ struct FrettedString
     auto operator<=>(const FrettedString&) const = default;
 };
 
-PerString<FrettedString> frettedInPlayingOrder(const Shape& shape)
+PerString<FrettedString> frettedLowestFretFirst(const Shape& shape)
 {
     PerString<FrettedString> fretted;
     for (std::int32_t string = 0; string < shape.stringCount(); ++string)
@@ -68,8 +68,8 @@ PerString<FrettedString> frettedInPlayingOrder(const Shape& shape)
     return fretted;
 }
 
-bool canLieAcross(const Shape& shape, const std::int32_t fret, const std::int32_t firstString,
-                  const std::int32_t lastString)
+bool canBarreAcross(const Shape& shape, const std::int32_t fret, const std::int32_t firstString,
+                    const std::int32_t lastString)
 {
     for (std::int32_t string = firstString + 1; string < lastString; ++string)
     {
@@ -93,14 +93,14 @@ std::optional<Barre> indexBarre(const Shape& shape, const std::int32_t lowest)
             last = string;
         }
     }
-    if (first == last || !canLieAcross(shape, lowest, first, last))
+    if (first == last || !canBarreAcross(shape, lowest, first, last))
     {
         return std::nullopt;
     }
     return Barre{.firstString = first, .lastString = last, .finger = 1};
 }
 
-bool reachesTopString(const Shape& shape, const Barre& barre)
+bool coversTopString(const Shape& shape, const Barre& barre)
 {
     for (std::int32_t string = barre.lastString + 1; string < shape.stringCount(); ++string)
     {
@@ -117,10 +117,10 @@ struct FingerPress
     std::int32_t fret = 0;
     std::int32_t firstString = 0;
     std::int32_t lastString = 0;
-    std::uint8_t strings = 0;
+    std::uint8_t stringMask = 0;
 };
 
-bool shareFingers(const Shape& shape, PerString<FingerPress>& presses, const std::int32_t fingersLeft)
+bool mergeIntoBarres(const Shape& shape, PerString<FingerPress>& presses, const std::int32_t fingersLeft)
 {
     while (std::cmp_greater(presses.size(), fingersLeft))
     {
@@ -128,11 +128,11 @@ bool shareFingers(const Shape& shape, PerString<FingerPress>& presses, const std
         for (auto index = presses.size() - 1; index > 0 && !merged; --index)
         {
             auto& press = presses[index - 1];
-            if (const auto& [fret, firstString, lastString, strings] = presses[index];
-                press.fret == fret && canLieAcross(shape, press.fret, press.lastString, firstString))
+            if (const auto& [fret, firstString, lastString, stringMask] = presses[index];
+                press.fret == fret && canBarreAcross(shape, press.fret, press.lastString, firstString))
             {
                 press.lastString = lastString;
-                press.strings |= strings;
+                press.stringMask |= stringMask;
                 presses.erase(index);
                 merged = true;
             }
@@ -173,29 +173,30 @@ PerString<FingerPress> pressesAbove(const PerString<FrettedString>& fretted, con
             presses.pushBack(FingerPress{.fret = fret,
                                          .firstString = string,
                                          .lastString = string,
-                                         .strings = static_cast<std::uint8_t>(1u << string)});
+                                         .stringMask = static_cast<std::uint8_t>(1u << string)});
         }
     }
     return presses;
 }
 
-bool fitFingers(const Shape& shape, PerString<FingerPress>& presses, const std::int32_t fingersLeft,
-                const bool allowSharing)
+bool fitFingerLimit(const Shape& shape, PerString<FingerPress>& presses, const std::int32_t fingersLeft,
+                    const bool allowBarres)
 {
-    return allowSharing ? shareFingers(shape, presses, fingersLeft) : std::cmp_less_equal(presses.size(), fingersLeft);
+    return allowBarres ? mergeIntoBarres(shape, presses, fingersLeft)
+                       : std::cmp_less_equal(presses.size(), fingersLeft);
 }
 
 void pressWith(const FingerPress& press, const std::int32_t finger, Fingering& fingering)
 {
-    const auto& [fret, firstString, lastString, strings] = press;
+    const auto& [fret, firstString, lastString, stringMask] = press;
     for (std::int32_t string = firstString; string <= lastString; ++string)
     {
-        if ((strings >> string) & 1u)
+        if ((stringMask >> string) & 1u)
         {
             fingering.fingers[static_cast<std::size_t>(string)] = finger;
         }
     }
-    if (std::popcount(strings) > 1)
+    if (std::popcount(stringMask) > 1)
     {
         fingering.barres.push_back(Barre{.firstString = firstString, .lastString = lastString, .finger = finger});
     }
@@ -206,24 +207,24 @@ void assignFingers(const PerString<FingerPress>& presses, const std::int32_t fin
 {
     for (std::size_t index = 0; index < presses.size(); ++index)
     {
-        const std::int32_t roomLeft = fingerLimit - static_cast<std::int32_t>(presses.size() - index - 1);
-        const std::int32_t finger = std::max(lastFinger + 1, std::min(1 + presses[index].fret - lowest, roomLeft));
+        const std::int32_t maxFinger = fingerLimit - static_cast<std::int32_t>(presses.size() - index - 1);
+        const std::int32_t finger = std::max(lastFinger + 1, std::min(1 + presses[index].fret - lowest, maxFinger));
         pressWith(presses[index], finger, fingering);
         lastFinger = finger;
     }
 }
 
-struct Placement
+struct FingeringAttempt
 {
     bool useIndexBarre = false;
-    bool allowSharing = false;
+    bool allowBarres = false;
 };
 
-std::optional<Fingering> place(const Shape& shape, const PerString<FrettedString>& fretted,
-                               const std::optional<Barre>& barre, const std::int32_t fingerLimit,
-                               const Placement placement)
+std::optional<Fingering> tryFingering(const Shape& shape, const PerString<FrettedString>& fretted,
+                                      const std::optional<Barre>& barre, const std::int32_t fingerLimit,
+                                      const FingeringAttempt attempt)
 {
-    const auto [useIndexBarre, allowSharing] = placement;
+    const auto [useIndexBarre, allowBarres] = attempt;
     auto fingering = unfingered(shape);
     if (fretted.empty())
     {
@@ -242,7 +243,7 @@ std::optional<Fingering> place(const Shape& shape, const PerString<FrettedString
 
     const std::int32_t barreFingers = useIndexBarre ? 1 : 0;
     auto presses = pressesAbove(fretted, useIndexBarre ? lowest : 0);
-    if (!fitFingers(shape, presses, fingerLimit - barreFingers, allowSharing))
+    if (!fitFingerLimit(shape, presses, fingerLimit - barreFingers, allowBarres))
     {
         return std::nullopt;
     }
@@ -250,12 +251,14 @@ std::optional<Fingering> place(const Shape& shape, const PerString<FrettedString
     return fingering;
 }
 
-constexpr std::array kSeparateFingersFirst{
-    Placement{.useIndexBarre = false, .allowSharing = false}, Placement{.useIndexBarre = true, .allowSharing = false},
-    Placement{.useIndexBarre = false, .allowSharing = true}, Placement{.useIndexBarre = true, .allowSharing = true}};
-constexpr std::array kBarreFirst{
-    Placement{.useIndexBarre = true, .allowSharing = false}, Placement{.useIndexBarre = false, .allowSharing = false},
-    Placement{.useIndexBarre = false, .allowSharing = true}, Placement{.useIndexBarre = true, .allowSharing = true}};
+constexpr std::array kSeparateFingersFirst{FingeringAttempt{.useIndexBarre = false, .allowBarres = false},
+                                           FingeringAttempt{.useIndexBarre = true, .allowBarres = false},
+                                           FingeringAttempt{.useIndexBarre = false, .allowBarres = true},
+                                           FingeringAttempt{.useIndexBarre = true, .allowBarres = true}};
+constexpr std::array kBarreFirst{FingeringAttempt{.useIndexBarre = true, .allowBarres = false},
+                                 FingeringAttempt{.useIndexBarre = false, .allowBarres = false},
+                                 FingeringAttempt{.useIndexBarre = false, .allowBarres = true},
+                                 FingeringAttempt{.useIndexBarre = true, .allowBarres = true}};
 
 } // namespace
 
@@ -287,12 +290,12 @@ std::optional<Fingering> fingerShape(const Shape& shape, const std::int32_t maxF
     const auto accept = [maxFingers](const std::optional<Fingering>& fingering)
     { return fingering && fingering->fingerCount() <= maxFingers; };
 
-    const auto fretted = frettedInPlayingOrder(shape);
+    const auto fretted = frettedLowestFretFirst(shape);
     const auto barre = fretted.empty() ? std::nullopt : indexBarre(shape, fretted[0].fret);
-    for (const auto& attempts = barre && reachesTopString(shape, *barre) ? kBarreFirst : kSeparateFingersFirst;
-         const auto placement : attempts)
+    for (const auto& attempts = barre && coversTopString(shape, *barre) ? kBarreFirst : kSeparateFingersFirst;
+         const auto attempt : attempts)
     {
-        if (auto fingering = place(shape, fretted, barre, fingerLimit, placement); accept(fingering))
+        if (auto fingering = tryFingering(shape, fretted, barre, fingerLimit, attempt); accept(fingering))
         {
             return fingering;
         }

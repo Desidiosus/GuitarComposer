@@ -2,7 +2,7 @@
 #pragma once
 
 #include "plugin/sketch/ScaleChips.h"
-#include "plugin/sketch/ScaleColour.h"
+#include "plugin/sketch/ScaleChordType.h"
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/sketch/ChordCards.h"
 
@@ -25,7 +25,7 @@ class ScaleBar final : public juce::Component
     {
         std::optional<std::string> scaleName;
         bool detected = false;
-        ScaleColour colour = kDefaultScaleColour;
+        ScaleChordType chordType = kDefaultScaleChordType;
         std::vector<ScaleChip> chips;
 
         bool operator==(const Model&) const = default;
@@ -37,7 +37,7 @@ class ScaleBar final : public juce::Component
         std::function<void()> stopped;
         ChordCards::Callbacks cards;
         std::function<void()> nameClicked;
-        std::function<void(ScaleColour colour)> colourChosen;
+        std::function<void(ScaleChordType chordType)> chordTypeChosen;
     };
 
     explicit ScaleBar(Callbacks callbacks);
@@ -73,13 +73,13 @@ class ScaleBar final : public juce::Component
     [[nodiscard]] juce::String nameText() const;
     [[nodiscard]] LinkLook nameLook() const;
     [[nodiscard]] LinkLook chordTypeLook() const;
-    void showColourMenu();
+    void showChordTypeMenu();
     void togglePlayback() const;
     void clickName() const;
-    void chooseColour(ScaleColour colour) const;
-    void stepColour(std::int32_t step) const;
+    void chooseChordType(ScaleChordType chordType) const;
+    void stepChordType(std::int32_t step) const;
     [[nodiscard]] juce::Rectangle<std::int32_t> contentArea() const;
-    [[nodiscard]] juce::Rectangle<std::int32_t> playSlot() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> playButtonArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> nameColumn() const;
     [[nodiscard]] TextAreas textAreas() const;
 

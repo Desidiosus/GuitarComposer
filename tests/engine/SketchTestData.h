@@ -18,8 +18,8 @@
 namespace testdata
 {
 
-inline const guitarcomposer::analysis::Meter kCommonTime;
-inline constexpr double kCommonTimeBar = 4.0;
+inline const guitarcomposer::theory::Meter kCommonTime;
+inline constexpr double kCommonTimeBarBeats = 4.0;
 
 inline guitarcomposer::sketch::SketchChord sketchChord(const std::string_view symbol)
 {
@@ -53,8 +53,8 @@ inline guitarcomposer::sketch::Sketch withSectionIds(guitarcomposer::sketch::Ske
 
 inline guitarcomposer::sketch::Section fourChords()
 {
-    return {.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
-                      slot("D", kCommonTimeBar)}};
+    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
+                      slot("D", kCommonTimeBarBeats)}};
 }
 
 inline guitarcomposer::sketch::Section fullSection()

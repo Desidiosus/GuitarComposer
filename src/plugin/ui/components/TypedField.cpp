@@ -83,11 +83,11 @@ void TypedField::editorShown(juce::TextEditor* textEditor)
 void TypedField::editorAboutToBeHidden(juce::TextEditor*)
 {
     popup_.dismiss();
-    handFocusBackLater();
+    restoreFocusLater();
 }
 
 // Keyboard shortcuts stop working if closing the editor leaves nothing focused.
-void TypedField::handFocusBackLater()
+void TypedField::restoreFocusLater()
 {
     juce::MessageManager::callAsync(
         [field = SafePointer(this)]
@@ -128,7 +128,7 @@ void TypedField::style()
 {
     const auto& palette = paletteOf(*this);
     setFont(textFont(*this));
-    setColour(textColourId, isEnabled() ? palette.bone : palette.parchment);
+    setColour(textColourId, isEnabled() ? palette.text : palette.secondaryText);
 }
 
 } // namespace guitarcomposer::plugin

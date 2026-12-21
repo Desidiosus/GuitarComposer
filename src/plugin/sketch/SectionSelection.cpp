@@ -23,15 +23,15 @@ bool exists(const sketch::Sketch& sketch, const sketch::SectionId id)
 bool anyChordIn(const sketch::Sketch& sketch, const std::vector<sketch::SectionId>& ids)
 {
     return std::ranges::any_of(sketch.sections, [&ids](const sketch::Section& section)
-                               { return sketch::isChosen(section, ids) && sketch::hasChords(section); });
+                               { return sketch::isIncluded(section, ids) && sketch::hasChords(section); });
 }
 
 } // namespace
 
 std::vector<sketch::SectionId> toggledSelection(std::vector<sketch::SectionId> selection, const sketch::SectionId id,
-                                                const sketch::SectionId open)
+                                                const sketch::SectionId current)
 {
-    if (id == open)
+    if (id == current)
     {
         return selection;
     }
@@ -47,11 +47,11 @@ std::vector<sketch::SectionId> toggledSelection(std::vector<sketch::SectionId> s
 }
 
 std::vector<sketch::SectionId> stillSelected(const std::vector<sketch::SectionId>& selection,
-                                             const sketch::Sketch& sketch, const sketch::SectionId open)
+                                             const sketch::Sketch& sketch, const sketch::SectionId current)
 {
-    if (!std::ranges::contains(selection, open))
+    if (!std::ranges::contains(selection, current))
     {
-        return {open};
+        return {current};
     }
     return existingSections(selection, sketch);
 }
@@ -62,21 +62,21 @@ std::vector<sketch::SectionId> existingSections(const std::vector<sketch::Sectio
            std::ranges::to<std::vector>();
 }
 
-DetectChoices detectChoices(const sketch::Sketch& sketch, const sketch::SectionId open,
-                            const std::vector<sketch::SectionId>& selection)
+AvailableDetectSources availableDetectSources(const sketch::Sketch& sketch, const sketch::SectionId current,
+                                              const std::vector<sketch::SectionId>& selection)
 {
-    return {.current = anyChordIn(sketch, {open}),
+    return {.current = anyChordIn(sketch, {current}),
             .selected = selection.size() >= kMinSelectedToDetect && anyChordIn(sketch, selection),
             .all = anyChordIn(sketch, {})};
 }
 
-std::vector<sketch::SectionId> detectSections(const DetectSource source, const sketch::SectionId open,
+std::vector<sketch::SectionId> detectSections(const DetectSource source, const sketch::SectionId current,
                                               const std::vector<sketch::SectionId>& selection)
 {
     switch (source)
     {
     case DetectSource::Current:
-        return {open};
+        return {current};
     case DetectSource::Selected:
         return selection;
     case DetectSource::All:

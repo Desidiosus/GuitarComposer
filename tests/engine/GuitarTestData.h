@@ -76,9 +76,9 @@ inline guitarcomposer::guitar::ShapeLibrary libraryFrom(const std::string& entri
     return std::move(*loaded);
 }
 
-inline guitarcomposer::guitar::ShapeKey standardKey(const guitarcomposer::guitar::Shape& shape)
+inline guitarcomposer::guitar::ShapeId standardId(const guitarcomposer::guitar::Shape& shape)
 {
-    return guitarcomposer::guitar::ShapeKey::of(shape, guitarcomposer::guitar::standardTuning());
+    return guitarcomposer::guitar::ShapeId::of(shape, guitarcomposer::guitar::standardTuning());
 }
 
 struct ShapeFields

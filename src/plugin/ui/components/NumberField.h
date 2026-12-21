@@ -8,12 +8,12 @@
 namespace guitarcomposer::plugin
 {
 
-class NumberWell final : public juce::Label
+class NumberField final : public juce::Label
 {
   public:
-    explicit NumberWell(std::int32_t largestNumber);
+    explicit NumberField(std::int32_t largestNumber);
 
-    /// Gets the typed number when typing ends. The well keeps showing its number until the owner calls
+    /// Gets the typed number when typing ends. The field keeps showing its number until the owner calls
     /// showNumber().
     std::function<void(std::int32_t)> onNumberTyped;
     void showNumber(std::int32_t number);

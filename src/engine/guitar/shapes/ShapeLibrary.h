@@ -25,7 +25,7 @@ enum class Familiarity : std::uint8_t
     Known
 };
 
-using KnownShapes = std::set<ShapeKey>;
+using KnownShapes = std::set<ShapeId>;
 
 struct LibraryShape
 {
@@ -47,14 +47,14 @@ class ShapeLibrary
     fromFile(const std::filesystem::path& path, const TuningCatalogue& tunings, const theory::Catalogue& chords);
 
     [[nodiscard]] const std::vector<LibraryShape>& shapes() const { return shapes_; }
-    [[nodiscard]] bool isFamiliar(const ShapeKey& key) const { return fingerings_.contains(key); }
-    [[nodiscard]] const Fingering* fingeringFor(const ShapeKey& key) const;
+    [[nodiscard]] bool isFamiliar(const ShapeId& id) const { return fingerings_.contains(id); }
+    [[nodiscard]] const Fingering* fingeringFor(const ShapeId& id) const;
 
   private:
     ShapeLibrary() = default;
 
     std::vector<LibraryShape> shapes_;
-    std::map<ShapeKey, Fingering> fingerings_;
+    std::map<ShapeId, Fingering> fingerings_;
 };
 
 } // namespace guitarcomposer::guitar

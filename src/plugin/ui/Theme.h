@@ -34,7 +34,7 @@ juce::Font numeralFont(const juce::Component& component);
 juce::Font smallBoldFont(const juce::Component& component);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
-const juce::Path& blockIcon();
+const juce::Path& notAllowedIcon();
 const juce::Path& checkIcon();
 const juce::Path& expandMoreIcon();
 const juce::Path& playIcon();
@@ -50,19 +50,19 @@ void fillSwatch(const juce::Graphics& g, juce::Rectangle<float> area);
 juce::Path topRoundedEdge(juce::Rectangle<float> area);
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, float lineWidth);
 void strokeInside(const juce::Graphics& g, juce::Rectangle<float> area, float cornerRadius, float lineWidth);
-/// Needs Metrics::kFocusRingReach of room around \p shape.
+/// Needs Metrics::kFocusRingOutset of room around \p shape.
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> shape, float cornerRadius);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
 juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
-void showMenuHeldBy(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen = {});
+void showButtonMenu(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen = {});
 juce::PopupMenu::Options dropdownListOptions(juce::Component& field, std::int32_t selectedItemId);
 bool isDragAndDropActiveIn(juce::Component& component);
 /// Clicks on \p component and its present children leave the keyboard focus where it is. TabStop::Remove also takes
 /// them out of the Tab order.
-void leaveFocusAlone(juce::Component& component, TabStop tabStop = TabStop::Remove);
-void giveFocusBack(juce::Component* component);
+void disableClickFocus(juce::Component& component, TabStop tabStop = TabStop::Remove);
+void restoreFocus(juce::Component* component);
 void centreTextVertically(juce::TextEditor& editor, juce::Justification justification);
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body);
@@ -74,9 +74,9 @@ void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectan
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                juce::Rectangle<std::int32_t> area);
 
-std::int32_t widthForFont(const juce::Component& component, std::int32_t width);
+std::int32_t scaledToFont(const juce::Component& component, std::int32_t width);
 float scaledLength(const juce::Component& component, std::int32_t pixels);
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component);
-juce::Rectangle<float> onPixels(const PixelGrid& pixels, juce::Rectangle<float> area);
+juce::Rectangle<float> snappedToPixels(const PixelGrid& pixels, juce::Rectangle<float> area);
 
 } // namespace guitarcomposer::plugin

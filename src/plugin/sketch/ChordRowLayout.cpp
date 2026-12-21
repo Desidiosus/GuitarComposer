@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/sketch/ChordRowLayout.h"
 
-#include "engine/analysis/Beats.h"
 #include "engine/math/FloatCompare.h"
+#include "engine/theory/time/Beats.h"
 
 #include <algorithm>
 #include <array>
@@ -16,9 +16,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kInsertEdgeShare = 0.25f;
-constexpr float kMaxInsertEdgeBeats = 1.0f;
-constexpr float kMaxResizeShare = 0.25f;
+constexpr float kInsertZoneFraction = 0.25f;
+constexpr float kMaxInsertZoneBeats = 1.0f;
+constexpr float kMaxEdgeHitFraction = 0.25f;
 
 float xOf(const double beats, const float beatWidth)
 {
@@ -32,26 +32,25 @@ std::vector<RowSign> repeatSigns(const sketch::Section& section)
         return {};
     }
     const auto& repeat = *section.repeat;
-    return {
-        {.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(repeat.startSlot), .boundary = repeat.startSlot},
-        {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(repeat.bodyEnd()), .boundary = repeat.bodyEnd()}};
+    return {{.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(repeat.startSlot), .index = repeat.startSlot},
+            {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(repeat.bodyEnd()), .index = repeat.bodyEnd()}};
 }
 
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
                        const double from, const double until)
 {
     const double grid = layout.gridStepBeats;
-    for (auto step = static_cast<std::int64_t>(analysis::ceilSteps(std::max(barStart, from), grid));
+    for (auto step = static_cast<std::int64_t>(theory::ceilSteps(std::max(barStart, from), grid));
          static_cast<double>(step) * grid < until; ++step)
     {
-        if (const double beat = static_cast<double>(step) * grid; beat - barStart >= analysis::kBeatTolerance)
+        if (const double beat = static_cast<double>(step) * grid; beat - barStart >= theory::kBeatTolerance)
         {
-            lines.push_back({.x = xAt(layout, beat), .bar = 0});
+            lines.push_back({.x = xAt(layout, beat), .barNumber = std::nullopt});
         }
     }
 }
 
-float resizeReachAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float maxReach)
+float edgeHitDistanceAt(const ChordRowLayout& layout, const std::size_t slot, const float x, const float maxDistance)
 {
     const auto& blocks = layout.blocks;
     const auto& block = blocks[slot];
@@ -64,32 +63,33 @@ float resizeReachAt(const ChordRowLayout& layout, const std::size_t slot, const 
     {
         narrowest = std::min(narrowest, blocks[slot + 1].width);
     }
-    return std::min(maxReach, narrowest * kMaxResizeShare);
+    return std::min(maxDistance, narrowest * kMaxEdgeHitFraction);
 }
 
-std::optional<RowTarget> edgeAt(const ChordRowLayout& layout, const std::size_t slot, const float x,
-                                const float maxReach)
+std::optional<RowHit> edgeAt(const ChordRowLayout& layout, const std::size_t slot, const float x,
+                             const float maxDistance)
 {
     const auto& block = layout.blocks[slot];
     const bool hasStartEdge = slot > 0 && !signReplacesLineAt(layout, block.left);
     const float toStart = hasStartEdge ? std::abs(block.left - x) : std::numeric_limits<float>::infinity();
     const float toEnd = std::abs(block.right() - x);
-    if (std::min(toStart, toEnd) > resizeReachAt(layout, slot, x, maxReach))
+    if (std::min(toStart, toEnd) > edgeHitDistanceAt(layout, slot, x, maxDistance))
     {
         return std::nullopt;
     }
-    return RowTarget{.hit = toEnd <= toStart ? RowHit::EndEdge : RowHit::StartEdge, .index = slot};
+    return RowHit{.kind = toEnd <= toStart ? RowHitKind::EndEdge : RowHitKind::StartEdge, .index = slot};
 }
 
-bool isInMiddle(const ChordRowLayout& layout, const RowSpan& block, const float x)
+bool isInReplaceZone(const ChordRowLayout& layout, const RowSpan& block, const float x)
 {
-    const float edge = std::min(block.width * kInsertEdgeShare, kMaxInsertEdgeBeats * layout.beatWidth);
-    return x >= block.left + edge && x < block.right() - edge;
+    const float insertZoneWidth = std::min(block.width * kInsertZoneFraction, kMaxInsertZoneBeats * layout.beatWidth);
+    return x >= block.left + insertZoneWidth && x < block.right() - insertZoneWidth;
 }
 
-bool isReplacedAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t slot, const float x)
+bool isReplaceDropAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t slot,
+                     const float x)
 {
-    return sketch::isRestAt(section, slot) || isInMiddle(layout, layout.blocks[slot], x);
+    return sketch::isRestAt(section, slot) || isInReplaceZone(layout, layout.blocks[slot], x);
 }
 
 bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x)
@@ -120,22 +120,22 @@ bool eitherIsRest(const sketch::Section& section, const std::size_t first, const
     return sketch::isRestAt(section, first) || sketch::isRestAt(section, second);
 }
 
-float distanceToBoundary(const ChordRowLayout& layout, const std::size_t boundary, const float x)
+float distanceToIndex(const ChordRowLayout& layout, const std::size_t index, const float x)
 {
-    return std::abs(boundaryX(layout, boundary) - x);
+    return std::abs(xAtIndex(layout, index) - x);
 }
 
-std::size_t nearestBoundary(const ChordRowLayout& layout, const std::size_t first, const std::size_t end, const float x)
+std::size_t nearestIndex(const ChordRowLayout& layout, const std::size_t first, const std::size_t end, const float x)
 {
-    const auto distance = [&](const std::size_t boundary) { return distanceToBoundary(layout, boundary, x); };
+    const auto distance = [&](const std::size_t index) { return distanceToIndex(layout, index, x); };
     return *std::ranges::min_element(std::views::iota(first, end), {}, distance);
 }
 
 } // namespace
 
-float boundaryX(const ChordRowLayout& layout, const std::size_t boundary)
+float xAtIndex(const ChordRowLayout& layout, const std::size_t index)
 {
-    return boundary < layout.blocks.size() ? layout.blocks[boundary].left : layout.sectionEnd;
+    return index < layout.blocks.size() ? layout.blocks[index].left : layout.sectionEnd;
 }
 
 bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
@@ -144,12 +144,12 @@ bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
                                { return math::almostEqual(sign.left + layout.signWidth, x); });
 }
 
-ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter,
-                              const double gridStepBeats, const RowScale scale, const float visibleWidth)
+ChordRowLayout layoutChordRow(const sketch::Section& section, const theory::Meter& songMeter,
+                              const double gridStepBeats, const RowWidths widths, const float visibleWidth)
 {
     ChordRowLayout layout;
-    layout.beatWidth = scale.beatWidth;
-    layout.signWidth = scale.signWidth;
+    layout.beatWidth = widths.beatWidth;
+    layout.signWidth = widths.signWidth;
     layout.signs = repeatSigns(section);
     for (auto& sign : layout.signs)
     {
@@ -158,16 +158,16 @@ ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Me
     for (std::size_t index = 0; index < section.slots.size(); ++index)
     {
         layout.blocks.push_back({.left = xAt(layout, section.startBeatsOf(index)),
-                                 .width = xOf(section.slots[index].lengthBeats, scale.beatWidth)});
+                                 .width = xOf(section.slots[index].lengthBeats, widths.beatWidth)});
     }
     layout.sectionEnd = xAt(layout, section.lengthBeats());
 
-    const float barAtEnd = xOf(sketch::oneBarAt(section, section.slots.size(), songMeter), scale.beatWidth);
+    const float barAtEnd = xOf(sketch::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
     if (!sketch::isFull(section))
     {
-        layout.ghost = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
+        layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
     }
-    const float contentEnd = layout.ghost ? layout.ghost->right() : layout.sectionEnd;
+    const float contentEnd = layout.addBlockButton ? layout.addBlockButton->right() : layout.sectionEnd;
     layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
     layout.meter = sketch::sectionMeter(section, songMeter);
     layout.gridStepBeats = gridStepBeats;
@@ -195,24 +195,24 @@ double beatsAt(const ChordRowLayout& layout, const float x)
 float xAt(const ChordRowLayout& layout, const double beats)
 {
     const auto signsUpTo = std::ranges::count_if(layout.signs, [beats](const RowSign& sign)
-                                                 { return sign.beats <= beats + analysis::kBeatTolerance; });
+                                                 { return sign.beats <= beats + theory::kBeatTolerance; });
     return xOf(beats, layout.beatWidth) + static_cast<float>(signsUpTo) * layout.signWidth;
 }
 
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left, const float right)
 {
     const double from = std::max(0.0, beatsAt(layout, left));
-    const double until = std::min(beatsAt(layout, right), beatsAt(layout, layout.width)) + analysis::kBeatTolerance;
+    const double until = std::min(beatsAt(layout, right), beatsAt(layout, layout.width)) + theory::kBeatTolerance;
     std::vector<RowLine> lines;
-    auto [bar, barStart] = analysis::barStartAt(layout.meter, from);
+    auto [bar, barStart] = theory::barStartAt(layout.meter, from);
     while (barStart <= until)
     {
-        if (barStart >= from - analysis::kBeatTolerance)
+        if (barStart >= from - theory::kBeatTolerance)
         {
-            lines.push_back({.x = xAt(layout, barStart), .bar = bar});
+            lines.push_back({.x = xAt(layout, barStart), .barNumber = bar});
         }
-        const double nextBar = barStart + analysis::barLengthBeats(analysis::signatureAt(layout.meter, barStart));
-        addGridLinesInBar(lines, layout, barStart, from, std::min(until, nextBar - analysis::kBeatTolerance));
+        const double nextBar = barStart + theory::barLengthBeats(theory::signatureAt(layout.meter, barStart));
+        addGridLinesInBar(lines, layout, barStart, from, std::min(until, nextBar - theory::kBeatTolerance));
         barStart = nextBar;
         ++bar;
     }
@@ -229,62 +229,56 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)
     return static_cast<std::size_t>(found - layout.blocks.begin());
 }
 
-std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, const float reach)
+std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, const float hitDistance)
 {
-    if (!layout.ghost || layout.blocks.size() < 2)
+    if (!layout.addBlockButton || layout.blocks.size() < 2)
     {
         return std::nullopt;
     }
-    const auto nearest = nearestBoundary(layout, 1, layout.blocks.size(), x);
-    return distanceToBoundary(layout, nearest, x) <= reach ? std::optional(nearest) : std::nullopt;
+    const auto nearest = nearestIndex(layout, 1, layout.blocks.size(), x);
+    return distanceToIndex(layout, nearest, x) <= hitDistance ? std::optional(nearest) : std::nullopt;
 }
 
-std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t boundary)
+std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t index)
 {
-    const auto found =
-        std::ranges::find_if(layout.signs, [boundary](const RowSign& sign) { return sign.boundary == boundary; });
+    const auto found = std::ranges::find_if(layout.signs, [index](const RowSign& sign) { return sign.index == index; });
     return found == layout.signs.end() ? std::nullopt : std::optional(*found);
-}
-
-std::size_t insertBoundaryAt(const ChordRowLayout& layout, const float x)
-{
-    return insertDropAt(layout, x).index;
 }
 
 RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
 {
     if (const auto sign = signWithAreaAt(layout, x))
     {
-        return {.kind = DropKind::Insert, .index = sign->boundary, .segmentSource = outsideSegmentSource(*sign)};
+        return {.kind = DropKind::Insert, .index = sign->index, .segmentSource = outsideSegmentSource(*sign)};
     }
-    const auto boundary = nearestBoundary(layout, 0, layout.blocks.size() + 1, x);
-    const auto sign = signAt(layout, boundary);
+    const auto index = nearestIndex(layout, 0, layout.blocks.size() + 1, x);
+    const auto sign = signAt(layout, index);
     const bool beforeSign = sign && x < sign->left;
     return {.kind = DropKind::Insert,
-            .index = boundary,
+            .index = index,
             .segmentSource = beforeSign ? sketch::SegmentSource::PreviousSlot : sketch::SegmentSource::NextSlot};
 }
 
-float insertX(const ChordRowLayout& layout, const RowDrop drop)
+float insertLineX(const ChordRowLayout& layout, const RowDrop drop)
 {
     const auto sign = signAt(layout, drop.index);
     return sign && drop.segmentSource == sketch::SegmentSource::PreviousSlot ? sign->left
-                                                                             : boundaryX(layout, drop.index);
+                                                                             : xAtIndex(layout, drop.index);
 }
 
-RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
+RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const sketch::Section& section, const float x)
 {
-    if (const auto block = blockAt(layout, x); block && isReplacedAt(layout, section, *block, x))
+    if (const auto block = blockAt(layout, x); block && isReplaceDropAt(layout, section, *block, x))
     {
         return {.kind = DropKind::Replace, .index = *block};
     }
     return insertDropAt(layout, x);
 }
 
-std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, const std::size_t from,
-                                  const float x, const bool copying)
+std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const sketch::Section& section,
+                                         const std::size_t from, const float x, const bool copying)
 {
-    const auto drop = dropTargetAt(layout, section, x);
+    const auto drop = replaceOrInsertDropAt(layout, section, x);
     if (drop == RowDrop{.kind = DropKind::Replace, .index = from})
     {
         return std::nullopt;
@@ -293,23 +287,24 @@ std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Se
     {
         return drop;
     }
-    const auto insert = insertDropAt(layout, x);
-    const auto point = sketch::insertPointForMove(section, std::array{from},
-                                                  {.index = insert.index, .segmentSource = insert.segmentSource});
+    const auto insertUnderPointer = insertDropAt(layout, x);
+    const auto point = sketch::insertPointForMove(
+        section, std::array{from},
+        {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
     const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
     return target.index == from && !changesSection(section, from, target) ? std::nullopt : std::optional(target);
 }
 
-std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> removed, const std::size_t first,
-                           const std::size_t landedCount)
+std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> erased,
+                           const std::size_t firstDropped, const std::size_t droppedCount)
 {
-    const std::size_t taken = sketch::boundaryAfterRemoving(index, removed);
-    return taken >= first ? taken + landedCount : taken;
+    const std::size_t afterErasing = sketch::indexAfterErasing(index, erased);
+    return afterErasing >= firstDropped ? afterErasing + droppedCount : afterErasing;
 }
 
-bool isEdge(const RowHit hit)
+bool isEdge(const RowHitKind hit)
 {
-    return hit == RowHit::StartEdge || hit == RowHit::EndEdge;
+    return hit == RowHitKind::StartEdge || hit == RowHitKind::EndEdge;
 }
 
 float leftInsideRow(const float left, const float width, const float rowWidth)
@@ -323,49 +318,49 @@ float lengthLabelLeft(const RowSpan& block, const RowEdge dragged, const float l
     return leftInsideRow(left, labelWidth, rowWidth);
 }
 
-RowTarget hitAt(const ChordRowLayout& layout, const float x, const RowBand band,
-                const std::optional<std::size_t> selected, const RowReach reach)
+RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, const std::optional<std::size_t> selected,
+             const RowHitDistances hitDistances)
 {
-    if (band == RowBand::Ruler)
+    if (band == RowArea::Ruler)
     {
-        if (const auto gap = gapAt(layout, x, reach.addButton))
+        if (const auto gap = gapAt(layout, x, hitDistances.insertButton))
         {
-            return {.hit = RowHit::Gap, .index = *gap};
+            return {.kind = RowHitKind::Gap, .index = *gap};
         }
         return {};
     }
     if (selected && *selected < layout.blocks.size())
     {
-        if (const auto edge = edgeAt(layout, *selected, x, reach.edge))
+        if (const auto edge = edgeAt(layout, *selected, x, hitDistances.edge))
         {
             return *edge;
         }
     }
     if (const auto block = blockAt(layout, x))
     {
-        return {.hit = RowHit::Block, .index = *block};
+        return {.kind = RowHitKind::Block, .index = *block};
     }
-    if (layout.ghost && layout.ghost->contains(x))
+    if (layout.addBlockButton && layout.addBlockButton->contains(x))
     {
-        return {.hit = RowHit::Ghost, .index = layout.blocks.size()};
+        return {.kind = RowHitKind::AddBlockButton, .index = layout.blocks.size()};
     }
     return {};
 }
 
-std::vector<RowSpan> liftedSpans(const ChordRowLayout& layout, const std::span<const std::size_t> dragged,
-                                 const std::size_t grabbed)
+std::vector<RowSpan> draggedSpans(const ChordRowLayout& layout, const std::span<const std::size_t> dragged,
+                                  const std::size_t pressedSlot)
 {
-    const auto grabbedPosition = static_cast<std::size_t>(std::ranges::find(dragged, grabbed) - dragged.begin());
+    const auto pressedPosition = static_cast<std::size_t>(std::ranges::find(dragged, pressedSlot) - dragged.begin());
     std::vector<RowSpan> spans(dragged.size());
-    float left = layout.blocks[grabbed].left;
-    for (std::size_t position = grabbedPosition; position < dragged.size(); ++position)
+    float left = layout.blocks[pressedSlot].left;
+    for (std::size_t position = pressedPosition; position < dragged.size(); ++position)
     {
         const float width = layout.blocks[dragged[position]].width;
         spans[position] = {.left = left, .width = width};
         left += width;
     }
-    left = layout.blocks[grabbed].left;
-    for (std::size_t position = grabbedPosition; position-- > 0;)
+    left = layout.blocks[pressedSlot].left;
+    for (std::size_t position = pressedPosition; position-- > 0;)
     {
         const float width = layout.blocks[dragged[position]].width;
         left -= width;

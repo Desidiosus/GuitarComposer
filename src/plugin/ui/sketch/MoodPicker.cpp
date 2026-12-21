@@ -42,9 +42,9 @@ class MoodPicker::MoodList final : public Component
 {
   public:
     MoodList(MoodPicker& owner, const std::vector<std::string>& moods)
-        : owner_(&owner), rowHeight_(widthForFont(owner, Metrics::kControlHeight)),
-          columnWidth_(widthForFont(owner, Metrics::kMoodColumnWidth)),
-          columnGap_(widthForFont(owner, Metrics::kCheckRowGap))
+        : owner_(&owner), rowHeight_(scaledToFont(owner, Metrics::kControlHeight)),
+          columnWidth_(scaledToFont(owner, Metrics::kMoodColumnWidth)),
+          columnGap_(scaledToFont(owner, Metrics::kCheckRowGap))
     {
         // The list takes the focus when it opens, so no row shows a focus mark until Tab.
         setWantsKeyboardFocus(true);
@@ -130,18 +130,18 @@ FieldPopup* MoodPicker::popup() const
 
 void MoodPicker::close() const
 {
-    if (auto* shown = popup())
+    if (auto* fieldPopup = popup())
     {
-        shown->close();
+        fieldPopup->close();
     }
 }
 
 void MoodPicker::setFieldHint(const Hint& hint)
 {
     setHint(*this, hint);
-    if (auto* shown = popup())
+    if (auto* fieldPopup = popup())
     {
-        setHint(*shown, hint);
+        setHint(*fieldPopup, hint);
     }
 }
 
@@ -159,7 +159,7 @@ void MoodPicker::setMoods(std::vector<std::string> moods)
     repaint();
 }
 
-std::vector<juce::String> MoodPicker::shownWords() const
+std::vector<juce::String> MoodPicker::displayedWords() const
 {
     if (moods_.empty())
     {
@@ -176,10 +176,10 @@ float MoodPicker::pencilSide() const
 std::int32_t MoodPicker::preferredWidth() const
 {
     const auto font = textFont(*this);
-    const auto wordGap = widthForFont(*this, Metrics::kMoodWordGap);
-    std::int32_t width = widthForFont(*this, Metrics::kMoodFieldLeftPadding) + juce::roundToInt(pencilSide()) +
-                         widthForFont(*this, Metrics::kMoodFieldRightPadding);
-    for (const auto& word : shownWords())
+    const auto wordGap = scaledToFont(*this, Metrics::kMoodWordGap);
+    std::int32_t width = scaledToFont(*this, Metrics::kMoodFieldLeftPadding) + juce::roundToInt(pencilSide()) +
+                         scaledToFont(*this, Metrics::kMoodFieldRightPadding);
+    for (const auto& word : displayedWords())
     {
         width += textWidth(font, word) + wordGap;
     }
@@ -192,19 +192,19 @@ void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
     const auto bounds = getLocalBounds().toFloat();
     fieldLookOf(*this).paintField(g, bounds, *this);
 
-    auto area = FieldLook::wellArea(bounds)
+    auto area = FieldLook::sunkenArea(bounds)
                     .withTrimmedLeft(scaledLength(*this, Metrics::kMoodFieldLeftPadding))
                     .withTrimmedRight(scaledLength(*this, Metrics::kMoodFieldRightPadding));
-    const bool pencilLit = isMouseOver || isButtonDown || list_ != nullptr;
-    g.setColour(pencilLit ? palette.bone : palette.parchment);
+    const bool pencilHighlighted = isMouseOver || isButtonDown || list_ != nullptr;
+    g.setColour(pencilHighlighted ? palette.text : palette.secondaryText);
     fillIcon(g, pencilIcon(), area.removeFromRight(pencilSide()));
 
     const auto font = textFont(*this);
     const auto wordGap = scaledLength(*this, Metrics::kMoodWordGap);
     area.removeFromRight(wordGap);
     g.setFont(font);
-    g.setColour(moods_.empty() ? palette.parchment : palette.bone);
-    for (const auto& word : shownWords())
+    g.setColour(moods_.empty() ? palette.secondaryText : palette.text);
+    for (const auto& word : displayedWords())
     {
         g.drawText(word, area.removeFromLeft(static_cast<float>(textWidth(font, word))),
                    juce::Justification::centredLeft, true);
@@ -224,10 +224,10 @@ void MoodPicker::openList()
     }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
-    auto& shown = FieldPopup::open(std::move(list), *this, PopupEdge::Right);
+    auto& fieldPopup = FieldPopup::open(std::move(list), *this, PopupEdge::Right);
     if (const auto hint = hintFor(this))
     {
-        setHint(shown, *hint);
+        setHint(fieldPopup, *hint);
     }
     repaint();
 }

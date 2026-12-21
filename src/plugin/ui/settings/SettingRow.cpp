@@ -26,13 +26,13 @@ SettingRow::SettingRow(const juce::String& label, SettingControl& control, const
 
 std::int32_t SettingRow::preferredHeight() const
 {
-    return std::max(control_.preferredSize().y, widthForFont(*this, Metrics::kControlHeight)) +
-           2 * widthForFont(*this, Metrics::kRowPadding);
+    return std::max(control_.preferredSize().y, scaledToFont(*this, Metrics::kControlHeight)) +
+           2 * scaledToFont(*this, Metrics::kRowPadding);
 }
 
 void SettingRow::resized()
 {
-    const std::int32_t labelWidth = widthForFont(*this, Metrics::kLabelColumnWidth);
+    const std::int32_t labelWidth = scaledToFont(*this, Metrics::kLabelColumnWidth);
     label_.setBounds(getLocalBounds().withWidth(labelWidth));
     const auto [width, height] = control_.preferredSize();
     control_.setBounds(control_.boundsAround({labelWidth, (getHeight() - height) / 2, width, height}));
@@ -41,7 +41,7 @@ void SettingRow::resized()
 void SettingRow::lookAndFeelChanged()
 {
     label_.setFont(textFont(*this));
-    label_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
+    label_.setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
     resized();
 }
 

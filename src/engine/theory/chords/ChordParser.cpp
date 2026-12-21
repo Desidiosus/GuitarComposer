@@ -20,7 +20,7 @@ namespace guitarcomposer::theory
 namespace
 {
 
-enum class Base
+enum class BaseQuality
 {
     None,
     Minor,
@@ -32,9 +32,9 @@ enum class Base
 
 struct QualitySpec
 {
-    Base base = Base::None;
+    BaseQuality base = BaseQuality::None;
     bool majorSeventh = false;
-    std::int32_t level = 0;
+    std::int32_t symbolNumber = 0;
     bool sixNine = false;
     bool sus2 = false;
     bool sus4 = false;
@@ -58,7 +58,7 @@ constexpr std::array<std::string_view, 2> kDiminishedMarkers{"dim", "°"};
 constexpr std::array<std::string_view, 2> kHalfDiminishedMarkers{"ø", "Ø"};
 constexpr std::array<std::string_view, 2> kOmissionMarkers{"omit", "no"};
 
-constexpr std::array kSeventhLevels{7, 9, 11, 13};
+constexpr std::array kSeventhSymbolNumbers{7, 9, 11, 13};
 constexpr std::array kAlterableNumbers{5, 9, 11, 13};
 constexpr std::array kAddableNumbers{2, 4, 6, 9, 11, 13};
 
@@ -135,7 +135,7 @@ class QualityParser
 
     bool consumeSixNineSlash()
     {
-        if (spec_.level != 6 || spec_.sixNine || !rest().starts_with("/9"))
+        if (spec_.symbolNumber != 6 || spec_.sixNine || !rest().starts_with("/9"))
         {
             return false;
         }
@@ -194,13 +194,13 @@ class QualityParser
         return value;
     }
 
-    std::expected<void, ParseError> setBase(const Base base, const std::size_t start)
+    std::expected<void, ParseError> setBase(const BaseQuality base, const std::size_t start)
     {
         if (spec_.base == base)
         {
             return error(start, "duplicate quality");
         }
-        if (spec_.base != Base::None)
+        if (spec_.base != BaseQuality::None)
         {
             return error(start, "conflicting quality");
         }
@@ -208,17 +208,17 @@ class QualityParser
         return {};
     }
 
-    std::expected<void, ParseError> setLevel(const std::int32_t level, const std::size_t start)
+    std::expected<void, ParseError> setSymbolNumber(const std::int32_t number, const std::size_t start)
     {
-        if (spec_.level != 0)
+        if (spec_.symbolNumber != 0)
         {
             return error(start, "duplicate extension");
         }
-        spec_.level = level;
+        spec_.symbolNumber = number;
         return {};
     }
 
-    std::expected<void, ParseError> parseLevel(const std::size_t start, const bool firstToken)
+    std::expected<void, ParseError> parseSymbolNumber(const std::size_t start, const bool firstToken)
     {
         switch (const auto number = readNumber(); *number)
         {
@@ -227,16 +227,16 @@ class QualityParser
             {
                 return error(start, "a 5 here is not a chord extension");
             }
-            return setBase(Base::Power, start);
+            return setBase(BaseQuality::Power, start);
         case 6:
         case 7:
         case 9:
         case 11:
         case 13:
-            return setLevel(*number, start);
+            return setSymbolNumber(*number, start);
         case 69:
         {
-            auto result = setLevel(6, start);
+            auto result = setSymbolNumber(6, start);
             spec_.sixNine = true;
             return result;
         }
@@ -280,13 +280,13 @@ class QualityParser
 
         if (digitAhead())
         {
-            return parseMajorLevel(start);
+            return parseMajorSymbolNumber(start);
         }
 
         if (marker == MajorMarker::Symbolic)
         {
             spec_.majorSeventh = true;
-            return setLevel(7, start);
+            return setSymbolNumber(7, start);
         }
         return {};
     }
@@ -299,19 +299,19 @@ class QualityParser
         }
     }
 
-    std::expected<void, ParseError> parseMajorLevel(const std::size_t start)
+    std::expected<void, ParseError> parseMajorSymbolNumber(const std::size_t start)
     {
         const auto number = readNumber();
         if (*number == 6)
         {
-            return setLevel(6, start);
+            return setSymbolNumber(6, start);
         }
-        if (!std::ranges::contains(kSeventhLevels, *number))
+        if (!std::ranges::contains(kSeventhSymbolNumbers, *number))
         {
             return error(start, "unknown extension");
         }
         spec_.majorSeventh = true;
-        return setLevel(*number, start);
+        return setSymbolNumber(*number, start);
     }
 
     std::optional<std::int32_t> consumeAlterationSign()
@@ -360,7 +360,7 @@ class QualityParser
     {
         skipSpaces();
         const auto number = readNumber();
-        if (!number || !std::ranges::contains(kOmissibleNumbers, *number))
+        if (!number || !std::ranges::contains(kOmissibleIntervalNumbers, *number))
         {
             return error(start, "only the 3rd or the 5th can be omitted");
         }
@@ -398,15 +398,15 @@ class QualityParser
         }
         if (consume("aug"))
         {
-            return setBase(Base::Augmented, start);
+            return setBase(BaseQuality::Augmented, start);
         }
         if (consumeAny(kDiminishedMarkers) || (firstToken && consume("o")))
         {
-            return setBase(Base::Diminished, start);
+            return setBase(BaseQuality::Diminished, start);
         }
         if (consumeAny(kHalfDiminishedMarkers))
         {
-            return setBase(Base::HalfDiminished, start);
+            return setBase(BaseQuality::HalfDiminished, start);
         }
 
         if (const auto marker = consumeMajorMarker(); marker != MajorMarker::None)
@@ -416,13 +416,13 @@ class QualityParser
 
         if (consumeAny(kMinorMarkers))
         {
-            return setBase(Base::Minor, start);
+            return setBase(BaseQuality::Minor, start);
         }
 
         if (firstToken && (c == '-' || c == '+'))
         {
             ++position_;
-            return setBase(c == '-' ? Base::Minor : Base::Augmented, start);
+            return setBase(c == '-' ? BaseQuality::Minor : BaseQuality::Augmented, start);
         }
 
         if (const auto alteration = consumeAlterationSign())
@@ -432,7 +432,7 @@ class QualityParser
 
         if (text::isDigit(c))
         {
-            return parseLevel(start, firstToken);
+            return parseSymbolNumber(start, firstToken);
         }
 
         position_ += text::firstCharacter(rest()).size();
@@ -452,18 +452,18 @@ void removeNumber(std::vector<Interval>& formula, std::int32_t number)
 
 bool isPlainDominantSeventh(const QualitySpec& spec)
 {
-    return spec.base == Base::None && !spec.majorSeventh && (spec.level == 0 || spec.level == 7) &&
+    return spec.base == BaseQuality::None && !spec.majorSeventh && (spec.symbolNumber == 0 || spec.symbolNumber == 7) &&
            spec.alterations.empty();
 }
 
 bool hasExtensions(const QualitySpec& spec)
 {
-    return spec.level != 0 || spec.majorSeventh || spec.sus2 || spec.sus4 || !spec.alterations.empty();
+    return spec.symbolNumber != 0 || spec.majorSeventh || spec.sus2 || spec.sus4 || !spec.alterations.empty();
 }
 
-bool hasMinorThird(const Base base)
+bool hasMinorThird(const BaseQuality base)
 {
-    return base == Base::Minor || base == Base::Diminished || base == Base::HalfDiminished;
+    return base == BaseQuality::Minor || base == BaseQuality::Diminished || base == BaseQuality::HalfDiminished;
 }
 
 void addThird(std::vector<Interval>& formula, const QualitySpec& spec)
@@ -482,13 +482,13 @@ void addThird(std::vector<Interval>& formula, const QualitySpec& spec)
     }
 }
 
-Interval fifthOf(const Base base)
+Interval fifthOf(const BaseQuality base)
 {
-    if (base == Base::Diminished || base == Base::HalfDiminished)
+    if (base == BaseQuality::Diminished || base == BaseQuality::HalfDiminished)
     {
         return kDiminishedFifth;
     }
-    if (base == Base::Augmented)
+    if (base == BaseQuality::Augmented)
     {
         return kAugmentedFifth;
     }
@@ -501,22 +501,22 @@ Interval seventhOf(const QualitySpec& spec)
     {
         return kMajorSeventh;
     }
-    if (spec.base == Base::Diminished)
+    if (spec.base == BaseQuality::Diminished)
     {
         return kDiminishedSeventh;
     }
     return kMinorSeventh;
 }
 
-std::int32_t extensionLevel(const QualitySpec& spec)
+std::int32_t symbolNumberOf(const QualitySpec& spec)
 {
-    return spec.base == Base::HalfDiminished && spec.level == 0 ? 7 : spec.level;
+    return spec.base == BaseQuality::HalfDiminished && spec.symbolNumber == 0 ? 7 : spec.symbolNumber;
 }
 
 void addExtensions(std::vector<Interval>& formula, const QualitySpec& spec)
 {
-    const std::int32_t level = extensionLevel(spec);
-    if (level == 6)
+    const std::int32_t number = symbolNumberOf(spec);
+    if (number == 6)
     {
         formula.emplace_back(6);
         if (spec.sixNine)
@@ -525,21 +525,21 @@ void addExtensions(std::vector<Interval>& formula, const QualitySpec& spec)
         }
         return;
     }
-    if (level < 7)
+    if (number < 7)
     {
         return;
     }
 
     formula.push_back(seventhOf(spec));
-    if (level >= 9)
+    if (number >= 9)
     {
         formula.emplace_back(9);
     }
-    if (level == 11 || (level == 13 && hasMinorThird(spec.base)))
+    if (number == 11 || (number == 13 && hasMinorThird(spec.base)))
     {
         formula.emplace_back(11);
     }
-    if (level == 13)
+    if (number == 13)
     {
         formula.emplace_back(13);
     }
@@ -582,7 +582,7 @@ std::expected<std::vector<Interval>, std::string> baseFormula(const QualitySpec&
         }
         return std::vector{kPerfectUnison, kMajorThird, kMinorSeventh, kMinorNinth, kAugmentedNinth, kMinorThirteenth};
     }
-    if (spec.base == Base::Power)
+    if (spec.base == BaseQuality::Power)
     {
         if (hasExtensions(spec))
         {
@@ -617,10 +617,10 @@ std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec&
 
 std::expected<Note, ParseError> parseSlashBass(const std::string_view text, const std::size_t position)
 {
-    return detail::parseWholeNote(text.substr(position), position,
-                                  {.missing = "missing bass note",
-                                   .unknownLetter = "expected a bass note",
-                                   .trailing = "unexpected text after bass note"});
+    return detail::parseNoteOnly(text.substr(position), position,
+                                 {.missing = "missing bass note",
+                                  .unknownLetter = "expected a bass note",
+                                  .trailing = "unexpected text after bass note"});
 }
 
 std::expected<Chord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)

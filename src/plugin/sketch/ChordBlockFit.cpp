@@ -12,7 +12,7 @@ namespace
 
 constexpr float kBeatsOfABeatBlock = 1.0f;
 constexpr float kBeatsOfAHalfBarBlock = 2.0f;
-constexpr float kMaxCornerShareOfWidth = 0.25f;
+constexpr float kMaxCornerToWidthRatio = 0.25f;
 
 float widthAt(const BlockTextWidths& widths, const NameSize size)
 {
@@ -24,13 +24,13 @@ bool numeralFits(const BlockTextWidths& widths, const float uprightLength)
     return widths.numeral > 0 && widths.numeral <= uprightLength;
 }
 
-NameFit cutName(const float uprightLength, const NameRoom& room, const BlockTextWidths& widths)
+NameFit truncatedName(const float uprightLength, const BlockSizes& sizes, const BlockTextWidths& widths)
 {
-    if (room.turnedLength > uprightLength)
+    if (sizes.rotatedLength > uprightLength)
     {
-        return {.size = NameSize::Small, .turned = true, .cut = true};
+        return {.size = NameSize::Small, .rotated = true, .truncated = true};
     }
-    return {.size = NameSize::Small, .cut = true, .numeral = numeralFits(widths, uprightLength)};
+    return {.size = NameSize::Small, .truncated = true, .numeral = numeralFits(widths, uprightLength)};
 }
 
 } // namespace
@@ -45,14 +45,14 @@ float blockSidePadding(const float blockWidth, const float beatWidth, const Bloc
     return beats <= kBeatsOfAHalfBarBlock ? paddings.halfBar : paddings.bar;
 }
 
-std::optional<NameFit> fitName(const NameRoom& room, const BlockTextWidths& widths)
+std::optional<NameFit> fitName(const BlockSizes& sizes, const BlockTextWidths& widths)
 {
-    if (room.blockWidth < room.nameMinWidth)
+    if (sizes.blockWidth < sizes.nameMinWidth)
     {
         return std::nullopt;
     }
-    const float uprightLength = room.blockWidth - 2 * room.sidePadding;
-    const bool narrow = room.blockWidth < room.narrowWidth;
+    const float uprightLength = sizes.blockWidth - 2 * sizes.sidePadding;
+    const bool narrow = sizes.blockWidth < sizes.narrowWidth;
     for (const auto size : kNameSizes)
     {
         const float width = widthAt(widths, size);
@@ -60,17 +60,17 @@ std::optional<NameFit> fitName(const NameRoom& room, const BlockTextWidths& widt
         {
             return NameFit{.size = size, .numeral = numeralFits(widths, uprightLength)};
         }
-        if (width <= room.turnedLength && (!narrow || size == NameSize::Small))
+        if (width <= sizes.rotatedLength && (!narrow || size == NameSize::Small))
         {
-            return NameFit{.size = size, .turned = true};
+            return NameFit{.size = size, .rotated = true};
         }
     }
-    return cutName(uprightLength, room, widths);
+    return truncatedName(uprightLength, sizes, widths);
 }
 
 float blockCornerRadius(const float blockWidth, const float maxRadius)
 {
-    return std::min(maxRadius, blockWidth * kMaxCornerShareOfWidth);
+    return std::min(maxRadius, blockWidth * kMaxCornerToWidthRatio);
 }
 
 bool hasRingOutside(const float blockWidth, const float narrowWidth)

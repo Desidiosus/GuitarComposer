@@ -38,7 +38,7 @@ struct LabContext
     EngineWorker& worker;
 };
 
-guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor);
+guitar::VoicingSetup labGuitarSetup(const GuitarComposerProcessor& processor);
 
 void storeLab(const LabContext& context, std::initializer_list<std::pair<juce::Identifier, juce::var>> changes);
 

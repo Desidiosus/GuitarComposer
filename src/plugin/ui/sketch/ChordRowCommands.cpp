@@ -141,9 +141,9 @@ bool ChordRow::canRun(const ChordRowCommand command) const
     case ChordRowCommand::Paste:
         return !copied_.empty();
     case ChordRowCommand::DoubleLength:
-        return canScaleSelected(LengthChange::Double);
+        return canChangeSelectedLengths(LengthChange::Double);
     case ChordRowCommand::HalveLength:
-        return canScaleSelected(LengthChange::Halve);
+        return canChangeSelectedLengths(LengthChange::Halve);
     case ChordRowCommand::Cut:
     case ChordRowCommand::Copy:
     case ChordRowCommand::Delete:
@@ -183,10 +183,10 @@ void ChordRow::run(const ChordRowCommand command)
         deleteSelected();
         return;
     case ChordRowCommand::DoubleLength:
-        scaleSelected(LengthChange::Double);
+        changeSelectedLengths(LengthChange::Double);
         return;
     case ChordRowCommand::HalveLength:
-        scaleSelected(LengthChange::Halve);
+        changeSelectedLengths(LengthChange::Halve);
         return;
     case ChordRowCommand::CopyChordNames:
         copySelectedNames();
@@ -232,15 +232,15 @@ void ChordRow::deleteSelected()
     select(first < model_.section.slots.size() ? std::optional(first) : std::nullopt);
 }
 
-bool ChordRow::canScaleSelected(const LengthChange change) const
+bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 {
     return !selection_.empty() &&
-           sketch::canScaleSlots(model_.section, selection_.indices(), factorOf(change), gridStepBeats());
+           sketch::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats());
 }
 
-void ChordRow::scaleSelected(const LengthChange change)
+void ChordRow::changeSelectedLengths(const LengthChange change)
 {
-    callbacks_.lengthsScaled(selection_.indices(), change);
+    callbacks_.lengthsChanged(selection_.indices(), change);
 }
 
 void ChordRow::copySelectedNames() const

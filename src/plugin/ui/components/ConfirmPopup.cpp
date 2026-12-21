@@ -84,12 +84,12 @@ void ConfirmPopup::close()
 ConfirmPopup::Layout ConfirmPopup::layout() const
 {
     const auto font = textFont(*this);
-    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
-    const std::int32_t controlHeight = widthForFont(*this, Metrics::kControlHeight);
-    const std::int32_t buttonsWidth = 2 * widthForFont(*this, kButtonWidth) + Metrics::kGap;
+    const std::int32_t padding = scaledToFont(*this, Metrics::kDialogPadding);
+    const std::int32_t controlHeight = scaledToFont(*this, Metrics::kControlHeight);
+    const std::int32_t buttonsWidth = 2 * scaledToFont(*this, kButtonWidth) + Metrics::kGap;
     const std::int32_t width = std::min(std::max(textWidth(font, message_), buttonsWidth) + 2 * padding, getWidth());
     const std::int32_t textHeight = juce::roundToInt(font.getHeight());
-    const std::int32_t gutter = widthForFont(*this, Metrics::kGutter);
+    const std::int32_t gutter = scaledToFont(*this, Metrics::kGutter);
     const std::int32_t choiceHeight = choice_ != nullptr ? gutter + controlHeight : 0;
     Layout layout;
     layout.box = getLocalBounds().withSizeKeepingCentre(width, 3 * padding + textHeight + choiceHeight + controlHeight);
@@ -117,7 +117,7 @@ void ConfirmPopup::resized()
         choice_->setBounds(rows.choice);
     }
     auto buttons = rows.buttons;
-    const std::int32_t buttonWidth = widthForFont(*this, kButtonWidth);
+    const std::int32_t buttonWidth = scaledToFont(*this, kButtonWidth);
     cancel_.setBounds(buttons.removeFromRight(buttonWidth));
     buttons.removeFromRight(Metrics::kGap);
     action_.setBounds(buttons.removeFromRight(buttonWidth));
@@ -130,7 +130,7 @@ void ConfirmPopup::paint(juce::Graphics& g)
     const auto rows = layout();
     paintPopupShadow(g, palette, rows.box.toFloat());
     paintPopupBox(g, palette, rows.box.toFloat());
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     g.setFont(textFont(*this));
     g.drawText(message_, rows.message, juce::Justification::centredLeft, true);
 }

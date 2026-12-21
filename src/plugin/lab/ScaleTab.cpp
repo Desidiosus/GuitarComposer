@@ -42,7 +42,7 @@ std::string stackedChordLine(const std::int32_t degree, const std::string& name,
     const auto numeral = theory::romanNumeral(chord, key, catalogue, options);
     return "  " + std::to_string(degree) + "  " + padded(name, 14) + padded(numeral.text(), 10) +
            std::string(theory::functionNameText(numeral.function)) +
-           (numeral.fellBack ? "  (relative to the major scale)" : "") + "\n";
+           (numeral.countedFromTonic ? "  (relative to the major scale)" : "") + "\n";
 }
 
 std::string fittingQualities(const theory::Scale& key, const std::int32_t degreeNumber,
@@ -134,7 +134,7 @@ void ScaleTab::update()
 
 ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<std::int32_t> stackIndex,
                                      const std::int32_t degreeNumber, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
+                                     const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     Analysis analysis;
     std::string text = scaleSummary(key, options);

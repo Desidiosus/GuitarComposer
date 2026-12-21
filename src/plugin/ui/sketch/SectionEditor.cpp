@@ -54,7 +54,7 @@ ChordRow::Callbacks withSelectionChanged(ChordRow::Callbacks callbacks, std::fun
 
 } // namespace
 
-SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
+SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, RoleAndMoodCallbacks labels,
                              SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
                              std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled,
                              std::function<void(std::vector<std::size_t> selected)> repeatPressed)
@@ -73,7 +73,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     const Hint roleHint{.label = kSectionsHintLabel, .text = kRoleHint};
     setHint(roleLabel_, roleHint);
     setHint(role_, roleHint);
-    leaveFocusAlone(role_, TabStop::Keep);
+    disableClickFocus(role_, TabStop::Keep);
     setHint(moodLabel_, {.label = kSectionsHintLabel, .text = kMoodHint});
     grid_.setItems({{.value = GridStep::Quarter, .label = "1/4"},
                     {.value = GridStep::Eighth, .label = "1/8"},
@@ -82,10 +82,10 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     const Hint gridHint{.label = kGridLabel, .text = "Sets the steps a chord's length snaps to."};
     setHint(gridLabel_, gridHint);
     setHint(grid_, gridHint);
-    leaveFocusAlone(grid_, TabStop::Keep);
+    disableClickFocus(grid_, TabStop::Keep);
 
     ideas_.setClickingTogglesState(true);
-    leaveFocusAlone(ideas_);
+    disableClickFocus(ideas_);
     ideas_.onClick = [this, toggled = std::move(ideasToggled)]
     {
         if (toggled)
@@ -95,7 +95,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     };
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
 
-    leaveFocusAlone(repeat_);
+    disableClickFocus(repeat_);
     repeat_.onClick = [this, pressed = std::move(repeatPressed)] { pressed(row_.selectedSlots()); };
     showRepeat();
 
@@ -121,8 +121,8 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     const juce::String moodText(text::joined(row.section.moods, ", "));
     mood_.setMoods(row.section.moods);
     mood_.setFieldHint({.label = moodText.isEmpty() ? juce::String(kSectionsHintLabel) : moodText, .text = kMoodHint});
-    const bool otherSection = row.section.id != shownSection_;
-    shownSection_ = row.section.id;
+    const bool otherSection = row.section.id != sectionId_;
+    sectionId_ = row.section.id;
     if (otherSection)
     {
         mood_.close();
@@ -157,7 +157,7 @@ void SectionEditor::showRepeat()
     const bool hasRepeat = model.section.repeat.has_value();
     const auto selected = row_.selectedSlots();
     repeat_.setToggleState(hasRepeat, juce::dontSendNotification);
-    repeat_.setEnabled(sketch::canPressRepeat(model.section) && !playing_);
+    repeat_.setEnabled(sketch::canChangeRepeat(model.section) && !playing_);
     setHint(repeat_, {.label = kRepeatLabel,
                       .text = textOf(repeatHint(model.section, model.songMeter, selected, model.slotTexts, playing_))});
 }
@@ -184,12 +184,12 @@ void SectionEditor::selectAndShow(const std::size_t slot)
 
 std::int32_t SectionEditor::toolbarHeight() const
 {
-    return widthForFont(*this, Metrics::kControlHeight);
+    return scaledToFont(*this, Metrics::kControlHeight);
 }
 
 std::int32_t SectionEditor::scrollBarThickness() const
 {
-    return widthForFont(*this, Metrics::kScrollBarThickness);
+    return scaledToFont(*this, Metrics::kScrollBarThickness);
 }
 
 std::int32_t SectionEditor::preferredHeight() const
@@ -210,7 +210,7 @@ juce::Rectangle<std::int32_t> SectionEditor::panelArea() const
 
 void SectionEditor::paint(juce::Graphics& g)
 {
-    paintRaisedBar(g, paletteOf(*this), panelArea().toFloat());
+    paintRaisedSurface(g, paletteOf(*this), panelArea().toFloat());
 }
 
 void SectionEditor::lookAndFeelChanged()
@@ -218,7 +218,7 @@ void SectionEditor::lookAndFeelChanged()
     for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_})
     {
         label->setFont(textFont(*this));
-        label->setColour(juce::Label::textColourId, paletteOf(*this).parchment);
+        label->setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
     }
     resized();
 }
@@ -233,7 +233,7 @@ void SectionEditor::resized()
     auto area = panel.reduced(Metrics::kGutter);
     auto toolbar = area.removeFromTop(toolbarHeight());
     playback_.setBounds(toolbar.withWidth(PlaybackButtons::preferredWidth(toolbar.getHeight()))
-                            .withX(panel.getX() + Metrics::kEdgeTileInset));
+                            .withX(panel.getX() + Metrics::kPanelEdgeInset));
     toolbar.setLeft(playback_.getRight() + Metrics::kToolbarGap);
     ideas_.setBounds(toolbar.removeFromLeft(ideas_.preferredWidth()));
     toolbar.removeFromLeft(Metrics::kToolbarGap);
@@ -241,9 +241,9 @@ void SectionEditor::resized()
     toolbar.removeFromLeft(Metrics::kToolbarGap);
     drag_.setBounds(toolbar.removeFromRight(drag_.preferredWidth()));
     toolbar.removeFromRight(Metrics::kToolbarGap);
-    placeLabelledFromRight(toolbar, gridLabel_, grid_, widthForFont(*this, kGridMenuWidth));
+    placeLabelledFromRight(toolbar, gridLabel_, grid_, scaledToFont(*this, kGridMenuWidth));
     toolbar.removeFromRight(Metrics::kToolbarGap);
-    placeLabelledFromRight(toolbar, roleLabel_, role_, widthForFont(*this, kRoleButtonWidth));
+    placeLabelledFromRight(toolbar, roleLabel_, role_, scaledToFont(*this, kRoleButtonWidth));
     toolbar.removeFromRight(Metrics::kToolbarGap);
     placeLabelledFromRight(toolbar, moodLabel_, mood_, std::min(mood_.preferredWidth(), toolbar.getWidth()));
     area.removeFromTop(Metrics::kGap);

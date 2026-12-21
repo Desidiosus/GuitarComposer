@@ -15,7 +15,7 @@ NoteNameGlyphs NoteNameGlyphs::build(const juce::Component& component, const std
     NoteNameGlyphs glyphs;
     glyphs.font_ = scaledFont(component, Metrics::kNoteFontSize, weight);
     glyphs.octaveFont_ = scaledFont(component, Metrics::kOctaveFontSize, weight);
-    glyphs.octaveOffset_ = juce::Point(Metrics::kOctaveGap, Metrics::kOctaveDrop) * fontScaleOf(component);
+    glyphs.octaveOffset_ = juce::Point(Metrics::kOctaveGap, Metrics::kOctaveOffsetY) * fontScaleOf(component);
     for (std::int32_t pitchClass = 0; pitchClass < theory::kSemitonesPerOctave; ++pitchClass)
     {
         const auto text = textOf(noteLabel(pitchClass, scale, display));

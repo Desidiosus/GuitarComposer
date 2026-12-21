@@ -29,7 +29,7 @@ NoteRole noteRole(std::int32_t pitchClass, const std::optional<theory::Scale>& s
 struct SelectedChord
 {
     std::vector<std::int32_t> midiNotes;
-    std::optional<guitar::Shape> played;
+    std::optional<guitar::Shape> shape;
     std::optional<guitar::NoPlacement> problem;
 
     bool operator==(const SelectedChord&) const = default;
@@ -73,10 +73,10 @@ std::string editHint(const SelectedChord& selected, const FretClick& click, std:
 std::string noteLabel(std::int32_t pitchClass, const std::optional<theory::Scale>& scale,
                       const theory::DisplayOptions& display);
 
-std::optional<std::int32_t> octaveMark(std::int32_t midi, const std::optional<theory::Scale>& scale);
+std::optional<std::int32_t> octaveNumber(std::int32_t midi, const std::optional<theory::Scale>& scale);
 
 /// \p string 0 is the thickest string.
-std::string noteHint(const guitar::Tuning& tuning, std::int32_t string, std::int32_t boardFret, std::int32_t midi,
+std::string noteHint(const guitar::Tuning& tuning, std::int32_t string, std::int32_t fretFromNut, std::int32_t midi,
                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display);
 
 } // namespace guitarcomposer::plugin

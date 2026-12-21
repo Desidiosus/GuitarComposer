@@ -17,7 +17,7 @@ struct ShadowStyle
 };
 
 inline constexpr ShadowStyle kPopupShadowStyle{.areaAround = popupShadowArea, .paint = paintPopupShadow};
-inline constexpr ShadowStyle kBarShadowStyle{.areaAround = barShadowArea, .paint = paintBarShadow};
+inline constexpr ShadowStyle kSurfaceShadowStyle{.areaAround = surfaceShadowArea, .paint = paintSurfaceShadow};
 
 /// Paints a shadow that falls outside its caster, from a sibling right behind the caster.
 class SiblingShadow final : public juce::Component, juce::ComponentListener

@@ -50,7 +50,7 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);
-    leaveFocusAlone(settingsButton_, TabStop::Keep);
+    disableClickFocus(settingsButton_, TabStop::Keep);
     settingsButton_.onClick = [this] { openSettings(); };
     setHint(settingsButton_, {.label = kSettingsLabel, .text = "Change the tuning and the capo."});
     addAndMakeVisible(settingsButton_);
@@ -104,25 +104,25 @@ void FretboardView::setModel(const FretboardModel& model)
 
 void FretboardView::scrollToShow(const guitar::Shape& shape)
 {
-    const auto area = board_.shapeArea(shape);
+    const auto area = board_.shapeSpan(shape);
     if (!area)
     {
         return;
     }
     const auto left =
         scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), static_cast<float>(viewport_.getViewWidth()),
-                       *area, leftHanded_ ? KeptEdge::Right : KeptEdge::Left);
+                       *area, leftHanded_ ? PreferredEdge::Right : PreferredEdge::Left);
     viewport_.setViewPosition(juce::roundToInt(left), 0);
 }
 
 juce::Rectangle<std::int32_t> FretboardView::sidePanelArea() const
 {
-    return getLocalBounds().withWidth(widthForFont(*this, Metrics::kSidePanelWidth));
+    return getLocalBounds().withWidth(scaledToFont(*this, Metrics::kSidePanelWidth));
 }
 
 std::int32_t FretboardView::scrollBarThickness() const
 {
-    return widthForFont(*this, Metrics::kScrollBarThickness);
+    return scaledToFont(*this, Metrics::kScrollBarThickness);
 }
 
 std::int32_t FretboardView::preferredHeight() const
@@ -145,7 +145,7 @@ void FretboardView::resized()
 {
     viewport_.setScrollBarThickness(scrollBarThickness());
     const auto sidePanel = sidePanelArea();
-    const auto buttonSize = widthForFont(*this, Metrics::kControlHeight);
+    const auto buttonSize = scaledToFont(*this, Metrics::kControlHeight);
     settingsButton_.setBounds(sidePanel.withTrimmedTop(Metrics::kGutter)
                                   .removeFromTop(buttonSize)
                                   .withSizeKeepingCentre(buttonSize, buttonSize));

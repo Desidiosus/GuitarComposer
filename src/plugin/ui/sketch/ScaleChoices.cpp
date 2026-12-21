@@ -47,7 +47,7 @@ ScalesPanel& ScaleChoices::panel()
 
 void ScaleChoices::show(const SketchViewState& state)
 {
-    auto existing = existingSections(state.scaleRanking, *state.sketch);
+    auto existing = existingSections(state.scaleRankingSections, *state.sketch);
     const bool rankedByChanged = existing != rankedBy_;
     rankedBy_ = std::move(existing);
     const bool rowsChanged = !state_ || rankedByChanged || rerankedByChords(state);
@@ -66,12 +66,13 @@ void ScaleChoices::detectFrom(std::vector<sketch::SectionId> sections)
 {
     callbacks_.editStarted();
     const auto& catalogue = embeddedCatalogue();
-    const auto scale = sketch::detectedScale(sketch::materialOf(*processor_.sketch(), sections, catalogue), catalogue);
+    const auto scale =
+        sketch::detectedScale(sketch::scaleInputOf(*processor_.sketch(), sections, catalogue), catalogue);
     if (!scale)
     {
         return;
     }
-    processor_.setScaleRanking(sections);
+    processor_.setScaleRankingSections(sections);
     rankedBy_ = std::move(sections);
     setSongScale(kDetectScaleStep, *scale);
     showRows();
@@ -89,7 +90,7 @@ ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
             .auditioned = [this](const theory::Scale& scale) { audition(scale); },
             .auditionStopped = [this] { scaleAudition_.stop(); },
             .detect = [this](const DetectSource source)
-            { detectFrom(detectSections(source, state_->open, state_->selected)); }};
+            { detectFrom(detectSections(source, state_->currentSection, state_->selectedSections)); }};
 }
 
 void ScaleChoices::showRows()
@@ -100,10 +101,11 @@ void ScaleChoices::showRows()
     }
     const auto& catalogue = embeddedCatalogue();
     rankedChords_ = sketch::chordsIn(*state_->sketch, rankedBy_);
-    panel_.setModel({.rows = scaleRows(sketch::materialOf(*state_->sketch, rankedBy_, catalogue), filters_, catalogue),
-                     .current = state_->scale,
-                     .ranking = rankingLine(),
-                     .detect = detectChoicesNow()});
+    panel_.setModel(
+        {.rows = scaleRows(sketch::scaleInputOf(*state_->sketch, rankedBy_, catalogue), filters_, catalogue),
+         .current = state_->scale,
+         .ranking = rankingLine(),
+         .detect = detectChoicesNow()});
 }
 
 // A picked scale keeps the list still while the chords change.
@@ -117,9 +119,9 @@ std::string ScaleChoices::rankingLine() const
     return rankingText(sectionNames(*state_->sketch, rankedBy_));
 }
 
-DetectChoices ScaleChoices::detectChoicesNow() const
+AvailableDetectSources ScaleChoices::detectChoicesNow() const
 {
-    return detectChoices(*state_->sketch, state_->open, state_->selected);
+    return availableDetectSources(*state_->sketch, state_->currentSection, state_->selectedSections);
 }
 
 void ScaleChoices::pick(const theory::Scale& scale)

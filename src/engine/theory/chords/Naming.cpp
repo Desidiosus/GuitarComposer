@@ -20,7 +20,7 @@ namespace guitarcomposer::theory
 namespace
 {
 
-struct TriadShape
+struct TriadQuality
 {
     std::string_view pop;
     std::string_view jazz;
@@ -29,7 +29,7 @@ struct TriadShape
     Interval fifth;
 };
 
-constexpr std::array<TriadShape, 6> kTriadShapes{{
+constexpr std::array<TriadQuality, 6> kTriadQualities{{
     {.pop = "", .jazz = "", .longName = "major", .third = kMajorThird, .fifth = kPerfectFifth},
     {.pop = "m", .jazz = "-", .longName = "minor", .third = kMinorThird, .fifth = kPerfectFifth},
     {.pop = "sus4", .jazz = "sus4", .longName = "suspended fourth", .third = kPerfectFourth, .fifth = kPerfectFifth},
@@ -38,9 +38,9 @@ constexpr std::array<TriadShape, 6> kTriadShapes{{
     {.pop = "aug", .jazz = "+", .longName = "augmented", .third = kMajorThird, .fifth = kAugmentedFifth},
 }};
 
-bool isSuspended(const TriadShape& shape)
+bool isSuspended(const TriadQuality& triad)
 {
-    return shape.third.number() != kThird;
+    return triad.third.number() != kThird;
 }
 
 bool isPlainTriad(const std::vector<Interval>& formula)
@@ -50,8 +50,8 @@ bool isPlainTriad(const std::vector<Interval>& formula)
         return false;
     }
     return std::ranges::any_of(
-        kTriadShapes, [&](const TriadShape& shape)
-        { return !isSuspended(shape) && formula[1] == shape.third && formula[2] == shape.fifth; });
+        kTriadQualities, [&](const TriadQuality& triad)
+        { return !isSuspended(triad) && formula[1] == triad.third && formula[2] == triad.fifth; });
 }
 
 Interval extensionFor(const std::int32_t offset, const bool majorThird, const bool minorThird)
@@ -83,13 +83,13 @@ std::string withAccidentals(const std::string_view symbol, const Accidentals acc
     std::string result;
     for (std::size_t i = 0; i < symbol.size(); ++i)
     {
-        const auto rest = symbol.substr(i);
+        const auto remaining = symbol.substr(i);
         const bool beforeDigit = i + 1 < symbol.size() && text::isDigit(symbol[i + 1]);
-        if (rest.starts_with(kAsciiSharp))
+        if (remaining.starts_with(kAsciiSharp))
         {
             result += kUnicodeSharp;
         }
-        else if (rest.starts_with(kAsciiFlat) && beforeDigit)
+        else if (remaining.starts_with(kAsciiFlat) && beforeDigit)
         {
             result += kUnicodeFlat;
         }
@@ -101,12 +101,12 @@ std::string withAccidentals(const std::string_view symbol, const Accidentals acc
     return result;
 }
 
-const TriadShape* triadShapeOf(const Chord& chord)
+const TriadQuality* triadQualityOf(const Chord& chord)
 {
     const auto found =
-        std::ranges::find_if(kTriadShapes, [&](const TriadShape& shape)
-                             { return chord.hasInterval(shape.third) && chord.hasInterval(shape.fifth); });
-    return found == kTriadShapes.end() ? nullptr : &*found;
+        std::ranges::find_if(kTriadQualities, [&](const TriadQuality& triad)
+                             { return chord.hasInterval(triad.third) && chord.hasInterval(triad.fifth); });
+    return found == kTriadQualities.end() ? nullptr : &*found;
 }
 
 std::string bassText(const Chord& chord, const DisplayOptions& options)
@@ -119,22 +119,22 @@ std::string bassText(const Chord& chord, const DisplayOptions& options)
     return options.symbolStyle == SymbolStyle::Long ? " over " + bass : "/" + bass;
 }
 
-std::string_view triadSymbol(const TriadShape& shape, const SymbolStyle style)
+std::string_view triadSymbol(const TriadQuality& triad, const SymbolStyle style)
 {
     switch (style)
     {
     case SymbolStyle::Jazz:
-        return shape.jazz;
+        return triad.jazz;
     case SymbolStyle::Long:
-        return shape.longName;
+        return triad.longName;
     case SymbolStyle::Pop:
         break;
     }
-    return shape.pop;
+    return triad.pop;
 }
 
-ChordName make(Chord chord, const ChordQuality* quality, const NameRule rule, const bool exact,
-               const DisplayOptions& options)
+ChordName makeChordName(Chord chord, const ChordQuality* quality, const NameRule rule, const bool exact,
+                        const DisplayOptions& options)
 {
     ChordName name{.chord = std::move(chord), .quality = quality, .rule = rule, .text = "", .exactMatch = exact};
     name.text = renderName(name, options);
@@ -148,7 +148,7 @@ std::optional<Note> slashBass(const Note root, const std::vector<Interval>& form
     {
         return std::nullopt;
     }
-    return spellBass(Chord(root, formula), bassPitchClass, context);
+    return bassNote(Chord(root, formula), bassPitchClass, context);
 }
 
 struct DictionaryMatch
@@ -166,7 +166,7 @@ struct Candidate
     std::size_t order;
 };
 
-std::vector<Candidate> fittingCandidates(const NoteInput& input, const Catalogue& catalogue)
+std::vector<Candidate> matchingCandidates(const NoteInput& input, const Catalogue& catalogue)
 {
     std::vector<Candidate> candidates;
     for (const std::int32_t root : input.pitchClasses.pitchClasses())
@@ -175,7 +175,7 @@ std::vector<Candidate> fittingCandidates(const NoteInput& input, const Catalogue
         for (std::size_t index = 0; index < catalogue.qualities().size(); ++index)
         {
             const auto& quality = catalogue.qualities()[index];
-            if (quality.fits(relative))
+            if (quality.matches(relative))
             {
                 candidates.push_back(
                     {.root = root, .quality = &quality, .exact = relative == quality.mask, .order = index});
@@ -187,7 +187,7 @@ std::vector<Candidate> fittingCandidates(const NoteInput& input, const Catalogue
 
 std::optional<DictionaryMatch> bestDictionaryMatch(const NoteInput& input, const Catalogue& catalogue)
 {
-    const auto candidates = fittingCandidates(input, catalogue);
+    const auto candidates = matchingCandidates(input, catalogue);
     if (candidates.empty())
     {
         return std::nullopt;
@@ -218,12 +218,12 @@ ChordName dictionaryName(const DictionaryMatch& match, const Note root, const No
     }
 
     const auto bass = slashBass(root, present, input.bassPitchClass, context);
-    return make(Chord(root, present, bass), match.quality, NameRule::Dictionary, match.exact, options);
+    return makeChordName(Chord(root, present, bass), match.quality, NameRule::Dictionary, match.exact, options);
 }
 
 ChordName dyadName(const Note lower, const Note upper, const DisplayOptions& options)
 {
-    return make(Chord(lower, {intervalBetween(lower, upper)}), nullptr, NameRule::Dyad, true, options);
+    return makeChordName(Chord(lower, {intervalBetween(lower, upper)}), nullptr, NameRule::Dyad, true, options);
 }
 
 std::vector<Interval> dyadIntervals(const std::int32_t semitones)
@@ -270,8 +270,8 @@ std::pair<Note, Note> spellDyad(const std::int32_t lowerPitchClass, const std::i
 
 ChordName singleNoteName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
 {
-    return make(Chord(spell(input.bassPitchClass, context), {}), nullptr,
-                input.pitchCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
+    return makeChordName(Chord(spell(input.bassPitchClass, context), {}), nullptr,
+                         input.pitchCount > 1 ? NameRule::Octave : NameRule::SingleNote, true, options);
 }
 
 std::int32_t upperPitchClassOf(const NoteInput& input)
@@ -298,19 +298,19 @@ std::vector<std::int32_t> rootsBassFirst(const NoteInput& input)
     return roots;
 }
 
-bool containsTriad(const PitchClassSet relative, const TriadShape& shape)
+bool containsTriad(const PitchClassSet relative, const TriadQuality& triad)
 {
-    return relative.contains(shape.third.pitchClassOffset()) && relative.contains(shape.fifth.pitchClassOffset());
+    return relative.contains(triad.third.pitchClassOffset()) && relative.contains(triad.fifth.pitchClassOffset());
 }
 
-std::vector<Interval> triadPlusExtrasFormula(const PitchClassSet relative, const TriadShape& shape)
+std::vector<Interval> triadPlusExtrasFormula(const PitchClassSet relative, const TriadQuality& triad)
 {
-    std::vector formula{kPerfectUnison, shape.third, shape.fifth};
+    std::vector formula{kPerfectUnison, triad.third, triad.fifth};
     for (const std::int32_t offset : relative.pitchClasses())
     {
-        if (offset != 0 && offset != shape.third.pitchClassOffset() && offset != shape.fifth.pitchClassOffset())
+        if (offset != 0 && offset != triad.third.pitchClassOffset() && offset != triad.fifth.pitchClassOffset())
         {
-            formula.push_back(extensionFor(offset, shape.third == kMajorThird, shape.third == kMinorThird));
+            formula.push_back(extensionFor(offset, triad.third == kMajorThird, triad.third == kMinorThird));
         }
     }
     return formula;
@@ -322,17 +322,17 @@ std::optional<ChordName> triadPlusExtrasName(const NoteInput& input, const Spell
     for (const std::int32_t rootPitchClass : rootsBassFirst(input))
     {
         const auto relative = input.pitchClasses.transposed(-rootPitchClass);
-        const auto shape = std::ranges::find_if(kTriadShapes, [&](const TriadShape& candidate)
+        const auto triad = std::ranges::find_if(kTriadQualities, [&](const TriadQuality& candidate)
                                                 { return containsTriad(relative, candidate); });
-        if (shape == kTriadShapes.end())
+        if (triad == kTriadQualities.end())
         {
             continue;
         }
 
-        const auto formula = triadPlusExtrasFormula(relative, *shape);
+        const auto formula = triadPlusExtrasFormula(relative, *triad);
         const Note root = spell(rootPitchClass, context);
         const auto bass = slashBass(root, formula, input.bassPitchClass, context);
-        return make(Chord(root, formula, bass), nullptr, NameRule::TriadPlusExtras, true, options);
+        return makeChordName(Chord(root, formula, bass), nullptr, NameRule::TriadPlusExtras, true, options);
     }
     return std::nullopt;
 }
@@ -346,7 +346,8 @@ ChordName unknownName(const NoteInput& input, const SpellingContext& context, co
         formula.push_back(extensionFor(offset, relative.contains(kMajorThird.pitchClassOffset()),
                                        relative.contains(kMinorThird.pitchClassOffset())));
     }
-    return make(Chord(spell(input.bassPitchClass, context), formula), nullptr, NameRule::Unknown, true, options);
+    return makeChordName(Chord(spell(input.bassPitchClass, context), formula), nullptr, NameRule::Unknown, true,
+                         options);
 }
 
 ChordName fallbackName(const NoteInput& input, const SpellingContext& context, const DisplayOptions& options)
@@ -389,32 +390,32 @@ ChordName describeDyad(const Chord& chord, const Catalogue& catalogue, const Dis
     return dyadName(spelled(input.bassPitchClass), spelled(upperPitchClassOf(input)), options);
 }
 
-const ChordQuality* simplestFittingQuality(const PitchClassSet relative, const Catalogue& catalogue)
+const ChordQuality* simplestMatchingQuality(const PitchClassSet relative, const Catalogue& catalogue)
 {
-    auto fitting =
-        catalogue.qualities() | std::views::filter([&](const ChordQuality& quality) { return quality.fits(relative); });
-    const auto simplest = std::ranges::min_element(fitting, {}, &ChordQuality::simplicityRank);
-    return simplest == fitting.end() ? nullptr : &*simplest;
+    auto matching = catalogue.qualities() |
+                    std::views::filter([&](const ChordQuality& quality) { return quality.matches(relative); });
+    const auto simplest = std::ranges::min_element(matching, {}, &ChordQuality::simplicityRank);
+    return simplest == matching.end() ? nullptr : &*simplest;
 }
 
-std::string extrasText(const Chord& chord, const TriadShape& shape, const Accidentals accidentals)
+std::string extrasText(const Chord& chord, const TriadQuality& triad, const Accidentals accidentals)
 {
     const auto isExtra = [&](const Interval& interval)
-    { return interval != kPerfectUnison && interval != shape.third && interval != shape.fifth; };
+    { return interval != kPerfectUnison && interval != triad.third && interval != triad.fifth; };
     const auto token = [&](const Interval& interval) { return interval.token(accidentals); };
     return text::joined(chord.formula() | std::views::filter(isExtra) | std::views::transform(token), ", ");
 }
 
 std::string triadPlusExtrasText(const Chord& chord, const std::string& root, const DisplayOptions& options)
 {
-    const auto& shape = *triadShapeOf(chord);
-    const auto extras = extrasText(chord, shape, options.accidentals);
-    const auto triad = std::string(triadSymbol(shape, options.symbolStyle));
+    const auto& triad = *triadQualityOf(chord);
+    const auto extras = extrasText(chord, triad, options.accidentals);
+    const auto triadText = std::string(triadSymbol(triad, options.symbolStyle));
     if (options.symbolStyle == SymbolStyle::Long)
     {
-        return root + " " + triad + " with " + extras + bassText(chord, options);
+        return root + " " + triadText + " with " + extras + bassText(chord, options);
     }
-    return root + triad + "(" + extras + ")" + bassText(chord, options);
+    return root + triadText + "(" + extras + ")" + bassText(chord, options);
 }
 
 std::string noteListText(const Chord& chord, const Accidentals accidentals)
@@ -482,23 +483,23 @@ ChordName describeChord(const Chord& chord, const Catalogue& catalogue, const Di
     const auto relative = chord.rootRelativeMask();
     if (const auto* exact = catalogue.bestQualityWithMask(relative))
     {
-        return make(chord, exact, NameRule::Dictionary, true, options);
+        return makeChordName(chord, exact, NameRule::Dictionary, true, options);
     }
 
-    if (const auto* partial = simplestFittingQuality(relative, catalogue); partial != nullptr && relative.size() > 1)
+    if (const auto* partial = simplestMatchingQuality(relative, catalogue); partial != nullptr && relative.size() > 1)
     {
-        return make(chord, partial, NameRule::Dictionary, false, options);
+        return makeChordName(chord, partial, NameRule::Dictionary, false, options);
     }
 
     if (const std::int32_t size = relative.size(); size == 1)
     {
-        return make(chord, nullptr, NameRule::SingleNote, true, options);
+        return makeChordName(chord, nullptr, NameRule::SingleNote, true, options);
     }
-    if (triadShapeOf(chord) != nullptr)
+    if (triadQualityOf(chord) != nullptr)
     {
-        return make(chord, nullptr, NameRule::TriadPlusExtras, true, options);
+        return makeChordName(chord, nullptr, NameRule::TriadPlusExtras, true, options);
     }
-    return make(chord, nullptr, NameRule::Unknown, true, options);
+    return makeChordName(chord, nullptr, NameRule::Unknown, true, options);
 }
 
 std::string renderName(const ChordName& name, const DisplayOptions& options)

@@ -9,7 +9,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kUpkeepPerSecond = 10;
+constexpr std::int32_t kHousekeepingIntervalMs = 100;
 
 WindowSize sizeOf(const juce::Rectangle<float> area)
 {
@@ -50,7 +50,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     applyMinimumSize();
     openingSize_ = fittedSize(applied_.size);
     setSize(openingSize_.width, openingSize_.height);
-    startTimerHz(kUpkeepPerSecond);
+    startTimer(kHousekeepingIntervalMs);
 }
 
 MainEditor::~MainEditor()
@@ -58,7 +58,7 @@ MainEditor::~MainEditor()
     rememberSize(sizeTracker_.pending());
     processor_.removeChangeListener(this);
     processor_.userSettings().removeListener(*this);
-    processor_.endSketchGesture();
+    processor_.endSketchTransaction();
     setLookAndFeel(nullptr);
 }
 
@@ -130,17 +130,17 @@ void MainEditor::showView(const std::int32_t index)
     }
     topBar_.showHistoryButtons(sketchView_.isVisible());
     layoutContent();
-    const auto& shown = views_[static_cast<std::size_t>(index)];
+    const auto& selected = views_[static_cast<std::size_t>(index)];
     const bool focusFellToEditor = getCurrentlyFocusedComponent() == nullptr || hasKeyboardFocus(false);
     if (focusFellToEditor)
     {
-        giveFocusBack(shown.focus);
+        restoreFocus(selected.focus);
     }
 }
 
 void MainEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(lookAndFeel_.palette().rosewood);
+    g.fillAll(lookAndFeel_.palette().background);
 }
 
 void MainEditor::resized()
@@ -153,7 +153,7 @@ void MainEditor::resized()
 void MainEditor::trackSize()
 {
     const auto size = currentSize();
-    if (resizingForSettings_ || !shown_)
+    if (resizingForSettings_ || !opened_)
     {
         sizeTracker_.resizedBySettings(size, juce::Time::getMillisecondCounter());
     }
@@ -165,7 +165,7 @@ void MainEditor::trackSize()
 
 void MainEditor::finishOpening()
 {
-    shown_ = true;
+    opened_ = true;
     if (runsStandalone(processor_) && currentSize() == openingSize_)
     {
         resizeForSettings(fittedSize(applied_.size));
@@ -291,7 +291,7 @@ void MainEditor::userSettingsChanged()
 
 void MainEditor::timerCallback()
 {
-    if (!shown_ && isShowing())
+    if (!opened_ && isShowing())
     {
         finishOpening();
     }

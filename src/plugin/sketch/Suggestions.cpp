@@ -9,11 +9,11 @@ namespace guitarcomposer::plugin
 {
 
 std::vector<ScaleChip> suggestionChips(const theory::Chord& seed, const theory::Scale& scale,
-                                       const theory::SuggestionPool pool, const theory::Catalogue& catalogue,
+                                       const theory::SuggestionScope scope, const theory::Catalogue& catalogue,
                                        const theory::DisplayOptions& options)
 {
-    const auto chordScale = theory::chordScaleOf(scale, catalogue);
-    return theory::suggestNextChords(seed, scale, pool, catalogue) | std::views::take(kShownIdeas) |
+    const auto chordScale = theory::parentScaleOf(scale, catalogue);
+    return theory::suggestNextChords(seed, scale, scope, catalogue) | std::views::take(kMaxIdeas) |
            std::views::transform([&](const theory::Suggestion& suggestion)
                                  { return chipOf(suggestion.chord, scale, chordScale, catalogue, options); }) |
            std::ranges::to<std::vector>();

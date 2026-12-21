@@ -41,7 +41,7 @@ class MoodPicker final : public juce::Button
 
     void openList();
     [[nodiscard]] FieldPopup* popup() const;
-    [[nodiscard]] std::vector<juce::String> shownWords() const;
+    [[nodiscard]] std::vector<juce::String> displayedWords() const;
     [[nodiscard]] float pencilSide() const;
 
     Callbacks callbacks_;

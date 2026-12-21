@@ -14,7 +14,7 @@ namespace guitarcomposer::guitar
 namespace
 {
 
-std::int32_t distanceFromC(const theory::Chord& chord)
+std::int32_t fifthsFromC(const theory::Chord& chord)
 {
     return std::abs(chord.root().fifths()) + (chord.bass() ? std::abs(chord.bass()->fifths()) : 0);
 }
@@ -22,8 +22,7 @@ std::int32_t distanceFromC(const theory::Chord& chord)
 std::vector<std::optional<RankedShape>> bestShapes(const std::vector<theory::Chord>& chords, const Profile& profile,
                                                    const ShapeSources& sources)
 {
-    return perChordReusingRepeats(chords,
-                                  [&](const theory::Chord& chord) { return bestShape(chord, profile, sources); });
+    return perDistinctChord(chords, [&](const theory::Chord& chord) { return bestShape(chord, profile, sources); });
 }
 
 } // namespace
@@ -37,7 +36,7 @@ theory::Chord chordUnderCapo(const theory::Chord& sounding, const std::int32_t c
     const auto fingered = sounding.transposed(theory::intervalForSemitones(-capo));
     const std::array candidates{fingered, fingered.transposed(theory::kDiminishedSecond),
                                 fingered.transposed(theory::kAugmentedSeventh)};
-    return *std::ranges::min_element(candidates, {}, distanceFromC);
+    return *std::ranges::min_element(candidates, {}, fifthsFromC);
 }
 
 bool CapoOption::playable() const
@@ -56,7 +55,7 @@ std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, co
         auto atCapo = usable;
         atCapo.capo = capo;
         CapoOption option{.capo = capo,
-                          .total = sources.weights.capoFret * capo,
+                          .totalCost = sources.weights.capoFret * capo,
                           .chords = {},
                           .shapes = bestShapes(chords, atCapo, sources)};
         for (const auto& chord : chords)
@@ -67,7 +66,7 @@ std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, co
         {
             if (shape)
             {
-                option.total += shape->score;
+                option.totalCost += shape->score;
             }
         }
         options.push_back(std::move(option));
@@ -80,7 +79,7 @@ std::vector<CapoOption> suggestCapo(const std::vector<theory::Chord>& chords, co
                                  {
                                      return a.playable();
                                  }
-                                 return a.total < b.total;
+                                 return a.totalCost < b.totalCost;
                              });
     return options;
 }

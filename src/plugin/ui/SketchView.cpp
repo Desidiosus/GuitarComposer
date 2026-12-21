@@ -56,11 +56,11 @@ constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kMoveRepeatStep = "Move repeat";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
-constexpr std::int32_t kImportProblemShownMs = 6000;
+constexpr std::int32_t kImportProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const sketch::Section& section,
-                            const analysis::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
+                            const theory::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
 {
     const auto display = displayOptionsOf(chordNames);
     ChordRowModel model{.section = section, .songMeter = songMeter, .slotTexts = {}, .grid = grid};
@@ -76,15 +76,15 @@ std::string_view deleteStepName(const std::size_t slotCount)
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
 }
 
-std::string_view repeatStepFor(const sketch::RepeatPress press)
+std::string_view repeatStepFor(const sketch::RepeatAction action)
 {
-    switch (press)
+    switch (action)
     {
-    case sketch::RepeatPress::Add:
+    case sketch::RepeatAction::Add:
         return kRepeatStep;
-    case sketch::RepeatPress::Move:
+    case sketch::RepeatAction::Move:
         return kMoveRepeatStep;
-    case sketch::RepeatPress::Remove:
+    case sketch::RepeatAction::Remove:
         return kRemoveRepeatStep;
     }
     return kRepeatStep;
@@ -100,10 +100,10 @@ bool detectsSameScale(const sketch::Sketch& sketch, const sketch::Sketch& other)
     return sketch.scale == other.scale && sketch::chordsIn(sketch, {}) == sketch::chordsIn(other, {});
 }
 
-SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId open,
+SectionTabsModel tabsModel(const sketch::Sketch& sketch, const sketch::SectionId current,
                            std::vector<sketch::SectionId> selected)
 {
-    SectionTabsModel model{.tabs = {}, .open = open, .selected = std::move(selected)};
+    SectionTabsModel model{.tabs = {}, .currentSection = current, .selectedSections = std::move(selected)};
     for (const auto& section : sketch.sections)
     {
         model.tabs.push_back({.id = section.id,
@@ -131,11 +131,11 @@ template <typename Run, typename After> auto invokeThen(const Run& run, const Af
 }
 
 void keepMovedSignsIn(sketch::Sketch& sketch, const sketch::SectionId id, const sketch::Section& before,
-                      const analysis::Meter& songMeter)
+                      const theory::Meter& songMeter)
 {
     if (const auto edited = sketch::indexOf(sketch, id))
     {
-        sketch::keepMovedSignsOnBarLines(sketch.sections[*edited], before, songMeter);
+        sketch::alignMovedSignsToBarLines(sketch.sections[*edited], before, songMeter);
     }
 }
 
@@ -161,9 +161,9 @@ auto SketchView::editSectionWithId(const std::string_view stepName, const sketch
 
 template <typename Change> auto SketchView::editSection(const std::string_view stepName, Change&& change)
 {
-    const auto changeOpen = [&change](sketch::Sketch& sketch, const std::size_t index)
+    const auto changeCurrent = [&change](sketch::Sketch& sketch, const std::size_t index)
     { return change(sketch.sections[index]); };
-    return invokeThen([&] { return editSectionWithId(stepName, processor_.openSection(), changeOpen); },
+    return invokeThen([&] { return editSectionWithId(stepName, processor_.currentSectionId(), changeCurrent); },
                       [this] { refresh(); });
 }
 
@@ -203,10 +203,10 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
 {
     return {.auditioned = [this](const std::size_t slot) { audition(slot); },
             .restAdded =
-                [this](const std::size_t boundary)
+                [this](const std::size_t index)
             {
-                return editSection(kAddRestStep, [this, boundary](sketch::Section& section)
-                                   { return sketch::insertNoChord(section, boundary, state_->songMeter); });
+                return editSection(kAddRestStep, [this, index](sketch::Section& section)
+                                   { return sketch::insertNoChord(section, index, state_->songMeter); });
             },
             .deleted =
                 [this](const std::vector<std::size_t>& slots)
@@ -224,29 +224,29 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
                 reportLeftOut(slots.size() - pasted.count);
                 return pasted;
             },
-            .lengthsScaled =
+            .lengthsChanged =
                 [this](const std::vector<std::size_t>& slots, const LengthChange change)
             {
                 editSection(scaleStepName(change), [&slots, change](sketch::Section& section)
-                            { sketch::scaleSlots(section, slots, factorOf(change)); });
+                            { sketch::multiplySlotLengths(section, slots, factorOf(change)); });
             },
             .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-            { return type(index, typed, opened); },
+            { return commitTypedChord(index, typed, opened); },
             .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
             { return problemWith(index, typed, opened); },
             .moved = [this](const std::size_t from, const RowDrop drop)
             { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
             .copied = [this](const std::size_t from, const RowDrop drop)
             { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
-            .movedSeveral = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            .movedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
             { return dropDragged(kMoveChordsStep, from, drop, false); },
-            .copiedSeveral = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            .copiedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
             { return dropDragged(kCopyChordsStep, from, drop, true); },
             .resizeStarted =
                 [this]
             {
-                processor_.beginSketchGesture(kResizeChordStep);
-                resizedFrom_ = sectionOpenIn(*state_->sketch);
+                processor_.beginSketchTransaction(kResizeChordStep);
+                resizedFrom_ = currentSectionIn(*state_->sketch);
             },
             .resizedTo =
                 [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
@@ -263,7 +263,7 @@ ChordRow::Callbacks SketchView::chordRowCallbacks()
             .resizeEnded =
                 [this]
             {
-                processor_.endSketchGesture();
+                processor_.endSketchTransaction();
                 resizedFrom_.reset();
             },
             .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
@@ -278,7 +278,7 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
             .selectionToggled =
                 [this](const sketch::SectionId id)
             {
-                selectedSections_ = toggledSelection(selectedSections_, id, processor_.openSection());
+                selectedSections_ = toggledSelection(selectedSections_, id, processor_.currentSectionId());
                 refresh();
             },
             .detectAsked = [this](const sketch::SectionId id) { scaleChoices_.detectFrom({id}); },
@@ -292,7 +292,7 @@ SectionTabs::Callbacks SketchView::tabCallbacks()
 
 SectionDragButton::Callbacks SketchView::sectionDragCallbacks() const
 {
-    return {.clip = [this] { return sectionClip(sectionOpenIn(*state_->sketch), state_->songMeter); },
+    return {.clip = [this] { return sectionClip(currentSectionIn(*state_->sketch), state_->songMeter); },
             .bpm = [this] { return processor_.playbackTempo(); }};
 }
 
@@ -320,7 +320,7 @@ MidiImporter::Callbacks SketchView::importerCallbacks()
                 editor_.finishTyping();
             },
             .problemFound = [this](const juce::String& message) { showImportProblem(message); },
-            .roomInOpenSection = [this] { return sketch::freeSlots(sectionOpenIn(*processor_.sketch())); },
+            .freeSlotsInOpenSection = [this] { return sketch::freeSlotCount(currentSectionIn(*processor_.sketch())); },
             .sectionImported =
                 [this](const sketch::Section& section, const std::size_t leftOut)
             {
@@ -353,7 +353,7 @@ void SketchView::showPlayback()
         editor_.showPlayhead(std::nullopt);
         return;
     }
-    editor_.showPlayhead(sketch::writtenBeatAt(sectionOpenIn(*state_->sketch), state_->songMeter, *beat));
+    editor_.showPlayhead(sketch::writtenBeatAt(currentSectionIn(*state_->sketch), state_->songMeter, *beat));
 }
 
 // Each step starts again from the section before the drag, so the rests that keep a repeat on its bar lines
@@ -374,15 +374,15 @@ void SketchView::resizeFromStart(const std::function<void(sketch::Section&)>& re
 
 void SketchView::pressRepeat(const std::vector<std::size_t>& selected)
 {
-    editSection(repeatStepFor(sketch::repeatPressFor(sectionOpenIn(*state_->sketch), selected)),
-                [&](sketch::Section& open) { sketch::pressRepeat(open, state_->songMeter, selected); });
+    editSection(repeatStepFor(sketch::repeatActionFor(currentSectionIn(*state_->sketch), selected)),
+                [&](sketch::Section& section) { sketch::applyRepeatAction(section, state_->songMeter, selected); });
 }
 
-LabelCallbacks SketchView::labelCallbacks()
+RoleAndMoodCallbacks SketchView::labelCallbacks()
 {
     return {.roleChosen = [this](const std::optional<sketch::SectionRole> role)
             { editSection(kChangeRoleStep, [role](sketch::Section& section) { section.role = role; }); },
-            .mood = {.opened = [this] { processor_.beginSketchGesture(kChangeMoodStep); },
+            .mood = {.opened = [this] { processor_.beginSketchTransaction(kChangeMoodStep); },
                      .toggled =
                          [this](const std::string& word)
                      {
@@ -392,14 +392,14 @@ LabelCallbacks SketchView::labelCallbacks()
                      .closed =
                          [this]
                      {
-                         processor_.endSketchGesture();
+                         processor_.endSketchTransaction();
                          refresh();
                      }}};
 }
 
-const sketch::Section& SketchView::sectionOpenIn(const sketch::Sketch& sketch) const
+const sketch::Section& SketchView::currentSectionIn(const sketch::Sketch& sketch) const
 {
-    return sketch.sections[sketch::indexOf(sketch, processor_.openSection()).value_or(0)];
+    return sketch.sections[sketch::indexOf(sketch, processor_.currentSectionId()).value_or(0)];
 }
 
 void SketchView::openSection(const sketch::SectionId id)
@@ -507,15 +507,15 @@ void SketchView::deleteSection(const sketch::SectionId id)
 SketchView::CheckedEntry SketchView::checkEntry(const sketch::Sketch& sketch, const std::size_t index,
                                                 const std::string& typed, const std::string& opened) const
 {
-    const auto& slots = sectionOpenIn(sketch).slots;
-    std::optional<theory::Chord> shown;
+    const auto& slots = currentSectionIn(sketch).slots;
+    std::optional<theory::Chord> displayedName;
     if (index < slots.size() && slots[index].chord)
     {
-        shown =
-            sketch::shownChord(*slots[index].chord, state_->scale, embeddedCatalogue(), processor_.displayOptions());
+        displayedName =
+            sketch::displayedName(*slots[index].chord, state_->scale, embeddedCatalogue(), processor_.displayOptions());
     }
 
-    const auto outcome = readTyping(typed, opened, shown);
+    const auto outcome = readTyping(typed, opened, displayedName);
     if (const auto* problem = std::get_if<TypingProblem>(&outcome))
     {
         return *problem;
@@ -551,8 +551,8 @@ std::optional<std::string> SketchView::problemWith(const std::size_t index, cons
     return problemIn(checkEntry(*processor_.sketch(), index, typed, opened));
 }
 
-std::optional<std::string> SketchView::type(const std::size_t index, const std::string& typed,
-                                            const std::string& opened)
+std::optional<std::string> SketchView::commitTypedChord(const std::size_t index, const std::string& typed,
+                                                        const std::string& opened)
 {
     const auto sketch = processor_.sketch();
     const auto entry = checkEntry(*sketch, index, typed, opened);
@@ -562,7 +562,7 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
     }
     if (std::holds_alternative<TypedRest>(entry))
     {
-        const auto step = index < sectionOpenIn(*sketch).slots.size() ? kTypeChordStep : kAddRestStep;
+        const auto step = index < currentSectionIn(*sketch).slots.size() ? kTypeChordStep : kAddRestStep;
         editSection(step, [this, index](sketch::Section& section)
                     { applyTyping(section, index, std::nullopt, state_->songMeter); });
     }
@@ -577,7 +577,7 @@ std::optional<std::string> SketchView::type(const std::size_t index, const std::
 void SketchView::audition(const std::size_t slot) const
 {
     const auto sketch = processor_.sketch();
-    if (const auto& slots = sectionOpenIn(*sketch).slots; slot < slots.size() && slots[slot].chord)
+    if (const auto& slots = currentSectionIn(*sketch).slots; slot < slots.size() && slots[slot].chord)
     {
         processor_.audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
     }
@@ -585,15 +585,15 @@ void SketchView::audition(const std::size_t slot) const
 
 void SketchView::undo()
 {
-    travelHistory([this] { processor_.undo(); });
+    undoOrRedo([this] { processor_.undo(); });
 }
 
 void SketchView::redo()
 {
-    travelHistory([this] { processor_.redo(); });
+    undoOrRedo([this] { processor_.redo(); });
 }
 
-void SketchView::travelHistory(const std::function<void()>& travel)
+void SketchView::undoOrRedo(const std::function<void()>& step)
 {
     // Undoing mid-drag would change the chips and the chord row under the pointer.
     if (isDragAndDropActiveIn(*this))
@@ -601,7 +601,7 @@ void SketchView::travelHistory(const std::function<void()>& travel)
         return;
     }
     editor_.finishTyping();
-    travel();
+    step();
     refresh();
 }
 
@@ -624,7 +624,7 @@ void SketchView::dismissConfirmWithoutSection(const sketch::Sketch& sketch)
 
 void SketchView::dismissImportOnSketchChange(const SketchViewState& state)
 {
-    if (state_ && (state.sketch != state_->sketch || state.open != state_->open))
+    if (state_ && (state.sketch != state_->sketch || state.currentSection != state_->currentSection))
     {
         importer_.dismissQuestion();
     }
@@ -643,18 +643,18 @@ SketchViewState SketchView::readViewState() const
                                    .profile = {},
                                    .sketch = {},
                                    .scale = {},
-                                   .open = {},
-                                   .selected = {},
-                                   .colour = {},
-                                   .scaleRanking = {},
+                                   .currentSection = {},
+                                   .selectedSections = {},
+                                   .scaleChordType = {},
+                                   .scaleRankingSections = {},
                                    .songMeter = {}};
         });
     state.profile = processor_.profileWith(state.hand);
     state.sketch = processor_.sketch();
-    state.open = processor_.openSection();
+    state.currentSection = processor_.currentSectionId();
     state.scale = songScaleOf(*state.sketch);
-    state.colour = processor_.scaleColour();
-    state.scaleRanking = processor_.scaleRanking();
+    state.scaleChordType = processor_.scaleChordType();
+    state.scaleRankingSections = processor_.scaleRankingSections();
     state.songMeter = processor_.songMeter();
     return state;
 }
@@ -671,7 +671,7 @@ std::optional<theory::Scale> SketchView::songScaleOf(const sketch::Sketch& sketc
 
 void SketchView::select(const std::optional<std::size_t> slot)
 {
-    selected_ = slot;
+    selectedSlot_ = slot;
     if (state_)
     {
         chordIdeas_.showSelected(selectedSlot(*state_));
@@ -682,36 +682,36 @@ void SketchView::select(const std::optional<std::size_t> slot)
 void SketchView::editNotesAt(const FretClick& click)
 {
     editor_.finishTyping();
-    if (!selected_ || !state_)
+    if (!selectedSlot_ || !state_)
     {
         return;
     }
-    const auto slot = *selected_;
-    const auto board = boardOf(*state_);
+    const auto slot = *selectedSlot_;
+    const auto fretboard = fretboardProfile(*state_);
     editSection(kChangeChordNotesStep,
                 [&](sketch::Section& section)
                 {
                     if (slot < section.slots.size())
                     {
                         auto& chord = section.slots[slot].chord;
-                        chord = sketch::editedAt(chord, {.string = click.string, .fret = click.fret}, board,
+                        chord = sketch::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard,
                                                  embeddedCatalogue());
                     }
                 });
     audition(slot);
 }
 
-guitar::Profile SketchView::boardOf(const SketchViewState& state)
+guitar::Profile SketchView::fretboardProfile(const SketchViewState& state)
 {
-    auto board = state.profile;
-    board.highestFret = state.fretboard.frets;
-    return board;
+    auto fretboard = state.profile;
+    fretboard.highestFret = state.fretboard.frets;
+    return fretboard;
 }
 
 const sketch::ChordSlot* SketchView::selectedSlot(const SketchViewState& state) const
 {
-    const auto& slots = sectionOpenIn(*state.sketch).slots;
-    return selected_ && *selected_ < slots.size() ? &slots[*selected_] : nullptr;
+    const auto& slots = currentSectionIn(*state.sketch).slots;
+    return selectedSlot_ && *selectedSlot_ < slots.size() ? &slots[*selectedSlot_] : nullptr;
 }
 
 std::optional<SelectedChord> SketchView::selectedChord(const SketchViewState& state) const
@@ -725,9 +725,9 @@ std::optional<SelectedChord> SketchView::selectedChord(const SketchViewState& st
     {
         return SelectedChord{};
     }
-    const auto shape = sketch::shownShape(*slot->chord, boardOf(state));
+    const auto shape = sketch::displayedShape(*slot->chord, fretboardProfile(state));
     return SelectedChord{.midiNotes = slot->chord->midiNotes,
-                         .played = shape ? std::optional(*shape) : std::nullopt,
+                         .shape = shape ? std::optional(*shape) : std::nullopt,
                          .problem = shape ? std::nullopt : std::optional(shape.error())};
 }
 
@@ -754,15 +754,15 @@ void SketchView::showSelectedChord()
 {
     const auto model = fretboardModel(*state_);
     fretboard_.setModel(model);
-    if (!model.selected || !model.selected->played)
+    if (!model.selected || !model.selected->shape)
     {
-        scrolledSelection_.reset();
+        scrolledSlot_.reset();
         return;
     }
-    if (const Selection selection{.open = state_->open, .slot = selected_}; selection != scrolledSelection_)
+    if (const ScrolledSlot slot{.section = state_->currentSection, .slot = selectedSlot_}; slot != scrolledSlot_)
     {
-        fretboard_.scrollToShow(*model.selected->played);
-        scrolledSelection_ = selection;
+        fretboard_.scrollToShow(*model.selected->shape);
+        scrolledSlot_ = slot;
     }
 }
 
@@ -779,9 +779,9 @@ void SketchView::refresh()
         return;
     }
     state_ = std::move(state);
-    editor_.setModel(tabsModel(*state_->sketch, state_->open, state_->selected),
-                     chordRowModel(state_->scale, sectionOpenIn(*state_->sketch), state_->songMeter, state_->chordNames,
-                                   state_->chordRow.grid));
+    editor_.setModel(tabsModel(*state_->sketch, state_->currentSection, state_->selectedSections),
+                     chordRowModel(state_->scale, currentSectionIn(*state_->sketch), state_->songMeter,
+                                   state_->chordNames, state_->chordRow.grid));
     chordIdeas_.show(*state_, selectedSlot(*state_));
     scaleChoices_.show(*state_);
     showSelectedChord();
@@ -790,14 +790,14 @@ void SketchView::refresh()
 
 void SketchView::keepSectionChoices(SketchViewState& state)
 {
-    selectedSections_ = stillSelected(selectedSections_, *state.sketch, state.open);
-    state.selected = selectedSections_;
+    selectedSections_ = stillSelected(selectedSections_, *state.sketch, state.currentSection);
+    state.selectedSections = selectedSections_;
 }
 
 void SketchView::showImportProblem(const juce::String& message)
 {
-    importProblem_.showWithoutNotch(editor_, message);
-    importProblemTimeout_.startTimer(kImportProblemShownMs);
+    importProblem_.showWithoutArrow(editor_, message);
+    importProblemTimeout_.startTimer(kImportProblemDisplayMs);
 }
 
 void SketchView::reportLeftOut(const std::size_t leftOut)
@@ -812,9 +812,9 @@ std::optional<std::size_t> SketchView::dropDragged(const std::string_view stepNa
                                                    const std::span<const std::size_t> dragged, const RowDrop drop,
                                                    const bool copying)
 {
-    const auto placed = editSection(stepName, [&](sketch::Section& section)
+    const auto result = editSection(stepName, [&](sketch::Section& section)
                                     { return placeDragged(section, dragged, drop, copying, state_->songMeter); });
-    return placed ? std::optional(placed->first) : std::nullopt;
+    return result ? std::optional(result->first) : std::nullopt;
 }
 
 void SketchView::dropChip(const RowDrop drop)
@@ -849,9 +849,9 @@ void SketchView::resized()
                                       .spaceAboveTabs = editor_.spaceAboveTabs(),
                                       .neck = fretboard_.preferredHeight(),
                                       .chordIdeas = popup.preferredHeight()});
-    const auto fullWidth = [&content](const SketchBand band)
+    const auto fullWidth = [&content](const VerticalSpan band)
     { return content.withY(band.top).withHeight(band.height); };
-    scaleChoices_.panel().setBounds(fullWidth(layout.work));
+    scaleChoices_.panel().setBounds(fullWidth(layout.scalesPanel));
     scaleBar.setBounds(fullWidth(layout.scaleBar));
     editor_.setBounds(fullWidth(layout.section));
     fretboard_.setBounds(fullWidth(layout.neck));

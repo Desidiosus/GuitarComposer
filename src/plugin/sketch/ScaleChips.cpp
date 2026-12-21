@@ -19,9 +19,9 @@ namespace
 constexpr std::size_t kThirdOfTriad = 1;
 constexpr std::size_t kFifthOfTriad = 2;
 
-std::vector<theory::Chord> stackedChords(const theory::Scale& chordScale, const theory::Stack stack)
+std::vector<theory::Chord> stackedChords(const theory::Scale& chordScale, const theory::DiatonicChordType chordType)
 {
-    return theory::diatonicChords(chordScale, stack) | std::views::transform(&theory::DiatonicChord::chord) |
+    return theory::diatonicChords(chordScale, chordType) | std::views::transform(&theory::DiatonicChord::chord) |
            std::ranges::to<std::vector>();
 }
 
@@ -36,32 +36,32 @@ std::vector<theory::Chord> susChords(const theory::Scale& chordScale, const theo
 
 std::vector<theory::Chord> invertedTriads(const theory::Scale& chordScale, const std::size_t bassTone)
 {
-    return stackedChords(chordScale, theory::Stack::Triads) |
+    return stackedChords(chordScale, theory::DiatonicChordType::Triads) |
            std::views::transform([&](const theory::Chord& triad) { return triad.withBass(triad.notes()[bassTone]); }) |
            std::ranges::to<std::vector>();
 }
 
-std::vector<theory::Chord> chordsInColour(const theory::Scale& chordScale, const ScaleColour colour)
+std::vector<theory::Chord> chordsOfType(const theory::Scale& chordScale, const ScaleChordType chordType)
 {
-    switch (colour)
+    switch (chordType)
     {
-    case ScaleColour::Triads:
-        return stackedChords(chordScale, theory::Stack::Triads);
-    case ScaleColour::Sevenths:
-        return stackedChords(chordScale, theory::Stack::Sevenths);
-    case ScaleColour::Ninths:
-        return stackedChords(chordScale, theory::Stack::Ninths);
-    case ScaleColour::Elevenths:
-        return stackedChords(chordScale, theory::Stack::Elevenths);
-    case ScaleColour::Thirteenths:
-        return stackedChords(chordScale, theory::Stack::Thirteenths);
-    case ScaleColour::Sus2:
+    case ScaleChordType::Triads:
+        return stackedChords(chordScale, theory::DiatonicChordType::Triads);
+    case ScaleChordType::Sevenths:
+        return stackedChords(chordScale, theory::DiatonicChordType::Sevenths);
+    case ScaleChordType::Ninths:
+        return stackedChords(chordScale, theory::DiatonicChordType::Ninths);
+    case ScaleChordType::Elevenths:
+        return stackedChords(chordScale, theory::DiatonicChordType::Elevenths);
+    case ScaleChordType::Thirteenths:
+        return stackedChords(chordScale, theory::DiatonicChordType::Thirteenths);
+    case ScaleChordType::Sus2:
         return susChords(chordScale, theory::kMajorSecond);
-    case ScaleColour::Sus4:
+    case ScaleChordType::Sus4:
         return susChords(chordScale, theory::kPerfectFourth);
-    case ScaleColour::FirstInversion:
+    case ScaleChordType::FirstInversion:
         return invertedTriads(chordScale, kThirdOfTriad);
-    case ScaleColour::SecondInversion:
+    case ScaleChordType::SecondInversion:
         return invertedTriads(chordScale, kFifthOfTriad);
     }
     return {};
@@ -78,11 +78,11 @@ ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const t
             .fit = scaleFitOf(chord.pitchClasses(), scale)};
 }
 
-std::vector<ScaleChip> scaleChips(const theory::Scale& scale, const ScaleColour colour,
+std::vector<ScaleChip> scaleChips(const theory::Scale& scale, const ScaleChordType chordType,
                                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto chordScale = theory::chordScaleOf(scale, catalogue);
-    return chordsInColour(chordScale, colour) |
+    const auto chordScale = theory::parentScaleOf(scale, catalogue);
+    return chordsOfType(chordScale, chordType) |
            std::views::transform([&](const theory::Chord& chord)
                                  { return chipOf(chord, scale, chordScale, catalogue, options); }) |
            std::ranges::to<std::vector>();

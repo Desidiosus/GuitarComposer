@@ -19,7 +19,7 @@ SegmentedChoice::Segment::Segment(const Option& option) : Button(option.name), e
 std::int32_t SegmentedChoice::Segment::preferredWidth() const
 {
     return std::max(textWidth(textFont(*this), getButtonText()), textWidth(smallFont(*this), examples_)) +
-           2 * widthForFont(*this, Metrics::kSegmentPadding);
+           2 * scaledToFont(*this, Metrics::kSegmentPadding);
 }
 
 juce::Colour SegmentedChoice::Segment::textColour(const bool isMouseOver) const
@@ -29,7 +29,7 @@ juce::Colour SegmentedChoice::Segment::textColour(const bool isMouseOver) const
     {
         return palette.onChoiceOn;
     }
-    return isMouseOver ? palette.bone : palette.parchment;
+    return isMouseOver ? palette.text : palette.secondaryText;
 }
 
 void SegmentedChoice::Segment::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
@@ -70,12 +70,12 @@ void SegmentedChoice::Segment::paintTwoLines(juce::Graphics& g) const
                juce::Justification::centred);
 }
 
-// The chosen tile's shadow falls outside the segment, so the well repaints with it.
+// The selected segment's shadow falls outside the segment, so the parent repaints with it.
 void SegmentedChoice::Segment::buttonStateChanged()
 {
-    if (auto* well = getParentComponent())
+    if (auto* parent = getParentComponent())
     {
-        well->repaint();
+        parent->repaint();
     }
 }
 
@@ -96,17 +96,17 @@ juce::Point<std::int32_t> SegmentedChoice::preferredSize() const
         width += segment->preferredWidth();
     }
     const bool hasExamples = std::ranges::any_of(segments_, [](const auto& segment) { return segment->hasExamples(); });
-    return {width, widthForFont(*this, hasExamples ? Metrics::kTwoLineControlHeight : Metrics::kControlHeight)};
+    return {width, scaledToFont(*this, hasExamples ? Metrics::kTwoLineControlHeight : Metrics::kControlHeight)};
 }
 
-juce::Rectangle<std::int32_t> SegmentedChoice::tileArea() const
+juce::Rectangle<std::int32_t> SegmentedChoice::segmentsArea() const
 {
-    return FieldLook::wellArea(getLocalBounds().toFloat()).toNearestInt().reduced(Metrics::kSegmentInset);
+    return FieldLook::sunkenArea(getLocalBounds().toFloat()).toNearestInt().reduced(Metrics::kSegmentInset);
 }
 
 void SegmentedChoice::resized()
 {
-    auto area = tileArea();
+    auto area = segmentsArea();
     const auto contentWidths = segments_ |
                                std::views::transform([](const auto& segment) { return segment->preferredWidth(); }) |
                                std::ranges::to<std::vector>();
@@ -120,12 +120,12 @@ void SegmentedChoice::resized()
 void SegmentedChoice::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    fieldLookOf(*this).paintWell(g, getLocalBounds().toFloat());
+    fieldLookOf(*this).paintSunkenArea(g, getLocalBounds().toFloat());
     for (const auto& segment : segments_)
     {
         if (segment->getToggleState())
         {
-            paintChosenTile(g, palette, segment->getBounds().toFloat());
+            paintSelectedSegment(g, palette, segment->getBounds().toFloat());
         }
     }
 }

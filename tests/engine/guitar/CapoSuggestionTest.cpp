@@ -51,7 +51,7 @@ TEST_CASE("a capo turns barre chords into open shapes", "[capo]")
     CHECK(capo2.chords == std::vector{chordOf("D"), chordOf("G"), chordOf("A")});
 }
 
-TEST_CASE("the total adds up each chord's best score and the capo's cost", "[capo]")
+TEST_CASE("the total cost adds up each chord's best score and the capo's cost", "[capo]")
 {
     for (const auto options = suggestionsFor({"G", "C", "D"}); const auto& [capo, total, chords, shapes] : options)
     {

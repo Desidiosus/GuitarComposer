@@ -109,7 +109,7 @@ TopBar::TopBar(Callbacks callbacks)
         auto menu = themedMenu(*this);
         menu.addItem("New sketch", newSketch);
         menu.addItem("Settings", settings);
-        showMenuHeldBy(menu_, std::move(menu));
+        showButtonMenu(menu_, std::move(menu));
     };
     undo_.onClick = std::move(callbacks.undo);
     redo_.onClick = std::move(callbacks.redo);
@@ -143,7 +143,7 @@ TopBar::TopBar(Callbacks callbacks)
     setMouseClickGrabsKeyboardFocus(false);
     for (auto* button : {&menu_, &undo_, &redo_, &previewSound_, &panic_, &followHost_})
     {
-        leaveFocusAlone(*button, TabStop::Keep);
+        disableClickFocus(*button, TabStop::Keep);
     }
 }
 
@@ -155,10 +155,10 @@ void TopBar::showHistory(const sketch::StepNames& names)
     setHint(redo_, historyHint("Redo", "Do again", names.redo));
 }
 
-void TopBar::showHistoryButtons(const bool shown)
+void TopBar::showHistoryButtons(const bool visible)
 {
-    undo_.setVisible(shown);
-    redo_.setVisible(shown);
+    undo_.setVisible(visible);
+    redo_.setVisible(visible);
 }
 
 void TopBar::showPreviewSound(const bool on)
@@ -170,7 +170,7 @@ void TopBar::showPreviewSound(const bool on)
                                        : "Play the plugin's own sound again."});
 }
 
-void TopBar::showTransport(const bool followHost, const double bpm, const analysis::TimeSignature& signature)
+void TopBar::showTransport(const bool followHost, const double bpm, const theory::TimeSignature& signature)
 {
     if (followHost != followHostOn_)
     {
@@ -220,7 +220,7 @@ void TopBar::resized()
     placeIconButton(area, menu_);
     placeIconButton(area, panic_, Edge::Right);
     placeIconButton(area, previewSound_, Edge::Right);
-    const std::int32_t fieldWidth = widthForFont(*this, Metrics::kTransportFieldWidth);
+    const std::int32_t fieldWidth = scaledToFont(*this, Metrics::kTransportFieldWidth);
     const std::int32_t unitWidth = textWidth(textFont(*this), tempoUnit_.getText()) + 2 * Metrics::kGap;
     placeControl(area, signature_, fieldWidth, Metrics::kGap, Edge::Right);
     placeControl(area, tempoUnit_, unitWidth, Metrics::kGap / 2, Edge::Right);
@@ -236,7 +236,7 @@ void TopBar::resized()
 void TopBar::lookAndFeelChanged()
 {
     tempoUnit_.setFont(textFont(*this));
-    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).parchment);
+    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
     tabs_.resized();
     resized();
 }

@@ -10,8 +10,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-ChordColours onFill(const Palette& palette, const juce::Colour fill, const juce::Colour text,
-                    const juce::Colour hoverFill, const std::optional<juce::Colour> outline = std::nullopt)
+ChordColours chordColoursOn(const Palette& palette, const juce::Colour fill, const juce::Colour text,
+                            const juce::Colour hoverFill, const std::optional<juce::Colour> outline = std::nullopt)
 {
     return {.fill = fill,
             .name = text,
@@ -27,19 +27,22 @@ ChordColours chordColours(const Palette& palette, const ScaleFit fit)
     switch (fit)
     {
     case ScaleFit::Inside:
-        return onFill(palette, palette.cream, palette.onCream, palette.creamHover);
+        return chordColoursOn(palette, palette.insideScaleBlock, palette.onInsideScaleBlock,
+                              palette.insideScaleBlockHover);
     case ScaleFit::OneNoteOutside:
-        return onFill(palette, palette.tan, palette.onTan, palette.tanHover);
+        return chordColoursOn(palette, palette.oneNoteOutsideBlock, palette.onOneNoteOutsideBlock,
+                              palette.oneNoteOutsideBlockHover);
     case ScaleFit::Outside:
-        return onFill(palette, palette.umber, palette.onUmber, palette.umberHover, palette.umberOutline);
+        return chordColoursOn(palette, palette.outsideScaleBlock, palette.onOutsideScaleBlock,
+                              palette.outsideScaleBlockHover, palette.outsideScaleBlockOutline);
     }
     std::unreachable();
 }
 
-void fillLiftedEdge(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+void fillDragBorder(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
                     const float cornerRadius, const float edgeWidth)
 {
-    g.setColour(palette.rosewood);
+    g.setColour(palette.background);
     g.fillRoundedRectangle(area.expanded(edgeWidth), cornerRadius + edgeWidth);
 }
 

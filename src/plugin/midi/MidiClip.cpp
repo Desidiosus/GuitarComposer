@@ -39,15 +39,15 @@ double endBeat(const std::span<const TimedChord> chords)
     return end;
 }
 
-void addTimeSignature(juce::MidiMessageSequence& track, const analysis::TimeSignature& signature)
+void addTimeSignature(juce::MidiMessageSequence& track, const theory::TimeSignature& signature)
 {
     track.addEvent(juce::MidiMessage::timeSignatureMetaEvent(signature.numerator, signature.denominator),
                    signature.startBeats * kTicksPerQuarter);
 }
 
-void addTimeSignatures(juce::MidiMessageSequence& track, const analysis::Meter& meter)
+void addTimeSignatures(juce::MidiMessageSequence& track, const theory::Meter& meter)
 {
-    const auto start = analysis::signatureAt(meter, 0.0);
+    const auto start = theory::signatureAt(meter, 0.0);
     addTimeSignature(track, start);
     for (const auto& change : meter.changes)
     {

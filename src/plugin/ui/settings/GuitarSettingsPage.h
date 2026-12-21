@@ -4,7 +4,7 @@
 #include "engine/guitar/instrument/Tuning.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/ui/components/DifficultyChecks.h"
-#include "plugin/ui/components/FretRegionChoice.h"
+#include "plugin/ui/components/FretRangeChoice.h"
 #include "plugin/ui/components/NumberStepper.h"
 #include "plugin/ui/components/SwatchMenu.h"
 #include "plugin/ui/components/Switch.h"
@@ -29,7 +29,7 @@ class GuitarSettingsPage final : public SettingsPage
         {{.value = CapoLook::Nut, .option = {"Nut"}}, {.value = CapoLook::Bar, .option = {"Bar on the neck"}}}};
     ValueChoice<FretboardColour, SwatchMenu> fretboardColour_;
     NumberStepper highestFret_{1, guitar::kFretLimit};
-    FretRegionChoice fretRegion_;
+    FretRangeChoice fretRange_;
     DifficultyChecks difficulty_;
     Switch partialShapes_;
 };

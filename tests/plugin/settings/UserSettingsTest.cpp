@@ -22,11 +22,11 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
         .spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21, .colour = FretboardColour::Violet};
     settings.chordRow.grid = GridStep::Sixteenth;
     settings.hand.highestFret = 15;
-    settings.hand.preferences.region = guitar::FretRegion{.low = 3, .high = 7};
+    settings.hand.preferences.fretRange = guitar::FretRange{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
     settings.window = {
         .size = {.width = 1600, .height = 1000}, .fontPercent = 125, .theme = ColourTheme::Light, .statusBar = false};
-    settings.knownShapes.insert(testdata::standardKey(guitar::Shape{{-1, 3, 2, 0, 1, 0}}));
+    settings.knownShapes.insert(testdata::standardId(guitar::Shape{{-1, 3, 2, 0, 1, 0}}));
     CHECK(userSettingsFromJson(toJson(settings)) == settings);
 }
 
@@ -85,7 +85,7 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     const auto settings = userSettingsFromJson(R"({
         "chordNames": {"symbolStyle": "jazz", "secondaryNumerals": "yes"},
         "leftHanded": 1,
-        "hand": {"highestFret": "15", "partialShapes": true, "difficulties": [], "region": {"low": 9, "high": 4}},
+        "hand": {"highestFret": "15", "partialShapes": true, "difficulties": [], "fretRange": {"low": 9, "high": 4}},
         "knownShapes": ["nonsense", 5]
     })");
     REQUIRE(settings.has_value());
@@ -96,7 +96,8 @@ TEST_CASE("bad setting values fall back one field at a time", "[user-settings]")
     CHECK(settings->hand.highestFret == defaults.hand.highestFret);
     CHECK(settings->hand.preferences.partialShapes);
     CHECK(settings->hand.preferences.difficulties == defaults.hand.preferences.difficulties);
-    CHECK(settings->hand.preferences.region == guitar::FretRegion{.low = 9, .high = 9 + guitar::kMinRegionFrets - 1});
+    CHECK(settings->hand.preferences.fretRange ==
+          guitar::FretRange{.low = 9, .high = 9 + guitar::kMinFretRangeSize - 1});
     CHECK(settings->knownShapes.empty());
 }
 

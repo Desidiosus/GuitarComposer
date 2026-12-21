@@ -25,7 +25,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr std::int32_t kUpkeepPerSecond = 10;
+constexpr std::int32_t kHousekeepingIntervalMs = 100;
 // Room for a dense block of notes from one source without the audio thread growing its buffer.
 constexpr std::int32_t kMidiBufferBytes = 4096;
 
@@ -44,7 +44,7 @@ GuitarComposerProcessor::GuitarComposerProcessor()
 #endif
     userSettings_->addListener(*this);
     applyState(newProjectState());
-    upkeep_.startTimerHz(kUpkeepPerSecond);
+    housekeepingTimer_.startTimer(kHousekeepingIntervalMs);
 }
 
 GuitarComposerProcessor::~GuitarComposerProcessor()
@@ -54,7 +54,7 @@ GuitarComposerProcessor::~GuitarComposerProcessor()
 
 void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_t)
 {
-    player_.prepare(sampleRate);
+    auditionPlayer_.prepare(sampleRate);
     sectionPlayer_.prepare(sampleRate);
     synth_.prepare(sampleRate);
     for (auto* buffer : {&inputMidi_, &sectionMidi_, &auditionMidi_})
@@ -84,7 +84,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     if (panicRequested_.exchange(false))
     {
-        player_.requestStop();
+        auditionPlayer_.requestStop();
         sectionPlayer_.requestStop();
         heldNotes_.releaseAll();
         noteMerge_.panic(midi);
@@ -92,7 +92,7 @@ void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     }
 
     sectionPlayer_.process(sectionMidi_, buffer.getNumSamples(), transport, loopSection_.load());
-    player_.process(auditionMidi_, buffer.getNumSamples(), transport.bpm);
+    auditionPlayer_.process(auditionMidi_, buffer.getNumSamples(), transport.bpm);
     noteMerge_.merge(inputMidi_, sectionMidi_, auditionMidi_, midi);
 
     renderPreview(buffer, midi);
@@ -150,7 +150,7 @@ double GuitarComposerProcessor::playbackTempo() const
     return followHost_.load() ? dawTempo() : internalBpm_.load();
 }
 
-analysis::TimeSignature GuitarComposerProcessor::songSignature() const
+theory::TimeSignature GuitarComposerProcessor::songSignature() const
 {
     return signatureOf(followHost_.load() ? hostSignature_.load() : internalSignature_.load());
 }
@@ -173,12 +173,12 @@ void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, co
 
 AuditionId GuitarComposerProcessor::audition(const MidiClip& clip)
 {
-    return player_.publish(makeAuditionSnapshot(clip));
+    return auditionPlayer_.publish(makeAuditionSnapshot(clip));
 }
 
 void GuitarComposerProcessor::stopAudition()
 {
-    player_.requestStop();
+    auditionPlayer_.requestStop();
 }
 
 void GuitarComposerProcessor::panic()
@@ -188,7 +188,7 @@ void GuitarComposerProcessor::panic()
 
 void GuitarComposerProcessor::collectGarbage()
 {
-    player_.collectGarbage();
+    auditionPlayer_.collectGarbage();
     sectionPlayer_.collectGarbage();
 }
 
@@ -243,11 +243,12 @@ void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(c
     notifyListenersNow();
 }
 
-guitar::Setup GuitarComposerProcessor::guitarSetup() const
+guitar::VoicingSetup GuitarComposerProcessor::guitarSetup() const
 {
     auto [hand, known] = userSettings_->read([](const UserSettings& settings)
                                              { return std::pair(settings.hand, settings.knownShapes); });
-    return guitar::Setup{.profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
+    return guitar::VoicingSetup{
+        .profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const
@@ -285,11 +286,11 @@ void GuitarComposerProcessor::changeSession(const std::function<bool(ProjectSess
     {
         const juce::ScopedLock lock(stateLock_);
         changed = change(session_);
-        settled = !session_.inGesture();
+        settled = !session_.inTransaction();
     }
     if (changed)
     {
-        // A gesture changes the sketch on every mouse move, so the host hears once when it ends.
+        // A transaction changes the sketch on every mouse move, so the host hears once when it ends.
         if (settled)
         {
             markProjectChanged();
@@ -305,15 +306,15 @@ void GuitarComposerProcessor::editSketchWith(const std::string_view stepName,
     changeSession([stepName, &change](ProjectSession& session) { return session.edit(stepName, change); });
 }
 
-void GuitarComposerProcessor::beginSketchGesture(const std::string_view stepName)
+void GuitarComposerProcessor::beginSketchTransaction(const std::string_view stepName)
 {
     const juce::ScopedLock lock(stateLock_);
-    session_.beginGesture(stepName);
+    session_.beginTransaction(stepName);
 }
 
-void GuitarComposerProcessor::endSketchGesture()
+void GuitarComposerProcessor::endSketchTransaction()
 {
-    changeSession([](ProjectSession& session) { return session.endGesture(); });
+    changeSession([](ProjectSession& session) { return session.endTransaction(); });
 }
 
 void GuitarComposerProcessor::undo()
@@ -332,10 +333,10 @@ sketch::StepNames GuitarComposerProcessor::stepNames() const
     return session_.stepNames();
 }
 
-sketch::SectionId GuitarComposerProcessor::openSection() const
+sketch::SectionId GuitarComposerProcessor::currentSectionId() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return session_.openSection();
+    return session_.currentSectionId();
 }
 
 void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
@@ -379,9 +380,9 @@ void GuitarComposerProcessor::setInternalTempo(const double bpm)
     }
 }
 
-void GuitarComposerProcessor::setInternalSignature(const analysis::TimeSignature& signature)
+void GuitarComposerProcessor::setInternalSignature(const theory::TimeSignature& signature)
 {
-    if (!analysis::isValid(signature))
+    if (!theory::isValid(signature))
     {
         return;
     }
@@ -396,7 +397,7 @@ void GuitarComposerProcessor::publishOpenSection()
 {
     const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
-    auto timeline = sectionTimeline(session_.sectionOpen(), meter);
+    auto timeline = sectionTimeline(session_.currentSection(), meter);
     if (timeline == publishedTimeline_)
     {
         return;
@@ -405,26 +406,26 @@ void GuitarComposerProcessor::publishOpenSection()
     publishedTimeline_ = std::move(timeline);
 }
 
-ScaleColour GuitarComposerProcessor::scaleColour() const
+ScaleChordType GuitarComposerProcessor::scaleChordType() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return scaleColour_;
+    return scaleChordType_;
 }
 
-void GuitarComposerProcessor::setScaleColour(const ScaleColour colour)
+void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
 {
-    changeSaved([&] { return std::exchange(scaleColour_, colour) != colour; });
+    changeSaved([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
 }
 
-std::vector<sketch::SectionId> GuitarComposerProcessor::scaleRanking() const
+std::vector<sketch::SectionId> GuitarComposerProcessor::scaleRankingSections() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return scaleRanking_;
+    return scaleRankingSections_;
 }
 
-void GuitarComposerProcessor::setScaleRanking(const std::vector<sketch::SectionId>& sections)
+void GuitarComposerProcessor::setScaleRankingSections(const std::vector<sketch::SectionId>& sections)
 {
-    changeSaved([&] { return std::exchange(scaleRanking_, sections) != sections; });
+    changeSaved([&] { return std::exchange(scaleRankingSections_, sections) != sections; });
 }
 
 void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
@@ -490,9 +491,9 @@ PluginState GuitarComposerProcessor::currentState() const
     state.previewSound = previewSound_.load();
     state.instrument = instrument_;
     state.sketch = session_.sketch();
-    state.openSection = session_.openSection();
-    state.scaleColour = scaleColour_;
-    state.scaleRanking = scaleRanking_;
+    state.currentSectionId = session_.currentSectionId();
+    state.scaleChordType = scaleChordType_;
+    state.scaleRankingSections = scaleRankingSections_;
     state.loopSection = loopSection_.load();
     state.followHost = followHost_.load();
     state.internalBpm = internalBpm_.load();
@@ -505,9 +506,9 @@ void GuitarComposerProcessor::applyState(PluginState state)
     {
         const juce::ScopedLock lock(stateLock_);
         instrument_ = std::move(state.instrument);
-        session_.reset(std::move(state.sketch), state.openSection);
-        scaleColour_ = state.scaleColour;
-        scaleRanking_ = std::move(state.scaleRanking);
+        session_.reset(std::move(state.sketch), state.currentSectionId);
+        scaleChordType_ = state.scaleChordType;
+        scaleRankingSections_ = std::move(state.scaleRankingSections);
         previewSound_.store(state.previewSound);
         loopSection_.store(state.loopSection);
         followHost_.store(state.followHost);

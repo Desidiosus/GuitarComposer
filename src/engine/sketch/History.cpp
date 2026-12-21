@@ -21,7 +21,7 @@ std::shared_ptr<const Sketch> History::shared() const
 
 bool History::edit(const std::string_view stepName, const std::function<void(Sketch&)>& change)
 {
-    if (gestureCancelled_)
+    if (transactionCancelled_)
     {
         return false;
     }
@@ -32,28 +32,28 @@ bool History::edit(const std::string_view stepName, const std::function<void(Ske
         return false;
     }
     auto before = std::exchange(sketch_, std::move(changed));
-    if (!gesture_)
+    if (!transaction_)
     {
         push({.name = std::string(stepName), .sketch = std::move(before)});
     }
     return true;
 }
 
-void History::beginGesture(const std::string_view stepName)
+void History::beginTransaction(const std::string_view stepName)
 {
-    if (!inGesture())
+    if (!inTransaction())
     {
-        gesture_ = Step{.name = std::string(stepName), .sketch = sketch_};
+        transaction_ = Step{.name = std::string(stepName), .sketch = sketch_};
     }
 }
 
-bool History::endGesture()
+bool History::endTransaction()
 {
-    if (std::exchange(gestureCancelled_, false) || !gesture_)
+    if (std::exchange(transactionCancelled_, false) || !transaction_)
     {
         return false;
     }
-    auto started = *std::exchange(gesture_, std::nullopt);
+    auto started = *std::exchange(transaction_, std::nullopt);
     if (*started.sketch == *sketch_)
     {
         return false;
@@ -62,19 +62,19 @@ bool History::endGesture()
     return true;
 }
 
-bool History::inGesture() const
+bool History::inTransaction() const
 {
-    return gesture_.has_value() || gestureCancelled_;
+    return transaction_.has_value() || transactionCancelled_;
 }
 
-std::optional<Travelled> History::undo()
+std::optional<StepChange> History::undo()
 {
-    return travel(undo_, redo_);
+    return moveStep(undo_, redo_);
 }
 
-std::optional<Travelled> History::redo()
+std::optional<StepChange> History::redo()
 {
-    return travel(redo_, undo_);
+    return moveStep(redo_, undo_);
 }
 
 StepNames History::stepNames() const
@@ -89,10 +89,10 @@ void History::reset(Sketch sketch)
     sketch_ = std::make_shared<const Sketch>(std::move(sketch));
     undo_.clear();
     redo_.clear();
-    if (gesture_)
+    if (transaction_)
     {
-        gesture_.reset();
-        gestureCancelled_ = true;
+        transaction_.reset();
+        transactionCancelled_ = true;
     }
 }
 
@@ -106,18 +106,18 @@ void History::push(Step step)
     }
 }
 
-std::optional<Travelled> History::travel(std::deque<Step>& from, std::deque<Step>& to)
+std::optional<StepChange> History::moveStep(std::deque<Step>& from, std::deque<Step>& to)
 {
-    if (inGesture() || from.empty())
+    if (inTransaction() || from.empty())
     {
         return std::nullopt;
     }
     auto step = std::move(from.back());
     from.pop_back();
     std::swap(sketch_, step.sketch);
-    Travelled travelled{.section = changedSection(*step.sketch, *sketch_)};
+    StepChange change{.section = changedSection(*step.sketch, *sketch_)};
     to.push_back(std::move(step));
-    return travelled;
+    return change;
 }
 
 } // namespace guitarcomposer::sketch

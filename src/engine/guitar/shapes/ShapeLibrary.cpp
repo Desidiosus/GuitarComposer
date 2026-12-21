@@ -72,17 +72,17 @@ std::vector<std::size_t> addableOpenStrings(const LibraryShape& shape, const the
     return strings;
 }
 
-void registerFingerings(const LibraryShape& shape, std::map<ShapeKey, Fingering>& fingerings)
+void registerFingerings(const LibraryShape& shape, std::map<ShapeId, Fingering>& fingerings)
 {
-    fingerings.try_emplace(ShapeKey::of(shape.shape, shape.tuning), shape.openFingering);
+    fingerings.try_emplace(ShapeId::of(shape.shape, shape.tuning), shape.openFingering);
     if (shape.movable)
     {
-        fingerings.try_emplace(ShapeKey::of(shape.shape.movedBy(1), shape.tuning), shape.movedFingering);
+        fingerings.try_emplace(ShapeId::of(shape.shape.movedBy(1), shape.tuning), shape.movedFingering);
     }
 }
 
 void registerOpenStringExtensions(const LibraryShape& entry, const theory::ChordQuality& quality,
-                                  std::map<ShapeKey, Fingering>& fingerings)
+                                  std::map<ShapeId, Fingering>& fingerings)
 {
     const auto candidates = addableOpenStrings(entry, quality);
     for (std::size_t subset = 1; subset < std::size_t{1} << candidates.size(); ++subset)
@@ -95,7 +95,7 @@ void registerOpenStringExtensions(const LibraryShape& entry, const theory::Chord
                 extended.frets[candidates[bit]] = 0;
             }
         }
-        fingerings.try_emplace(ShapeKey::of(extended, entry.tuning), entry.openFingering);
+        fingerings.try_emplace(ShapeId::of(extended, entry.tuning), entry.openFingering);
     }
 }
 
@@ -117,14 +117,14 @@ std::optional<std::string> mutedStringError(const std::vector<std::int32_t>& fre
 
 const theory::ChordQuality& readQuality(const Entry& entry, const theory::Catalogue& chords)
 {
-    return *entry.known("quality", [&](const std::string& id) { return chords.quality(id); });
+    return *entry.lookUp("quality", [&](const std::string& id) { return chords.quality(id); });
 }
 
 LibraryShape readShape(const Entry& entry, const theory::ChordQuality& quality, const TuningCatalogue& tunings)
 {
     LibraryShape shape;
     shape.quality = quality.id;
-    shape.tuning = *entry.known("tuning", [&](const std::string& id) { return tunings.find(id); });
+    shape.tuning = *entry.lookUp("tuning", [&](const std::string& id) { return tunings.find(id); });
     const std::int32_t strings = shape.tuning.stringCount();
 
     const auto frets = perStringIntegers(entry, "frets", strings, kMutedString, kFretLimit);
@@ -184,9 +184,9 @@ std::expected<ShapeLibrary, LoadError> ShapeLibrary::fromFile(const std::filesys
     return data::readFile(path).and_then([&](const std::string& text) { return fromJson(text, tunings, chords); });
 }
 
-const Fingering* ShapeLibrary::fingeringFor(const ShapeKey& key) const
+const Fingering* ShapeLibrary::fingeringFor(const ShapeId& id) const
 {
-    const auto found = fingerings_.find(key);
+    const auto found = fingerings_.find(id);
     return found == fingerings_.end() ? nullptr : &found->second;
 }
 

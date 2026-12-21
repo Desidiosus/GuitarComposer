@@ -9,7 +9,7 @@ namespace guitarcomposer::plugin
 {
 
 bool placeDroppedChord(sketch::Section& section, const RowDrop drop, const sketch::SketchChord& chord,
-                       const analysis::Meter& songMeter)
+                       const theory::Meter& songMeter)
 {
     if (drop.kind == DropKind::Insert)
     {
@@ -52,8 +52,8 @@ std::optional<std::size_t> placeWithoutRests(sketch::Section& section, const std
 
 } // namespace
 
-std::optional<DragLanding> placeDragged(sketch::Section& section, const std::span<const std::size_t> dragged,
-                                        const RowDrop drop, const bool copying, const analysis::Meter& songMeter)
+std::optional<DropResult> placeDragged(sketch::Section& section, const std::span<const std::size_t> dragged,
+                                       const RowDrop drop, const bool copying, const theory::Meter& songMeter)
 {
     if (dragged.empty())
     {
@@ -65,13 +65,13 @@ std::optional<DragLanding> placeDragged(sketch::Section& section, const std::spa
     {
         return std::nullopt;
     }
-    auto rests = sketch::keepMovedSignsOnBarLines(section, before, songMeter);
-    return DragLanding{.first = indexAfterRests(*first, rests), .rests = std::move(rests)};
+    auto addedRests = sketch::alignMovedSignsToBarLines(section, before, songMeter);
+    return DropResult{.first = indexAfterAddedRests(*first, addedRests), .addedRests = std::move(addedRests)};
 }
 
-std::size_t indexAfterRests(std::size_t index, const std::span<const std::size_t> rests)
+std::size_t indexAfterAddedRests(std::size_t index, const std::span<const std::size_t> addedRests)
 {
-    for (const auto rest : rests)
+    for (const auto rest : addedRests)
     {
         if (rest <= index)
         {
@@ -81,8 +81,8 @@ std::size_t indexAfterRests(std::size_t index, const std::span<const std::size_t
     return index;
 }
 
-bool isDropBlocked(const sketch::Section& section, const std::span<const std::size_t> from, const RowDrop drop,
-                   const bool copying)
+bool isDropRejected(const sketch::Section& section, const std::span<const std::size_t> from, const RowDrop drop,
+                    const bool copying)
 {
     return drop.kind == DropKind::Insert && !sketch::canInsertSlotsFrom(section, from, copying);
 }

@@ -101,7 +101,7 @@ void ChordTab::requestAnalysis()
 }
 
 ChordTab::Analysis ChordTab::analyse(const std::string& text, const theory::Catalogue& catalogue,
-                                     theory::DisplayOptions options, const guitar::Setup& setup)
+                                     theory::DisplayOptions options, const guitar::VoicingSetup& setup)
 {
     Analysis analysis;
     const auto parsed = theory::parseChord(text);

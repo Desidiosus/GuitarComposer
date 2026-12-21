@@ -8,7 +8,7 @@
 namespace guitarcomposer::plugin
 {
 
-inline constexpr std::size_t kScaleBarChipSlots = 7;
+inline constexpr std::size_t kScaleBarChipColumns = 7;
 
 struct ChipSpan
 {
@@ -18,7 +18,7 @@ struct ChipSpan
     bool operator==(const ChipSpan&) const = default;
 };
 
-/// Splits \p rowWidth into at least \p slots equal parts, so fewer chips keep their size.
-std::vector<ChipSpan> layoutChipRow(std::size_t count, std::size_t slots, std::int32_t rowWidth, std::int32_t gap);
+/// Splits \p rowWidth into at least \p columns equal parts, so fewer chips keep their size.
+std::vector<ChipSpan> layoutChipRow(std::size_t count, std::size_t columns, std::int32_t rowWidth, std::int32_t gap);
 
 } // namespace guitarcomposer::plugin

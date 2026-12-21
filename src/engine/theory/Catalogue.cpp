@@ -173,7 +173,7 @@ const std::string& ChordQuality::symbol(const SymbolStyle style) const
     return symbols.pop;
 }
 
-bool ChordQuality::fits(const PitchClassSet rootRelative) const
+bool ChordQuality::matches(const PitchClassSet rootRelative) const
 {
     return requiredMask.isSubsetOf(rootRelative) && rootRelative.isSubsetOf(mask);
 }

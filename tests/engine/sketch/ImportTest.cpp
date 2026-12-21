@@ -16,19 +16,19 @@ namespace
 
 constexpr double kQuarterGrid = 1.0;
 
-TimedSketchChord timed(const std::string_view symbol, const double start, const double end)
+ImportedChord timed(const std::string_view symbol, const double start, const double end)
 {
     return {.startBeats = start, .lengthBeats = end - start, .chord = sketchChord(symbol)};
 }
 
-std::vector<ChordSlot> slotsOf(const std::vector<TimedSketchChord>& chords, const analysis::Meter& meter = {})
+std::vector<ChordSlot> slotsOf(const std::vector<ImportedChord>& chords, const theory::Meter& meter = {})
 {
     return slotsFrom(chords, kQuarterGrid, meter);
 }
 
 std::vector<ChordSlot> twoSlots()
 {
-    return {slot("A", kCommonTimeBar), slot("B", kCommonTimeBar)};
+    return {slot("A", kCommonTimeBarBeats), slot("B", kCommonTimeBarBeats)};
 }
 
 } // namespace
@@ -83,7 +83,7 @@ TEST_CASE("the same chord after a rest bar starts a new slot", "[import]")
 
 TEST_CASE("rest bars follow the file meter", "[import]")
 {
-    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 
     CHECK(slotsOf({timed("C", 0.0, 1.0), timed("G", 6.0, 9.0)}, threeFour) ==
           std::vector<ChordSlot>{slot("C", 3.0), noChord(3.0), slot("G", 3.0)});
@@ -105,7 +105,7 @@ TEST_CASE("a chord snapped to nothing is left out", "[import]")
     CHECK(slotsOf({timed("C", 0.0, 0.2), timed("G", 0.3, 4.0)}) == std::vector<ChordSlot>{slot("G", 4.0)});
 }
 
-TEST_CASE("a chord longer than a slot can be is cut", "[import]")
+TEST_CASE("a chord longer than a slot can be is shortened", "[import]")
 {
     CHECK(slotsOf({timed("C", 0.0, kMaxSlotBeats + 44.0)}) == std::vector<ChordSlot>{slot("C", kMaxSlotBeats)});
 }
@@ -116,9 +116,9 @@ TEST_CASE("inserted slots go in at the index in order", "[import]")
 
     CHECK(insertSlots(section, 1, twoSlots()) == 2);
     REQUIRE(section.slots.size() == 6);
-    CHECK(section.slots[1] == slot("A", kCommonTimeBar));
-    CHECK(section.slots[2] == slot("B", kCommonTimeBar));
-    CHECK(section.slots[3] == slot("C", kCommonTimeBar));
+    CHECK(section.slots[1] == slot("A", kCommonTimeBarBeats));
+    CHECK(section.slots[2] == slot("B", kCommonTimeBarBeats));
+    CHECK(section.slots[3] == slot("C", kCommonTimeBarBeats));
 }
 
 TEST_CASE("slots inserted inside a repeat body grow the body", "[import]")

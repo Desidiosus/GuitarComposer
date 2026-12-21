@@ -35,7 +35,7 @@ NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maxi
     {
         button->setRepeatSpeed(kRepeatDelayMs, kRepeatIntervalMs);
         button->onClick = [this, change] { step(change); };
-        leaveFocusAlone(*button);
+        disableClickFocus(*button);
         addAndMakeVisible(*button);
     }
     show(value_);
@@ -88,17 +88,17 @@ void NumberStepper::report()
 
 juce::Point<std::int32_t> NumberStepper::preferredSize() const
 {
-    return {widthForFont(*this, Metrics::kNumberFieldWidth) + widthForFont(*this, Metrics::kNumberButtonsGap) +
-                2 * widthForFont(*this, Metrics::kSmallButtonSize),
-            widthForFont(*this, Metrics::kControlHeight)};
+    return {scaledToFont(*this, Metrics::kNumberFieldWidth) + scaledToFont(*this, Metrics::kNumberButtonsGap) +
+                2 * scaledToFont(*this, Metrics::kSmallButtonSize),
+            scaledToFont(*this, Metrics::kControlHeight)};
 }
 
 void NumberStepper::resized()
 {
     auto area = getLocalBounds();
-    field_.setBounds(area.removeFromLeft(widthForFont(*this, Metrics::kNumberFieldWidth)));
-    area.removeFromLeft(widthForFont(*this, Metrics::kNumberButtonsGap));
-    const std::int32_t buttonWidth = widthForFont(*this, Metrics::kSmallButtonSize);
+    field_.setBounds(area.removeFromLeft(scaledToFont(*this, Metrics::kNumberFieldWidth)));
+    area.removeFromLeft(scaledToFont(*this, Metrics::kNumberButtonsGap));
+    const std::int32_t buttonWidth = scaledToFont(*this, Metrics::kSmallButtonSize);
     decrease_.setBounds(area.removeFromLeft(buttonWidth));
     increase_.setBounds(area.removeFromLeft(buttonWidth));
 }

@@ -19,7 +19,7 @@ struct PlayedSpan
     std::int32_t pass = 1;
 };
 
-template <typename Visit> void forEachPlayedSpan(const Section& section, const analysis::Meter& songMeter, Visit visit)
+template <typename Visit> void forEachPlayedSpan(const Section& section, const theory::Meter& songMeter, Visit visit)
 {
     double playedBeats = 0.0;
     const auto emit = [&](const double lengthBeats, const std::optional<std::size_t> slotIndex, const std::int32_t pass)
@@ -41,12 +41,12 @@ template <typename Visit> void forEachPlayedSpan(const Section& section, const a
         return;
     }
     const auto& repeat = *section.repeat;
-    const double restBeats = oneBarAt(section, repeat.bodyEnd(), songMeter);
+    const double restBeats = barLengthBeatsAt(section, repeat.bodyEnd(), songMeter);
     play(0, repeat.startSlot, 1);
     for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {
         play(repeat.startSlot, repeat.bodyEnd(), pass);
-        if (const auto ending = repeat.endingHolding(pass))
+        if (const auto ending = repeat.endingForPass(pass))
         {
             play(repeat.endingStart(*ending), repeat.endingEnd(*ending), pass);
         }
@@ -60,7 +60,7 @@ template <typename Visit> void forEachPlayedSpan(const Section& section, const a
 
 } // namespace
 
-UnrolledSection unrollSection(const Section& section, const analysis::Meter& songMeter)
+UnrolledSection unrollSection(const Section& section, const theory::Meter& songMeter)
 {
     UnrolledSection unrolled{.meter = sectionMeter(section, songMeter)};
     unrolled.chords.reserve(section.slots.size());
@@ -84,7 +84,7 @@ UnrolledSection unrollSection(const Section& section, const analysis::Meter& son
     return unrolled;
 }
 
-double writtenBeatAt(const Section& section, const analysis::Meter& songMeter, const double playedBeats)
+double writtenBeatAt(const Section& section, const theory::Meter& songMeter, const double playedBeats)
 {
     std::optional<double> written;
     forEachPlayedSpan(section, songMeter,

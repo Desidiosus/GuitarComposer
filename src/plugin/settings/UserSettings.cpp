@@ -106,16 +106,16 @@ std::optional<guitar::DifficultySet> difficultiesFrom(const Json& object)
     return difficulties.empty() ? std::nullopt : std::optional(difficulties);
 }
 
-std::optional<guitar::FretRegion> regionFrom(const Json& object)
+std::optional<guitar::FretRange> fretRangeFrom(const Json& object)
 {
-    const auto& value = memberOrNull(object, "region");
+    const auto& value = memberOrNull(object, "fretRange");
     const auto low = integerIn(value, "low", 0, guitar::kFretLimit);
     if (!low)
     {
         return std::nullopt;
     }
-    const std::int32_t high = integerIn(value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRegion{}.high);
-    return guitar::FretRegion{.low = *low, .high = high}.clamped();
+    const std::int32_t high = integerIn(value, "high", 0, guitar::kFretLimit).value_or(guitar::FretRange{}.high);
+    return guitar::FretRange{.low = *low, .high = high}.clamped();
 }
 
 ChordNameSettings chordNamesFrom(const Json& object)
@@ -175,10 +175,10 @@ HandSettings handFrom(const Json& object)
 {
     HandSettings hand;
     hand.highestFret = integerIn(object, "highestFret", 1, guitar::kFretLimit).value_or(hand.highestFret);
-    auto& [region, difficulties, partialShapes] = hand.preferences;
+    auto& [fretRange, difficulties, partialShapes] = hand.preferences;
     difficulties = difficultiesFrom(object).value_or(difficulties);
     partialShapes = boolean(object, "partialShapes").value_or(partialShapes);
-    region = regionFrom(object);
+    fretRange = fretRangeFrom(object);
     return hand;
 }
 
@@ -194,9 +194,9 @@ guitar::KnownShapes knownShapesFrom(const Json& object)
     {
         if (text.is_string())
         {
-            if (auto key = guitar::ShapeKey::parse(text.get<std::string>()))
+            if (auto id = guitar::ShapeId::parse(text.get<std::string>()))
             {
-                known.insert(*std::move(key));
+                known.insert(*std::move(id));
             }
         }
     }
@@ -231,7 +231,7 @@ OrderedJson chordRowJson(const ChordRowSettings& chordRow)
 
 OrderedJson handJson(const HandSettings& hand)
 {
-    const auto& [region, difficulties, partialShapes] = hand.preferences;
+    const auto& [fretRange, difficulties, partialShapes] = hand.preferences;
     auto names = OrderedJson::array();
     for (const auto& [level, name] : kDifficultyNames)
     {
@@ -240,15 +240,15 @@ OrderedJson handJson(const HandSettings& hand)
             names.push_back(name);
         }
     }
-    OrderedJson regionJson = nullptr;
-    if (region)
+    OrderedJson fretRangeJson = nullptr;
+    if (fretRange)
     {
-        regionJson = {{"low", region->low}, {"high", region->high}};
+        fretRangeJson = {{"low", fretRange->low}, {"high", fretRange->high}};
     }
     return {{"highestFret", hand.highestFret},
             {"difficulties", names},
             {"partialShapes", partialShapes},
-            {"region", regionJson}};
+            {"fretRange", fretRangeJson}};
 }
 
 } // namespace
@@ -256,9 +256,9 @@ OrderedJson handJson(const HandSettings& hand)
 std::string toJson(const UserSettings& settings, const std::string_view previousText)
 {
     auto known = OrderedJson::array();
-    for (const auto& key : settings.knownShapes)
+    for (const auto& id : settings.knownShapes)
     {
-        known.push_back(key.toString());
+        known.push_back(id.toString());
     }
     const OrderedJson current{{"chordNames", chordNamesJson(settings.chordNames)},
                               {"leftHanded", settings.leftHanded},
@@ -332,15 +332,15 @@ guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand)
     return profile.clamped();
 }
 
-void setShapeKnown(UserSettings& settings, const guitar::ShapeKey& key, const bool known)
+void setShapeKnown(UserSettings& settings, const guitar::ShapeId& id, const bool known)
 {
     if (known)
     {
-        settings.knownShapes.insert(key);
+        settings.knownShapes.insert(id);
     }
     else
     {
-        settings.knownShapes.erase(key);
+        settings.knownShapes.erase(id);
     }
 }
 

@@ -28,7 +28,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
         std::vector<ScaleRow> rows;
         std::optional<theory::Scale> current;
         std::string ranking;
-        DetectChoices detect;
+        AvailableDetectSources detect;
     };
 
     struct Callbacks
@@ -43,10 +43,10 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
 
     void setModel(Model model);
-    void setStatus(std::optional<theory::Scale> current, std::string ranking, DetectChoices detect);
+    void setStatus(std::optional<theory::Scale> current, std::string ranking, AvailableDetectSources detect);
     void showPlaying(std::optional<theory::Scale> scale);
     void scrollToCurrentScale();
-    [[nodiscard]] juce::Rectangle<std::int32_t> barArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
 
     void paint(juce::Graphics& g) override;
     void resized() override;
@@ -71,7 +71,7 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
 
     void notifyFilters() const;
     void togglePlayback(const theory::Scale& scale) const;
-    void layOutBar(juce::Rectangle<std::int32_t> content);
+    void layOutHeader(juce::Rectangle<std::int32_t> content);
     void showDetectMenu();
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
     [[nodiscard]] std::int32_t rowWidth() const;
@@ -99,12 +99,12 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     ValueMenu<std::string> family_;
     juce::TextButton detect_;
     juce::ListBox list_;
-    juce::Rectangle<std::int32_t> bar_;
+    juce::Rectangle<std::int32_t> header_;
     juce::Rectangle<std::int32_t> title_;
     juce::Rectangle<std::int32_t> rootLabel_;
     juce::Rectangle<std::int32_t> familyLabel_;
     juce::Rectangle<std::int32_t> rankingArea_;
-    juce::Rectangle<std::int32_t> header_;
+    juce::Rectangle<std::int32_t> columnHeader_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/audio/Tempo.h"
 
 #include <cstdint>
@@ -20,7 +20,7 @@ struct HostTransport
     std::optional<double> loopStartPpq{};
     /// Above 0. A DAW without a tempo gets kFallbackBpm.
     double bpm = kFallbackBpm;
-    analysis::TimeSignature signature{};
+    theory::TimeSignature signature{};
 };
 
 struct TransportCommands
@@ -29,7 +29,7 @@ struct TransportCommands
     bool stop = false;
 };
 
-struct BeatWindow
+struct BeatRange
 {
     double fromBeats = 0.0;
     double toBeats = 0.0;
@@ -40,7 +40,7 @@ struct TransportStep
     bool releaseAll = false;
     bool chase = false;
     /// toBeats may pass the section length when looping. The player wraps it.
-    std::optional<BeatWindow> window{};
+    std::optional<BeatRange> range{};
 };
 
 class SectionTransport
@@ -56,15 +56,15 @@ class SectionTransport
     enum class Mode : std::uint8_t
     {
         Stopped,
-        Own,
+        Internal,
         Host,
         Silenced
     };
 
     void followCommandsAndHost(const HostTransport& host, TransportCommands commands, double lengthBeats, bool loop,
                                TransportStep& step);
-    void stopAtEnd(BeatWindow window, double lengthBeats, bool loop);
-    void moveToEndOf(BeatWindow window, double lengthBeats, bool loop);
+    void stopAtEnd(BeatRange range, double lengthBeats, bool loop);
+    void moveToEndOf(BeatRange range, double lengthBeats, bool loop);
     void stop(TransportStep& step);
     void play(const HostTransport& host, double lengthBeats, bool loop, TransportStep& step);
     void startWithHost(const HostTransport& host, TransportStep& step);
@@ -74,7 +74,7 @@ class SectionTransport
     [[nodiscard]] bool followsHost() const;
     [[nodiscard]] bool jumped(double ppq, double bpm) const;
     void wrapBy(double beats);
-    [[nodiscard]] BeatWindow nextWindow(const HostTransport& host, double blockBeats, double lengthBeats, bool loop);
+    [[nodiscard]] BeatRange nextRange(const HostTransport& host, double blockBeats, double lengthBeats, bool loop);
     [[nodiscard]] bool soundsAt(double beat, double lengthBeats, bool loop) const;
 
     Mode mode_ = Mode::Stopped;
@@ -84,7 +84,7 @@ class SectionTransport
     double lastBlockBeats_ = 0.0;
     double lastBlockSeconds_ = 0.0;
     bool hostWasPlaying_ = false;
-    bool hadWindow_ = false;
+    bool hadRange_ = false;
 };
 
 } // namespace guitarcomposer::plugin

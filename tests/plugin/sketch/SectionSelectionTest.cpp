@@ -27,7 +27,7 @@ Section withChords(const std::string& name)
 
 Section withRests(const std::string& name)
 {
-    return {.name = name, .slots = {noChord(kCommonTimeBar)}};
+    return {.name = name, .slots = {noChord(kCommonTimeBarBeats)}};
 }
 
 Sketch sketchOf(std::vector<Section> sections)
@@ -59,7 +59,7 @@ TEST_CASE("ctrl+click adds and removes a tab", "[section-selection]")
     CHECK(toggledSelection(added, b, a) == std::vector{a});
 }
 
-TEST_CASE("the open tab stays selected", "[section-selection]")
+TEST_CASE("the current section stays selected", "[section-selection]")
 {
     const auto sketch = sketchOf({withChords("Verse"), withChords("Chorus")});
     const auto a = idAt(sketch, 0);
@@ -102,8 +102,8 @@ TEST_CASE("selected needs two tabs and chords", "[section-selection]")
     const auto a = idAt(sketch, 0);
     const auto b = idAt(sketch, 1);
 
-    CHECK_FALSE(detectChoices(sketch, a, {a}).selected);
-    CHECK(detectChoices(sketch, a, {a, b}).selected);
+    CHECK_FALSE(availableDetectSources(sketch, a, {a}).selected);
+    CHECK(availableDetectSources(sketch, a, {a, b}).selected);
 }
 
 TEST_CASE("sections with only rests can't be detected from", "[section-selection]")
@@ -111,21 +111,23 @@ TEST_CASE("sections with only rests can't be detected from", "[section-selection
     const auto sketch = sketchOf({withRests("Intro"), withChords("Verse")});
     const auto a = idAt(sketch, 0);
 
-    CHECK(detectChoices(sketch, a, {a}) == DetectChoices{.current = false, .selected = false, .all = true});
+    CHECK(availableDetectSources(sketch, a, {a}) ==
+          AvailableDetectSources{.current = false, .selected = false, .all = true});
 
     const auto silent = sketchOf({withRests("Intro"), withRests("Outro")});
     const auto c = idAt(silent, 0);
     const auto d = idAt(silent, 1);
-    CHECK(detectChoices(silent, c, {c, d}) == DetectChoices{});
+    CHECK(availableDetectSources(silent, c, {c, d}) == AvailableDetectSources{});
 }
 
-TEST_CASE("current reads only the open section", "[section-selection]")
+TEST_CASE("current reads only the current section", "[section-selection]")
 {
     const auto sketch = sketchOf({withRests("Intro"), withChords("Verse")});
     const auto a = idAt(sketch, 0);
     const auto b = idAt(sketch, 1);
 
-    CHECK(detectChoices(sketch, a, {a, b}) == DetectChoices{.current = false, .selected = true, .all = true});
+    CHECK(availableDetectSources(sketch, a, {a, b}) ==
+          AvailableDetectSources{.current = false, .selected = true, .all = true});
 }
 
 TEST_CASE("each source names its sections", "[section-selection]")

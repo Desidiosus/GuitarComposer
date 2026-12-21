@@ -41,9 +41,9 @@ ScaleFit fitOf(const ChordSlot& slot, const std::optional<theory::Scale>& scale)
 std::vector<SlotText> amRestAndF()
 {
     return {
-        slotText(slot("Am", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
-        slotText(noChord(kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
-        slotText(slot("F", kCommonTimeBar), std::nullopt, shippedCatalogue(), {}),
+        slotText(slot("Am", kCommonTimeBarBeats), std::nullopt, shippedCatalogue(), {}),
+        slotText(noChord(kCommonTimeBarBeats), std::nullopt, shippedCatalogue(), {}),
+        slotText(slot("F", kCommonTimeBarBeats), std::nullopt, shippedCatalogue(), {}),
     };
 }
 
@@ -51,23 +51,23 @@ std::vector<SlotText> amRestAndF()
 
 TEST_CASE("a rest slot is labelled N.C.", "[chord-text]")
 {
-    CHECK(labelOf(noChord(kCommonTimeBar)) == "N.C.");
+    CHECK(labelOf(noChord(kCommonTimeBarBeats)) == "N.C.");
 }
 
 TEST_CASE("a named chord is labelled with its name", "[chord-text]")
 {
-    CHECK(labelOf(slot("Am7", kCommonTimeBar)) == nameOf(chordOf("Am7")));
+    CHECK(labelOf(slot("Am7", kCommonTimeBarBeats)) == nameOf(chordOf("Am7")));
 }
 
 TEST_CASE("a lone note is labelled a unison", "[chord-text]")
 {
-    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2}}, .lengthBeats = kCommonTimeBar}) == "B unison");
-    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB3, kB3}}, .lengthBeats = kCommonTimeBar}) == "B unison");
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2}}, .lengthBeats = kCommonTimeBarBeats}) == "B unison");
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB3, kB3}}, .lengthBeats = kCommonTimeBarBeats}) == "B unison");
 }
 
 TEST_CASE("one note in two octaves is labelled an octave", "[chord-text]")
 {
-    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar}) == "B octave");
+    CHECK(labelOf({.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats}) == "B octave");
 }
 
 TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
@@ -78,7 +78,7 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
         cluster.midiNotes.push_back(note);
     }
 
-    const auto label = labelOf({.chord = cluster, .lengthBeats = kCommonTimeBar});
+    const auto label = labelOf({.chord = cluster, .lengthBeats = kCommonTimeBarBeats});
 
     CHECK_FALSE(label.empty());
     CHECK(label != "N.C.");
@@ -86,29 +86,29 @@ TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
 
 TEST_CASE("a slot numeral raises its quality", "[chord-text]")
 {
-    const auto numeral = slotText(slot("G7", kCommonTimeBar), cMajor(), shippedCatalogue(), {}).numeral;
+    const auto numeral = slotText(slot("G7", kCommonTimeBarBeats), cMajor(), shippedCatalogue(), {}).numeral;
     CHECK(numeral.base == "V");
-    CHECK(numeral.raised == "7");
+    CHECK(numeral.suffix == "7");
 }
 
 TEST_CASE("a chord shows its numeral in the scale", "[chord-text]")
 {
     const auto cMajor = testdata::cMajor();
-    CHECK(numeralOf(slot("Am", kCommonTimeBar), cMajor) == "vi");
-    CHECK(numeralOf(slot("G7", kCommonTimeBar), cMajor) == "V7");
+    CHECK(numeralOf(slot("Am", kCommonTimeBarBeats), cMajor) == "vi");
+    CHECK(numeralOf(slot("G7", kCommonTimeBarBeats), cMajor) == "V7");
 }
 
 TEST_CASE("rests and missing scales show no numeral", "[chord-text]")
 {
-    CHECK(numeralOf(noChord(kCommonTimeBar), cMajor()).empty());
-    CHECK(numeralOf(slot("Am", kCommonTimeBar), std::nullopt).empty());
+    CHECK(numeralOf(noChord(kCommonTimeBarBeats), cMajor()).empty());
+    CHECK(numeralOf(slot("Am", kCommonTimeBarBeats), std::nullopt).empty());
 }
 
 TEST_CASE("a single pitch shows no numeral", "[chord-text]")
 {
     const auto cMajor = testdata::cMajor();
-    const ChordSlot unison{.chord = SketchChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBar};
-    const ChordSlot octave{.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBar};
+    const ChordSlot unison{.chord = SketchChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBarBeats};
+    const ChordSlot octave{.chord = SketchChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats};
 
     CHECK(numeralOf(unison, cMajor).empty());
     CHECK(numeralOf(octave, cMajor).empty());
@@ -118,38 +118,38 @@ TEST_CASE("chords fit the scale by the notes outside it", "[chord-text]")
 {
     const auto cMinor = key(theory::Letter::C, 0, "aeolian");
     const ChordSlot doubledThird{.chord = SketchChord{.midiNotes = {kC3, kE3, kG3, kC4, kE4}},
-                                 .lengthBeats = kCommonTimeBar};
+                                 .lengthBeats = kCommonTimeBarBeats};
 
-    CHECK(fitOf(slot("Cm", kCommonTimeBar), cMinor) == ScaleFit::Inside);
-    CHECK(fitOf(slot("C", kCommonTimeBar), cMinor) == ScaleFit::OneNoteOutside);
+    CHECK(fitOf(slot("Cm", kCommonTimeBarBeats), cMinor) == ScaleFit::Inside);
+    CHECK(fitOf(slot("C", kCommonTimeBarBeats), cMinor) == ScaleFit::OneNoteOutside);
     CHECK(fitOf(doubledThird, cMinor) == ScaleFit::OneNoteOutside);
-    CHECK(fitOf(slot("Em", kCommonTimeBar), cMinor) == ScaleFit::Outside);
-    CHECK(fitOf(noChord(kCommonTimeBar), cMinor) == ScaleFit::Inside);
-    CHECK(fitOf(slot("Em", kCommonTimeBar), std::nullopt) == ScaleFit::Inside);
+    CHECK(fitOf(slot("Em", kCommonTimeBarBeats), cMinor) == ScaleFit::Outside);
+    CHECK(fitOf(noChord(kCommonTimeBarBeats), cMinor) == ScaleFit::Inside);
+    CHECK(fitOf(slot("Em", kCommonTimeBarBeats), std::nullopt) == ScaleFit::Inside);
 }
 
 TEST_CASE("pentatonic songs number chords in the parent scale", "[chord-text]")
 {
     const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
 
-    CHECK(numeralOf(slot("F", kCommonTimeBar), pentatonic) == "VI");
-    CHECK(numeralOf(slot("B7", kCommonTimeBar), pentatonic) == "V7/v");
+    CHECK(numeralOf(slot("F", kCommonTimeBarBeats), pentatonic) == "VI");
+    CHECK(numeralOf(slot("B7", kCommonTimeBarBeats), pentatonic) == "V7/v");
 }
 
 TEST_CASE("pentatonic songs fit chords by the pentatonic's own notes", "[chord-text]")
 {
     const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
 
-    CHECK(fitOf(slot("Am", kCommonTimeBar), pentatonic) == ScaleFit::Inside);
-    CHECK(fitOf(slot("F", kCommonTimeBar), pentatonic) == ScaleFit::OneNoteOutside);
+    CHECK(fitOf(slot("Am", kCommonTimeBarBeats), pentatonic) == ScaleFit::Inside);
+    CHECK(fitOf(slot("F", kCommonTimeBarBeats), pentatonic) == ScaleFit::OneNoteOutside);
 }
 
 TEST_CASE("a blues song keeps its blue note inside", "[chord-text]")
 {
     const auto blues = key(theory::Letter::A, 0, "blues");
 
-    CHECK(fitOf(slot("Adim", kCommonTimeBar), blues) == ScaleFit::Inside);
-    CHECK(fitOf(slot("F", kCommonTimeBar), blues) == ScaleFit::OneNoteOutside);
+    CHECK(fitOf(slot("Adim", kCommonTimeBarBeats), blues) == ScaleFit::Inside);
+    CHECK(fitOf(slot("F", kCommonTimeBarBeats), blues) == ScaleFit::OneNoteOutside);
 }
 
 TEST_CASE("typing a chord name reads the chord", "[chord-text]")
@@ -212,7 +212,7 @@ TEST_CASE("a bad part of a name is quoted", "[chord-text]")
           "Can't read x7 in this chord.");
 }
 
-TEST_CASE("a long bad part is cut short", "[chord-text]")
+TEST_CASE("a long bad part is truncated", "[chord-text]")
 {
     const std::string typed = "C" + std::string(kLongJunk, 'q');
     CHECK(typingProblemMessage(typed, {.position = 1, .token = "q", .message = "unknown"}) ==
@@ -221,7 +221,7 @@ TEST_CASE("a long bad part is cut short", "[chord-text]")
 
 TEST_CASE("cutting a bad part never splits a sharp sign", "[chord-text]")
 {
-    const std::string typed = "C" + std::string(kShownProblemCharacters - 1, 'q') + "♯♯♯";
+    const std::string typed = "C" + std::string(kMaxQuotedCharacters - 1, 'q') + "♯♯♯";
     CHECK(typingProblemMessage(typed, {.position = 1, .token = "q", .message = "unknown"}) ==
           "Can't read qqqqqqqqqqq♯… in this chord.");
 }
@@ -236,28 +236,28 @@ TEST_CASE("typing over a chord replaces it and keeps its length", "[chord-text]"
 {
     auto section = fourChords();
     CHECK(applyTyping(section, 1, sketchChord("Am"), kCommonTime));
-    CHECK(section.slots[1] == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBar});
+    CHECK(section.slots[1] == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBarBeats});
 }
 
 TEST_CASE("typing a rest over a chord leaves N.C. of the same length", "[chord-text]")
 {
     auto section = fourChords();
     CHECK(applyTyping(section, 1, std::nullopt, kCommonTime));
-    CHECK(section.slots[1] == noChord(kCommonTimeBar));
+    CHECK(section.slots[1] == noChord(kCommonTimeBarBeats));
 }
 
-TEST_CASE("typing on the ghost chord appends one bar", "[chord-text]")
+TEST_CASE("typing on the add block button appends one bar", "[chord-text]")
 {
     auto section = fourChords();
     CHECK(applyTyping(section, 4, sketchChord("Am"), kCommonTime));
-    CHECK(section.slots.back() == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBar});
+    CHECK(section.slots.back() == ChordSlot{.chord = sketchChord("Am"), .lengthBeats = kCommonTimeBarBeats});
 
     CHECK(applyTyping(section, 5, std::nullopt, kCommonTime));
-    CHECK(section.slots.back() == noChord(kCommonTimeBar));
+    CHECK(section.slots.back() == noChord(kCommonTimeBarBeats));
     CHECK(section.slots.size() == 6);
 }
 
-TEST_CASE("typing on the ghost of a full section changes nothing", "[chord-text]")
+TEST_CASE("typing on the add block button of a full section changes nothing", "[chord-text]")
 {
     auto section = fullSection();
     CHECK_FALSE(applyTyping(section, kMaxSlotsPerSection, sketchChord("Am"), kCommonTime));
@@ -276,22 +276,22 @@ TEST_CASE("typing a chord with too many notes changes nothing", "[chord-text]")
 
 TEST_CASE("lengths read as bars and beats", "[chord-text]")
 {
-    CHECK(lengthLabel(1.0, kCommonTimeBar) == "1 beat");
-    CHECK(lengthLabel(2.0, kCommonTimeBar) == "2 beats");
-    CHECK(lengthLabel(0.5, kCommonTimeBar) == "0.5 beats");
-    CHECK(lengthLabel(4.0, kCommonTimeBar) == "1 bar");
-    CHECK(lengthLabel(8.0, kCommonTimeBar) == "2 bars");
-    CHECK(lengthLabel(9.0, kCommonTimeBar) == "2 bars + 1 beat");
-    CHECK(lengthLabel(4.25, kCommonTimeBar) == "1 bar + 0.25 beats");
+    CHECK(lengthLabel(1.0, kCommonTimeBarBeats) == "1 beat");
+    CHECK(lengthLabel(2.0, kCommonTimeBarBeats) == "2 beats");
+    CHECK(lengthLabel(0.5, kCommonTimeBarBeats) == "0.5 beats");
+    CHECK(lengthLabel(4.0, kCommonTimeBarBeats) == "1 bar");
+    CHECK(lengthLabel(8.0, kCommonTimeBarBeats) == "2 bars");
+    CHECK(lengthLabel(9.0, kCommonTimeBarBeats) == "2 bars + 1 beat");
+    CHECK(lengthLabel(4.25, kCommonTimeBarBeats) == "1 bar + 0.25 beats");
     CHECK(lengthLabel(3.0, 3.0) == "1 bar");
 }
 
 TEST_CASE("lengths off the grid read to two decimals", "[chord-text]")
 {
-    CHECK(lengthLabel(1.0 / 3.0, kCommonTimeBar) == "0.33 beats");
-    CHECK(lengthLabel(kCommonTimeBar + 2.0 / 3.0, kCommonTimeBar) == "1 bar + 0.67 beats");
-    CHECK(lengthLabel(0.999, kCommonTimeBar) == "1 beat");
-    CHECK(lengthLabel(2 * kCommonTimeBar - 0.001, kCommonTimeBar) == "2 bars");
+    CHECK(lengthLabel(1.0 / 3.0, kCommonTimeBarBeats) == "0.33 beats");
+    CHECK(lengthLabel(kCommonTimeBarBeats + 2.0 / 3.0, kCommonTimeBarBeats) == "1 bar + 0.67 beats");
+    CHECK(lengthLabel(0.999, kCommonTimeBarBeats) == "1 beat");
+    CHECK(lengthLabel(2 * kCommonTimeBarBeats - 0.001, kCommonTimeBarBeats) == "2 bars");
 }
 
 TEST_CASE("chord names are joined by spaces with rests as N.C.", "[chord-text]")

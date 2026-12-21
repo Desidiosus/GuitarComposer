@@ -28,13 +28,13 @@ TabLook lookOf(const juce::Button& tab, const bool isMouseOver)
 
 SettingsPopup::PageTab::PageTab(const juce::String& name) : Button(name)
 {
-    leaveFocusAlone(*this);
+    disableClickFocus(*this);
 }
 
 std::int32_t SettingsPopup::PageTab::preferredWidth() const
 {
-    return std::max(widthForFont(*this, Metrics::kDialogTabMinWidth),
-                    textWidth(boldFont(*this), getButtonText()) + 2 * widthForFont(*this, Metrics::kDialogTabPadding));
+    return std::max(scaledToFont(*this, Metrics::kDialogTabMinWidth),
+                    textWidth(boldFont(*this), getButtonText()) + 2 * scaledToFont(*this, Metrics::kDialogTabPadding));
 }
 
 void SettingsPopup::PageTab::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
@@ -42,7 +42,7 @@ void SettingsPopup::PageTab::paintButton(juce::Graphics& g, const bool isMouseOv
     const auto look = lookOf(*this, isMouseOver);
     const auto pixels = pixelGridOf(g, *this);
     const auto bounds = getLocalBounds().toFloat().withTrimmedBottom(Metrics::kOpenTabOverlap);
-    const auto area = onPixels(pixels, tabShapeArea(bounds, look));
+    const auto area = snappedToPixels(pixels, tabShapeArea(bounds, look));
     paintTabFace(g, paletteOf(*this), area, look, pixels.size(Metrics::kOutlineWidth));
     paintTabName(g, *this, getButtonText(), area, look);
 }
@@ -67,8 +67,8 @@ void SettingsPopup::PageTabs::setCurrentTabIndex(const std::int32_t index) const
 
 void SettingsPopup::PageTabs::resized()
 {
-    std::int32_t left = widthForFont(*this, Metrics::kGutter);
-    const std::int32_t gap = widthForFont(*this, Metrics::kSectionTabGap);
+    std::int32_t left = scaledToFont(*this, Metrics::kGutter);
+    const std::int32_t gap = scaledToFont(*this, Metrics::kSectionTabGap);
     for (const auto& tab : tabs_)
     {
         const std::int32_t width = tab.button->preferredWidth();
@@ -87,14 +87,14 @@ void SettingsPopup::Dialog::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
     const auto area = getLocalBounds().toFloat();
-    g.setColour(palette.rosewood);
+    g.setColour(palette.background);
     g.fillRoundedRectangle(area, Metrics::kCornerRadius);
     g.setColour(palette.popupOutline);
     strokeInside(g, area, Metrics::kCornerRadius, Metrics::kOutlineWidth);
 
     const auto page = page_.toFloat();
-    paintBarShadow(g, palette, page);
-    paintRaisedBar(g, palette, page);
+    paintSurfaceShadow(g, palette, page);
+    paintRaisedSurface(g, palette, page);
 }
 
 SettingsPopup::SettingsPopup(SharedUserSettings& settings, WindowControls window)
@@ -152,10 +152,10 @@ void SettingsPopup::refresh()
 juce::Rectangle<std::int32_t> SettingsPopup::dialogArea() const
 {
     const std::int32_t pageHeight = std::max(general_.preferredHeight(), guitar_.preferredHeight());
-    const std::int32_t height = widthForFont(*this, Metrics::kDialogHeaderHeight) +
-                                widthForFont(*this, Metrics::kDialogTabBarHeight) + pageHeight +
-                                widthForFont(*this, Metrics::kDialogPadding);
-    return juce::Rectangle(widthForFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());
+    const std::int32_t height = scaledToFont(*this, Metrics::kDialogHeaderHeight) +
+                                scaledToFont(*this, Metrics::kDialogTabBarHeight) + pageHeight +
+                                scaledToFont(*this, Metrics::kDialogPadding);
+    return juce::Rectangle(scaledToFont(*this, Metrics::kDialogWidth), height).withCentre(getLocalBounds().getCentre());
 }
 
 void SettingsPopup::paint(juce::Graphics& g)
@@ -174,16 +174,16 @@ void SettingsPopup::resized()
 {
     dialog_.setBounds(dialogArea());
     auto area = dialog_.getLocalBounds();
-    const std::int32_t headerHeight = widthForFont(*this, Metrics::kDialogHeaderHeight);
-    const std::int32_t buttonSize = widthForFont(*this, Metrics::kControlHeight);
-    const std::int32_t padding = widthForFont(*this, Metrics::kDialogPadding);
+    const std::int32_t headerHeight = scaledToFont(*this, Metrics::kDialogHeaderHeight);
+    const std::int32_t buttonSize = scaledToFont(*this, Metrics::kControlHeight);
+    const std::int32_t padding = scaledToFont(*this, Metrics::kDialogPadding);
     auto header = area.removeFromTop(headerHeight);
     closeButton_.setBounds(header.removeFromRight(headerHeight).withSizeKeepingCentre(buttonSize, buttonSize));
     title_.setBounds(header.withTrimmedLeft(padding));
 
     area = area.reduced(padding, 0).withTrimmedBottom(padding);
-    const auto tabBar = area.removeFromTop(widthForFont(*this, Metrics::kDialogTabBarHeight));
-    const std::int32_t tabHeight = widthForFont(*this, Metrics::kSectionTabHeight);
+    const auto tabBar = area.removeFromTop(scaledToFont(*this, Metrics::kDialogTabBarHeight));
+    const std::int32_t tabHeight = scaledToFont(*this, Metrics::kSectionTabHeight);
     tabs_.setBounds(tabBar.withTop(tabBar.getBottom() - tabHeight).withHeight(tabHeight + Metrics::kOpenTabOverlap));
     general_.setBounds(area);
     guitar_.setBounds(area);

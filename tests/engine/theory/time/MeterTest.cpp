@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <limits>
 #include <utility>
 
-using namespace guitarcomposer::analysis;
+using namespace guitarcomposer::theory;
 
 TEST_CASE("a meter without time signatures counts 4/4 bars", "[meter]")
 {

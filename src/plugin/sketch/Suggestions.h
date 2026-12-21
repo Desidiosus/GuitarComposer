@@ -14,10 +14,10 @@
 namespace guitarcomposer::plugin
 {
 
-inline constexpr std::size_t kShownIdeas = 8;
+inline constexpr std::size_t kMaxIdeas = 8;
 
 std::vector<ScaleChip> suggestionChips(const theory::Chord& seed, const theory::Scale& scale,
-                                       theory::SuggestionPool pool, const theory::Catalogue& catalogue,
+                                       theory::SuggestionScope scope, const theory::Catalogue& catalogue,
                                        const theory::DisplayOptions& options);
 
 } // namespace guitarcomposer::plugin

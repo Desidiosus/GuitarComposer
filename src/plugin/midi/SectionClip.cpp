@@ -7,7 +7,7 @@
 namespace guitarcomposer::plugin
 {
 
-MidiClip sectionClip(const sketch::Section& section, const analysis::Meter& songMeter)
+MidiClip sectionClip(const sketch::Section& section, const theory::Meter& songMeter)
 {
     const auto unrolled = sketch::unrollSection(section, songMeter);
     MidiClip clip{.name = textOf(section.name),

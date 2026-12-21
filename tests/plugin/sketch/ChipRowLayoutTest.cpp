@@ -21,7 +21,7 @@ constexpr std::size_t kEightChips = 8;
 
 std::vector<ChipSpan> scaleBarRow(const std::size_t count)
 {
-    return layoutChipRow(count, kScaleBarChipSlots, kMinimumWindowRow, kChipGap);
+    return layoutChipRow(count, kScaleBarChipColumns, kMinimumWindowRow, kChipGap);
 }
 
 std::vector<std::int32_t> widthsOf(const std::vector<ChipSpan>& spans)

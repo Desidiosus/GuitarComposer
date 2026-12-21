@@ -41,14 +41,14 @@ TEST_CASE("the index finger barres when four fingers are not enough", "[fingerin
     CHECK(barres == std::vector{Barre{.firstString = 3, .lastString = 5, .finger = 1}});
 }
 
-TEST_CASE("an index barre that reaches the top string is preferred", "[fingering]")
+TEST_CASE("an index barre that covers the top string is preferred", "[fingering]")
 {
     const auto [fingers, barres] = fingered({kMutedString, kMutedString, 3, 2, 1, 1});
     CHECK(fingers == std::vector{0, 0, 3, 2, 1, 1});
     CHECK(barres == std::vector{Barre{.firstString = 4, .lastString = 5, .finger = 1}});
 }
 
-TEST_CASE("a finger lies across adjacent strings when fingers run out", "[fingering]")
+TEST_CASE("a finger barres adjacent strings when fingers run out", "[fingering]")
 {
     const auto [fingers, barres] = fingered({kMutedString, 2, 1, 2, 2, 3});
     CHECK(fingers == std::vector{0, 2, 1, 3, 3, 4});
@@ -65,7 +65,7 @@ TEST_CASE("a barre never stops an open string but may damp a muted one", "[finge
     CHECK(barres == std::vector{Barre{.firstString = 0, .lastString = 4, .finger = 1}});
 }
 
-TEST_CASE("with fewer fingers allowed one finger lies across strings instead", "[fingering]")
+TEST_CASE("with fewer fingers allowed one finger barres strings instead", "[fingering]")
 {
     const auto threeFingers = fingered({kMutedString, 3, 5, 5, 5, kMutedString}, 3);
     CHECK(threeFingers.fingerCount() == 3);

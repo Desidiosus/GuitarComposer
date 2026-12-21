@@ -70,7 +70,7 @@ TEST_CASE("selection drops chords past the section end", "[chord-selection]")
 {
     ChordSelection selection;
     selection.selectAll(kSectionSlots);
-    selection.keepWithin(kShortenedSlots);
+    selection.clampTo(kShortenedSlots);
 
     CHECK(selection.indices() == Indices{kFirst, kSecond, kThird});
     CHECK(selection.focus() == std::optional<std::size_t>{kThird});
@@ -80,7 +80,7 @@ TEST_CASE("shift click after the section shrinks extends from the old anchor", "
 {
     ChordSelection selection;
     selection.selectAll(kSectionSlots);
-    selection.keepWithin(kShortenedSlots);
+    selection.clampTo(kShortenedSlots);
     selection.extendTo(kSecond);
 
     CHECK(selection.indices() == Indices{kFirst, kSecond});

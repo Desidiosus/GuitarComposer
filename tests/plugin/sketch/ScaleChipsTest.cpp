@@ -5,7 +5,7 @@
 #include "ScaleChipHelpers.h"
 #include "TestHelpers.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
-#include "plugin/sketch/ScaleColour.h"
+#include "plugin/sketch/ScaleChordType.h"
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
@@ -29,7 +29,7 @@ std::vector<ScaleFit> fitsOf(const std::vector<ScaleChip>& chips)
 
 TEST_CASE("E minor's chips are its triads with numerals", "[scale-chips]")
 {
-    const auto chips = scaleChips(key(theory::Letter::E, 0, "aeolian"), ScaleColour::Triads, shippedCatalogue(), {});
+    const auto chips = scaleChips(key(theory::Letter::E, 0, "aeolian"), ScaleChordType::Triads, shippedCatalogue(), {});
 
     CHECK(namesOf(chips) == std::vector<std::string>{nameOf(chordOf("Em")), nameOf(chordOf("F#dim")),
                                                      nameOf(chordOf("G")), nameOf(chordOf("Am")), nameOf(chordOf("Bm")),
@@ -41,24 +41,24 @@ TEST_CASE("E minor's chips are its triads with numerals", "[scale-chips]")
 TEST_CASE("A minor pentatonic gets the chips of A minor", "[scale-chips]")
 {
     const auto chips =
-        scaleChips(key(theory::Letter::A, 0, "minor-pentatonic"), ScaleColour::Triads, shippedCatalogue(), {});
+        scaleChips(key(theory::Letter::A, 0, "minor-pentatonic"), ScaleChordType::Triads, shippedCatalogue(), {});
 
     CHECK(chordsOf(chips) ==
-          chordsOf(scaleChips(key(theory::Letter::A, 0, "aeolian"), ScaleColour::Triads, shippedCatalogue(), {})));
+          chordsOf(scaleChips(key(theory::Letter::A, 0, "aeolian"), ScaleChordType::Triads, shippedCatalogue(), {})));
     CHECK(numeralsOf(chips) == std::vector<std::string>{"i", "ii°", "III", "iv", "v", "VI", "VII"});
 }
 
 TEST_CASE("C major pentatonic gets the chips of C major", "[scale-chips]")
 {
     const auto chips =
-        scaleChips(key(theory::Letter::C, 0, "major-pentatonic"), ScaleColour::Triads, shippedCatalogue(), {});
+        scaleChips(key(theory::Letter::C, 0, "major-pentatonic"), ScaleChordType::Triads, shippedCatalogue(), {});
 
-    CHECK(chordsOf(chips) == chordsOf(scaleChips(cMajor(), ScaleColour::Triads, shippedCatalogue(), {})));
+    CHECK(chordsOf(chips) == chordsOf(scaleChips(cMajor(), ScaleChordType::Triads, shippedCatalogue(), {})));
 }
 
 TEST_CASE("C major's 7ths chips", "[scale-chips]")
 {
-    const auto chips = scaleChips(cMajor(), ScaleColour::Sevenths, shippedCatalogue(), {});
+    const auto chips = scaleChips(cMajor(), ScaleChordType::Sevenths, shippedCatalogue(), {});
 
     CHECK(namesOf(chips) == namesOfChords({"Cmaj7", "Dm7", "Em7", "Fmaj7", "G7", "Am7", "Bm7b5"}));
     CHECK(numeralsOf(chips) == std::vector<std::string>{"Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"});
@@ -66,8 +66,8 @@ TEST_CASE("C major's 7ths chips", "[scale-chips]")
 
 TEST_CASE("sus chips sit on every degree even outside the scale", "[scale-chips]")
 {
-    const auto sus2 = scaleChips(cMajor(), ScaleColour::Sus2, shippedCatalogue(), {});
-    const auto sus4 = scaleChips(cMajor(), ScaleColour::Sus4, shippedCatalogue(), {});
+    const auto sus2 = scaleChips(cMajor(), ScaleChordType::Sus2, shippedCatalogue(), {});
+    const auto sus4 = scaleChips(cMajor(), ScaleChordType::Sus4, shippedCatalogue(), {});
 
     CHECK(namesOf(sus2) == namesOfChords({"Csus2", "Dsus2", "Esus2", "Fsus2", "Gsus2", "Asus2", "Bsus2"}));
     CHECK(numeralsOf(sus2) ==
@@ -77,23 +77,23 @@ TEST_CASE("sus chips sit on every degree even outside the scale", "[scale-chips]
 
 TEST_CASE("inversion chips put the third or fifth in the bass", "[scale-chips]")
 {
-    const auto first = scaleChips(cMajor(), ScaleColour::FirstInversion, shippedCatalogue(), {});
-    const auto second = scaleChips(cMajor(), ScaleColour::SecondInversion, shippedCatalogue(), {});
+    const auto first = scaleChips(cMajor(), ScaleChordType::FirstInversion, shippedCatalogue(), {});
+    const auto second = scaleChips(cMajor(), ScaleChordType::SecondInversion, shippedCatalogue(), {});
 
     CHECK(namesOf(first) == namesOfChords({"C/E", "Dm/F", "Em/G", "F/A", "G/B", "Am/C", "Bdim/D"}));
     CHECK(numeralsOf(first) == std::vector<std::string>{"I6", "ii6", "iii6", "IV6", "V6", "vi6", "vii°6"});
     CHECK(numeralsOf(second) == std::vector<std::string>{"I64", "ii64", "iii64", "IV64", "V64", "vi64", "vii°64"});
 }
 
-TEST_CASE("A minor pentatonic colours use A minor", "[scale-chips]")
+TEST_CASE("A minor pentatonic chord types use A minor", "[scale-chips]")
 {
     const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
     const auto minor = key(theory::Letter::A, 0, "aeolian");
 
-    for (const auto colour : {ScaleColour::Sevenths, ScaleColour::Sus2, ScaleColour::FirstInversion})
+    for (const auto chordType : {ScaleChordType::Sevenths, ScaleChordType::Sus2, ScaleChordType::FirstInversion})
     {
-        CHECK(chordsOf(scaleChips(pentatonic, colour, shippedCatalogue(), {})) ==
-              chordsOf(scaleChips(minor, colour, shippedCatalogue(), {})));
+        CHECK(chordsOf(scaleChips(pentatonic, chordType, shippedCatalogue(), {})) ==
+              chordsOf(scaleChips(minor, chordType, shippedCatalogue(), {})));
     }
 }
 
@@ -102,19 +102,19 @@ TEST_CASE("A minor pentatonic chips show the notes outside the pentatonic", "[sc
     const auto pentatonic = key(theory::Letter::A, 0, "minor-pentatonic");
     using enum ScaleFit;
 
-    CHECK(fitsOf(scaleChips(pentatonic, ScaleColour::Triads, shippedCatalogue(), {})) ==
+    CHECK(fitsOf(scaleChips(pentatonic, ScaleChordType::Triads, shippedCatalogue(), {})) ==
           std::vector{Inside, Outside, Inside, OneNoteOutside, OneNoteOutside, OneNoteOutside, OneNoteOutside});
 }
 
 TEST_CASE("a seven-note scale's triad chips are all inside", "[scale-chips]")
 {
-    CHECK(std::ranges::all_of(fitsOf(scaleChips(cMajor(), ScaleColour::Triads, shippedCatalogue(), {})),
+    CHECK(std::ranges::all_of(fitsOf(scaleChips(cMajor(), ScaleChordType::Triads, shippedCatalogue(), {})),
                               [](const ScaleFit fit) { return fit == ScaleFit::Inside; }));
 }
 
-TEST_CASE("every colour chip has a shape that is not very hard", "[scale-chips]")
+TEST_CASE("every scale chip has a shape that is not very hard", "[scale-chips]")
 {
-    guitar::Setup setup;
+    guitar::VoicingSetup setup;
     setup.library = &shippedShapes();
     const auto sources = setup.sources(shippedCatalogue(), 1);
     const std::vector<theory::Scale> keys{
@@ -130,9 +130,9 @@ TEST_CASE("every colour chip has a shape that is not very hard", "[scale-chips]"
 
     for (const auto& scale : keys)
     {
-        for (const auto colour : kScaleColours)
+        for (const auto chordType : kScaleChordTypes)
         {
-            for (const auto& chip : scaleChips(scale, colour, shippedCatalogue(), {}))
+            for (const auto& chip : scaleChips(scale, chordType, shippedCatalogue(), {}))
             {
                 INFO(chip.name);
                 const auto shape = guitar::bestShape(chip.chord, {}, sources);
@@ -143,25 +143,25 @@ TEST_CASE("every colour chip has a shape that is not very hard", "[scale-chips]"
     }
 }
 
-TEST_CASE("A blues colours use A minor", "[scale-chips]")
+TEST_CASE("A blues chord types use A minor", "[scale-chips]")
 {
     const auto blues = key(theory::Letter::A, 0, "blues");
     const auto minor = key(theory::Letter::A, 0, "aeolian");
 
-    for (const auto colour : kScaleColours)
+    for (const auto chordType : kScaleChordTypes)
     {
-        CHECK(chordsOf(scaleChips(blues, colour, shippedCatalogue(), {})) ==
-              chordsOf(scaleChips(minor, colour, shippedCatalogue(), {})));
+        CHECK(chordsOf(scaleChips(blues, chordType, shippedCatalogue(), {})) ==
+              chordsOf(scaleChips(minor, chordType, shippedCatalogue(), {})));
     }
 }
 
-TEST_CASE("C major blues colours use C major", "[scale-chips]")
+TEST_CASE("C major blues chord types use C major", "[scale-chips]")
 {
     const auto blues = key(theory::Letter::C, 0, "major-blues");
 
-    for (const auto colour : kScaleColours)
+    for (const auto chordType : kScaleChordTypes)
     {
-        CHECK(chordsOf(scaleChips(blues, colour, shippedCatalogue(), {})) ==
-              chordsOf(scaleChips(cMajor(), colour, shippedCatalogue(), {})));
+        CHECK(chordsOf(scaleChips(blues, chordType, shippedCatalogue(), {})) ==
+              chordsOf(scaleChips(cMajor(), chordType, shippedCatalogue(), {})));
     }
 }

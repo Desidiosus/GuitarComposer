@@ -35,7 +35,7 @@ inline constexpr std::int32_t kNinth = 9;
 inline constexpr std::int32_t kEleventh = 11;
 inline constexpr std::int32_t kThirteenth = 13;
 
-inline constexpr std::array kOmissibleNumbers{kThird, kFifth};
+inline constexpr std::array kOmissibleIntervalNumbers{kThird, kFifth};
 inline constexpr std::int32_t kFewestChordPitchClasses = 2;
 
 } // namespace guitarcomposer::theory

@@ -20,7 +20,7 @@ add_library(guitarcomposer_engine STATIC
         theory/harmony/Suggest.cpp
         theory/Transposition.cpp
         theory/scales/ScaleFinder.cpp
-        analysis/Meter.cpp
+        theory/time/Meter.cpp
         analysis/ChordGrouping.cpp
         sketch/Repeat.cpp
         sketch/Section.cpp

@@ -38,7 +38,7 @@ AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
 
 AuditionId AuditionPlayer::publish(AuditionSnapshot snapshot)
 {
-    slot_.publish({.snapshot = std::move(snapshot), .id = ++lastPublished_});
+    published_.publish({.snapshot = std::move(snapshot), .id = ++lastPublished_});
     return lastPublished_;
 }
 
@@ -54,7 +54,7 @@ bool AuditionPlayer::playing(const AuditionId id) const
 
 void AuditionPlayer::collectGarbage()
 {
-    slot_.collectGarbage();
+    published_.collectGarbage();
 }
 
 void AuditionPlayer::prepare(const double newSampleRate)
@@ -64,7 +64,7 @@ void AuditionPlayer::prepare(const double newSampleRate)
 
 void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamples, const double bpm)
 {
-    if (const auto* taken = slot_.takeNew())
+    if (const auto* taken = published_.takeNew())
     {
         lastEnded_.store(taken->id - 1);
         start(output, bpm);
@@ -84,14 +84,14 @@ void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSam
 
 bool AuditionPlayer::hasEventsLeft() const
 {
-    return slot_.current() != nullptr && nextEvent_ < slot_.current()->snapshot.events.size();
+    return published_.current() != nullptr && nextEvent_ < published_.current()->snapshot.events.size();
 }
 
 void AuditionPlayer::markEnded()
 {
-    if (slot_.current() != nullptr && !hasEventsLeft())
+    if (published_.current() != nullptr && !hasEventsLeft())
     {
-        lastEnded_.store(slot_.current()->id);
+        lastEnded_.store(published_.current()->id);
     }
 }
 
@@ -106,7 +106,7 @@ void AuditionPlayer::start(juce::MidiBuffer& output, const double bpm)
 void AuditionPlayer::stop(juce::MidiBuffer& output)
 {
     notes_.stopAll(output);
-    if (const auto* published = slot_.current())
+    if (const auto* published = published_.current())
     {
         nextEvent_ = published->snapshot.events.size();
     }
@@ -115,7 +115,7 @@ void AuditionPlayer::stop(juce::MidiBuffer& output)
 void AuditionPlayer::emitEventsBefore(const std::int64_t blockEnd, juce::MidiBuffer& output)
 {
     const double samplesPerBeat = sampleRate_ * kSecondsPerMinute / bpm_;
-    for (const auto& events = slot_.current()->snapshot.events; nextEvent_ < events.size(); ++nextEvent_)
+    for (const auto& events = published_.current()->snapshot.events; nextEvent_ < events.size(); ++nextEvent_)
     {
         const auto eventSample = static_cast<std::int64_t>(events[nextEvent_].beat * samplesPerBeat);
         if (eventSample >= blockEnd)

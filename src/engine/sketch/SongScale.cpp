@@ -6,29 +6,29 @@
 namespace guitarcomposer::sketch
 {
 
-theory::ScaleMaterial materialOf(const Sketch& sketch, const std::span<const SectionId> sections,
-                                 const theory::Catalogue& catalogue)
+theory::ScaleInput scaleInputOf(const Sketch& sketch, const std::span<const SectionId> sections,
+                                const theory::Catalogue& catalogue)
 {
-    theory::ScaleMaterial material;
+    theory::ScaleInput input;
     for (const auto& sketchChord : chordsIn(sketch, sections))
     {
         // No scale here, or detection would depend on its own result.
-        if (const auto chord = shownChord(sketchChord, std::nullopt, catalogue, {}))
+        if (const auto chord = displayedName(sketchChord, std::nullopt, catalogue, {}))
         {
-            material.chords.push_back(*chord);
-            material.notes = material.notes | chord->pitchClasses();
+            input.chords.push_back(*chord);
+            input.notes = input.notes | chord->pitchClasses();
         }
     }
-    return material;
+    return input;
 }
 
-std::optional<theory::Scale> detectedScale(const theory::ScaleMaterial& material, const theory::Catalogue& catalogue)
+std::optional<theory::Scale> detectedScale(const theory::ScaleInput& input, const theory::Catalogue& catalogue)
 {
-    if (material.chords.empty())
+    if (input.chords.empty())
     {
         return std::nullopt;
     }
-    const auto matches = theory::findScales({.material = material, .filters = {}}, catalogue);
+    const auto matches = theory::findScales({.input = input, .filters = {}}, catalogue);
     if (matches.empty())
     {
         return std::nullopt;
@@ -42,7 +42,7 @@ std::optional<theory::Scale> songScale(const Sketch& sketch, const theory::Catal
     {
         return sketch.scale;
     }
-    return detectedScale(materialOf(sketch, {}, catalogue), catalogue);
+    return detectedScale(scaleInputOf(sketch, {}, catalogue), catalogue);
 }
 
 } // namespace guitarcomposer::sketch

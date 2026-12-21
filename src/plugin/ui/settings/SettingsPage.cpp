@@ -43,8 +43,8 @@ void SettingsPage::refresh()
 
 std::vector<std::int32_t> SettingsPage::entryHeights() const
 {
-    const std::int32_t headingHeight = widthForFont(*this, Metrics::kHeadingHeight);
-    const std::int32_t groupGap = widthForFont(*this, Metrics::kSettingsGroupGap);
+    const std::int32_t headingHeight = scaledToFont(*this, Metrics::kHeadingHeight);
+    const std::int32_t groupGap = scaledToFont(*this, Metrics::kSettingsGroupGap);
     std::vector<std::int32_t> heights;
     for (const auto& entry : entries_)
     {
@@ -60,8 +60,8 @@ std::vector<std::int32_t> SettingsPage::entryHeights() const
 
 juce::BorderSize<std::int32_t> SettingsPage::padding() const
 {
-    const std::int32_t side = widthForFont(*this, Metrics::kDialogPadding);
-    return {widthForFont(*this, Metrics::kDialogPageTopPadding), side, side, side};
+    const std::int32_t side = scaledToFont(*this, Metrics::kDialogPadding);
+    return {scaledToFont(*this, Metrics::kDialogPageTopPadding), side, side, side};
 }
 
 std::int32_t SettingsPage::preferredHeight() const
@@ -73,11 +73,11 @@ std::int32_t SettingsPage::preferredHeight() const
 void SettingsPage::lookAndFeelChanged()
 {
     const auto& palette = paletteOf(*this);
-    const juce::BorderSize textInset{0, 0, widthForFont(*this, Metrics::kSettingsHeadingBottomInset), 0};
+    const juce::BorderSize textInset{0, 0, scaledToFont(*this, Metrics::kSettingsHeadingBottomInset), 0};
     for (const auto& heading : headings_)
     {
         heading->setFont(boldFont(*this));
-        heading->setColour(juce::Label::textColourId, palette.bone);
+        heading->setColour(juce::Label::textColourId, palette.text);
         heading->setBorderSize(textInset);
     }
     resized();

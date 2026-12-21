@@ -54,8 +54,8 @@ juce::String summaryOf(const theory::ChordGroupSet groups)
 
 ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const Component& field,
                                      std::function<void(theory::ChordGroupSet)> changed, std::function<void()> closed)
-    : groups_(groups), rowHeight_(widthForFont(field, Metrics::kControlHeight)),
-      buttonGap_(widthForFont(field, Metrics::kPopupButtonGap)), changed_(std::move(changed)),
+    : groups_(groups), rowHeight_(scaledToFont(field, Metrics::kControlHeight)),
+      buttonGap_(scaledToFont(field, Metrics::kPopupButtonGap)), changed_(std::move(changed)),
       closed_(std::move(closed))
 {
     // The list takes the focus when it opens, so no row shows a focus mark until Tab.

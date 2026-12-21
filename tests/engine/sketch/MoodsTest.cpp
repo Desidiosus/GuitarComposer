@@ -46,11 +46,11 @@ TEST_CASE("a mood session of three picks is one undo step", "[moods]")
                      { sketch.sections.front().moods = toggledMoods(sketch.sections.front().moods, word); });
     };
 
-    history.beginGesture(kChangeMood);
+    history.beginTransaction(kChangeMood);
     pick("calm");
     pick("hopeful");
     pick("warm");
-    history.endGesture();
+    history.endTransaction();
 
     CHECK(history.sketch().sections.front().moods == Moods{"calm", "hopeful", "warm"});
     CHECK(history.stepNames().undo == std::string(kChangeMood));
@@ -59,7 +59,7 @@ TEST_CASE("a mood session of three picks is one undo step", "[moods]")
     CHECK_FALSE(history.stepNames().undo.has_value());
 }
 
-TEST_CASE("kept moods skip unknown and repeated words and stop at three", "[moods]")
+TEST_CASE("valid moods skip unknown and repeated words and stop at three", "[moods]")
 {
-    CHECK(keptMoods({"calm", "summery", "calm", "warm", "dark", "tense"}) == Moods{"calm", "warm", "dark"});
+    CHECK(validMoods({"calm", "summery", "calm", "warm", "dark", "tense"}) == Moods{"calm", "warm", "dark"});
 }

@@ -15,7 +15,7 @@ struct DiagramStyle
 {
     juce::Colour lines;
     juce::Colour nut;
-    juce::Colour ink;
+    juce::Colour foreground;
     juce::Colour root;
     juce::Colour background;
     bool mirrored = false;

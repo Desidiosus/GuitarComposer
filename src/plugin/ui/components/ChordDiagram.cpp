@@ -13,7 +13,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kMarkerRise = 8.5f;
+constexpr float kMarkerDistanceAboveNut = 8.5f;
 constexpr float kMutedMarkerSize = 7.0f;
 constexpr float kOpenMarkerSize = 8.0f;
 constexpr float kMarkerLineWidth = 1.3f;
@@ -78,7 +78,7 @@ struct DiagramGrid
 
     [[nodiscard]] juce::Point<float> markerAbove(const std::int32_t string) const
     {
-        return {stringX(string), fretY(0) - scaled(kMarkerRise)};
+        return {stringX(string), fretY(0) - scaled(kMarkerDistanceAboveNut)};
     }
 
     [[nodiscard]] juce::Rectangle<float> noteAt(const std::int32_t string, const std::int32_t fret,
@@ -152,7 +152,7 @@ void drawBaseFret(juce::Graphics& g, const juce::Component& component, const Dia
     const float numberRight = grid.columnX(0) - grid.scaled(Metrics::kDiagramFingerSize / 2.0f + kFretNumberGap);
     const auto firstRow =
         juce::Rectangle<float>::leftTopRightBottom(grid.fretNumbersLeft, grid.fretY(0), numberRight, grid.fretY(1));
-    g.setColour(style.ink);
+    g.setColour(style.foreground);
     g.setFont(smallFont(component));
     g.drawText(juce::String(grid.baseFret), firstRow, juce::Justification::centredRight);
 }
@@ -160,7 +160,7 @@ void drawBaseFret(juce::Graphics& g, const juce::Component& component, const Dia
 void drawBarres(juce::Graphics& g, const DiagramGrid& grid, const guitar::Shape& shape,
                 const guitar::Fingering& fingering, const DiagramStyle& style)
 {
-    g.setColour(style.ink);
+    g.setColour(style.foreground);
     for (const auto& barre : fingering.barres)
     {
         const std::int32_t fret = barreFret(shape, barre);
@@ -201,7 +201,7 @@ void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar:
         const auto centre = grid.markerAbove(string);
         if (const std::int32_t fret = shape.fretOn(string); fret == guitar::kMutedString)
         {
-            g.setColour(style.ink);
+            g.setColour(style.foreground);
             drawMutedMarker(g, grid, centre);
         }
         else if (fret == 0 && isRoot(style, string))
@@ -211,7 +211,7 @@ void drawStringMarkers(juce::Graphics& g, const DiagramGrid& grid, const guitar:
         }
         else if (fret == 0)
         {
-            g.setColour(style.ink);
+            g.setColour(style.foreground);
             drawOpenMarker(g, grid, centre);
         }
     }
@@ -255,7 +255,7 @@ void drawFingers(juce::Graphics& g, const juce::Component& component, const Diag
         }
         else
         {
-            g.setColour(style.ink);
+            g.setColour(style.foreground);
             g.fillEllipse(dot);
         }
         if (const std::int32_t finger = fingerOn(fingering, string); finger > 0)

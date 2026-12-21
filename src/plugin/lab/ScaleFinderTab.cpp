@@ -171,7 +171,7 @@ ScaleFinderTab::Analysis ScaleFinderTab::analyse(const Request& request, const t
         return {.error = sequenceErrorText(chords.error()), .rows = {}};
     }
 
-    theory::ScaleQuery query{.material = {.notes = *notes, .chords = *chords}, .filters = request.filters};
+    theory::ScaleQuery query{.input = {.notes = *notes, .chords = *chords}, .filters = request.filters};
     query.filters.requiredNotes = *notes;
     if (request.requireChords)
     {

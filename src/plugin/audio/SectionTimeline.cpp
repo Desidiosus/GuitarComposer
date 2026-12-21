@@ -34,7 +34,7 @@ NoteSet noteSetOf(const std::span<const std::int32_t> midiNotes)
     return notes;
 }
 
-SectionTimeline sectionTimeline(const sketch::Section& section, const analysis::Meter& songMeter)
+SectionTimeline sectionTimeline(const sketch::Section& section, const theory::Meter& songMeter)
 {
     const auto clip = sectionClip(section, songMeter);
     SectionTimeline timeline{.lengthBeats = clip.lengthBeats};
@@ -51,7 +51,6 @@ NoteSet notesSpanning(const SectionTimeline& timeline, const double beat)
     return notesOfChords(timeline,
                          [beat](const PlayedChord& chord) { return chord.startBeats < beat && beat < chord.endBeats; });
 }
-
 
 NoteSet notesAt(const SectionTimeline& timeline, const double beat)
 {

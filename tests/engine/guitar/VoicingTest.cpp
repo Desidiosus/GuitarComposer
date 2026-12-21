@@ -13,11 +13,11 @@ using namespace testdata;
 namespace
 {
 
-Setup knowingCBarre()
+VoicingSetup knowingCBarre()
 {
-    Setup setup;
+    VoicingSetup setup;
     setup.library = &shippedShapes();
-    setup.known = {standardKey(Shape{{kMutedString, 3, 5, 5, 5, 3}})};
+    setup.known = {standardId(Shape{{kMutedString, 3, 5, 5, 5, 3}})};
     return setup;
 }
 
@@ -26,7 +26,7 @@ Setup knowingCBarre()
 TEST_CASE("chords play their best guitar shape", "[voicing]")
 {
     const auto& catalogue = shippedCatalogue();
-    Setup setup;
+    VoicingSetup setup;
     const auto [notes, shape] = voiceChord(chordOf("C"), catalogue, setup);
     REQUIRE(shape.has_value());
     CHECK(formatShape(*shape) == "x32010");
@@ -41,7 +41,7 @@ TEST_CASE("chords play their best guitar shape", "[voicing]")
 
 TEST_CASE("a capo out of range sounds the shape as on the clamped capo", "[voicing]")
 {
-    Setup belowNut;
+    VoicingSetup belowNut;
     belowNut.profile.capo = -2;
     const auto [notes, shape] = voiceChord(chordOf("C"), shippedCatalogue(), belowNut);
     REQUIRE(shape.has_value());
@@ -65,15 +65,15 @@ TEST_CASE("a known movable shape is used in another key", "[voicing]")
 
 TEST_CASE("a known movable shape plays only its own chord type", "[voicing]")
 {
-    Setup knowingMinorBarre;
+    VoicingSetup knowingMinorBarre;
     knowingMinorBarre.library = &shippedShapes();
-    knowingMinorBarre.known = {standardKey(Shape{{kMutedString, 3, 5, 5, 4, 3}})};
+    knowingMinorBarre.known = {standardId(Shape{{kMutedString, 3, 5, 5, 4, 3}})};
 
     const auto minor = voiceChord(chordOf("Em"), shippedCatalogue(), knowingMinorBarre);
     REQUIRE(minor.shape.has_value());
     CHECK(formatShape(*minor.shape) == "x79987");
 
-    Setup knowingNothing;
+    VoicingSetup knowingNothing;
     knowingNothing.library = &shippedShapes();
     CHECK(voiceChord(chordOf("E"), shippedCatalogue(), knowingMinorBarre).shape ==
           voiceChord(chordOf("E"), shippedCatalogue(), knowingNothing).shape);
@@ -81,9 +81,9 @@ TEST_CASE("a known movable shape plays only its own chord type", "[voicing]")
 
 TEST_CASE("a known shape with another bass note is not used", "[voicing]")
 {
-    Setup knowingAm7;
+    VoicingSetup knowingAm7;
     knowingAm7.library = &shippedShapes();
-    knowingAm7.known = {standardKey(Shape{{kMutedString, 0, 2, 0, 1, 0}})};
+    knowingAm7.known = {standardId(Shape{{kMutedString, 0, 2, 0, 1, 0}})};
 
     const auto voiced = voiceChord(chordOf("C6"), shippedCatalogue(), knowingAm7);
     REQUIRE(voiced.shape.has_value());
@@ -93,7 +93,7 @@ TEST_CASE("a known shape with another bass note is not used", "[voicing]")
 TEST_CASE("a chord with no position falls back to block voicing", "[voicing]")
 {
     const auto cSharp = chordOf("C#");
-    Setup firstFretOnly;
+    VoicingSetup firstFretOnly;
     firstFretOnly.profile.highestFret = 1;
     const auto [notes, shape] = voiceChord(cSharp, shippedCatalogue(), firstFretOnly);
     CHECK_FALSE(shape.has_value());
@@ -102,11 +102,11 @@ TEST_CASE("a chord with no position falls back to block voicing", "[voicing]")
 
 TEST_CASE("voicing several chords reports the ones without a shape", "[voicing]")
 {
-    Setup oneFinger;
+    VoicingSetup oneFinger;
     oneFinger.profile.maxFingers = 1;
     const auto cSharp = chordOf("C#");
-    const auto [notes, unplaced] = voiceChords({chordOf("Em"), cSharp}, shippedCatalogue(), oneFinger);
-    CHECK(unplaced == std::vector<std::size_t>{1});
+    const auto [notes, unvoiced] = voiceChords({chordOf("Em"), cSharp}, shippedCatalogue(), oneFinger);
+    CHECK(unvoiced == std::vector<std::size_t>{1});
     REQUIRE(notes.size() == 2);
     CHECK(notes[1] == blockVoicing(cSharp));
 }
@@ -143,7 +143,7 @@ TEST_CASE("a playable voicing comes back as played", "[voicing]")
 {
     const std::vector<std::int32_t> barreC{48, 55, 60, 64, 67, 72};
 
-    const auto voiced = closestVoicing(chordOf("C"), barreC, shippedCatalogue(), Setup{});
+    const auto voiced = closestVoicing(chordOf("C"), barreC, shippedCatalogue(), VoicingSetup{});
 
     REQUIRE(voiced.has_value());
     REQUIRE(voiced->shape.has_value());
@@ -152,7 +152,7 @@ TEST_CASE("a playable voicing comes back as played", "[voicing]")
 
 TEST_CASE("a shapeless chord has no closest voicing", "[voicing]")
 {
-    Setup openStringsOnly;
+    VoicingSetup openStringsOnly;
     openStringsOnly.profile.highestFret = 0;
 
     CHECK_FALSE(closestVoicing(chordOf("C#"), std::vector{53, 56, 61}, shippedCatalogue(), openStringsOnly));

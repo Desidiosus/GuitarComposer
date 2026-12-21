@@ -56,14 +56,14 @@ ErrorPopup::~ErrorPopup() = default;
 
 void ErrorPopup::show(Component& field, const juce::String& message, const PopupEdge edge)
 {
-    notched_ = true;
+    hasArrow_ = true;
     edge_ = edge;
     open(field, message);
 }
 
-void ErrorPopup::showWithoutNotch(Component& anchor, const juce::String& message)
+void ErrorPopup::showWithoutArrow(Component& anchor, const juce::String& message)
 {
-    notched_ = false;
+    hasArrow_ = false;
     edge_ = PopupEdge::Left;
     open(anchor, message);
 }
@@ -109,39 +109,38 @@ void ErrorPopup::place()
     }
 
     const std::int32_t padding =
-        widthForFont(anchor, Metrics::kErrorPopupPadding) + static_cast<std::int32_t>(Metrics::kOutlineWidth);
+        scaledToFont(anchor, Metrics::kErrorPopupPadding) + static_cast<std::int32_t>(Metrics::kOutlineWidth);
     const auto field = popupRectOf(visible);
     const auto body = placeUnderField(field, textWidth(textFont(anchor), message_) + 2 * padding,
-                                      widthForFont(anchor, Metrics::kErrorPopupHeight), edge_, Metrics::kErrorPopupGap,
+                                      scaledToFont(anchor, Metrics::kErrorPopupHeight), edge_, Metrics::kErrorPopupGap,
                                       popupRectOf(host.getLocalBounds().reduced(Metrics::kPopupWindowMargin)));
-    notch_ = notchTowards(field, body, Metrics::kNotchWidth, Metrics::kNotchStart);
+    arrow_ = arrowTowards(field, body, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
     const auto bodyArea = rectangleOf(body);
-    const auto bounds =
-        popupShadowArea(bodyArea.toFloat())
-            .getSmallestIntegerContainer()
-            .getUnion(bodyArea.expanded(0, Metrics::kNotchHeight + static_cast<std::int32_t>(Metrics::kOutlineWidth)));
+    const auto bounds = popupShadowArea(bodyArea.toFloat())
+                            .getSmallestIntegerContainer()
+                            .getUnion(bodyArea.expanded(0, Metrics::kPopupArrowHeight +
+                                                               static_cast<std::int32_t>(Metrics::kOutlineWidth)));
     body_ = bodyArea - bounds.getPosition();
     setBounds(bounds);
     setVisible(true);
 }
 
-juce::Path ErrorPopup::notchPath() const
+juce::Path ErrorPopup::outlinePath() const
 {
     const auto body = body_.toFloat();
-    const auto left = body.getX() + static_cast<float>(notch_.x);
-    constexpr auto kWidth = static_cast<float>(Metrics::kNotchWidth);
-    // The base reaches over the body's outline, so the outline doesn't cross the notch.
+    const auto left = body.getX() + static_cast<float>(arrow_.x);
+    // The base overlaps the body's outline, so the outline doesn't cross the arrow.
     const auto base = body.getY() + Metrics::kOutlineWidth;
-    const auto tip = body.getY() + Metrics::kOutlineWidth / 2 - static_cast<float>(Metrics::kNotchHeight);
-    juce::Path notch;
-    notch.startNewSubPath(left, base);
-    notch.lineTo(left + kWidth / 2, tip);
-    notch.lineTo(left + kWidth, base);
-    if (notch_.pointsDown)
+    const auto tip = body.getY() + Metrics::kOutlineWidth / 2 - static_cast<float>(Metrics::kPopupArrowHeight);
+    juce::Path arrow;
+    arrow.startNewSubPath(left, base);
+    arrow.lineTo(left + static_cast<float>(Metrics::kPopupArrowWidth) / 2, tip);
+    arrow.lineTo(left + static_cast<float>(Metrics::kPopupArrowWidth), base);
+    if (arrow_.pointsDown)
     {
-        notch.applyTransform(juce::AffineTransform::scale(1.0f, -1.0f, 0.0f, body.getCentreY()));
+        arrow.applyTransform(juce::AffineTransform::scale(1.0f, -1.0f, 0.0f, body.getCentreY()));
     }
-    return notch;
+    return arrow;
 }
 
 void ErrorPopup::paint(juce::Graphics& g)
@@ -150,11 +149,11 @@ void ErrorPopup::paint(juce::Graphics& g)
     const auto body = body_.toFloat();
     paintPopupShadow(g, palette, body);
     paintPopupBox(g, palette, body, palette.errorRed);
-    if (notched_)
+    if (hasArrow_)
     {
-        paintPopupBody(g, palette, notchPath(), palette.errorRed);
+        paintPopupBody(g, palette, outlinePath(), palette.errorRed);
     }
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     g.setFont(textFont(*this));
     g.drawText(message_, body_, juce::Justification::centred, false);
 }

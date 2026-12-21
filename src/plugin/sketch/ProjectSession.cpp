@@ -18,17 +18,17 @@ sketch::SectionId leftOfRemoved(const sketch::Sketch& sketch, const std::size_t 
     return sketch.sections[std::min(left, sketch.sections.size() - 1)].id;
 }
 
-sketch::SectionId stillOpen(const sketch::Sketch& sketch, const sketch::SectionId open)
+sketch::SectionId existingOrFirst(const sketch::Sketch& sketch, const sketch::SectionId current)
 {
-    return sketch::indexOf(sketch, open) ? open : sketch.sections.front().id;
+    return sketch::indexOf(sketch, current) ? current : sketch.sections.front().id;
 }
 
-sketch::SectionId openAfterHistory(const sketch::Sketch& sketch, const sketch::SectionId open,
-                                   const std::optional<sketch::ChangedSection>& changed)
+sketch::SectionId currentAfterHistory(const sketch::Sketch& sketch, const sketch::SectionId current,
+                                      const std::optional<sketch::ChangedSection>& changed)
 {
     if (!changed)
     {
-        return stillOpen(sketch, open);
+        return existingOrFirst(sketch, current);
     }
     if (sketch::indexOf(sketch, changed->id))
     {
@@ -40,64 +40,64 @@ sketch::SectionId openAfterHistory(const sketch::Sketch& sketch, const sketch::S
 } // namespace
 
 ProjectSession::ProjectSession(sketch::Sketch sketch)
-    : history_(std::move(sketch)), open_(history_.sketch().sections.front().id)
+    : history_(std::move(sketch)), current_(history_.sketch().sections.front().id)
 {
 }
 
-const sketch::Section& ProjectSession::sectionOpen() const
+const sketch::Section& ProjectSession::currentSection() const
 {
-    const auto& current = history_.sketch();
-    return current.sections[*sketch::indexOf(current, open_)];
+    const auto& sections = history_.sketch().sections;
+    return sections[*sketch::indexOf(history_.sketch(), current_)];
 }
 
 bool ProjectSession::open(const sketch::SectionId id)
 {
-    if (id == open_ || !sketch::indexOf(history_.sketch(), id))
+    if (id == current_ || !sketch::indexOf(history_.sketch(), id))
     {
         return false;
     }
-    open_ = id;
+    current_ = id;
     return true;
 }
 
 bool ProjectSession::edit(const std::string_view stepName, const std::function<void(sketch::Sketch&)>& change)
 {
-    const auto openIndex = *sketch::indexOf(history_.sketch(), open_);
+    const auto currentIndex = *sketch::indexOf(history_.sketch(), current_);
     if (!history_.edit(stepName, change))
     {
         return false;
     }
-    if (!sketch::indexOf(history_.sketch(), open_))
+    if (!sketch::indexOf(history_.sketch(), current_))
     {
-        open_ = leftOfRemoved(history_.sketch(), openIndex);
+        current_ = leftOfRemoved(history_.sketch(), currentIndex);
     }
     return true;
 }
 
 bool ProjectSession::undo()
 {
-    return openAfterTravel(history_.undo());
+    return openAfterUndoOrRedo(history_.undo());
 }
 
 bool ProjectSession::redo()
 {
-    return openAfterTravel(history_.redo());
+    return openAfterUndoOrRedo(history_.redo());
 }
 
-bool ProjectSession::openAfterTravel(const std::optional<sketch::Travelled>& travelled)
+bool ProjectSession::openAfterUndoOrRedo(const std::optional<sketch::StepChange>& change)
 {
-    if (!travelled)
+    if (!change)
     {
         return false;
     }
-    open_ = openAfterHistory(history_.sketch(), open_, travelled->section);
+    current_ = currentAfterHistory(history_.sketch(), current_, change->section);
     return true;
 }
 
-void ProjectSession::reset(sketch::Sketch sketch, const sketch::SectionId open)
+void ProjectSession::reset(sketch::Sketch sketch, const sketch::SectionId current)
 {
     history_.reset(std::move(sketch));
-    open_ = stillOpen(history_.sketch(), open);
+    current_ = existingOrFirst(history_.sketch(), current);
 }
 
 } // namespace guitarcomposer::plugin

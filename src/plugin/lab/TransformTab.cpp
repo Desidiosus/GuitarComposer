@@ -150,7 +150,7 @@ void TransformTab::update()
 }
 
 TransformTab::Analysis TransformTab::analyse(const Request& request, const theory::Catalogue& catalogue,
-                                             const theory::DisplayOptions& options, const guitar::Setup& setup)
+                                             const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     const auto chords = theory::parseChordSequence(request.chordsText);
     if (!chords)

@@ -20,7 +20,7 @@ constexpr auto kCanDragHint = "Drag this section into your DAW as a MIDI clip. R
 constexpr auto kCannotDragHint = "Add a chord to drag this section out.";
 constexpr auto kWriteFailedError = "Couldn't save the MIDI file for dragging.";
 constexpr auto kNotStartedError = "Couldn't start the drag. Try again.";
-constexpr std::int32_t kErrorShownMs = 4000;
+constexpr std::int32_t kErrorDisplayMs = 4000;
 
 } // namespace
 
@@ -99,7 +99,7 @@ void SectionDragButton::timerCallback()
 void SectionDragButton::showError(const juce::String& text)
 {
     popup_.show(*this, text, PopupEdge::Right);
-    startTimer(kErrorShownMs);
+    startTimer(kErrorDisplayMs);
 }
 
 } // namespace guitarcomposer::plugin

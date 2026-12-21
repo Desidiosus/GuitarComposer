@@ -64,24 +64,24 @@ std::string formatShape(const Shape& shape);
 std::optional<Shape> parseShape(std::string_view text);
 bool playsExactly(const Shape& shape, std::span<const std::int32_t> midiNotes, const Tuning& tuning, std::int32_t capo);
 
-class ShapeKey
+class ShapeId
 {
   public:
-    static ShapeKey of(const Shape& shape, const Tuning& tuning);
-    static ShapeKey of(const Shape& shape, std::span<const std::int32_t> stringIntervals);
-    static std::optional<ShapeKey> parse(std::string_view text);
+    static ShapeId of(const Shape& shape, const Tuning& tuning);
+    static ShapeId of(const Shape& shape, std::span<const std::int32_t> stringIntervals);
+    static std::optional<ShapeId> parse(std::string_view text);
 
     [[nodiscard]] std::string toString() const;
     [[nodiscard]] bool movable() const { return movable_; }
     [[nodiscard]] Shape pattern() const { return Shape{pattern_}; }
-    [[nodiscard]] bool fits(const Tuning& tuning) const;
-    [[nodiscard]] bool fits(std::span<const std::int32_t> stringIntervals) const;
+    [[nodiscard]] bool matchesTuning(const Tuning& tuning) const;
+    [[nodiscard]] bool matchesTuning(std::span<const std::int32_t> stringIntervals) const;
 
-    bool operator==(const ShapeKey&) const = default;
-    auto operator<=>(const ShapeKey&) const = default;
+    bool operator==(const ShapeId&) const = default;
+    auto operator<=>(const ShapeId&) const = default;
 
   private:
-    ShapeKey() = default;
+    ShapeId() = default;
 
     std::vector<std::int32_t> intervals_;
     bool movable_ = false;

@@ -96,14 +96,16 @@ TEST_CASE("ticking a pass another ending holds moves it", "[repeat]")
 
 TEST_CASE("an ending that loses its only pass becomes plain chords", "[repeat]")
 {
-    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar), slot("G", kCommonTimeBar),
-                              slot("D", kCommonTimeBar), slot("B7", kCommonTimeBar)},
+    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
+                              slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats),
+                              slot("B7", kCommonTimeBarBeats)},
                     .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3})}}};
 
     setEndingPasses(section, 2, {1, 3});
 
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
-                                       slot("C", kCommonTimeBar), slot("B7", kCommonTimeBar)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
+                                       slot("D", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
+                                       slot("B7", kCommonTimeBarBeats)});
     CHECK(section.repeat->endings == std::vector{ending(1, {2}), ending(1, {1, 3})});
 }
 
@@ -113,8 +115,8 @@ TEST_CASE("a removed ending's chords follow the other endings", "[repeat]")
 
     removeEnding(section, 0);
 
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("C", kCommonTimeBar),
-                                       slot("D", kCommonTimeBar)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
+                                       slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
     CHECK(section.repeat->endings == std::vector{ending(1, {2})});
 }
 
@@ -197,8 +199,8 @@ TEST_CASE("an ending with no free pass left becomes plain chords", "[repeat]")
 
     setPassCount(section, 3);
 
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("G", kCommonTimeBar), slot("D", kCommonTimeBar),
-                                       slot("C", kCommonTimeBar)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
+                                       slot("D", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)});
     CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
 }
 
@@ -279,15 +281,15 @@ TEST_CASE("an ending's end trades chords with the next ending", "[repeat]")
     CHECK(swallowed == original);
 }
 
-TEST_CASE("a repeat fits only when it stays inside its section", "[repeat]")
+TEST_CASE("a repeat is valid only when it stays inside its section", "[repeat]")
 {
     const Repeat repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2, .endings = {ending(1, {1})}};
 
-    CHECK(fitsSection(repeat, 4));
-    CHECK_FALSE(fitsSection(repeat, 3));
+    CHECK(isValidRepeat(repeat, 4));
+    CHECK_FALSE(isValidRepeat(repeat, 3));
 }
 
-TEST_CASE("a repeat with broken passes or counts does not fit", "[repeat]")
+TEST_CASE("a repeat with broken passes or counts is not valid", "[repeat]")
 {
     const Repeat good{.startSlot = 0, .bodySlotCount = 1, .passCount = 3, .endings = {ending(1, {1}), ending(1, {2})}};
     auto shared = good;
@@ -303,26 +305,28 @@ TEST_CASE("a repeat with broken passes or counts does not fit", "[repeat]")
     auto tooManyPasses = good;
     tooManyPasses.passCount = kMaxPassCount + 1;
 
-    CHECK(fitsSection(good, 8));
+    CHECK(isValidRepeat(good, 8));
     for (const auto& broken : {shared, outOfRange, noPasses, emptyEnding, emptyBody, tooManyPasses})
     {
-        CHECK_FALSE(fitsSection(broken, 8));
+        CHECK_FALSE(isValidRepeat(broken, 8));
     }
 }
 
 namespace
 {
 
-constexpr double kHalfBar = kCommonTimeBar / 2;
+constexpr double kHalfBar = kCommonTimeBarBeats / 2;
 
 Section halfBarInSecondBar()
 {
-    return {.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar), slot("G", kHalfBar), slot("D", kCommonTimeBar)}};
+    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar),
+                      slot("D", kCommonTimeBarBeats)}};
 }
 
 Section chordAcrossFirstBarLine()
 {
-    return {.slots = {slot("Em", kHalfBar), slot("C", kCommonTimeBar), slot("G", kHalfBar), slot("D", kCommonTimeBar)}};
+    return {.slots = {slot("Em", kHalfBar), slot("C", kCommonTimeBarBeats), slot("G", kHalfBar),
+                      slot("D", kCommonTimeBarBeats)}};
 }
 
 } // namespace
@@ -348,18 +352,18 @@ TEST_CASE("repeated bars play twice", "[repeat]")
 {
     Section section = halfBarInSecondBar();
 
-    pressRepeat(section, kCommonTime, std::vector<std::size_t>{1});
+    applyRepeatAction(section, kCommonTime, std::vector<std::size_t>{1});
 
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = kMinPassCount});
 }
 
 TEST_CASE("a repeat that ends inside the last bar is filled with a rest", "[repeat]")
 {
-    Section section{.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar)}};
+    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar)}};
 
-    pressRepeat(section, kCommonTime, std::vector<std::size_t>{0, 1});
+    applyRepeatAction(section, kCommonTime, std::vector<std::size_t>{0, 1});
 
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBar), slot("C", kHalfBar), noChord(kHalfBar)});
+    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), noChord(kHalfBar)});
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = kMinPassCount});
 }
 
@@ -369,7 +373,7 @@ TEST_CASE("a rest before the start sign goes outside the repeat", "[repeat]")
     const Section before = section;
     section.slots[1].lengthBeats = kHalfBar;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[2] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 2});
@@ -381,7 +385,7 @@ TEST_CASE("a rest before the end sign goes inside the repeat", "[repeat]")
     const Section before = section;
     section.slots[1].lengthBeats = kHalfBar;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[2] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
@@ -393,7 +397,7 @@ TEST_CASE("a rest before an ending's end goes inside the ending", "[repeat]")
     const Section before = section;
     section.slots[2].lengthBeats = kHalfBar;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[3] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.bodySlotCount = 2, .endings = {ending(2, {1})}});
@@ -404,10 +408,10 @@ TEST_CASE("in a full section the chord before a sign fills its bar", "[repeat]")
     constexpr std::size_t kBodyInsideFirstBar = 3;
     Section section = withRepeat(fullSection(), {.bodySlotCount = kBodyInsideFirstBar});
 
-    keepRepeatOnBarLines(section, kCommonTime);
+    alignRepeatToBarLines(section, kCommonTime);
 
     CHECK(section.slots.size() == kMaxSlotsPerSection);
-    CHECK(section.startBeatsOf(kBodyInsideFirstBar) == kCommonTimeBar);
+    CHECK(section.startBeatsOf(kBodyInsideFirstBar) == kCommonTimeBarBeats);
 }
 
 TEST_CASE("an edit before a sign already inside a bar leaves it there", "[repeat]")
@@ -415,10 +419,10 @@ TEST_CASE("an edit before a sign already inside a bar leaves it there", "[repeat
     Section section = withRepeat(fourChords(), {.startSlot = 2, .bodySlotCount = 2});
     section.slots[1].lengthBeats = kHalfBar;
     const Section before = section;
-    section.slots[0] = slot("Am", kCommonTimeBar);
+    section.slots[0] = slot("Am", kCommonTimeBarBeats);
     const Section edited = section;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section == edited);
 }
@@ -431,7 +435,7 @@ TEST_CASE("an edit after a sign already inside a bar leaves it there", "[repeat]
     section.slots[3].lengthBeats = kHalfBar;
     const Section edited = section;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section == edited);
 }
@@ -443,7 +447,7 @@ TEST_CASE("an edit moving one sign into a bar fills only that sign's bar", "[rep
     const Section before = section;
     section.slots[0].lengthBeats = kHalfBar;
 
-    keepMovedSignsOnBarLines(section, before, kCommonTime);
+    alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[1] == noChord(kHalfBar));
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2});
@@ -454,7 +458,7 @@ TEST_CASE("nothing selected repeats the whole section", "[repeat]")
 {
     Section section = fourChords();
 
-    pressRepeat(section, kCommonTime, {});
+    applyRepeatAction(section, kCommonTime, {});
 
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 4, .passCount = kMinPassCount});
 }
@@ -465,8 +469,8 @@ TEST_CASE("chords selected outside the repeat move it there", "[repeat]")
     Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = kFourPasses});
     const std::vector<std::size_t> selected{2, 3};
 
-    CHECK(repeatPressFor(section, selected) == RepeatPress::Move);
-    pressRepeat(section, kCommonTime, selected);
+    CHECK(repeatActionFor(section, selected) == RepeatAction::Move);
+    applyRepeatAction(section, kCommonTime, selected);
 
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 2, .passCount = kFourPasses});
 }
@@ -476,7 +480,7 @@ TEST_CASE("a moved repeat loses its endings and keeps its chords", "[repeat]")
     const Section original = withRepeat(fourChords(), {.bodySlotCount = 2, .endings = {ending(1, {1})}});
     Section section = original;
 
-    pressRepeat(section, kCommonTime, std::vector<std::size_t>{3});
+    applyRepeatAction(section, kCommonTime, std::vector<std::size_t>{3});
 
     CHECK(section.slots == original.slots);
     CHECK(section.repeat == Repeat{.startSlot = 3, .bodySlotCount = 1});
@@ -488,8 +492,8 @@ TEST_CASE("a selection inside the repeat removes it", "[repeat]")
     Section section = original;
     const std::vector<std::size_t> selected{1, 2};
 
-    CHECK(repeatPressFor(section, selected) == RepeatPress::Remove);
-    pressRepeat(section, kCommonTime, selected);
+    CHECK(repeatActionFor(section, selected) == RepeatAction::Remove);
+    applyRepeatAction(section, kCommonTime, selected);
 
     CHECK(section.slots == original.slots);
     CHECK_FALSE(section.repeat.has_value());
@@ -499,5 +503,5 @@ TEST_CASE("no selection removes a repeat", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
 
-    CHECK(repeatPressFor(section, {}) == RepeatPress::Remove);
+    CHECK(repeatActionFor(section, {}) == RepeatAction::Remove);
 }

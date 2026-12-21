@@ -107,7 +107,7 @@ auto indexesIn(const IndexSet set, const std::size_t count)
            std::views::filter([set](const std::size_t index) { return contains(set, index); });
 }
 
-IndexSet stringsReaching(const Profile& profile, const std::int32_t note)
+IndexSet playableStrings(const Profile& profile, const std::int32_t note)
 {
     IndexSet strings = 0;
     for (std::int32_t string = 0; string < profile.tuning.stringCount(); ++string)
@@ -120,7 +120,7 @@ IndexSet stringsReaching(const Profile& profile, const std::int32_t note)
     return strings;
 }
 
-IndexSet stringsReachedBy(const IndexSet notes, const std::vector<IndexSet>& stringsPerNote)
+IndexSet playableStringsOf(const IndexSet notes, const std::vector<IndexSet>& stringsPerNote)
 {
     IndexSet strings = 0;
     for (const auto note : indexesIn(notes, stringsPerNote.size()))
@@ -130,36 +130,36 @@ IndexSet stringsReachedBy(const IndexSet notes, const std::vector<IndexSet>& str
     return strings;
 }
 
-// A placement fails exactly when some group of notes reaches fewer strings than it has notes.
-IndexSet smallestClashingGroup(const std::vector<IndexSet>& stringsPerNote)
+// A placement fails exactly when some group of notes can be played on fewer strings than it has notes.
+IndexSet smallestConflictingGroup(const std::vector<IndexSet>& stringsPerNote)
 {
     const auto groups = std::views::iota(IndexSet{1}, IndexSet{1} << stringsPerNote.size());
-    const auto clashes = [&](const IndexSet group)
-    { return std::popcount(stringsReachedBy(group, stringsPerNote)) < std::popcount(group); };
-    return std::ranges::min(groups | std::views::filter(clashes), {},
+    const auto conflicts = [&](const IndexSet group)
+    { return std::popcount(playableStringsOf(group, stringsPerNote)) < std::popcount(group); };
+    return std::ranges::min(groups | std::views::filter(conflicts), {},
                             [](const IndexSet group) { return std::popcount(group); });
 }
 
-NoPlacement sameStringClash(const std::span<const std::int32_t> notes, const Profile& profile)
+NoPlacement sameStringConflict(const std::span<const std::int32_t> notes, const Profile& profile)
 {
     const auto stringsPerNote =
-        notes | std::views::transform([&](const std::int32_t note) { return stringsReaching(profile, note); }) |
+        notes | std::views::transform([&](const std::int32_t note) { return playableStrings(profile, note); }) |
         std::ranges::to<std::vector>();
-    const auto group = smallestClashingGroup(stringsPerNote);
-    auto clashingNotes = indexesIn(group, notes.size()) |
-                         std::views::transform([&](const std::size_t index) { return notes[index]; }) |
-                         std::ranges::to<std::vector>();
-    std::ranges::sort(clashingNotes);
+    const auto group = smallestConflictingGroup(stringsPerNote);
+    auto conflictingNotes = indexesIn(group, notes.size()) |
+                            std::views::transform([&](const std::size_t index) { return notes[index]; }) |
+                            std::ranges::to<std::vector>();
+    std::ranges::sort(conflictingNotes);
     auto strings =
-        indexesIn(stringsReachedBy(group, stringsPerNote), static_cast<std::size_t>(profile.tuning.stringCount())) |
+        indexesIn(playableStringsOf(group, stringsPerNote), static_cast<std::size_t>(profile.tuning.stringCount())) |
         std::views::transform([](const std::size_t string) { return static_cast<std::int32_t>(string); }) |
         std::ranges::to<std::vector>();
     return {.problem = PlacementProblem::SameString,
-            .midi = 0,
-            .clash = {.notes = std::move(clashingNotes), .strings = std::move(strings)}};
+            .outOfRangeNote = 0,
+            .conflict = {.notes = std::move(conflictingNotes), .strings = std::move(strings)}};
 }
 
-std::optional<NoPlacement> outOfReach(std::span<const std::int32_t> notes, const Profile& profile)
+std::optional<NoPlacement> outOfRange(std::span<const std::int32_t> notes, const Profile& profile)
 {
     if (notes.empty())
     {
@@ -173,11 +173,11 @@ std::optional<NoPlacement> outOfReach(std::span<const std::int32_t> notes, const
     const auto [low, high] = std::ranges::minmax(notes);
     if (low < lowest)
     {
-        return NoPlacement{.problem = PlacementProblem::TooLow, .midi = low, .clash = {}};
+        return NoPlacement{.problem = PlacementProblem::TooLow, .outOfRangeNote = low, .conflict = {}};
     }
     if (high > highest)
     {
-        return NoPlacement{.problem = PlacementProblem::TooHigh, .midi = high, .clash = {}};
+        return NoPlacement{.problem = PlacementProblem::TooHigh, .outOfRangeNote = high, .conflict = {}};
     }
     return std::nullopt;
 }
@@ -188,9 +188,10 @@ std::expected<Shape, NoPlacement> placeNotes(const std::span<const std::int32_t>
 {
     if (std::cmp_greater(midiNotes.size(), profile.tuning.stringCount()))
     {
-        return std::unexpected(NoPlacement{.problem = PlacementProblem::TooManyNotes, .midi = 0, .clash = {}});
+        return std::unexpected(
+            NoPlacement{.problem = PlacementProblem::TooManyNotes, .outOfRangeNote = 0, .conflict = {}});
     }
-    if (const auto problem = outOfReach(midiNotes, profile))
+    if (const auto problem = outOfRange(midiNotes, profile))
     {
         return std::unexpected(*problem);
     }
@@ -198,7 +199,7 @@ std::expected<Shape, NoPlacement> placeNotes(const std::span<const std::int32_t>
     {
         return *std::move(shape);
     }
-    return std::unexpected(sameStringClash(midiNotes, profile));
+    return std::unexpected(sameStringConflict(midiNotes, profile));
 }
 
 } // namespace guitarcomposer::guitar

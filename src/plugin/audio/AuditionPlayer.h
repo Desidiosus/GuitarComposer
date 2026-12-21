@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "plugin/audio/SnapshotSlot.h"
+#include "plugin/audio/SnapshotExchange.h"
 #include "plugin/audio/SoundingNotes.h"
 #include "plugin/audio/Tempo.h"
 #include "plugin/midi/MidiClip.h"
@@ -56,7 +56,7 @@ class AuditionPlayer
     void emit(juce::MidiBuffer& output, const juce::MidiMessage& message, std::int32_t sample);
     void markEnded();
 
-    SnapshotSlot<Published> slot_;
+    SnapshotExchange<Published> published_;
     std::atomic<bool> stopRequested_{false};
     AuditionId lastPublished_ = 0;
     std::atomic<AuditionId> lastEnded_{0};

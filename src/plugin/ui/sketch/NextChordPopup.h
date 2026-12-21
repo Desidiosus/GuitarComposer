@@ -26,7 +26,7 @@ class NextChordPopup final : public juce::Component
     struct Model
     {
         std::optional<std::string> seedName;
-        theory::SuggestionPool pool = theory::SuggestionPool::InScale;
+        theory::SuggestionScope scope = theory::SuggestionScope::InScale;
         std::vector<ScaleChip> chips;
         bool hasScale = true;
 
@@ -35,7 +35,7 @@ class NextChordPopup final : public juce::Component
 
     struct Callbacks
     {
-        std::function<void(theory::SuggestionPool pool)> poolChosen;
+        std::function<void(theory::SuggestionScope scope)> scopeChosen;
         std::function<void()> closed;
         ChordCards::Callbacks cards;
     };
@@ -53,9 +53,9 @@ class NextChordPopup final : public juce::Component
 
     Callbacks callbacks_;
     Model model_;
-    ValueChoice<theory::SuggestionPool> pool_{
-        {{.value = theory::SuggestionPool::InScale, .option = juce::String("In scale")},
-         {.value = theory::SuggestionPool::Chromatic, .option = juce::String("Chromatic")}}};
+    ValueChoice<theory::SuggestionScope> scope_{
+        {{.value = theory::SuggestionScope::InScale, .option = juce::String("In scale")},
+         {.value = theory::SuggestionScope::Chromatic, .option = juce::String("Chromatic")}}};
     IconButton close_;
     ChordCards cards_;
     SiblingShadow shadow_{*this, kPopupShadowStyle};

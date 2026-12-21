@@ -30,10 +30,10 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
 
   private:
     void refresh();
-    void rebuildGrips();
+    void rebuildEntries();
     [[nodiscard]] bool commonShapesPending() const;
     void requestCommonShapes();
-    void requestGeneratedGrips();
+    void requestGeneratedEntries();
     void filterChanged(const guitar::LibraryFilter& filter);
     void updateCards();
     void layOutGrid();
@@ -50,8 +50,8 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
     guitar::KnownShapes known_;
     bool leftHanded_ = false;
     std::optional<guitar::Tuning> commonShapesPendingFor_;
-    std::vector<guitar::Grip> listed_;
-    std::vector<guitar::Grip> generated_;
+    std::vector<guitar::LibraryEntry> listed_;
+    std::vector<guitar::LibraryEntry> generated_;
     std::optional<theory::Chord> searched_;
     bool generating_ = false;
 

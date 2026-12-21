@@ -33,20 +33,20 @@ constexpr std::int32_t kRootMenuWidth = 72;
 constexpr std::int32_t kFamilyMenuWidth = 150;
 constexpr std::int32_t kTitleGap = 20;
 constexpr std::int32_t kLabelGap = 14;
-constexpr float kScaleColumnShare = 0.28f;
-constexpr float kFitColumnShare = 0.14f;
-constexpr float kModeColumnShare = 0.2f;
+constexpr float kScaleColumnFraction = 0.28f;
+constexpr float kFitColumnFraction = 0.14f;
+constexpr float kModeColumnFraction = 0.2f;
 constexpr std::int32_t kBrightnessBarWidth = 60;
 constexpr std::int32_t kBrightnessBarHeight = 6;
-constexpr std::int32_t kBrightnessMarkWidth = 3;
-constexpr std::int32_t kBrightnessMarkHeight = 12;
-constexpr float kBrightnessMarkCornerRadius = 1.0f;
+constexpr std::int32_t kBrightnessMarkerWidth = 3;
+constexpr std::int32_t kBrightnessMarkerHeight = 12;
+constexpr float kBrightnessMarkerCornerRadius = 1.0f;
 constexpr double kDarkest = -1.0;
 constexpr double kBrightest = 1.0;
 constexpr float kPlayIconScale = 0.95f;
 constexpr std::int32_t kHeaderLineThickness = 1;
 
-bool hasAnyChoice(const DetectChoices& detect)
+bool hasAnyChoice(const AvailableDetectSources& detect)
 {
     return detect.current || detect.selected || detect.all;
 }
@@ -84,9 +84,9 @@ std::vector<ValueMenu<std::string>::Entry> familyEntries(const theory::Catalogue
     return entries;
 }
 
-std::int32_t columnWidth(const std::int32_t width, const float share)
+std::int32_t columnWidth(const std::int32_t width, const float fraction)
 {
-    return juce::roundToInt(static_cast<float>(width) * share);
+    return juce::roundToInt(static_cast<float>(width) * fraction);
 }
 
 } // namespace
@@ -116,7 +116,7 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     addAndMakeVisible(family_);
 
     detect_.setButtonText(kDetectLabel);
-    leaveFocusAlone(detect_);
+    disableClickFocus(detect_);
     detect_.onClick = [this] { showDetectMenu(); };
     setHint(detect_, {.label = "Scale", .text = "Work out the scale from the chords in one or more sections."});
     addAndMakeVisible(detect_);
@@ -141,7 +141,8 @@ void ScalesPanel::setModel(Model model)
     repaint(rankingArea_);
 }
 
-void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ranking, const DetectChoices detect)
+void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ranking,
+                            const AvailableDetectSources detect)
 {
     if (current != model_.current)
     {
@@ -173,7 +174,7 @@ void ScalesPanel::showDetectMenu()
     menu.addItem(menuIdOf(DetectSource::Current), "Current section", model_.detect.current);
     menu.addItem(menuIdOf(DetectSource::Selected), "Selected sections", model_.detect.selected);
     menu.addItem(menuIdOf(DetectSource::All), "All sections", model_.detect.all);
-    showMenuHeldBy(detect_, std::move(menu),
+    showButtonMenu(detect_, std::move(menu),
                    [safe = SafePointer(this)](const std::int32_t chosen)
                    {
                        if (safe == nullptr || chosen == 0 || !safe->callbacks_.detect)
@@ -216,13 +217,13 @@ std::optional<std::int32_t> ScalesPanel::findCurrentRow() const
 
 ScalesPanel::Columns ScalesPanel::columnsIn(juce::Rectangle<std::int32_t> area) const
 {
-    const auto width = header_.getWidth();
+    const auto width = columnHeader_.getWidth();
     Columns columns;
-    columns.play = area.removeFromLeft(widthForFont(*this, Metrics::kSmallButtonSize));
-    columns.scale = area.removeFromLeft(columnWidth(width, kScaleColumnShare));
-    columns.notesFit = area.removeFromLeft(columnWidth(width, kFitColumnShare));
-    columns.chordsFit = area.removeFromLeft(columnWidth(width, kFitColumnShare));
-    columns.mode = area.removeFromLeft(columnWidth(width, kModeColumnShare));
+    columns.play = area.removeFromLeft(scaledToFont(*this, Metrics::kSmallButtonSize));
+    columns.scale = area.removeFromLeft(columnWidth(width, kScaleColumnFraction));
+    columns.notesFit = area.removeFromLeft(columnWidth(width, kFitColumnFraction));
+    columns.chordsFit = area.removeFromLeft(columnWidth(width, kFitColumnFraction));
+    columns.mode = area.removeFromLeft(columnWidth(width, kModeColumnFraction));
     columns.brightness = area;
     return columns;
 }
@@ -268,8 +269,8 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     }
 
     const auto [play, scale, notesFit, chordsFit, mode, brightness] = columnsIn(area);
-    const auto textColour = isCurrent ? palette.onSelectedRow : palette.bone;
-    g.setColour(isCurrent ? palette.onSelectedRow : palette.parchment);
+    const auto textColour = isCurrent ? palette.onSelectedRow : palette.text;
+    g.setColour(isCurrent ? palette.onSelectedRow : palette.secondaryText);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
     fillIcon(g, playOrStopIcon(playing_ == scaleRow->scale), play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 
@@ -296,14 +297,14 @@ void ScalesPanel::paintCurrentRowBackground(juce::Graphics& g, const Palette& pa
 void ScalesPanel::drawInColumn(const juce::Graphics& g, const juce::String& text,
                                const juce::Rectangle<std::int32_t> column) const
 {
-    g.drawText(text, column.reduced(widthForFont(*this, Metrics::kGap), 0), juce::Justification::centredLeft, true);
+    g.drawText(text, column.reduced(scaledToFont(*this, Metrics::kGap), 0), juce::Justification::centredLeft, true);
 }
 
 void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::int32_t> column,
                                   const double brightness, const bool isCurrent) const
 {
     const auto& palette = paletteOf(*this);
-    const auto barWidth = static_cast<float>(std::min(widthForFont(*this, kBrightnessBarWidth), column.getWidth()));
+    const auto barWidth = static_cast<float>(std::min(scaledToFont(*this, kBrightnessBarWidth), column.getWidth()));
     const auto barHeight = scaledLength(*this, kBrightnessBarHeight);
     const auto bar = column.toFloat()
                          .withTrimmedLeft(scaledLength(*this, Metrics::kGap))
@@ -312,13 +313,13 @@ void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::
     g.setColour(isCurrent ? palette.selectedRowTrack : palette.outline);
     g.fillRoundedRectangle(bar, barHeight / 2.0f);
 
-    const auto share = static_cast<float>(std::clamp((brightness - kDarkest) / (kBrightest - kDarkest), 0.0, 1.0));
-    const auto markWidth = scaledLength(*this, kBrightnessMarkWidth);
-    const auto markHeight = scaledLength(*this, kBrightnessMarkHeight);
-    const auto markX = bar.getX() + share * (bar.getWidth() - markWidth);
-    g.setColour(isCurrent ? palette.onSelectedRow : palette.bone);
-    g.fillRoundedRectangle(juce::Rectangle(markX, bar.getCentreY() - markHeight / 2.0f, markWidth, markHeight),
-                           kBrightnessMarkCornerRadius);
+    const auto fraction = static_cast<float>(std::clamp((brightness - kDarkest) / (kBrightest - kDarkest), 0.0, 1.0));
+    const auto markerWidth = scaledLength(*this, kBrightnessMarkerWidth);
+    const auto markerHeight = scaledLength(*this, kBrightnessMarkerHeight);
+    const auto markerX = bar.getX() + fraction * (bar.getWidth() - markerWidth);
+    g.setColour(isCurrent ? palette.onSelectedRow : palette.text);
+    g.fillRoundedRectangle(juce::Rectangle(markerX, bar.getCentreY() - markerHeight / 2.0f, markerWidth, markerHeight),
+                           kBrightnessMarkerCornerRadius);
 }
 
 void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEvent& event)
@@ -361,8 +362,8 @@ void ScalesPanel::togglePlayback(const theory::Scale& scale) const
 void ScalesPanel::lookAndFeelChanged()
 {
     list_.setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
-    list_.setRowHeight(widthForFont(*this, Metrics::kControlHeight));
-    list_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).parchment);
+    list_.setRowHeight(scaledToFont(*this, Metrics::kControlHeight));
+    list_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).secondaryText);
     resized();
 }
 
@@ -371,59 +372,59 @@ void ScalesPanel::parentHierarchyChanged()
     lookAndFeelChanged();
 }
 
-juce::Rectangle<std::int32_t> ScalesPanel::barArea() const
+juce::Rectangle<std::int32_t> ScalesPanel::headerArea() const
 {
-    return bar_;
+    return header_;
 }
 
 void ScalesPanel::resized()
 {
     auto area = getLocalBounds();
-    bar_ = area.removeFromTop(widthForFont(*this, Metrics::kScalesBarHeight));
-    layOutBar(bar_.reduced(Metrics::kGutter, 0));
+    header_ = area.removeFromTop(scaledToFont(*this, Metrics::kScalesHeaderHeight));
+    layOutHeader(header_.reduced(Metrics::kGutter, 0));
     area.reduce(Metrics::kGutter, 0);
-    header_ = area.removeFromTop(widthForFont(*this, Metrics::kColumnHeaderHeight));
-    // The thumb is centred in its band, so the band reaches a gap past the content to put the thumb at its edge.
-    const auto gap = widthForFont(*this, Metrics::kGap);
+    columnHeader_ = area.removeFromTop(scaledToFont(*this, Metrics::kColumnHeaderHeight));
+    // The thumb is centred in its band, so the band extends a gap past the content to put the thumb at its edge.
+    const auto gap = scaledToFont(*this, Metrics::kGap);
     list_.setBounds(area.withTrimmedRight(-gap));
-    list_.getViewport()->setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness) + 2 * gap);
+    list_.getViewport()->setScrollBarThickness(scaledToFont(*this, Metrics::kScrollThumbThickness) + 2 * gap);
 }
 
-void ScalesPanel::layOutBar(const juce::Rectangle<std::int32_t> content)
+void ScalesPanel::layOutHeader(const juce::Rectangle<std::int32_t> content)
 {
-    const auto gap = widthForFont(*this, Metrics::kGap);
-    auto row = content.withSizeKeepingCentre(content.getWidth(), widthForFont(*this, Metrics::kControlHeight));
+    const auto gap = scaledToFont(*this, Metrics::kGap);
+    auto row = content.withSizeKeepingCentre(content.getWidth(), scaledToFont(*this, Metrics::kControlHeight));
     title_ = row.removeFromLeft(textWidth(titleFont(*this), kTitle));
-    row.removeFromLeft(widthForFont(*this, kTitleGap));
-    search_.setBounds(row.removeFromLeft(widthForFont(*this, kSearchWidth)));
+    row.removeFromLeft(scaledToFont(*this, kTitleGap));
+    search_.setBounds(row.removeFromLeft(scaledToFont(*this, kSearchWidth)));
     const auto placeLabelled = [&](juce::Rectangle<std::int32_t>& label, const juce::String& text, Component& menu,
                                    const std::int32_t menuWidth)
     {
-        row.removeFromLeft(widthForFont(*this, kLabelGap));
+        row.removeFromLeft(scaledToFont(*this, kLabelGap));
         label = row.removeFromLeft(textWidth(textFont(*this), text) + gap);
-        menu.setBounds(row.removeFromLeft(widthForFont(*this, menuWidth)));
+        menu.setBounds(row.removeFromLeft(scaledToFont(*this, menuWidth)));
     };
     placeLabelled(rootLabel_, kRootLabel, root_, kRootMenuWidth);
     placeLabelled(familyLabel_, kFamilyLabel, family_, kFamilyMenuWidth);
     detect_.setBounds(row.removeFromRight(wordButtonWidth(*this, WordButtonStyle::Raised, kDetectLabel)));
     row.removeFromRight(gap);
-    row.removeFromLeft(widthForFont(*this, kLabelGap));
+    row.removeFromLeft(scaledToFont(*this, kLabelGap));
     rankingArea_ = row;
 }
 
 void ScalesPanel::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    paintRaisedBar(g, palette, bar_.toFloat());
+    paintRaisedSurface(g, palette, header_.toFloat());
     drawTitle(g, *this, kTitle, title_);
     g.setFont(textFont(*this));
-    g.setColour(palette.parchment);
+    g.setColour(palette.secondaryText);
     g.drawText(kRootLabel, rootLabel_, juce::Justification::centredLeft, false);
     g.drawText(kFamilyLabel, familyLabel_, juce::Justification::centredLeft, false);
     g.drawText(textOf(model_.ranking), rankingArea_, juce::Justification::centredRight, true);
 
     g.setFont(smallFont(*this));
-    const auto headings = header_.withWidth(rowWidth());
+    const auto headings = columnHeader_.withWidth(rowWidth());
     const auto columns = columnsIn(headings);
     drawInColumn(g, "Scale", columns.scale);
     drawInColumn(g, "Notes that fit", columns.notesFit);
@@ -445,7 +446,7 @@ void ScalesPanel::paintNoScalesText(juce::Graphics& g) const
     const auto firstRow = list_.getBounds().withWidth(rowWidth()).withHeight(list_.getRowHeight());
     const auto scaleColumn = columnsIn(firstRow).scale;
     g.setFont(textFont(*this));
-    g.setColour(paletteOf(*this).parchment);
+    g.setColour(paletteOf(*this).secondaryText);
     drawInColumn(g, kNoScalesText, scaleColumn.withRight(firstRow.getRight()));
 }
 

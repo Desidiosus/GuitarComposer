@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/audio/SectionTransport.h"
 
 #include <optional>
@@ -19,8 +19,8 @@ inline constexpr std::string_view kTempoUnit = "BPM";
 bool isInternalTempo(double bpm);
 std::optional<double> parseTempo(std::string_view text);
 std::string tempoText(double bpm);
-std::optional<analysis::TimeSignature> parseTimeSignature(std::string_view text);
-std::string signatureText(const analysis::TimeSignature& signature);
+std::optional<theory::TimeSignature> parseTimeSignature(std::string_view text);
+std::string signatureText(const theory::TimeSignature& signature);
 
 /// With \p followHost off, the DAW's play state and position are dropped.
 HostTransport followedTransport(const HostTransport& daw, bool followHost, double internalBpm);

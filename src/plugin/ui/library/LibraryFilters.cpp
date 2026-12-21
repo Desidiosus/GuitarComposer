@@ -134,10 +134,10 @@ void LibraryFilters::parentHierarchyChanged()
 
 void LibraryFilters::resized()
 {
-    const auto controlHeight = widthForFont(*this, Metrics::kControlHeight);
-    const auto filterGap = widthForFont(*this, Metrics::kFilterGap);
-    const auto labelHeight = widthForFont(*this, Metrics::kFilterLabelHeight);
-    const auto labelGap = widthForFont(*this, Metrics::kFilterLabelGap);
+    const auto controlHeight = scaledToFont(*this, Metrics::kControlHeight);
+    const auto filterGap = scaledToFont(*this, Metrics::kFilterGap);
+    const auto labelHeight = scaledToFont(*this, Metrics::kFilterLabelHeight);
+    const auto labelGap = scaledToFont(*this, Metrics::kFilterLabelGap);
     auto area = getLocalBounds().reduced(Metrics::kGutter);
     search_.setBounds(area.removeFromTop(controlHeight));
 
@@ -161,8 +161,8 @@ void LibraryFilters::resized()
 void LibraryFilters::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    paintRaisedBar(g, palette, getLocalBounds().toFloat());
-    g.setColour(palette.parchment);
+    paintRaisedSurface(g, palette, getLocalBounds().toFloat());
+    g.setColour(palette.secondaryText);
     g.setFont(textFont(*this));
     for (const auto& [label, area] : labels_)
     {

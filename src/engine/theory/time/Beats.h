@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace guitarcomposer::analysis
+namespace guitarcomposer::theory
 {
 
 inline constexpr double kBeatTolerance = 1e-9;
@@ -38,4 +38,4 @@ inline double lastGridLineUpTo(const double beat, const double gridStep)
     return floorSteps(beat, gridStep) * gridStep;
 }
 
-} // namespace guitarcomposer::analysis
+} // namespace guitarcomposer::theory

@@ -45,12 +45,12 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
   private:
-    struct Selection
+    struct ScrolledSlot
     {
-        sketch::SectionId open{};
+        sketch::SectionId section{};
         std::optional<std::size_t> slot;
 
-        bool operator==(const Selection&) const = default;
+        bool operator==(const ScrolledSlot&) const = default;
     };
 
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, sketch::SketchChord>;
@@ -62,7 +62,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void keepSectionChoices(SketchViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
-    [[nodiscard]] LabelCallbacks labelCallbacks();
+    [[nodiscard]] RoleAndMoodCallbacks labelCallbacks();
     [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks() const;
     [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks() const;
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();
@@ -71,7 +71,7 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void showPlayback();
     void resizeFromStart(const std::function<void(sketch::Section&)>& resize);
     void pressRepeat(const std::vector<std::size_t>& selected);
-    [[nodiscard]] const sketch::Section& sectionOpenIn(const sketch::Sketch& sketch) const;
+    [[nodiscard]] const sketch::Section& currentSectionIn(const sketch::Sketch& sketch) const;
     void openSection(sketch::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, sketch::SectionId id, Change&& change) const;
@@ -85,18 +85,18 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     void askToClear(sketch::SectionId id);
     void askToDelete(sketch::SectionId id);
     void deleteSection(sketch::SectionId id);
-    void travelHistory(const std::function<void()>& travel);
+    void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] CheckedEntry checkEntry(const sketch::Sketch& sketch, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
     [[nodiscard]] std::optional<std::string> problemWith(std::size_t index, const std::string& typed,
                                                          const std::string& opened) const;
-    [[nodiscard]] std::optional<std::string> type(std::size_t index, const std::string& typed,
-                                                  const std::string& opened);
+    [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed,
+                                                              const std::string& opened);
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
-    [[nodiscard]] static guitar::Profile boardOf(const SketchViewState& state);
+    [[nodiscard]] static guitar::Profile fretboardProfile(const SketchViewState& state);
     [[nodiscard]] const sketch::ChordSlot* selectedSlot(const SketchViewState& state) const;
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const SketchViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const SketchViewState& state) const;
@@ -113,10 +113,10 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     ChordIdeas chordIdeas_;
     SectionEditor editor_;
     ScaleChoices scaleChoices_;
-    SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kBarShadowStyle};
-    SiblingShadow sectionBarShadow_{editor_, kBarShadowStyle, [this] { return editor_.panelArea(); }};
-    SiblingShadow scaleListBarShadow_{scaleChoices_.panel(), kBarShadowStyle,
-                                      [this] { return scaleChoices_.panel().barArea(); }};
+    SiblingShadow scaleBarShadow_{chordIdeas_.scaleBar(), kSurfaceShadowStyle};
+    SiblingShadow sectionEditorShadow_{editor_, kSurfaceShadowStyle, [this] { return editor_.panelArea(); }};
+    SiblingShadow scaleListShadow_{scaleChoices_.panel(), kSurfaceShadowStyle,
+                                   [this] { return scaleChoices_.panel().headerArea(); }};
     MidiImporter importer_;
     ConfirmPopup confirm_;
     ErrorPopup importProblem_;
@@ -129,10 +129,10 @@ class SketchView final : public juce::Component, public juce::DragAndDropContain
     std::optional<SketchViewState> state_;
     std::uint64_t refreshedAtChange_ = 0;
     std::optional<sketch::SectionId> confirming_;
-    std::optional<std::size_t> selected_;
+    std::optional<std::size_t> selectedSlot_;
     // View state, outside undo and not saved.
     std::vector<sketch::SectionId> selectedSections_;
-    std::optional<Selection> scrolledSelection_;
+    std::optional<ScrolledSlot> scrolledSlot_;
     std::optional<sketch::Section> resizedFrom_;
 };
 

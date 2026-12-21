@@ -37,17 +37,17 @@ template <typename Value> class ValueMenu : public juce::ComboBox
     {
         clear(juce::dontSendNotification);
         values_.clear();
-        for (auto&& run : entries | std::views::chunk_by([](const Entry& first, const Entry& second)
-                                                         { return first.group == second.group; }))
+        for (auto&& groupEntries : entries | std::views::chunk_by([](const Entry& first, const Entry& second)
+                                                                  { return first.group == second.group; }))
         {
-            const auto& group = run.front().group;
+            const auto& group = groupEntries.front().group;
             if (group.isEmpty())
             {
-                addEntries(run, *getRootMenu());
+                addEntries(groupEntries, *getRootMenu());
                 continue;
             }
             juce::PopupMenu submenu;
-            addEntries(run, submenu);
+            addEntries(groupEntries, submenu);
             getRootMenu()->addSubMenu(group, submenu);
         }
     }
@@ -102,9 +102,9 @@ template <typename Value> class ValueMenu : public juce::ComboBox
         return values_[static_cast<std::size_t>(index)];
     }
 
-    void addEntries(std::span<Entry> run, juce::PopupMenu& menu)
+    void addEntries(std::span<Entry> entries, juce::PopupMenu& menu)
     {
-        for (auto& entry : run)
+        for (auto& entry : entries)
         {
             menu.addItem(static_cast<std::int32_t>(values_.size()) + kFirstItemId, entry.label);
             values_.push_back(std::move(entry.value));

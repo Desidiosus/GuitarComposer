@@ -12,7 +12,7 @@
 namespace guitarcomposer::theory
 {
 
-enum class Stack : std::uint8_t
+enum class DiatonicChordType : std::uint8_t
 {
     Triads,
     Sevenths,
@@ -29,11 +29,11 @@ struct DiatonicChord
     Chord chord;
 };
 
-std::vector<DiatonicChord> diatonicChords(const Scale& scale, Stack stack);
-std::optional<Chord> diatonicChord(const Scale& scale, std::int32_t degree, Stack stack);
+std::vector<DiatonicChord> diatonicChords(const Scale& scale, DiatonicChordType chordType);
+std::optional<Chord> diatonicChord(const Scale& scale, std::int32_t degree, DiatonicChordType chordType);
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, std::int32_t degree, const Catalogue& catalogue);
 
 /// A scale with fewer than seven notes gives the major or natural minor scale that holds it.
-Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue);
+Scale parentScaleOf(const Scale& scale, const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

@@ -55,14 +55,14 @@ TEST_CASE("a popup can line up with the right edge of its field", "[popup]")
     CHECK(popup.y == kUnderField);
 }
 
-TEST_CASE("a popup without room below opens above its field", "[popup]")
+TEST_CASE("a popup without space below opens above its field", "[popup]")
 {
     const auto low = fieldAt(600, 700);
     const auto popup = place(low, PopupEdge::Left);
     CHECK(popup.y + popup.height == low.y - Metrics::kFieldPopupGap);
 }
 
-TEST_CASE("a popup with room on neither side stays under its field", "[popup]")
+TEST_CASE("a popup with space on neither side stays under its field", "[popup]")
 {
     CHECK(place(kField, PopupEdge::Left, kWindow.height).y == kUnderField);
 }
@@ -105,37 +105,37 @@ TEST_CASE("an import message opens under the section panel", "[popup]")
     CHECK(popup.y == kPanel.y + kPanel.height + Metrics::kErrorPopupGap);
 }
 
-TEST_CASE("a notch starts near the left of a popup lined up with its field", "[popup]")
+TEST_CASE("an arrow starts near the left of a popup lined up with its field", "[popup]")
 {
-    CHECK(notchTowards(kField, placeError(kField), Metrics::kNotchWidth, Metrics::kNotchStart) ==
-          PopupNotch{.x = Metrics::kNotchStart, .pointsDown = false});
+    CHECK(arrowTowards(kField, placeError(kField), Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart) ==
+          PopupArrow{.x = Metrics::kPopupArrowStart, .pointsDown = false});
 }
 
-TEST_CASE("a notch points down from a popup above its field", "[popup]")
+TEST_CASE("an arrow points down from a popup above its field", "[popup]")
 {
     const auto low = fieldAt(600, 760);
-    CHECK(notchTowards(low, placeError(low), Metrics::kNotchWidth, Metrics::kNotchStart).pointsDown);
+    CHECK(arrowTowards(low, placeError(low), Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart).pointsDown);
 }
 
-TEST_CASE("a pushed-in popup has its notch under the middle of the field", "[popup]")
+TEST_CASE("a pushed-in popup has its arrow under the middle of the field", "[popup]")
 {
     const auto field = fieldAt(1100, 100);
     const auto popup = placeError(field);
-    const auto notch = notchTowards(field, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
-    CHECK(popup.x + notch.x + Metrics::kNotchWidth / 2 == field.x + kFieldWidth / 2);
+    const auto arrow = arrowTowards(field, popup, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
+    CHECK(popup.x + arrow.x + Metrics::kPopupArrowWidth / 2 == field.x + kFieldWidth / 2);
 }
 
-TEST_CASE("a notch stays clear of the popup's corners", "[popup]")
+TEST_CASE("an arrow stays clear of the popup's corners", "[popup]")
 {
     const auto edgeField = fieldAt(kWindow.width - kFieldWidth / 4, 100);
     const auto popup = placeError(edgeField);
-    const auto notch = notchTowards(edgeField, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
-    CHECK(notch.x + Metrics::kNotchWidth == popup.width - Metrics::kNotchStart);
+    const auto arrow = arrowTowards(edgeField, popup, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
+    CHECK(arrow.x + Metrics::kPopupArrowWidth == popup.width - Metrics::kPopupArrowStart);
 }
 
-TEST_CASE("a right-lined error popup has its notch under the field's middle", "[popup]")
+TEST_CASE("a right-lined error popup has its arrow under the field's middle", "[popup]")
 {
     const auto popup = placeError(kField, PopupEdge::Right);
-    const auto notch = notchTowards(kField, popup, Metrics::kNotchWidth, Metrics::kNotchStart);
-    CHECK(popup.x + notch.x + Metrics::kNotchWidth / 2 == kField.x + kFieldWidth / 2);
+    const auto arrow = arrowTowards(kField, popup, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
+    CHECK(popup.x + arrow.x + Metrics::kPopupArrowWidth / 2 == kField.x + kFieldWidth / 2);
 }

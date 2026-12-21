@@ -59,7 +59,7 @@ void FieldPopup::close()
 {
     exitModalState();
     setVisible(false);
-    giveFocusBack(focusBeforeOpening_);
+    restoreFocus(focusBeforeOpening_);
     if (onClose_)
     {
         onClose_();

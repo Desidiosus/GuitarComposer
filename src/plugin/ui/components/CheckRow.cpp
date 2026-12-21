@@ -16,22 +16,22 @@ CheckRow::CheckRow(const juce::String& label) : Button(label)
 
 std::int32_t CheckRow::boxStart() const
 {
-    return widthForFont(*this, Metrics::kCheckRowInset);
+    return scaledToFont(*this, Metrics::kCheckRowInset);
 }
 
 std::int32_t CheckRow::boxSide() const
 {
-    return widthForFont(*this, Metrics::kCheckBoxSize);
+    return scaledToFont(*this, Metrics::kCheckBoxSize);
 }
 
 std::int32_t CheckRow::labelStart() const
 {
-    return boxStart() + boxSide() + widthForFont(*this, Metrics::kCheckLabelGap);
+    return boxStart() + boxSide() + scaledToFont(*this, Metrics::kCheckLabelGap);
 }
 
 std::int32_t CheckRow::preferredWidth() const
 {
-    return labelStart() + textWidth(textFont(*this), getButtonText()) + widthForFont(*this, Metrics::kCheckRowInset);
+    return labelStart() + textWidth(textFont(*this), getButtonText()) + scaledToFont(*this, Metrics::kCheckRowInset);
 }
 
 void CheckRow::paintButton(juce::Graphics& g, const bool isMouseOver, bool)
@@ -61,7 +61,7 @@ void CheckRow::paintRow(juce::Graphics& g, const bool isMouseOver) const
         strokeInside(g, row, Metrics::kControlRadius, Metrics::kOutlineWidth);
     }
     paintBox(g, pixelGridOf(g, *this), isMouseOver);
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     g.setFont(textFont(*this));
     g.drawText(getButtonText(), getLocalBounds().withTrimmedLeft(labelStart()), juce::Justification::centredLeft, true);
 }
@@ -88,8 +88,8 @@ void CheckRow::paintBox(juce::Graphics& g, const PixelGrid& grid, const bool isM
         fillIcon(g, checkIcon(), box);
         return;
     }
-    paintCheckBoxWell(g, palette, box);
-    g.setColour(isMouseOver ? palette.parchment : palette.popupOutline);
+    paintSunkenCheckBox(g, palette, box);
+    g.setColour(isMouseOver ? palette.secondaryText : palette.popupOutline);
     strokeInside(g, box, Metrics::kCheckBoxRadius, edgeWidth);
 }
 

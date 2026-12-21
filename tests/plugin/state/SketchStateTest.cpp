@@ -90,19 +90,19 @@ TEST_CASE("a sketch with every field saves and loads back equal", "[sketch-state
         .name = "Verse",
         .role = SectionRole::PreChorus,
         .moods = {"dark", "calm"},
-        .meter = analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}},
-        .slots = {{.chord = shaped("Em", guitar::Shape{{0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBar},
+        .meter = theory::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}},
+        .slots = {{.chord = shaped("Em", guitar::Shape{{0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBarBeats},
                   slot("C/E", kHalfBar),
                   noChord(kHalfBar),
                   {.chord = shaped("Bm", guitar::Shape{{guitar::kMutedString, 2, 4, 4, 3, 2}}),
-                   .lengthBeats = kCommonTimeBar},
-                  slot("D", kCommonTimeBar)},
+                   .lengthBeats = kCommonTimeBarBeats},
+                  slot("D", kCommonTimeBarBeats)},
         .repeat = Repeat{.startSlot = 0,
                          .bodySlotCount = 2,
                          .passCount = kThreePasses,
                          .endings = {ending(1, {1, 2}), ending(2, {3})}}};
     const Sketch sketch{.scale = key(theory::Letter::E, theory::kNatural, "aeolian"),
-                        .sections = {verse, {.name = "Chorus", .slots = {slot("G", kCommonTimeBar)}}}};
+                        .sections = {verse, {.name = "Chorus", .slots = {slot("G", kCommonTimeBarBeats)}}}};
 
     CHECK(roundTrip(sketch) == sketch);
 }
@@ -166,7 +166,7 @@ TEST_CASE("every catalogue chord on every root loads back equal", "[sketch-state
                 const theory::Chord chord(root, quality.formula, bass);
                 const SketchChord saved{.midiNotes = guitar::blockVoicing(chord), .name = chord};
                 const auto sketch =
-                    oneSection({.name = "Verse", .slots = {{.chord = saved, .lengthBeats = kCommonTimeBar}}});
+                    oneSection({.name = "Verse", .slots = {{.chord = saved, .lengthBeats = kCommonTimeBarBeats}}});
                 CHECK(roundTrip(sketch) == sketch);
             }
         }
@@ -189,16 +189,16 @@ TEST_CASE("a chord without readable notes loads as no chord", "[sketch-state]")
 {
     for (const char* notes : {"", "abc", "128", "60 -1", "48 48 48 48 48 48 48 48 48", "64 60"})
     {
-        auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBar), slot("C", kHalfBar)}}));
+        auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar)}}));
         chordAt(tree, 1).setProperty(ids::sketch::kNotes, notes, nullptr);
 
-        CHECK(restored(tree).sections.front().slots == std::vector{slot("Em", kCommonTimeBar), noChord(kHalfBar)});
+        CHECK(restored(tree).sections.front().slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kHalfBar)});
     }
 }
 
 TEST_CASE("a name that disagrees with the notes is dropped", "[sketch-state]")
 {
-    const auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBar)}}));
+    const auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBarBeats)}}));
     chordNameAt(tree, 0).setProperty(ids::sketch::kRoot, "D", nullptr);
 
     CHECK(restored(tree).sections.front().slots.front().chord == unnamed("Em"));
@@ -208,18 +208,18 @@ TEST_CASE("a name that cannot be read is dropped and the chord kept", "[sketch-s
 {
     for (const auto& [id, value] : {std::pair{ids::sketch::kIntervals, ""}, std::pair{ids::sketch::kRoot, "H"}})
     {
-        auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBar)}}));
+        auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBarBeats)}}));
         chordNameAt(tree, 0).setProperty(id, value, nullptr);
 
         CHECK(restored(tree).sections.front().slots.front().chord == unnamed("Em"));
     }
 }
 
-TEST_CASE("a grip for another tuning loads with its chord", "[sketch-state]")
+TEST_CASE("a shape for another tuning loads with its chord", "[sketch-state]")
 {
     const auto sketch = oneSection(
         {.name = "Verse",
-         .slots = {{.chord = shaped("Em", guitar::Shape{{0, 0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBar}}});
+         .slots = {{.chord = shaped("Em", guitar::Shape{{0, 0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBarBeats}}});
 
     CHECK(roundTrip(sketch) == sketch);
 }
@@ -227,20 +227,21 @@ TEST_CASE("a grip for another tuning loads with its chord", "[sketch-state]")
 TEST_CASE("an unreadable shape is dropped and the chord kept", "[sketch-state]")
 {
     const auto tree = sketchTree(oneSection(
-        {.slots = {{.chord = shaped("Em", guitar::Shape{{0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBar}}}));
+        {.slots = {{.chord = shaped("Em", guitar::Shape{{0, 2, 2, 0, 0, 0}}), .lengthBeats = kCommonTimeBarBeats}}}));
     chordAt(tree, 0).setProperty(ids::sketch::kShape, "02?000", nullptr);
 
-    CHECK(restored(tree).sections.front().slots == std::vector{slot("Em", kCommonTimeBar)});
+    CHECK(restored(tree).sections.front().slots == std::vector{slot("Em", kCommonTimeBarBeats)});
 }
 
 TEST_CASE("a slot with a bad length is dropped", "[sketch-state]")
 {
     for (const char* length : {"0", "-1", "inf", "nan", "abc", "", "257", "1e12"})
     {
-        auto tree = sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBar), slot("C", kCommonTimeBar)}}));
+        auto tree =
+            sketchTree(oneSection({.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)}}));
         slotAt(tree, 0).setProperty(ids::sketch::kLength, length, nullptr);
 
-        CHECK(restored(tree).sections.front().slots == std::vector{slot("C", kCommonTimeBar)});
+        CHECK(restored(tree).sections.front().slots == std::vector{slot("C", kCommonTimeBarBeats)});
     }
 }
 
@@ -275,7 +276,7 @@ TEST_CASE("a repeat that does not fit its section is dropped", "[sketch-state]")
 
 TEST_CASE("a bad or too late section meter is dropped", "[sketch-state]")
 {
-    const Section section{.meter = analysis::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}}};
+    const Section section{.meter = theory::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}}};
     for (const auto& [id, value] : {std::pair<juce::Identifier, juce::var>{ids::sketch::kNumerator, 0},
                                     std::pair<juce::Identifier, juce::var>{ids::sketch::kStart, "1e9"}})
     {
@@ -331,7 +332,7 @@ TEST_CASE("a sketch with no readable sections gets one empty section", "[sketch-
 
 TEST_CASE("loading keeps the first 64 sections and the first 64 slots of each", "[sketch-state]")
 {
-    const Section full{.name = "Verse", .slots = std::vector(kMaxSlotsPerSection + 1, slot("Em", kCommonTimeBar))};
+    const Section full{.name = "Verse", .slots = std::vector(kMaxSlotsPerSection + 1, slot("Em", kCommonTimeBarBeats))};
     const auto tree = sketchTree(Sketch{.sections = std::vector(kMaxSections + 1, full)});
 
     const auto [scale, sections] = restored(tree);
@@ -340,7 +341,7 @@ TEST_CASE("loading keeps the first 64 sections and the first 64 slots of each", 
     CHECK(sections.back().slots.size() == kMaxSlotsPerSection);
 }
 
-TEST_CASE("a saved name longer than the limit loads cut", "[sketch-state]")
+TEST_CASE("a saved name longer than the limit loads truncated", "[sketch-state]")
 {
     auto tree = sketchTree(oneSection({.name = "Verse"}));
     firstSection(tree).setProperty(ids::sketch::kName, juce::String(std::string(kMaxSectionNameLength + 5, 'a')),

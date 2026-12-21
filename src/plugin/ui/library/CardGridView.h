@@ -46,14 +46,14 @@ class CardGridView final : public juce::Component
         bool operator==(const Target&) const = default;
     };
 
-    struct SectionRuns
+    struct CardGroups
     {
         std::vector<std::size_t> sizes;
         std::vector<juce::String> headings;
     };
 
     [[nodiscard]] bool showsNoMatch() const;
-    [[nodiscard]] static SectionRuns sectionRuns(const std::vector<guitar::LibraryCard>& cards, bool bySection);
+    [[nodiscard]] static CardGroups cardGroups(const std::vector<guitar::LibraryCard>& cards, bool byCategory);
     [[nodiscard]] std::int32_t tallestCardHeight(std::int32_t cardWidth) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
     void setHovered(const std::optional<Target>& target);
@@ -66,7 +66,7 @@ class CardGridView final : public juce::Component
 
     Callbacks callbacks_;
     std::vector<guitar::LibraryCard> cards_;
-    SectionRuns sections_;
+    CardGroups groups_;
     bool mirrored_ = false;
     bool waitingForCards_ = false;
     CardGrid grid_;

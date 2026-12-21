@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 
-#include "engine/analysis/Beats.h"
+#include "engine/theory/time/Beats.h"
 
 #include <algorithm>
 #include <bit>
@@ -10,7 +10,7 @@
 #include <functional>
 #include <span>
 
-namespace guitarcomposer::analysis
+namespace guitarcomposer::theory
 {
 namespace
 {
@@ -97,4 +97,4 @@ double barLengthBeats(const TimeSignature& signature)
     return beatLength(signature) * signature.numerator;
 }
 
-} // namespace guitarcomposer::analysis
+} // namespace guitarcomposer::theory

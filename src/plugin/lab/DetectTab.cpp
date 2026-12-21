@@ -2,8 +2,8 @@
 #include "plugin/lab/DetectTab.h"
 
 #include "engine/analysis/ChordGrouping.h"
-#include "engine/analysis/Meter.h"
 #include "engine/guitar/Voicing.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/lab/Voicing.h"
@@ -29,7 +29,7 @@ constexpr std::int32_t kLengthWidth = 9;
 // Rounding would print a beat just short of the next one as that beat's start, such as 1.5.00 in 4/4.
 constexpr double kHundredthsNudge = 1e-6;
 
-std::string positionText(const analysis::BarPosition position)
+std::string positionText(const theory::BarPosition position)
 {
     const auto hundredths = static_cast<std::int64_t>(std::floor(position.beatInBar * kHundredths + kHundredthsNudge));
     return std::format("{}.{}.{:02}", position.bar, hundredths / kHundredths, hundredths % kHundredths);
@@ -46,7 +46,7 @@ std::string beatsText(const double beats)
     return text;
 }
 
-std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const analysis::Meter& meter,
+std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const theory::Meter& meter,
                        const std::vector<std::size_t>& unplaced)
 {
     std::string text = padded("Start", kPositionWidth) + padded("Beats", kLengthWidth) + "Chord\n";
@@ -54,7 +54,7 @@ std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const
     for (const auto& [start, length, name, notes] : chords)
     {
         names.push_back(name.text);
-        text += padded(positionText(analysis::barPosition(meter, start)), kPositionWidth) +
+        text += padded(positionText(theory::barPosition(meter, start)), kPositionWidth) +
                 padded(beatsText(length), kLengthWidth) + name.text + "\n";
     }
     return text + "\n" + noPositionLine("", names, unplaced);

@@ -58,7 +58,8 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
     std::ranges::set_difference(quality.formula, chord.formula(), std::back_inserter(missing));
     const auto omissible = [&](const Interval interval)
     {
-        return std::ranges::contains(kOmissibleNumbers, interval.number()) && lacksToneNumber(chord, interval.number());
+        return std::ranges::contains(kOmissibleIntervalNumbers, interval.number()) &&
+               lacksToneNumber(chord, interval.number());
     };
     if (missing.empty() || !std::ranges::all_of(missing, omissible))
     {
@@ -70,7 +71,7 @@ std::optional<std::vector<Interval>> omittedTones(const ChordQuality& quality, c
 std::string omissionText(const std::vector<Interval>& omitted)
 {
     std::string text;
-    for (const std::int32_t number : kOmissibleNumbers)
+    for (const std::int32_t number : kOmissibleIntervalNumbers)
     {
         if (std::ranges::contains(omitted, number, &Interval::number))
         {
@@ -116,13 +117,13 @@ class FormulaSuffixWriter
 {
   public:
     FormulaSuffixWriter(const Chord& chord, const DisplayOptions& options)
-        : rest_(chord.formula().begin() + 1, chord.formula().end()), options_(options)
+        : unwritten_(chord.formula().begin() + 1, chord.formula().end()), options_(options)
     {
     }
 
     std::string write()
     {
-        if (take(kDiminishedSeventh))
+        if (removeIfPresent(kDiminishedSeventh))
         {
             writeDiminishedSeventh();
         }
@@ -137,20 +138,20 @@ class FormulaSuffixWriter
     }
 
   private:
-    bool take(const Interval interval) { return std::erase(rest_, interval) > 0; }
+    bool removeIfPresent(const Interval interval) { return std::erase(unwritten_, interval) > 0; }
 
     void writeDiminishedSeventh()
     {
         suffix_ += "dim7";
-        if (!take(kMinorThird))
+        if (!removeIfPresent(kMinorThird))
         {
             omissions_ += "no3";
         }
-        if (!take(kDiminishedFifth))
+        if (!removeIfPresent(kDiminishedFifth))
         {
             omissions_ += "no5";
         }
-        if (take(kAugmentedFifth))
+        if (removeIfPresent(kAugmentedFifth))
         {
             suffix_ += kAugmentedFifth.token(options_.accidentals);
         }
@@ -158,11 +159,11 @@ class FormulaSuffixWriter
 
     void writeSeventh()
     {
-        if (take(kMinorSeventh))
+        if (removeIfPresent(kMinorSeventh))
         {
             suffix_ += '7';
         }
-        else if (take(kMajorSeventh))
+        else if (removeIfPresent(kMajorSeventh))
         {
             suffix_ += majorSeventhMark(options_.symbolStyle);
             suffix_ += '7';
@@ -171,15 +172,15 @@ class FormulaSuffixWriter
 
     void writeThird()
     {
-        if (take(kMajorThird) || take(kMinorThird))
+        if (removeIfPresent(kMajorThird) || removeIfPresent(kMinorThird))
         {
             return;
         }
-        if (take(kPerfectFourth))
+        if (removeIfPresent(kPerfectFourth))
         {
             suffix_ += "sus4";
         }
-        else if (take(kMajorSecond))
+        else if (removeIfPresent(kMajorSecond))
         {
             suffix_ += "sus2";
         }
@@ -191,14 +192,14 @@ class FormulaSuffixWriter
 
     void writeFifth()
     {
-        if (take(kPerfectFifth))
+        if (removeIfPresent(kPerfectFifth))
         {
             return;
         }
         bool altered = false;
         for (const Interval fifth : {kDiminishedFifth, kAugmentedFifth})
         {
-            if (take(fifth))
+            if (removeIfPresent(fifth))
             {
                 suffix_ += fifth.token(options_.accidentals);
                 altered = true;
@@ -212,13 +213,13 @@ class FormulaSuffixWriter
 
     void writeAdditions()
     {
-        for (const auto& interval : rest_)
+        for (const auto& interval : unwritten_)
         {
             suffix_ += "add" + interval.token(options_.accidentals);
         }
     }
 
-    std::vector<Interval> rest_;
+    std::vector<Interval> unwritten_;
     const DisplayOptions& options_;
     std::string suffix_;
     std::string omissions_;

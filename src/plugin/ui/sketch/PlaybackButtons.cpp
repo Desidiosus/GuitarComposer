@@ -44,7 +44,7 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
     showPlayStop();
     addAndMakeVisible(playStop_);
     addAndMakeVisible(loop_);
-    leaveFocusAlone(*this, TabStop::Keep);
+    disableClickFocus(*this, TabStop::Keep);
 }
 
 void PlaybackButtons::setCanPlay(const bool canPlay)

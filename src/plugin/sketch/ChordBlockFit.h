@@ -26,12 +26,12 @@ struct BlockPaddings
 
 float blockSidePadding(float blockWidth, float beatWidth, const BlockPaddings& paddings);
 
-struct NameRoom
+struct BlockSizes
 {
     float blockWidth = 0.0f;
     float sidePadding = 0.0f;
-    float turnedLength = 0.0f;
-    /// A turned name on a block narrower than this takes the small size.
+    float rotatedLength = 0.0f;
+    /// A rotated name on a block narrower than this takes the small size.
     float narrowWidth = 0.0f;
     /// A block narrower than this has no name.
     float nameMinWidth = 0.0f;
@@ -48,14 +48,14 @@ struct BlockTextWidths
 struct NameFit
 {
     NameSize size = NameSize::Large;
-    bool turned = false;
-    bool cut = false;
+    bool rotated = false;
+    bool truncated = false;
     bool numeral = false;
 
     bool operator==(const NameFit&) const = default;
 };
 
-std::optional<NameFit> fitName(const NameRoom& room, const BlockTextWidths& widths);
+std::optional<NameFit> fitName(const BlockSizes& sizes, const BlockTextWidths& widths);
 
 float blockCornerRadius(float blockWidth, float maxRadius);
 bool hasRingOutside(float blockWidth, float narrowWidth);

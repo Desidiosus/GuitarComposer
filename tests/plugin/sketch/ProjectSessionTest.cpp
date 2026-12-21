@@ -46,27 +46,27 @@ void renameSectionAt(ProjectSession& session, const std::size_t index)
 
 } // namespace
 
-TEST_CASE("deleting the open section opens the one to its left", "[project-session]")
+TEST_CASE("deleting the current section opens the one to its left", "[project-session]")
 {
     auto session = sessionWithSections(3);
     session.open(idAt(session, 2));
 
     deleteSectionAt(session, 2);
 
-    CHECK(session.openSection() == idAt(session, 1));
+    CHECK(session.currentSectionId() == idAt(session, 1));
 }
 
-TEST_CASE("deleting the open first section opens the new first", "[project-session]")
+TEST_CASE("deleting the current first section opens the new first", "[project-session]")
 {
     auto session = sessionWithSections(3);
     const auto second = idAt(session, 1);
 
     deleteSectionAt(session, 0);
 
-    CHECK(session.openSection() == second);
+    CHECK(session.currentSectionId() == second);
 }
 
-TEST_CASE("deleting another section keeps the open one", "[project-session]")
+TEST_CASE("deleting another section keeps the current one", "[project-session]")
 {
     auto session = sessionWithSections(3);
     const auto open = idAt(session, 2);
@@ -74,7 +74,7 @@ TEST_CASE("deleting another section keeps the open one", "[project-session]")
 
     deleteSectionAt(session, 0);
 
-    CHECK(session.openSection() == open);
+    CHECK(session.currentSectionId() == open);
 }
 
 TEST_CASE("undo opens the section it changed", "[project-session]")
@@ -84,19 +84,19 @@ TEST_CASE("undo opens the section it changed", "[project-session]")
     session.open(idAt(session, 0));
 
     CHECK(session.undo());
-    CHECK(session.openSection() == idAt(session, 2));
+    CHECK(session.currentSectionId() == idAt(session, 2));
 }
 
-TEST_CASE("undoing an added open section opens the one to its left", "[project-session]")
+TEST_CASE("undoing an added current section opens the one to its left", "[project-session]")
 {
     auto session = sessionWithSections(3);
     session.open(idAt(session, 2));
 
     CHECK(session.undo());
-    CHECK(session.openSection() == idAt(session, 1));
+    CHECK(session.currentSectionId() == idAt(session, 1));
 }
 
-TEST_CASE("redoing a delete of the open section opens the one to its left", "[project-session]")
+TEST_CASE("redoing a delete of the current section opens the one to its left", "[project-session]")
 {
     auto session = sessionWithSections(3);
     deleteSectionAt(session, 1);
@@ -104,10 +104,10 @@ TEST_CASE("redoing a delete of the open section opens the one to its left", "[pr
     session.open(idAt(session, 1));
 
     CHECK(session.redo());
-    CHECK(session.openSection() == idAt(session, 0));
+    CHECK(session.currentSectionId() == idAt(session, 0));
 }
 
-TEST_CASE("redoing a delete of the open first section opens the new first", "[project-session]")
+TEST_CASE("redoing a delete of the current first section opens the new first", "[project-session]")
 {
     auto session = sessionWithSections(2);
     const auto second = idAt(session, 1);
@@ -116,10 +116,10 @@ TEST_CASE("redoing a delete of the open first section opens the new first", "[pr
     session.open(idAt(session, 0));
 
     CHECK(session.redo());
-    CHECK(session.openSection() == second);
+    CHECK(session.currentSectionId() == second);
 }
 
-TEST_CASE("undo that changed no section keeps the open one", "[project-session]")
+TEST_CASE("undo that changed no section keeps the current one", "[project-session]")
 {
     auto session = sessionWithSections(2);
     session.edit(kStep, [](Sketch& sketch) { sketch.scale = key(theory::Letter::E, theory::kNatural, "aeolian"); });
@@ -127,34 +127,34 @@ TEST_CASE("undo that changed no section keeps the open one", "[project-session]"
     session.open(open);
 
     CHECK(session.undo());
-    CHECK(session.openSection() == open);
+    CHECK(session.currentSectionId() == open);
 }
 
-TEST_CASE("loading a sketch without the saved open section opens the first", "[project-session]")
+TEST_CASE("loading a sketch without the saved current section opens the first", "[project-session]")
 {
     ProjectSession session;
     const auto loaded = sessionWithSections(2).sketch();
 
     session.reset(loaded, newSectionId());
 
-    CHECK(session.openSection() == loaded.sections.front().id);
+    CHECK(session.currentSectionId() == loaded.sections.front().id);
 }
 
-TEST_CASE("loading a sketch keeps the saved open section", "[project-session]")
+TEST_CASE("loading a sketch keeps the saved current section", "[project-session]")
 {
     ProjectSession session;
     const auto loaded = sessionWithSections(2).sketch();
 
     session.reset(loaded, loaded.sections[1].id);
 
-    CHECK(session.openSection() == loaded.sections[1].id);
+    CHECK(session.currentSectionId() == loaded.sections[1].id);
 }
 
-TEST_CASE("opening an unknown section keeps the open one", "[project-session]")
+TEST_CASE("opening an unknown section keeps the current one", "[project-session]")
 {
     auto session = sessionWithSections(2);
-    const auto open = session.openSection();
+    const auto open = session.currentSectionId();
 
     CHECK_FALSE(session.open(newSectionId()));
-    CHECK(session.openSection() == open);
+    CHECK(session.currentSectionId() == open);
 }

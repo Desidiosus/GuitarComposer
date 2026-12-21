@@ -42,7 +42,7 @@ class DetectTab final : public LabTab, public juce::FileDragAndDropTarget
         std::shared_ptr<const MidiFileContents> contents;
         std::optional<std::size_t> track;
         theory::DisplayOptions options;
-        guitar::Setup setup;
+        guitar::VoicingSetup setup;
 
         bool operator==(const Request&) const = default;
     };

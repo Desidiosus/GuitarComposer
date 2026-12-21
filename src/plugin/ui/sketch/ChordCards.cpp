@@ -21,7 +21,7 @@ namespace
 
 constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kDragThreshold = 4;
-constexpr auto kLiftedChipMargin = static_cast<std::int32_t>(Metrics::kLiftedEdgeWidth);
+constexpr auto kDragImageMargin = static_cast<std::int32_t>(Metrics::kDragBorderWidth);
 
 void paintChipFill(juce::Graphics& g, const ChordColours& colours, const juce::Rectangle<float> area,
                    const bool isMouseOver)
@@ -78,9 +78,9 @@ class ChordCards::Card final : public Component
             container != nullptr && !container->isDragAndDropActive())
         {
             const auto offsetFromMouse =
-                -(event.getMouseDownPosition() + juce::Point(kLiftedChipMargin, kLiftedChipMargin));
+                -(event.getMouseDownPosition() + juce::Point(kDragImageMargin, kDragImageMargin));
             // Start the drag before dragStarted, which may commit typing and change the cards.
-            container->startDragging(kScaleChipDragDescription, this, liftedImage(), false, &offsetFromMouse);
+            container->startDragging(kScaleChipDragDescription, this, dragImage(), false, &offsetFromMouse);
             if (cards_.callbacks_.dragStarted)
             {
                 cards_.callbacks_.dragStarted(chip());
@@ -98,11 +98,11 @@ class ChordCards::Card final : public Component
         const auto colours = chordColours(paletteOf(*this), chip().fit);
         paintChipFill(g, colours, getLocalBounds().toFloat(), hovered);
 
-        auto text = getLocalBounds().reduced(widthForFont(*this, Metrics::kScaleChipSidePadding),
-                                             widthForFont(*this, Metrics::kScaleChipTopPadding));
-        const auto nameArea = text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNameHeight));
-        text.removeFromTop(widthForFont(*this, Metrics::kScaleChipNumeralGap));
-        const auto numeralArea = text.withHeight(widthForFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
+        auto text = getLocalBounds().reduced(scaledToFont(*this, Metrics::kScaleChipSidePadding),
+                                             scaledToFont(*this, Metrics::kScaleChipTopPadding));
+        const auto nameArea = text.removeFromTop(scaledToFont(*this, Metrics::kScaleChipNameHeight));
+        text.removeFromTop(scaledToFont(*this, Metrics::kScaleChipNumeralGap));
+        const auto numeralArea = text.withHeight(scaledToFont(*this, Metrics::kScaleChipNumeralHeight)).toFloat();
         g.setColour(colours.name);
         g.setFont(chordNameFont(*this));
         g.drawText(name_, nameArea, juce::Justification::centredLeft, true);
@@ -110,18 +110,18 @@ class ChordCards::Card final : public Component
         numeral_.paint(g, numeralArea, juce::Justification::centredLeft);
     }
 
-    [[nodiscard]] juce::ScaledImage liftedImage() const
+    [[nodiscard]] juce::ScaledImage dragImage() const
     {
         const auto scale = getApproximateScaleFactorForComponent(this);
-        const auto area = getLocalBounds().expanded(kLiftedChipMargin);
+        const auto area = getLocalBounds().expanded(kDragImageMargin);
         juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(area.getWidth()) * scale),
                           juce::roundToInt(static_cast<float>(area.getHeight()) * scale), true);
         juce::Graphics g(image);
-        g.addTransform(juce::AffineTransform::translation(static_cast<float>(kLiftedChipMargin),
-                                                          static_cast<float>(kLiftedChipMargin))
+        g.addTransform(juce::AffineTransform::translation(static_cast<float>(kDragImageMargin),
+                                                          static_cast<float>(kDragImageMargin))
                            .scaled(scale));
-        fillLiftedEdge(g, paletteOf(*this), getLocalBounds().toFloat(), Metrics::kControlRadius,
-                       Metrics::kLiftedEdgeWidth);
+        fillDragBorder(g, paletteOf(*this), getLocalBounds().toFloat(), Metrics::kControlRadius,
+                       Metrics::kDragBorderWidth);
         paintChip(g, false);
         return {image, scale};
     }
@@ -141,7 +141,8 @@ class ChordCards::Card final : public Component
     ShapedNumeral numeral_;
 };
 
-ChordCards::ChordCards(Callbacks callbacks, const std::size_t slots) : callbacks_(std::move(callbacks)), slots_(slots)
+ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns)
+    : callbacks_(std::move(callbacks)), columns_(columns)
 {
     setInterceptsMouseClicks(false, true);
 }
@@ -163,12 +164,12 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
     }
     for (std::size_t index = 0; index < cards_.size(); ++index)
     {
-        const bool shown = index < chips_.size();
-        if (shown)
+        const bool visible = index < chips_.size();
+        if (visible)
         {
             cards_[index]->showChip();
         }
-        cards_[index]->setVisible(shown);
+        cards_[index]->setVisible(visible);
     }
     resized();
 }
@@ -177,7 +178,7 @@ void ChordCards::resized()
 {
     const auto area = getLocalBounds();
     const auto spans =
-        layoutChipRow(chips_.size(), slots_, area.getWidth(), widthForFont(*this, Metrics::kScaleChipGap));
+        layoutChipRow(chips_.size(), columns_, area.getWidth(), scaledToFont(*this, Metrics::kScaleChipGap));
     for (const auto& [card, span] : std::views::zip(cards_, spans))
     {
         card->setBounds(area.withX(span.left).withWidth(span.width));

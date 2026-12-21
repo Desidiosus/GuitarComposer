@@ -18,7 +18,7 @@ class StatusBar final : public juce::Component, juce::Timer
     void timerCallback() override;
 
   private:
-    Hint shown_;
+    Hint displayedHint_;
 };
 
 } // namespace guitarcomposer::plugin

@@ -64,7 +64,7 @@ juce::Path iconPath(const char* svgData, const std::int32_t size)
     return path;
 }
 
-const juce::Path& blockIcon()
+const juce::Path& notAllowedIcon()
 {
     static const auto kIcon = iconPath(BinaryData::block_svg, BinaryData::block_svgSize);
     return kIcon;
@@ -130,13 +130,12 @@ void fillSwatch(const juce::Graphics& g, const juce::Rectangle<float> area)
 
 juce::Path topRoundedEdge(const juce::Rectangle<float> area)
 {
-    constexpr float kRadius = Metrics::kCornerRadius;
     juce::Path edge;
     edge.startNewSubPath(area.getBottomLeft());
-    edge.lineTo(area.getX(), area.getY() + kRadius);
-    edge.quadraticTo(area.getTopLeft(), {area.getX() + kRadius, area.getY()});
-    edge.lineTo(area.getRight() - kRadius, area.getY());
-    edge.quadraticTo(area.getTopRight(), {area.getRight(), area.getY() + kRadius});
+    edge.lineTo(area.getX(), area.getY() + Metrics::kCornerRadius);
+    edge.quadraticTo(area.getTopLeft(), {area.getX() + Metrics::kCornerRadius, area.getY()});
+    edge.lineTo(area.getRight() - Metrics::kCornerRadius, area.getY());
+    edge.quadraticTo(area.getTopRight(), {area.getRight(), area.getY() + Metrics::kCornerRadius});
     edge.lineTo(area.getBottomRight());
     return edge;
 }
@@ -150,9 +149,9 @@ void strokeInside(const juce::Graphics& g, const juce::Rectangle<float> area, co
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> shape,
                          const float cornerRadius)
 {
-    constexpr float kOffset = Metrics::kFocusRingGap + Metrics::kOutlineWidth / 2;
+    constexpr float kRingCentreOutset = Metrics::kFocusRingGap + Metrics::kOutlineWidth / 2;
     g.setColour(palette.focus);
-    g.drawRoundedRectangle(shape.expanded(kOffset), cornerRadius + kOffset, Metrics::kOutlineWidth);
+    g.drawRoundedRectangle(shape.expanded(kRingCentreOutset), cornerRadius + kRingCentreOutset, Metrics::kOutlineWidth);
 }
 
 void strokeDashed(const juce::Graphics& g, const juce::Path& path, const float lineWidth)
@@ -167,7 +166,7 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
                   const bool isMouseOver)
 {
     const auto& palette = paletteOf(button);
-    g.setColour(button.isFrontTab() || isMouseOver ? palette.bone : palette.parchment);
+    g.setColour(button.isFrontTab() || isMouseOver ? palette.text : palette.secondaryText);
     g.setFont(textFont(button));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
 }
@@ -193,7 +192,7 @@ juce::PopupMenu themedMenu(const juce::Component& owner)
     return menu;
 }
 
-void showMenuHeldBy(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen)
+void showButtonMenu(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> chosen)
 {
     button.setToggleState(true, juce::dontSendNotification);
     menu.showMenuAsync(
@@ -228,7 +227,7 @@ bool isDragAndDropActiveIn(juce::Component& component)
     return container != nullptr && container->isDragAndDropActive();
 }
 
-void leaveFocusAlone(juce::Component& component, const TabStop tabStop)
+void disableClickFocus(juce::Component& component, const TabStop tabStop)
 {
     if (tabStop == TabStop::Remove)
     {
@@ -237,11 +236,11 @@ void leaveFocusAlone(juce::Component& component, const TabStop tabStop)
     component.setMouseClickGrabsKeyboardFocus(false);
     for (auto* child : component.getChildren())
     {
-        leaveFocusAlone(*child, tabStop);
+        disableClickFocus(*child, tabStop);
     }
 }
 
-void giveFocusBack(juce::Component* const component)
+void restoreFocus(juce::Component* const component)
 {
     if (component != nullptr && component->isShowing())
     {
@@ -262,7 +261,7 @@ void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path&
 
 void paintPopupBody(juce::Graphics& g, const Palette& palette, const juce::Path& body, const juce::Colour outline)
 {
-    g.setColour(palette.barBottom);
+    g.setColour(palette.surfaceBottom);
     g.fillPath(body);
     g.setColour(outline);
     g.strokePath(body, juce::PathStrokeType(Metrics::kOutlineWidth));
@@ -290,7 +289,7 @@ void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::
 void drawTitle(juce::Graphics& g, const juce::Component& component, const juce::String& title,
                const juce::Rectangle<std::int32_t> area)
 {
-    g.setColour(paletteOf(component).bone);
+    g.setColour(paletteOf(component).text);
     g.setFont(titleFont(component));
     g.drawText(title, area, juce::Justification::centredLeft, false);
 }
@@ -335,14 +334,14 @@ juce::Font smallBoldFont(const juce::Component& component)
     return scaledFont(component, Metrics::kSmallFontSize, FontWeight::Bold);
 }
 
-std::int32_t widthForFont(const juce::Component& component, const std::int32_t width)
+std::int32_t scaledToFont(const juce::Component& component, const std::int32_t width)
 {
     return scaledPixels(static_cast<float>(width), fontScaleOf(component));
 }
 
 float scaledLength(const juce::Component& component, const std::int32_t pixels)
 {
-    return static_cast<float>(widthForFont(component, pixels));
+    return static_cast<float>(scaledToFont(component, pixels));
 }
 
 PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)
@@ -351,7 +350,7 @@ PixelGrid pixelGridOf(const juce::Graphics& g, const juce::Component& component)
     return {.scale = g.getInternalContext().getPhysicalPixelScaleFactor(), .originX = origin.x, .originY = origin.y};
 }
 
-juce::Rectangle<float> onPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
+juce::Rectangle<float> snappedToPixels(const PixelGrid& pixels, const juce::Rectangle<float> area)
 {
     return juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
                                                       pixels.x(area.getRight()), pixels.y(area.getBottom()));

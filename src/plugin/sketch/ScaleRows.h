@@ -21,8 +21,8 @@ struct ScaleRow
     double brightness = 0.0;
 };
 
-/// The rows come in theory::findScales() order for \p material.
-std::vector<ScaleRow> scaleRows(const theory::ScaleMaterial& material, const theory::ScaleFilters& filters,
+/// The rows come in theory::findScales() order for \p input.
+std::vector<ScaleRow> scaleRows(const theory::ScaleInput& input, const theory::ScaleFilters& filters,
                                 const theory::Catalogue& catalogue);
 
 } // namespace guitarcomposer::plugin

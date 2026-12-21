@@ -21,8 +21,8 @@ namespace
 
 juce::LookAndFeel_V4::ColourScheme schemeFor(const Palette& palette)
 {
-    return {palette.rosewood, palette.panel,      palette.panel,    palette.outline, palette.bone,
-            palette.choiceOn, palette.onChoiceOn, palette.choiceOn, palette.bone};
+    return {palette.background, palette.panel,      palette.panel,    palette.outline, palette.text,
+            palette.choiceOn,   palette.onChoiceOn, palette.choiceOn, palette.text};
 }
 
 constexpr std::size_t kFontWeightCount = std::to_underlying(FontWeight::Bold) + 1;
@@ -125,7 +125,7 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
 
 std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider&)
 {
-    return Metrics::kRangeThumbRadius + Metrics::kFocusRingReach;
+    return Metrics::kRangeThumbRadius + Metrics::kFocusRingOutset;
 }
 
 void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
@@ -136,14 +136,14 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
     const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
                                        static_cast<float>(height))
                            .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
-    paintSunkenTrack(g, *current_, track, current_->well);
+    paintSunkenTrack(g, *current_, track, current_->sunken);
     g.setColour(current_->choiceOn);
     g.fillRoundedRectangle(track.withLeft(minSliderPos).withRight(maxSliderPos), track.getHeight() / 2);
     constexpr float kThumbSize = 2.0f * Metrics::kRangeThumbRadius;
     for (const float position : {minSliderPos, maxSliderPos})
     {
         const auto thumb = juce::Rectangle(kThumbSize, kThumbSize).withCentre({position, track.getCentreY()});
-        paintRaisedKnob(g, *current_, thumb, current_->bone);
+        paintRaisedKnob(g, *current_, thumb, current_->text);
         if (slider.hasKeyboardFocus(false))
         {
             drawFocusRingAround(g, *current_, thumb, kThumbSize / 2);
@@ -191,7 +191,7 @@ void ThemedLookAndFeel::positionComboBoxText(juce::ComboBox& box, juce::Label& l
 void ThemedLookAndFeel::fillTextEditorBackground(juce::Graphics& g, const std::int32_t width, const std::int32_t height,
                                                  juce::TextEditor&)
 {
-    fieldLook().paintWell(g, juce::Rectangle(width, height).toFloat());
+    fieldLook().paintSunkenArea(g, juce::Rectangle(width, height).toFloat());
 }
 
 void ThemedLookAndFeel::drawTextEditorOutline(juce::Graphics& g, const std::int32_t width, const std::int32_t height,
@@ -230,13 +230,13 @@ void ThemedLookAndFeel::drawPopupMenuItemWithOptions(juce::Graphics& g, const ju
                                                      const bool isHighlighted, const juce::PopupMenu::Item& item,
                                                      const juce::PopupMenu::Options& options)
 {
-    const auto tile = area.reduced(Metrics::kMenuInset, 0);
+    const auto rowArea = area.reduced(Metrics::kMenuInset, 0);
     if (item.isSeparator)
     {
-        menuLook().paintSeparator(g, tile);
+        menuLook().paintSeparator(g, rowArea);
         return;
     }
-    menuLook().paintRow(g, tile,
+    menuLook().paintRow(g, rowArea,
                         {.text = item.text,
                          .shortcut = item.shortcutKeyDescription,
                          .hasTickColumn = isValueList(options),
@@ -280,7 +280,7 @@ void ThemedLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
 
 std::int32_t ThemedLookAndFeel::getTabButtonBestWidth(juce::TabBarButton& button, std::int32_t)
 {
-    return textWidth(controlFont(), button.getButtonText()) + 2 * widthForFont(button, Metrics::kTabPadding);
+    return textWidth(controlFont(), button.getButtonText()) + 2 * scaledToFont(button, Metrics::kTabPadding);
 }
 
 void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g, const bool isMouseOver, bool)
@@ -289,7 +289,7 @@ void ThemedLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
     drawTabLabel(g, button, area, isMouseOver);
     if (button.isFrontTab())
     {
-        g.setColour(current_->amber);
+        g.setColour(current_->accent);
         g.fillRect(area.withTop(area.getBottom() - Metrics::kTabUnderlineHeight));
     }
 }
@@ -304,14 +304,14 @@ void ThemedLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar& bar, c
                                       const bool isVertical, const std::int32_t thumbStart,
                                       const std::int32_t thumbSize, const bool isMouseOver, const bool isMouseDown)
 {
-    const auto thickness = widthForFont(bar, Metrics::kScrollThumbThickness);
+    const auto thickness = scaledToFont(bar, Metrics::kScrollThumbThickness);
     const auto band = isVertical ? width : height;
     const auto across = (band - thickness) / 2;
     const auto thumb = isVertical ? juce::Rectangle(x + across, thumbStart, thickness, thumbSize)
                                   : juce::Rectangle(thumbStart, y + across, thumbSize, thickness);
-    const auto snapped = onPixels(pixelGridOf(g, bar), thumb.toFloat());
+    const auto snapped = snappedToPixels(pixelGridOf(g, bar), thumb.toFloat());
     const auto rest = bar.findColour(juce::ScrollBar::thumbColourId);
-    g.setColour(isMouseOver || isMouseDown ? rest.interpolatedWith(current_->bone, 0.5f) : rest);
+    g.setColour(isMouseOver || isMouseDown ? rest.interpolatedWith(current_->text, 0.5f) : rest);
     g.fillRoundedRectangle(snapped, std::min(snapped.getWidth(), snapped.getHeight()) / 2.0f);
 }
 

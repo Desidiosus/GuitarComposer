@@ -38,14 +38,14 @@ constexpr std::int32_t kPlayGap = 4;
 constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
 
-juce::String colourText(const ScaleColour colour)
+juce::String chordTypeText(const ScaleChordType chordType)
 {
-    return textOf(colourName(colour));
+    return textOf(chordTypeName(chordType));
 }
 
-juce::String noChipsText(const ScaleColour colour)
+juce::String noChipsText(const ScaleChordType chordType)
 {
-    return "This scale has no " + colourText(colour) + ".";
+    return "This scale has no " + chordTypeText(chordType) + ".";
 }
 
 const char* labelTextOf(const ScaleBar::Model& model)
@@ -62,17 +62,17 @@ const char* hintTextOf(const ScaleBar::Model& model)
     return model.detected ? kDetectedHint : kPickedHint;
 }
 
-std::int32_t menuIdOf(const ScaleColour colour)
+std::int32_t menuIdOf(const ScaleChordType chordType)
 {
-    return static_cast<std::int32_t>(colour) + 1;
+    return static_cast<std::int32_t>(chordType) + 1;
 }
 
-ScaleColour colourOfMenuId(const std::int32_t id)
+ScaleChordType chordTypeOfMenuId(const std::int32_t id)
 {
-    return static_cast<ScaleColour>(id - 1);
+    return static_cast<ScaleChordType>(id - 1);
 }
 
-float shownTextWidth(const juce::Font& font, const juce::String& text, const juce::Rectangle<float> area)
+float fittedTextWidth(const juce::Font& font, const juce::String& text, const juce::Rectangle<float> area)
 {
     return std::min(static_cast<float>(textWidth(font, text)), area.getWidth());
 }
@@ -109,7 +109,7 @@ class ScaleBar::TextLink final : public Component
         g.drawText(text, area, justification, true);
         if (isMouseOver())
         {
-            const juce::Rectangle textArea{shownTextWidth(font, text, area), area.getHeight()};
+            const juce::Rectangle textArea{fittedTextWidth(font, text, area), area.getHeight()};
             fillUnderline(g, font, justification.appliedToRectangle(textArea, area));
         }
     }
@@ -131,14 +131,14 @@ class ScaleBar::ChordTypeField final : public Component
 {
   public:
     explicit ChordTypeField(ScaleBar& bar)
-        : name_([&bar] { return bar.chordTypeLook(); }, [&bar] { bar.showColourMenu(); }),
+        : name_([&bar] { return bar.chordTypeLook(); }, [&bar] { bar.showChordTypeMenu(); }),
           previous_("Previous chord type", iconPath(BinaryData::chevron_left_svg, BinaryData::chevron_left_svgSize),
                     kScaleBarButtonStyle),
           next_("Next chord type", iconPath(BinaryData::chevron_right_svg, BinaryData::chevron_right_svgSize),
                 kScaleBarButtonStyle)
     {
-        previous_.onClick = [&bar] { bar.stepColour(-1); };
-        next_.onClick = [&bar] { bar.stepColour(1); };
+        previous_.onClick = [&bar] { bar.stepChordType(-1); };
+        next_.onClick = [&bar] { bar.stepChordType(1); };
         setHint(name_, {.label = kScaleLabel, .text = kChordTypeHint});
         setHint(previous_, {.label = kScaleLabel, .text = kPreviousTypeHint});
         setHint(next_, {.label = kScaleLabel, .text = kNextTypeHint});
@@ -147,15 +147,15 @@ class ScaleBar::ChordTypeField final : public Component
         addAndMakeVisible(next_);
     }
 
-    void paint(juce::Graphics& g) override { fieldLookOf(*this).paintWell(g, getLocalBounds().toFloat()); }
+    void paint(juce::Graphics& g) override { fieldLookOf(*this).paintSunkenArea(g, getLocalBounds().toFloat()); }
 
     void resized() override
     {
         auto area = getLocalBounds();
-        const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
+        const auto buttonSize = scaledToFont(*this, Metrics::kSmallButtonSize);
         previous_.setBounds(squareAt(area.removeFromLeft(buttonSize), buttonSize));
         next_.setBounds(squareAt(area.removeFromRight(buttonSize), buttonSize));
-        name_.setBounds(FieldLook::wellArea(area.toFloat()).toNearestInt());
+        name_.setBounds(FieldLook::sunkenArea(area.toFloat()).toNearestInt());
     }
 
   private:
@@ -167,14 +167,14 @@ class ScaleBar::ChordTypeField final : public Component
 ScaleBar::ScaleBar(Callbacks callbacks)
     : callbacks_(std::move(callbacks)),
       name_(std::make_unique<TextLink>([this] { return nameLook(); }, [this] { clickName(); })),
-      play_("Play", playIcon(), kScaleBarButtonStyle), cards_(callbacks_.cards, kScaleBarChipSlots),
+      play_("Play", playIcon(), kScaleBarButtonStyle), cards_(callbacks_.cards, kScaleBarChipColumns),
       chordType_(std::make_unique<ChordTypeField>(*this))
 {
     play_.onClick = [this] { togglePlayback(); };
     showPlayButton();
     // Focus stays with the chord row, so typing commits when a chip lands and the keys act on the picked chord.
-    leaveFocusAlone(play_);
-    leaveFocusAlone(*chordType_);
+    disableClickFocus(play_);
+    disableClickFocus(*chordType_);
     addChildComponent(*chordType_);
     addChildComponent(play_);
     addAndMakeVisible(cards_);
@@ -201,7 +201,7 @@ void ScaleBar::setModel(Model model)
 
 std::int32_t ScaleBar::preferredHeight() const
 {
-    return widthForFont(*this, Metrics::kScaleChipHeight) + widthForFont(*this, Metrics::kGap);
+    return scaledToFont(*this, Metrics::kScaleChipHeight) + scaledToFont(*this, Metrics::kGap);
 }
 
 void ScaleBar::updateHint()
@@ -220,38 +220,38 @@ ScaleBar::LinkLook ScaleBar::nameLook() const
     const auto& palette = paletteOf(*this);
     return {.font = boldFont(*this),
             .text = nameText(),
-            .colour = palette.bone,
+            .colour = palette.text,
             .justification = juce::Justification::centredLeft};
 }
 
 ScaleBar::LinkLook ScaleBar::chordTypeLook() const
 {
     return {.font = textFont(*this),
-            .text = colourText(model_.colour),
-            .colour = paletteOf(*this).bone,
+            .text = chordTypeText(model_.chordType),
+            .colour = paletteOf(*this).text,
             .justification = juce::Justification::centred};
 }
 
-void ScaleBar::showColourMenu()
+void ScaleBar::showChordTypeMenu()
 {
     auto menu = themedMenu(*this);
-    for (const auto family : kColourFamilies)
+    for (const auto group : kChordTypeGroups)
     {
-        menu.addSectionHeader(textOf(familyName(family)));
-        for (const auto colour : kScaleColours)
+        menu.addSectionHeader(textOf(groupName(group)));
+        for (const auto chordType : kScaleChordTypes)
         {
-            if (familyOf(colour) == family)
+            if (groupOf(chordType) == group)
             {
-                menu.addItem(menuIdOf(colour), colourText(colour), true, colour == model_.colour);
+                menu.addItem(menuIdOf(chordType), chordTypeText(chordType), true, chordType == model_.chordType);
             }
         }
     }
-    menu.showMenuAsync(dropdownListOptions(*chordType_, menuIdOf(model_.colour)),
+    menu.showMenuAsync(dropdownListOptions(*chordType_, menuIdOf(model_.chordType)),
                        [safe = SafePointer(this)](const std::int32_t chosen)
                        {
                            if (safe != nullptr && chosen != 0)
                            {
-                               safe->chooseColour(colourOfMenuId(chosen));
+                               safe->chooseChordType(chordTypeOfMenuId(chosen));
                            }
                        });
 }
@@ -280,17 +280,17 @@ void ScaleBar::clickName() const
     }
 }
 
-void ScaleBar::chooseColour(const ScaleColour colour) const
+void ScaleBar::chooseChordType(const ScaleChordType chordType) const
 {
-    if (callbacks_.colourChosen)
+    if (callbacks_.chordTypeChosen)
     {
-        callbacks_.colourChosen(colour);
+        callbacks_.chordTypeChosen(chordType);
     }
 }
 
-void ScaleBar::stepColour(const std::int32_t step) const
+void ScaleBar::stepChordType(const std::int32_t step) const
 {
-    chooseColour(steppedColour(model_.colour, step));
+    chooseChordType(steppedChordType(model_.chordType, step));
 }
 
 juce::Rectangle<std::int32_t> ScaleBar::contentArea() const
@@ -298,16 +298,16 @@ juce::Rectangle<std::int32_t> ScaleBar::contentArea() const
     return getLocalBounds().reduced(Metrics::kGutter, 0);
 }
 
-juce::Rectangle<std::int32_t> ScaleBar::playSlot() const
+juce::Rectangle<std::int32_t> ScaleBar::playButtonArea() const
 {
-    return contentArea().withWidth(widthForFont(*this, Metrics::kSmallButtonSize));
+    return contentArea().withWidth(scaledToFont(*this, Metrics::kSmallButtonSize));
 }
 
 juce::Rectangle<std::int32_t> ScaleBar::nameColumn() const
 {
     return contentArea()
-        .withLeft(playSlot().getRight() + widthForFont(*this, kPlayGap))
-        .withWidth(widthForFont(*this, Metrics::kScaleNameWidth));
+        .withLeft(playButtonArea().getRight() + scaledToFont(*this, kPlayGap))
+        .withWidth(scaledToFont(*this, Metrics::kScaleNameWidth));
 }
 
 void ScaleBar::showPlaying(const bool playing)
@@ -326,9 +326,9 @@ void ScaleBar::showPlayButton()
 
 ScaleBar::TextAreas ScaleBar::textAreas() const
 {
-    const auto labelHeight = widthForFont(*this, Metrics::kScaleLabelLineHeight);
-    const auto gap = widthForFont(*this, Metrics::kScaleLabelGap);
-    const auto nameHeight = widthForFont(*this, Metrics::kScaleNameLineHeight);
+    const auto labelHeight = scaledToFont(*this, Metrics::kScaleLabelLineHeight);
+    const auto gap = scaledToFont(*this, Metrics::kScaleLabelGap);
+    const auto nameHeight = scaledToFont(*this, Metrics::kScaleNameLineHeight);
     const auto column = nameColumn();
     auto lines = column.withSizeKeepingCentre(column.getWidth(), labelHeight + gap + nameHeight);
     return {.label = lines.removeFromTop(labelHeight).toFloat(), .name = lines.withTrimmedTop(gap).toFloat()};
@@ -338,39 +338,39 @@ void ScaleBar::resized()
 {
     const auto nameArea = textAreas().name;
     const auto name = nameLook();
-    name_->setBounds(nameArea.withWidth(shownTextWidth(name.font, name.text, nameArea)).getSmallestIntegerContainer());
-    // Some colours give no chips for some scales, and the chord type field is then the only way back.
+    name_->setBounds(nameArea.withWidth(fittedTextWidth(name.font, name.text, nameArea)).getSmallestIntegerContainer());
+    // Some chord types give no chips for some scales, and the chord type field is then the only way back.
     const bool hasScale = model_.scaleName.has_value();
     chordType_->setVisible(hasScale);
     name_->setVisible(hasScale);
     play_.setVisible(hasScale && !model_.chips.empty());
-    const auto buttonSize = widthForFont(*this, Metrics::kSmallButtonSize);
-    play_.setBounds(squareAt(playSlot(), buttonSize));
+    const auto buttonSize = scaledToFont(*this, Metrics::kSmallButtonSize);
+    play_.setBounds(squareAt(playButtonArea(), buttonSize));
     if (!hasScale)
     {
         cards_.setBounds({});
         return;
     }
 
-    const auto gap = widthForFont(*this, kItemGap);
+    const auto gap = scaledToFont(*this, kItemGap);
     auto area = contentArea().withLeft(nameColumn().getRight() + gap);
 
-    const auto fieldWidth = widthForFont(*this, Metrics::kChordTypeFieldWidth);
+    const auto fieldWidth = scaledToFont(*this, Metrics::kChordTypeFieldWidth);
     chordType_->setBounds(area.removeFromRight(fieldWidth)
-                              .withSizeKeepingCentre(fieldWidth, widthForFont(*this, Metrics::kControlHeight)));
+                              .withSizeKeepingCentre(fieldWidth, scaledToFont(*this, Metrics::kControlHeight)));
     area.removeFromRight(gap);
 
-    cards_.setBounds(area.withSizeKeepingCentre(area.getWidth(), widthForFont(*this, Metrics::kScaleChipHeight)));
+    cards_.setBounds(area.withSizeKeepingCentre(area.getWidth(), scaledToFont(*this, Metrics::kScaleChipHeight)));
 }
 
 void ScaleBar::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    paintRaisedBar(g, palette, getLocalBounds().toFloat());
+    paintRaisedSurface(g, palette, getLocalBounds().toFloat());
 
     const auto areas = textAreas();
     g.setFont(smallFont(*this));
-    g.setColour(palette.parchment);
+    g.setColour(palette.secondaryText);
     g.drawText(labelTextOf(model_), areas.label, juce::Justification::centredLeft, false);
 
     g.setFont(textFont(*this));
@@ -381,7 +381,7 @@ void ScaleBar::paint(juce::Graphics& g)
     }
     else if (model_.chips.empty() && !cards_.getBounds().isEmpty())
     {
-        g.drawText(noChipsText(model_.colour), cards_.getBounds().toFloat(), juce::Justification::centredLeft, true);
+        g.drawText(noChipsText(model_.chordType), cards_.getBounds().toFloat(), juce::Justification::centredLeft, true);
     }
 }
 

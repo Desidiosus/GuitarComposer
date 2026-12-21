@@ -19,14 +19,14 @@ enum class FieldEdge : std::uint8_t
 void showFieldProblem(juce::Component& field, bool problem);
 FieldEdge fieldEdgeOf(const juce::Component& field);
 
-/// Fields leave their bottom pixel row for the lit edge under the well.
+/// Fields leave their bottom pixel row for the lit edge under the sunken area.
 class FieldLook
 {
   public:
     FieldLook(const Palette& palette, float fontScale);
 
-    [[nodiscard]] static juce::Rectangle<float> wellArea(juce::Rectangle<float> area);
-    void paintWell(juce::Graphics& g, juce::Rectangle<float> area) const;
+    [[nodiscard]] static juce::Rectangle<float> sunkenArea(juce::Rectangle<float> area);
+    void paintSunkenArea(juce::Graphics& g, juce::Rectangle<float> area) const;
     void paintEdge(juce::Graphics& g, juce::Rectangle<float> area, FieldEdge edge) const;
     void paintField(juce::Graphics& g, juce::Rectangle<float> area, const juce::Component& field) const;
     void paintDropdown(juce::Graphics& g, juce::Rectangle<float> area, const juce::Component& field) const;

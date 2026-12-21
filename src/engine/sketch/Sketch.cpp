@@ -58,8 +58,8 @@ std::string numbered(const std::string_view base, const std::int64_t number)
     {
         return suffix;
     }
-    const auto room = kMaxSectionNameLength - suffix.size() - 1;
-    return sectionNameFrom(text::firstCharacters(base, room)) + " " + suffix;
+    const auto maxBaseLength = kMaxSectionNameLength - suffix.size() - 1;
+    return sectionNameFrom(text::firstCharacters(base, maxBaseLength)) + " " + suffix;
 }
 
 std::string firstFreeName(const std::vector<Section>& sections, const std::string_view base, std::int64_t number)
@@ -165,7 +165,7 @@ std::vector<SketchChord> chordsIn(const Sketch& sketch, const std::span<const Se
     std::vector<SketchChord> chords;
     for (const auto& section : sketch.sections)
     {
-        if (!isChosen(section, sections))
+        if (!isIncluded(section, sections))
         {
             continue;
         }

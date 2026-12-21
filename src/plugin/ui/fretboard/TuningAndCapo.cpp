@@ -22,18 +22,18 @@ constexpr std::int32_t kPadding = Metrics::kGutter - Metrics::kPopupInset;
 std::int32_t labelWidth(const juce::Component& component)
 {
     const auto font = textFont(component);
-    return std::max({widthForFont(component, kLabelWidth), textWidth(font, kTuningLabel), textWidth(font, kCapoLabel)});
+    return std::max({scaledToFont(component, kLabelWidth), textWidth(font, kTuningLabel), textWidth(font, kCapoLabel)});
 }
 
 } // namespace
 
 TuningAndCapo::TuningAndCapo(Component& tuning, Component& capo, const Component& owner)
     : tuning_(tuning), capo_(capo), fieldLeft_(labelWidth(owner) + Metrics::kGap),
-      rowHeight_(widthForFont(owner, Metrics::kControlHeight))
+      rowHeight_(scaledToFont(owner, Metrics::kControlHeight))
 {
     addAndMakeVisible(tuning_);
     addAndMakeVisible(capo_);
-    const auto width = fieldLeft_ + widthForFont(owner, kFieldWidth);
+    const auto width = fieldLeft_ + scaledToFont(owner, kFieldWidth);
     const auto height = kRowCount * rowHeight_ + (kRowCount - 1) * Metrics::kGap;
     setSize(width + 2 * kPadding, height + 2 * kPadding);
 }
@@ -51,7 +51,7 @@ void TuningAndCapo::resized()
 
 void TuningAndCapo::paint(juce::Graphics& g)
 {
-    g.setColour(paletteOf(*this).parchment);
+    g.setColour(paletteOf(*this).secondaryText);
     g.setFont(textFont(*this));
     g.drawText(kTuningLabel, rowArea(0), juce::Justification::centredLeft, false);
     g.drawText(kCapoLabel, rowArea(1), juce::Justification::centredLeft, false);

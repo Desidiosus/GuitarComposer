@@ -62,14 +62,14 @@ std::optional<theory::NoteInput> soundingNotes(const Shape& shape, const Profile
     return theory::NoteInput::fromMidi(notes);
 }
 
-std::vector<Shape> openPlacement(const Shape& grip, const theory::ChordTones& tones, const Profile& profile)
+std::vector<Shape> openPlacement(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
 {
-    if (const auto sounding = soundingNotes(grip, profile);
-        !sounding || !grip.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
+    if (const auto sounding = soundingNotes(shape, profile);
+        !sounding || !shape.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
     {
         return {};
     }
-    return {grip};
+    return {shape};
 }
 
 std::vector<Shape> movablePlacements(const Shape& pattern, const theory::ChordTones& tones, const Profile& profile)
@@ -96,17 +96,16 @@ std::vector<Shape> movablePlacements(const Shape& pattern, const theory::ChordTo
     return placements;
 }
 
-std::vector<Shape> knownPlacements(const ShapeKey& key, const theory::ChordTones& tones, const Profile& profile)
+std::vector<Shape> knownPlacements(const ShapeId& id, const theory::ChordTones& tones, const Profile& profile)
 {
-    if (!key.fits(profile.tuning))
+    if (!id.matchesTuning(profile.tuning))
     {
         return {};
     }
-    return key.movable() ? movablePlacements(key.pattern(), tones, profile)
-                         : openPlacement(key.pattern(), tones, profile);
+    return id.movable() ? movablePlacements(id.pattern(), tones, profile) : openPlacement(id.pattern(), tones, profile);
 }
 
-ShapeFacts knownFacts(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
+ShapeTraits knownTraits(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
 {
     const auto sounding = theory::NoteInput::fromMidi(shape.midiNotes(profile)).pitchClasses;
     return {.rootInBass = true,
@@ -115,29 +114,30 @@ ShapeFacts knownFacts(const Shape& shape, const theory::ChordTones& tones, const
             .familiarity = Familiarity::Known};
 }
 
-std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const Setup& setup,
+std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const VoicingSetup& setup,
                                           const Profile& profile)
 {
     const auto* stored =
-        setup.library != nullptr ? setup.library->fingeringFor(ShapeKey::of(shape, profile.tuning)) : nullptr;
+        setup.library != nullptr ? setup.library->fingeringFor(ShapeId::of(shape, profile.tuning)) : nullptr;
     const auto fingering = storedOrFingered(shape, stored, profile.maxFingers);
     if (!fingering)
     {
         return std::nullopt;
     }
-    const double score = scoreShape(shape, *fingering, knownFacts(shape, tones, profile), profile, {}).score;
+    const double score = scoreShape(shape, *fingering, knownTraits(shape, tones, profile), profile, {}).score;
     const std::int32_t lowestFret = shape.lowestFret().value_or(0);
     return KnownCandidate{.shape = std::move(shape), .score = score, .lowestFret = lowestFret};
 }
 
-std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Catalogue& catalogue, const Setup& setup)
+std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
+                                    const VoicingSetup& setup)
 {
     const auto profile = setup.profile.clamped();
     const auto tones = theory::chordTones(chord, &catalogue);
     std::optional<KnownCandidate> best;
-    for (const auto& key : setup.known)
+    for (const auto& id : setup.known)
     {
-        for (auto& placed : knownPlacements(key, tones, profile))
+        for (auto& placed : knownPlacements(id, tones, profile))
         {
             if (auto candidate = scoredKnown(std::move(placed), tones, setup, profile);
                 candidate &&
@@ -168,7 +168,7 @@ std::int32_t nearestGapSum(const std::span<const std::int32_t> notes, const std:
 }
 
 std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
-                                      const Setup& setup)
+                                      const VoicingSetup& setup)
 {
     if (auto known = bestKnownShape(chord, catalogue, setup))
     {
@@ -182,7 +182,7 @@ std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::
 
 } // namespace
 
-VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& catalogue, const Setup& setup)
+VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& catalogue, const VoicingSetup& setup)
 {
     auto best = knownOrBestShape(chord, catalogue, setup);
     if (!best)
@@ -195,17 +195,17 @@ VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& cata
 std::size_t closestCandidate(const std::span<const std::vector<std::int32_t>> candidates,
                              const std::span<const std::int32_t> played)
 {
-    const auto closeness = [played](const std::vector<std::int32_t>& candidate)
+    const auto distanceKey = [played](const std::vector<std::int32_t>& candidate)
     {
         return std::tuple{std::ranges::min(candidate) != std::ranges::min(played), -sharedNoteCount(candidate, played),
                           nearestGapSum(played, candidate) + nearestGapSum(candidate, played)};
     };
-    const auto closest = std::ranges::min_element(candidates, {}, closeness);
+    const auto closest = std::ranges::min_element(candidates, {}, distanceKey);
     return static_cast<std::size_t>(closest - candidates.begin());
 }
 
 std::optional<VoicedChord> closestVoicing(const theory::Chord& chord, const std::span<const std::int32_t> played,
-                                          const theory::Catalogue& catalogue, const Setup& setup)
+                                          const theory::Catalogue& catalogue, const VoicingSetup& setup)
 {
     auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kDefaultShapeLimit));
     if (shapes.empty())
@@ -222,16 +222,16 @@ std::optional<VoicedChord> closestVoicing(const theory::Chord& chord, const std:
 }
 
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,
-                         const Setup& setup)
+                         const VoicingSetup& setup)
 {
     auto each =
-        perChordReusingRepeats(chords, [&](const theory::Chord& chord) { return voiceChord(chord, catalogue, setup); });
+        perDistinctChord(chords, [&](const theory::Chord& chord) { return voiceChord(chord, catalogue, setup); });
     VoicedChords voiced;
     for (std::size_t index = 0; index < each.size(); ++index)
     {
         if (!each[index].shape)
         {
-            voiced.unplaced.push_back(index);
+            voiced.unvoiced.push_back(index);
         }
         voiced.notes.push_back(std::move(each[index].notes));
     }

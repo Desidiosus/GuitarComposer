@@ -26,13 +26,13 @@ bool hasPlayableNotes(const SketchChord& chord)
            notes.front() >= theory::kLowestMidiNote && notes.back() <= theory::kHighestMidiNote;
 }
 
-std::optional<theory::Chord> shownChord(const SketchChord& chord, const std::optional<theory::Scale>& scale,
-                                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+std::optional<theory::Chord> displayedName(const SketchChord& chord, const std::optional<theory::Scale>& scale,
+                                           const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     const theory::SpellingContext context{scale};
     if (chord.name && theory::agreesWithNotes(*chord.name, chord.midiNotes, catalogue))
     {
-        return theory::respell(*chord.name, context);
+        return theory::spelledInKey(*chord.name, context);
     }
     const auto named = theory::nameNotes(theory::NoteInput::fromMidi(chord.midiNotes), catalogue, context, options);
     return named ? std::optional(named->chord) : std::nullopt;
@@ -48,13 +48,14 @@ std::optional<guitar::Shape> playableShape(const SketchChord& chord, const guita
     return std::nullopt;
 }
 
-std::expected<guitar::Shape, guitar::NoPlacement> shownShape(const SketchChord& chord, const guitar::Profile& board)
+std::expected<guitar::Shape, guitar::NoPlacement> displayedShape(const SketchChord& chord,
+                                                                 const guitar::Profile& fretboard)
 {
-    if (auto grip = playableShape(chord, board.tuning, board.capo); grip && grip->fitsOnNeck(board))
+    if (auto saved = playableShape(chord, fretboard.tuning, fretboard.capo); saved && saved->fitsOnNeck(fretboard))
     {
-        return *std::move(grip);
+        return *std::move(saved);
     }
-    return guitar::placeNotes(chord.midiNotes, board);
+    return guitar::placeNotes(chord.midiNotes, fretboard);
 }
 
 namespace
@@ -62,33 +63,33 @@ namespace
 
 constexpr std::size_t kMinChordNotes = 2;
 
-std::optional<guitar::Shape> editableShape(const std::optional<SketchChord>& chord, const guitar::Profile& board)
+std::optional<guitar::Shape> editableShape(const std::optional<SketchChord>& chord, const guitar::Profile& fretboard)
 {
     if (!chord)
     {
-        return guitar::Shape::muted(board.tuning.stringCount());
+        return guitar::Shape::muted(fretboard.tuning.stringCount());
     }
-    auto shown = shownShape(*chord, board);
-    return shown ? std::optional(*std::move(shown)) : std::nullopt;
+    auto displayed = displayedShape(*chord, fretboard);
+    return displayed ? std::optional(*std::move(displayed)) : std::nullopt;
 }
 
 } // namespace
 
-std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, const FretSpot spot,
-                                    const guitar::Profile& board, const theory::Catalogue& catalogue)
+std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, const FretPosition position,
+                                    const guitar::Profile& fretboard, const theory::Catalogue& catalogue)
 {
-    auto shape = editableShape(chord, board);
+    auto shape = editableShape(chord, fretboard);
     if (!shape)
     {
         return chord;
     }
-    auto& fret = shape->frets.at(static_cast<std::size_t>(spot.string));
-    fret = fret == spot.fret ? guitar::kMutedString : spot.fret;
+    auto& fret = shape->frets.at(static_cast<std::size_t>(position.string));
+    fret = fret == position.fret ? guitar::kMutedString : position.fret;
     if (shape->soundingCount() == 0)
     {
         return std::nullopt;
     }
-    auto notes = shape->midiNotes(board.tuning, board.capo);
+    auto notes = shape->midiNotes(fretboard.tuning, fretboard.capo);
     std::ranges::sort(notes);
     std::optional<theory::Chord> name;
     if (chord && chord->name && theory::agreesWithNotes(*chord->name, notes, catalogue))
@@ -98,7 +99,8 @@ std::optional<SketchChord> editedAt(const std::optional<SketchChord>& chord, con
     return SketchChord{.midiNotes = std::move(notes), .shape = *std::move(shape), .name = std::move(name)};
 }
 
-SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::Setup& setup)
+SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue,
+                          const guitar::VoicingSetup& setup)
 {
     auto [notes, shape] = guitar::voiceChord(chord, catalogue, setup);
     std::ranges::sort(notes);
@@ -106,7 +108,7 @@ SketchChord chordFromName(const theory::Chord& chord, const theory::Catalogue& c
 }
 
 SketchChord chordFromPlayed(const theory::Chord& chord, const std::span<const std::int32_t> played,
-                            const theory::Catalogue& catalogue, const guitar::Setup& setup)
+                            const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)
 {
     auto voiced =
         played.size() < kMinChordNotes ? std::nullopt : guitar::closestVoicing(chord, played, catalogue, setup);

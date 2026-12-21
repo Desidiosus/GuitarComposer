@@ -18,28 +18,29 @@ enum class DetectSource : std::uint8_t
     All
 };
 
-struct DetectChoices
+struct AvailableDetectSources
 {
     bool current = false;
     bool selected = false;
     bool all = false;
 
-    bool operator==(const DetectChoices&) const = default;
+    bool operator==(const AvailableDetectSources&) const = default;
 };
 
-/// The open tab never leaves the selection.
+/// The current section never leaves the selection.
 std::vector<sketch::SectionId> toggledSelection(std::vector<sketch::SectionId> selection, sketch::SectionId id,
-                                                sketch::SectionId open);
-/// Always contains \p open. Resets to \p open alone when \p open was not selected.
+                                                sketch::SectionId current);
+/// Always contains \p current. Resets to \p current alone when \p current was not selected.
 std::vector<sketch::SectionId> stillSelected(const std::vector<sketch::SectionId>& selection,
-                                             const sketch::Sketch& sketch, sketch::SectionId open);
+                                             const sketch::Sketch& sketch, sketch::SectionId current);
 std::vector<sketch::SectionId> existingSections(const std::vector<sketch::SectionId>& ids,
                                                 const sketch::Sketch& sketch);
-/// A choice is offered when its sections hold a chord. DetectChoices::selected also needs two or more selected tabs.
-DetectChoices detectChoices(const sketch::Sketch& sketch, sketch::SectionId open,
-                            const std::vector<sketch::SectionId>& selection);
+/// A choice is offered when its sections hold a chord. AvailableDetectSources::selected also needs two or more selected
+/// tabs.
+AvailableDetectSources availableDetectSources(const sketch::Sketch& sketch, sketch::SectionId current,
+                                              const std::vector<sketch::SectionId>& selection);
 /// Empty means every section.
-std::vector<sketch::SectionId> detectSections(DetectSource source, sketch::SectionId open,
+std::vector<sketch::SectionId> detectSections(DetectSource source, sketch::SectionId current,
                                               const std::vector<sketch::SectionId>& selection);
 std::string rankingText(std::span<const std::string> sectionNames);
 

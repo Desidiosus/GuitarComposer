@@ -58,7 +58,7 @@ bool isSupportedTuning(const Tuning& tuning)
            tuning.category != TuningCategory::Other;
 }
 
-bool sameStringGaps(const Tuning& first, const Tuning& second)
+bool sameStringIntervals(const Tuning& first, const Tuning& second)
 {
     return first.intervals() == second.intervals();
 }

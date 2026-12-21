@@ -60,7 +60,7 @@ class LibraryFilters final : public juce::Component
                                                  {.value = guitar::NeckPosition::HighFrets, .option = {"9+"}}}};
     ValueChoice<guitar::KnownFilter> known_{{{.value = guitar::KnownFilter::All, .option = {"All"}},
                                              {.value = guitar::KnownFilter::Known, .option = {"Known only"}},
-                                             {.value = guitar::KnownFilter::NotYet, .option = {"Not yet"}}}};
+                                             {.value = guitar::KnownFilter::NotKnown, .option = {"Not yet"}}}};
     std::vector<std::pair<juce::String, juce::Rectangle<std::int32_t>>> labels_;
     juce::Rectangle<std::int32_t> countArea_;
 };

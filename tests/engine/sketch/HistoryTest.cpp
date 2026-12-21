@@ -17,7 +17,7 @@ namespace
 
 std::function<void(Sketch&)> withChord(const std::string_view symbol)
 {
-    return [symbol](Sketch& sketch) { sketch.sections.front().slots.push_back(slot(symbol, kCommonTimeBar)); };
+    return [symbol](Sketch& sketch) { sketch.sections.front().slots.push_back(slot(symbol, kCommonTimeBarBeats)); };
 }
 
 Sketch sketchWith(const std::string_view symbol)
@@ -104,15 +104,15 @@ TEST_CASE("history keeps only the last hundred steps", "[history]")
     CHECK(history.sketch() == sketchWith("Em"));
 }
 
-TEST_CASE("a gesture becomes one step however many edits it holds", "[history]")
+TEST_CASE("a transaction becomes one step however many edits it holds", "[history]")
 {
     History history;
 
-    history.beginGesture("Resize chord");
+    history.beginTransaction("Resize chord");
     history.edit("Insert chord", withChord("Em"));
     history.edit("Insert chord", withChord("C"));
     history.edit("Insert chord", withChord("G"));
-    history.endGesture();
+    history.endTransaction();
 
     CHECK(history.stepNames().undo == "Resize chord");
     REQUIRE(history.undo());
@@ -120,30 +120,30 @@ TEST_CASE("a gesture becomes one step however many edits it holds", "[history]")
     CHECK_FALSE(history.stepNames().undo.has_value());
 }
 
-TEST_CASE("a gesture that ends unchanged adds no step", "[history]")
+TEST_CASE("a transaction that ends unchanged adds no step", "[history]")
 {
     History history;
 
-    history.beginGesture("Resize chord");
-    history.endGesture();
+    history.beginTransaction("Resize chord");
+    history.endTransaction();
 
     CHECK_FALSE(history.stepNames().undo.has_value());
-    CHECK_FALSE(history.inGesture());
+    CHECK_FALSE(history.inTransaction());
 }
 
-TEST_CASE("undo and redo during a gesture are ignored", "[history]")
+TEST_CASE("undo and redo during a transaction are ignored", "[history]")
 {
     History history;
     history.edit("Insert chord", withChord("Em"));
     history.undo();
-    history.beginGesture("Move chord");
+    history.beginTransaction("Move chord");
     history.edit("Insert chord", withChord("C"));
 
     CHECK_FALSE(history.undo());
     CHECK_FALSE(history.redo());
-    CHECK(history.inGesture());
+    CHECK(history.inTransaction());
     CHECK(history.sketch() == sketchWith("C"));
-    history.endGesture();
+    history.endTransaction();
     CHECK(history.stepNames().undo == "Move chord");
 }
 
@@ -164,17 +164,17 @@ TEST_CASE("resetting the sketch clears both undo and redo", "[history]")
 TEST_CASE("a load during a drag drops the rest of the drag", "[history]")
 {
     History history;
-    history.beginGesture("Resize chord");
+    history.beginTransaction("Resize chord");
     history.edit("Resize chord", withChord("Em"));
 
     history.reset(sketchWith("G"));
     CHECK_FALSE(history.edit("Resize chord", withChord("C")));
-    CHECK(history.inGesture());
-    CHECK_FALSE(history.endGesture());
+    CHECK(history.inTransaction());
+    CHECK_FALSE(history.endTransaction());
 
     CHECK(history.sketch() == sketchWith("G"));
     CHECK_FALSE(history.stepNames().undo.has_value());
-    CHECK_FALSE(history.inGesture());
+    CHECK_FALSE(history.inTransaction());
 }
 
 TEST_CASE("edits report whether listeners should refresh", "[history]")
@@ -183,11 +183,11 @@ TEST_CASE("edits report whether listeners should refresh", "[history]")
 
     CHECK(history.edit("Insert chord", withChord("Em")));
     CHECK_FALSE(history.edit("Insert chord", [](Sketch&) {}));
-    history.beginGesture("Resize chord");
+    history.beginTransaction("Resize chord");
     CHECK_FALSE(history.edit("Resize chord", [](Sketch&) {}));
     CHECK(history.edit("Resize chord", withChord("C")));
-    CHECK(history.endGesture());
-    CHECK_FALSE(history.endGesture());
+    CHECK(history.endTransaction());
+    CHECK_FALSE(history.endTransaction());
 }
 
 TEST_CASE("a shared sketch keeps its contents after later edits", "[history]")
@@ -196,9 +196,9 @@ TEST_CASE("a shared sketch keeps its contents after later edits", "[history]")
     history.edit("Insert chord", withChord("Em"));
     const auto shared = history.shared();
 
-    history.beginGesture("Resize chord");
+    history.beginTransaction("Resize chord");
     history.edit("Resize chord", withChord("C"));
-    history.endGesture();
+    history.endTransaction();
     history.undo();
     history.reset(sketchWith("G"));
 

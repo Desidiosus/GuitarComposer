@@ -46,7 +46,7 @@ void NoteMerge::panic(juce::MidiBuffer& output)
         output.addEvent(juce::MidiMessage::allNotesOff(channel), 0);
         output.addEvent(juce::MidiMessage::allSoundOff(channel), 0);
     }
-    holders_.fill({});
+    sourceMasks_.fill({});
 }
 
 void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message, const std::int32_t sample,
@@ -55,7 +55,7 @@ void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message,
     const auto index = static_cast<std::size_t>(source);
     if (message.isNoteOn())
     {
-        auto& holders = holdersOf(message.getChannel(), message.getNoteNumber());
+        auto& holders = sourceMaskOf(message.getChannel(), message.getNoteNumber());
         if (holders.any())
         {
             output.addEvent(juce::MidiMessage::noteOff(message.getChannel(), message.getNoteNumber()), sample);
@@ -66,7 +66,7 @@ void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message,
     }
     if (message.isNoteOff())
     {
-        auto& holders = holdersOf(message.getChannel(), message.getNoteNumber());
+        auto& holders = sourceMaskOf(message.getChannel(), message.getNoteNumber());
         if (!holders.test(index))
         {
             return;
@@ -85,16 +85,16 @@ void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message,
     output.addEvent(message, sample);
 }
 
-NoteMerge::Holders& NoteMerge::holdersOf(const std::int32_t channel, const std::int32_t note)
+NoteMerge::SourceMask& NoteMerge::sourceMaskOf(const std::int32_t channel, const std::int32_t note)
 {
-    return holders_[static_cast<std::size_t>((channel - 1) * theory::kMidiNoteCount + note)];
+    return sourceMasks_[static_cast<std::size_t>((channel - 1) * theory::kMidiNoteCount + note)];
 }
 
 void NoteMerge::releaseChannel(const std::int32_t channel)
 {
     for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
     {
-        holdersOf(channel, note).reset();
+        sourceMaskOf(channel, note).reset();
     }
 }
 

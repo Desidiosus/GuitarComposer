@@ -33,7 +33,7 @@ struct FretColumn
     std::int32_t inlayDots = 0;
     bool playable = true;
     bool isNut = false;
-    bool holdsCapo = false;
+    bool isCapoFret = false;
 };
 
 struct FretboardLayout
@@ -42,7 +42,7 @@ struct FretboardLayout
     float width = 0.0f;
 };
 
-std::int32_t boardFret(const NeckSetup& neck, std::int32_t fret);
+std::int32_t fretFromNut(const NeckSetup& neck, std::int32_t fret);
 
 FretboardLayout layoutFretboard(const NeckSetup& neck, float availableWidth, float nutWidth, float minFretWidth);
 

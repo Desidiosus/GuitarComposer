@@ -26,9 +26,9 @@ constexpr std::size_t kIdeasAfterAScaleChord = 13;
 constexpr std::int32_t kSameSizeIdeasBeforeFlatFives = 5;
 constexpr std::int32_t kOtherSizeIdeasBeforeFlatFives = 6;
 
-std::vector<Suggestion> suggest(const std::string_view seed, const Scale& scale, const SuggestionPool pool)
+std::vector<Suggestion> suggest(const std::string_view seed, const Scale& scale, const SuggestionScope scope)
 {
-    return suggestNextChords(chordOf(seed), scale, pool, shippedCatalogue());
+    return suggestNextChords(chordOf(seed), scale, scope, shippedCatalogue());
 }
 
 std::vector<Chord> suggestedChords(const std::vector<Suggestion>& suggestions)
@@ -38,7 +38,7 @@ std::vector<Chord> suggestedChords(const std::vector<Suggestion>& suggestions)
 
 std::vector<Chord> inCMajor(const std::string_view seed)
 {
-    return suggestedChords(suggest(seed, cMajor(), SuggestionPool::InScale));
+    return suggestedChords(suggest(seed, cMajor(), SuggestionScope::InScale));
 }
 
 bool containsChord(const std::vector<Chord>& chords, const std::string_view symbol)
@@ -103,7 +103,7 @@ TEST_CASE("in scale after F the flat-five chord comes last", "[suggest]")
 
 TEST_CASE("diminished chords come last in a minor key", "[suggest]")
 {
-    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionPool::InScale);
+    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionScope::InScale);
     CHECK(triadsOf(suggestedChords(suggestions)) == chordsOf({"Dm", "Em", "G", "C", "F", "Bdim"}));
 }
 
@@ -155,7 +155,7 @@ TEST_CASE("triads fill in after the sevenths of a seventh seed", "[suggest]")
     CHECK(std::vector(ideas.end() - 2, ideas.end()) == chordsOf({"Bm7b5", "Bdim"}));
 }
 
-TEST_CASE("an off-scale seed skips function flow", "[suggest]")
+TEST_CASE("an off-scale seed gets no harmonic function scores", "[suggest]")
 {
     CHECK(triadsOf(inCMajor("Bb")) == chordsOf({"C", "Dm", "G", "F", "Am", "Em", "Bdim"}));
 }
@@ -167,7 +167,7 @@ TEST_CASE("a seed with an outside note is off-scale", "[suggest]")
 
 TEST_CASE("degrees and sources are reported", "[suggest]")
 {
-    const auto suggestions = suggest("C", cMajor(), SuggestionPool::InScale);
+    const auto suggestions = suggest("C", cMajor(), SuggestionScope::InScale);
     REQUIRE_FALSE(suggestions.empty());
     CHECK(suggestions.front().degree == kSubdominant);
     CHECK(suggestions.front().source == SuggestionSource::Diatonic);
@@ -175,7 +175,7 @@ TEST_CASE("degrees and sources are reported", "[suggest]")
 
 TEST_CASE("chromatic after G in C major", "[suggest]")
 {
-    const auto suggestions = suggest("G", cMajor(), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("G", cMajor(), SuggestionScope::Chromatic);
     CHECK(triadsOf(suggestedChords(suggestions)) ==
           chordsOf({"C", "Am", "Em", "Eb", "Ab", "Dm", "F", "Bb", "Fm", "Bdim"}));
     const auto borrowed = borrowedSuggestions(triadSuggestionsOf(suggestions));
@@ -183,33 +183,33 @@ TEST_CASE("chromatic after G in C major", "[suggest]")
     CHECK(degreesOf(borrowed) == std::vector{kMediant, kSubmediant, kSubtonic, kSubdominant});
 }
 
-TEST_CASE("a subtonic seed without a leading tone gets no pull to the tonic", "[suggest]")
+TEST_CASE("a subtonic seed without a leading tone is not a dominant", "[suggest]")
 {
-    const auto suggestions = suggest("G", key(Letter::A, kNatural, "aeolian"), SuggestionPool::InScale);
+    const auto suggestions = suggest("G", key(Letter::A, kNatural, "aeolian"), SuggestionScope::InScale);
     CHECK(triadsOf(suggestedChords(suggestions)) == chordsOf({"C", "Am", "Em", "Dm", "F", "Bdim"}));
 }
 
 TEST_CASE("chromatic in A minor borrows ii IV and V", "[suggest]")
 {
-    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("Am", key(Letter::A, kNatural, "aeolian"), SuggestionScope::Chromatic);
     CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Bm", "D", "E"}));
 }
 
 TEST_CASE("chromatic sevenths in A minor", "[suggest]")
 {
-    const auto suggestions = suggest("Am7", key(Letter::A, kNatural, "aeolian"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("Am7", key(Letter::A, kNatural, "aeolian"), SuggestionScope::Chromatic);
     CHECK(seventhsOf(borrowedOf(suggestions)) == chordsOf({"Bm7", "Dmaj7", "E7"}));
 }
 
 TEST_CASE("chromatic in C altered borrows from major", "[suggest]")
 {
-    const auto suggestions = suggest("C", key(Letter::C, kNatural, "altered"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("C", key(Letter::C, kNatural, "altered"), SuggestionScope::Chromatic);
     CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Dm", "F", "G"}));
 }
 
 TEST_CASE("mixolydian skips a borrowed chord it already has", "[suggest]")
 {
-    const auto suggestions = suggest("G", key(Letter::G, kNatural, "mixolydian"), SuggestionPool::Chromatic);
+    const auto suggestions = suggest("G", key(Letter::G, kNatural, "mixolydian"), SuggestionScope::Chromatic);
     CHECK(triadsOf(borrowedOf(suggestions)) == chordsOf({"Bb", "Cm", "Eb"}));
 }
 
@@ -217,9 +217,9 @@ TEST_CASE("a minor pentatonic suggests like natural minor", "[suggest]")
 {
     const auto pentatonic = key(Letter::A, kNatural, "minor-pentatonic");
     const auto naturalMinor = key(Letter::A, kNatural, "aeolian");
-    for (const auto pool : {SuggestionPool::InScale, SuggestionPool::Chromatic})
+    for (const auto scope : {SuggestionScope::InScale, SuggestionScope::Chromatic})
     {
-        CHECK(suggestedChords(suggest("Am", pentatonic, pool)) == suggestedChords(suggest("Am", naturalMinor, pool)));
+        CHECK(suggestedChords(suggest("Am", pentatonic, scope)) == suggestedChords(suggest("Am", naturalMinor, scope)));
     }
 }
 
@@ -227,7 +227,7 @@ TEST_CASE("chromatic adds nothing without the parallel scale in the catalogue", 
 {
     const auto& catalogue = mixolydianOnlyCatalogue();
     const Scale gMixolydian(Note(Letter::G, kNatural), *catalogue.scale("mixolydian"));
-    const auto chromatic = suggestNextChords(chordOf("G"), gMixolydian, SuggestionPool::Chromatic, catalogue);
+    const auto chromatic = suggestNextChords(chordOf("G"), gMixolydian, SuggestionScope::Chromatic, catalogue);
     CHECK(borrowedSuggestions(chromatic).empty());
     CHECK_FALSE(chromatic.empty());
 }

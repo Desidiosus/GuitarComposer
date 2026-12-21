@@ -55,7 +55,7 @@ TEST_CASE("a duplicate of a longest name stays within the limit", "[sketch]")
     CHECK(sketch.sections[1].name == std::string(kMaxSectionNameLength - 2, 'a') + " 2");
 }
 
-TEST_CASE("a duplicate name cut at a space keeps one space", "[sketch]")
+TEST_CASE("a duplicate name truncated at a space keeps one space", "[sketch]")
 {
     const std::string word(kMaxSectionNameLength - 3, 'a');
     auto sketch = sketchOf({{.name = word + " xy"}});
@@ -225,17 +225,19 @@ TEST_CASE("only sections in an edited sketch get an id", "[sketch]")
     CHECK(sketch.sections[0].id != sketch.sections[1].id);
 }
 
-TEST_CASE("chords in chosen sections come in order without rests", "[sketch]")
+TEST_CASE("chords in included sections come in order without rests", "[sketch]")
 {
     const auto sketch = sketchOf(
-        {{.name = "Verse", .slots = {slot("Em", kCommonTimeBar), noChord(kCommonTimeBar), slot("C", kCommonTimeBar)}},
-         {.name = "Chorus", .slots = {slot("G", kCommonTimeBar)}},
+        {{.name = "Verse",
+          .slots = {slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)}},
+         {.name = "Chorus", .slots = {slot("G", kCommonTimeBarBeats)}},
          {.name = "Bridge"}});
     const auto chorus = std::array{sketch.sections[1].id};
 
-    CHECK(chordsIn(sketch, {}) == std::vector{*slot("Em", kCommonTimeBar).chord, *slot("C", kCommonTimeBar).chord,
-                                              *slot("G", kCommonTimeBar).chord});
-    CHECK(chordsIn(sketch, chorus) == std::vector{*slot("G", kCommonTimeBar).chord});
+    CHECK(chordsIn(sketch, {}) == std::vector{*slot("Em", kCommonTimeBarBeats).chord,
+                                              *slot("C", kCommonTimeBarBeats).chord,
+                                              *slot("G", kCommonTimeBarBeats).chord});
+    CHECK(chordsIn(sketch, chorus) == std::vector{*slot("G", kCommonTimeBarBeats).chord});
 }
 
 TEST_CASE("an added section with a taken name gets the next number", "[sketch]")

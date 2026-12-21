@@ -26,7 +26,7 @@ struct ScaleFilters
     bool operator==(const ScaleFilters&) const = default;
 };
 
-struct ScaleMaterial
+struct ScaleInput
 {
     PitchClassSet notes{};
     std::vector<Chord> chords{};
@@ -34,7 +34,7 @@ struct ScaleMaterial
 
 struct ScaleQuery
 {
-    ScaleMaterial material{};
+    ScaleInput input{};
     ScaleFilters filters{};
 };
 
@@ -43,10 +43,10 @@ struct ScaleMatch
     Scale scale;
     PitchClassSet matchedNotes{};
     PitchClassSet otherNotes{};
-    std::int32_t fittingChords = 0;
-    std::int32_t evaluatedChords = 0;
-    std::int32_t tonicChords = 0;
-    std::int32_t dominantChords = 0;
+    std::int32_t fittingChordCount = 0;
+    std::int32_t evaluatedChordCount = 0;
+    std::int32_t tonicChordCount = 0;
+    std::int32_t dominantChordCount = 0;
     bool firstChordIsTonic = false;
     bool hasTonicNote = false;
     bool hasDominantNote = false;

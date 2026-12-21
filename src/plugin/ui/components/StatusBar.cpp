@@ -35,19 +35,19 @@ void StatusBar::visibilityChanged()
 void StatusBar::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
-    g.fillAll(palette.ebony);
+    g.fillAll(palette.statusBarBackground);
     g.setColour(palette.outline);
     g.fillRect(getLocalBounds().removeFromTop(1));
 
     const auto font = scaledFont(*this, Metrics::kStatusFontSize);
     juce::AttributedString text;
     text.setJustification(juce::Justification::centredLeft);
-    text.append(shown_.label, scaledFont(*this, Metrics::kStatusFontSize, FontWeight::Bold), palette.amber);
-    if (shown_.label.isNotEmpty())
+    text.append(displayedHint_.label, scaledFont(*this, Metrics::kStatusFontSize, FontWeight::Bold), palette.accent);
+    if (displayedHint_.label.isNotEmpty())
     {
-        text.append("  ", font, palette.parchment);
+        text.append("  ", font, palette.secondaryText);
     }
-    text.append(shown_.text, font, palette.parchment);
+    text.append(displayedHint_.text, font, palette.secondaryText);
     text.draw(g, getLocalBounds().reduced(Metrics::kStatusBarPadding, 0).toFloat());
 }
 
@@ -59,9 +59,9 @@ void StatusBar::timerCallback()
         under = getCurrentlyModalComponent();
     }
     const bool inside = getParentComponent()->isParentOf(under);
-    if (const auto hint = inside ? hintFor(under).value_or(Hint{}) : Hint{}; hint != shown_)
+    if (const auto hint = inside ? hintFor(under).value_or(Hint{}) : Hint{}; hint != displayedHint_)
     {
-        shown_ = hint;
+        displayedHint_ = hint;
         repaint();
     }
 }

@@ -17,15 +17,15 @@ namespace
 
 constexpr float kSelectionWidth = 2.0f;
 constexpr float kEndLineWidth = 2.0f;
-constexpr std::int32_t kGhostPlusSize = 11;
-constexpr float kAddButtonPlusSize = 8.0f;
+constexpr std::int32_t kAddBlockButtonPlusSize = 11;
+constexpr float kInsertButtonPlusSize = 8.0f;
 constexpr float kPlusLineWidth = 1.5f;
 constexpr float kRulerTextInset = 5.0f;
-constexpr float kGhostFillAlpha = 0.35f;
-constexpr float kHotGhostFillAlpha = 0.6f;
-constexpr float kFadedFillShare = 0.4f;
-constexpr float kLiftHeight = 6.0f;
-constexpr float kLandingLineWidth = 2.0f;
+constexpr float kPlusButtonFillAlpha = 0.35f;
+constexpr float kHoveredPlusButtonFillAlpha = 0.6f;
+constexpr float kFadedFillMix = 0.4f;
+constexpr float kDraggedOffsetY = 6.0f;
+constexpr float kDropOutlineWidth = 2.0f;
 constexpr std::int32_t kSignThickWidth = 5;
 constexpr std::int32_t kSignThinWidth = 2;
 constexpr std::int32_t kSignDotSize = 5;
@@ -83,10 +83,10 @@ void fillSignDots(const juce::Graphics& g, const PixelGrid& pixels, const juce::
     }
 }
 
-void fillLaneLine(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
-                  const float width)
+void paintVerticalLine(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> area,
+                       const float x, const float width)
 {
-    g.fillRect(lane.withX(pixels.x(x)).withWidth(pixels.size(width)));
+    g.fillRect(area.withX(pixels.x(x)).withWidth(pixels.size(width)));
 }
 
 void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
@@ -116,40 +116,40 @@ enum class Outline : std::uint8_t
     Solid
 };
 
-struct AddMarker
+struct PlusButton
 {
     juce::Rectangle<float> area;
     float cornerRadius = Metrics::kCornerRadius;
     Outline outline = Outline::Dashed;
     float plusLineScale = 1.0f;
     float plusLength = 0.0f;
-    bool hot = false;
+    bool hovered = false;
 };
 
-void paintAddMarker(juce::Graphics& g, const juce::Component& component, const AddMarker& marker)
+void paintPlusButton(juce::Graphics& g, const juce::Component& component, const PlusButton& button)
 {
     const auto& palette = paletteOf(component);
     const auto pixels = pixelGridOf(g, component);
-    const auto area = onPixels(pixels, marker.area);
-    g.setColour(palette.control.withAlpha(marker.hot ? kHotGhostFillAlpha : kGhostFillAlpha));
-    g.fillRoundedRectangle(area, marker.cornerRadius);
-    g.setColour(marker.hot ? palette.bone : palette.parchment);
-    if (marker.outline == Outline::Solid)
+    const auto area = snappedToPixels(pixels, button.area);
+    g.setColour(palette.control.withAlpha(button.hovered ? kHoveredPlusButtonFillAlpha : kPlusButtonFillAlpha));
+    g.fillRoundedRectangle(area, button.cornerRadius);
+    g.setColour(button.hovered ? palette.text : palette.secondaryText);
+    if (button.outline == Outline::Solid)
     {
-        strokeInside(g, area, marker.cornerRadius, pixels.size(Metrics::kOutlineWidth));
+        strokeInside(g, area, button.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
     else
     {
-        strokeDashedInside(g, area, marker.cornerRadius, pixels.size(Metrics::kOutlineWidth));
+        strokeDashedInside(g, area, button.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    fillPlus(g, area.getCentre(), marker.plusLength, pixels.size(kPlusLineWidth * marker.plusLineScale), pixels);
+    fillPlus(g, area.getCentre(), button.plusLength, pixels.size(kPlusLineWidth * button.plusLineScale), pixels);
 }
 
 ChordColours restColours(const Palette& palette)
 {
-    return {.fill = palette.rosewood,
-            .name = palette.parchment,
-            .numeral = palette.parchment,
+    return {.fill = palette.background,
+            .name = palette.secondaryText,
+            .numeral = palette.secondaryText,
             .outline = palette.restOutline};
 }
 
@@ -161,27 +161,28 @@ struct BlockShape
 
 BlockShape blockShapeOn(const PixelGrid& pixels, const juce::Rectangle<float> area)
 {
-    return {.area = onPixels(pixels, area), .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
+    return {.area = snappedToPixels(pixels, area),
+            .cornerRadius = blockCornerRadius(area.getWidth(), Metrics::kCornerRadius)};
 }
 
 // The ground-coloured line under the dashes keeps them visible on any fill.
-void paintLandingMark(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
+void paintDropOutline(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
     const auto& palette = paletteOf(component);
     const auto pixels = pixelGridOf(g, component);
     const auto block = blockShapeOn(pixels, area);
-    const auto lineWidth = pixels.size(kLandingLineWidth);
-    g.setColour(palette.rosewood);
+    const auto lineWidth = pixels.size(kDropOutlineWidth);
+    g.setColour(palette.background);
     strokeInside(g, block.area, block.cornerRadius, lineWidth);
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     strokeDashedInside(g, block.area, block.cornerRadius, lineWidth);
 }
 
 ChordColours fadedColours(const Palette& palette, const ChordColours& colours)
 {
-    return {.fill = palette.well.interpolatedWith(colours.fill, kFadedFillShare),
-            .name = palette.bone,
-            .numeral = palette.bone,
+    return {.fill = palette.sunken.interpolatedWith(colours.fill, kFadedFillMix),
+            .name = palette.text,
+            .numeral = palette.text,
             .outline = colours.outline};
 }
 
@@ -193,18 +194,19 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, const BlockSh
     const auto ringRadius = outside ? block.cornerRadius + ringWidth : block.cornerRadius;
     g.setColour(palette.selectionRing);
     strokeInside(g, ring, ringRadius, ringWidth);
-    g.setColour(palette.rosewood);
+    g.setColour(palette.background);
     strokeInside(g, ring.reduced(ringWidth), ringRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
 }
 
-void paintTurnedName(juce::Graphics& g, const juce::String& name, const juce::Rectangle<float> block,
-                     const float length, const bool cut)
+void paintRotatedName(juce::Graphics& g, const juce::String& name, const juce::Rectangle<float> block,
+                      const float length, const bool truncated)
 {
     const juce::Graphics::ScopedSaveState saved(g);
     const float top = block.getY() + (block.getHeight() - length) / 2;
     g.addTransform(
         juce::AffineTransform::rotation(juce::MathConstants<float>::halfPi).translated(block.getRight(), top));
-    g.drawText(name, juce::Rectangle(0.0f, 0.0f, length, block.getWidth()), juce::Justification::centredLeft, cut);
+    g.drawText(name, juce::Rectangle(0.0f, 0.0f, length, block.getWidth()), juce::Justification::centredLeft,
+               truncated);
 }
 
 } // namespace
@@ -214,8 +216,8 @@ void ChordRow::paint(juce::Graphics& g)
     paintLane(g);
     paintRuler(g);
     paintBlocks(g);
-    paintGhost(g);
-    paintAddButton(g);
+    paintAddBlockButton(g);
+    paintInsertButton(g);
     paintMove(g);
     paintResizeLabel(g);
     paintPlayhead(g);
@@ -223,14 +225,14 @@ void ChordRow::paint(juce::Graphics& g)
 
 void ChordRow::paintPlayhead(juce::Graphics& g) const
 {
-    if (const auto shown = playhead())
+    if (const auto areas = playhead())
     {
         const auto pixels = pixelGridOf(g, *this);
-        const auto line = shown->line.withX(pixels.x(shown->line.getX())).withWidth(pixels.size(kPlayheadWidth));
-        const auto head = shown->head.translated(line.getX() - shown->line.getX(), 0.0f);
+        const auto line = areas->line.withX(pixels.x(areas->line.getX())).withWidth(pixels.size(kPlayheadWidth));
+        const auto head = areas->head.translated(line.getX() - areas->line.getX(), 0.0f);
         juce::Path triangle;
         triangle.addTriangle(head.getTopLeft(), head.getTopRight(), {head.getCentreX(), head.getBottom()});
-        g.setColour(paletteOf(*this).amber);
+        g.setColour(paletteOf(*this).accent);
         g.fillRect(line);
         g.fillPath(triangle);
     }
@@ -242,34 +244,34 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    const bool blocked = isMoveBlocked();
-    if (!blocked && !replacedSlot())
+    const bool rejected = isMoveRejected();
+    if (!rejected && !replacedSlot())
     {
         for (std::size_t position = 0; position < drag_.dragged.size(); ++position)
         {
-            paintLandingMark(g, *this,
-                             drag_.landing
-                                 ? spanBounds(drag_.landing->layout.blocks[drag_.landing->placed.first + position])
+            paintDropOutline(g, *this,
+                             drag_.preview
+                                 ? spanBounds(drag_.preview->layout.blocks[drag_.preview->result.first + position])
                                  : blockBounds(drag_.dragged[position]));
         }
     }
-    paintLifted(g);
-    if (blocked)
+    paintDragged(g);
+    if (rejected)
     {
-        paintBlockedInsert(g, insertX(layout_, *drag_.drop));
+        paintRejectedInsert(g, insertLineX(layout_, *drag_.drop));
     }
 }
 
-void ChordRow::paintLifted(juce::Graphics& g) const
+void ChordRow::paintDragged(juce::Graphics& g) const
 {
     const juce::Graphics::ScopedSaveState saved(g);
     const auto pixels = pixelGridOf(g, *this);
-    g.addTransform(juce::AffineTransform::translation(snappedToPixel(drag_.liftOffset, 0.0f, pixels.scale),
-                                                      -snappedToPixel(kLiftHeight, 0.0f, pixels.scale)));
-    const auto spans = liftedSpans(layout_, drag_.dragged, drag_.slot);
+    g.addTransform(juce::AffineTransform::translation(snappedToPixel(drag_.dragOffsetX, 0.0f, pixels.scale),
+                                                      -snappedToPixel(kDraggedOffsetY, 0.0f, pixels.scale)));
+    const auto spans = draggedSpans(layout_, drag_.dragged, drag_.slot);
     for (std::size_t position = 0; position < spans.size(); ++position)
     {
-        paintBlock(g, drag_.dragged[position], spanBounds(spans[position]), BlockLook::Lifted);
+        paintBlock(g, drag_.dragged[position], spanBounds(spans[position]), BlockLook::Dragged);
     }
 }
 
@@ -285,8 +287,8 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
         return;
     }
     const auto& section = model_.section;
-    const auto text = textOf(
-        lengthLabel(section.slots[drag_.slot].lengthBeats, sketch::oneBarAt(section, drag_.slot, model_.songMeter)));
+    const auto text = textOf(lengthLabel(section.slots[drag_.slot].lengthBeats,
+                                         sketch::barLengthBeatsAt(section, drag_.slot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
@@ -298,12 +300,12 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     const auto dragged = drag_.kind == DragKind::ResizeStart ? RowEdge::Start : RowEdge::End;
     const auto left = lengthLabelLeft({.left = block.getX(), .width = block.getWidth()}, dragged, width,
                                       static_cast<float>(getWidth()));
-    const auto area = onPixels(pixels, {left, (rulerHeight() - height) / 2, width, height});
+    const auto area = snappedToPixels(pixels, {left, (rulerHeight() - height) / 2, width, height});
     juce::Path body;
     body.addRoundedRectangle(area.reduced(Metrics::kOutlineWidth / 2),
                              Metrics::kControlRadius - Metrics::kOutlineWidth / 2);
     paintPopupBody(g, palette, body);
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     g.setFont(font);
     g.drawText(text, area, juce::Justification::centred, false);
 }
@@ -312,31 +314,31 @@ void ChordRow::paintLane(juce::Graphics& g) const
 {
     const juce::Graphics::ScopedSaveState saved(g);
     const auto pixels = pixelGridOf(g, *this);
-    const auto area = gridArea();
+    const auto area = laneArea();
     juce::Path lane;
     lane.addRoundedRectangle(area, Metrics::kChordLaneRadius);
     g.reduceClipRegion(lane);
     const auto& palette = paletteOf(*this);
-    g.setColour(palette.well);
+    g.setColour(palette.sunken);
     g.fillRect(area);
     const auto clip = g.getClipBounds().toFloat();
-    const auto lines = linesBetween(shownLayout(), clip.getX() - kBarLineWidth, clip.getRight());
+    const auto lines = linesBetween(paintedLayout(), clip.getX() - kBarLineWidth, clip.getRight());
     g.setColour(palette.gridLine);
     for (const auto& line : lines)
     {
-        if (line.bar == 0)
+        if (!line.barNumber)
         {
-            fillLaneLine(g, pixels, area, line.x, Metrics::kOutlineWidth);
+            paintVerticalLine(g, pixels, area, line.x, Metrics::kOutlineWidth);
         }
     }
     paintPastEnd(g);
-    const auto sectionEnd = shownLayout().sectionEnd;
+    const auto sectionEnd = paintedLayout().sectionEnd;
     for (const auto& line : lines)
     {
-        if (line.bar > 0 && !signReplacesLineAt(shownLayout(), line.x))
+        if (line.barNumber && !signReplacesLineAt(paintedLayout(), line.x))
         {
             g.setColour(line.x < sectionEnd ? palette.focus : palette.pastSectionBarLine);
-            fillLaneLine(g, pixels, area, line.x, kBarLineWidth);
+            paintVerticalLine(g, pixels, area, line.x, kBarLineWidth);
         }
     }
     paintSectionEnd(g);
@@ -345,19 +347,19 @@ void ChordRow::paintLane(juce::Graphics& g) const
 
 void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> lane) const
 {
-    const auto& layout = shownLayout();
+    const auto& layout = paintedLayout();
     const auto pixels = pixelGridOf(g, *this);
     const auto sizes = signSizesOf(*this);
-    const auto linesLane =
+    const auto signLineArea =
         juce::Rectangle<float>::leftTopRightBottom(lane.getX(), pixels.y(lane.getY() + sizes.lineInset),
                                                    lane.getRight(), pixels.y(lane.getBottom() - sizes.lineInset));
-    g.setColour(paletteOf(*this).bone);
+    g.setColour(paletteOf(*this).text);
     for (const auto& sign : layout.signs)
     {
         const auto left = sign.left + (layout.signWidth - sizes.glyphWidth()) / 2 + signOffsetX(sign);
         const auto parts = signPartsOf(sign.kind, left, sizes);
-        fillLaneLine(g, pixels, linesLane, parts.thickLeft, sizes.thick);
-        fillLaneLine(g, pixels, linesLane, parts.thinLeft, sizes.thin);
+        paintVerticalLine(g, pixels, signLineArea, parts.thickLeft, sizes.thick);
+        paintVerticalLine(g, pixels, signLineArea, parts.thinLeft, sizes.thin);
         fillSignDots(g, pixels, lane, parts.dotsLeft, sizes);
     }
 }
@@ -366,22 +368,22 @@ void ChordRow::paintRuler(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
     const auto font = smallFont(*this);
-    g.setColour(palette.parchment);
+    g.setColour(palette.secondaryText);
     g.setFont(font);
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
-    const auto addButton = addButtonBounds();
+    const auto insertButton = insertButtonBounds();
     for (const auto clip = g.getClipBounds().toFloat();
-         const auto& [x, bar] :
-         linesBetween(shownLayout(), clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
+         const auto& [x, barNumber] :
+         linesBetween(paintedLayout(), clip.getX() - kRulerTextInset - numberWidth, clip.getRight()))
     {
-        if (bar == 0)
+        if (!barNumber)
         {
             continue;
         }
-        const auto number = juce::String(bar);
+        const auto number = juce::String(*barNumber);
         const auto area = ruler.withX(x + kRulerTextInset).withWidth(numberWidth);
-        if (addButton && addButton->intersects(area.withWidth(static_cast<float>(textWidth(font, number)))))
+        if (insertButton && insertButton->intersects(area.withWidth(static_cast<float>(textWidth(font, number)))))
         {
             continue;
         }
@@ -393,40 +395,40 @@ void ChordRow::paintPastEnd(juce::Graphics& g) const
 {
     const auto pixels = pixelGridOf(g, *this);
     g.setColour(paletteOf(*this).pastSectionShade);
-    g.fillRect(gridArea().withLeft(pixels.x(shownLayout().sectionEnd)));
+    g.fillRect(laneArea().withLeft(pixels.x(paintedLayout().sectionEnd)));
 }
 
 void ChordRow::paintSectionEnd(juce::Graphics& g) const
 {
-    if (const auto& layout = shownLayout();
+    if (const auto& layout = paintedLayout();
         !model_.section.slots.empty() && !signReplacesLineAt(layout, layout.sectionEnd))
     {
-        g.setColour(paletteOf(*this).bone);
-        fillLaneLine(g, pixelGridOf(g, *this), gridArea(), layout.sectionEnd, kEndLineWidth);
+        g.setColour(paletteOf(*this).text);
+        paintVerticalLine(g, pixelGridOf(g, *this), laneArea(), layout.sectionEnd, kEndLineWidth);
     }
 }
 
-std::optional<juce::Rectangle<float>> ChordRow::shownBlockBounds(const std::size_t slot) const
+std::optional<juce::Rectangle<float>> ChordRow::paintedBlockBounds(const std::size_t slot) const
 {
-    if (!drag_.landing)
+    if (!drag_.preview)
     {
         return blockBounds(slot);
     }
-    const auto removed = removedByDrop();
-    if (std::ranges::binary_search(removed, slot))
+    const auto erased = erasedByDrop();
+    if (std::ranges::binary_search(erased, slot))
     {
         return std::nullopt;
     }
-    const auto& placed = drag_.landing->placed;
-    const auto landed = indexAfterDrop(slot, removed, placed.first, drag_.dragged.size());
-    return spanBounds(drag_.landing->layout.blocks[indexAfterRests(landed, placed.rests)]);
+    const auto& result = drag_.preview->result;
+    const auto indexAfterDropped = indexAfterDrop(slot, erased, result.first, drag_.dragged.size());
+    return spanBounds(drag_.preview->layout.blocks[indexAfterAddedRests(indexAfterDropped, result.addedRests)]);
 }
 
 void ChordRow::paintBlocks(juce::Graphics& g) const
 {
     for (std::size_t slot = 0; slot < layout_.blocks.size(); ++slot)
     {
-        const auto area = shownBlockBounds(slot);
+        const auto area = paintedBlockBounds(slot);
         if (!area || !g.clipRegionIntersects(area->expanded(kSelectionWidth).getSmallestIntegerContainer()))
         {
             continue;
@@ -436,22 +438,22 @@ void ChordRow::paintBlocks(juce::Graphics& g) const
         paintBlock(g, slot, *area, faded ? BlockLook::Faded : BlockLook::Normal);
         if (replaced)
         {
-            paintLandingMark(g, *this, *area);
+            paintDropOutline(g, *this, *area);
         }
     }
-    paintLandingRests(g);
+    paintPreviewRests(g);
 }
 
-void ChordRow::paintLandingRests(juce::Graphics& g) const
+void ChordRow::paintPreviewRests(juce::Graphics& g) const
 {
-    if (!drag_.landing)
+    if (!drag_.preview)
     {
         return;
     }
     const auto colours = restColours(paletteOf(*this));
-    for (const auto rest : drag_.landing->placed.rests)
+    for (const auto rest : drag_.preview->result.addedRests)
     {
-        paintBlockFace(g, spanBounds(drag_.landing->layout.blocks[rest]), BlockLook::Normal, colours, restText_, false);
+        paintBlockFace(g, spanBounds(drag_.preview->layout.blocks[rest]), BlockLook::Normal, colours, restText_, false);
     }
 }
 
@@ -475,9 +477,9 @@ void ChordRow::paintBlockFace(juce::Graphics& g, const juce::Rectangle<float> ar
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto block = blockShapeOn(pixels, area);
-    if (look == BlockLook::Lifted)
+    if (look == BlockLook::Dragged)
     {
-        fillLiftedEdge(g, palette, block.area, block.cornerRadius, pixels.size(Metrics::kLiftedEdgeWidth));
+        fillDragBorder(g, palette, block.area, block.cornerRadius, pixels.size(Metrics::kDragBorderWidth));
     }
     g.setColour(colours.fill);
     g.fillRoundedRectangle(block.area, block.cornerRadius);
@@ -486,33 +488,33 @@ void ChordRow::paintBlockFace(juce::Graphics& g, const juce::Rectangle<float> ar
         g.setColour(*colours.outline);
         strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    const auto room = nameRoom(block.area);
-    paintBlockText(g, text, block.area, room, colours.name, colours.numeral);
+    const auto sizes = blockSizes(block.area);
+    paintBlockText(g, text, block.area, sizes, colours.name, colours.numeral);
 
     if (ringed)
     {
-        paintSelectionRing(g, palette, block, hasRingOutside(room.blockWidth, room.narrowWidth), pixels);
+        paintSelectionRing(g, palette, block, hasRingOutside(sizes.blockWidth, sizes.narrowWidth), pixels);
     }
 }
 
 void ChordRow::paintBlockText(juce::Graphics& g, const BlockText& text, const juce::Rectangle<float> area,
-                              const NameRoom& room, const juce::Colour nameColour,
+                              const BlockSizes& sizes, const juce::Colour nameColour,
                               const juce::Colour numeralColour) const
 {
-    const auto fit = fitName(room, text.widths);
+    const auto fit = fitName(sizes, text.widths);
     if (!fit)
     {
         return;
     }
     g.setColour(nameColour);
     g.setFont(blockNameFont(*this, fit->size, text.rest));
-    if (fit->turned)
+    if (fit->rotated)
     {
-        paintTurnedName(g, text.name, area, room.turnedLength, fit->cut);
+        paintRotatedName(g, text.name, area, sizes.rotatedLength, fit->truncated);
         return;
     }
-    const auto nameArea = blockNameArea(area, room.sidePadding);
-    g.drawText(text.name, nameArea, juce::Justification::centredLeft, fit->cut);
+    const auto nameArea = blockNameArea(area, sizes.sidePadding);
+    g.drawText(text.name, nameArea, juce::Justification::centredLeft, fit->truncated);
     if (fit->numeral)
     {
         const auto numeralTop = nameArea.getBottom() + scaledLength(*this, Metrics::kChordBlockNumeralGap);
@@ -523,94 +525,94 @@ void ChordRow::paintBlockText(juce::Graphics& g, const BlockText& text, const ju
     }
 }
 
-void ChordRow::paintGhost(juce::Graphics& g) const
+void ChordRow::paintAddBlockButton(juce::Graphics& g) const
 {
-    if (const auto& ghost = shownLayout().ghost)
+    if (const auto& button = paintedLayout().addBlockButton)
     {
-        paintAddMarker(g, *this,
-                       {.area = spanBounds(*ghost),
-                        .plusLength = scaledLength(*this, kGhostPlusSize),
-                        .hot = hover_.target.hit == RowHit::Ghost});
+        paintPlusButton(g, *this,
+                        {.area = spanBounds(*button),
+                         .plusLength = scaledLength(*this, kAddBlockButtonPlusSize),
+                         .hovered = hover_.hit.kind == RowHitKind::AddBlockButton});
     }
 }
 
-bool ChordRow::isMoveBlocked() const
+bool ChordRow::isMoveRejected() const
 {
     if (drag_.kind != DragKind::Move || !drag_.drop)
     {
         return false;
     }
-    return isDropBlocked(model_.section, drag_.dragged, *drag_.drop, drag_.copying);
+    return isDropRejected(model_.section, drag_.dragged, *drag_.drop, drag_.copying);
 }
 
-std::optional<juce::Rectangle<float>> ChordRow::addButtonBounds() const
+std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
 {
-    if (const auto& offered = hover_.offered)
+    if (const auto& insertDrop = hover_.insertDrop)
     {
-        return insertButtonBounds(insertX(layout_, *offered));
+        return insertButtonBoundsAt(insertLineX(layout_, *insertDrop));
     }
-    if (isMoveBlocked())
+    if (isMoveRejected())
     {
-        return insertButtonBounds(insertX(layout_, *drag_.drop));
+        return insertButtonBoundsAt(insertLineX(layout_, *drag_.drop));
     }
     return std::nullopt;
 }
 
-void ChordRow::paintAddButton(juce::Graphics& g) const
+void ChordRow::paintInsertButton(juce::Graphics& g) const
 {
-    const auto& offered = hover_.offered;
-    if (!offered)
+    const auto& insertDrop = hover_.insertDrop;
+    if (!insertDrop)
     {
         return;
     }
-    const auto x = insertX(layout_, *offered);
+    const auto x = insertLineX(layout_, *insertDrop);
     if (hover_.incomingDrag != IncomingDrag::None && sketch::isFull(model_.section))
     {
-        paintBlockedInsert(g, x);
+        paintRejectedInsert(g, x);
         return;
     }
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto button = fillInsertButton(g, x);
-    const auto scale = addButtonScale();
-    const bool hot = hover_.target.hit == RowHit::Gap;
-    g.setColour(hot ? palette.bone : palette.parchment);
-    paintInsertLine(g, x, button.getBottom(), hot ? kBarLineWidth : Metrics::kOutlineWidth);
-    paintAddMarker(g, *this,
-                   {.area = button,
-                    .cornerRadius = insertButtonRadius(pixels),
-                    .outline = Outline::Solid,
-                    .plusLineScale = scale,
-                    .plusLength = std::round(kAddButtonPlusSize * scale),
-                    .hot = hot});
+    const auto scale = insertButtonScale();
+    const bool hovered = hover_.hit.kind == RowHitKind::Gap;
+    g.setColour(hovered ? palette.text : palette.secondaryText);
+    paintInsertLine(g, x, button.getBottom(), hovered ? kBarLineWidth : Metrics::kOutlineWidth);
+    paintPlusButton(g, *this,
+                    {.area = button,
+                     .cornerRadius = insertButtonRadius(pixels),
+                     .outline = Outline::Solid,
+                     .plusLineScale = scale,
+                     .plusLength = std::round(kInsertButtonPlusSize * scale),
+                     .hovered = hovered});
 }
 
 juce::Rectangle<float> ChordRow::fillInsertButton(juce::Graphics& g, const float x) const
 {
     const auto pixels = pixelGridOf(g, *this);
-    const auto button = onPixels(pixels, insertButtonBounds(x));
-    g.setColour(paletteOf(*this).rosewood);
+    const auto button = snappedToPixels(pixels, insertButtonBoundsAt(x));
+    g.setColour(paletteOf(*this).background);
     g.fillRoundedRectangle(button, insertButtonRadius(pixels));
     return button;
 }
 
 float ChordRow::insertButtonRadius(const PixelGrid& pixels) const
 {
-    return pixels.size(Metrics::kControlRadius * addButtonScale());
+    return pixels.size(Metrics::kControlRadius * insertButtonScale());
 }
 
-void ChordRow::paintBlockedInsert(juce::Graphics& g, const float x) const
+void ChordRow::paintRejectedInsert(juce::Graphics& g, const float x) const
 {
     const auto button = fillInsertButton(g, x);
     g.setColour(paletteOf(*this).errorRed);
     paintInsertLine(g, x, button.getBottom(), kBarLineWidth);
-    fillIcon(g, blockIcon(), button);
+    fillIcon(g, notAllowedIcon(), button);
 }
 
 void ChordRow::paintInsertLine(const juce::Graphics& g, const float x, const float top, const float width) const
 {
     const auto pixels = pixelGridOf(g, *this);
-    const auto bottom = pixels.y(gridArea().getBottom() - kBlockInset);
+    const auto bottom = pixels.y(laneArea().getBottom() - kBlockInset);
     const auto lineWidth = pixels.size(width);
     const auto left = pixels.x(x + (kBarLineWidth - lineWidth) / 2);
     g.fillRect(juce::Rectangle(left, top, lineWidth, bottom - top));

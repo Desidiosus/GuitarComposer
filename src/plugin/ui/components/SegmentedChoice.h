@@ -57,7 +57,7 @@ class SegmentedChoice : public SingleChoice<SettingControl>
         juce::String examples_;
     };
 
-    [[nodiscard]] juce::Rectangle<std::int32_t> tileArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> segmentsArea() const;
 
     std::vector<std::unique_ptr<Segment>> segments_;
 };

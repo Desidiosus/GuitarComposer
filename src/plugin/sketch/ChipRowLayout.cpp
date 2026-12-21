@@ -6,10 +6,10 @@
 namespace guitarcomposer::plugin
 {
 
-std::vector<ChipSpan> layoutChipRow(const std::size_t count, const std::size_t slots, const std::int32_t rowWidth,
+std::vector<ChipSpan> layoutChipRow(const std::size_t count, const std::size_t columns, const std::int32_t rowWidth,
                                     const std::int32_t gap)
 {
-    const auto parts = static_cast<std::int32_t>(std::max(count, slots));
+    const auto parts = static_cast<std::int32_t>(std::max(count, columns));
     if (parts == 0)
     {
         return {};

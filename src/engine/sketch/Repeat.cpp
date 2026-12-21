@@ -29,7 +29,7 @@ bool validPasses(const Repeat& repeat, const std::set<std::int32_t>& passes)
     return !passes.empty() && *passes.begin() >= 1 && *passes.rbegin() <= repeat.passCount;
 }
 
-void releaseEnding(Section& section, const std::size_t ending)
+void removeEndingUnchecked(Section& section, const std::size_t ending)
 {
     auto& repeat = *section.repeat;
     const auto slots = section.slots.begin();
@@ -39,39 +39,39 @@ void releaseEnding(Section& section, const std::size_t ending)
     repeat.endings.erase(repeat.endings.begin() + static_cast<std::ptrdiff_t>(ending));
 }
 
-void releaseEmptyEndings(Section& section)
+void removeEmptyEndings(Section& section)
 {
     const auto& endings = section.repeat->endings;
     for (std::size_t ending = endings.size(); ending-- > 0;)
     {
         if (endings[ending].passes.empty())
         {
-            releaseEnding(section, ending);
+            removeEndingUnchecked(section, ending);
         }
     }
 }
 
-void claimPasses(Section& section, const std::size_t claimer)
+void removePassesFromOtherEndings(Section& section, const std::size_t owner)
 {
     auto& endings = section.repeat->endings;
     for (std::size_t ending = 0; ending < endings.size(); ++ending)
     {
-        if (ending != claimer)
+        if (ending != owner)
         {
-            for (const std::int32_t pass : endings[claimer].passes)
+            for (const std::int32_t pass : endings[owner].passes)
             {
                 endings[ending].passes.erase(pass);
             }
         }
     }
-    releaseEmptyEndings(section);
+    removeEmptyEndings(section);
 }
 
 std::optional<std::int32_t> lowestFreePass(const Repeat& repeat)
 {
     for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {
-        if (!repeat.endingHolding(pass))
+        if (!repeat.endingForPass(pass))
         {
             return pass;
         }
@@ -79,11 +79,11 @@ std::optional<std::int32_t> lowestFreePass(const Repeat& repeat)
     return std::nullopt;
 }
 
-void stepUp(Repeat& repeat, const std::int32_t passCount)
+void raisePassCount(Repeat& repeat, const std::int32_t passCount)
 {
     const std::int32_t oldFinal = repeat.passCount;
-    const auto finalEnding = repeat.endingHolding(oldFinal);
-    const auto middleEnding = repeat.endingHolding(oldFinal - 1);
+    const auto finalEnding = repeat.endingForPass(oldFinal);
+    const auto middleEnding = repeat.endingForPass(oldFinal - 1);
     repeat.passCount = passCount;
     if (!finalEnding)
     {
@@ -100,10 +100,10 @@ void stepUp(Repeat& repeat, const std::int32_t passCount)
     }
 }
 
-void stepDown(Section& section, const std::int32_t passCount)
+void lowerPassCount(Section& section, const std::int32_t passCount)
 {
     auto& repeat = *section.repeat;
-    const bool finalHadEnding = repeat.endingHolding(repeat.passCount).has_value();
+    const bool finalHadEnding = repeat.endingForPass(repeat.passCount).has_value();
     repeat.passCount = passCount;
     if (repeat.endings.size() > static_cast<std::size_t>(passCount))
     {
@@ -131,7 +131,7 @@ void stepDown(Section& section, const std::int32_t passCount)
             }
         }
     }
-    releaseEmptyEndings(section);
+    removeEmptyEndings(section);
 }
 
 bool passesAreDisjoint(const Repeat& repeat)
@@ -150,17 +150,17 @@ bool passesAreDisjoint(const Repeat& repeat)
     return true;
 }
 
-// A full section has no room for the rest, so the slot before the boundary takes up the gap.
-std::optional<std::size_t> fillToBarLine(Section& section, const analysis::Meter& meter, const std::size_t boundary)
+// A full section has no room for the rest, so the previous slot takes up the gap.
+std::optional<std::size_t> addRestUpToBarLine(Section& section, const theory::Meter& meter, const std::size_t index)
 {
-    const double beats = section.startBeatsOf(boundary);
-    const double gap = analysis::nextBarLine(meter, beats) - beats;
+    const double beats = section.startBeatsOf(index);
+    const double gap = theory::nextBarLine(meter, beats) - beats;
     const std::array rest{ChordSlot{.lengthBeats = gap}};
-    if (insertSlots(section, boundary, rest, SegmentSource::PreviousSlot) == 1)
+    if (insertSlots(section, index, rest, SegmentSource::PreviousSlot) == 1)
     {
-        return boundary;
+        return index;
     }
-    auto& before = section.slots[boundary - 1].lengthBeats;
+    auto& before = section.slots[index - 1].lengthBeats;
     if (isValidSlotLength(before + gap))
     {
         before += gap;
@@ -174,39 +174,39 @@ std::size_t signCount(const Repeat& repeat)
     return repeat.endings.size() + 2;
 }
 
-std::size_t signSlot(const Repeat& repeat, const std::size_t sign)
+std::size_t indexAtSign(const Repeat& repeat, const std::size_t sign)
 {
     return sign == 0 ? repeat.startSlot : repeat.endingStart(sign - 1);
 }
 
-template <typename ShouldFill>
-std::vector<std::size_t> fillSignsToBarLines(Section& section, const analysis::Meter& songMeter,
-                                             const ShouldFill& shouldFill)
+template <typename ShouldAlign>
+std::vector<std::size_t> alignSignsToBarLines(Section& section, const theory::Meter& songMeter,
+                                              const ShouldAlign& shouldAlign)
 {
-    std::vector<std::size_t> rests;
+    std::vector<std::size_t> addedRests;
     if (!section.repeat)
     {
-        return rests;
+        return addedRests;
     }
     const auto meter = sectionMeter(section, songMeter);
     for (std::size_t sign = 0; sign < signCount(*section.repeat); ++sign)
     {
-        const auto boundary = signSlot(*section.repeat, sign);
-        if (!shouldFill(sign) || isBarLineBoundary(section, meter, boundary))
+        const auto index = indexAtSign(*section.repeat, sign);
+        if (!shouldAlign(sign) || isBarLineAt(section, meter, index))
         {
             continue;
         }
-        if (const auto rest = fillToBarLine(section, meter, boundary))
+        if (const auto rest = addRestUpToBarLine(section, meter, index))
         {
-            rests.push_back(*rest);
+            addedRests.push_back(*rest);
         }
     }
-    return rests;
+    return addedRests;
 }
 
 } // namespace
 
-bool fitsSection(const Repeat& repeat, const std::size_t slotCount)
+bool isValidRepeat(const Repeat& repeat, const std::size_t slotCount)
 {
     const auto validEnding = [&repeat](const Ending& ending)
     { return ending.slotCount >= 1 && validPasses(repeat, ending.passes); };
@@ -229,29 +229,29 @@ void removeRepeat(Section& section)
     section.repeat.reset();
 }
 
-bool isBarLineBoundary(const Section& section, const analysis::Meter& meter, const std::size_t boundary)
+bool isBarLineAt(const Section& section, const theory::Meter& meter, const std::size_t index)
 {
-    return analysis::isOnBarLine(meter, section.startBeatsOf(boundary));
+    return theory::isOnBarLine(meter, section.startBeatsOf(index));
 }
 
-SlotRange wholeBarsAround(const Section& section, const analysis::Meter& songMeter, const SlotRange range)
+SlotRange wholeBarsAround(const Section& section, const theory::Meter& songMeter, const SlotRange range)
 {
     const auto meter = sectionMeter(section, songMeter);
     const std::size_t slotCount = section.slots.size();
     std::size_t first = std::min(range.first, slotCount);
-    while (first > 0 && !isBarLineBoundary(section, meter, first))
+    while (first > 0 && !isBarLineAt(section, meter, first))
     {
         --first;
     }
     std::size_t end = std::min(range.end(), slotCount);
-    while (end < slotCount && !isBarLineBoundary(section, meter, end))
+    while (end < slotCount && !isBarLineAt(section, meter, end))
     {
         ++end;
     }
     return {.first = first, .count = end - first};
 }
 
-SlotRange selectionSpan(const Section& section, const std::span<const std::size_t> selected)
+SlotRange selectionRange(const Section& section, const std::span<const std::size_t> selected)
 {
     if (selected.empty())
     {
@@ -260,52 +260,52 @@ SlotRange selectionSpan(const Section& section, const std::span<const std::size_
     return {.first = selected.front(), .count = selected.back() - selected.front() + 1};
 }
 
-bool canPressRepeat(const Section& section)
+bool canChangeRepeat(const Section& section)
 {
     return section.repeat.has_value() || hasChords(section);
 }
 
-RepeatPress repeatPressFor(const Section& section, const std::span<const std::size_t> selected)
+RepeatAction repeatActionFor(const Section& section, const std::span<const std::size_t> selected)
 {
     if (!section.repeat)
     {
-        return RepeatPress::Add;
+        return RepeatAction::Add;
     }
     const auto& repeat = *section.repeat;
-    const bool reachesOutside = std::ranges::any_of(selected, [&repeat](const std::size_t slot)
+    const bool hasSlotOutside = std::ranges::any_of(selected, [&repeat](const std::size_t slot)
                                                     { return slot < repeat.startSlot || slot >= repeat.end(); });
-    return reachesOutside ? RepeatPress::Move : RepeatPress::Remove;
+    return hasSlotOutside ? RepeatAction::Move : RepeatAction::Remove;
 }
 
-void pressRepeat(Section& section, const analysis::Meter& songMeter, const std::span<const std::size_t> selected)
+void applyRepeatAction(Section& section, const theory::Meter& songMeter, const std::span<const std::size_t> selected)
 {
-    const auto press = repeatPressFor(section, selected);
+    const auto press = repeatActionFor(section, selected);
     const std::int32_t passCount = section.repeat ? section.repeat->passCount : kMinPassCount;
     removeRepeat(section);
-    if (press == RepeatPress::Remove)
+    if (press == RepeatAction::Remove)
     {
         return;
     }
-    const auto bars = wholeBarsAround(section, songMeter, selectionSpan(section, selected));
+    const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, selected));
     wrapInRepeat(section, bars.first, bars.count, passCount);
-    keepRepeatOnBarLines(section, songMeter);
+    alignRepeatToBarLines(section, songMeter);
 }
 
-void keepRepeatOnBarLines(Section& section, const analysis::Meter& songMeter)
+void alignRepeatToBarLines(Section& section, const theory::Meter& songMeter)
 {
-    fillSignsToBarLines(section, songMeter, [](std::size_t) { return true; });
+    alignSignsToBarLines(section, songMeter, [](std::size_t) { return true; });
 }
 
-std::vector<std::size_t> keepMovedSignsOnBarLines(Section& section, const Section& before,
-                                                  const analysis::Meter& songMeter)
+std::vector<std::size_t> alignMovedSignsToBarLines(Section& section, const Section& before,
+                                                   const theory::Meter& songMeter)
 {
     const auto meter = sectionMeter(section, songMeter);
     const auto wasNewOrOnBarLine = [&before, &meter](const std::size_t sign)
     {
         return !before.repeat || sign >= signCount(*before.repeat) ||
-               isBarLineBoundary(before, meter, signSlot(*before.repeat, sign));
+               isBarLineAt(before, meter, indexAtSign(*before.repeat, sign));
     };
-    return fillSignsToBarLines(section, songMeter, wasNewOrOnBarLine);
+    return alignSignsToBarLines(section, songMeter, wasNewOrOnBarLine);
 }
 
 void setPassCount(Section& section, const std::int32_t passCount)
@@ -316,11 +316,11 @@ void setPassCount(Section& section, const std::int32_t passCount)
     }
     if (passCount > section.repeat->passCount)
     {
-        stepUp(*section.repeat, passCount);
+        raisePassCount(*section.repeat, passCount);
     }
     else if (passCount < section.repeat->passCount)
     {
-        stepDown(section, passCount);
+        lowerPassCount(section, passCount);
     }
 }
 
@@ -337,12 +337,12 @@ void markEnding(Section& section, const std::size_t startSlot, const std::size_t
     {
         repeat.bodySlotCount -= slotCount;
         repeat.endings.insert(repeat.endings.begin(), std::move(ending));
-        claimPasses(section, 0);
+        removePassesFromOtherEndings(section, 0);
     }
     else if (startSlot == repeat.end() && startSlot + slotCount <= section.slots.size())
     {
         repeat.endings.push_back(std::move(ending));
-        claimPasses(section, repeat.endings.size() - 1);
+        removePassesFromOtherEndings(section, repeat.endings.size() - 1);
     }
 }
 
@@ -353,7 +353,7 @@ void setEndingPasses(Section& section, const std::size_t ending, std::set<std::i
         return;
     }
     section.repeat->endings[ending].passes = std::move(passes);
-    claimPasses(section, ending);
+    removePassesFromOtherEndings(section, ending);
 }
 
 void removeEnding(Section& section, const std::size_t ending)
@@ -362,33 +362,33 @@ void removeEnding(Section& section, const std::size_t ending)
     {
         return;
     }
-    releaseEnding(section, ending);
+    removeEndingUnchecked(section, ending);
 }
 
-void moveRepeatStart(Section& section, const std::size_t boundarySlot)
+void moveRepeatStart(Section& section, const std::size_t firstSlot)
 {
-    if (!section.repeat || boundarySlot >= section.repeat->bodyEnd())
+    if (!section.repeat || firstSlot >= section.repeat->bodyEnd())
     {
         return;
     }
     auto& repeat = *section.repeat;
-    repeat.bodySlotCount = repeat.bodyEnd() - boundarySlot;
-    repeat.startSlot = boundarySlot;
+    repeat.bodySlotCount = repeat.bodyEnd() - firstSlot;
+    repeat.startSlot = firstSlot;
 }
 
-void moveRepeatEnd(Section& section, const std::size_t boundarySlot)
+void moveRepeatEnd(Section& section, const std::size_t endSlot)
 {
-    if (!section.repeat || boundarySlot <= section.repeat->startSlot || boundarySlot > section.slots.size() ||
-        boundarySlot == section.repeat->bodyEnd())
+    if (!section.repeat || endSlot <= section.repeat->startSlot || endSlot > section.slots.size() ||
+        endSlot == section.repeat->bodyEnd())
     {
         return;
     }
     auto& repeat = *section.repeat;
-    repeat.bodySlotCount = boundarySlot - repeat.startSlot;
+    repeat.bodySlotCount = endSlot - repeat.startSlot;
     repeat.endings.clear();
 }
 
-void moveEndingEnd(Section& section, const std::size_t ending, const std::size_t boundarySlot)
+void moveEndingEnd(Section& section, const std::size_t ending, const std::size_t endSlot)
 {
     if (!hasEnding(section, ending))
     {
@@ -397,16 +397,16 @@ void moveEndingEnd(Section& section, const std::size_t ending, const std::size_t
     auto& repeat = *section.repeat;
     const std::size_t start = repeat.endingStart(ending);
     const bool lastEnding = ending + 1 == repeat.endings.size();
-    if (const std::size_t lastBoundarySlot = lastEnding ? section.slots.size() : repeat.endingEnd(ending + 1) - 1;
-        boundarySlot <= start || boundarySlot > lastBoundarySlot)
+    if (const std::size_t lastEndSlot = lastEnding ? section.slots.size() : repeat.endingEnd(ending + 1) - 1;
+        endSlot <= start || endSlot > lastEndSlot)
     {
         return;
     }
     if (!lastEnding)
     {
-        repeat.endings[ending + 1].slotCount = repeat.endingEnd(ending + 1) - boundarySlot;
+        repeat.endings[ending + 1].slotCount = repeat.endingEnd(ending + 1) - endSlot;
     }
-    repeat.endings[ending].slotCount = boundarySlot - start;
+    repeat.endings[ending].slotCount = endSlot - start;
 }
 
 } // namespace guitarcomposer::sketch

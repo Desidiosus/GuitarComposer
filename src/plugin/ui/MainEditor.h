@@ -73,7 +73,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     WindowSizeTracker sizeTracker_{kDefaultWindowSize};
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
-    bool shown_ = false;
+    bool opened_ = false;
     TopBar topBar_{{.newSketch = [this] { askToStartNewSketch(); },
                     .settings = [this] { settingsPopup_.open(); },
                     .viewChosen = [this](const std::int32_t index) { showView(index); },
@@ -83,7 +83,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
                     .panic = [this] { processor_.panic(); },
                     .followHostChanged = [this](const bool follow) { processor_.setFollowHost(follow); },
                     .tempoTyped = [this](const double bpm) { processor_.setInternalTempo(bpm); },
-                    .signatureTyped = [this](const analysis::TimeSignature& signature)
+                    .signatureTyped = [this](const theory::TimeSignature& signature)
                     { processor_.setInternalSignature(signature); }}};
     SketchView sketchView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};

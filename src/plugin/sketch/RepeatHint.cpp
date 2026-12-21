@@ -32,12 +32,11 @@ std::string moveHint(const sketch::Repeat& repeat)
                        repeat.endings.empty() ? "" : kEndingsGoHint);
 }
 
-std::string barsText(const sketch::Section& section, const analysis::Meter& meter, const sketch::SlotRange bars)
+std::string barsText(const sketch::Section& section, const theory::Meter& meter, const sketch::SlotRange bars)
 {
     const double endBeats = section.startBeatsOf(bars.end());
-    const std::int32_t first = analysis::barStartAt(meter, section.startBeatsOf(bars.first)).bar;
-    const std::int32_t last =
-        analysis::barStartAt(meter, endBeats).bar - (analysis::isOnBarLine(meter, endBeats) ? 1 : 0);
+    const std::int32_t first = theory::barStartAt(meter, section.startBeatsOf(bars.first)).bar;
+    const std::int32_t last = theory::barStartAt(meter, endBeats).bar - (theory::isOnBarLine(meter, endBeats) ? 1 : 0);
     return first == last ? std::format("Repeats bar {}.", first) : std::format("Repeats bars {}–{}.", first, last);
 }
 
@@ -75,17 +74,17 @@ std::string wholeBarsText(const std::vector<std::string>& comingAlong)
                        comingAlong.size() == 1 ? "comes" : "come");
 }
 
-std::string addHint(const sketch::Section& section, const analysis::Meter& songMeter,
+std::string addHint(const sketch::Section& section, const theory::Meter& songMeter,
                     const std::span<const std::size_t> selected, const std::span<const SlotText> slotTexts)
 {
     if (selected.empty())
     {
         return kRepeatSectionHint;
     }
-    const auto selection = sketch::selectionSpan(section, selected);
+    const auto selection = sketch::selectionRange(section, selected);
     const auto bars = sketch::wholeBarsAround(section, songMeter, selection);
     const auto meter = sketch::sectionMeter(section, songMeter);
-    if (bars == selection && sketch::isBarLineBoundary(section, meter, selection.end()))
+    if (bars == selection && sketch::isBarLineAt(section, meter, selection.end()))
     {
         return kRepeatHint;
     }
@@ -112,7 +111,7 @@ std::optional<std::string> firstUnmovedChordName(const sketch::Section& section,
         {
             return chordNameAt(section, slotTexts, slot).value_or(kRestName);
         }
-        if (sketch::takingLeavesRest(section, slot))
+        if (sketch::removingLeavesRest(section, slot))
         {
             return kRestName;
         }
@@ -153,7 +152,7 @@ std::optional<std::string> repeatDropHint(const sketch::Section& section, const 
     return std::nullopt;
 }
 
-std::string repeatHint(const sketch::Section& section, const analysis::Meter& songMeter,
+std::string repeatHint(const sketch::Section& section, const theory::Meter& songMeter,
                        const std::span<const std::size_t> selected, const std::span<const SlotText> slotTexts,
                        const bool playing)
 {
@@ -161,17 +160,17 @@ std::string repeatHint(const sketch::Section& section, const analysis::Meter& so
     {
         return kRepeatWhilePlayingHint;
     }
-    if (!sketch::canPressRepeat(section))
+    if (!sketch::canChangeRepeat(section))
     {
         return kNothingToRepeatHint;
     }
-    switch (sketch::repeatPressFor(section, selected))
+    switch (sketch::repeatActionFor(section, selected))
     {
-    case sketch::RepeatPress::Remove:
+    case sketch::RepeatAction::Remove:
         return kRemoveRepeatHint;
-    case sketch::RepeatPress::Move:
+    case sketch::RepeatAction::Move:
         return moveHint(*section.repeat);
-    case sketch::RepeatPress::Add:
+    case sketch::RepeatAction::Add:
         break;
     }
     return addHint(section, songMeter, selected, slotTexts);

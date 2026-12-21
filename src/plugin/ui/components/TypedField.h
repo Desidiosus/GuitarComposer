@@ -39,7 +39,7 @@ class TypedField final : public juce::Label
     void editorAboutToBeHidden(juce::TextEditor* textEditor) override;
 
   private:
-    void handFocusBackLater();
+    void restoreFocusLater();
     void style();
 
     Callbacks callbacks_;

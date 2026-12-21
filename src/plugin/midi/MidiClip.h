@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstdint>
 #include <juce_audio_basics/juce_audio_basics.h>
@@ -29,7 +29,7 @@ struct MidiClip
     double beatsPerChord = 2.0;
     /// One span per chord. Without spans the chords play MidiClip::beatsPerChord apart.
     std::vector<ClipSpan> spans{};
-    analysis::Meter meter{};
+    theory::Meter meter{};
     /// The file ends here or at the last note, whichever is later.
     double lengthBeats = 0.0;
 };

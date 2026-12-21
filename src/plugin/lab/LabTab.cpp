@@ -24,7 +24,7 @@ void LabTab::visibilityChanged()
     }
 }
 
-guitar::Setup labGuitarSetup(const GuitarComposerProcessor& processor)
+guitar::VoicingSetup labGuitarSetup(const GuitarComposerProcessor& processor)
 {
     auto setup = processor.guitarSetup();
     processor.readLabSettings(

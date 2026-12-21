@@ -11,14 +11,14 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-std::int32_t sampleAt(const double beat, const BeatWindow window, const std::int32_t numSamples)
+std::int32_t sampleAt(const double beat, const BeatRange range, const std::int32_t numSamples)
 {
-    const double windowBeats = window.toBeats - window.fromBeats;
-    if (windowBeats <= 0.0)
+    const double rangeBeats = range.toBeats - range.fromBeats;
+    if (rangeBeats <= 0.0)
     {
         return 0;
     }
-    const auto sample = static_cast<std::int32_t>(std::lround((beat - window.fromBeats) / windowBeats * numSamples));
+    const auto sample = static_cast<std::int32_t>(std::lround((beat - range.fromBeats) / rangeBeats * numSamples));
     return std::max(0, std::min(sample, numSamples - 1));
 }
 
@@ -26,12 +26,12 @@ std::int32_t sampleAt(const double beat, const BeatWindow window, const std::int
 
 void SectionPlayer::publish(SectionTimeline timeline)
 {
-    slot_.publish(std::move(timeline));
+    timeline_.publish(std::move(timeline));
 }
 
 void SectionPlayer::collectGarbage()
 {
-    slot_.collectGarbage();
+    timeline_.collectGarbage();
 }
 
 void SectionPlayer::requestPlay()
@@ -67,13 +67,13 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
                             const bool loop)
 {
     const TransportCommands commands{.play = playRequested_.exchange(false), .stop = stopRequested_.exchange(false)};
-    const bool edited = slot_.takeNew() != nullptr;
+    const bool edited = timeline_.takeNew() != nullptr;
 
-    const auto* timeline = slot_.current();
+    const auto* timeline = timeline_.current();
     const double lengthBeats = timeline == nullptr ? 0.0 : timeline->lengthBeats;
     const auto step =
         transport_.advance(host, commands, static_cast<double>(numSamples) / sampleRate_, lengthBeats, loop);
-    if (timeline == nullptr || !step.window)
+    if (timeline == nullptr || !step.range)
     {
         notes_.stopAll(output);
     }
@@ -82,13 +82,13 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
         NoteSet heldAtStart;
         if (step.chase || edited)
         {
-            heldAtStart = moveTo(output, *timeline, step.window->fromBeats);
+            heldAtStart = moveTo(output, *timeline, step.range->fromBeats);
         }
         else if (step.releaseAll)
         {
             notes_.stopAll(output);
         }
-        emitWindow(output, *timeline, *step.window, numSamples, loop, heldAtStart);
+        emitRange(output, *timeline, *step.range, numSamples, loop, heldAtStart);
     }
     playingBeat_.store(transport_.position());
     playing_.store(transport_.sounding(lengthBeats, loop));
@@ -103,19 +103,19 @@ NoteSet SectionPlayer::moveTo(juce::MidiBuffer& output, const SectionTimeline& t
     return kept & ~spanning;
 }
 
-void SectionPlayer::emitWindow(juce::MidiBuffer& output, const SectionTimeline& timeline, const BeatWindow window,
-                               const std::int32_t numSamples, const bool loop, const NoteSet heldAtStart)
+void SectionPlayer::emitRange(juce::MidiBuffer& output, const SectionTimeline& timeline, const BeatRange range,
+                              const std::int32_t numSamples, const bool loop, const NoteSet heldAtStart)
 {
     const auto emitPass = [&](const double from, const double to, const double passOffset, const NoteSet held)
     {
         forEachEdge(timeline, from, to,
                     [&](const NoteEdge& edge)
                     {
-                        if (edge.on && edge.beat <= window.fromBeats && held.test(static_cast<std::size_t>(edge.note)))
+                        if (edge.on && edge.beat <= range.fromBeats && held.test(static_cast<std::size_t>(edge.note)))
                         {
                             return;
                         }
-                        const auto sample = sampleAt(edge.beat + passOffset, window, numSamples);
+                        const auto sample = sampleAt(edge.beat + passOffset, range, numSamples);
                         if (edge.on)
                         {
                             notes_.start(output, edge.note, sample);
@@ -127,20 +127,20 @@ void SectionPlayer::emitWindow(juce::MidiBuffer& output, const SectionTimeline& 
                     });
     };
 
-    double from = window.fromBeats;
-    double windowOffset = 0.0;
+    double from = range.fromBeats;
+    double rangeOffset = 0.0;
     NoteSet held = heldAtStart;
     if (loop && timeline.lengthBeats > 0.0)
     {
-        while (window.toBeats - windowOffset > timeline.lengthBeats)
+        while (range.toBeats - rangeOffset > timeline.lengthBeats)
         {
-            emitPass(from, timeline.lengthBeats, windowOffset, held);
+            emitPass(from, timeline.lengthBeats, rangeOffset, held);
             held.reset();
-            windowOffset += timeline.lengthBeats;
+            rangeOffset += timeline.lengthBeats;
             from = 0.0;
         }
     }
-    emitPass(from, window.toBeats - windowOffset, windowOffset, held);
+    emitPass(from, range.toBeats - rangeOffset, rangeOffset, held);
 }
 
 } // namespace guitarcomposer::plugin

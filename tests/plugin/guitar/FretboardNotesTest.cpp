@@ -79,7 +79,7 @@ TEST_CASE("labels take the scale spelling", "[fretboard-notes]")
 
 TEST_CASE("middle C on the neck is marked C4", "[fretboard-notes]")
 {
-    CHECK(octaveMark(theory::kMiddleC, aMinor()) == kMiddleCOctave);
+    CHECK(octaveNumber(theory::kMiddleC, aMinor()) == kMiddleCOctave);
 }
 
 TEST_CASE("every C on the neck is marked with its own octave", "[fretboard-notes]")
@@ -88,31 +88,31 @@ TEST_CASE("every C on the neck is marked with its own octave", "[fretboard-notes
     constexpr std::int32_t kOctaveOfC3 = 3;
     constexpr std::int32_t kOctaveOfC5 = 5;
     const auto lowE = guitar::standardTuning().openMidi(kLowEString);
-    CHECK(octaveMark(lowE + kLowEFretOfC3, aMinor()) == kOctaveOfC3);
-    CHECK(octaveMark(kC5, aMinor()) == kOctaveOfC5);
+    CHECK(octaveNumber(lowE + kLowEFretOfC3, aMinor()) == kOctaveOfC3);
+    CHECK(octaveNumber(kC5, aMinor()) == kOctaveOfC5);
 }
 
-TEST_CASE("notes other than C have no octave mark", "[fretboard-notes]")
+TEST_CASE("notes other than C have no octave number", "[fretboard-notes]")
 {
-    CHECK_FALSE(octaveMark(kB3, aMinor()));
-    CHECK_FALSE(octaveMark(kCSharp4, aMinor()));
-    CHECK_FALSE(octaveMark(kA3, aMinor()));
+    CHECK_FALSE(octaveNumber(kB3, aMinor()));
+    CHECK_FALSE(octaveNumber(kCSharp4, aMinor()));
+    CHECK_FALSE(octaveNumber(kA3, aMinor()));
 }
 
 TEST_CASE("without a scale every C is marked", "[fretboard-notes]")
 {
-    CHECK(octaveMark(theory::kMiddleC, std::nullopt) == kMiddleCOctave);
+    CHECK(octaveNumber(theory::kMiddleC, std::nullopt) == kMiddleCOctave);
 }
 
 TEST_CASE("a C outside the scale is marked too", "[fretboard-notes]")
 {
-    CHECK(octaveMark(theory::kMiddleC, eMajor()) == kMiddleCOctave);
+    CHECK(octaveNumber(theory::kMiddleC, eMajor()) == kMiddleCOctave);
 }
 
-TEST_CASE("a scale that calls C a B sharp has no octave marks", "[fretboard-notes]")
+TEST_CASE("a scale that calls C a B sharp has no octave numbers", "[fretboard-notes]")
 {
-    CHECK_FALSE(octaveMark(theory::kMiddleC, cSharpMajor()));
-    CHECK_FALSE(octaveMark(kC5, cSharpMajor()));
+    CHECK_FALSE(octaveNumber(theory::kMiddleC, cSharpMajor()));
+    CHECK_FALSE(octaveNumber(kC5, cSharpMajor()));
 }
 
 TEST_CASE("hints name the note string and fret", "[fretboard-notes]")
@@ -155,25 +155,25 @@ constexpr std::string_view kCtrlClick = "Ctrl+click";
 SelectedChord dMajor()
 {
     return {.midiNotes = {kD3, kA3, kD4, kFSharp4},
-            .played = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 0, 2, 3, 2}},
+            .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 0, 2, 3, 2}},
             .problem = std::nullopt};
 }
 
 SelectedChord unplaceable(guitar::NoPlacement problem)
 {
-    return {.midiNotes = {kD3}, .played = std::nullopt, .problem = std::move(problem)};
+    return {.midiNotes = {kD3}, .shape = std::nullopt, .problem = std::move(problem)};
 }
 
 SelectedChord unplaceable(const guitar::PlacementProblem problem, const std::int32_t midi)
 {
-    return unplaceable({.problem = problem, .midi = midi, .clash = {}});
+    return unplaceable({.problem = problem, .outOfRangeNote = midi, .conflict = {}});
 }
 
-SelectedChord clashing(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
+SelectedChord conflicting(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
 {
     return unplaceable({.problem = guitar::PlacementProblem::SameString,
-                        .midi = 0,
-                        .clash = {.notes = std::move(notes), .strings = std::move(strings)}});
+                        .outOfRangeNote = 0,
+                        .conflict = {.notes = std::move(notes), .strings = std::move(strings)}});
 }
 
 std::string hintFor(const SelectedChord& selected, const FretClick& click)
@@ -203,8 +203,8 @@ TEST_CASE("another octave of a chord note gets no fill", "[fretboard-notes]")
 TEST_CASE("both places of a unison are filled", "[fretboard-notes]")
 {
     const SelectedChord unison{.midiNotes = {kB3, kB3},
-                               .played = guitar::Shape{{guitar::kMutedString, guitar::kMutedString,
-                                                        guitar::kMutedString, 4, 0, guitar::kMutedString}},
+                               .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, guitar::kMutedString,
+                                                       4, 0, guitar::kMutedString}},
                                .problem = std::nullopt};
     CHECK(cellFill(unison, kGString, 4, kB3, std::nullopt) == CellFill::Played);
     CHECK(cellFill(unison, kBString, kOpenFret, kB3, std::nullopt) == CellFill::Played);
@@ -274,33 +274,33 @@ TEST_CASE("a chord that can't be placed says why", "[fretboard-notes]")
 
 TEST_CASE("a same-string hint names the notes and their string", "[fretboard-notes]")
 {
-    CHECK(hintFor(clashing({kE2, kF2}, {kLowEString}), kFreeString) ==
+    CHECK(hintFor(conflicting({kE2, kF2}, {kLowEString}), kFreeString) ==
           "B2, A string, fret 2. E2 and F2 can only be played on the low E string, so this chord can't be changed "
           "here.");
 }
 
 TEST_CASE("a same-string hint counts a unison", "[fretboard-notes]")
 {
-    CHECK(hintFor(clashing({kE2, kE2}, {kLowEString}), kFreeString) ==
+    CHECK(hintFor(conflicting({kE2, kE2}, {kLowEString}), kFreeString) ==
           "B2, A string, fret 2. Two E2 notes can only be played on the low E string, so this chord can't be "
           "changed here.");
 }
 
 TEST_CASE("a same-string hint counts the strings when there are several", "[fretboard-notes]")
 {
-    CHECK(hintFor(clashing({kB2, kC3, kCSharp3}, {kLowEString, kAString}), kFreeString) ==
+    CHECK(hintFor(conflicting({kB2, kC3, kCSharp3}, {kLowEString, kAString}), kFreeString) ==
           "B2, A string, fret 2. B2, C3 and C♯3 can only be played on two strings, so this chord can't be changed "
           "here.");
 }
 
-TEST_CASE("a note no string reaches says so", "[fretboard-notes]")
+TEST_CASE("a note no string can play says so", "[fretboard-notes]")
 {
-    CHECK(hintFor(clashing({kGSharp2}, {}), kFreeString) ==
+    CHECK(hintFor(conflicting({kGSharp2}, {}), kFreeString) ==
           "B2, A string, fret 2. A♭2 can't be played on any string, so this chord can't be changed here.");
 }
 
 TEST_CASE("with nothing to edit the hint is the note", "[fretboard-notes]")
 {
-    const SelectedChord unplacedWithoutReason{.midiNotes = {kD3}, .played = std::nullopt, .problem = std::nullopt};
+    const SelectedChord unplacedWithoutReason{.midiNotes = {kD3}, .shape = std::nullopt, .problem = std::nullopt};
     CHECK(hintFor(unplacedWithoutReason, kFreeString) == kNoteText);
 }

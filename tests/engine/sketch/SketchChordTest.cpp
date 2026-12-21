@@ -46,26 +46,26 @@ TEST_CASE("a chord needs one to eight notes in order within MIDI", "[sketch-chor
 
 TEST_CASE("an agreeing name is shown respelled in the key", "[sketch-chord]")
 {
-    CHECK(shownChord(gSharpMinor(), key(theory::Letter::A, theory::kFlat, "major"), shippedCatalogue(),
-                     theory::DisplayOptions{}) == chordOf("Abm"));
+    CHECK(displayedName(gSharpMinor(), key(theory::Letter::A, theory::kFlat, "major"), shippedCatalogue(),
+                        theory::DisplayOptions{}) == chordOf("Abm"));
 }
 
 TEST_CASE("an agreeing name keeps its spelling without a key", "[sketch-chord]")
 {
-    CHECK(shownChord(gSharpMinor(), std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("G#m"));
+    CHECK(displayedName(gSharpMinor(), std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("G#m"));
 }
 
 TEST_CASE("a chord without an agreeing name is named from its notes", "[sketch-chord]")
 {
     const auto cMajor = testdata::cMajor();
 
-    CHECK(shownChord({.midiNotes = {kC3, kE3, kG3}}, cMajor, shippedCatalogue(), theory::DisplayOptions{}) ==
+    CHECK(displayedName({.midiNotes = {kC3, kE3, kG3}}, cMajor, shippedCatalogue(), theory::DisplayOptions{}) ==
           chordOf("C"));
-    CHECK(shownChord({.midiNotes = {kC3, kE3, kG3}, .name = chordOf("Cmaj7")}, cMajor, shippedCatalogue(),
-                     theory::DisplayOptions{}) == chordOf("C"));
+    CHECK(displayedName({.midiNotes = {kC3, kE3, kG3}, .name = chordOf("Cmaj7")}, cMajor, shippedCatalogue(),
+                        theory::DisplayOptions{}) == chordOf("C"));
 }
 
-TEST_CASE("a grip counts only while it plays the chord's notes", "[sketch-chord]")
+TEST_CASE("a saved shape counts only while it plays the chord's notes", "[sketch-chord]")
 {
     const SketchChord em{.midiNotes = {kE2, kB2, kE3, kG3, kB3, kE4}, .shape = guitar::Shape{{0, 2, 2, 0, 0, 0}}};
     const auto sevenStrings = guitar::parseTuning("B1 E2 A2 D3 G3 B3 E4").value();
@@ -78,18 +78,18 @@ TEST_CASE("a grip counts only while it plays the chord's notes", "[sketch-chord]
 
 TEST_CASE("a chord from a name keeps the name and plays its shape", "[sketch-chord]")
 {
-    const auto named = chordFromName(chordOf("Bm7/D"), shippedCatalogue(), guitar::Setup{});
+    const auto named = chordFromName(chordOf("Bm7/D"), shippedCatalogue(), guitar::VoicingSetup{});
 
     CHECK(named.name == chordOf("Bm7/D"));
     CHECK(hasPlayableNotes(named));
     REQUIRE(named.shape.has_value());
     CHECK(playableShape(named, guitar::standardTuning(), 0) == named.shape);
-    CHECK(shownChord(named, std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("Bm7/D"));
+    CHECK(displayedName(named, std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("Bm7/D"));
 }
 
 TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[sketch-chord]")
 {
-    guitar::Setup firstFretOnly;
+    guitar::VoicingSetup firstFretOnly;
     firstFretOnly.profile.highestFret = 1;
     auto plainNotes = guitar::blockVoicing(chordOf("C#"));
     std::ranges::sort(plainNotes);
@@ -105,7 +105,7 @@ TEST_CASE("a chord from played notes takes the closest shape", "[sketch-chord]")
 {
     const std::vector<std::int32_t> barreC{kC3, kG3, kC4, kE4, kG4, kC5};
 
-    const auto played = chordFromPlayed(chordOf("C"), barreC, shippedCatalogue(), guitar::Setup{});
+    const auto played = chordFromPlayed(chordOf("C"), barreC, shippedCatalogue(), guitar::VoicingSetup{});
 
     CHECK(played.name == chordOf("C"));
     REQUIRE(played.shape.has_value());
@@ -114,7 +114,7 @@ TEST_CASE("a chord from played notes takes the closest shape", "[sketch-chord]")
 
 TEST_CASE("a chord from a single played note keeps its note", "[sketch-chord]")
 {
-    const auto played = chordFromPlayed(chordOf("E"), std::vector{kE4}, shippedCatalogue(), guitar::Setup{});
+    const auto played = chordFromPlayed(chordOf("E"), std::vector{kE4}, shippedCatalogue(), guitar::VoicingSetup{});
 
     CHECK(played.midiNotes == std::vector{kE4});
     CHECK_FALSE(played.shape.has_value());
@@ -122,7 +122,7 @@ TEST_CASE("a chord from a single played note keeps its note", "[sketch-chord]")
 
 TEST_CASE("a shapeless chord from played notes keeps them sorted", "[sketch-chord]")
 {
-    guitar::Setup openStringsOnly;
+    guitar::VoicingSetup openStringsOnly;
     openStringsOnly.profile.highestFret = 0;
 
     const auto played =
@@ -134,7 +134,7 @@ TEST_CASE("a shapeless chord from played notes keeps them sorted", "[sketch-chor
 
 TEST_CASE("a shapeless chord with more notes than strings gets a block voicing", "[sketch-chord]")
 {
-    guitar::Setup openStringsOnly;
+    guitar::VoicingSetup openStringsOnly;
     openStringsOnly.profile.highestFret = 0;
     const std::vector<std::int32_t> cluster{37, 41, 44, 49, 53, 56, 61, 65, 68, 73};
     auto plainNotes = guitar::blockVoicing(chordOf("C#"));
@@ -161,7 +161,7 @@ SketchChord dMajor()
             .name = chordOf("D")};
 }
 
-guitar::Profile board(const std::int32_t capo = 0, const std::int32_t lastFret = kNeckFrets)
+guitar::Profile fretboard(const std::int32_t capo = 0, const std::int32_t lastFret = kNeckFrets)
 {
     guitar::Profile profile;
     profile.capo = capo;
@@ -170,37 +170,38 @@ guitar::Profile board(const std::int32_t capo = 0, const std::int32_t lastFret =
     return profile;
 }
 
-std::optional<SketchChord> clickedOnD(const FretSpot spot)
+std::optional<SketchChord> clickedOnD(const FretPosition position)
 {
-    return editedAt(dMajor(), spot, board(), shippedCatalogue());
+    return editedAt(dMajor(), position, fretboard(), shippedCatalogue());
 }
 
 } // namespace
 
-TEST_CASE("a grip that still plays the notes is the shown shape", "[sketch-chord]")
+TEST_CASE("a saved shape that still plays the notes is the displayed shape", "[sketch-chord]")
 {
-    CHECK(shownShape(dMajor(), board()) == *dMajor().shape);
+    CHECK(displayedShape(dMajor(), fretboard()) == *dMajor().shape);
 }
 
-TEST_CASE("a chord whose grip stopped fitting gets a placed shape", "[sketch-chord]")
+TEST_CASE("a chord whose saved shape stopped fitting gets a placed shape", "[sketch-chord]")
 {
-    CHECK(shownShape(dMajor(), board(kCapoTwo)) ==
+    CHECK(displayedShape(dMajor(), fretboard(kCapoTwo)) ==
           guitar::Shape{{guitar::kMutedString, 3, guitar::kMutedString, 0, 1, 0}});
 }
 
-TEST_CASE("a stored grip past the last fret gets a placed shape", "[sketch-chord]")
+TEST_CASE("a stored shape past the last fret gets a placed shape", "[sketch-chord]")
 {
     auto chord = dMajor();
     chord.shape = guitar::Shape{{10, 12, 12, 11, guitar::kMutedString, guitar::kMutedString}};
     constexpr std::int32_t kShortNeckFrets = 11;
 
-    CHECK(shownShape(chord, board(0, kShortNeckFrets)) == *dMajor().shape);
+    CHECK(displayedShape(chord, fretboard(0, kShortNeckFrets)) == *dMajor().shape);
 }
 
-TEST_CASE("a chord with a note below the strings has no shown shape", "[sketch-chord]")
+TEST_CASE("a chord with a note below the strings has no displayed shape", "[sketch-chord]")
 {
-    CHECK(shownShape({.midiNotes = {kD2, kA3}}, board()) ==
-          std::unexpected(guitar::NoPlacement{.problem = guitar::PlacementProblem::TooLow, .midi = kD2, .clash = {}}));
+    CHECK(displayedShape({.midiNotes = {kD2, kA3}}, fretboard()) ==
+          std::unexpected(
+              guitar::NoPlacement{.problem = guitar::PlacementProblem::TooLow, .outOfRangeNote = kD2, .conflict = {}}));
 }
 
 TEST_CASE("adding a note on a silent string", "[sketch-chord]")
@@ -242,7 +243,7 @@ TEST_CASE("a name that still fits the notes is kept", "[sketch-chord]")
 
 TEST_CASE("a rest becomes a one note chord", "[sketch-chord]")
 {
-    const auto edited = editedAt(std::nullopt, {.string = kAString, .fret = 2}, board(), shippedCatalogue());
+    const auto edited = editedAt(std::nullopt, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue());
 
     REQUIRE(edited.has_value());
     CHECK(edited->midiNotes == std::vector{kB2});
@@ -258,12 +259,13 @@ TEST_CASE("taking out the last note makes a rest", "[sketch-chord]")
                                  guitar::Shape{{guitar::kMutedString, 2, guitar::kMutedString, guitar::kMutedString,
                                                 guitar::kMutedString, guitar::kMutedString}}};
 
-    CHECK_FALSE(editedAt(single, {.string = kAString, .fret = 2}, board(), shippedCatalogue()).has_value());
+    CHECK_FALSE(editedAt(single, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue()).has_value());
 }
 
-TEST_CASE("a chord with no shown shape is not edited", "[sketch-chord]")
+TEST_CASE("a chord with no displayed shape is not edited", "[sketch-chord]")
 {
     const SketchChord belowTheStrings{.midiNotes = {kD2, kA3}};
 
-    CHECK(editedAt(belowTheStrings, {.string = kAString, .fret = 2}, board(), shippedCatalogue()) == belowTheStrings);
+    CHECK(editedAt(belowTheStrings, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue()) ==
+          belowTheStrings);
 }

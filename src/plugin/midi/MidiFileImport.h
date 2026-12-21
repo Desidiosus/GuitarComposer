@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/analysis/NoteEvent.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstddef>
 #include <expected>
@@ -24,7 +24,7 @@ struct MidiTrack
 struct MidiFileContents
 {
     std::vector<MidiTrack> tracks;
-    analysis::Meter meter;
+    theory::Meter meter;
 };
 
 using MidiFileResult = std::expected<MidiFileContents, juce::String>;

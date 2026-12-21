@@ -33,13 +33,13 @@ class NoteMerge
     void panic(juce::MidiBuffer& output);
 
   private:
-    using Holders = std::bitset<kNoteSourceCount>;
+    using SourceMask = std::bitset<kNoteSourceCount>;
 
     void route(NoteSource source, const juce::MidiMessage& message, std::int32_t sample, juce::MidiBuffer& output);
-    [[nodiscard]] Holders& holdersOf(std::int32_t channel, std::int32_t note);
+    [[nodiscard]] SourceMask& sourceMaskOf(std::int32_t channel, std::int32_t note);
     void releaseChannel(std::int32_t channel);
 
-    std::array<Holders, static_cast<std::size_t>(kMidiChannelCount) * theory::kMidiNoteCount> holders_{};
+    std::array<SourceMask, static_cast<std::size_t>(kMidiChannelCount) * theory::kMidiNoteCount> sourceMasks_{};
 };
 
 } // namespace guitarcomposer::plugin

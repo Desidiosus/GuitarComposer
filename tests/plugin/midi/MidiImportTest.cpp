@@ -30,7 +30,7 @@ void addBlock(MidiTrack& track, const double start, const double length,
 std::vector<sketch::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
 {
     return importedSlots(contents, track, kQuarterGrid, sketch::kMaxSlotsPerSection, shippedCatalogue(), {},
-                         guitar::Setup{})
+                         guitar::VoicingSetup{})
         .slots;
 }
 
@@ -65,7 +65,7 @@ TEST_CASE("imported rests follow the file meter", "[midiimport]")
     MidiTrack track;
     addBlock(track, 0.0, 1.0, {48, 52, 55, 60, 64});
     addBlock(track, 6.0, 3.0, {43, 47, 50, 55, 59, 67});
-    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 
     const auto slots = slotsOf({.tracks = {track}, .meter = threeFour});
 
@@ -141,13 +141,13 @@ TEST_CASE("imported single notes keep the played note", "[midiimport]")
     CHECK(slots[1].chord->midiNotes == std::vector<std::int32_t>{67});
 }
 
-TEST_CASE("imported chords past the room are counted as left out", "[midiimport]")
+TEST_CASE("imported chords past the free slots are counted as left out", "[midiimport]")
 {
     MidiTrack track = cThenG();
     addBlock(track, 12.0, 4.0, {45, 52, 57, 60, 64});
 
-    const auto imported =
-        importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, 2, shippedCatalogue(), {}, guitar::Setup{});
+    const auto imported = importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, 2, shippedCatalogue(), {},
+                                        guitar::VoicingSetup{});
 
     CHECK(imported.slots.size() == 2);
     CHECK(imported.leftOut == 2);
@@ -167,21 +167,21 @@ TEST_CASE("the left out message counts what didn't fit", "[midiimport]")
 
 TEST_CASE("a file in common time keeps the song meter", "[midiimport]")
 {
-    const analysis::Meter commonTime{.changes = {{.startBeats = 0.0, .numerator = 4, .denominator = 4}}};
+    const theory::Meter commonTime{.changes = {{.startBeats = 0.0, .numerator = 4, .denominator = 4}}};
 
     CHECK_FALSE(sectionMeterFor(commonTime, {}).has_value());
 }
 
 TEST_CASE("a file meter that differs from the song becomes the section meter", "[midiimport]")
 {
-    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 
     CHECK(sectionMeterFor(threeFour, {}) == threeFour);
 }
 
 TEST_CASE("a file without a time signature keeps the song meter", "[midiimport]")
 {
-    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 
     CHECK_FALSE(sectionMeterFor({}, threeFour).has_value());
 }

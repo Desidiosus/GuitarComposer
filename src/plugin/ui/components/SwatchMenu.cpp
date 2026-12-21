@@ -63,7 +63,7 @@ SwatchMenu::SwatchMenu(std::vector<Option> options) : options_(std::move(options
 
 juce::Point<std::int32_t> SwatchMenu::preferredSize() const
 {
-    return {widthForFont(*this, Metrics::kWideMenuWidth), widthForFont(*this, Metrics::kControlHeight)};
+    return {scaledToFont(*this, Metrics::kWideMenuWidth), scaledToFont(*this, Metrics::kControlHeight)};
 }
 
 void SwatchMenu::resized()
@@ -131,7 +131,7 @@ void SwatchMenu::Face::paintButton(juce::Graphics& g, bool, bool)
         area.removeFromLeft(scaledLength(*this, Metrics::kGap));
     }
     const auto& palette = paletteOf(*this);
-    g.setColour(enabledColour(item.swatch ? palette.bone : palette.parchment, isEnabled()));
+    g.setColour(enabledColour(item.swatch ? palette.text : palette.secondaryText, isEnabled()));
     g.setFont(textFont(*this));
     g.drawText(item.label, area, juce::Justification::centredLeft, true);
 }

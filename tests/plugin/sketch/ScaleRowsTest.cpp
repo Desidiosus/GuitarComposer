@@ -20,7 +20,7 @@ namespace
 
 constexpr std::int32_t kPitchClassE = 4;
 
-theory::ScaleMaterial materialOf(const std::initializer_list<std::string_view> symbols)
+theory::ScaleInput inputOf(const std::initializer_list<std::string_view> symbols)
 {
     return {.chords = chordsOf(symbols)};
 }
@@ -29,7 +29,7 @@ theory::ScaleMaterial materialOf(const std::initializer_list<std::string_view> s
 
 TEST_CASE("chords rank the rows and count what fits", "[scale-rows]")
 {
-    const auto rows = scaleRows(materialOf({"C", "F", "G", "C"}), {}, shippedCatalogue());
+    const auto rows = scaleRows(inputOf({"C", "F", "G", "C"}), {}, shippedCatalogue());
 
     REQUIRE_FALSE(rows.empty());
     CHECK(rows.front().name == "C Major");
@@ -41,7 +41,7 @@ TEST_CASE("chords rank the rows and count what fits", "[scale-rows]")
 
 TEST_CASE("a note outside the scale counts against it", "[scale-rows]")
 {
-    const auto rows = scaleRows(materialOf({"C", "F", "G", "Bb"}), {}, shippedCatalogue());
+    const auto rows = scaleRows(inputOf({"C", "F", "G", "Bb"}), {}, shippedCatalogue());
 
     const auto cMajorRow = std::ranges::find(rows, cMajor(), &ScaleRow::scale);
     REQUIRE(cMajorRow != rows.end());
@@ -69,7 +69,7 @@ TEST_CASE("search keeps matching names only", "[scale-rows]")
 
 TEST_CASE("a search with no match lists nothing", "[scale-rows]")
 {
-    CHECK(scaleRows(materialOf({"C", "G"}), {.nameSearch = "zzz"}, shippedCatalogue()).empty());
+    CHECK(scaleRows(inputOf({"C", "G"}), {.nameSearch = "zzz"}, shippedCatalogue()).empty());
 }
 
 TEST_CASE("root and family narrow the rows", "[scale-rows]")

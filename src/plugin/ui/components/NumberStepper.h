@@ -2,7 +2,7 @@
 #pragma once
 
 #include "plugin/ui/components/IconButton.h"
-#include "plugin/ui/components/NumberWell.h"
+#include "plugin/ui/components/NumberField.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <cstdint>
@@ -34,7 +34,7 @@ class NumberStepper final : public SettingControl, juce::Timer
     std::int32_t minimum_;
     std::int32_t maximum_;
     std::int32_t value_;
-    NumberWell field_;
+    NumberField field_;
     IconButton decrease_;
     IconButton increase_;
 };

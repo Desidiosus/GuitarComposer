@@ -44,7 +44,7 @@ TEST_CASE("segments fill the whole width when it doesn't split evenly", "[segmen
     }
 }
 
-TEST_CASE("segments in a narrow well give up width equally", "[segments]")
+TEST_CASE("segments in a narrow field give up width equally", "[segments]")
 {
     for (const auto extra : extraWidths({40, 70, 55}, 160))
     {

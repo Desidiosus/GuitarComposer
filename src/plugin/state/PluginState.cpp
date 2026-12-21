@@ -16,16 +16,16 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr Names<ScaleColour, 9> kScaleColourIds{{
-    {ScaleColour::Triads, "triads"},
-    {ScaleColour::Sevenths, "sevenths"},
-    {ScaleColour::Ninths, "ninths"},
-    {ScaleColour::Elevenths, "elevenths"},
-    {ScaleColour::Thirteenths, "thirteenths"},
-    {ScaleColour::Sus2, "sus2"},
-    {ScaleColour::Sus4, "sus4"},
-    {ScaleColour::FirstInversion, "first-inversion"},
-    {ScaleColour::SecondInversion, "second-inversion"},
+constexpr Names<ScaleChordType, 9> kScaleChordTypeIds{{
+    {ScaleChordType::Triads, "triads"},
+    {ScaleChordType::Sevenths, "sevenths"},
+    {ScaleChordType::Ninths, "ninths"},
+    {ScaleChordType::Elevenths, "elevenths"},
+    {ScaleChordType::Thirteenths, "thirteenths"},
+    {ScaleChordType::Sus2, "sus2"},
+    {ScaleChordType::Sus4, "sus4"},
+    {ScaleChordType::FirstInversion, "first-inversion"},
+    {ScaleChordType::SecondInversion, "second-inversion"},
 }};
 
 void writeTransport(juce::ValueTree& tree, const PluginState& state)
@@ -38,7 +38,7 @@ void writeTransport(juce::ValueTree& tree, const PluginState& state)
     {
         tree.setProperty(ids::kInternalTempo, juce::String(tempoText(state.internalBpm)), nullptr);
     }
-    if (state.internalSignature != analysis::TimeSignature{})
+    if (state.internalSignature != theory::TimeSignature{})
     {
         tree.setProperty(ids::kInternalTimeSignature, juce::String(signatureText(state.internalSignature)), nullptr);
     }
@@ -61,7 +61,7 @@ void restoreTransport(const juce::ValueTree& saved, PluginState& state)
     }
 }
 
-std::vector<sketch::SectionId> restoreScaleRanking(const juce::var& saved, const sketch::Sketch& sketch)
+std::vector<sketch::SectionId> restoreScaleRankingSections(const juce::var& saved, const sketch::Sketch& sketch)
 {
     std::vector<sketch::SectionId> ranking;
     for (const auto& token : spaceSeparated(saved.toString()))
@@ -89,18 +89,18 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
                          {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
                           {.name = ids::kPreviewSound, .value = state.previewSound}},
                          {instrumentTree(state.instrument), sketchTree(state.sketch)});
-    if (state.openSection != sketch::SectionId{})
+    if (state.currentSectionId != sketch::SectionId{})
     {
-        tree.setProperty(ids::kOpenSection, sectionIdText(state.openSection), nullptr);
+        tree.setProperty(ids::kCurrentSection, sectionIdText(state.currentSectionId), nullptr);
     }
-    if (state.scaleColour != kDefaultScaleColour)
+    if (state.scaleChordType != kDefaultScaleChordType)
     {
-        writeChoice(tree, ids::kScaleColour, kScaleColourIds, state.scaleColour);
+        writeChoice(tree, ids::kScaleChordType, kScaleChordTypeIds, state.scaleChordType);
     }
-    if (!state.scaleRanking.empty())
+    if (!state.scaleRankingSections.empty())
     {
-        tree.setProperty(ids::kScaleRanking, spaceJoined(state.scaleRanking | std::views::transform(sectionIdText)),
-                         nullptr);
+        tree.setProperty(ids::kScaleRankingSections,
+                         spaceJoined(state.scaleRankingSections | std::views::transform(sectionIdText)), nullptr);
     }
     if (state.loopSection)
     {
@@ -132,12 +132,14 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     {
         state.previewSound = previewSound;
     }
-    if (const auto open = sectionIdFrom(saved.getProperty(ids::kOpenSection)))
+    if (const auto current = sectionIdFrom(saved.getProperty(ids::kCurrentSection)))
     {
-        state.openSection = *open;
+        state.currentSectionId = *current;
     }
-    state.scaleColour = findChoice(saved.getProperty(ids::kScaleColour), kScaleColourIds).value_or(kDefaultScaleColour);
-    state.scaleRanking = restoreScaleRanking(saved.getProperty(ids::kScaleRanking), state.sketch);
+    state.scaleChordType =
+        findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
+    state.scaleRankingSections =
+        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), state.sketch);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
         state.loopSection = loopSection;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/sketch/History.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/TypedField.h"
 
@@ -28,16 +28,16 @@ class TopBar final : public juce::Component
         std::function<void()> panic;
         std::function<void(bool)> followHostChanged;
         std::function<void(double)> tempoTyped;
-        std::function<void(const analysis::TimeSignature&)> signatureTyped;
+        std::function<void(const theory::TimeSignature&)> signatureTyped;
     };
 
     explicit TopBar(Callbacks callbacks);
 
     void addView(const juce::String& name, const juce::String& hintText);
     void showHistory(const sketch::StepNames& names);
-    void showHistoryButtons(bool shown);
+    void showHistoryButtons(bool visible);
     void showPreviewSound(bool on);
-    void showTransport(bool followHost, double bpm, const analysis::TimeSignature& signature);
+    void showTransport(bool followHost, double bpm, const theory::TimeSignature& signature);
 
     void resized() override;
     void lookAndFeelChanged() override;

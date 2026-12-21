@@ -17,13 +17,13 @@ struct PopupRect
     bool operator==(const PopupRect&) const = default;
 };
 
-struct PopupNotch
+struct PopupArrow
 {
     /// From the popup's left edge.
     std::int32_t x = 0;
     bool pointsDown = false;
 
-    bool operator==(const PopupNotch&) const = default;
+    bool operator==(const PopupArrow&) const = default;
 };
 
 enum class PopupEdge
@@ -46,14 +46,14 @@ inline PopupRect placeUnderField(const PopupRect field, const std::int32_t width
     return {.x = x, .y = opensAbove ? above : below, .width = width, .height = height};
 }
 
-/// A popup pushed in from the window's edge points the notch at the middle of \p field.
-inline PopupNotch notchTowards(const PopupRect field, const PopupRect popup, const std::int32_t notchWidth,
-                               const std::int32_t notchStart)
+/// A popup pushed in from the window's edge points the arrow at the middle of \p field.
+inline PopupArrow arrowTowards(const PopupRect field, const PopupRect popup, const std::int32_t arrowWidth,
+                               const std::int32_t arrowStart)
 {
-    const std::int32_t underMiddle = field.x + field.width / 2 - notchWidth / 2 - popup.x;
+    const std::int32_t underMiddle = field.x + field.width / 2 - arrowWidth / 2 - popup.x;
     const std::int32_t x = popup.x == field.x
-                               ? notchStart
-                               : std::max(notchStart, std::min(underMiddle, popup.width - notchStart - notchWidth));
+                               ? arrowStart
+                               : std::max(arrowStart, std::min(underMiddle, popup.width - arrowStart - arrowWidth));
     return {.x = x, .pointsDown = popup.y < field.y};
 }
 

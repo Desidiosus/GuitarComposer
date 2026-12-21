@@ -8,11 +8,11 @@ namespace guitarcomposer::plugin
 
 struct Palette;
 
-/// Includes \p bar itself.
-juce::Rectangle<float> barShadowArea(juce::Rectangle<float> bar);
-/// Call from the component behind \p bar, since the shadow falls outside it.
-void paintBarShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> bar);
-void paintRaisedBar(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
+/// Includes \p surface itself.
+juce::Rectangle<float> surfaceShadowArea(juce::Rectangle<float> surface);
+/// Call from the component behind \p surface, since the shadow falls outside it.
+void paintSurfaceShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> surface);
+void paintRaisedSurface(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area);
 /// Rounds only the left corners. Its shadow falls to the right, outside \p panel.
 void paintSidePanel(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> panel);
 
@@ -20,19 +20,19 @@ void paintSidePanel(juce::Graphics& g, const Palette& palette, juce::Rectangle<f
 juce::Rectangle<float> popupShadowArea(juce::Rectangle<float> popup);
 void paintPopupShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> popup);
 
-/// Also draws a lit edge in the pixel row below \p neck.
+/// Also draws a highlight in the pixel row below \p neck.
 void paintSunkenNeck(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> neck);
 void paintNeckShadow(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> neck);
-/// Also draws a lit edge in the pixel row below \p field.
+/// Also draws a highlight in the pixel row below \p field.
 void paintSunkenField(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> field);
-/// Rounds the ends of \p track fully. Also draws a lit edge in the pixel row below it.
+/// Rounds the ends of \p track fully. Also draws a highlight in the pixel row below it.
 void paintSunkenTrack(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> track, juce::Colour fill);
 /// Leaves the outline of \p box to the caller.
-void paintCheckBoxWell(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> box);
-/// Where paintFingertip(), paintChosenTile() and paintRaisedKnob() draw their shadow around \p area.
+void paintSunkenCheckBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> box);
+/// Where paintRaisedFill(), paintSelectedSegment() and paintRaisedKnob() draw their shadow around \p area.
 juce::Rectangle<float> smallShadowArea(juce::Rectangle<float> area);
-void paintFingertip(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
-void paintChosenTile(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> tile);
+void paintRaisedFill(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, juce::Colour fill);
+void paintSelectedSegment(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> segment);
 void paintRaisedKnob(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> knob, juce::Colour fill);
 
 } // namespace guitarcomposer::plugin

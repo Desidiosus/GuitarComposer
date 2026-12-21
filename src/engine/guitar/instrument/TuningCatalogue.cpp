@@ -47,7 +47,7 @@ Tuning readTuning(const Entry& entry, std::string id)
     Tuning tuning;
     tuning.id = std::move(id);
     tuning.name = entry.string("name");
-    tuning.category = *entry.known("category", storedCategory);
+    tuning.category = *entry.lookUp("category", storedCategory);
 
     const auto strings = entry.stringList("strings");
     if (!isValidStringCount(strings.size()))

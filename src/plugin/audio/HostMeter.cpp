@@ -4,19 +4,19 @@
 namespace guitarcomposer::plugin
 {
 
-RawSignature rawOf(const analysis::TimeSignature& signature)
+RawSignature rawOf(const theory::TimeSignature& signature)
 {
     return {.numerator = signature.numerator, .denominator = signature.denominator};
 }
 
-analysis::TimeSignature signatureOf(const RawSignature signature)
+theory::TimeSignature signatureOf(const RawSignature signature)
 {
-    const analysis::TimeSignature candidate{
+    const theory::TimeSignature candidate{
         .startBeats = 0.0, .numerator = signature.numerator, .denominator = signature.denominator};
-    return analysis::isValid(candidate) ? candidate : analysis::TimeSignature{};
+    return theory::isValid(candidate) ? candidate : theory::TimeSignature{};
 }
 
-analysis::Meter meterOf(const RawSignature signature)
+theory::Meter meterOf(const RawSignature signature)
 {
     return {.changes = {signatureOf(signature)}};
 }

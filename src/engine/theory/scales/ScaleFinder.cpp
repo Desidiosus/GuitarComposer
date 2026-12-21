@@ -32,22 +32,22 @@ bool typePasses(const ScaleType& type, const ScaleFilters& filters)
            (filters.moodTag.empty() || std::ranges::contains(type.tags, filters.moodTag)) && nameContains(type, search);
 }
 
-struct ChordTones
+struct ChordPitchClasses
 {
     PitchClassSet tones;
     std::int32_t root = 0;
 };
 
-std::vector<ChordTones> tonesOf(const std::vector<Chord>& chords)
+std::vector<ChordPitchClasses> tonesOf(const std::vector<Chord>& chords)
 {
     return chords |
            std::views::transform(
                [](const Chord& chord)
-               { return ChordTones{.tones = chord.pitchClasses(), .root = chord.root().pitchClass()}; }) |
+               { return ChordPitchClasses{.tones = chord.pitchClasses(), .root = chord.root().pitchClass()}; }) |
            std::ranges::to<std::vector>();
 }
 
-PitchClassSet materialNotes(const PitchClassSet notes, const std::vector<ChordTones>& chords)
+PitchClassSet notesWithChordTones(const PitchClassSet notes, const std::vector<ChordPitchClasses>& chords)
 {
     PitchClassSet all = notes;
     for (const auto& [tones, root] : chords)
@@ -66,7 +66,7 @@ std::optional<std::int32_t> dominantOf(const Scale& scale)
     return transpose(scale.tonic(), kPerfectFifth).pitchClass();
 }
 
-void countChords(ScaleMatch& match, const PitchClassSet members, const std::vector<ChordTones>& chords,
+void countChords(ScaleMatch& match, const PitchClassSet members, const std::vector<ChordPitchClasses>& chords,
                  const std::optional<std::int32_t> dominant)
 {
     const std::int32_t tonic = match.scale.tonic().pitchClass();
@@ -76,16 +76,16 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
         {
             continue;
         }
-        const bool firstEvaluated = match.evaluatedChords == 0;
-        ++match.evaluatedChords;
+        const bool firstEvaluated = match.evaluatedChordCount == 0;
+        ++match.evaluatedChordCount;
         if (!tones.isSubsetOf(members))
         {
             continue;
         }
-        ++match.fittingChords;
+        ++match.fittingChordCount;
         if (root == tonic)
         {
-            ++match.tonicChords;
+            ++match.tonicChordCount;
             if (firstEvaluated)
             {
                 match.firstChordIsTonic = true;
@@ -93,12 +93,12 @@ void countChords(ScaleMatch& match, const PitchClassSet members, const std::vect
         }
         if (root == dominant)
         {
-            ++match.dominantChords;
+            ++match.dominantChordCount;
         }
     }
 }
 
-ScaleMatch matchAgainst(const Scale& scale, const PitchClassSet members, const std::vector<ChordTones>& chords,
+ScaleMatch matchAgainst(const Scale& scale, const PitchClassSet members, const std::vector<ChordPitchClasses>& chords,
                         const PitchClassSet notes)
 {
     const auto dominant = dominantOf(scale);
@@ -122,11 +122,11 @@ bool isLongScale(const ScaleMatch& match)
     return std::cmp_greater(match.scale.size(), kLettersPerOctave);
 }
 
-auto evidenceKey(const ScaleMatch& match, const bool hasMaterial)
+auto rankingKey(const ScaleMatch& match, const bool hasInput)
 {
-    return std::tuple(hasMaterial && isLongScale(match), -match.matchedNotes.size(), -match.fittingChords,
-                      !match.firstChordIsTonic, -match.tonicChords, -match.scale.type().commonness, !match.hasTonicNote,
-                      -match.dominantChords, !match.hasDominantNote);
+    return std::tuple(hasInput && isLongScale(match), -match.matchedNotes.size(), -match.fittingChordCount,
+                      !match.firstChordIsTonic, -match.tonicChordCount, -match.scale.type().commonness,
+                      !match.hasTonicNote, -match.dominantChordCount, !match.hasDominantNote);
 }
 
 auto singleNoteKey(const ScaleMatch& match)
@@ -139,11 +139,11 @@ auto singleNoteKey(const ScaleMatch& match)
 std::vector<ScaleMatch> findScales(const ScaleQuery& query, const Catalogue& catalogue)
 {
     const auto& filters = query.filters;
-    const auto required = materialNotes(filters.requiredNotes, tonesOf(filters.requiredChords));
-    const auto chords = tonesOf(query.material.chords);
-    const auto notes = materialNotes(query.material.notes, chords);
+    const auto required = notesWithChordTones(filters.requiredNotes, tonesOf(filters.requiredChords));
+    const auto chords = tonesOf(query.input.chords);
+    const auto notes = notesWithChordTones(query.input.notes, chords);
 
-    std::vector<ScaleMatch> rows;
+    std::vector<ScaleMatch> matches;
     for (const auto& type : catalogue.scales())
     {
         if (!typePasses(type, filters))
@@ -161,20 +161,20 @@ std::vector<ScaleMatch> findScales(const ScaleQuery& query, const Catalogue& cat
             {
                 continue;
             }
-            rows.push_back(matchAgainst(Scale(tonicSpelling(root, type), type), members, chords, notes));
+            matches.push_back(matchAgainst(Scale(tonicSpelling(root, type), type), members, chords, notes));
         }
     }
 
-    const bool hasMaterial = !notes.empty();
+    const bool hasInput = !notes.empty();
     if (notes.size() == 1)
     {
-        std::ranges::stable_sort(rows, {}, singleNoteKey);
+        std::ranges::stable_sort(matches, {}, singleNoteKey);
     }
     else
     {
-        std::ranges::stable_sort(rows, {}, [&](const ScaleMatch& match) { return evidenceKey(match, hasMaterial); });
+        std::ranges::stable_sort(matches, {}, [&](const ScaleMatch& match) { return rankingKey(match, hasInput); });
     }
-    return rows;
+    return matches;
 }
 
 } // namespace guitarcomposer::theory

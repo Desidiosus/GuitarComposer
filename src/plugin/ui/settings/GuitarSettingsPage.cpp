@@ -46,8 +46,8 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
     addGroup("Shapes");
     addRow("Highest fret", highestFret_, "Shapes never go above this fret.",
            [](auto& stored) -> auto& { return stored.hand.highestFret; });
-    addRow("Fret region", fretRegion_, "Prefer shapes between these frets.",
-           [](auto& stored) -> auto& { return stored.hand.preferences.region; });
+    addRow("Fret range", fretRange_, "Prefer shapes between these frets.",
+           [](auto& stored) -> auto& { return stored.hand.preferences.fretRange; });
     addRow("Difficulty", difficulty_, "Which shape difficulties to suggest.",
            [](auto& stored) -> auto& { return stored.hand.preferences.difficulties; });
     addRow("Partial shapes", partialShapes_, "Allow shapes that sound on only three strings.",

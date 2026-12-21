@@ -13,10 +13,10 @@ namespace
 
 constexpr std::int32_t kDyadRootStrings = 2;
 
-class Tally
+class CostAccumulator
 {
   public:
-    explicit Tally(std::vector<ScoreTerm>* terms) : terms_(terms) {}
+    explicit CostAccumulator(std::vector<ScoreTerm>* terms) : terms_(terms) {}
 
     void add(const std::string_view name, const double cost)
     {
@@ -41,14 +41,14 @@ std::int32_t sharedFingerCount(const Fingering& fingering)
 
 std::int32_t fretsOutside(const Shape& shape, const Profile& profile)
 {
-    const auto& region = profile.preferences.region;
-    if (!region)
+    const auto& fretRange = profile.preferences.fretRange;
+    if (!fretRange)
     {
         return 0;
     }
     const std::int32_t low = profile.capo + shape.lowestFret().value_or(0);
     const std::int32_t high = profile.capo + shape.highestFret().value_or(0);
-    return std::max(0, region->low - low) + std::max(0, high - region->high);
+    return std::max(0, fretRange->low - low) + std::max(0, high - fretRange->high);
 }
 
 std::int32_t fretsAboveNut(const Shape& shape)
@@ -61,50 +61,52 @@ bool isRoot(const theory::Interval interval)
     return interval.pitchClassOffset() == 0;
 }
 
-void addDifficultyTerms(Tally& tally, const Shape& shape, const Fingering& fingering, const RankingWeights& weights)
+void addDifficultyTerms(CostAccumulator& costs, const Shape& shape, const Fingering& fingering,
+                        const RankingWeights& weights)
 {
-    tally.add("span", weights.spanFret * std::max(0, shape.span() - 1));
-    tally.add("fingers", weights.finger * fingering.fingerCount());
-    tally.add("index barre", fingering.hasIndexBarre() ? weights.indexBarre : 0.0);
-    tally.add("shared fingers", weights.sharedFinger * sharedFingerCount(fingering));
-    tally.add("muted inner strings", weights.innerMutedString * shape.innerMutedCount());
-    tally.add("position", weights.positionFret * fretsAboveNut(shape));
+    costs.add("span", weights.spanFret * std::max(0, shape.span() - 1));
+    costs.add("fingers", weights.finger * fingering.fingerCount());
+    costs.add("index barre", fingering.hasIndexBarre() ? weights.indexBarre : 0.0);
+    costs.add("shared fingers", weights.sharedFinger * sharedFingerCount(fingering));
+    costs.add("muted inner strings", weights.innerMutedString * shape.innerMutedCount());
+    costs.add("position", weights.positionFret * fretsAboveNut(shape));
 }
 
 // Power chords and other dyads are played with the root on one of the lowest strings.
 // Their muted strings belong at the top.
-void addMutedOuterStrings(Tally& tally, const Shape& shape, const ShapeFacts& facts, const RankingWeights& weights)
+void addMutedOuterStrings(CostAccumulator& costs, const Shape& shape, const ShapeTraits& traits,
+                          const RankingWeights& weights)
 {
-    if (facts.dyad)
+    if (traits.dyad)
     {
-        tally.add("high bass string",
+        costs.add("high bass string",
                   weights.dyadHighBassString * std::max(0, shape.mutedBassCount() - (kDyadRootStrings - 1)));
     }
     else
     {
-        tally.add("muted top strings", weights.mutedTopString * shape.mutedTopCount());
+        costs.add("muted top strings", weights.mutedTopString * shape.mutedTopCount());
     }
 }
 
-ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+ShapeScore score(const Shape& shape, const Fingering& fingering, const ShapeTraits& traits, const Profile& profile,
                  const RankingWeights& weights, std::vector<ScoreTerm>* breakdown)
 {
-    Tally tally(breakdown);
-    addDifficultyTerms(tally, shape, fingering, weights);
-    const double difficulty = tally.total;
+    CostAccumulator costs(breakdown);
+    addDifficultyTerms(costs, shape, fingering, weights);
+    const double difficulty = costs.total;
 
-    tally.add("root not in bass", facts.rootInBass ? 0.0 : weights.rootNotInBass);
-    const auto omittedRoots = std::ranges::count_if(facts.omitted, isRoot);
-    const auto omittedTones = std::ssize(facts.omitted) - omittedRoots;
-    tally.add("omitted tones", weights.omittedTone * static_cast<double>(omittedTones));
-    tally.add("omitted root", omittedRoots > 0 ? weights.omittedRoot : 0.0);
-    tally.add("unplayed strings", weights.unplayedString * (shape.stringCount() - shape.soundingCount()));
-    addMutedOuterStrings(tally, shape, facts, weights);
-    tally.add("away from the nut", weights.nutDistanceFret * fretsAboveNut(shape));
-    tally.add("region", weights.outsideRegionFret * fretsOutside(shape, profile));
-    tally.add("familiar", facts.familiarity == Familiarity::Familiar ? -weights.familiar : 0.0);
-    tally.add("known", facts.familiarity == Familiarity::Known ? -weights.known : 0.0);
-    return {.difficulty = difficulty, .score = tally.total};
+    costs.add("root not in bass", traits.rootInBass ? 0.0 : weights.rootNotInBass);
+    const auto omittedRoots = std::ranges::count_if(traits.omitted, isRoot);
+    const auto omittedTones = std::ssize(traits.omitted) - omittedRoots;
+    costs.add("omitted tones", weights.omittedTone * static_cast<double>(omittedTones));
+    costs.add("omitted root", omittedRoots > 0 ? weights.omittedRoot : 0.0);
+    costs.add("unplayed strings", weights.unplayedString * (shape.stringCount() - shape.soundingCount()));
+    addMutedOuterStrings(costs, shape, traits, weights);
+    costs.add("away from the nut", weights.nutDistanceFret * fretsAboveNut(shape));
+    costs.add("fret range", weights.fretOutsideRange * fretsOutside(shape, profile));
+    costs.add("familiar", traits.familiarity == Familiarity::Familiar ? -weights.familiar : 0.0);
+    costs.add("known", traits.familiarity == Familiarity::Known ? -weights.known : 0.0);
+    return {.difficulty = difficulty, .score = costs.total};
 }
 
 } // namespace
@@ -114,27 +116,27 @@ bool isDyad(const theory::ChordTones& tones)
     return tones.allowed.size() <= kDyadTones;
 }
 
-ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeTraits& traits, const Profile& profile,
                       const RankingWeights& weights)
 {
-    return score(shape, fingering, facts, profile, weights, nullptr);
+    return score(shape, fingering, traits, profile, weights, nullptr);
 }
 
 double shapeDifficulty(const Shape& shape, const Fingering& fingering, const RankingWeights& weights)
 {
-    Tally tally(nullptr);
-    addDifficultyTerms(tally, shape, fingering, weights);
-    return tally.total;
+    CostAccumulator costs(nullptr);
+    addDifficultyTerms(costs, shape, fingering, weights);
+    return costs.total;
 }
 
-RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeTraits& traits, const Profile& profile,
                       const RankingWeights& weights)
 {
     std::vector<ScoreTerm> breakdown;
-    const auto [difficulty, scoreValue] = score(shape, fingering, facts, profile, weights, &breakdown);
+    const auto [difficulty, scoreValue] = score(shape, fingering, traits, profile, weights, &breakdown);
     return RankedShape{.shape = shape,
                        .fingering = fingering,
-                       .facts = facts,
+                       .traits = traits,
                        .difficulty = difficulty,
                        .level = difficultyLevel(difficulty, weights),
                        .score = scoreValue,
@@ -143,15 +145,15 @@ RankedShape rankShape(const Shape& shape, const Fingering& fingering, const Shap
 
 Difficulty difficultyLevel(const double difficulty, const RankingWeights& weights)
 {
-    if (difficulty <= weights.easy)
+    if (difficulty <= weights.easyMaxDifficulty)
     {
         return Difficulty::Easy;
     }
-    if (difficulty <= weights.medium)
+    if (difficulty <= weights.mediumMaxDifficulty)
     {
         return Difficulty::Medium;
     }
-    if (difficulty <= weights.hard)
+    if (difficulty <= weights.hardMaxDifficulty)
     {
         return Difficulty::Hard;
     }

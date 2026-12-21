@@ -9,20 +9,20 @@ namespace guitarcomposer::plugin
 
 /// The message thread calls publish() and collectGarbage(). The audio thread calls takeNew() and
 /// current(). The audio thread never allocates, frees or locks.
-template <typename Snapshot> class SnapshotSlot
+template <typename Snapshot> class SnapshotExchange
 {
   public:
-    SnapshotSlot() = default;
+    SnapshotExchange() = default;
 
-    ~SnapshotSlot()
+    ~SnapshotExchange()
     {
         delete pending_.exchange(nullptr);
         delete current_;
         collectGarbage();
     }
 
-    SnapshotSlot(const SnapshotSlot&) = delete;
-    SnapshotSlot& operator=(const SnapshotSlot&) = delete;
+    SnapshotExchange(const SnapshotExchange&) = delete;
+    SnapshotExchange& operator=(const SnapshotExchange&) = delete;
 
     void publish(Snapshot snapshot) { delete pending_.exchange(new Node{.snapshot = std::move(snapshot)}); }
 

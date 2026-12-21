@@ -39,18 +39,21 @@ std::optional<Hint> hintWith(const juce::String& label, const std::optional<std:
 
 ChordRow::Hover ChordRow::dropHoverAt(const float x, const IncomingDrag incomingDrag) const
 {
-    const auto drop =
-        incomingDrag == IncomingDrag::MidiFile ? insertDropAt(layout_, x) : dropTargetAt(layout_, model_.section, x);
+    const auto drop = incomingDrag == IncomingDrag::MidiFile ? insertDropAt(layout_, x)
+                                                             : replaceOrInsertDropAt(layout_, model_.section, x);
     if (drop.kind == DropKind::Replace)
     {
-        return {.target = {.hit = RowHit::Block, .index = drop.index}, .offered = {}, .incomingDrag = incomingDrag};
+        return {
+            .hit = {.kind = RowHitKind::Block, .index = drop.index}, .insertDrop = {}, .incomingDrag = incomingDrag};
     }
     const bool atEndSign = signAt(layout_, drop.index) && x < layout_.sectionEnd;
-    if (drop.index >= layout_.blocks.size() && layout_.ghost && !atEndSign)
+    if (drop.index >= layout_.blocks.size() && layout_.addBlockButton && !atEndSign)
     {
-        return {.target = {.hit = RowHit::Ghost, .index = drop.index}, .offered = {}, .incomingDrag = incomingDrag};
+        return {.hit = {.kind = RowHitKind::AddBlockButton, .index = drop.index},
+                .insertDrop = {},
+                .incomingDrag = incomingDrag};
     }
-    return {.target = {.hit = RowHit::Gap, .index = drop.index}, .offered = drop, .incomingDrag = incomingDrag};
+    return {.hit = {.kind = RowHitKind::Gap, .index = drop.index}, .insertDrop = drop, .incomingDrag = incomingDrag};
 }
 
 std::optional<Hint> ChordRow::signDropHint() const
@@ -73,25 +76,25 @@ std::optional<Hint> ChordRow::signDropHintForRowDrag() const
 
 std::optional<Hint> ChordRow::signDropHintForIncomingDrag() const
 {
-    const auto& offered = hover_.offered;
-    if (hover_.incomingDrag == IncomingDrag::None || !offered)
+    const auto& insertDrop = hover_.insertDrop;
+    if (hover_.incomingDrag == IncomingDrag::None || !insertDrop)
     {
         return std::nullopt;
     }
     const auto action = hover_.incomingDrag == IncomingDrag::MidiFile ? kAddFileAction : kAddChordAction;
-    const auto text = repeatDropHint(model_.section, model_.slotTexts, *offered, action, {});
+    const auto text = repeatDropHint(model_.section, model_.slotTexts, *insertDrop, action, {});
     return hintWith(kHintLabel, text);
 }
 
 std::optional<RowDrop> ChordRow::hoveredGapDrop() const
 {
-    return hover_.target.hit == RowHit::Gap ? hover_.offered : std::nullopt;
+    return hover_.hit.kind == RowHitKind::Gap ? hover_.insertDrop : std::nullopt;
 }
 
 float ChordRow::signOffsetX(const RowSign& sign) const
 {
     const auto drop = hoveredGapDrop();
-    if (!drop || drop->index != sign.boundary)
+    if (!drop || drop->index != sign.index)
     {
         return 0.0f;
     }
@@ -104,9 +107,9 @@ std::optional<std::size_t> ChordRow::replacedSlot() const
     {
         return drag_.drop->index;
     }
-    if (hover_.incomingDrag != IncomingDrag::None && hover_.target.hit == RowHit::Block)
+    if (hover_.incomingDrag != IncomingDrag::None && hover_.hit.kind == RowHitKind::Block)
     {
-        return hover_.target.index;
+        return hover_.hit.index;
     }
     return std::nullopt;
 }
@@ -134,7 +137,7 @@ void ChordRow::itemDragExit(const SourceDetails&)
 
 void ChordRow::itemDropped(const SourceDetails& details)
 {
-    const auto drop = dropTargetAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
+    const auto drop = replaceOrInsertDropAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
     setHover({});
     if (callbacks_.chipDropped)
     {

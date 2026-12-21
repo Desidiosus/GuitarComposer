@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/sketch/Section.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/midi/MidiFileImport.h"
 
 #include <cstddef>
@@ -21,15 +21,15 @@ struct ImportedSlots
 {
     std::vector<sketch::ChordSlot> slots;
     std::size_t leftOut = 0;
-    analysis::Meter meter;
+    theory::Meter meter;
 };
 
-/// Chords past \p room are counted in ImportedSlots::leftOut.
-ImportedSlots importedSlots(const MidiFileContents& contents, TrackChoice track, double gridStepBeats, std::size_t room,
-                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options,
-                            const guitar::Setup& setup);
+/// Chords past \p maxSlots are counted in ImportedSlots::leftOut.
+ImportedSlots importedSlots(const MidiFileContents& contents, TrackChoice track, double gridStepBeats,
+                            std::size_t maxSlots, const theory::Catalogue& catalogue,
+                            const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
 std::string sectionNameFor(const juce::File& file);
-std::optional<analysis::Meter> sectionMeterFor(const analysis::Meter& fileMeter, const analysis::Meter& songMeter);
+std::optional<theory::Meter> sectionMeterFor(const theory::Meter& fileMeter, const theory::Meter& songMeter);
 juce::String leftOutMessage(std::size_t leftOut);
 
 } // namespace guitarcomposer::plugin

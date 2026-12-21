@@ -14,9 +14,9 @@ class HoverScrollBar final : public juce::ScrollBar
   public:
     HoverScrollBar() : ScrollBar(false) { setAutoHide(false); }
 
-    void setShown(const bool shown)
+    void setViewportHovered(const bool hovered)
     {
-        if (std::exchange(shown_, shown) != shown)
+        if (std::exchange(viewportHovered_, hovered) != hovered)
         {
             repaint();
         }
@@ -24,40 +24,40 @@ class HoverScrollBar final : public juce::ScrollBar
 
     void paint(juce::Graphics& g) override
     {
-        if (shown_ && getRangeLimit().getLength() > getCurrentRangeSize())
+        if (viewportHovered_ && getRangeLimit().getLength() > getCurrentRangeSize())
         {
             ScrollBar::paint(g);
         }
     }
 
   private:
-    bool shown_ = false;
+    bool viewportHovered_ = false;
 };
 
 } // namespace
 
-HoverScrollViewport::HoverWatch::HoverWatch(HoverScrollViewport& owner) : owner_(owner) {}
+HoverScrollViewport::HoverListener::HoverListener(HoverScrollViewport& owner) : owner_(owner) {}
 
-void HoverScrollViewport::HoverWatch::mouseEnter(const juce::MouseEvent&)
+void HoverScrollViewport::HoverListener::mouseEnter(const juce::MouseEvent&)
 {
-    owner_.showBarWhileHovered();
+    owner_.showScrollBarWhileHovered();
 }
 
-void HoverScrollViewport::HoverWatch::mouseExit(const juce::MouseEvent&)
+void HoverScrollViewport::HoverListener::mouseExit(const juce::MouseEvent&)
 {
-    owner_.showBarWhileHovered();
+    owner_.showScrollBarWhileHovered();
 }
 
 HoverScrollViewport::HoverScrollViewport()
 {
     recreateScrollbars();
     setScrollBarsShown(false, true);
-    addMouseListener(&hoverWatch_, true);
+    addMouseListener(&hoverListener_, true);
 }
 
 HoverScrollViewport::~HoverScrollViewport()
 {
-    removeMouseListener(&hoverWatch_);
+    removeMouseListener(&hoverListener_);
 }
 
 juce::ScrollBar* HoverScrollViewport::createScrollBarComponent(const bool isVertical)
@@ -65,11 +65,11 @@ juce::ScrollBar* HoverScrollViewport::createScrollBarComponent(const bool isVert
     return isVertical ? Viewport::createScrollBarComponent(true) : new HoverScrollBar();
 }
 
-void HoverScrollViewport::showBarWhileHovered()
+void HoverScrollViewport::showScrollBarWhileHovered()
 {
     if (auto* bar = dynamic_cast<HoverScrollBar*>(&getHorizontalScrollBar()))
     {
-        bar->setShown(isMouseOver(true));
+        bar->setViewportHovered(isMouseOver(true));
     }
 }
 

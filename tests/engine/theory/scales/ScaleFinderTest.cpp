@@ -52,7 +52,7 @@ std::vector<std::string> namesOf(const std::vector<ScaleMatch>& rows)
 
 std::string detectedKey(const std::string_view progression)
 {
-    return nameOf(findInShipped({.material = {.chords = parseChordSequence(progression).value()}}).front());
+    return nameOf(findInShipped({.input = {.chords = parseChordSequence(progression).value()}}).front());
 }
 
 std::set<std::string> typeNamesOf(const std::vector<ScaleMatch>& rows)
@@ -85,7 +85,7 @@ const std::size_t kScaleTypeCount = testCatalogue().scales().size();
 
 } // namespace
 
-TEST_CASE("without material every scale on every root is a row with zero counts", "[scale-finder]")
+TEST_CASE("without input every scale on every root is a match with zero counts", "[scale-finder]")
 {
     const auto rows = find({});
     CHECK(rows.size() == kScaleTypeCount * kSemitonesPerOctave);
@@ -94,8 +94,8 @@ TEST_CASE("without material every scale on every root is a row with zero counts"
         INFO(nameOf(row));
         CHECK(row.matchedNotes.empty());
         CHECK(row.otherNotes.empty());
-        CHECK(row.fittingChords == 0);
-        CHECK(row.evaluatedChords == 0);
+        CHECK(row.fittingChordCount == 0);
+        CHECK(row.evaluatedChordCount == 0);
     }
 }
 
@@ -169,9 +169,9 @@ TEST_CASE("name search ignores spaces around the search text", "[scale-finder]")
     CHECK(find({.filters = {.nameSearch = "  "}}).size() == kScaleTypeCount * kSemitonesPerOctave);
 }
 
-TEST_CASE("rows without a matched note are hidden once there is material", "[scale-finder]")
+TEST_CASE("matches without a matched note are hidden once there is input", "[scale-finder]")
 {
-    const auto rows = find({.material = {.notes = notesOf("C E G")}});
+    const auto rows = find({.input = {.notes = notesOf("C E G")}});
     CHECK(rows.size() < kScaleTypeCount * kSemitonesPerOctave);
     CHECK_FALSE(listed(rows, "Db Major pentatonic"));
     for (const auto& row : rows)
@@ -186,29 +186,29 @@ TEST_CASE("a leading single note doesn't hide a tonic first chord", "[scale-find
     auto chords = chordsOf({"C", "F", "G"});
     chords.insert(chords.begin(), Chord(Note(Letter::E, kNatural), std::vector<Interval>{}));
 
-    CHECK(rowNamed(find({.material = {.notes = {}, .chords = chords}}), "C Major").firstChordIsTonic);
+    CHECK(rowNamed(find({.input = {.notes = {}, .chords = chords}}), "C Major").firstChordIsTonic);
 }
 
-TEST_CASE("rows count matched notes and chords with tonic and dominant evidence", "[scale-finder]")
+TEST_CASE("matches count matched notes and chords with tonic and dominant evidence", "[scale-finder]")
 {
     auto chords = chordsOf({"C", "D"});
     chords.emplace_back(Note(Letter::B, kNatural), std::vector<Interval>{});
-    const auto rows = find({.material = {.notes = notesOf("F#"), .chords = chords}});
+    const auto rows = find({.input = {.notes = notesOf("F#"), .chords = chords}});
 
     const auto cMajor = rowNamed(rows, "C Major");
     CHECK(cMajor.matchedNotes == notesOf("C D E G A B"));
     CHECK(cMajor.otherNotes == notesOf("F#"));
-    CHECK(cMajor.fittingChords == 1);
-    CHECK(cMajor.evaluatedChords == 2);
-    CHECK(cMajor.tonicChords == 1);
+    CHECK(cMajor.fittingChordCount == 1);
+    CHECK(cMajor.evaluatedChordCount == 2);
+    CHECK(cMajor.tonicChordCount == 1);
     CHECK(cMajor.firstChordIsTonic);
 
     const auto gMajor = rowNamed(rows, "G Major");
     CHECK(gMajor.matchedNotes == notesOf("C D E F# G A B"));
     CHECK(gMajor.otherNotes.empty());
-    CHECK(gMajor.fittingChords == 2);
-    CHECK(gMajor.tonicChords == 0);
-    CHECK(gMajor.dominantChords == 1);
+    CHECK(gMajor.fittingChordCount == 2);
+    CHECK(gMajor.tonicChordCount == 0);
+    CHECK(gMajor.dominantChordCount == 1);
     CHECK(gMajor.hasTonicNote);
     CHECK(gMajor.hasDominantNote);
 }
@@ -216,26 +216,25 @@ TEST_CASE("rows count matched notes and chords with tonic and dominant evidence"
 TEST_CASE("the dominant is the perfect fifth and scales without one have none", "[scale-finder]")
 {
     const auto pentatonic =
-        rowNamed(find({.material = {.notes = notesOf("C G"), .chords = chordsOf({"G5"})}}), "C Major pentatonic");
+        rowNamed(find({.input = {.notes = notesOf("C G"), .chords = chordsOf({"G5"})}}), "C Major pentatonic");
     CHECK(pentatonic.hasDominantNote);
-    CHECK(pentatonic.dominantChords == 1);
+    CHECK(pentatonic.dominantChordCount == 1);
 
-    const auto locrian =
-        rowNamed(find({.material = {.notes = notesOf("B F"), .chords = chordsOf({"F5"})}}), "B Locrian");
+    const auto locrian = rowNamed(find({.input = {.notes = notesOf("B F"), .chords = chordsOf({"F5"})}}), "B Locrian");
     CHECK_FALSE(locrian.hasDominantNote);
-    CHECK(locrian.dominantChords == 0);
+    CHECK(locrian.dominantChordCount == 0);
 }
 
 TEST_CASE("C E G ranks C major first", "[scale-finder]")
 {
-    CHECK(nameOf(find({.material = {.notes = notesOf("C E G")}}).front()) == "C Major");
+    CHECK(nameOf(find({.input = {.notes = notesOf("C E G")}}).front()) == "C Major");
 }
 
 TEST_CASE("each step of the order decides a tie the earlier steps leave", "[scale-finder]")
 {
-    const auto byNotes = [](const std::string_view notes) { return find({.material = {.notes = notesOf(notes)}}); };
+    const auto byNotes = [](const std::string_view notes) { return find({.input = {.notes = notesOf(notes)}}); };
     const auto byChords = [](const std::initializer_list<std::string_view> symbols)
-    { return find({.material = {.chords = chordsOf(symbols)}}); };
+    { return find({.input = {.chords = chordsOf(symbols)}}); };
 
     CHECK(ranksAbove(byNotes("C D E F# G A B"), "C Lydian", "C Major"));
     CHECK(ranksAbove(byChords({"C", "D", "Bm"}), "D Major", "C Major"));
@@ -249,9 +248,9 @@ TEST_CASE("each step of the order decides a tie the earlier steps leave", "[scal
     CHECK(ranksAbove(find({}), "C Major", "Db Major"));
 }
 
-TEST_CASE("a single material note ranks the scales on that tonic first", "[scale-finder]")
+TEST_CASE("a single input note ranks the scales on that tonic first", "[scale-finder]")
 {
-    const auto rows = find({.material = {.notes = notesOf("E")}});
+    const auto rows = find({.input = {.notes = notesOf("E")}});
     const std::int32_t e = Note(Letter::E, kNatural).pitchClass();
     CHECK(namesOf(rows).front() == "E Major");
     CHECK(namesOf(rows)[1] == "E Aeolian");
@@ -275,21 +274,21 @@ TEST_CASE("common progressions detect their key", "[key-detection]")
 
 TEST_CASE("the key of Am Dm E Am is A harmonic minor", "[key-detection]")
 {
-    const auto rows = findInShipped({.material = {.chords = chordsOf({"Am", "Dm", "E", "Am"})}});
+    const auto rows = findInShipped({.input = {.chords = chordsOf({"Am", "Dm", "E", "Am"})}});
     CHECK(nameOf(rows.front()) == "A Harmonic minor");
     CHECK(ranksAbove(rows, "A Harmonic minor", "C Major"));
 }
 
 TEST_CASE("the key of C7sus4 C7sus2 Ebmaj7 Bb is C minor", "[key-detection]")
 {
-    const auto rows = findInShipped({.material = {.chords = chordsOf({"C7sus4", "C7sus2", "Ebmaj7", "Bb"})}});
+    const auto rows = findInShipped({.input = {.chords = chordsOf({"C7sus4", "C7sus2", "Ebmaj7", "Bb"})}});
     CHECK(nameOf(rows.front()) == "C Minor");
     CHECK(ranksAbove(rows, "C Minor", "C Dorian"));
 }
 
 TEST_CASE("eight-note scales rank below the detected key", "[key-detection]")
 {
-    const auto rows = findInShipped({.material = {.chords = chordsOf({"C", "E7", "Am", "F"})}});
+    const auto rows = findInShipped({.input = {.chords = chordsOf({"C", "E7", "Am", "F"})}});
     const auto names = namesOf(rows);
     CHECK(names.front() == "C Major");
     CHECK(std::ranges::contains(names, "C Bebop major"));

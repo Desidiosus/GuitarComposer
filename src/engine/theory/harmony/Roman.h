@@ -42,10 +42,10 @@ struct SecondaryTarget
 struct NumeralText
 {
     std::string base{};
-    std::string raised{};
+    std::string suffix{};
     std::string target{};
 
-    std::string text() const { return base + raised + target; }
+    std::string text() const { return base + suffix + target; }
     bool empty() const { return base.empty(); }
 
     bool operator==(const NumeralText&) const = default;
@@ -59,7 +59,7 @@ struct RomanNumeral
     std::int32_t inversion = 0;
     bool upperCase = true;
     FunctionName function = FunctionName::Tonic;
-    bool fellBack = false;
+    bool countedFromTonic = false;
     std::optional<SecondaryTarget> secondary;
 
     std::string text() const { return parts.text(); }

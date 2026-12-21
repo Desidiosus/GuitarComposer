@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/AuditionPlayer.h"
 
-#include "engine/analysis/Beats.h"
+#include "engine/theory/time/Beats.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -11,7 +11,7 @@
 #include <vector>
 
 using namespace guitarcomposer::plugin;
-namespace analysis = guitarcomposer::analysis;
+namespace theory = guitarcomposer::theory;
 
 namespace
 {
@@ -58,7 +58,7 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
         makeAuditionSnapshot(MidiClip{.name = "test", .chords = {{60, 64}, {60, 67}}, .beatsPerChord = 2.0});
 
     REQUIRE(events.size() == 8);
-    CHECK_THAT(events[2].beat, Catch::Matchers::WithinAbs(2.0, analysis::kBeatTolerance));
+    CHECK_THAT(events[2].beat, Catch::Matchers::WithinAbs(2.0, theory::kBeatTolerance));
     CHECK(events[2].message.isNoteOff());
     CHECK(events[3].message.isNoteOff());
     CHECK(events[4].message.isNoteOn());
@@ -85,7 +85,7 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
     REQUIRE(events.size() == 2);
     CHECK(events[0].message.isNoteOn());
     CHECK(events[0].message.getNoteNumber() == 62);
-    CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, analysis::kBeatTolerance));
+    CHECK_THAT(events[1].beat, Catch::Matchers::WithinAbs(1.0, theory::kBeatTolerance));
 }
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")

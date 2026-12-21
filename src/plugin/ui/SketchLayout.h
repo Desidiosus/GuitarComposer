@@ -9,7 +9,7 @@
 namespace guitarcomposer::plugin
 {
 
-struct SketchBand
+struct VerticalSpan
 {
     std::int32_t top = 0;
     std::int32_t height = 0;
@@ -28,23 +28,25 @@ struct SketchHeights
 
 struct SketchLayout
 {
-    SketchBand work;
-    SketchBand scaleBar;
-    SketchBand section;
-    SketchBand neck;
-    SketchBand chordIdeas;
+    VerticalSpan scalesPanel;
+    VerticalSpan scaleBar;
+    VerticalSpan section;
+    VerticalSpan neck;
+    VerticalSpan chordIdeas;
 };
 
-constexpr SketchLayout layOutSketch(const SketchBand content, const SketchHeights& heights)
+constexpr SketchLayout layOutSketch(const VerticalSpan content, const SketchHeights& heights)
 {
-    const SketchBand neck{.top = content.bottom() - heights.neck, .height = heights.neck};
-    const SketchBand section{.top = neck.top - Metrics::kSectionGap - heights.section, .height = heights.section};
+    const VerticalSpan neck{.top = content.bottom() - heights.neck, .height = heights.neck};
+    const VerticalSpan section{.top = neck.top - Metrics::kSectionGap - heights.section, .height = heights.section};
     const std::int32_t gapAboveSection = Metrics::kSectionGap - heights.spaceAboveTabs;
-    const SketchBand scaleBar{.top = section.top - gapAboveSection - heights.scaleBar, .height = heights.scaleBar};
-    const SketchBand work{.top = content.top, .height = std::max(0, scaleBar.top - Metrics::kGap - content.top)};
+    const VerticalSpan scaleBar{.top = section.top - gapAboveSection - heights.scaleBar, .height = heights.scaleBar};
+    const VerticalSpan scalesPanel{.top = content.top,
+                                   .height = std::max(0, scaleBar.top - Metrics::kGap - content.top)};
     const std::int32_t chordIdeasTop = std::max(content.top, scaleBar.bottom() - heights.chordIdeas);
-    const SketchBand chordIdeas{.top = chordIdeasTop, .height = scaleBar.bottom() - chordIdeasTop};
-    return {.work = work, .scaleBar = scaleBar, .section = section, .neck = neck, .chordIdeas = chordIdeas};
+    const VerticalSpan chordIdeas{.top = chordIdeasTop, .height = scaleBar.bottom() - chordIdeasTop};
+    return {
+        .scalesPanel = scalesPanel, .scaleBar = scaleBar, .section = section, .neck = neck, .chordIdeas = chordIdeas};
 }
 
 } // namespace guitarcomposer::plugin

@@ -16,7 +16,7 @@ TEST_CASE("unrolled chords follow each other from the section start", "[unroll]"
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords == std::vector<TimedChord>{
+    CHECK(unrolled.chords == std::vector<UnrolledChord>{
                                  {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
                                  {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1},
                                  {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2},
@@ -30,7 +30,7 @@ TEST_CASE("rests take time but play nothing", "[unroll]")
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
-    CHECK(unrolled.chords == std::vector<TimedChord>{
+    CHECK(unrolled.chords == std::vector<UnrolledChord>{
                                  {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em")},
                                  {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("G"), .slotIndex = 2},
                              });
@@ -39,8 +39,8 @@ TEST_CASE("rests take time but play nothing", "[unroll]")
 
 TEST_CASE("an unrolled section is counted in its own meter or the song's", "[unroll]")
 {
-    const analysis::Meter sixEight{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}};
-    const analysis::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+    const theory::Meter sixEight{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}};
+    const theory::Meter threeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
     const Section ownMeter{.meter = sixEight, .slots = {slot("Em", 3.0)}};
     const Section songMeter{.slots = {slot("Em", 3.0)}};
 
@@ -56,7 +56,7 @@ TEST_CASE("a repeat plays its body on every pass", "[unroll]")
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
+          std::vector<UnrolledChord>{
               {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
               {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
               {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sketchChord("G"), .slotIndex = 2, .pass = 1},
@@ -77,7 +77,7 @@ TEST_CASE("each pass plays the ending that holds it", "[unroll]")
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
+          std::vector<UnrolledChord>{
               {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
               {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
               {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},
@@ -96,7 +96,7 @@ TEST_CASE("a final pass without an ending goes on after the repeat", "[unroll]")
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
+          std::vector<UnrolledChord>{
               {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
               {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
               {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},
@@ -113,7 +113,7 @@ TEST_CASE("a middle pass without an ending rests for one bar", "[unroll]")
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords ==
-          std::vector<TimedChord>{
+          std::vector<UnrolledChord>{
               {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 1},
               {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sketchChord("C"), .slotIndex = 1, .pass = 1},
               {.startBeats = 6.0, .lengthBeats = 4.0, .chord = sketchChord("Em"), .slotIndex = 0, .pass = 2},

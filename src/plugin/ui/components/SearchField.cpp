@@ -43,8 +43,8 @@ void SearchField::resized()
 void SearchField::lookAndFeelChanged()
 {
     editor_.applyFontToAllText(textFont(*this));
-    editor_.setIndents(widthForFont(*this, Metrics::kFieldInset), 0);
-    editor_.setTextToShowWhenEmpty(placeholder_, paletteOf(*this).parchment);
+    editor_.setIndents(scaledToFont(*this, Metrics::kFieldInset), 0);
+    editor_.setTextToShowWhenEmpty(placeholder_, paletteOf(*this).secondaryText);
 }
 
 void SearchField::parentHierarchyChanged()

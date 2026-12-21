@@ -12,7 +12,7 @@
 namespace guitarcomposer::plugin
 {
 
-/// The open section always names a section in the sketch.
+/// The current section always names a section in the sketch.
 class ProjectSession
 {
   public:
@@ -20,25 +20,25 @@ class ProjectSession
 
     [[nodiscard]] const sketch::Sketch& sketch() const { return history_.sketch(); }
     [[nodiscard]] std::shared_ptr<const sketch::Sketch> shared() const { return history_.shared(); }
-    [[nodiscard]] sketch::SectionId openSection() const { return open_; }
-    [[nodiscard]] const sketch::Section& sectionOpen() const;
-    /// Returns whether the open section changed.
+    [[nodiscard]] sketch::SectionId currentSectionId() const { return current_; }
+    [[nodiscard]] const sketch::Section& currentSection() const;
+    /// Returns whether the current section changed.
     bool open(sketch::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
-    void beginGesture(const std::string_view stepName) { history_.beginGesture(stepName); }
-    bool endGesture() { return history_.endGesture(); }
-    [[nodiscard]] bool inGesture() const { return history_.inGesture(); }
+    void beginTransaction(const std::string_view stepName) { history_.beginTransaction(stepName); }
+    bool endTransaction() { return history_.endTransaction(); }
+    [[nodiscard]] bool inTransaction() const { return history_.inTransaction(); }
     bool undo();
     bool redo();
     [[nodiscard]] sketch::StepNames stepNames() const { return history_.stepNames(); }
-    void reset(sketch::Sketch sketch, sketch::SectionId open);
+    void reset(sketch::Sketch sketch, sketch::SectionId current);
 
   private:
-    bool openAfterTravel(const std::optional<sketch::Travelled>& travelled);
+    bool openAfterUndoOrRedo(const std::optional<sketch::StepChange>& change);
 
     sketch::History history_;
-    sketch::SectionId open_{};
+    sketch::SectionId current_{};
 };
 
 } // namespace guitarcomposer::plugin

@@ -20,7 +20,7 @@ add_executable(guitarcomposer_engine_tests
         theory/TranspositionTest.cpp
         theory/scales/ScaleFinderTest.cpp
         math/FloatCompareTest.cpp
-        analysis/MeterTest.cpp
+        theory/time/MeterTest.cpp
         analysis/ChordGroupingTest.cpp
         sketch/RepeatTest.cpp
         sketch/SectionTest.cpp

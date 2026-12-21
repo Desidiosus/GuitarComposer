@@ -32,7 +32,7 @@ class ChordTab final : public LabTab
     };
 
     static Analysis analyse(const std::string& text, const theory::Catalogue& catalogue, theory::DisplayOptions options,
-                            const guitar::Setup& setup);
+                            const guitar::VoicingSetup& setup);
     void requestAnalysis();
     void show(const Analysis& analysis);
     std::optional<MidiClip> currentClip() const;

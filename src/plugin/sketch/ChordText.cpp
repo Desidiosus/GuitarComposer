@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/sketch/ChordText.h"
 
-#include "engine/analysis/Beats.h"
 #include "engine/sketch/SketchChord.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
@@ -11,6 +10,7 @@
 #include "engine/theory/harmony/Diatonic.h"
 #include "engine/theory/harmony/Roman.h"
 #include "engine/theory/pitch/PitchClassSet.h"
+#include "engine/theory/time/Beats.h"
 
 #include <algorithm>
 #include <array>
@@ -26,7 +26,7 @@ namespace
 
 constexpr std::string_view kMissingRootMessage = "Start the chord with a note, like A or F♯.";
 constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
-constexpr std::string_view kCutMark = "…";
+constexpr std::string_view kEllipsis = "…";
 constexpr std::array<std::string_view, 2> kRestSpellings{"N.C.", "NC"};
 constexpr double kLabelStepsPerBeat = 100.0;
 
@@ -55,23 +55,23 @@ double roundedForLabel(const double beats)
 
 std::string countOf(const double amount, const std::string_view unit)
 {
-    const bool one = std::abs(amount - 1.0) < analysis::kBeatTolerance;
+    const bool one = std::abs(amount - 1.0) < theory::kBeatTolerance;
     return std::format("{} {}{}", amount, unit, one ? "" : "s");
 }
 
-theory::NumeralText slotNumeral(const std::optional<theory::Chord>& shown,
+theory::NumeralText slotNumeral(const std::optional<theory::Chord>& displayedName,
                                 const std::optional<theory::Scale>& chordScale, const theory::Catalogue& catalogue,
                                 const theory::DisplayOptions& options)
 {
     // A single pitch has no chord quality to number.
-    if (!shown || !chordScale || shown->pitchClasses().size() < theory::kFewestChordPitchClasses)
+    if (!displayedName || !chordScale || displayedName->pitchClasses().size() < theory::kFewestChordPitchClasses)
     {
         return {};
     }
-    return theory::romanNumeral(*shown, *chordScale, catalogue, options).parts;
+    return theory::romanNumeral(*displayedName, *chordScale, catalogue, options).parts;
 }
 
-ScaleFit fitIn(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
+ScaleFit scaleFitOfSlot(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale)
 {
     if (!slot.chord || !scale)
     {
@@ -82,23 +82,23 @@ ScaleFit fitIn(const sketch::ChordSlot& slot, const std::optional<theory::Scale>
 
 std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue)
 {
-    return scale ? std::optional(theory::chordScaleOf(*scale, catalogue)) : std::nullopt;
+    return scale ? std::optional(theory::parentScaleOf(*scale, catalogue)) : std::nullopt;
 }
 
 } // namespace
 
-std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& shown,
+std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     if (!slot.chord)
     {
         return std::string(kRestLabel);
     }
-    if (!shown)
+    if (!displayedName)
     {
         return {};
     }
-    const auto name = theory::describeChord(*shown, catalogue, options);
+    const auto name = theory::describeChord(*displayedName, catalogue, options);
     if (name.rule != theory::NameRule::SingleNote)
     {
         return name.text;
@@ -110,16 +110,16 @@ std::string slotLabel(const sketch::ChordSlot& slot, const std::optional<theory:
 SlotText slotText(const sketch::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto shown =
-        slot.chord ? sketch::shownChord(*slot.chord, scale, catalogue, options) : std::optional<theory::Chord>{};
+    const auto displayedName =
+        slot.chord ? sketch::displayedName(*slot.chord, scale, catalogue, options) : std::optional<theory::Chord>{};
     const auto chordScale = chordScaleIn(scale, catalogue);
-    return {.label = slotLabel(slot, shown, catalogue, options),
-            .numeral = slotNumeral(shown, chordScale, catalogue, options),
-            .fit = fitIn(slot, scale)};
+    return {.label = slotLabel(slot, displayedName, catalogue, options),
+            .numeral = slotNumeral(displayedName, chordScale, catalogue, options),
+            .fit = scaleFitOfSlot(slot, scale)};
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,
-                         const std::optional<theory::Chord>& shown)
+                         const std::optional<theory::Chord>& displayedName)
 {
     const auto text = text::trimmed(typed);
     if (text.empty())
@@ -140,7 +140,7 @@ TypingOutcome readTyping(const std::string_view typed, const std::string_view op
         return TypingProblem{typingProblemMessage(text, parsed.error())};
     }
     const auto& chord = std::get<theory::Chord>(*parsed);
-    if (chord == shown)
+    if (chord == displayedName)
     {
         return TypedUnchanged{};
     }
@@ -172,13 +172,13 @@ std::string typingProblemMessage(const std::string_view typed, const theory::Par
         return std::string(kNotAChordMessage);
     }
     const auto unread = typed.substr(error.position);
-    const auto shownBytes = bytesOfCharacters(unread, kShownProblemCharacters);
-    const auto cutMark = shownBytes < unread.size() ? kCutMark : std::string_view{};
-    return std::format("Can't read {}{} in this chord.", unread.substr(0, shownBytes), cutMark);
+    const auto quotedBytes = bytesOfCharacters(unread, kMaxQuotedCharacters);
+    const auto ellipsis = quotedBytes < unread.size() ? kEllipsis : std::string_view{};
+    return std::format("Can't read {}{} in this chord.", unread.substr(0, quotedBytes), ellipsis);
 }
 
 bool applyTyping(sketch::Section& section, const std::size_t index, const std::optional<sketch::SketchChord>& chord,
-                 const analysis::Meter& songMeter)
+                 const theory::Meter& songMeter)
 {
     if (chord && !sketch::hasPlayableNotes(*chord))
     {
@@ -212,10 +212,10 @@ std::string chordNamesText(const std::span<const SlotText> texts, const std::spa
 
 std::string lengthLabel(const double lengthBeats, const double barBeats)
 {
-    const double shownBeats = roundedForLabel(lengthBeats);
-    const auto bars = static_cast<std::int32_t>(analysis::floorSteps(shownBeats, barBeats));
-    const double beats = roundedForLabel(shownBeats - bars * barBeats);
-    const bool hasBeats = beats > analysis::kBeatTolerance;
+    const double roundedBeats = roundedForLabel(lengthBeats);
+    const auto bars = static_cast<std::int32_t>(theory::floorSteps(roundedBeats, barBeats));
+    const double beats = roundedForLabel(roundedBeats - bars * barBeats);
+    const bool hasBeats = beats > theory::kBeatTolerance;
     if (bars == 0)
     {
         return countOf(beats, "beat");

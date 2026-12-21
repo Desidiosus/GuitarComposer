@@ -12,7 +12,7 @@ namespace guitarcomposer::guitar
 
 inline constexpr std::int32_t kMinSpan = 2;
 inline constexpr std::int32_t kMaxSpan = 7;
-inline constexpr std::int32_t kMinRegionFrets = 4;
+inline constexpr std::int32_t kMinFretRangeSize = 4;
 inline constexpr std::int32_t kHandFingers = 4;
 inline constexpr std::int32_t kDefaultHighestFret = 12;
 inline constexpr std::int32_t kMinSoundingStrings = 3;
@@ -71,19 +71,19 @@ class DifficultySet
     std::uint8_t mask_ = 0;
 };
 
-struct FretRegion
+struct FretRange
 {
     std::int32_t low = 0;
     std::int32_t high = kDefaultHighestFret;
 
-    [[nodiscard]] FretRegion clamped() const;
+    [[nodiscard]] FretRange clamped() const;
 
-    bool operator==(const FretRegion&) const = default;
+    bool operator==(const FretRange&) const = default;
 };
 
 struct ShapePreferences
 {
-    std::optional<FretRegion> region = {};
+    std::optional<FretRange> fretRange = {};
     DifficultySet difficulties = DifficultySet::all();
     bool partialShapes = false;
 

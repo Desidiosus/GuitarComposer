@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace guitarcomposer::analysis
+namespace guitarcomposer::theory
 {
 
 inline constexpr std::int32_t kCommonTimeBeats = 4;
@@ -65,4 +65,4 @@ double nextBarLine(const Meter& meter, double beat);
 TimeSignature signatureAt(const Meter& meter, double beat);
 double barLengthBeats(const TimeSignature& signature);
 
-} // namespace guitarcomposer::analysis
+} // namespace guitarcomposer::theory

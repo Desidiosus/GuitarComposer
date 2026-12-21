@@ -3,7 +3,7 @@
 
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/instrument/Tuning.h"
-#include "plugin/ui/components/NumberWell.h"
+#include "plugin/ui/components/NumberField.h"
 #include "plugin/ui/components/SettingControl.h"
 
 #include <cstdint>
@@ -14,21 +14,21 @@
 namespace guitarcomposer::plugin
 {
 
-/// Covers at least guitar::kMinRegionFrets frets. The whole range means no preference.
-class FretRegionChoice final : public SettingControl
+/// Covers at least guitar::kMinFretRangeSize frets. The whole range means no preference.
+class FretRangeChoice final : public SettingControl
 {
   public:
-    FretRegionChoice();
+    FretRangeChoice();
 
-    std::function<void(std::optional<guitar::FretRegion>)> onChange;
-    void setValue(const std::optional<guitar::FretRegion>& region);
+    std::function<void(std::optional<guitar::FretRange>)> onChange;
+    void setValue(const std::optional<guitar::FretRange>& fretRange);
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
     void lookAndFeelChanged() override { resized(); }
 
   private:
-    void setUpField(NumberWell& field, std::function<void(std::int32_t)> commitFret);
+    void setUpField(NumberField& field, std::function<void(std::int32_t)> commitFret);
     void commitTyped(std::int32_t fret, const std::function<void(std::int32_t)>& commitFret);
     void keepMinimumSize();
     void showFrets();
@@ -39,9 +39,9 @@ class FretRegionChoice final : public SettingControl
     [[nodiscard]] std::int32_t lowestHighFret() const;
     [[nodiscard]] bool isWholeRange() const;
 
-    NumberWell lowField_{guitar::kFretLimit};
+    NumberField lowField_{guitar::kFretLimit};
     juce::Slider range_{juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox};
-    NumberWell highField_{guitar::kFretLimit};
+    NumberField highField_{guitar::kFretLimit};
 };
 
 } // namespace guitarcomposer::plugin

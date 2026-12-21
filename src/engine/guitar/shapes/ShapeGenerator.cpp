@@ -26,11 +26,11 @@ class Search
   public:
     Search(const theory::Chord& chord, const Profile& profile, const ShapeSources& sources)
         : profile_(profile), sources_(sources), tones_(theory::chordTones(chord, sources.catalogue)),
-          strings_(profile.tuning.stringCount()),
+          stringCount_(profile.tuning.stringCount()),
           minSounding_(isDyad(tones_) ? kDyadTones : profile.minSoundingStrings()),
-          frets_(static_cast<std::size_t>(strings_), kMutedString), stringIntervals_(profile.tuning.intervals())
+          frets_(static_cast<std::size_t>(stringCount_), kMutedString), stringIntervals_(profile.tuning.intervals())
     {
-        for (std::int32_t string = 0; string < strings_; ++string)
+        for (std::int32_t string = 0; string < stringCount_; ++string)
         {
             notesAtCapo_.push_back(profile.tuning.openMidi(string) + profile.capo);
         }
@@ -38,7 +38,7 @@ class Search
 
     std::vector<RankedShape> run()
     {
-        for (window_ = 1; window_ <= profile_.fretsAboveCapo(); ++window_)
+        for (positionFret_ = 1; positionFret_ <= profile_.fretsAboveCapo(); ++positionFret_)
         {
             collectCandidates();
             visit(0, State{});
@@ -55,17 +55,17 @@ class Search
         std::int32_t lowestNote = theory::kMidiNoteCount;
     };
 
-    [[nodiscard]] bool canStartThisWindow(const State& state, const std::int32_t string) const
+    [[nodiscard]] bool canStartAtPosition(const State& state, const std::int32_t string) const
     {
-        const bool frettedAtWindow = ((state.fretsUsed >> window_) & 1u) != 0;
-        return frettedAtWindow || string <= lastStringAtWindowFret_ || (window_ == 1 && state.fretsUsed == 0);
+        const bool frettedAtPosition = ((state.fretsUsed >> positionFret_) & 1u) != 0;
+        return frettedAtPosition || string <= lastStringAtPositionFret_ || (positionFret_ == 1 && state.fretsUsed == 0);
     }
 
     struct Candidate
     {
         Shape shape;
         Fingering fingering;
-        ShapeFacts facts;
+        ShapeTraits traits;
         double score = 0.0;
         std::int32_t lowestFret = 0;
     };
@@ -76,7 +76,7 @@ class Search
 
     static bool rankedBefore(const Candidate& a, const Candidate& b) { return rankOf(a) < rankOf(b); }
 
-    [[nodiscard]] bool worthKeeping(const Candidate& candidate) const
+    [[nodiscard]] bool fitsInTopCandidates(const Candidate& candidate) const
     {
         if (candidates_.size() < sources_.limit)
         {
@@ -85,7 +85,7 @@ class Search
         return !candidates_.empty() && rankedBefore(candidate, candidates_.front());
     }
 
-    void keep(Candidate candidate)
+    void addCandidate(Candidate candidate)
     {
         if (candidates_.size() == sources_.limit)
         {
@@ -103,7 +103,7 @@ class Search
         for (const auto& candidate : candidates_)
         {
             best.push_back(
-                rankShape(candidate.shape, candidate.fingering, candidate.facts, profile_, sources_.weights));
+                rankShape(candidate.shape, candidate.fingering, candidate.traits, profile_, sources_.weights));
         }
         return best;
     }
@@ -120,45 +120,45 @@ class Search
 
     void collectCandidates()
     {
-        const std::int32_t top = std::min(window_ + profile_.maxSpan - 1, profile_.fretsAboveCapo());
-        stringOptions_.assign(static_cast<std::size_t>(strings_), {kMutedString});
-        reach_.assign(static_cast<std::size_t>(strings_) + 1, PitchClassSet{});
-        lastStringAtWindowFret_ = -1;
-        for (std::int32_t string = strings_ - 1; string >= 0; --string)
+        const std::int32_t top = std::min(positionFret_ + profile_.maxSpan - 1, profile_.fretsAboveCapo());
+        stringOptions_.assign(static_cast<std::size_t>(stringCount_), {kMutedString});
+        playableFrom_.assign(static_cast<std::size_t>(stringCount_) + 1, PitchClassSet{});
+        lastStringAtPositionFret_ = -1;
+        for (std::int32_t string = stringCount_ - 1; string >= 0; --string)
         {
             auto& options = stringOptions_[static_cast<std::size_t>(string)];
-            auto reachable = reach_[static_cast<std::size_t>(string) + 1];
-            for (std::int32_t fret = 0; fret <= top; fret = fret == 0 ? window_ : fret + 1)
+            auto playable = playableFrom_[static_cast<std::size_t>(string) + 1];
+            for (std::int32_t fret = 0; fret <= top; fret = fret == 0 ? positionFret_ : fret + 1)
             {
                 if (const std::int32_t pitchClass = pitchClassAt(string, fret); tones_.allowed.contains(pitchClass))
                 {
                     options.push_back(fret);
-                    reachable = reachable.with(pitchClass);
-                    if (fret == window_)
+                    playable = playable.with(pitchClass);
+                    if (fret == positionFret_)
                     {
-                        lastStringAtWindowFret_ = std::max(lastStringAtWindowFret_, string);
+                        lastStringAtPositionFret_ = std::max(lastStringAtPositionFret_, string);
                     }
                 }
             }
-            reach_[static_cast<std::size_t>(string)] = reachable;
+            playableFrom_[static_cast<std::size_t>(string)] = playable;
         }
     }
 
     void visit(const std::int32_t string, const State& state)
     {
-        if (state.sounding + (strings_ - string) < minSounding_)
+        if (state.sounding + (stringCount_ - string) < minSounding_)
         {
             return;
         }
-        if (!tones_.required.isSubsetOf(state.covered | reach_[static_cast<std::size_t>(string)]))
+        if (!tones_.required.isSubsetOf(state.covered | playableFrom_[static_cast<std::size_t>(string)]))
         {
             return;
         }
-        if (std::popcount(state.fretsUsed) > profile_.maxFingers || !canStartThisWindow(state, string))
+        if (std::popcount(state.fretsUsed) > profile_.maxFingers || !canStartAtPosition(state, string))
         {
             return;
         }
-        if (string == strings_)
+        if (string == stringCount_)
         {
             finish(state);
             return;
@@ -192,16 +192,16 @@ class Search
         }
 
         Shape shape{frets_};
-        const auto key = ShapeKey::of(shape, stringIntervals_);
-        const auto* stored = sources_.library != nullptr ? sources_.library->fingeringFor(key) : nullptr;
+        const auto id = ShapeId::of(shape, stringIntervals_);
+        const auto* stored = sources_.library != nullptr ? sources_.library->fingeringFor(id) : nullptr;
         auto fingering = storedOrFingered(shape, stored, profile_.maxFingers);
         if (!fingering)
         {
             return;
         }
 
-        auto facts = factsFor(state, bass, key, stored != nullptr);
-        const auto [difficulty, score] = scoreShape(shape, *fingering, facts, profile_, sources_.weights);
+        auto traits = traitsFor(state, bass, id, stored != nullptr);
+        const auto [difficulty, score] = scoreShape(shape, *fingering, traits, profile_, sources_.weights);
         if (!profile_.preferences.difficulties.contains(difficultyLevel(difficulty, sources_.weights)))
         {
             return;
@@ -209,51 +209,51 @@ class Search
         const std::int32_t lowestFret = shape.lowestFret().value_or(0);
         Candidate candidate{.shape = std::move(shape),
                             .fingering = *std::move(fingering),
-                            .facts = std::move(facts),
+                            .traits = std::move(traits),
                             .score = score,
                             .lowestFret = lowestFret};
-        if (worthKeeping(candidate))
+        if (fitsInTopCandidates(candidate))
         {
-            keep(std::move(candidate));
+            addCandidate(std::move(candidate));
         }
     }
 
-    [[nodiscard]] ShapeFacts factsFor(const State& state, const std::int32_t bass, const ShapeKey& key,
-                                      const bool inLibrary) const
+    [[nodiscard]] ShapeTraits traitsFor(const State& state, const std::int32_t bass, const ShapeId& id,
+                                        const bool inLibrary) const
     {
-        ShapeFacts facts;
-        facts.rootInBass = tones_.bass.has_value() || bass == tones_.root;
-        facts.omitted = theory::omittedIntervals(tones_, state.covered);
-        facts.dyad = isDyad(tones_);
-        if (sources_.known != nullptr && sources_.known->contains(key))
+        ShapeTraits traits;
+        traits.rootInBass = tones_.bass.has_value() || bass == tones_.root;
+        traits.omitted = theory::omittedIntervals(tones_, state.covered);
+        traits.dyad = isDyad(tones_);
+        if (sources_.known != nullptr && sources_.known->contains(id))
         {
-            facts.familiarity = Familiarity::Known;
+            traits.familiarity = Familiarity::Known;
         }
         else if (inLibrary)
         {
-            facts.familiarity = Familiarity::Familiar;
+            traits.familiarity = Familiarity::Familiar;
         }
-        return facts;
+        return traits;
     }
 
     const Profile& profile_;
     const ShapeSources& sources_;
     theory::ChordTones tones_;
-    std::int32_t strings_ = 0;
+    std::int32_t stringCount_ = 0;
     std::int32_t minSounding_ = 0;
-    std::int32_t window_ = 1;
+    std::int32_t positionFret_ = 1;
     std::vector<std::int32_t> frets_;
     std::vector<std::int32_t> stringIntervals_;
     std::vector<std::int32_t> notesAtCapo_;
     std::vector<std::vector<std::int32_t>> stringOptions_;
-    std::vector<PitchClassSet> reach_;
-    std::int32_t lastStringAtWindowFret_ = -1;
+    std::vector<PitchClassSet> playableFrom_;
+    std::int32_t lastStringAtPositionFret_ = -1;
     std::vector<Candidate> candidates_;
 };
 
 } // namespace
 
-ShapeSources Setup::sources(const theory::Catalogue& catalogue, const std::size_t limit) const
+ShapeSources VoicingSetup::sources(const theory::Catalogue& catalogue, const std::size_t limit) const
 {
     return {.catalogue = &catalogue, .library = library, .known = &known, .weights = {}, .limit = limit};
 }

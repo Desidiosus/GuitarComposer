@@ -38,7 +38,7 @@ class ShapesTab final : public LabTab
     struct CapoInput
     {
         std::string progression;
-        guitar::Setup setup;
+        guitar::VoicingSetup setup;
         theory::DisplayOptions options;
 
         bool operator==(const CapoInput&) const = default;
@@ -53,11 +53,11 @@ class ShapesTab final : public LabTab
     };
 
     static Analysis analyse(const std::string& chordText, const theory::Catalogue& catalogue,
-                            const theory::DisplayOptions& options, const guitar::Setup& setup);
+                            const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
     static std::vector<CapoRow> capoRowsFor(const std::string& progressionText, const theory::Catalogue& catalogue,
-                                            const theory::DisplayOptions& options, const guitar::Setup& setup);
+                                            const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
     void requestAnalysis();
-    void requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,
+    void requestCapoRows(const theory::Catalogue& catalogue, const guitar::VoicingSetup& guitarSetup,
                          const theory::DisplayOptions& options);
     void show(Analysis analysis);
     void showCapoRows(std::vector<CapoRow> rows);
@@ -82,7 +82,7 @@ class ShapesTab final : public LabTab
     juce::ListBox capoList_;
     std::unique_ptr<CapoRows> capoModel_;
 
-    guitar::Setup setup_;
+    guitar::VoicingSetup setup_;
     std::vector<guitar::RankedShape> shapes_;
     std::optional<std::size_t> selected_;
     std::vector<CapoRow> capoRows_;

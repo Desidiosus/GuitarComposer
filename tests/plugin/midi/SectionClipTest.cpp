@@ -19,8 +19,8 @@ namespace
 
 using ChordNotes = std::vector<std::vector<std::int32_t>>;
 
-const analysis::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
-const analysis::Meter kSixEight{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}};
+const theory::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+const theory::Meter kSixEight{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}};
 
 std::vector<double> spanBeats(const MidiClip& clip, double ClipSpan::* field)
 {

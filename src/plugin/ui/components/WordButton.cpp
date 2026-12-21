@@ -13,9 +13,9 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-juce::Colour fillOf(const Palette& palette, const WordButtonStyle style, const bool looksHeld, const bool hovered)
+juce::Colour fillOf(const Palette& palette, const WordButtonStyle style, const bool isActive, const bool hovered)
 {
-    if (looksHeld)
+    if (isActive)
     {
         return palette.buttonOn;
     }
@@ -23,7 +23,7 @@ juce::Colour fillOf(const Palette& palette, const WordButtonStyle style, const b
     {
         return hovered ? palette.controlHover : juce::Colours::transparentBlack;
     }
-    return hovered ? palette.buttonHover : palette.barButton;
+    return hovered ? palette.buttonHover : palette.surfaceButton;
 }
 
 std::int32_t leftPaddingOf(const WordButtonStyle style, const bool hasIcon)
@@ -77,17 +77,17 @@ void paintFace(juce::Graphics& g, const juce::Component& button, const WordButto
 {
     const auto& palette = paletteOf(button);
     const auto pixels = pixelGridOf(g, button);
-    const auto area = onPixels(pixels, button.getLocalBounds().toFloat());
+    const auto area = snappedToPixels(pixels, button.getLocalBounds().toFloat());
     const float lineWidth = pixels.size(Metrics::kOutlineWidth);
-    const bool looksHeld = state.pressed || state.popupOpen;
-    g.setColour(fillOf(palette, style, looksHeld, state.highlighted));
+    const bool isActive = state.pressed || state.popupOpen;
+    g.setColour(fillOf(palette, style, isActive, state.highlighted));
     g.fillRoundedRectangle(area, Metrics::kControlRadius);
 
     auto inside = area;
     auto insideRadius = Metrics::kControlRadius;
     if (style == WordButtonStyle::Outlined)
     {
-        g.setColour(palette.parchment);
+        g.setColour(palette.secondaryText);
         strokeInside(g, area, Metrics::kControlRadius, lineWidth);
         inside = area.reduced(lineWidth);
         insideRadius -= lineWidth;
@@ -98,7 +98,7 @@ void paintFace(juce::Graphics& g, const juce::Component& button, const WordButto
         strokeInside(g, inside, insideRadius, lineWidth);
     }
 
-    g.setColour(looksHeld ? palette.onButtonOn : palette.bone);
+    g.setColour(isActive ? palette.onButtonOn : palette.text);
     paintContent(g, button, style, text, icon, inside);
 }
 
@@ -109,7 +109,7 @@ std::int32_t wordButtonWidth(const juce::Component& button, const WordButtonStyl
 {
     const auto edges = style == WordButtonStyle::Outlined ? 2 * Metrics::kOutlineWidth : 0.0f;
     const auto paddings =
-        widthForFont(button, leftPaddingOf(style, hasIcon)) + widthForFont(button, Metrics::kWordButtonPadding);
+        scaledToFont(button, leftPaddingOf(style, hasIcon)) + scaledToFont(button, Metrics::kWordButtonPadding);
     return static_cast<std::int32_t>(
         std::ceil(edges + static_cast<float>(paddings) + contentWidthOf(button, text, hasIcon)));
 }

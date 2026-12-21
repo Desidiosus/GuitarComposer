@@ -42,8 +42,8 @@ struct DiagramMargins
     float top = 0.0f;
     float bottom = 0.0f;
 
-    [[nodiscard]] float sideRoom() const { return left + right; }
-    [[nodiscard]] float endRoom() const { return top + bottom; }
+    [[nodiscard]] float horizontal() const { return left + right; }
+    [[nodiscard]] float vertical() const { return top + bottom; }
 };
 
 inline DiagramMargins diagramMargins(const float fontScale)
@@ -59,13 +59,13 @@ inline DiagramMargins diagramMargins(const float fontScale)
 
 inline float widestStringGap(const float width, const std::int32_t strings, const DiagramMargins& margins)
 {
-    return (width - margins.sideRoom()) / static_cast<float>(strings - 1);
+    return (width - margins.horizontal()) / static_cast<float>(strings - 1);
 }
 
 inline DiagramSpacing fitDiagram(const float width, const float height, const std::int32_t strings,
                                  const std::int32_t rows, const DiagramMargins& margins)
 {
-    const float tallestFret = (height - margins.endRoom()) / static_cast<float>(rows);
+    const float tallestFret = (height - margins.vertical()) / static_cast<float>(rows);
     const float stringGap =
         std::min(widestStringGap(width, strings, margins), tallestFret / Metrics::kDiagramFretToStringRatio);
     return {.stringGap = stringGap, .fretHeight = stringGap * Metrics::kDiagramFretToStringRatio};
@@ -94,8 +94,8 @@ inline DiagramFrame frameDiagram(const float x, const float y, const float width
     const float gridWidth = spacing.stringGap * static_cast<float>(strings - 1);
     const float gridHeight = spacing.fretHeight * static_cast<float>(rows);
     return {.fretNumbersLeft = x + margins.fretNumbersLeft,
-            .gridLeft = x + margins.left + (width - margins.sideRoom() - gridWidth) / 2.0f,
-            .gridTop = y + margins.top + (height - margins.endRoom() - gridHeight) / 2.0f,
+            .gridLeft = x + margins.left + (width - margins.horizontal() - gridWidth) / 2.0f,
+            .gridTop = y + margins.top + (height - margins.vertical() - gridHeight) / 2.0f,
             .gridWidth = gridWidth,
             .gridHeight = gridHeight};
 }
@@ -105,7 +105,7 @@ inline float diagramHeight(const float width, const std::int32_t strings, const 
 {
     const auto margins = diagramMargins(fontScale);
     const float fretHeight = widestStringGap(width, strings, margins) * Metrics::kDiagramFretToStringRatio;
-    return margins.endRoom() + fretHeight * static_cast<float>(rows);
+    return margins.vertical() + fretHeight * static_cast<float>(rows);
 }
 
 inline std::int32_t barreFret(const guitar::Shape& shape, const guitar::Barre& barre)

@@ -95,7 +95,7 @@ struct NoteMessages
     std::string_view trailing;
 };
 
-std::expected<Note, ParseError> parseWholeNote(std::string_view text, std::size_t offset, const NoteMessages& messages);
+std::expected<Note, ParseError> parseNoteOnly(std::string_view text, std::size_t offset, const NoteMessages& messages);
 
 } // namespace detail
 

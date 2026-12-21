@@ -12,17 +12,17 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-juce::Colour iconColour(const Palette& palette, const ButtonState& state, const bool looksOpen)
+juce::Colour iconColour(const Palette& palette, const ButtonState& state, const bool isActive)
 {
     if (!state.enabled)
     {
-        return palette.parchment.withMultipliedAlpha(Metrics::kDisabledAlpha);
+        return palette.secondaryText.withMultipliedAlpha(Metrics::kDisabledAlpha);
     }
-    if (looksOpen)
+    if (isActive)
     {
         return palette.onToggleOn;
     }
-    return state.highlighted ? palette.bone : palette.parchment;
+    return state.highlighted ? palette.text : palette.secondaryText;
 }
 
 } // namespace
@@ -31,16 +31,16 @@ void paintIconButton(juce::Graphics& g, const juce::Component& component, const 
                      const juce::Path& icon, const IconButtonStyle& style, const ButtonState& state)
 {
     const auto& palette = paletteOf(component);
-    const bool looksOpen = state.enabled && (state.popupOpen || state.pressed);
-    if (const bool hovered = state.enabled && state.highlighted; looksOpen || hovered)
+    const bool isActive = state.enabled && (state.popupOpen || state.pressed);
+    if (const bool hovered = state.enabled && state.highlighted; isActive || hovered)
     {
-        g.setColour(looksOpen ? palette.toggleOn : palette.controlHover);
+        g.setColour(isActive ? palette.toggleOn : palette.controlHover);
         g.fillRoundedRectangle(area, Metrics::kControlRadius);
     }
 
     const float iconSize =
         std::min(area.getWidth(), area.getHeight()) * style.iconSize * Metrics::kIconCanvasScale / style.buttonSize;
-    g.setColour(iconColour(palette, state, looksOpen));
+    g.setColour(iconColour(palette, state, isActive));
     fillIcon(g, icon, area.withSizeKeepingCentre(iconSize, iconSize));
 }
 

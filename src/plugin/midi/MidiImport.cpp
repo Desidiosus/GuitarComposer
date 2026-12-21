@@ -18,18 +18,18 @@ namespace
 
 constexpr auto kImportedSectionName = "Imported";
 
-sketch::TimedSketchChord played(const analysis::DetectedChord& detected)
+sketch::ImportedChord importedChord(const analysis::DetectedChord& detected)
 {
     return {.startBeats = detected.startBeats,
             .lengthBeats = detected.lengthBeats,
             .chord = {.midiNotes = detected.notes, .shape = std::nullopt, .name = detected.name.chord}};
 }
 
-analysis::Meter withStartingSignature(analysis::Meter meter)
+theory::Meter withStartingSignature(theory::Meter meter)
 {
     if (meter.changes.empty() || meter.changes.front().startBeats > 0.0)
     {
-        meter.changes.insert(meter.changes.begin(), analysis::TimeSignature{});
+        meter.changes.insert(meter.changes.begin(), theory::TimeSignature{});
     }
     return meter;
 }
@@ -37,14 +37,14 @@ analysis::Meter withStartingSignature(analysis::Meter meter)
 } // namespace
 
 ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice track, const double gridStepBeats,
-                            const std::size_t room, const theory::Catalogue& catalogue,
-                            const theory::DisplayOptions& options, const guitar::Setup& setup)
+                            const std::size_t maxSlots, const theory::Catalogue& catalogue,
+                            const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     const auto events = chosenEvents(contents, track);
-    const auto chords = analysis::detectChords(events, catalogue, options).chords | std::views::transform(played) |
-                        std::ranges::to<std::vector>();
+    const auto chords = analysis::detectChords(events, catalogue, options).chords |
+                        std::views::transform(importedChord) | std::ranges::to<std::vector>();
     auto slots = sketch::slotsFrom(chords, gridStepBeats, contents.meter);
-    const std::size_t kept = std::min(slots.size(), room);
+    const std::size_t kept = std::min(slots.size(), maxSlots);
     const std::size_t leftOut = slots.size() - kept;
     slots.resize(kept);
     for (auto& slot : slots)
@@ -63,7 +63,7 @@ std::string sectionNameFor(const juce::File& file)
     return name.empty() ? kImportedSectionName : name;
 }
 
-std::optional<analysis::Meter> sectionMeterFor(const analysis::Meter& fileMeter, const analysis::Meter& songMeter)
+std::optional<theory::Meter> sectionMeterFor(const theory::Meter& fileMeter, const theory::Meter& songMeter)
 {
     if (fileMeter.changes.empty() || !sketch::isValidSectionMeter(fileMeter) ||
         withStartingSignature(fileMeter) == withStartingSignature(songMeter))

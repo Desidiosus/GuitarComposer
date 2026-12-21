@@ -38,7 +38,7 @@ struct ChordQuality
     PitchClassSet requiredMask;
 
     [[nodiscard]] const std::string& symbol(SymbolStyle style) const;
-    [[nodiscard]] bool fits(PitchClassSet rootRelative) const;
+    [[nodiscard]] bool matches(PitchClassSet rootRelative) const;
     [[nodiscard]] std::tuple<std::int32_t, bool> simplicityRank() const;
 };
 

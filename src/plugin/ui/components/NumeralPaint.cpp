@@ -11,17 +11,17 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-float addRun(juce::GlyphArrangement& glyphs, const std::string_view text, const juce::Font& font, const float x)
+float appendText(juce::GlyphArrangement& glyphs, const std::string_view text, const juce::Font& font, const float x)
 {
-    juce::GlyphArrangement run;
-    run.addLineOfText(font, textOf(text), x, font.getAscent());
-    glyphs.addGlyphArrangement(run);
-    return x + run.getBoundingBox(0, run.getNumGlyphs(), true).getWidth();
+    juce::GlyphArrangement textGlyphs;
+    textGlyphs.addLineOfText(font, textOf(text), x, font.getAscent());
+    glyphs.addGlyphArrangement(textGlyphs);
+    return x + textGlyphs.getBoundingBox(0, textGlyphs.getNumGlyphs(), true).getWidth();
 }
 
-float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
+float superscriptGap(const theory::NumeralText& numeral, const juce::Font& font)
 {
-    return numeral.raised.empty() ? 0.0f : font.getHeightInPoints() * Metrics::kRaisedNumeralGapScale;
+    return numeral.suffix.empty() ? 0.0f : font.getHeightInPoints() * Metrics::kNumeralSuperscriptGapScale;
 }
 
 } // namespace
@@ -29,10 +29,10 @@ float raisedGap(const theory::NumeralText& numeral, const juce::Font& font)
 ShapedNumeral::ShapedNumeral(const theory::NumeralText& numeral, const juce::Font& font)
     : font_(font), text_(textOf(numeral.text()))
 {
-    const auto raisedFont = font.withPointHeight(font.getHeightInPoints() * Metrics::kRaisedNumeralScale);
-    const float raisedX = addRun(glyphs_, numeral.base, font, 0.0f) + raisedGap(numeral, font);
-    const float targetX = addRun(glyphs_, numeral.raised, raisedFont, raisedX);
-    width_ = addRun(glyphs_, numeral.target, font, targetX);
+    const auto superscriptFont = font.withPointHeight(font.getHeightInPoints() * Metrics::kNumeralSuperscriptScale);
+    const float superscriptX = appendText(glyphs_, numeral.base, font, 0.0f) + superscriptGap(numeral, font);
+    const float targetX = appendText(glyphs_, numeral.suffix, superscriptFont, superscriptX);
+    width_ = appendText(glyphs_, numeral.target, font, targetX);
 }
 
 void ShapedNumeral::paint(juce::Graphics& g, const juce::Rectangle<float> area,

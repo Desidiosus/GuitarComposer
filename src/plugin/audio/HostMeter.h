@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstdint>
 
@@ -16,8 +16,8 @@ struct RawSignature
     bool operator==(const RawSignature&) const = default;
 };
 
-RawSignature rawOf(const analysis::TimeSignature& signature);
-analysis::TimeSignature signatureOf(RawSignature signature);
-analysis::Meter meterOf(RawSignature signature);
+RawSignature rawOf(const theory::TimeSignature& signature);
+theory::TimeSignature signatureOf(RawSignature signature);
+theory::Meter meterOf(RawSignature signature);
 
 } // namespace guitarcomposer::plugin

@@ -19,6 +19,6 @@ inline constexpr std::array<std::string_view, 14> kMoodWords{
 /// Adds \p word only when it is a mood word and fewer than sketch::kMaxMoods are held.
 [[nodiscard]] std::vector<std::string> toggledMoods(const std::vector<std::string>& moods, std::string_view word);
 /// The first sketch::kMaxMoods distinct mood words of \p words, in order.
-[[nodiscard]] std::vector<std::string> keptMoods(const std::vector<std::string>& words);
+[[nodiscard]] std::vector<std::string> validMoods(const std::vector<std::string>& words);
 
 } // namespace guitarcomposer::sketch

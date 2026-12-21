@@ -17,7 +17,7 @@ class ErrorPopup final : public juce::Component
     ~ErrorPopup() override;
 
     void show(Component& field, const juce::String& message, PopupEdge edge = PopupEdge::Left);
-    void showWithoutNotch(Component& anchor, const juce::String& message);
+    void showWithoutArrow(Component& anchor, const juce::String& message);
     void dismiss();
 
     void paint(juce::Graphics& g) override;
@@ -40,15 +40,15 @@ class ErrorPopup final : public juce::Component
 
     void open(Component& anchor, const juce::String& message);
     void place();
-    [[nodiscard]] juce::Path notchPath() const;
+    [[nodiscard]] juce::Path outlinePath() const;
 
     juce::String message_;
     SafePointer<Component> anchor_;
     std::unique_ptr<AnchorWatcher> watcher_;
-    bool notched_ = true;
+    bool hasArrow_ = true;
     PopupEdge edge_ = PopupEdge::Left;
     juce::Rectangle<std::int32_t> body_;
-    PopupNotch notch_;
+    PopupArrow arrow_;
 };
 
 } // namespace guitarcomposer::plugin

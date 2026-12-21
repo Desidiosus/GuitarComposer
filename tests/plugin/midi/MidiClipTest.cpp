@@ -11,7 +11,6 @@
 #include <vector>
 
 using namespace guitarcomposer::plugin;
-namespace analysis = guitarcomposer::analysis;
 namespace theory = guitarcomposer::theory;
 
 namespace
@@ -28,7 +27,7 @@ struct WrittenSignature
 
 const MidiClip kOneBarChord{.name = "test", .chords = {{60}}, .beatsPerChord = 4.0};
 
-MidiClip withMeter(const analysis::Meter& meter)
+MidiClip withMeter(const theory::Meter& meter)
 {
     auto clip = kOneBarChord;
     clip.meter = meter;

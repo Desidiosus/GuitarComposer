@@ -43,8 +43,8 @@ class ScratchFolder
     juce::File folder_ = juce::File::createTempFile("");
 };
 
-const guitar::ShapeKey kOpenC = testdata::standardKey(guitar::Shape{{-1, 3, 2, 0, 1, 0}});
-const guitar::ShapeKey kOpenG = testdata::standardKey(guitar::Shape{{3, 2, 0, 0, 0, 3}});
+const guitar::ShapeId kOpenC = testdata::standardId(guitar::Shape{{-1, 3, 2, 0, 1, 0}});
+const guitar::ShapeId kOpenG = testdata::standardId(guitar::Shape{{3, 2, 0, 0, 0, 3}});
 
 UserSettings currentOf(const UserSettingsFile& store)
 {
@@ -61,9 +61,9 @@ bool setLeftHanded(UserSettingsFile& store, const bool leftHanded = true)
     return store.update([leftHanded](UserSettings& settings) { settings.leftHanded = leftHanded; });
 }
 
-void markKnown(UserSettingsFile& store, const guitar::ShapeKey& key)
+void markKnown(UserSettingsFile& store, const guitar::ShapeId& id)
 {
-    store.update([key](UserSettings& settings) { settings.knownShapes.insert(key); });
+    store.update([id](UserSettings& settings) { settings.knownShapes.insert(id); });
 }
 
 } // namespace

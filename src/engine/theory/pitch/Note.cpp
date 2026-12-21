@@ -86,9 +86,9 @@ detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
     AccidentalPrefix result;
     while (result.length < text.size())
     {
-        const auto rest = text.substr(result.length);
-        const auto match = std::ranges::find_if(kAccidentalSpellings,
-                                                [&](const AccidentalSpelling& s) { return rest.starts_with(s.text); });
+        const auto remaining = text.substr(result.length);
+        const auto match = std::ranges::find_if(kAccidentalSpellings, [&](const AccidentalSpelling& s)
+                                                { return remaining.starts_with(s.text); });
         if (match == kAccidentalSpellings.end())
         {
             break;
@@ -132,8 +132,8 @@ detail::readNotePrefix(const std::string_view text, const std::size_t offset, co
     return *prefix;
 }
 
-std::expected<Note, ParseError> detail::parseWholeNote(const std::string_view text, const std::size_t offset,
-                                                       const NoteMessages& messages)
+std::expected<Note, ParseError> detail::parseNoteOnly(const std::string_view text, const std::size_t offset,
+                                                      const NoteMessages& messages)
 {
     if (text.empty())
     {
@@ -156,10 +156,10 @@ std::expected<Note, ParseError> detail::parseWholeNote(const std::string_view te
 
 std::expected<Note, ParseError> parseNote(const std::string_view text)
 {
-    return detail::parseWholeNote(text, 0,
-                                  {.missing = "missing note",
-                                   .unknownLetter = "expected a note letter A-G",
-                                   .trailing = "unexpected text after note"});
+    return detail::parseNoteOnly(text, 0,
+                                 {.missing = "missing note",
+                                  .unknownLetter = "expected a note letter A-G",
+                                  .trailing = "unexpected text after note"});
 }
 
 std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view text)

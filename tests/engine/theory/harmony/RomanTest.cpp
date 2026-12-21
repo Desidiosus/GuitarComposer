@@ -86,11 +86,11 @@ TEST_CASE("numerals count from the key's own scale", "[roman]")
     CHECK(numeral("Bb", cDorian).text() == "VII");
     CHECK(numeral("Eb", cDorian).text() == "III");
     CHECK(numeral("F", cDorian).text() == "IV");
-    CHECK_FALSE(numeral("F", cDorian).fellBack);
+    CHECK_FALSE(numeral("F", cDorian).countedFromTonic);
 
     const auto pentatonic = numeral("Bb", key(Letter::C, 0, "major-pentatonic"));
     CHECK(pentatonic.text() == "bVII");
-    CHECK(pentatonic.fellBack);
+    CHECK(pentatonic.countedFromTonic);
 }
 
 TEST_CASE("inversions use figured bass or slash degrees", "[roman]")
@@ -430,9 +430,9 @@ TEST_CASE("diatonic chords never render as secondary numerals", "[roman]")
     for (const auto* mode : {"major", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian",
                              "harmonic-minor", "melodic-minor"})
     {
-        for (const auto stack : {Stack::Triads, Stack::Sevenths})
+        for (const auto chordType : {DiatonicChordType::Triads, DiatonicChordType::Sevenths})
         {
-            for (const auto& [degree, chord] : diatonicChords(key(Letter::C, 0, mode), stack))
+            for (const auto& [degree, chord] : diatonicChords(key(Letter::C, 0, mode), chordType))
             {
                 const auto rendered = numeral(chord, key(Letter::C, 0, mode));
                 INFO(mode << " degree " << degree << " rendered " << rendered.text());
@@ -445,31 +445,31 @@ TEST_CASE("diatonic chords never render as secondary numerals", "[roman]")
 TEST_CASE("numeral parts split the degree from its quality", "[roman]")
 {
     const auto cMajor = testdata::cMajor();
-    CHECK(numeral("Cmaj7", cMajor).parts == NumeralText{.base = "I", .raised = "maj7"});
-    CHECK(numeral("Bm7b5", cMajor).parts == NumeralText{.base = "vii", .raised = "ø7"});
-    CHECK(numeral("Bdim", cMajor).parts == NumeralText{.base = "vii", .raised = "°"});
+    CHECK(numeral("Cmaj7", cMajor).parts == NumeralText{.base = "I", .suffix = "maj7"});
+    CHECK(numeral("Bm7b5", cMajor).parts == NumeralText{.base = "vii", .suffix = "ø7"});
+    CHECK(numeral("Bdim", cMajor).parts == NumeralText{.base = "vii", .suffix = "°"});
 }
 
-TEST_CASE("a numeral without a quality has no raised part", "[roman]")
+TEST_CASE("a numeral without a quality has no suffix", "[roman]")
 {
     const auto cMajor = testdata::cMajor();
     CHECK(numeral("Am", cMajor).parts == NumeralText{.base = "vi"});
     CHECK(numeral("Bb", cMajor).parts == NumeralText{.base = "bVII"});
 }
 
-TEST_CASE("inversions are raised", "[roman]")
+TEST_CASE("inversions go in the suffix", "[roman]")
 {
     const auto cMajor = testdata::cMajor();
     constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
-    CHECK(numeral("C/E", cMajor).parts == NumeralText{.base = "I", .raised = "6"});
-    CHECK(numeral("G7/B", cMajor).parts == NumeralText{.base = "V", .raised = "65"});
-    CHECK(numeral("C/E", cMajor, kSlash).parts == NumeralText{.base = "I", .raised = "/3"});
+    CHECK(numeral("C/E", cMajor).parts == NumeralText{.base = "I", .suffix = "6"});
+    CHECK(numeral("G7/B", cMajor).parts == NumeralText{.base = "V", .suffix = "65"});
+    CHECK(numeral("C/E", cMajor, kSlash).parts == NumeralText{.base = "I", .suffix = "/3"});
 }
 
-TEST_CASE("a secondary target follows the raised part", "[roman]")
+TEST_CASE("a secondary target follows the suffix", "[roman]")
 {
     const auto cMajor = testdata::cMajor();
-    CHECK(numeral("D7", cMajor).parts == NumeralText{.base = "V", .raised = "7", .target = "/V"});
+    CHECK(numeral("D7", cMajor).parts == NumeralText{.base = "V", .suffix = "7", .target = "/V"});
     constexpr DisplayOptions kSlash{.inversionStyle = InversionStyle::SlashDegree};
-    CHECK(numeral("D7/F#", cMajor, kSlash).parts == NumeralText{.base = "V", .raised = "7/3", .target = "/V"});
+    CHECK(numeral("D7/F#", cMajor, kSlash).parts == NumeralText{.base = "V", .suffix = "7/3", .target = "/V"});
 }

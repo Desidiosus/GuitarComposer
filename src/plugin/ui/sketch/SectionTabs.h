@@ -34,8 +34,8 @@ struct SectionTab
 struct SectionTabsModel
 {
     std::vector<SectionTab> tabs;
-    sketch::SectionId open{};
-    std::vector<sketch::SectionId> selected;
+    sketch::SectionId currentSection{};
+    std::vector<sketch::SectionId> selectedSections;
 
     bool operator==(const SectionTabsModel&) const = default;
 };
@@ -59,7 +59,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     explicit SectionTabs(Callbacks callbacks);
 
     void setModel(SectionTabsModel model);
-    /// Excludes Metrics::kOpenTabOverlap. Make the tabs that much taller, so the open tab reaches into the
+    /// Excludes Metrics::kOpenTabOverlap. Make the tabs that much taller, so the open tab extends into the
     /// section bar.
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
@@ -122,7 +122,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     [[nodiscard]] std::optional<std::size_t> indexOf(sketch::SectionId id) const;
     [[nodiscard]] juce::Rectangle<float> tabBounds(std::size_t index) const;
     [[nodiscard]] float tabHeight() const;
-    [[nodiscard]] float lineBandHeight() const;
+    [[nodiscard]] float roleLineAreaHeight() const;
     [[nodiscard]] float roleLineHeight() const;
     [[nodiscard]] bool full() const;
     [[nodiscard]] std::optional<sketch::SectionId> idAt(juce::Point<float> position) const;

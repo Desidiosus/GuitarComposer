@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/sketch/Section.h"
 
-#include "engine/analysis/Beats.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
+#include "engine/theory/time/Beats.h"
 
 #include <algorithm>
 #include <array>
@@ -154,9 +154,9 @@ void removeRepeatSegment(Section& section, const SectionSegment& sectionSegment)
     }
 }
 
-ChordSlot takeSlot(Section& section, const std::size_t index)
+ChordSlot removeSlot(Section& section, const std::size_t index)
 {
-    if (takingLeavesRest(section, index))
+    if (removingLeavesRest(section, index))
     {
         auto& [chord, lengthBeats] = section.slots[index];
         return {.chord = std::exchange(chord, std::nullopt), .lengthBeats = lengthBeats};
@@ -175,7 +175,7 @@ ChordSlot takeSlot(Section& section, const std::size_t index)
     return eraseSlot(section, index);
 }
 
-bool staysInPlace(const Section& section, const std::size_t index)
+bool moveInPlaceIsNoOp(const Section& section, const std::size_t index)
 {
     return !section.repeat || isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
 }
@@ -203,7 +203,7 @@ std::size_t Repeat::end() const
     return endingStart(endings.size());
 }
 
-std::optional<std::size_t> Repeat::endingHolding(const std::int32_t pass) const
+std::optional<std::size_t> Repeat::endingForPass(const std::int32_t pass) const
 {
     const auto found =
         std::ranges::find_if(endings, [pass](const Ending& ending) { return ending.passes.contains(pass); });
@@ -225,12 +225,12 @@ double Section::startBeatsOf(const std::size_t index) const
                                   std::plus{});
 }
 
-analysis::Meter sectionMeter(const Section& section, const analysis::Meter& songMeter)
+theory::Meter sectionMeter(const Section& section, const theory::Meter& songMeter)
 {
     return section.meter.value_or(songMeter);
 }
 
-bool takingLeavesRest(const Section& section, const std::size_t index)
+bool removingLeavesRest(const Section& section, const std::size_t index)
 {
     if (!section.repeat || section.repeat->endings.empty() || !section.slots[index].chord)
     {
@@ -244,19 +244,19 @@ bool canInsertSlotFrom(const Section& section, const std::size_t from, const boo
     return canInsertSlotsFrom(section, std::array{from}, copying);
 }
 
-std::size_t indexAfterTaking(const Section& section, const std::size_t from, const std::size_t index)
+std::size_t indexAfterRemoving(const Section& section, const std::size_t from, const std::size_t index)
 {
-    if (takingLeavesRest(section, from))
+    if (removingLeavesRest(section, from))
     {
         return index;
     }
-    return boundaryAfterRemoving(index, std::array{from});
+    return indexAfterErasing(index, std::array{from});
 }
 
-double oneBarAt(const Section& section, const std::size_t index, const analysis::Meter& songMeter)
+double barLengthBeatsAt(const Section& section, const std::size_t index, const theory::Meter& songMeter)
 {
     const auto meter = sectionMeter(section, songMeter);
-    return analysis::barLengthBeats(analysis::signatureAt(meter, section.startBeatsOf(index)));
+    return theory::barLengthBeats(theory::signatureAt(meter, section.startBeatsOf(index)));
 }
 
 bool isValidSlotLength(const double lengthBeats)
@@ -264,11 +264,11 @@ bool isValidSlotLength(const double lengthBeats)
     return lengthBeats > 0.0 && lengthBeats <= kMaxSlotBeats;
 }
 
-bool isValidSectionMeter(const analysis::Meter& meter)
+bool isValidSectionMeter(const theory::Meter& meter)
 {
     constexpr double kLongestSectionBeats = static_cast<double>(kMaxSlotsPerSection) * kMaxSlotBeats;
-    return analysis::isValid(meter) && std::ranges::all_of(meter.changes, [](const analysis::TimeSignature& change)
-                                                           { return change.startBeats < kLongestSectionBeats; });
+    return theory::isValid(meter) && std::ranges::all_of(meter.changes, [](const theory::TimeSignature& change)
+                                                         { return change.startBeats < kLongestSectionBeats; });
 }
 
 bool isFull(const Section& section)
@@ -276,7 +276,7 @@ bool isFull(const Section& section)
     return section.slots.size() >= kMaxSlotsPerSection;
 }
 
-std::size_t freeSlots(const Section& section)
+std::size_t freeSlotCount(const Section& section)
 {
     return isFull(section) ? 0 : kMaxSlotsPerSection - section.slots.size();
 }
@@ -290,9 +290,9 @@ namespace
 {
 
 bool insertOneBar(Section& section, const std::size_t index, std::optional<SketchChord> chord,
-                  const analysis::Meter& songMeter, const SegmentSource segmentSource)
+                  const theory::Meter& songMeter, const SegmentSource segmentSource)
 {
-    const double lengthBeats = std::min(oneBarAt(section, index, songMeter), kMaxSlotBeats);
+    const double lengthBeats = std::min(barLengthBeatsAt(section, index, songMeter), kMaxSlotBeats);
     if (isFull(section) || !isValidSlotLength(lengthBeats))
     {
         return false;
@@ -302,7 +302,7 @@ bool insertOneBar(Section& section, const std::size_t index, std::optional<Sketc
 
 } // namespace
 
-bool insertChord(Section& section, const std::size_t index, SketchChord chord, const analysis::Meter& songMeter,
+bool insertChord(Section& section, const std::size_t index, SketchChord chord, const theory::Meter& songMeter,
                  const SegmentSource segmentSource)
 {
     return hasPlayableNotes(chord) && insertOneBar(section, index, std::move(chord), songMeter, segmentSource);
@@ -315,7 +315,7 @@ std::size_t insertSlots(Section& section, const std::size_t index, const std::sp
     {
         return 0;
     }
-    const std::size_t fitting = std::min(slots.size(), freeSlots(section));
+    const std::size_t fitting = std::min(slots.size(), freeSlotCount(section));
     for (const auto& slot : slots.first(fitting) | std::views::reverse)
     {
         insertSlot(section, index, slot, segmentSource);
@@ -323,7 +323,7 @@ std::size_t insertSlots(Section& section, const std::size_t index, const std::sp
     return fitting;
 }
 
-bool insertNoChord(Section& section, const std::size_t index, const analysis::Meter& songMeter,
+bool insertNoChord(Section& section, const std::size_t index, const theory::Meter& songMeter,
                    const SegmentSource segmentSource)
 {
     return insertOneBar(section, index, std::nullopt, songMeter, segmentSource);
@@ -335,7 +335,7 @@ void deleteSlot(Section& section, const std::size_t index)
     {
         return;
     }
-    takeSlot(section, index);
+    removeSlot(section, index);
 }
 
 namespace
@@ -358,18 +358,18 @@ std::vector<std::size_t> indicesInRange(const Section& section, const std::span<
             std::ranges::find_if(indices, [&](const std::size_t index) { return index >= section.slots.size(); })};
 }
 
-std::vector<std::size_t> takeSlots(Section& section, const std::span<const std::size_t> indices)
+std::vector<std::size_t> removeSlots(Section& section, const std::span<const std::size_t> indices)
 {
-    std::vector<std::size_t> removed;
+    std::vector<std::size_t> erased;
     for (const auto index : indicesInRange(section, indices) | std::views::reverse)
     {
-        if (!takingLeavesRest(section, index))
+        if (!removingLeavesRest(section, index))
         {
-            removed.insert(removed.begin(), index);
+            erased.insert(erased.begin(), index);
         }
-        takeSlot(section, index);
+        removeSlot(section, index);
     }
-    return removed;
+    return erased;
 }
 
 // Signs stand only at the body's ends, so crossing another boundary is no move.
@@ -397,19 +397,19 @@ bool dropLeavesSlotsInPlace(const Section& section, const std::span<const std::s
 
 } // namespace
 
-std::size_t boundaryAfterRemoving(const std::size_t boundary, const std::span<const std::size_t> removed)
+std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
 {
-    return boundary - static_cast<std::size_t>(std::ranges::lower_bound(removed, boundary) - removed.begin());
+    return index - static_cast<std::size_t>(std::ranges::lower_bound(erased, index) - erased.begin());
 }
 
 namespace
 {
 
-InsertPoint insertPointAfterTaking(const Section& section, const Section& sectionWithoutMovedSlots,
-                                   const std::span<const std::size_t> removed, const InsertPoint target)
+InsertPoint insertPointAfterRemoving(const Section& section, const Section& sectionWithoutMovedSlots,
+                                     const std::span<const std::size_t> erased, const InsertPoint target)
 {
     auto point = target;
-    point.index = boundaryAfterRemoving(target.index, removed);
+    point.index = indexAfterErasing(target.index, erased);
     if (!section.repeat || !sectionWithoutMovedSlots.repeat)
     {
         return point;
@@ -434,8 +434,8 @@ InsertPoint insertPointForMove(const Section& section, const std::span<const std
                                const InsertPoint target)
 {
     auto sectionWithoutMovedSlots = section;
-    const auto removed = takeSlots(sectionWithoutMovedSlots, movedSlots);
-    return insertPointAfterTaking(section, sectionWithoutMovedSlots, removed, target);
+    const auto erased = removeSlots(sectionWithoutMovedSlots, movedSlots);
+    return insertPointAfterRemoving(section, sectionWithoutMovedSlots, erased, target);
 }
 
 std::vector<ChordSlot> slotsAt(const Section& section, const std::span<const std::size_t> indices)
@@ -462,7 +462,7 @@ SlotRange pasteSlots(Section& section, const std::optional<std::size_t> after, c
 
 void deleteSlots(Section& section, const std::span<const std::size_t> indices)
 {
-    takeSlots(section, indices);
+    removeSlots(section, indices);
 }
 
 void cutSlots(Section& section, const std::span<const std::size_t> indices)
@@ -470,7 +470,7 @@ void cutSlots(Section& section, const std::span<const std::size_t> indices)
     auto cut = indicesInRange(section, indices);
     while (!cut.empty() && isLastSlotAfterRepeat(section, cut.back()))
     {
-        takeSlot(section, cut.back());
+        removeSlot(section, cut.back());
         cut.pop_back();
     }
     for (const auto index : cut)
@@ -479,19 +479,19 @@ void cutSlots(Section& section, const std::span<const std::size_t> indices)
     }
 }
 
-bool canScaleSlots(const Section& section, const std::span<const std::size_t> indices, const double factor,
-                   const double shortestBeats)
+bool canMultiplySlotLengths(const Section& section, const std::span<const std::size_t> indices, const double factor,
+                            const double shortestBeats)
 {
     return std::ranges::all_of(slotsAt(section, indices),
                                [&](const ChordSlot& slot)
                                {
-                                   const double scaled = slot.lengthBeats * factor;
-                                   return isValidSlotLength(scaled) &&
-                                          (scaled > shortestBeats || math::almostEqual(scaled, shortestBeats));
+                                   const double newLength = slot.lengthBeats * factor;
+                                   return isValidSlotLength(newLength) &&
+                                          (newLength > shortestBeats || math::almostEqual(newLength, shortestBeats));
                                });
 }
 
-void scaleSlots(Section& section, const std::span<const std::size_t> indices, const double factor)
+void multiplySlotLengths(Section& section, const std::span<const std::size_t> indices, const double factor)
 {
     for (const auto index : indicesInRange(section, indices))
     {
@@ -509,8 +509,8 @@ std::optional<std::size_t> moveSlots(Section& section, const std::span<const std
     }
     const auto slots = slotsAt(section, moved);
     auto result = section;
-    const auto removed = takeSlots(result, moved);
-    const auto point = insertPointAfterTaking(section, result, removed, {.index = to, .segmentSource = segmentSource});
+    const auto erased = removeSlots(result, moved);
+    const auto point = insertPointAfterRemoving(section, result, erased, {.index = to, .segmentSource = segmentSource});
     if (insertSlots(result, point.index, slots, point.segmentSource) != slots.size() || result == section)
     {
         return std::nullopt;
@@ -519,17 +519,17 @@ std::optional<std::size_t> moveSlots(Section& section, const std::span<const std
     return point.index;
 }
 
-std::vector<std::size_t> slotsRemovedByMove(const Section& section, const std::span<const std::size_t> from)
+std::vector<std::size_t> slotsErasedByMove(const Section& section, const std::span<const std::size_t> from)
 {
     auto result = section;
-    return takeSlots(result, from);
+    return removeSlots(result, from);
 }
 
 bool canInsertSlotsFrom(const Section& section, const std::span<const std::size_t> from, const bool copying)
 {
     const auto count = indicesInRange(section, from).size();
-    const auto added = copying ? count : count - slotsRemovedByMove(section, from).size();
-    return added <= freeSlots(section);
+    const auto added = copying ? count : count - slotsErasedByMove(section, from).size();
+    return added <= freeSlotCount(section);
 }
 
 std::optional<std::size_t> copySlots(Section& section, const std::span<const std::size_t> from, const std::size_t to,
@@ -554,16 +554,17 @@ bool moveSlot(Section& section, const std::size_t from, const std::size_t to, co
     {
         return false;
     }
-    const bool leavesRest = takingLeavesRest(section, from);
-    if (const std::size_t slotCountAfterTaking = section.slots.size() - (leavesRest ? 0 : 1); to > slotCountAfterTaking)
+    const bool leavesRest = removingLeavesRest(section, from);
+    if (const std::size_t slotCountAfterRemoving = section.slots.size() - (leavesRest ? 0 : 1);
+        to > slotCountAfterRemoving)
     {
         return false;
     }
-    if (from == to && staysInPlace(section, from))
+    if (from == to && moveInPlaceIsNoOp(section, from))
     {
         return false;
     }
-    return insertSlot(section, to, takeSlot(section, from), segmentSource);
+    return insertSlot(section, to, removeSlot(section, from), segmentSource);
 }
 
 bool copySlot(Section& section, const std::size_t from, const std::size_t to, const SegmentSource segmentSource)
@@ -575,20 +576,21 @@ bool copySlot(Section& section, const std::size_t from, const std::size_t to, co
     return insertSlot(section, to, section.slots[from], segmentSource);
 }
 
-std::optional<std::size_t> moveSlotOnto(Section& section, const std::size_t from, const std::size_t to)
+std::optional<std::size_t> moveSlotOnto(Section& section, const std::size_t from, const std::size_t replaced)
 {
-    if (!copySlotOnto(section, from, to))
+    if (!copySlotOnto(section, from, replaced))
     {
         return std::nullopt;
     }
-    const auto landed = indexAfterTaking(section, from, to);
-    takeSlot(section, from);
-    return landed;
+    const auto replacedAfterRemoving = indexAfterRemoving(section, from, replaced);
+    removeSlot(section, from);
+    return replacedAfterRemoving;
 }
 
-bool copySlotOnto(Section& section, const std::size_t from, const std::size_t to)
+bool copySlotOnto(Section& section, const std::size_t from, const std::size_t replaced)
 {
-    return from != to && from < section.slots.size() && replaceChord(section, to, section.slots[from].chord);
+    return from != replaced && from < section.slots.size() &&
+           replaceChord(section, replaced, section.slots[from].chord);
 }
 
 bool replaceChord(Section& section, const std::size_t index, std::optional<SketchChord> chord)
@@ -612,14 +614,14 @@ void resizeSlot(Section& section, const std::size_t index, const double lengthBe
         return;
     }
     const double startBeats = section.startBeatsOf(index);
-    const double earliestEnd = analysis::firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
-    const double latestEnd = analysis::lastGridLineUpTo(startBeats + kMaxSlotBeats, gridStepBeats);
+    const double earliestEnd = theory::firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
+    const double latestEnd = theory::lastGridLineUpTo(startBeats + kMaxSlotBeats, gridStepBeats);
     if (earliestEnd > latestEnd)
     {
         return;
     }
     const double endBeats =
-        std::clamp(analysis::nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
+        std::clamp(theory::nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
     section.slots[index].lengthBeats = endBeats - startBeats;
 }
 
@@ -635,16 +637,15 @@ void moveSlotStart(Section& section, const std::size_t index, const double start
     }
     const double previousStart = section.startBeatsOf(index - 1);
     const double endBeats = section.startBeatsOf(index + 1);
-    const double earliestStart = std::max(analysis::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
-                                          analysis::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
-    const double latestStart = std::min(analysis::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
-                                        analysis::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
+    const double earliestStart = std::max(theory::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
+                                          theory::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
+    const double latestStart = std::min(theory::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
+                                        theory::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
     if (earliestStart > latestStart)
     {
         return;
     }
-    const double newStart =
-        std::clamp(analysis::nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
+    const double newStart = std::clamp(theory::nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
     section.slots[index - 1].lengthBeats = newStart - previousStart;
     section.slots[index].lengthBeats = endBeats - newStart;
 }
@@ -705,7 +706,7 @@ bool hasChords(const Section& section)
     return std::ranges::any_of(section.slots, [](const ChordSlot& slot) { return slot.chord.has_value(); });
 }
 
-bool isChosen(const Section& section, const std::span<const SectionId> sections)
+bool isIncluded(const Section& section, const std::span<const SectionId> sections)
 {
     return sections.empty() || std::ranges::contains(sections, section.id);
 }

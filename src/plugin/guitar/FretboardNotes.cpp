@@ -34,13 +34,13 @@ std::string pitchName(const std::int32_t midi, const std::optional<theory::Scale
 
 bool soundsOn(const SelectedChord& selected, const std::int32_t string)
 {
-    const auto& played = selected.played;
-    return played && string < played->stringCount() && played->sounds(string);
+    const auto& shape = selected.shape;
+    return shape && string < shape->stringCount() && shape->sounds(string);
 }
 
 bool isPlayedAt(const SelectedChord& selected, const std::int32_t string, const std::int32_t fretFromCapo)
 {
-    return soundsOn(selected, string) && selected.played->fretOn(string) == fretFromCapo;
+    return soundsOn(selected, string) && selected.shape->fretOn(string) == fretFromCapo;
 }
 
 std::int32_t guitarStringNumber(const guitar::Tuning& tuning, const std::int32_t string)
@@ -88,8 +88,8 @@ std::string capitalised(std::string text)
     return text;
 }
 
-std::string clashingNoteNames(const std::vector<std::int32_t>& notes, const std::optional<theory::Scale>& scale,
-                              const theory::DisplayOptions& display)
+std::string conflictingNoteNames(const std::vector<std::int32_t>& notes, const std::optional<theory::Scale>& scale,
+                                 const theory::DisplayOptions& display)
 {
     const auto first = pitchName(notes.front(), scale, display);
     if (notes.size() > 1 && notes.front() == notes.back())
@@ -101,19 +101,19 @@ std::string clashingNoteNames(const std::vector<std::int32_t>& notes, const std:
         std::ranges::to<std::vector>());
 }
 
-std::string clashText(const guitar::StringClash& clash, const guitar::Tuning& tuning,
-                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
+std::string conflictText(const guitar::StringConflict& conflict, const guitar::Tuning& tuning,
+                         const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
 {
-    const auto notes = clashingNoteNames(clash.notes, scale, display);
-    if (clash.strings.empty())
+    const auto notes = conflictingNoteNames(conflict.notes, scale, display);
+    if (conflict.strings.empty())
     {
         return notes + " can't be played on any string";
     }
-    if (clash.strings.size() == 1)
+    if (conflict.strings.size() == 1)
     {
-        return notes + " can only be played on the " + stringName(tuning, clash.strings.front(), scale, display);
+        return notes + " can only be played on the " + stringName(tuning, conflict.strings.front(), scale, display);
     }
-    return notes + " can only be played on " + countWord(clash.strings.size()) + " strings";
+    return notes + " can only be played on " + countWord(conflict.strings.size()) + " strings";
 }
 
 std::string problemText(const guitar::NoPlacement& problem, const guitar::Tuning& tuning,
@@ -122,15 +122,15 @@ std::string problemText(const guitar::NoPlacement& problem, const guitar::Tuning
     switch (problem.problem)
     {
     case guitar::PlacementProblem::TooLow:
-        return pitchName(problem.midi, scale, display) +
+        return pitchName(problem.outOfRangeNote, scale, display) +
                " is lower than the lowest string, so this chord can't be changed here.";
     case guitar::PlacementProblem::TooHigh:
-        return pitchName(problem.midi, scale, display) +
+        return pitchName(problem.outOfRangeNote, scale, display) +
                " is higher than the last fret, so this chord can't be changed here.";
     case guitar::PlacementProblem::TooManyNotes:
         return "This chord has more notes than the guitar has strings, so it can't be changed here.";
     case guitar::PlacementProblem::SameString:
-        return clashText(problem.clash, tuning, scale, display) + ", so this chord can't be changed here.";
+        return conflictText(problem.conflict, tuning, scale, display) + ", so this chord can't be changed here.";
     }
     return {};
 }
@@ -138,7 +138,7 @@ std::string problemText(const guitar::NoPlacement& problem, const guitar::Tuning
 std::string moveText(const SelectedChord& selected, const FretClick& click, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
 {
-    const auto replaced = click.midi - click.fret + selected.played->fretOn(click.string);
+    const auto replaced = click.midi - click.fret + selected.shape->fretOn(click.string);
     const bool sameNote = theory::pitchClassOf(replaced) == theory::pitchClassOf(click.midi);
     const auto name = [&](const std::int32_t midi)
     {
@@ -169,7 +169,7 @@ std::string noteLabel(const std::int32_t pitchClass, const std::optional<theory:
     return theory::formatNote(spelled(pitchClass, scale), display.accidentals);
 }
 
-std::optional<std::int32_t> octaveMark(const std::int32_t midi, const std::optional<theory::Scale>& scale)
+std::optional<std::int32_t> octaveNumber(const std::int32_t midi, const std::optional<theory::Scale>& scale)
 {
     const auto note = spelled(theory::pitchClassOf(midi), scale);
     if (note != theory::Note(theory::Letter::C, theory::kNatural))
@@ -179,11 +179,11 @@ std::optional<std::int32_t> octaveMark(const std::int32_t midi, const std::optio
     return theory::Pitch::fromMidi(midi, note).octave();
 }
 
-std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, const std::int32_t boardFret,
+std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, const std::int32_t fretFromNut,
                      const std::int32_t midi, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
 {
-    const auto fret = boardFret == 0 ? std::string("open") : "fret " + std::to_string(boardFret);
+    const auto fret = fretFromNut == 0 ? std::string("open") : "fret " + std::to_string(fretFromNut);
     return pitchName(midi, scale, display) + ", " + stringName(tuning, string, scale, display) + ", " + fret;
 }
 
@@ -217,7 +217,7 @@ FretEdit fretEditAt(const std::optional<SelectedChord>& selected, const std::int
     {
         return FretEdit::Add;
     }
-    if (!selected->played)
+    if (!selected->shape)
     {
         return FretEdit::None;
     }

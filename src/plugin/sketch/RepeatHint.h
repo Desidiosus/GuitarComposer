@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/sketch/Section.h"
+#include "engine/theory/time/Meter.h"
 #include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/sketch/ChordText.h"
 
@@ -16,7 +16,7 @@ namespace guitarcomposer::plugin
 {
 
 /// \p selected is sorted ascending. \p slotTexts has one entry per slot.
-std::string repeatHint(const sketch::Section& section, const analysis::Meter& songMeter,
+std::string repeatHint(const sketch::Section& section, const theory::Meter& songMeter,
                        std::span<const std::size_t> selected, std::span<const SlotText> slotTexts, bool playing);
 
 /// \p action starts the text, like "Drop it to add it".

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/sketch/Section.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -25,8 +25,8 @@ struct RowSpan
 struct RowLine
 {
     float x = 0.0f;
-    /// Counted from 1 on bar lines, 0 on grid lines.
-    std::int32_t bar = 0;
+    /// Counted from 1. Empty on grid lines.
+    std::optional<std::int32_t> barNumber;
 };
 
 enum class SignKind : std::uint8_t
@@ -42,7 +42,7 @@ struct RowSign
     double beats = 0.0;
     /// Where its area starts
     float left = 0.0f;
-    std::size_t boundary = 0;
+    std::size_t index = 0;
 };
 
 struct ChordRowLayout
@@ -52,29 +52,29 @@ struct ChordRowLayout
     /// In beat order
     std::vector<RowSign> signs;
     std::vector<RowSpan> blocks;
-    std::optional<RowSpan> ghost;
+    std::optional<RowSpan> addBlockButton;
     float sectionEnd = 0.0f;
     float width = 0.0f;
-    analysis::Meter meter;
+    theory::Meter meter;
     double gridStepBeats = 0.0;
 };
 
-enum class RowHit : std::uint8_t
+enum class RowHitKind : std::uint8_t
 {
     None,
     Block,
     StartEdge,
     EndEdge,
     Gap,
-    Ghost
+    AddBlockButton
 };
 
-struct RowTarget
+struct RowHit
 {
-    RowHit hit = RowHit::None;
+    RowHitKind kind = RowHitKind::None;
     std::size_t index = 0;
 
-    bool operator==(const RowTarget&) const = default;
+    bool operator==(const RowHit&) const = default;
 };
 
 enum class DropKind : std::uint8_t
@@ -93,10 +93,10 @@ struct RowDrop
     bool operator==(const RowDrop&) const = default;
 };
 
-enum class RowBand : std::uint8_t
+enum class RowArea : std::uint8_t
 {
     Ruler,
-    Chords
+    Lane
 };
 
 enum class RowEdge : std::uint8_t
@@ -105,49 +105,48 @@ enum class RowEdge : std::uint8_t
     End
 };
 
-struct RowReach
+struct RowHitDistances
 {
-    float addButton = 0.0f;
+    float insertButton = 0.0f;
     float edge = 0.0f;
 };
 
-struct RowScale
+struct RowWidths
 {
     float beatWidth = 0.0f;
     float signWidth = 0.0f;
 };
 
-ChordRowLayout layoutChordRow(const sketch::Section& section, const analysis::Meter& songMeter, double gridStepBeats,
-                              RowScale scale, float visibleWidth);
+ChordRowLayout layoutChordRow(const sketch::Section& section, const theory::Meter& songMeter, double gridStepBeats,
+                              RowWidths widths, float visibleWidth);
 double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
-float boundaryX(const ChordRowLayout& layout, std::size_t boundary);
+float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
-std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float reach);
-std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t boundary);
-std::size_t insertBoundaryAt(const ChordRowLayout& layout, float x);
+std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float hitDistance);
+std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
 /// A drop on a sign's area goes outside the repeat.
 /// A drop on a chord's edge next to a sign goes on that chord's side.
 RowDrop insertDropAt(const ChordRowLayout& layout, float x);
-float insertX(const ChordRowLayout& layout, RowDrop drop);
-RowDrop dropTargetAt(const ChordRowLayout& layout, const sketch::Section& section, float x);
-std::optional<RowDrop> slotDropAt(const ChordRowLayout& layout, const sketch::Section& section, std::size_t from,
-                                  float x, bool copying);
-/// \p removed are the dragged slots taken out, sorted ascending. \p first counts after taking them out.
-/// \p index must not be in \p removed.
-std::size_t indexAfterDrop(std::size_t index, std::span<const std::size_t> removed, std::size_t first,
-                           std::size_t landedCount);
-bool isEdge(RowHit hit);
+float insertLineX(const ChordRowLayout& layout, RowDrop drop);
+RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const sketch::Section& section, float x);
+std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const sketch::Section& section, std::size_t from,
+                                         float x, bool copying);
+/// \p erased is sorted ascending. \p firstDropped counts after the dragged slots are erased.
+/// \p index must not be in \p erased.
+std::size_t indexAfterDrop(std::size_t index, std::span<const std::size_t> erased, std::size_t firstDropped,
+                           std::size_t droppedCount);
+bool isEdge(RowHitKind hit);
 float leftInsideRow(float left, float width, float rowWidth);
 float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, float rowWidth);
-/// \p dragged must contain \p grabbed.
-std::vector<RowSpan> liftedSpans(const ChordRowLayout& layout, std::span<const std::size_t> dragged,
-                                 std::size_t grabbed);
-RowTarget hitAt(const ChordRowLayout& layout, float x, RowBand band, std::optional<std::size_t> selected,
-                RowReach reach);
+/// \p dragged must contain \p pressedSlot.
+std::vector<RowSpan> draggedSpans(const ChordRowLayout& layout, std::span<const std::size_t> dragged,
+                                  std::size_t pressedSlot);
+RowHit hitAt(const ChordRowLayout& layout, float x, RowArea band, std::optional<std::size_t> selected,
+             RowHitDistances hitDistances);
 
 } // namespace guitarcomposer::plugin

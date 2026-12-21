@@ -16,7 +16,7 @@ enum class TabLook
     Hovered
 };
 
-/// The open tab reaches Metrics::kOpenTabOverlap below \p bounds, into the panel it opens.
+/// The open tab extends Metrics::kOpenTabOverlap below \p bounds, into the panel it opens.
 juce::Rectangle<float> tabShapeArea(juce::Rectangle<float> bounds, TabLook look);
 juce::Path topRoundedTab(juce::Rectangle<float> area);
 juce::Rectangle<float> tabOutlineArea(juce::Rectangle<float> area, float lineWidth);

@@ -34,14 +34,14 @@ struct ToneRequest
     std::int32_t chordNumber;
 };
 
-std::vector<ToneRequest> stackTones(const Stack stack)
+std::vector<ToneRequest> chordTypeTones(const DiatonicChordType chordType)
 {
     std::vector<ToneRequest> tones;
-    if (stack == Stack::Sus2)
+    if (chordType == DiatonicChordType::Sus2)
     {
         tones.push_back({.simpleNumber = 2, .preferredAlterations = {0}, .chordNumber = 2});
     }
-    else if (stack == Stack::Sus4)
+    else if (chordType == DiatonicChordType::Sus4)
     {
         tones.push_back({.simpleNumber = 4, .preferredAlterations = {0}, .chordNumber = 4});
     }
@@ -51,19 +51,19 @@ std::vector<ToneRequest> stackTones(const Stack stack)
     }
     tones.push_back({.simpleNumber = 5, .preferredAlterations = {0, -1, 1}, .chordNumber = 5});
 
-    if (stack >= Stack::Sevenths && stack <= Stack::Thirteenths)
+    if (chordType >= DiatonicChordType::Sevenths && chordType <= DiatonicChordType::Thirteenths)
     {
         tones.push_back({.simpleNumber = 7, .preferredAlterations = {-1, 0, -2}, .chordNumber = 7});
     }
-    if (stack >= Stack::Ninths && stack <= Stack::Thirteenths)
+    if (chordType >= DiatonicChordType::Ninths && chordType <= DiatonicChordType::Thirteenths)
     {
         tones.push_back({.simpleNumber = 2, .preferredAlterations = {0, -1, 1}, .chordNumber = 9});
     }
-    if (stack >= Stack::Elevenths && stack <= Stack::Thirteenths)
+    if (chordType >= DiatonicChordType::Elevenths && chordType <= DiatonicChordType::Thirteenths)
     {
         tones.push_back({.simpleNumber = 4, .preferredAlterations = {0, 1}, .chordNumber = 11});
     }
-    if (stack == Stack::Thirteenths)
+    if (chordType == DiatonicChordType::Thirteenths)
     {
         tones.push_back({.simpleNumber = 6, .preferredAlterations = {0, -1}, .chordNumber = 13});
     }
@@ -112,10 +112,10 @@ std::optional<Note> noteAtDegree(const Scale& scale, const std::int32_t degree)
 
 } // namespace
 
-std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
+std::vector<DiatonicChord> diatonicChords(const Scale& scale, const DiatonicChordType chordType)
 {
     const auto notes = scale.notes();
-    const auto tones = stackTones(stack);
+    const auto tones = chordTypeTones(chordType);
     std::vector<DiatonicChord> result;
     for (std::size_t index = 0; index < notes.size(); ++index)
     {
@@ -127,14 +127,14 @@ std::vector<DiatonicChord> diatonicChords(const Scale& scale, const Stack stack)
     return result;
 }
 
-std::optional<Chord> diatonicChord(const Scale& scale, const std::int32_t degree, const Stack stack)
+std::optional<Chord> diatonicChord(const Scale& scale, const std::int32_t degree, const DiatonicChordType chordType)
 {
     const auto root = noteAtDegree(scale, degree);
     if (!root)
     {
         return std::nullopt;
     }
-    return stackOn(*root, scale.notes(), stackTones(stack));
+    return stackOn(*root, scale.notes(), chordTypeTones(chordType));
 }
 
 std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std::int32_t degree,
@@ -162,7 +162,7 @@ std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std:
 }
 
 // Stacking thirds in a pentatonic leaves most degrees without a triad.
-Scale chordScaleOf(const Scale& scale, const Catalogue& catalogue)
+Scale parentScaleOf(const Scale& scale, const Catalogue& catalogue)
 {
     if (scale.size() >= kLettersPerOctave)
     {

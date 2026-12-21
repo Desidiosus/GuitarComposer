@@ -25,7 +25,7 @@ struct ShapeSources
     std::size_t limit = kDefaultShapeLimit;
 };
 
-struct Setup
+struct VoicingSetup
 {
     Profile profile;
     KnownShapes known;
@@ -33,7 +33,7 @@ struct Setup
 
     [[nodiscard]] ShapeSources sources(const theory::Catalogue& catalogue, std::size_t limit) const;
 
-    bool operator==(const Setup&) const = default;
+    bool operator==(const VoicingSetup&) const = default;
 };
 
 std::vector<RankedShape> generateShapes(const theory::Chord& chord, const Profile& profile,

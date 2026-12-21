@@ -22,7 +22,7 @@ constexpr float kEighthBlock = 14.0f;
 constexpr float kSixteenthBlock = 5.0f;
 
 constexpr BlockPaddings kPaddings{.bar = 8.0f, .halfBar = 6.0f, .beat = 4.0f};
-constexpr float kTurnedLength = 56.0f;
+constexpr float kRotatedLength = 56.0f;
 constexpr float kNarrowWidth = 24.0f;
 constexpr float kNameMinWidth = 11.0f;
 constexpr float kMaxRadius = 6.0f;
@@ -36,18 +36,18 @@ constexpr BlockTextWidths kBeatTooNarrowName{.name = {30.0f, 26.0f, 22.0f}, .num
 constexpr BlockTextWidths kHalfBarTooNarrowName{.name = {60.0f, 52.0f, 44.0f}, .numeral = kShortNumeral};
 constexpr BlockTextWidths kTooLongName{.name = {90.0f, 80.0f, 70.0f}, .numeral = kShortNumeral};
 
-NameRoom roomOf(const float blockWidth)
+BlockSizes sizesOf(const float blockWidth)
 {
     return {.blockWidth = blockWidth,
             .sidePadding = blockSidePadding(blockWidth, kBeatWidth, kPaddings),
-            .turnedLength = kTurnedLength,
+            .rotatedLength = kRotatedLength,
             .narrowWidth = kNarrowWidth,
             .nameMinWidth = kNameMinWidth};
 }
 
 std::optional<NameFit> fitOn(const float blockWidth, const BlockTextWidths& widths)
 {
-    return fitName(roomOf(blockWidth), widths);
+    return fitName(sizesOf(blockWidth), widths);
 }
 
 } // namespace
@@ -75,26 +75,26 @@ TEST_CASE("A name that fits upright is large with its numeral", "[chord-block-fi
     CHECK(fitOn(kBeatBlock, kShortName) == NameFit{.size = NameSize::Large, .numeral = true});
 }
 
-TEST_CASE("A name too wide for a beat is turned at the large size", "[chord-block-fit]")
+TEST_CASE("A name too wide for a beat is rotated at the large size", "[chord-block-fit]")
 {
-    CHECK(fitOn(kBeatBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Large, .turned = true});
+    CHECK(fitOn(kBeatBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Large, .rotated = true});
 }
 
-TEST_CASE("A half-bar name shrinks upright before it is turned", "[chord-block-fit]")
+TEST_CASE("A half-bar name shrinks upright before it is rotated", "[chord-block-fit]")
 {
     CHECK(fitOn(kHalfBarBlock, kHalfBarTooNarrowName) == NameFit{.size = NameSize::Medium, .numeral = true});
 }
 
-TEST_CASE("A turned name on a block narrower than 24 px is small", "[chord-block-fit]")
+TEST_CASE("A rotated name on a block narrower than 24 px is small", "[chord-block-fit]")
 {
-    CHECK(fitOn(kEighthBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Small, .turned = true});
-    CHECK(fitOn(kDottedEighthBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Small, .turned = true});
+    CHECK(fitOn(kEighthBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Small, .rotated = true});
+    CHECK(fitOn(kDottedEighthBlock, kBeatTooNarrowName) == NameFit{.size = NameSize::Small, .rotated = true});
 }
 
-TEST_CASE("A name that fits in no way is cut where it has more room", "[chord-block-fit]")
+TEST_CASE("A name that fits in no way is truncated along the longer side", "[chord-block-fit]")
 {
-    CHECK(fitOn(kBeatBlock, kTooLongName) == NameFit{.size = NameSize::Small, .turned = true, .cut = true});
-    CHECK(fitOn(kHalfBarBlock, kTooLongName) == NameFit{.size = NameSize::Small, .cut = true, .numeral = true});
+    CHECK(fitOn(kBeatBlock, kTooLongName) == NameFit{.size = NameSize::Small, .rotated = true, .truncated = true});
+    CHECK(fitOn(kHalfBarBlock, kTooLongName) == NameFit{.size = NameSize::Small, .truncated = true, .numeral = true});
 }
 
 TEST_CASE("A sixteenth has no name", "[chord-block-fit]")
@@ -104,15 +104,15 @@ TEST_CASE("A sixteenth has no name", "[chord-block-fit]")
 
 TEST_CASE("The numeral shows only when all of it fits", "[chord-block-fit]")
 {
-    constexpr float kNumeralRoom = kHalfBarBlock - 2 * kPaddings.halfBar;
+    constexpr float kUprightLength = kHalfBarBlock - 2 * kPaddings.halfBar;
     auto widths = kShortName;
-    widths.numeral = kNumeralRoom;
+    widths.numeral = kUprightLength;
     CHECK(fitOn(kHalfBarBlock, widths)->numeral);
-    widths.numeral = kNumeralRoom + 1.0f;
+    widths.numeral = kUprightLength + 1.0f;
     CHECK_FALSE(fitOn(kHalfBarBlock, widths)->numeral);
 }
 
-TEST_CASE("A turned name has no numeral", "[chord-block-fit]")
+TEST_CASE("A rotated name has no numeral", "[chord-block-fit]")
 {
     CHECK_FALSE(fitOn(kBeatBlock, kBeatTooNarrowName)->numeral);
 }

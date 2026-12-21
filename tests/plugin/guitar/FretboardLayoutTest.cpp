@@ -102,7 +102,7 @@ TEST_CASE("capo as nut hides the frets behind the capo", "[fretboard-layout]")
     CHECK(layout.columns[1].label == "1");
     CHECK(layout.columns.back().fret == kStandardNeck);
     CHECK(layout.columns.back().label == "19");
-    CHECK(layout.columns.front().holdsCapo);
+    CHECK(layout.columns.front().isCapoFret);
 }
 
 TEST_CASE("capo as nut keeps inlays on the real frets", "[fretboard-layout]")
@@ -132,8 +132,8 @@ TEST_CASE("capo bar keeps the full neck with real numbers on the other frets", "
         CHECK_FALSE(columnOf(layout, fret).playable);
     }
     CHECK(columnOf(layout, kCapo).playable);
-    CHECK(columnOf(layout, kCapo).holdsCapo);
-    CHECK_FALSE(layout.columns.front().holdsCapo);
+    CHECK(columnOf(layout, kCapo).isCapoFret);
+    CHECK_FALSE(layout.columns.front().isCapoFret);
 }
 
 TEST_CASE("the capo's fret shows the capo in place of its number", "[fretboard-layout]")
@@ -154,8 +154,8 @@ TEST_CASE("with no capo both capo looks give the same columns", "[fretboard-layo
         CHECK(nut.columns[index].playable == bar.columns[index].playable);
     }
     CHECK(nut.columns.front().label.empty());
-    CHECK(std::ranges::none_of(nut.columns, &FretColumn::holdsCapo));
-    CHECK(std::ranges::none_of(bar.columns, &FretColumn::holdsCapo));
+    CHECK(std::ranges::none_of(nut.columns, &FretColumn::isCapoFret));
+    CHECK(std::ranges::none_of(bar.columns, &FretColumn::isCapoFret));
 }
 
 TEST_CASE("a capo one below the highest fret leaves one fret", "[fretboard-layout]")
@@ -184,7 +184,7 @@ TEST_CASE("left-handed mirrors frets and the capo bar", "[fretboard-layout]")
     CHECK(columnOf(left, 1).left > columnOf(left, 2).left);
     const auto& leftCapo = columnOf(left, kCapo);
     const auto& rightCapo = columnOf(right, kCapo);
-    CHECK(leftCapo.holdsCapo);
+    CHECK(leftCapo.isCapoFret);
     CHECK_THAT(leftCapo.left, WithinRel(right.width - rightCapo.left - rightCapo.width, kLayoutTolerance));
 }
 
@@ -270,7 +270,7 @@ TEST_CASE("a range wider than the view shows its left edge", "[fretboard-layout]
 
 TEST_CASE("a wide range can keep its right edge in view", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange, KeptEdge::Right),
+    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange, PreferredEdge::Right),
                WithinRel(kWideRange.right - kNarrowView, kLayoutTolerance));
 }
 

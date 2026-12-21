@@ -20,7 +20,7 @@ Section sectionOf(const std::initializer_list<std::string_view> symbols)
     Section section{.id = newSectionId()};
     for (const auto symbol : symbols)
     {
-        section.slots.push_back(slot(symbol, kCommonTimeBar));
+        section.slots.push_back(slot(symbol, kCommonTimeBarBeats));
     }
     return section;
 }
@@ -84,19 +84,19 @@ TEST_CASE("a picked scale wins over the chords", "[song-scale]")
 TEST_CASE("rests are skipped", "[song-scale]")
 {
     auto withRest = sectionOf({"C", "F", "G", "C"});
-    withRest.slots.insert(withRest.slots.begin() + 1, noChord(kCommonTimeBar));
+    withRest.slots.insert(withRest.slots.begin() + 1, noChord(kCommonTimeBarBeats));
     CHECK(songScale(sketchOf({withRest}), shippedCatalogue()) == cMajor());
 
-    const auto restsOnly = sketchOf({Section{.slots = {noChord(kCommonTimeBar), noChord(kCommonTimeBar)}}});
+    const auto restsOnly = sketchOf({Section{.slots = {noChord(kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)}}});
     CHECK_FALSE(songScale(restsOnly, shippedCatalogue()).has_value());
 }
 
-TEST_CASE("material can come from chosen sections", "[song-scale]")
+TEST_CASE("scale input can come from included sections", "[song-scale]")
 {
     const auto minor = sectionOf({"Am", "F", "C", "G"});
     const auto major = sectionOf({"C", "F", "G", "C"});
     const auto sketch = sketchOf({minor, major});
-    const std::array chosen{major.id};
+    const std::array included{major.id};
 
-    CHECK(detectedScale(materialOf(sketch, chosen, shippedCatalogue()), shippedCatalogue()) == cMajor());
+    CHECK(detectedScale(scaleInputOf(sketch, included, shippedCatalogue()), shippedCatalogue()) == cMajor());
 }

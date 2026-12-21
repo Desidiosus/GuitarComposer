@@ -55,7 +55,7 @@ std::string fixed(const double value, const std::int32_t decimals)
 
 std::string omittedTones(const guitar::RankedShape& ranked)
 {
-    return text::joined(ranked.facts.omitted |
+    return text::joined(ranked.traits.omitted |
                             std::views::transform([](const theory::Interval& interval) { return interval.token(); }),
                         ", ");
 }
@@ -145,7 +145,7 @@ class ShapesTab::ShapeGrid final : public Component
         drawChordDiagram(g, *this, area.toFloat(), ranked.shape, ranked.fingering,
                          {.lines = ink,
                           .nut = ink,
-                          .ink = ink,
+                          .foreground = ink,
                           .root = ink,
                           .background = findColour(juce::ResizableWindow::backgroundColourId),
                           .mirrored = leftHanded,
@@ -163,11 +163,11 @@ class ShapesTab::ShapeGrid final : public Component
     static std::vector<juce::String> captionLines(const guitar::RankedShape& ranked, const std::size_t index)
     {
         std::vector lines{"P" + juce::String(index + 1) + "  " + difficultyName(ranked.level)};
-        if (ranked.facts.familiarity != guitar::Familiarity::None)
+        if (ranked.traits.familiarity != guitar::Familiarity::None)
         {
-            lines.emplace_back(familiarityName(ranked.facts.familiarity));
+            lines.emplace_back(familiarityName(ranked.traits.familiarity));
         }
-        if (!ranked.facts.omitted.empty())
+        if (!ranked.traits.omitted.empty())
         {
             lines.push_back("no " + juce::String(omittedTones(ranked)));
         }
@@ -278,7 +278,7 @@ void ShapesTab::requestAnalysis()
     requestCapoRows(embeddedCatalogue(), guitarSetup, options);
 }
 
-void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar::Setup& guitarSetup,
+void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar::VoicingSetup& guitarSetup,
                                 const theory::DisplayOptions& options)
 {
     CapoInput capoInput{.progression = progression_.getText().toStdString(), .setup = guitarSetup, .options = options};
@@ -295,7 +295,7 @@ void ShapesTab::requestCapoRows(const theory::Catalogue& catalogue, const guitar
 }
 
 ShapesTab::Analysis ShapesTab::analyse(const std::string& chordText, const theory::Catalogue& catalogue,
-                                       const theory::DisplayOptions& options, const guitar::Setup& setup)
+                                       const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     Analysis analysis;
     const auto parsed = theory::parseChord(chordText);
@@ -320,7 +320,7 @@ ShapesTab::Analysis ShapesTab::analyse(const std::string& chordText, const theor
 std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progressionText,
                                                        const theory::Catalogue& catalogue,
                                                        const theory::DisplayOptions& options,
-                                                       const guitar::Setup& setup)
+                                                       const guitar::VoicingSetup& setup)
 {
     const auto chords = theory::parseChordSequence(progressionText);
     if (!chords)
@@ -342,8 +342,8 @@ std::vector<ShapesTab::CapoRow> ShapesTab::capoRowsFor(const std::string& progre
                                                   : "(none)");
         }
         rows.push_back({.capo = option.capo,
-                        .text = capoName(option.capo) + kColumnSeparator + fixed(option.total, 1) + kColumnSeparator +
-                                text::joined(played, " ") +
+                        .text = capoName(option.capo) + kColumnSeparator + fixed(option.totalCost, 1) +
+                                kColumnSeparator + text::joined(played, " ") +
                                 (option.playable() ? "" : "  (some chords have no shape)")});
     }
     return rows;
@@ -413,9 +413,9 @@ void ShapesTab::showDetails()
     const auto& profile = setup_.profile;
 
     std::string text = "P" + std::to_string(*selected_ + 1) + "  " + guitar::formatShape(ranked.shape);
-    if (ranked.facts.familiarity != guitar::Familiarity::None)
+    if (ranked.traits.familiarity != guitar::Familiarity::None)
     {
-        text += "  (" + std::string(familiarityName(ranked.facts.familiarity)) + ")";
+        text += "  (" + std::string(familiarityName(ranked.traits.familiarity)) + ")";
     }
     text += "\nFingers:    " + joinedNumbers(ranked.fingering.fingers);
     for (const auto& line : barreLines(ranked))
@@ -423,7 +423,7 @@ void ShapesTab::showDetails()
         text += "\nBarre:      " + line;
     }
     text += "\nMIDI:       " + joinedNumbers(ranked.shape.midiNotes(profile));
-    if (!ranked.facts.omitted.empty())
+    if (!ranked.traits.omitted.empty())
     {
         text += "\nOmitted:    " + omittedTones(ranked);
     }
@@ -437,7 +437,7 @@ void ShapesTab::showDetails()
     details_.setText(juce::String(text), false);
 
     knownButton_.setEnabled(true);
-    knownButton_.setButtonText(ranked.facts.familiarity == guitar::Familiarity::Known ? "Unmark known" : "Mark known");
+    knownButton_.setButtonText(ranked.traits.familiarity == guitar::Familiarity::Known ? "Unmark known" : "Mark known");
 }
 
 void ShapesTab::toggleKnown() const
@@ -447,9 +447,9 @@ void ShapesTab::toggleKnown() const
         return;
     }
     const auto& ranked = shapes_[*selected_];
-    context_.processor.userSettings().update([key = guitar::ShapeKey::of(ranked.shape, setup_.profile.tuning),
-                                              known = ranked.facts.familiarity != guitar::Familiarity::Known](
-                                                 UserSettings& settings) { setShapeKnown(settings, key, known); });
+    context_.processor.userSettings().update([id = guitar::ShapeId::of(ranked.shape, setup_.profile.tuning),
+                                              known = ranked.traits.familiarity != guitar::Familiarity::Known](
+                                                 UserSettings& settings) { setShapeKnown(settings, id, known); });
 }
 
 std::optional<MidiClip> ShapesTab::currentClip() const

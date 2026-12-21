@@ -21,7 +21,7 @@
 namespace guitarcomposer::plugin
 {
 
-struct LabelCallbacks
+struct RoleAndMoodCallbacks
 {
     std::function<void(std::optional<sketch::SectionRole>)> roleChosen;
     MoodPicker::Callbacks mood;
@@ -30,7 +30,7 @@ struct LabelCallbacks
 class SectionEditor final : public juce::Component
 {
   public:
-    SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, LabelCallbacks labels,
+    SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, RoleAndMoodCallbacks labels,
                   SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
                   std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled,
                   std::function<void(std::vector<std::size_t> selected)> repeatPressed);
@@ -67,7 +67,7 @@ class SectionEditor final : public juce::Component
     PlaybackButtons playback_;
     ChordRow row_;
     HoverScrollViewport viewport_;
-    std::optional<sketch::SectionId> shownSection_;
+    std::optional<sketch::SectionId> sectionId_;
     bool playing_ = false;
 };
 

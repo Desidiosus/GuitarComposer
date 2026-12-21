@@ -193,19 +193,19 @@ TEST_CASE("a settings change to a new size replaces a pending drag", "[window-si
 
 TEST_CASE("host adjustments right after the window shows are not remembered", "[window-sizing]")
 {
-    constexpr std::uint32_t kShownAtMs = 5000;
+    constexpr std::uint32_t kOpenedAtMs = 5000;
     WindowSizeTracker tracker(kDefaultWindowSize);
-    tracker.expectSettling(kShownAtMs);
-    tracker.resized(kSmallPreset, kShownAtMs + kResizeSettleMs - 1);
+    tracker.expectSettling(kOpenedAtMs);
+    tracker.resized(kSmallPreset, kOpenedAtMs + kResizeSettleMs - 1);
     CHECK_FALSE(tracker.pending().has_value());
 }
 
 TEST_CASE("a drag after the window has settled is remembered", "[window-sizing]")
 {
-    constexpr std::uint32_t kShownAtMs = 5000;
+    constexpr std::uint32_t kOpenedAtMs = 5000;
     WindowSizeTracker tracker(kDefaultWindowSize);
-    tracker.expectSettling(kShownAtMs);
-    tracker.resized(kSmallPreset, kShownAtMs + kResizeSettleMs);
+    tracker.expectSettling(kOpenedAtMs);
+    tracker.resized(kSmallPreset, kOpenedAtMs + kResizeSettleMs);
     CHECK(tracker.pending() == kSmallPreset);
 }
 

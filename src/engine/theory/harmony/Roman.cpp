@@ -29,7 +29,7 @@ constexpr std::array<std::string_view, 5> kNumeralMarks{kDiminishedMark, "o", kH
 constexpr std::array<std::string_view, kLettersPerOctave> kUpperNumerals{"I", "II", "III", "IV", "V", "VI", "VII"};
 constexpr std::array<std::string_view, kLettersPerOctave> kLowerNumerals{"i", "ii", "iii", "iv", "v", "vi", "vii"};
 
-enum class Shape
+enum class NumeralQuality
 {
     MajorTriad,
     MinorTriad,
@@ -44,64 +44,64 @@ enum class Shape
     Other
 };
 
-Shape shapeOf(const Chord& chord)
+NumeralQuality numeralQualityOf(const Chord& chord)
 {
-    static const std::array<std::pair<Shape, std::vector<Interval>>, 10> kShapes{{
-        {Shape::MajorTriad, {kPerfectUnison, kMajorThird, kPerfectFifth}},
-        {Shape::MinorTriad, {kPerfectUnison, kMinorThird, kPerfectFifth}},
-        {Shape::DiminishedTriad, {kPerfectUnison, kMinorThird, kDiminishedFifth}},
-        {Shape::AugmentedTriad, {kPerfectUnison, kMajorThird, kAugmentedFifth}},
-        {Shape::Dominant7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMinorSeventh}},
-        {Shape::Major7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh}},
-        {Shape::Minor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh}},
-        {Shape::HalfDiminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kMinorSeventh}},
-        {Shape::Diminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kDiminishedSeventh}},
-        {Shape::MinorMajor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMajorSeventh}},
+    static const std::array<std::pair<NumeralQuality, std::vector<Interval>>, 10> kNumeralQualities{{
+        {NumeralQuality::MajorTriad, {kPerfectUnison, kMajorThird, kPerfectFifth}},
+        {NumeralQuality::MinorTriad, {kPerfectUnison, kMinorThird, kPerfectFifth}},
+        {NumeralQuality::DiminishedTriad, {kPerfectUnison, kMinorThird, kDiminishedFifth}},
+        {NumeralQuality::AugmentedTriad, {kPerfectUnison, kMajorThird, kAugmentedFifth}},
+        {NumeralQuality::Dominant7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMinorSeventh}},
+        {NumeralQuality::Major7, {kPerfectUnison, kMajorThird, kPerfectFifth, kMajorSeventh}},
+        {NumeralQuality::Minor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMinorSeventh}},
+        {NumeralQuality::HalfDiminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kMinorSeventh}},
+        {NumeralQuality::Diminished7, {kPerfectUnison, kMinorThird, kDiminishedFifth, kDiminishedSeventh}},
+        {NumeralQuality::MinorMajor7, {kPerfectUnison, kMinorThird, kPerfectFifth, kMajorSeventh}},
     }};
-    for (const auto& [shape, formula] : kShapes)
+    for (const auto& [quality, formula] : kNumeralQualities)
     {
         if (chord.formula() == formula)
         {
-            return shape;
+            return quality;
         }
     }
-    return Shape::Other;
+    return NumeralQuality::Other;
 }
 
-bool isTriad(const Shape shape)
+bool isTriad(const NumeralQuality quality)
 {
-    return shape <= Shape::AugmentedTriad;
+    return quality <= NumeralQuality::AugmentedTriad;
 }
 
-bool isSeventh(const Shape shape)
+bool isSeventh(const NumeralQuality quality)
 {
-    return shape >= Shape::Dominant7 && shape <= Shape::MinorMajor7;
+    return quality >= NumeralQuality::Dominant7 && quality <= NumeralQuality::MinorMajor7;
 }
 
-std::string triadMark(const Shape shape)
+std::string triadMark(const NumeralQuality quality)
 {
-    if (shape == Shape::DiminishedTriad)
+    if (quality == NumeralQuality::DiminishedTriad)
     {
         return std::string(kDiminishedMark);
     }
-    if (shape == Shape::AugmentedTriad)
+    if (quality == NumeralQuality::AugmentedTriad)
     {
         return std::string(kAugmentedMark);
     }
     return "";
 }
 
-std::string seventhMark(const Shape shape, const SymbolStyle style, const bool inverted)
+std::string seventhMark(const NumeralQuality quality, const SymbolStyle style, const bool inverted)
 {
     std::string seven = inverted ? "" : "7";
-    switch (shape)
+    switch (quality)
     {
-    case Shape::Major7:
-    case Shape::MinorMajor7:
+    case NumeralQuality::Major7:
+    case NumeralQuality::MinorMajor7:
         return std::string(majorSeventhMark(style)) + seven;
-    case Shape::HalfDiminished7:
+    case NumeralQuality::HalfDiminished7:
         return std::string(kHalfDiminishedMark) + seven;
-    case Shape::Diminished7:
+    case NumeralQuality::Diminished7:
         return std::string(kDiminishedMark) + seven;
     default:
         return seven;
@@ -301,13 +301,14 @@ Chord withBassDegree(const Chord& chord, const Interval degree)
     return chord.withBass(transpose(chord.root(), tone && degree.alteration() == kNatural ? *tone : degree));
 }
 
-std::optional<Interval> appliedResolution(const Chord& chord, const Shape shape)
+std::optional<Interval> appliedResolution(const Chord& chord, const NumeralQuality quality)
 {
-    if (shape == Shape::DiminishedTriad || shape == Shape::Diminished7 || shape == Shape::HalfDiminished7)
+    if (quality == NumeralQuality::DiminishedTriad || quality == NumeralQuality::Diminished7 ||
+        quality == NumeralQuality::HalfDiminished7)
     {
         return kMinorSecond;
     }
-    if (shape == Shape::MajorTriad || (chord.hasInterval(kMajorThird) && chord.hasInterval(kMinorSeventh)))
+    if (quality == NumeralQuality::MajorTriad || (chord.hasInterval(kMajorThird) && chord.hasInterval(kMinorSeventh)))
     {
         return kPerfectFourth;
     }
@@ -337,17 +338,17 @@ std::optional<TonicisableTriad> tonicisableTriad(const Scale& key, const Note ro
     {
         return std::nullopt;
     }
-    auto triad = diatonicChord(key, *degree, Stack::Triads);
+    auto triad = diatonicChord(key, *degree, DiatonicChordType::Triads);
     if (!triad || triad->root() != root)
     {
         return std::nullopt;
     }
-    const Shape shape = shapeOf(*triad);
-    if (shape != Shape::MajorTriad && shape != Shape::MinorTriad)
+    const NumeralQuality quality = numeralQualityOf(*triad);
+    if (quality != NumeralQuality::MajorTriad && quality != NumeralQuality::MinorTriad)
     {
         return std::nullopt;
     }
-    return TonicisableTriad{.triad = *std::move(triad), .major = shape == Shape::MajorTriad};
+    return TonicisableTriad{.triad = *std::move(triad), .major = quality == NumeralQuality::MajorTriad};
 }
 
 struct SecondaryTargetNumeral
@@ -397,30 +398,30 @@ std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token,
     }
     position += numeral->length;
 
-    auto rest = token.substr(position);
+    auto remaining = token.substr(position);
     std::optional<Interval> slashDegree;
-    if (const auto slash = rest.find('/'); slash != std::string_view::npos)
+    if (const auto slash = remaining.find('/'); slash != std::string_view::npos)
     {
-        const auto parsed = parseInterval(rest.substr(slash + 1));
+        const auto parsed = parseInterval(remaining.substr(slash + 1));
         if (!parsed)
         {
             return parseFailure(position + slash + 1, token, "invalid bass degree");
         }
         slashDegree = *parsed;
-        rest = rest.substr(0, slash);
+        remaining = remaining.substr(0, slash);
     }
 
-    const auto figure = takeFigure(rest);
+    const auto figure = takeFigure(remaining);
     if (figure && slashDegree)
     {
         return parseFailure(position, token, "an inversion figure and a bass degree both set the bass");
     }
 
     const Note root = numeralRoot(key, numeral->degree, alteration);
-    const auto chord = detail::parseQuality(root, qualitySymbol(rest, numeral->upperCase, figure));
+    const auto chord = detail::parseQuality(root, qualitySymbol(remaining, numeral->upperCase, figure));
     if (!chord)
     {
-        return parseFailure(position, token, "unknown chord quality \"" + std::string(rest) + "\"");
+        return parseFailure(position, token, "unknown chord quality \"" + std::string(remaining) + "\"");
     }
 
     if (figure)
@@ -491,26 +492,26 @@ std::string numeralText(const RomanNumeral& numeral, const Accidentals accidenta
            std::string(numerals[static_cast<std::size_t>(numeral.degree - 1)]);
 }
 
-bool hasFigure(const Shape shape, const std::int32_t inversion)
+bool hasFigure(const NumeralQuality quality, const std::int32_t inversion)
 {
-    return (isTriad(shape) && inversion >= 0 && inversion <= 2) || (isSeventh(shape) && inversion >= 0);
+    return (isTriad(quality) && inversion >= 0 && inversion <= 2) || (isSeventh(quality) && inversion >= 0);
 }
 
-std::string shapeMark(const Shape shape, const SymbolStyle style, const bool inverted)
+std::string qualityMark(const NumeralQuality quality, const SymbolStyle style, const bool inverted)
 {
-    return isTriad(shape) ? triadMark(shape) : seventhMark(shape, style, inverted);
+    return isTriad(quality) ? triadMark(quality) : seventhMark(quality, style, inverted);
 }
 
-std::string figuredSuffix(const Shape shape, const std::int32_t inversion, const SymbolStyle style)
+std::string figuredSuffix(const NumeralQuality quality, const std::int32_t inversion, const SymbolStyle style)
 {
-    return shapeMark(shape, style, inversion != 0) + std::string(figureText(inversion, isSeventh(shape)));
+    return qualityMark(quality, style, inversion != 0) + std::string(figureText(inversion, isSeventh(quality)));
 }
 
-std::string slashSuffix(const Chord& chord, const Shape shape, const bool upperCase, const Catalogue& catalogue,
-                        const DisplayOptions& options)
+std::string slashSuffix(const Chord& chord, const NumeralQuality quality, const bool upperCase,
+                        const Catalogue& catalogue, const DisplayOptions& options)
 {
-    auto suffix = shape == Shape::Other ? symbolSuffix(chord, upperCase, catalogue, options)
-                                        : shapeMark(shape, options.symbolStyle, false);
+    auto suffix = quality == NumeralQuality::Other ? symbolSuffix(chord, upperCase, catalogue, options)
+                                                   : qualityMark(quality, options.symbolStyle, false);
 
     if (const auto bassInterval = chord.bassInterval())
     {
@@ -523,7 +524,7 @@ RomanNumeral numeralFields(const Chord& chord, const Scale& key)
 {
     RomanNumeral result;
     const bool fromScale = key.isHeptatonic();
-    result.fellBack = !fromScale;
+    result.countedFromTonic = !fromScale;
 
     const Interval fromTonic = intervalBetween(key.tonic(), chord.root());
     result.degree = fromTonic.number();
@@ -534,18 +535,18 @@ RomanNumeral numeralFields(const Chord& chord, const Scale& key)
     return result;
 }
 
-NumeralText plainNumeralParts(const RomanNumeral& numeral, const Chord& chord, const Shape shape,
+NumeralText plainNumeralParts(const RomanNumeral& numeral, const Chord& chord, const NumeralQuality quality,
                               const Catalogue& catalogue, const DisplayOptions& options)
 {
-    const bool figured = options.inversionStyle == InversionStyle::FiguredBass && hasFigure(shape, numeral.inversion);
+    const bool figured = options.inversionStyle == InversionStyle::FiguredBass && hasFigure(quality, numeral.inversion);
     return {.base = numeralText(numeral, options.accidentals),
-            .raised = figured ? figuredSuffix(shape, numeral.inversion, options.symbolStyle)
-                              : slashSuffix(chord, shape, numeral.upperCase, catalogue, options)};
+            .suffix = figured ? figuredSuffix(quality, numeral.inversion, options.symbolStyle)
+                              : slashSuffix(chord, quality, numeral.upperCase, catalogue, options)};
 }
 
-bool isPlainTonicOrSubdominantTriad(const Chord& chord, const Scale& key, const Shape shape)
+bool isPlainTonicOrSubdominantTriad(const Chord& chord, const Scale& key, const NumeralQuality quality)
 {
-    if (shape != Shape::MajorTriad)
+    if (quality != NumeralQuality::MajorTriad)
     {
         return false;
     }
@@ -559,18 +560,18 @@ struct Secondary
     SecondaryTarget targetDegree;
 };
 
-std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape, const Scale& key,
+std::optional<Secondary> secondaryNumeral(const Chord& chord, const NumeralQuality quality, const Scale& key,
                                           const Catalogue& catalogue, const DisplayOptions& options)
 {
     if (!options.secondaryNumerals || !key.isHeptatonic() || chord.pitchClasses().isSubsetOf(key.pitchClasses()))
     {
         return std::nullopt;
     }
-    if (isPlainTonicOrSubdominantTriad(chord, key, shape))
+    if (isPlainTonicOrSubdominantTriad(chord, key, quality))
     {
         return std::nullopt;
     }
-    const auto resolution = appliedResolution(chord, shape);
+    const auto resolution = appliedResolution(chord, quality);
     if (!resolution)
     {
         return std::nullopt;
@@ -589,7 +590,7 @@ std::optional<Secondary> secondaryNumeral(const Chord& chord, const Shape shape,
     const auto appliedNumeral = numeralFields(chord, *tonicised);
 
     const auto targetNumeral = numeralFields(target->triad, key);
-    auto parts = plainNumeralParts(appliedNumeral, chord, shape, catalogue, options);
+    auto parts = plainNumeralParts(appliedNumeral, chord, quality, catalogue, options);
     parts.target = "/" + numeralText(targetNumeral, options.accidentals);
     return Secondary{.parts = std::move(parts),
                      .targetDegree = {.degree = targetNumeral.degree, .alteration = targetNumeral.alteration}};
@@ -625,14 +626,14 @@ RomanNumeral romanNumeral(const Chord& chord, const Scale& key, const Catalogue&
                           const DisplayOptions& options)
 {
     RomanNumeral result = numeralFields(chord, key);
-    const Shape shape = shapeOf(chord);
-    if (auto secondary = secondaryNumeral(chord, shape, key, catalogue, options))
+    const NumeralQuality quality = numeralQualityOf(chord);
+    if (auto secondary = secondaryNumeral(chord, quality, key, catalogue, options))
     {
         result.parts = std::move(secondary->parts);
         result.secondary = secondary->targetDegree;
         return result;
     }
-    result.parts = plainNumeralParts(result, chord, shape, catalogue, options);
+    result.parts = plainNumeralParts(result, chord, quality, catalogue, options);
     return result;
 }
 

@@ -28,7 +28,7 @@ constexpr bool kStopped = false;
 struct Written
 {
     std::string_view label;
-    double lengthBeats = kCommonTimeBar;
+    double lengthBeats = kCommonTimeBarBeats;
 };
 
 constexpr std::string_view kRest;
@@ -122,7 +122,7 @@ TEST_CASE("the repeat hint removes when the selection is inside", "[repeat-hint]
     CHECK(hintFor(kFourBars, {1}, kFirstTwoBars) == "Removes the repeat. The chords stay.");
 }
 
-TEST_CASE("the repeat hint moves when the selection reaches outside", "[repeat-hint]")
+TEST_CASE("the repeat hint moves when the selection has a chord outside", "[repeat-hint]")
 {
     CHECK(hintFor(kFourBars, {1, 2}, kFirstTwoBars) ==
           "Moves the repeat to the selected chords. It still plays 4 times.");

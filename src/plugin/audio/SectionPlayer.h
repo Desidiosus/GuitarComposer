@@ -3,7 +3,7 @@
 
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/SectionTransport.h"
-#include "plugin/audio/SnapshotSlot.h"
+#include "plugin/audio/SnapshotExchange.h"
 #include "plugin/audio/SoundingNotes.h"
 
 #include <atomic>
@@ -30,12 +30,12 @@ class SectionPlayer
     [[nodiscard]] std::optional<double> playingBeat() const;
 
   private:
-    /// Returns the kept notes whose chord starts at \p beat, so the window doesn't strike them again.
+    /// Returns the kept notes whose chord starts at \p beat, so the range doesn't strike them again.
     NoteSet moveTo(juce::MidiBuffer& output, const SectionTimeline& timeline, double beat);
-    void emitWindow(juce::MidiBuffer& output, const SectionTimeline& timeline, BeatWindow window,
-                    std::int32_t numSamples, bool loop, NoteSet heldAtStart);
+    void emitRange(juce::MidiBuffer& output, const SectionTimeline& timeline, BeatRange range, std::int32_t numSamples,
+                   bool loop, NoteSet heldAtStart);
 
-    SnapshotSlot<SectionTimeline> slot_;
+    SnapshotExchange<SectionTimeline> timeline_;
     std::atomic<bool> playRequested_{false};
     std::atomic<bool> stopRequested_{false};
     std::atomic<bool> playing_{false};

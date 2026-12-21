@@ -67,21 +67,22 @@ TEST_CASE("a unison takes two strings", "[note-placement]")
 TEST_CASE("more notes than strings cannot be placed", "[note-placement]")
 {
     const auto result = placed({kE2, kA3, kB3, kC4, kD4, kE4, kGSharp4});
-    CHECK(result == std::unexpected(NoPlacement{.problem = PlacementProblem::TooManyNotes, .midi = 0, .clash = {}}));
+    CHECK(result ==
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooManyNotes, .outOfRangeNote = 0, .conflict = {}}));
 }
 
 TEST_CASE("a note below the lowest string cannot be placed", "[note-placement]")
 {
     CHECK(placed({kD2, kA3}) ==
-          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kD2, .clash = {}}));
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .outOfRangeNote = kD2, .conflict = {}}));
     CHECK(placed({kE2, kA3}, kCapoTwo) ==
-          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .midi = kE2, .clash = {}}));
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooLow, .outOfRangeNote = kE2, .conflict = {}}));
 }
 
 TEST_CASE("a note past the last fret cannot be placed", "[note-placement]")
 {
     CHECK(placed({kE2, kE6}) ==
-          std::unexpected(NoPlacement{.problem = PlacementProblem::TooHigh, .midi = kE6, .clash = {}}));
+          std::unexpected(NoPlacement{.problem = PlacementProblem::TooHigh, .outOfRangeNote = kE6, .conflict = {}}));
 }
 
 namespace
@@ -93,8 +94,8 @@ constexpr std::int32_t kAString = 1;
 NoPlacement sameString(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
 {
     return {.problem = PlacementProblem::SameString,
-            .midi = 0,
-            .clash = {.notes = std::move(notes), .strings = std::move(strings)}};
+            .outOfRangeNote = 0,
+            .conflict = {.notes = std::move(notes), .strings = std::move(strings)}};
 }
 
 } // namespace
@@ -104,27 +105,27 @@ TEST_CASE("two notes that need the same string cannot be placed", "[note-placeme
     CHECK(placed({kE2, kF2}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
 }
 
-TEST_CASE("a same-string clash names only the notes that clash", "[note-placement]")
+TEST_CASE("a same-string conflict names only the conflicting notes", "[note-placement]")
 {
     CHECK(placed({kF2, kD3, kE2, kA3}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
 }
 
-TEST_CASE("a same-string clash picks the smallest group", "[note-placement]")
+TEST_CASE("a same-string conflict picks the smallest group", "[note-placement]")
 {
     CHECK(placed({kB2, kC3, kCSharp3, kE2, kF2}) == std::unexpected(sameString({kE2, kF2}, {kLowEString})));
 }
 
-TEST_CASE("a unison below the A string clashes with itself", "[note-placement]")
+TEST_CASE("a unison below the A string conflicts with itself", "[note-placement]")
 {
     CHECK(placed({kE2, kE2}) == std::unexpected(sameString({kE2, kE2}, {kLowEString})));
 }
 
-TEST_CASE("three notes can clash on two strings", "[note-placement]")
+TEST_CASE("three notes can conflict on two strings", "[note-placement]")
 {
     CHECK(placed({kCSharp3, kB2, kC3}) == std::unexpected(sameString({kB2, kC3, kCSharp3}, {kLowEString, kAString})));
 }
 
-TEST_CASE("a note between two strings' ranges clashes on no string", "[note-placement]")
+TEST_CASE("a note between two strings' ranges conflicts on no string", "[note-placement]")
 {
     constexpr std::int32_t kShortNeck = 3;
     Profile profile;

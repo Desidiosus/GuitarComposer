@@ -4,7 +4,7 @@
 #include "SketchTestData.h"
 #include "StateTestData.h"
 #include "plugin/audio/InternalTransport.h"
-#include "plugin/sketch/ScaleColour.h"
+#include "plugin/sketch/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -22,13 +22,13 @@ constexpr std::int32_t kVersionBeforeUserSettings = 2;
 constexpr std::uint64_t kSavedSectionId = 1234;
 constexpr double kTolerance = 1e-9;
 constexpr double kTypedBpm = 92.5;
-constexpr guitarcomposer::analysis::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
+constexpr guitarcomposer::theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
 
 void checkDefaultTransport(const PluginState& state)
 {
     CHECK(state.followHost);
     CHECK_THAT(state.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
-    CHECK(state.internalSignature == guitarcomposer::analysis::TimeSignature{});
+    CHECK(state.internalSignature == guitarcomposer::theory::TimeSignature{});
 }
 
 } // namespace
@@ -97,56 +97,56 @@ TEST_CASE("the sketch round-trips through the saved state", "[state]")
     CHECK(testdata::restoredFrom(*stateXml(state)).sketch == state.sketch);
 }
 
-TEST_CASE("the open section loads back open", "[state]")
+TEST_CASE("the current section loads back as current", "[state]")
 {
     PluginState state;
     state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.openSection = state.sketch.sections[1].id;
+    state.currentSectionId = state.sketch.sections[1].id;
 
     const auto restored = testdata::restoredFrom(*stateXml(state));
 
-    CHECK(restored.openSection == restored.sketch.sections[1].id);
+    CHECK(restored.currentSectionId == restored.sketch.sections[1].id);
 }
 
-TEST_CASE("every scale colour loads back", "[state]")
+TEST_CASE("every scale chord type loads back", "[state]")
 {
-    for (const auto colour : kScaleColours)
+    for (const auto chordType : kScaleChordTypes)
     {
         PluginState state;
-        state.scaleColour = colour;
+        state.scaleChordType = chordType;
 
-        CHECK(testdata::restoredFrom(*stateXml(state)).scaleColour == colour);
+        CHECK(testdata::restoredFrom(*stateXml(state)).scaleChordType == chordType);
     }
 }
 
-TEST_CASE("triads is not saved as a scale colour", "[state]")
+TEST_CASE("triads is not saved as a scale chord type", "[state]")
 {
-    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleColour"));
+    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleChordType"));
 }
 
 TEST_CASE("the scale ranking sections load back", "[state]")
 {
     PluginState state;
     state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRanking = {state.sketch.sections[2].id, state.sketch.sections[0].id};
+    state.scaleRankingSections = {state.sketch.sections[2].id, state.sketch.sections[0].id};
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRanking == state.scaleRanking);
+    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == state.scaleRankingSections);
 }
 
 TEST_CASE("a deleted section is left out of the loaded scale ranking", "[state]")
 {
     PluginState state;
     state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRanking = {state.sketch.sections[0].id, state.sketch.sections[1].id};
+    state.scaleRankingSections = {state.sketch.sections[0].id, state.sketch.sections[1].id};
     const auto kept = state.sketch.sections[0].id;
     state.sketch.sections.erase(state.sketch.sections.begin() + 1);
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRanking == std::vector{kept});
+    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == std::vector{kept});
 }
 
 TEST_CASE("a state without a scale ranking ranks by every section", "[state]")
 {
-    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleRanking.empty());
+    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleRankingSections.empty());
 }
 
 TEST_CASE("the section loop round-trips through the saved state", "[state]")
@@ -162,13 +162,13 @@ TEST_CASE("a section that plays once saves no loop attribute", "[state]")
     CHECK_FALSE(stateXml(PluginState{})->hasAttribute("loopSection"));
 }
 
-TEST_CASE("an unknown or missing scale colour loads as triads", "[state]")
+TEST_CASE("an unknown or missing scale chord type loads as triads", "[state]")
 {
     auto unknown = testdata::savedState(kCurrentStateVersion);
-    unknown.setAttribute("scaleColour", "purple");
+    unknown.setAttribute("scaleChordType", "purple");
 
-    CHECK(testdata::restoredFrom(unknown).scaleColour == ScaleColour::Triads);
-    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleColour == ScaleColour::Triads);
+    CHECK(testdata::restoredFrom(unknown).scaleChordType == ScaleChordType::Triads);
+    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleChordType == ScaleChordType::Triads);
 }
 
 TEST_CASE("saving keeps the stored XML layout", "[state]")
@@ -178,12 +178,12 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
     state.previewSound = false;
     state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
-    state.openSection = state.sketch.sections.front().id;
-    state.scaleColour = ScaleColour::SecondInversion;
-    state.scaleRanking = {state.openSection};
+    state.currentSectionId = state.sketch.sections.front().id;
+    state.scaleChordType = ScaleChordType::SecondInversion;
+    state.scaleRankingSections = {state.currentSectionId};
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
-          R"(<GuitarComposerState formatVersion="4" previewSound="0" openSection="00000000000004d2")"
-          R"( scaleColour="second-inversion" scaleRanking="00000000000004d2">)"
+          R"(<GuitarComposerState formatVersion="4" previewSound="0" currentSection="00000000000004d2")"
+          R"( scaleChordType="second-inversion" scaleRankingSections="00000000000004d2">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
           R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
 }

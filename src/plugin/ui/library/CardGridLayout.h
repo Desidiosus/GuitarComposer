@@ -64,7 +64,7 @@ inline std::int32_t widestCardWidth(const std::int32_t width, const CardGridSize
     return (cardsWidth(width, columns, sizes) + columns - 1) / columns;
 }
 
-inline CardGrid layoutCardGrid(const std::int32_t width, const std::vector<std::size_t>& sectionSizes,
+inline CardGrid layoutCardGrid(const std::int32_t width, const std::vector<std::size_t>& groupSizes,
                                const bool withHeadings, const CardGridSizes& sizes)
 {
     const std::int32_t columns = cardGridColumns(width, sizes);
@@ -75,16 +75,16 @@ inline CardGrid layoutCardGrid(const std::int32_t width, const std::vector<std::
     CardGrid grid;
     std::int32_t y = 0;
     std::size_t nextCard = 0;
-    for (std::size_t section = 0; section < sectionSizes.size(); ++section)
+    for (std::size_t group = 0; group < groupSizes.size(); ++group)
     {
         if (withHeadings)
         {
             grid.items.push_back({.bounds = {.x = 0, .y = y, .width = width, .height = sizes.headingHeight},
                                   .card = std::nullopt,
-                                  .heading = section});
+                                  .heading = group});
             y += sizes.headingHeight + sizes.gap;
         }
-        for (std::size_t i = 0; i < sectionSizes[section]; ++i)
+        for (std::size_t i = 0; i < groupSizes[group]; ++i)
         {
             const auto column = static_cast<std::int32_t>(i) % columns;
             const auto row = static_cast<std::int32_t>(i) / columns;
@@ -96,7 +96,7 @@ inline CardGrid layoutCardGrid(const std::int32_t width, const std::vector<std::
                                   .card = nextCard++,
                                   .heading = std::nullopt});
         }
-        const auto rows = (static_cast<std::int32_t>(sectionSizes[section]) + columns - 1) / columns;
+        const auto rows = (static_cast<std::int32_t>(groupSizes[group]) + columns - 1) / columns;
         y += rows * (sizes.cardHeight + sizes.gap);
     }
     grid.height = grid.items.empty() ? 0 : y - sizes.gap;

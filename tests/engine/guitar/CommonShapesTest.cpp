@@ -29,10 +29,10 @@ constexpr std::size_t kOpenAmIndex = 3;
 constexpr std::size_t kSlashChordIndex = 8;
 constexpr std::int32_t kCapoTwo = 2;
 constexpr std::int32_t kCapoFour = 4;
-constexpr std::size_t kFirstDropDGrips = 3;
-const std::vector kOpenEGrip{0, 2, 2, 1, 0, 0};
-const std::vector kAllFirstFretGrip{1, 1, 1, 1, 1, 1};
-const std::vector kMinorThirdsBSeventhGrip{-1, 0, 3, 2, 3, 0};
+constexpr std::size_t kFirstDropDShapes = 3;
+const std::vector kOpenEShape{0, 2, 2, 1, 0, 0};
+const std::vector kAllFirstFretShape{1, 1, 1, 1, 1, 1};
+const std::vector kMinorThirdsBSeventhShape{-1, 0, 3, 2, 3, 0};
 
 CommonShapeList generatedFor(const std::string& tuningId)
 {
@@ -58,16 +58,16 @@ Profile generatorProfile(const Tuning& tuning)
     return {.tuning = tuning, .highestFret = kCommonShapeHighestFret};
 }
 
-bool isStandardGrip(const CommonShape& shape)
+bool isStandardShape(const CommonShape& shape)
 {
     return std::ranges::contains(shippedCommonShapes().standard().shapes, shape.shape, &CommonShape::shape);
 }
 
-bool repeatsAGrip(const CommonShapeList& list, const Tuning& tuning)
+bool repeatsAShape(const CommonShapeList& list, const Tuning& tuning)
 {
-    std::set<ShapeKey> keys;
+    std::set<ShapeId> ids;
     return std::ranges::any_of(list.shapes, [&](const CommonShape& shape)
-                               { return !keys.insert(ShapeKey::of(shape.shape, tuning)).second; });
+                               { return !ids.insert(ShapeId::of(shape.shape, tuning)).second; });
 }
 
 bool repeatsAChord(const CommonShapeList& list)
@@ -90,7 +90,7 @@ std::string singleShapeList(const std::string& tuning, const std::string& name)
 
 } // namespace
 
-TEST_CASE("the standard list holds the 25 chart grips in order", "[common-shapes]")
+TEST_CASE("the standard list holds the 25 chart shapes in order", "[common-shapes]")
 {
     const auto& shapes = shippedCommonShapes().standard().shapes;
 
@@ -114,11 +114,11 @@ TEST_CASE("common names follow the capo", "[common-shapes]")
 
 TEST_CASE("common names are spelled like the notes they play", "[common-shapes]")
 {
-    const auto& grip = shippedCommonShapes().standard().shapes[kOpenAmIndex];
-    const auto notes = notesName(grip.shape, standardTuning(), kCapoFour);
+    const auto& common = shippedCommonShapes().standard().shapes[kOpenAmIndex];
+    const auto notes = notesName(common.shape, standardTuning(), kCapoFour);
 
     REQUIRE(notes.has_value());
-    CHECK(nameOf(grip, "standard", kCapoFour) == notes->text);
+    CHECK(nameOf(common, "standard", kCapoFour) == notes->text);
     CHECK(notes->text == "C#m");
 }
 
@@ -140,7 +140,7 @@ TEST_CASE("a common name that is not a chord fails to load", "[common-shapes]")
     CHECK_FALSE(CommonShapes::fromJson(listJson(singleShapeList("standard", "nope")), shippedTunings()).has_value());
 }
 
-TEST_CASE("two common lists with equal gaps fail to load", "[common-shapes]")
+TEST_CASE("two common lists with the same string intervals fail to load", "[common-shapes]")
 {
     const auto lists = singleShapeList("standard", "E") + "," + singleShapeList("eb-standard", "E");
 
@@ -155,21 +155,21 @@ TEST_CASE("a common shape with every string muted fails to load", "[common-shape
     CHECK_FALSE(CommonShapes::fromJson(json, shippedTunings()).has_value());
 }
 
-TEST_CASE("drop d keeps the standard grips that skip the low string", "[common-shapes]")
+TEST_CASE("drop d keeps the standard shapes that skip the low string", "[common-shapes]")
 {
     const auto [tuning, shapes] = generatedFor("drop-d");
 
-    REQUIRE(shapes.size() >= kFirstDropDGrips);
+    REQUIRE(shapes.size() >= kFirstDropDShapes);
     CHECK(shapes[0].name == "A");
     CHECK(shapes[0].shape.frets == std::vector<std::int32_t>{-1, 0, 2, 2, 2, 0});
     CHECK(shapes[1].name == "Am");
     CHECK(shapes[1].shape.frets == std::vector<std::int32_t>{-1, 0, 2, 2, 1, 0});
     CHECK(shapes[2].name == "D");
     CHECK(shapes[2].shape.frets == std::vector<std::int32_t>{-1, -1, 0, 2, 3, 2});
-    CHECK(std::ranges::none_of(shapes, [](const CommonShape& shape) { return shape.shape.frets == kOpenEGrip; }));
+    CHECK(std::ranges::none_of(shapes, [](const CommonShape& shape) { return shape.shape.frets == kOpenEShape; }));
 }
 
-TEST_CASE("generated lists hold 25 grips no higher than fret 5", "[common-shapes]")
+TEST_CASE("generated lists hold 25 shapes no higher than fret 5", "[common-shapes]")
 {
     const auto [tuning, shapes] = generatedFor("dadgad");
 
@@ -186,19 +186,19 @@ TEST_CASE("a stopped generation returns a shorter list", "[common-shapes]")
     CHECK(shapes.size() < kCommonShapeCount);
 }
 
-TEST_CASE("generated lists never repeat a grip", "[common-shapes]")
+TEST_CASE("generated lists never repeat a shape", "[common-shapes]")
 {
     const auto dadgad = tuningNamed("dadgad");
 
-    CHECK_FALSE(repeatsAGrip(generatedFor("dadgad"), dadgad));
+    CHECK_FALSE(repeatsAShape(generatedFor("dadgad"), dadgad));
 }
 
-TEST_CASE("stored common lists never repeat a grip", "[common-shapes]")
+TEST_CASE("stored common lists never repeat a shape", "[common-shapes]")
 {
     for (const auto& list : shippedCommonShapes().lists())
     {
         INFO(list.tuning.id);
-        CHECK_FALSE(repeatsAGrip(list, list.tuning));
+        CHECK_FALSE(repeatsAShape(list, list.tuning));
     }
 }
 
@@ -211,14 +211,14 @@ TEST_CASE("every supported shipped tuning has a common list", "[common-shapes]")
     }
 }
 
-TEST_CASE("generated grips are added from the easiest to the hardest", "[common-shapes]")
+TEST_CASE("generated shapes are added from the easiest to the hardest", "[common-shapes]")
 {
     for (const auto* id : {"dadgad", "drop-d"})
     {
         INFO(id);
         const auto [tuning, shapes] = generatedFor(id);
         const auto profile = generatorProfile(tuningNamed(id));
-        const auto added = std::ranges::find_if_not(shapes, isStandardGrip);
+        const auto added = std::ranges::find_if_not(shapes, isStandardShape);
 
         double previous = 0.0;
         for (auto shape = added; shape != shapes.end(); ++shape)
@@ -232,7 +232,7 @@ TEST_CASE("generated grips are added from the easiest to the hardest", "[common-
     }
 }
 
-TEST_CASE("every generated grip plays the chord it is named for", "[common-shapes]")
+TEST_CASE("every generated shape plays the chord it is named for", "[common-shapes]")
 {
     for (const auto& tuning : shippedTunings().supportedTunings())
     {
@@ -275,13 +275,13 @@ TEST_CASE("generated names put their bass on the lowest note", "[common-shapes]"
     }
 }
 
-TEST_CASE("generated grips keep the root in the bass when they can", "[common-shapes]")
+TEST_CASE("generated shapes keep the root in the bass when they can", "[common-shapes]")
 {
     for (const auto* id : {"dadgad", "drop-d"})
     {
         const auto tuning = tuningNamed(id);
         for (const auto& [name, chord, shape] :
-             generatedFor(id).shapes | std::views::filter(std::not_fn(isStandardGrip)))
+             generatedFor(id).shapes | std::views::filter(std::not_fn(isStandardShape)))
         {
             INFO(id << " " << name << " " << formatShape(shape));
             const auto rootPitchClass = chord.root().pitchClass();
@@ -315,26 +315,26 @@ TEST_CASE("generated lists never repeat a chord", "[common-shapes]")
     }
 }
 
-TEST_CASE("drop c keeps 25 grips after skipping a repeated chord", "[common-shapes]")
+TEST_CASE("drop c keeps 25 shapes after skipping a repeated chord", "[common-shapes]")
 {
     CHECK(generatedFor("drop-c").shapes.size() == kCommonShapeCount);
 }
 
-TEST_CASE("dadgad names the all first fret grip from its notes", "[common-shapes]")
+TEST_CASE("dadgad names the all first fret shape from its notes", "[common-shapes]")
 {
     const auto [tuning, shapes] = generatedFor("dadgad");
-    const auto grip =
-        std::ranges::find(shapes, kAllFirstFretGrip, [](const CommonShape& shape) { return shape.shape.frets; });
+    const auto found =
+        std::ranges::find(shapes, kAllFirstFretShape, [](const CommonShape& shape) { return shape.shape.frets; });
 
-    REQUIRE(grip != shapes.end());
-    CHECK(grip->name == "Ebsus4");
+    REQUIRE(found != shapes.end());
+    CHECK(found->name == "Ebsus4");
 }
 
-TEST_CASE("a grip whose notes keep the root keeps its chord type", "[common-shapes]")
+TEST_CASE("a shape whose notes keep the root keeps its chord type", "[common-shapes]")
 {
     const auto [tuning, shapes] = generatedFor("minor-thirds");
-    const auto grip =
-        std::ranges::find(shapes, kMinorThirdsBSeventhGrip, [](const CommonShape& shape) { return shape.shape.frets; });
+    const auto grip = std::ranges::find(shapes, kMinorThirdsBSeventhShape,
+                                        [](const CommonShape& shape) { return shape.shape.frets; });
 
     REQUIRE(grip != shapes.end());
     CHECK(grip->name == "B7/D#");
@@ -345,7 +345,7 @@ TEST_CASE("generated slash names only where the notes name no root chord", "[com
     for (const auto& tuning : shippedTunings().supportedTunings())
     {
         for (const auto& [name, chord, shape] :
-             generatedFor(tuning.id).shapes | std::views::filter(std::not_fn(isStandardGrip)))
+             generatedFor(tuning.id).shapes | std::views::filter(std::not_fn(isStandardShape)))
         {
             INFO(tuning.id << " " << name << " " << formatShape(shape));
             const auto named = notesName(shape, tuning);

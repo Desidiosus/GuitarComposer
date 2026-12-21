@@ -88,7 +88,7 @@ target_sources(GuitarComposer PRIVATE
     sketch/ChordPlacement.cpp
     sketch/ScaleChips.cpp
     sketch/Suggestions.cpp
-    sketch/ScaleColour.cpp
+    sketch/ScaleChordType.cpp
     sketch/ScaleFit.cpp
     sketch/ChordRowLayout.cpp
     sketch/ChordBlockFit.cpp
@@ -118,11 +118,11 @@ target_sources(GuitarComposer PRIVATE
     ui/components/SegmentedChoice.cpp
     ui/components/SwatchMenu.cpp
     ui/components/SearchField.cpp
-    ui/components/NumberWell.cpp
+    ui/components/NumberField.cpp
     ui/components/Switch.cpp
     ui/components/NumberStepper.cpp
     ui/components/NumeralPaint.cpp
-    ui/components/FretRegionChoice.cpp
+    ui/components/FretRangeChoice.cpp
     ui/components/CheckRow.cpp
     ui/components/DifficultyChecks.cpp
     ui/components/WindowSizeChoice.cpp

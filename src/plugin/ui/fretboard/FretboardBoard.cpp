@@ -22,7 +22,7 @@ const Hint kBoardHint{.label = "Fretboard", .text = "Click a note to hear it."};
 constexpr std::int32_t kCursorSize = 24;
 constexpr float kPearlWhiteMix = 0.6f;
 constexpr float kPearlShineCentre = 0.35f;
-constexpr float kPearlShineReach = 0.7f;
+constexpr float kPearlShineRadius = 0.7f;
 
 struct NoteLook
 {
@@ -39,7 +39,7 @@ NoteLook roleLook(const NoteRole role, const Palette& palette, const FretboardCo
     switch (role)
     {
     case NoteRole::Plain:
-        return {.fill = std::nullopt, .text = palette.parchment};
+        return {.fill = std::nullopt, .text = palette.secondaryText};
     case NoteRole::Outside:
         return {.fill = std::nullopt, .text = palette.outsideNote};
     case NoteRole::InScale:
@@ -69,11 +69,11 @@ NoteLook lookOf(const CellFill fill, const NoteRole role, const Palette& palette
     case CellFill::Hovered:
         if (role == NoteRole::Outside)
         {
-            return {.fill = palette.outsideHoverCell, .outline = palette.parchment, .text = palette.bone};
+            return {.fill = palette.outsideHoverCell, .outline = palette.secondaryText, .text = palette.text};
         }
         return {.fill = colours.hoverCell,
                 .outline = colours.hoverOutline,
-                .text = palette.bone,
+                .text = palette.text,
                 .bold = byRole.bold,
                 .underlined = byRole.underlined};
     case CellFill::ChordPitch:
@@ -99,7 +99,7 @@ void paintNoteFill(juce::Graphics& g, const Palette& palette, const juce::Rectan
 {
     if (look.raised)
     {
-        paintFingertip(g, palette, area, *look.fill);
+        paintRaisedFill(g, palette, area, *look.fill);
         return;
     }
     g.setColour(*look.fill);
@@ -114,7 +114,7 @@ void paintNoteFill(juce::Graphics& g, const Palette& palette, const juce::Rectan
 void paintPearl(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Colour inlay)
 {
     const auto shineCentre = area.getRelativePoint(kPearlShineCentre, kPearlShineCentre);
-    const auto shineEnd = shineCentre.translated(area.getWidth() * kPearlShineReach, 0.0f);
+    const auto shineEnd = shineCentre.translated(area.getWidth() * kPearlShineRadius, 0.0f);
     const auto shine = inlay.interpolatedWith(juce::Colours::white, kPearlWhiteMix);
     g.setGradientFill(juce::ColourGradient(shine, shineCentre, inlay, shineEnd, true));
     g.fillEllipse(area);
@@ -137,9 +137,9 @@ float wireWidth(const FretColumn& column, const PixelGrid& pixels)
     return pixels.size(column.isNut ? Metrics::kNutWidth : Metrics::kFretWireWidth);
 }
 
-bool holdsCapoBar(const FretColumn& column)
+bool hasCapoBar(const FretColumn& column)
 {
-    return column.holdsCapo && !column.isNut;
+    return column.isCapoFret && !column.isNut;
 }
 
 } // namespace
@@ -199,7 +199,7 @@ void FretboardBoard::relayout()
 {
     const auto nutWidth = scaledLength(*this, Metrics::kNutColumnWidth);
     const auto minFretWidth =
-        static_cast<float>(widthForFont(*this, Metrics::kNoteCellWidth) + Metrics::kFretMinPadding);
+        static_cast<float>(scaledToFont(*this, Metrics::kNoteCellWidth) + Metrics::kFretMinPadding);
     noteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, FontWeight::Medium);
     boldNoteNames_ = NoteNameGlyphs::build(*this, model_.scale, model_.display, FontWeight::Bold);
     layout_ = layoutFretboard(model_.neck, static_cast<float>(availableWidth_), nutWidth, minFretWidth);
@@ -209,7 +209,7 @@ void FretboardBoard::relayout()
 
 std::int32_t FretboardBoard::rowHeight() const
 {
-    return widthForFont(*this, Metrics::kFretRowHeight);
+    return scaledToFont(*this, Metrics::kFretRowHeight);
 }
 
 std::int32_t FretboardBoard::boardHeight() const
@@ -219,18 +219,23 @@ std::int32_t FretboardBoard::boardHeight() const
 
 std::int32_t FretboardBoard::preferredHeight() const
 {
-    return boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight) +
-           widthForFont(*this, Metrics::kFretNumberHeight);
+    return boardHeight() + scaledToFont(*this, Metrics::kInlayRowHeight) +
+           scaledToFont(*this, Metrics::kFretNumberHeight);
 }
 
-std::optional<XRange> FretboardBoard::shapeArea(const guitar::Shape& shape) const
+std::optional<XRange> FretboardBoard::shapeSpan(const guitar::Shape& shape) const
 {
     return shapeRange(layout_, shape, model_.neck.capo);
 }
 
-std::int32_t FretboardBoard::rowOf(const std::int32_t string) const
+std::int32_t FretboardBoard::rowOfString(const std::int32_t string) const
 {
     return model_.tuning.stringCount() - 1 - string;
+}
+
+std::int32_t FretboardBoard::stringOfRow(const std::int32_t row) const
+{
+    return model_.tuning.stringCount() - 1 - row;
 }
 
 std::optional<FretboardBoard::Cell> FretboardBoard::cellAt(const juce::Point<float> position) const
@@ -245,7 +250,7 @@ std::optional<FretboardBoard::Cell> FretboardBoard::cellAt(const juce::Point<flo
         return std::nullopt;
     }
     const auto row = static_cast<std::int32_t>(position.y) / rowHeight();
-    return Cell{.string = rowOf(row), .fret = *fret};
+    return Cell{.string = stringOfRow(row), .fret = *fret};
 }
 
 std::int32_t FretboardBoard::midiAt(const Cell& cell) const
@@ -265,7 +270,7 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
         setHint(*this, kBoardHint);
         return;
     }
-    auto text = noteHint(model_.tuning, cell->string, boardFret(model_.neck, cell->fret), midiAt(*cell), model_.scale,
+    auto text = noteHint(model_.tuning, cell->string, fretFromNut(model_.neck, cell->fret), midiAt(*cell), model_.scale,
                          model_.display);
     if (model_.selected)
     {
@@ -277,7 +282,7 @@ void FretboardBoard::showHint(const std::optional<Cell>& cell)
 
 juce::Rectangle<float> FretboardBoard::cellArea(const FretColumn& column, const std::int32_t string) const
 {
-    return {column.left, static_cast<float>(rowOf(string) * rowHeight()), column.width,
+    return {column.left, static_cast<float>(rowOfString(string) * rowHeight()), column.width,
             static_cast<float>(rowHeight())};
 }
 
@@ -343,7 +348,7 @@ void FretboardBoard::updateCursor(const juce::ModifierKeys& modifiers)
 
 const juce::MouseCursor& FretboardBoard::editCursor(const FretEdit edit)
 {
-    const auto key = std::pair(edit, widthForFont(*this, kCursorSize));
+    const auto key = std::pair(edit, scaledToFont(*this, kCursorSize));
     if (const auto found = editCursors_.find(key); found != editCursors_.end())
     {
         return found->second;
@@ -411,7 +416,7 @@ void FretboardBoard::paint(juce::Graphics& g)
 
 juce::Rectangle<float> FretboardBoard::neckArea(const PixelGrid& pixels) const
 {
-    return onPixels(pixels, {0.0f, 0.0f, layout_.width, static_cast<float>(boardHeight())});
+    return snappedToPixels(pixels, {0.0f, 0.0f, layout_.width, static_cast<float>(boardHeight())});
 }
 
 juce::Rectangle<float> FretboardBoard::columnArea(const FretColumn& column, const PixelGrid& pixels) const
@@ -494,11 +499,11 @@ void FretboardBoard::paintNotes(juce::Graphics& g, const PixelGrid& pixels) cons
 juce::Rectangle<float> FretboardBoard::fillArea(const FretColumn& column, const std::int32_t string,
                                                 const PixelGrid& pixels) const
 {
-    const auto row = rowOf(string);
+    const auto row = rowOfString(string);
     const auto inset = pixels.size(scaledLength(*this, Metrics::kNoteCellInset));
     const auto gap = pixels.size(Metrics::kNoteFillGap);
     const auto span =
-        holdsCapoBar(column)
+        hasCapoBar(column)
             ? fillSpanBesideCapo(columnSpan(column, pixels), capoBar(column, pixels), gap, model_.neck.leftHanded)
             : fillSpan(columnSpan(column, pixels), wireWidth(column, pixels), gap, model_.neck.leftHanded);
     return juce::Rectangle<float>::leftTopRightBottom(span.left,
@@ -526,7 +531,7 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
         paintNoteFill(g, palette, area, look, pixels.size(Metrics::kOutlineWidth));
     }
     g.setColour(look.text.withMultipliedAlpha(alpha));
-    (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area, octaveMark(midi, model_.scale));
+    (look.bold ? boldNoteNames_ : noteNames_).draw(g, pitchClass, area, octaveNumber(midi, model_.scale));
     if (look.underlined)
     {
         g.fillRect(underlineArea(area, pixels));
@@ -546,7 +551,7 @@ juce::Rectangle<float> FretboardBoard::underlineArea(const juce::Rectangle<float
 
 void FretboardBoard::paintCapoBar(juce::Graphics& g, const PixelGrid& pixels) const
 {
-    const auto column = std::ranges::find_if(layout_.columns, holdsCapoBar);
+    const auto column = std::ranges::find_if(layout_.columns, hasCapoBar);
     if (column == layout_.columns.end())
     {
         return;
@@ -559,7 +564,7 @@ void FretboardBoard::paintCapoBar(juce::Graphics& g, const PixelGrid& pixels) co
     juce::Path clip;
     clip.addRectangle(neck);
     g.reduceClipRegion(clip);
-    paintFingertip(g, palette, neck.withLeft(bar.left).withRight(bar.right), palette.capoBar);
+    paintRaisedFill(g, palette, neck.withLeft(bar.left).withRight(bar.right), palette.capoBar);
 }
 
 void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) const
@@ -586,14 +591,14 @@ void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) con
 
 void FretboardBoard::paintFretNumbers(juce::Graphics& g) const
 {
-    const auto top = static_cast<float>(boardHeight() + widthForFont(*this, Metrics::kInlayRowHeight));
+    const auto top = static_cast<float>(boardHeight() + scaledToFont(*this, Metrics::kInlayRowHeight));
     const auto height = scaledLength(*this, Metrics::kFretNumberHeight);
     const auto& palette = paletteOf(*this);
     const auto font = smallFont(*this);
     g.setFont(font);
     for (const auto& column : layout_.columns)
     {
-        g.setColour(column.holdsCapo ? palette.bone : palette.inlay);
+        g.setColour(column.isCapoFret ? palette.text : palette.inlay);
         const auto text = juce::String(column.label);
         if (column.isNut)
         {

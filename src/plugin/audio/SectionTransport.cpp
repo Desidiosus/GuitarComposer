@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/SectionTransport.h"
 
-#include "engine/analysis/Beats.h"
+#include "engine/theory/time/Beats.h"
 #include "plugin/audio/Tempo.h"
 
 #include <algorithm>
@@ -17,14 +17,14 @@ double beatsIn(const double seconds, const double bpm)
     return seconds * bpm / kSecondsPerMinute;
 }
 
-double barLineAtOrBefore(const double ppq, const analysis::TimeSignature& signature)
+double barLineAtOrBefore(const double ppq, const theory::TimeSignature& signature)
 {
-    const double barBeats = analysis::barLengthBeats(signature);
+    const double barBeats = theory::barLengthBeats(signature);
     if (barBeats <= 0.0)
     {
         return ppq;
     }
-    return analysis::lastGridLineUpTo(ppq + kJumpToleranceBeats, barBeats);
+    return theory::lastGridLineUpTo(ppq + kJumpToleranceBeats, barBeats);
 }
 
 double anchorCandidate(const HostTransport& host, const double ppq)
@@ -40,7 +40,7 @@ double anchorCandidate(const HostTransport& host, const double ppq)
     return barLineAtOrBefore(ppq, host.signature);
 }
 
-// Hosts can start just before the bar line. An anchor after the start would put the first window below beat 0.
+// Hosts can start just before the bar line. An anchor after the start would put the first range below beat 0.
 double startAnchor(const HostTransport& host, const double ppq)
 {
     return std::min(anchorCandidate(host, ppq), ppq);
@@ -55,16 +55,16 @@ TransportStep SectionTransport::advance(const HostTransport& host, const Transpo
     followCommandsAndHost(host, commands, lengthBeats, loop, step);
 
     const double blockBeats = beatsIn(blockSeconds, host.bpm);
-    const auto window = nextWindow(host, blockBeats, lengthBeats, loop);
-    stopAtEnd(window, lengthBeats, loop);
-    if (soundsAt(window.fromBeats, lengthBeats, loop))
+    const auto range = nextRange(host, blockBeats, lengthBeats, loop);
+    stopAtEnd(range, lengthBeats, loop);
+    if (soundsAt(range.fromBeats, lengthBeats, loop))
     {
-        step.window = window;
-        // The first window after silence can start mid-chord.
-        step.chase = step.chase || !hadWindow_;
+        step.range = range;
+        // The first range after silence can start mid-chord.
+        step.chase = step.chase || !hadRange_;
     }
-    hadWindow_ = step.window.has_value();
-    moveToEndOf(window, lengthBeats, loop);
+    hadRange_ = step.range.has_value();
+    moveToEndOf(range, lengthBeats, loop);
 
     hostWasPlaying_ = host.playing;
     lastPpq_ = host.ppq;
@@ -98,24 +98,24 @@ void SectionTransport::followCommandsAndHost(const HostTransport& host, const Tr
     }
 }
 
-void SectionTransport::stopAtEnd(const BeatWindow window, const double lengthBeats, const bool loop)
+void SectionTransport::stopAtEnd(const BeatRange range, const double lengthBeats, const bool loop)
 {
-    if (mode_ == Mode::Own && (lengthBeats <= 0.0 || (!loop && window.fromBeats >= lengthBeats)))
+    if (mode_ == Mode::Internal && (lengthBeats <= 0.0 || (!loop && range.fromBeats >= lengthBeats)))
     {
         mode_ = Mode::Stopped;
     }
 }
 
-void SectionTransport::moveToEndOf(const BeatWindow window, const double lengthBeats, const bool loop)
+void SectionTransport::moveToEndOf(const BeatRange range, const double lengthBeats, const bool loop)
 {
     if (mode_ == Mode::Stopped)
     {
         return;
     }
-    position_ = window.toBeats;
+    position_ = range.toBeats;
     if (loop && lengthBeats > 0.0 && position_ > lengthBeats)
     {
-        wrapBy(analysis::lastGridLineUpTo(position_, lengthBeats));
+        wrapBy(theory::lastGridLineUpTo(position_, lengthBeats));
     }
 }
 
@@ -131,7 +131,7 @@ bool SectionTransport::sounding(const double lengthBeats, const bool loop) const
 
 void SectionTransport::stop(TransportStep& step)
 {
-    if (mode_ == Mode::Own)
+    if (mode_ == Mode::Internal)
     {
         mode_ = Mode::Stopped;
     }
@@ -154,7 +154,7 @@ void SectionTransport::play(const HostTransport& host, const double lengthBeats,
     }
     else
     {
-        mode_ = Mode::Own;
+        mode_ = Mode::Internal;
         restartAt(0.0, std::nullopt);
     }
     step.releaseAll = true;
@@ -213,24 +213,24 @@ bool SectionTransport::jumped(const double ppq, const double bpm) const
     return ppq < earliest || ppq > latest;
 }
 
-// Each window starts where the last one ended. Starting from the host's ppq would leave rounding gaps or
+// Each range starts where the last one ended. Starting from the host's ppq would leave rounding gaps or
 // overlaps at block boundaries.
-BeatWindow SectionTransport::nextWindow(const HostTransport& host, const double blockBeats, const double lengthBeats,
-                                        const bool loop)
+BeatRange SectionTransport::nextRange(const HostTransport& host, const double blockBeats, const double lengthBeats,
+                                      const bool loop)
 {
-    BeatWindow window{.fromBeats = position_, .toBeats = position_ + blockBeats};
+    BeatRange range{.fromBeats = position_, .toBeats = position_ + blockBeats};
     if (host.ppq && followsHost())
     {
-        window.toBeats = std::max(*host.ppq - anchor_ + blockBeats, window.fromBeats);
+        range.toBeats = std::max(*host.ppq - anchor_ + blockBeats, range.fromBeats);
     }
-    if (loop && lengthBeats > 0.0 && window.fromBeats >= lengthBeats)
+    if (loop && lengthBeats > 0.0 && range.fromBeats >= lengthBeats)
     {
-        const double wrapBeats = analysis::lastGridLineUpTo(window.fromBeats, lengthBeats);
+        const double wrapBeats = theory::lastGridLineUpTo(range.fromBeats, lengthBeats);
         wrapBy(wrapBeats);
-        window.fromBeats -= wrapBeats;
-        window.toBeats -= wrapBeats;
+        range.fromBeats -= wrapBeats;
+        range.toBeats -= wrapBeats;
     }
-    return window;
+    return range;
 }
 
 void SectionTransport::wrapBy(const double beats)
@@ -241,7 +241,7 @@ void SectionTransport::wrapBy(const double beats)
 
 bool SectionTransport::soundsAt(const double beat, const double lengthBeats, const bool loop) const
 {
-    if (mode_ == Mode::Own)
+    if (mode_ == Mode::Internal)
     {
         return true;
     }

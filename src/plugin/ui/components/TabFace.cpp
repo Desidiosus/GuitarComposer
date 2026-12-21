@@ -19,11 +19,11 @@ juce::Colour nameColour(const Palette& palette, const TabLook look)
     {
     case TabLook::Open:
     case TabLook::Hovered:
-        return palette.bone;
+        return palette.text;
     case TabLook::Selected:
         return palette.onSelectedRow;
     case TabLook::Closed:
-        return palette.parchment;
+        return palette.secondaryText;
     }
     std::unreachable();
 }
@@ -56,13 +56,13 @@ juce::Colour tabFill(const Palette& palette, const TabLook look)
     switch (look)
     {
     case TabLook::Open:
-        return palette.barTop;
+        return palette.surfaceTop;
     case TabLook::Selected:
         return palette.selectedRow;
     case TabLook::Closed:
         return palette.closedTab;
     case TabLook::Hovered:
-        return palette.closedTab.interpolatedWith(palette.barTop, kHoveredFillMix);
+        return palette.closedTab.interpolatedWith(palette.surfaceTop, kHoveredFillMix);
     }
     std::unreachable();
 }
@@ -74,7 +74,7 @@ void paintTabFace(juce::Graphics& g, const Palette& palette, const juce::Rectang
     g.fillPath(topRoundedTab(area));
     if (look != TabLook::Open)
     {
-        g.setColour(look == TabLook::Selected ? palette.parchment : palette.tabLine);
+        g.setColour(look == TabLook::Selected ? palette.secondaryText : palette.tabLine);
         g.strokePath(topRoundedEdge(tabOutlineArea(area, lineWidth)), juce::PathStrokeType(lineWidth));
     }
 }

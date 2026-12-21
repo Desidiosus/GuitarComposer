@@ -81,7 +81,7 @@ void ChordSelection::clear()
     focus_.reset();
 }
 
-void ChordSelection::keepWithin(const std::size_t slotCount)
+void ChordSelection::clampTo(const std::size_t slotCount)
 {
     slots_.erase(slots_.lower_bound(slotCount), slots_.end());
     const std::optional<std::size_t> last = slots_.empty() ? std::nullopt : std::optional(*slots_.rbegin());
@@ -99,7 +99,7 @@ bool ChordSelection::contains(const std::size_t slot) const
     return slots_.contains(slot);
 }
 
-bool ChordSelection::isOneOfSeveral(const std::size_t slot) const
+bool ChordSelection::isInMultiSelection(const std::size_t slot) const
 {
     return size() > 1 && contains(slot);
 }

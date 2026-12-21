@@ -35,7 +35,7 @@ class LabView final : public juce::Component, juce::Timer, juce::ChangeListener
     struct AnalysisSettings
     {
         theory::DisplayOptions display;
-        guitar::Setup setup;
+        guitar::VoicingSetup setup;
 
         bool operator==(const AnalysisSettings&) const = default;
     };

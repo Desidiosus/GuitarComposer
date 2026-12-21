@@ -76,7 +76,7 @@ TEST_CASE("a wider grid gets more columns of at least the minimum width", "[card
     }
 }
 
-TEST_CASE("headings sit above their section", "[card-grid]")
+TEST_CASE("headings sit above their group", "[card-grid]")
 {
     const auto [items, height] = layoutCardGrid(kSixColumnWidth, {kTenCards, kThreeCards}, true, kSizes);
     REQUIRE(items.size() == 2 + kTenCards + kThreeCards);
@@ -87,8 +87,8 @@ TEST_CASE("headings sit above their section", "[card-grid]")
 
     constexpr std::size_t kSecondHeading = 1 + kTenCards;
     REQUIRE(items[kSecondHeading].heading == 1);
-    constexpr std::int32_t kFirstSectionBottom = kHeadingHeight + kGap + 2 * kCardHeight + kGap;
-    CHECK(items[kSecondHeading].bounds.y == kFirstSectionBottom + kGap);
+    constexpr std::int32_t kFirstGroupBottom = kHeadingHeight + kGap + 2 * kCardHeight + kGap;
+    CHECK(items[kSecondHeading].bounds.y == kFirstGroupBottom + kGap);
     CHECK(items[kSecondHeading + 1].card == kTenCards);
     CHECK(height == items.back().bounds.y + kCardHeight);
 }

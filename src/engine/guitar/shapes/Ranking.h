@@ -33,14 +33,14 @@ struct RankingWeights
     double mutedTopString = 1.0;
     double dyadHighBassString = 1.0;
     double nutDistanceFret = 0.1;
-    double outsideRegionFret = 0.5;
+    double fretOutsideRange = 0.5;
     double familiar = 2.0;
     double known = 4.0;
     double capoFret = 0.5;
 
-    double easy = 3.0;
-    double medium = 6.0;
-    double hard = 9.0;
+    double easyMaxDifficulty = 3.0;
+    double mediumMaxDifficulty = 6.0;
+    double hardMaxDifficulty = 9.0;
 };
 
 struct ScoreTerm
@@ -49,7 +49,7 @@ struct ScoreTerm
     double cost = 0.0;
 };
 
-struct ShapeFacts
+struct ShapeTraits
 {
     bool rootInBass = true;
     bool dyad = false;
@@ -61,7 +61,7 @@ struct RankedShape
 {
     Shape shape;
     Fingering fingering;
-    ShapeFacts facts;
+    ShapeTraits traits;
     double difficulty = 0.0;
     Difficulty level = Difficulty::Easy;
     double score = 0.0;
@@ -75,10 +75,10 @@ struct ShapeScore
 };
 
 bool isDyad(const theory::ChordTones& tones);
-ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+ShapeScore scoreShape(const Shape& shape, const Fingering& fingering, const ShapeTraits& traits, const Profile& profile,
                       const RankingWeights& weights);
 double shapeDifficulty(const Shape& shape, const Fingering& fingering, const RankingWeights& weights);
-RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeFacts& facts, const Profile& profile,
+RankedShape rankShape(const Shape& shape, const Fingering& fingering, const ShapeTraits& traits, const Profile& profile,
                       const RankingWeights& weights);
 Difficulty difficultyLevel(double difficulty, const RankingWeights& weights);
 

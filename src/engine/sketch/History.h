@@ -24,7 +24,7 @@ struct StepNames
     bool operator==(const StepNames&) const = default;
 };
 
-struct Travelled
+struct StepChange
 {
     /// Empty when the step changed no section, such as a key change
     std::optional<ChangedSection> section;
@@ -39,11 +39,11 @@ class History
     /// Each edit makes a new sketch, so an unchanged pointer means an unchanged sketch.
     [[nodiscard]] std::shared_ptr<const Sketch> shared() const;
     bool edit(std::string_view stepName, const std::function<void(Sketch&)>& change);
-    void beginGesture(std::string_view stepName);
-    bool endGesture();
-    [[nodiscard]] bool inGesture() const;
-    std::optional<Travelled> undo();
-    std::optional<Travelled> redo();
+    void beginTransaction(std::string_view stepName);
+    bool endTransaction();
+    [[nodiscard]] bool inTransaction() const;
+    std::optional<StepChange> undo();
+    std::optional<StepChange> redo();
     [[nodiscard]] StepNames stepNames() const;
     void reset(Sketch sketch);
 
@@ -55,13 +55,13 @@ class History
     };
 
     void push(Step step);
-    std::optional<Travelled> travel(std::deque<Step>& from, std::deque<Step>& to);
+    std::optional<StepChange> moveStep(std::deque<Step>& from, std::deque<Step>& to);
 
     std::shared_ptr<const Sketch> sketch_;
     std::deque<Step> undo_;
     std::deque<Step> redo_;
-    std::optional<Step> gesture_;
-    bool gestureCancelled_ = false;
+    std::optional<Step> transaction_;
+    bool transactionCancelled_ = false;
 };
 
 } // namespace guitarcomposer::sketch

@@ -36,7 +36,7 @@ std::size_t index(const std::int32_t pitchClass)
     return static_cast<std::size_t>(pitchClassOf(pitchClass));
 }
 
-std::int32_t alterationReaching(const std::int32_t pitchClass, const Letter letter)
+std::int32_t alterationFor(const std::int32_t pitchClass, const Letter letter)
 {
     const std::int32_t alteration = pitchClassOf(pitchClass - naturalPitchClass(letter));
     return alteration > kSemitonesPerHalfOctave ? alteration - kSemitonesPerOctave : alteration;
@@ -73,7 +73,7 @@ Note tonicSpelling(const std::int32_t pitchClass, const ScaleType& type)
     for (std::int32_t index = 0; index < kLettersPerOctave; ++index)
     {
         const auto letter = letterFromIndex(index);
-        const std::int32_t alteration = alterationReaching(pitchClass, letter);
+        const std::int32_t alteration = alterationFor(pitchClass, letter);
         if (std::abs(alteration) > kSharp)
         {
             continue;
@@ -120,7 +120,7 @@ Note withoutDoubleAccidental(const Note note, const SpellingContext& context)
     return note;
 }
 
-Note spellBass(const Chord& chord, const std::int32_t bassPitchClass, const SpellingContext& context)
+Note bassNote(const Chord& chord, const std::int32_t bassPitchClass, const SpellingContext& context)
 {
     const auto notes = chord.notes();
     const auto chordTone = std::ranges::find(notes, bassPitchClass, &Note::pitchClass);
@@ -135,11 +135,11 @@ Chord spelledChord(const Chord& chord, const SpellingContext& context)
 {
     const Note root = spell(chord.root().pitchClass(), context);
     const auto bass = chord.bass().transform(
-        [&](const Note note) { return spellBass(Chord(root, chord.formula()), note.pitchClass(), context); });
+        [&](const Note note) { return bassNote(Chord(root, chord.formula()), note.pitchClass(), context); });
     return {root, chord.formula(), bass};
 }
 
-Chord respell(const Chord& chord, const SpellingContext& context)
+Chord spelledInKey(const Chord& chord, const SpellingContext& context)
 {
     if (!context.key)
     {

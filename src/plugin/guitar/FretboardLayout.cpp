@@ -58,26 +58,26 @@ bool isPlayable(const NeckSetup& neck, const std::int32_t fret)
     return capoIsNut(neck) || fret >= neck.capo;
 }
 
-bool holdsCapo(const NeckSetup& neck, const std::int32_t fret)
+bool isCapoFret(const NeckSetup& neck, const std::int32_t fret)
 {
     return neck.capo > 0 && fret == neck.capo;
 }
 
 std::string fretLabel(const NeckSetup& neck, const std::int32_t fret)
 {
-    return holdsCapo(neck, fret) ? capoName(neck.capo) : std::to_string(boardFret(neck, fret));
+    return isCapoFret(neck, fret) ? capoName(neck.capo) : std::to_string(fretFromNut(neck, fret));
 }
 
 FretColumn nutColumn(const NeckSetup& neck, const float nutWidth)
 {
     const std::int32_t fret = capoIsNut(neck) ? neck.capo : 0;
-    const bool capoAtNut = holdsCapo(neck, fret);
+    const bool capoAtNut = isCapoFret(neck, fret);
     return {.fret = fret,
             .width = nutWidth,
             .label = capoAtNut ? capoName(neck.capo) : "",
             .playable = isPlayable(neck, fret),
             .isNut = true,
-            .holdsCapo = capoAtNut};
+            .isCapoFret = capoAtNut};
 }
 
 void mirror(FretboardLayout& layout)
@@ -91,7 +91,7 @@ void mirror(FretboardLayout& layout)
 
 } // namespace
 
-std::int32_t boardFret(const NeckSetup& neck, const std::int32_t fret)
+std::int32_t fretFromNut(const NeckSetup& neck, const std::int32_t fret)
 {
     return capoIsNut(neck) ? fret - neck.capo : fret;
 }
@@ -121,7 +121,7 @@ FretboardLayout layoutFretboard(const NeckSetup& neck, const float availableWidt
                                   .label = fretLabel(neck, fret),
                                   .inlayDots = inlayDotsAt(fret),
                                   .playable = isPlayable(neck, fret),
-                                  .holdsCapo = holdsCapo(neck, fret)});
+                                  .isCapoFret = isCapoFret(neck, fret)});
         left += width;
     }
     layout.width = left;

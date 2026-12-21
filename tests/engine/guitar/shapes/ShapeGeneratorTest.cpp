@@ -55,7 +55,7 @@ std::int32_t lowestNote(const RankedShape& ranked, const Profile& profile)
 std::vector<std::string> omittedTokens(const RankedShape& ranked)
 {
     std::vector<std::string> tokens;
-    for (const auto& interval : ranked.facts.omitted)
+    for (const auto& interval : ranked.traits.omitted)
     {
         tokens.push_back(interval.token());
     }
@@ -183,7 +183,7 @@ TEST_CASE("only optional tones and the root of larger chords are left out", "[ge
     }
     for (const auto& ranked : shapesFor("C"))
     {
-        CHECK(ranked.facts.omitted.empty());
+        CHECK(ranked.traits.omitted.empty());
     }
     for (const auto& ranked : shapesFor("C7"))
     {
@@ -303,35 +303,35 @@ TEST_CASE("a known shape ranks above where it ranked before", "[generator][famil
 {
     const Shape cAtThirdFret{{kMutedString, 3, 5, 5, 5, kMutedString}};
     const auto before = rankOf(shapesFor("C"), cAtThirdFret);
-    const KnownShapes known{standardKey(cAtThirdFret)};
+    const KnownShapes known{standardId(cAtThirdFret)};
     const auto shapes = shapesFor("C", {}, &known);
     const auto after = rankOf(shapes, cAtThirdFret);
     CHECK(after < before);
-    CHECK(shapes[after].facts.familiarity == Familiarity::Known);
+    CHECK(shapes[after].traits.familiarity == Familiarity::Known);
 }
 
 TEST_CASE("a known movable shape is known on every fret", "[generator][familiarity]")
 {
     const Shape dAtFifthFret{{kMutedString, 5, 7, 7, 7, kMutedString}};
-    const KnownShapes known{standardKey(Shape{{kMutedString, 3, 5, 5, 5, kMutedString}})};
+    const KnownShapes known{standardId(Shape{{kMutedString, 3, 5, 5, 5, kMutedString}})};
     const auto shapes = shapesFor("D", {}, &known);
-    CHECK(shapes[rankOf(shapes, dAtFifthFret)].facts.familiarity == Familiarity::Known);
+    CHECK(shapes[rankOf(shapes, dAtFifthFret)].traits.familiarity == Familiarity::Known);
     CHECK(rankOf(shapes, dAtFifthFret) < rankOf(shapesFor("D"), dAtFifthFret));
 }
 
-TEST_CASE("a known D grip from standard ranks as known in drop D", "[generator][familiarity]")
+TEST_CASE("a known D shape from standard ranks as known in drop D", "[generator][familiarity]")
 {
     const Shape dChord{{kMutedString, kMutedString, 0, 2, 3, 2}};
-    const KnownShapes known{standardKey(dChord)};
+    const KnownShapes known{standardId(dChord)};
     const Profile dropD{.tuning = parseTuning("D2 A2 D3 G3 B3 E4").value()};
     const auto shapes = shapesFor("D", dropD, &known);
-    CHECK(shapes[rankOf(shapes, dChord)].facts.familiarity == Familiarity::Known);
+    CHECK(shapes[rankOf(shapes, dChord)].traits.familiarity == Familiarity::Known);
 }
 
 TEST_CASE("library shapes are marked familiar", "[generator][familiarity]")
 {
     const auto shapes = shapesFor("C");
-    CHECK(shapes[rankOf(shapes, Shape{{kMutedString, 3, 2, 0, 1, 0}})].facts.familiarity == Familiarity::Familiar);
+    CHECK(shapes[rankOf(shapes, Shape{{kMutedString, 3, 2, 0, 1, 0}})].traits.familiarity == Familiarity::Familiar);
 }
 
 TEST_CASE("the difficulty filter drops shapes of unchosen difficulties", "[generator][preferences]")
@@ -364,9 +364,9 @@ TEST_CASE("barre shapes are easier than medium only when they are not", "[genera
     CHECK(shapesFor("G").front().level == Difficulty::Easy);
 }
 
-TEST_CASE("power chords take the three-finger grip near the nut", "[generator]")
+TEST_CASE("power chords take the three-finger shape near the nut", "[generator]")
 {
-    const std::vector<std::pair<std::string, Shape>> grips{
+    const std::vector<std::pair<std::string, Shape>> shapes{
         {"C5", Shape{{kMutedString, 3, 5, 5, kMutedString, kMutedString}}},
         {"Db5", Shape{{kMutedString, 4, 6, 6, kMutedString, kMutedString}}},
         {"D5", Shape{{kMutedString, 5, 7, 7, kMutedString, kMutedString}}},
@@ -379,7 +379,7 @@ TEST_CASE("power chords take the three-finger grip near the nut", "[generator]")
         {"A5", Shape{{kMutedString, 0, 2, 2, kMutedString, kMutedString}}},
         {"Bb5", Shape{{kMutedString, 1, 3, 3, kMutedString, kMutedString}}},
         {"B5", Shape{{kMutedString, 2, 4, 4, kMutedString, kMutedString}}}};
-    for (const auto& [symbol, shape] : grips)
+    for (const auto& [symbol, shape] : shapes)
     {
         INFO(symbol);
         CHECK(shapesFor(symbol).front().shape == shape);
@@ -395,10 +395,10 @@ TEST_CASE("an E-shape barre stays medium up to the 12th fret", "[generator][pref
     CHECK(difficultyLevel(shapeDifficulty(barre, *fingering, weights), weights) == Difficulty::Medium);
 }
 
-TEST_CASE("a preferred region pulls shapes towards it", "[generator][preferences]")
+TEST_CASE("a preferred fret range pulls shapes towards it", "[generator][preferences]")
 {
-    const Profile region{.preferences = {.region = FretRegion{.low = 7, .high = 10}}};
-    const auto best = shapesFor("C", region).front().shape;
+    const Profile profile{.preferences = {.fretRange = FretRange{.low = 7, .high = 10}}};
+    const auto best = shapesFor("C", profile).front().shape;
     CHECK(best.lowestFret().value_or(0) >= 7);
     CHECK(best.highestFret().value_or(0) <= 10);
 }

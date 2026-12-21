@@ -22,14 +22,14 @@ namespace guitarcomposer::theory
 namespace
 {
 
-enum class FunctionGroup : std::uint8_t
+enum class HarmonicFunction : std::uint8_t
 {
-    Rest,
-    Lift,
-    Pull
+    Tonic,
+    Subdominant,
+    Dominant
 };
 
-constexpr double kResolvesHomeScore = 1.0;
+constexpr double kResolvesToTonicScore = 1.0;
 constexpr double kBorrowedScore = -1.0;
 
 constexpr std::array kDegreesBorrowedFromMinor{kMediant, kSubdominant, kSubmediant, kSubtonic};
@@ -46,7 +46,7 @@ constexpr ParallelScale kParallelMajor{.id = "major", .borrowedDegrees = kDegree
 
 constexpr std::array kRootMotionScores{0.0, 0.5, 2.0, 1.5, 1.5, 3.0, 0.0, 1.0, 1.5, 1.5, 1.0, 0.5};
 
-constexpr std::array<std::array<double, 3>, 3> kFlowScores{{
+constexpr std::array<std::array<double, 3>, 3> kProgressionScores{{
     {1.0, 3.0, 2.0},
     {1.0, 1.0, 3.0},
     {3.0, 1.0, 1.0},
@@ -56,7 +56,7 @@ struct Candidate
 {
     Suggestion suggestion;
     double score = 0.0;
-    bool fromOtherStack = false;
+    bool fromOtherChordType = false;
 };
 
 bool hasLeadingTone(const Chord& chord, const Scale& scale)
@@ -64,35 +64,35 @@ bool hasLeadingTone(const Chord& chord, const Scale& scale)
     return chord.pitchClasses().contains(pitchClassOf(scale.tonic().pitchClass() - kMinorSecond.semitones()));
 }
 
-FunctionGroup functionGroupOf(const std::int32_t degree, const Chord& chord, const Scale& scale)
+HarmonicFunction harmonicFunctionOf(const std::int32_t degree, const Chord& chord, const Scale& scale)
 {
     switch (degree)
     {
     case kSupertonic:
     case kSubdominant:
-        return FunctionGroup::Lift;
+        return HarmonicFunction::Subdominant;
     case kDominant:
     case kLeadingTone:
-        return hasLeadingTone(chord, scale) ? FunctionGroup::Pull : FunctionGroup::Lift;
+        return hasLeadingTone(chord, scale) ? HarmonicFunction::Dominant : HarmonicFunction::Subdominant;
     default:
-        return FunctionGroup::Rest;
+        return HarmonicFunction::Tonic;
     }
 }
 
-double flowScore(const FunctionGroup from, const FunctionGroup to)
+double progressionScore(const HarmonicFunction from, const HarmonicFunction to)
 {
-    return kFlowScores[static_cast<std::size_t>(from)][static_cast<std::size_t>(to)];
+    return kProgressionScores[static_cast<std::size_t>(from)][static_cast<std::size_t>(to)];
 }
 
-Stack stackFor(const Chord& seed)
+DiatonicChordType diatonicChordTypeFor(const Chord& seed)
 {
     const bool hasSeventh = std::ranges::contains(seed.formula(), kSeventh, &Interval::number);
-    return hasSeventh ? Stack::Sevenths : Stack::Triads;
+    return hasSeventh ? DiatonicChordType::Sevenths : DiatonicChordType::Triads;
 }
 
-Stack otherStackOf(const Stack stack)
+DiatonicChordType otherChordTypeOf(const DiatonicChordType chordType)
 {
-    return stack == Stack::Triads ? Stack::Sevenths : Stack::Triads;
+    return chordType == DiatonicChordType::Triads ? DiatonicChordType::Sevenths : DiatonicChordType::Triads;
 }
 
 std::optional<std::int32_t> inScaleDegree(const Chord& seed, const Scale& scale)
@@ -104,17 +104,17 @@ std::optional<std::int32_t> inScaleDegree(const Chord& seed, const Scale& scale)
     return scale.degreeOf(seed.root().pitchClass());
 }
 
-double scoreOf(const Suggestion& candidate, const Chord& seed, const std::optional<FunctionGroup> seedGroup,
+double scoreOf(const Suggestion& candidate, const Chord& seed, const std::optional<HarmonicFunction> seedFunction,
                const Scale& scale)
 {
     const std::int32_t rootMotion = pitchClassOf(candidate.chord.root().pitchClass() - seed.root().pitchClass());
     double score = kRootMotionScores[static_cast<std::size_t>(rootMotion)];
-    if (seedGroup)
+    if (seedFunction)
     {
-        score += flowScore(*seedGroup, functionGroupOf(candidate.degree, candidate.chord, scale));
-        if (seedGroup == FunctionGroup::Pull && candidate.degree == kTonic)
+        score += progressionScore(*seedFunction, harmonicFunctionOf(candidate.degree, candidate.chord, scale));
+        if (seedFunction == HarmonicFunction::Dominant && candidate.degree == kTonic)
         {
-            score += kResolvesHomeScore;
+            score += kResolvesToTonicScore;
         }
     }
     if (candidate.source == SuggestionSource::Borrowed)
@@ -127,20 +127,23 @@ double scoreOf(const Suggestion& candidate, const Chord& seed, const std::option
 auto rankKey(const Candidate& candidate)
 {
     const auto& [chord, degree, source] = candidate.suggestion;
-    return std::tuple{chord.hasInterval(kDiminishedFifth), candidate.fromOtherStack, -candidate.score, source, degree};
+    return std::tuple{chord.hasInterval(kDiminishedFifth), candidate.fromOtherChordType, -candidate.score, source,
+                      degree};
 }
 
-std::vector<Suggestion> suggestionsFrom(const Scale& scale, const Stack stack, const SuggestionSource source)
+std::vector<Suggestion> suggestionsFrom(const Scale& scale, const DiatonicChordType chordType,
+                                        const SuggestionSource source)
 {
     std::vector<Suggestion> result;
-    for (auto& [degree, chord] : diatonicChords(scale, stack))
+    for (auto& [degree, chord] : diatonicChords(scale, chordType))
     {
         result.push_back({.chord = std::move(chord), .degree = degree, .source = source});
     }
     return result;
 }
 
-std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const Stack stack, const Catalogue& catalogue)
+std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const DiatonicChordType chordType,
+                                            const Catalogue& catalogue)
 {
     const bool hasMajorThird = std::ranges::contains(scale.type().formula, kMajorThird);
     const auto& parallel = hasMajorThird ? kParallelMinor : kParallelMajor;
@@ -151,7 +154,7 @@ std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const Stack stac
     }
     const auto scalePitchClasses = scale.pitchClasses();
 
-    auto result = suggestionsFrom(Scale(scale.tonic(), *parallelType), stack, SuggestionSource::Borrowed);
+    auto result = suggestionsFrom(Scale(scale.tonic(), *parallelType), chordType, SuggestionSource::Borrowed);
     std::erase_if(result,
                   [&](const Suggestion& suggestion)
                   {
@@ -161,43 +164,43 @@ std::vector<Suggestion> borrowedSuggestions(const Scale& scale, const Stack stac
     return result;
 }
 
-std::vector<Suggestion> poolSuggestions(const Scale& scale, const Stack stack, const SuggestionPool pool,
-                                        const Catalogue& catalogue)
+std::vector<Suggestion> suggestionsInScope(const Scale& scale, const DiatonicChordType chordType,
+                                           const SuggestionScope scope, const Catalogue& catalogue)
 {
-    auto result = suggestionsFrom(scale, stack, SuggestionSource::Diatonic);
-    if (pool == SuggestionPool::Chromatic && scale.isHeptatonic())
+    auto result = suggestionsFrom(scale, chordType, SuggestionSource::Diatonic);
+    if (scope == SuggestionScope::Chromatic && scale.isHeptatonic())
     {
-        std::ranges::move(borrowedSuggestions(scale, stack, catalogue), std::back_inserter(result));
+        std::ranges::move(borrowedSuggestions(scale, chordType, catalogue), std::back_inserter(result));
     }
     return result;
 }
 
 } // namespace
 
-std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songScale, const SuggestionPool pool,
+std::vector<Suggestion> suggestNextChords(const Chord& seed, const Scale& songScale, const SuggestionScope scope,
                                           const Catalogue& catalogue)
 {
-    const Scale scale = chordScaleOf(songScale, catalogue);
+    const Scale scale = parentScaleOf(songScale, catalogue);
     const Chord plainSeed = seed.withoutBass();
     const auto seedPitchClasses = plainSeed.pitchClasses();
-    const auto seedGroup =
+    const auto seedFunction =
         inScaleDegree(plainSeed, scale)
-            .transform([&](const std::int32_t degree) { return functionGroupOf(degree, plainSeed, scale); });
-    const Stack seedStack = stackFor(plainSeed);
+            .transform([&](const std::int32_t degree) { return harmonicFunctionOf(degree, plainSeed, scale); });
+    const DiatonicChordType seedChordType = diatonicChordTypeFor(plainSeed);
 
     std::vector<Candidate> candidates;
-    for (const Stack stack : {seedStack, otherStackOf(seedStack)})
+    for (const DiatonicChordType chordType : {seedChordType, otherChordTypeOf(seedChordType)})
     {
-        const bool fromOtherStack = stack != seedStack;
-        for (auto& suggestion : poolSuggestions(scale, stack, pool, catalogue))
+        const bool fromOtherChordType = chordType != seedChordType;
+        for (auto& suggestion : suggestionsInScope(scale, chordType, scope, catalogue))
         {
             if (suggestion.chord.pitchClasses() == seedPitchClasses)
             {
                 continue;
             }
-            const double score = scoreOf(suggestion, plainSeed, seedGroup, scale);
+            const double score = scoreOf(suggestion, plainSeed, seedFunction, scale);
             candidates.push_back(
-                {.suggestion = std::move(suggestion), .score = score, .fromOtherStack = fromOtherStack});
+                {.suggestion = std::move(suggestion), .score = score, .fromOtherChordType = fromOtherChordType});
         }
     }
     std::ranges::stable_sort(candidates, {}, rankKey);

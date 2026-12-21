@@ -17,10 +17,10 @@ class HoverScrollViewport final : public juce::Viewport
     juce::ScrollBar* createScrollBarComponent(bool isVertical) override;
 
   private:
-    class HoverWatch final : public MouseListener
+    class HoverListener final : public MouseListener
     {
       public:
-        explicit HoverWatch(HoverScrollViewport& owner);
+        explicit HoverListener(HoverScrollViewport& owner);
 
         void mouseEnter(const juce::MouseEvent& event) override;
         void mouseExit(const juce::MouseEvent& event) override;
@@ -29,9 +29,9 @@ class HoverScrollViewport final : public juce::Viewport
         HoverScrollViewport& owner_;
     };
 
-    void showBarWhileHovered();
+    void showScrollBarWhileHovered();
 
-    HoverWatch hoverWatch_{*this};
+    HoverListener hoverListener_{*this};
 };
 
 } // namespace guitarcomposer::plugin

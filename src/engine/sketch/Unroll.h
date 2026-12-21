@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/Meter.h"
 #include "engine/math/FloatCompare.h"
 #include "engine/sketch/Section.h"
+#include "engine/theory/time/Meter.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 namespace guitarcomposer::sketch
 {
 
-struct TimedChord
+struct UnrolledChord
 {
     /// From the section's start
     double startBeats = 0.0;
@@ -22,7 +22,7 @@ struct TimedChord
     /// Counted from 1.
     std::int32_t pass = 1;
 
-    bool operator==(const TimedChord& other) const
+    bool operator==(const UnrolledChord& other) const
     {
         return math::almostEqual(startBeats, other.startBeats) && math::almostEqual(lengthBeats, other.lengthBeats) &&
                chord == other.chord && slotIndex == other.slotIndex && pass == other.pass;
@@ -31,9 +31,9 @@ struct TimedChord
 
 struct UnrolledSection
 {
-    std::vector<TimedChord> chords{};
+    std::vector<UnrolledChord> chords{};
     double lengthBeats = 0.0;
-    analysis::Meter meter{};
+    theory::Meter meter{};
 
     bool operator==(const UnrolledSection& other) const
     {
@@ -42,9 +42,9 @@ struct UnrolledSection
 };
 
 /// \p songMeter counts from the section's start.
-UnrolledSection unrollSection(const Section& section, const analysis::Meter& songMeter);
+UnrolledSection unrollSection(const Section& section, const theory::Meter& songMeter);
 /// Maps a beat of unrollSection() back to the written section. A pass that plays the rest bar maps to the end of
 /// the repeat.
-double writtenBeatAt(const Section& section, const analysis::Meter& songMeter, double playedBeats);
+double writtenBeatAt(const Section& section, const theory::Meter& songMeter, double playedBeats);
 
 } // namespace guitarcomposer::sketch

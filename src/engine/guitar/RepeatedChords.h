@@ -11,7 +11,7 @@
 namespace guitarcomposer::guitar
 {
 
-template <typename Compute> auto perChordReusingRepeats(const std::vector<theory::Chord>& chords, Compute compute)
+template <typename Compute> auto perDistinctChord(const std::vector<theory::Chord>& chords, Compute compute)
 {
     std::vector<std::invoke_result_t<Compute&, const theory::Chord&>> results;
     results.reserve(chords.size());

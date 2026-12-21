@@ -24,16 +24,16 @@ struct FretboardColours
 
 struct Palette
 {
-    juce::Colour rosewood;
-    juce::Colour ebony;
-    juce::Colour well;
+    juce::Colour background;
+    juce::Colour statusBarBackground;
+    juce::Colour sunken;
     juce::Colour panel;
-    juce::Colour barTop;
-    juce::Colour barBottom;
+    juce::Colour surfaceTop;
+    juce::Colour surfaceBottom;
     juce::Colour bevelLight;
     juce::Colour bevelDark;
-    juce::Colour fingertipLight;
-    juce::Colour choiceLight;
+    juce::Colour raisedFillHighlight;
+    juce::Colour selectedSegmentHighlight;
     juce::Colour popupShadow;
     juce::Colour rowStripe;
     juce::Colour outline;
@@ -41,9 +41,9 @@ struct Palette
     juce::Colour cardOutline;
     juce::Colour popupOutline;
     juce::Colour menuSeparator;
-    juce::Colour bone;
-    juce::Colour parchment;
-    juce::Colour amber;
+    juce::Colour text;
+    juce::Colour secondaryText;
+    juce::Colour accent;
     juce::Colour focus;
     juce::Colour selectedRow;
     juce::Colour onSelectedRow;
@@ -51,7 +51,7 @@ struct Palette
     juce::Colour selectedRowTrack;
     juce::Colour toggleOn;
     juce::Colour onToggleOn;
-    juce::Colour barButton;
+    juce::Colour surfaceButton;
     juce::Colour buttonHover;
     juce::Colour buttonOn;
     juce::Colour onButtonOn;
@@ -74,16 +74,16 @@ struct Palette
     juce::Colour capoBar;
     juce::Colour blockedFret;
     juce::Colour inlay;
-    juce::Colour cream;
-    juce::Colour onCream;
-    juce::Colour tan;
-    juce::Colour onTan;
-    juce::Colour umber;
-    juce::Colour onUmber;
-    juce::Colour creamHover;
-    juce::Colour tanHover;
-    juce::Colour umberHover;
-    juce::Colour umberOutline;
+    juce::Colour insideScaleBlock;
+    juce::Colour onInsideScaleBlock;
+    juce::Colour oneNoteOutsideBlock;
+    juce::Colour onOneNoteOutsideBlock;
+    juce::Colour outsideScaleBlock;
+    juce::Colour onOutsideScaleBlock;
+    juce::Colour insideScaleBlockHover;
+    juce::Colour oneNoteOutsideBlockHover;
+    juce::Colour outsideScaleBlockHover;
+    juce::Colour outsideScaleBlockOutline;
     juce::Colour restOutline;
     juce::Colour selectionRing;
     juce::Colour pastSectionShade;

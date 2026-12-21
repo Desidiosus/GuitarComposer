@@ -27,10 +27,10 @@ class ChordSelection
     void selectRange(std::size_t first, std::size_t count);
     void selectAll(std::size_t slotCount);
     void clear();
-    void keepWithin(std::size_t slotCount);
+    void clampTo(std::size_t slotCount);
 
     [[nodiscard]] bool contains(std::size_t slot) const;
-    [[nodiscard]] bool isOneOfSeveral(std::size_t slot) const;
+    [[nodiscard]] bool isInMultiSelection(std::size_t slot) const;
     [[nodiscard]] bool empty() const;
     [[nodiscard]] std::size_t size() const;
     [[nodiscard]] std::vector<std::size_t> indices() const;

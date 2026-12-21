@@ -45,7 +45,7 @@ std::string noteMatchText(const theory::ScaleMatch& match)
 
 std::string chordMatchText(const theory::ScaleMatch& match)
 {
-    return fraction(match.fittingChords, match.evaluatedChords);
+    return fraction(match.fittingChordCount, match.evaluatedChordCount);
 }
 
 std::string rowText(const theory::ScaleMatch& match, const theory::DisplayOptions& options)
@@ -56,7 +56,7 @@ std::string rowText(const theory::ScaleMatch& match, const theory::DisplayOption
 
 std::string tonicChordsText(const theory::ScaleMatch& match)
 {
-    return std::to_string(match.tonicChords) + (match.firstChordIsTonic ? ", including the first chord" : "");
+    return std::to_string(match.tonicChordCount) + (match.firstChordIsTonic ? ", including the first chord" : "");
 }
 
 std::string usageText(const std::int32_t commonness)
@@ -89,7 +89,7 @@ std::string detailsText(const theory::ScaleMatch& match, const theory::DisplayOp
         {"Tonic note", yesOrNo(match.hasTonicNote)},
         {"Tonic chords", tonicChordsText(match)},
         {"Dominant note", yesOrNo(match.hasDominantNote)},
-        {"Dominant chords", std::to_string(match.dominantChords)},
+        {"Dominant chords", std::to_string(match.dominantChordCount)},
         {"Usage", usageText(scale.type().commonness)},
         {"Family", readableName(scale.type().family)},
         {"Tags", tags.empty() ? "-" : tags}};

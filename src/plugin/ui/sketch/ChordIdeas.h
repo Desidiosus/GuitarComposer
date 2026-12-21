@@ -59,7 +59,7 @@ class ChordIdeas
     Callbacks callbacks_;
     ScaleBar scaleBar_;
     NextChordPopup popup_;
-    theory::SuggestionPool pool_ = theory::SuggestionPool::InScale;
+    theory::SuggestionScope scope_ = theory::SuggestionScope::InScale;
     std::optional<theory::Scale> scale_;
     theory::DisplayOptions display_;
     std::optional<sketch::ChordSlot> selected_;

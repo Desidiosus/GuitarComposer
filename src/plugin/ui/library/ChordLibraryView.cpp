@@ -87,14 +87,14 @@ void ChordLibraryView::refresh()
     {
         context_ = context;
         filters_.setDisplayOptions(context_.options);
-        rebuildGrips();
+        rebuildEntries();
         searched_.reset();
-        requestGeneratedGrips();
+        requestGeneratedEntries();
     }
     updateCards();
 }
 
-void ChordLibraryView::rebuildGrips()
+void ChordLibraryView::rebuildEntries()
 {
     const auto& tuning = context_.profile.tuning;
     const auto* common = commonShapesFor(tuning);
@@ -102,13 +102,13 @@ void ChordLibraryView::rebuildGrips()
     {
         requestCommonShapes();
     }
-    listed_ = guitar::libraryGrips(
+    listed_ = guitar::libraryEntries(
         context_, common != nullptr ? *common : guitar::CommonShapeList{.tuning = tuning, .shapes = {}});
 }
 
 bool ChordLibraryView::commonShapesPending() const
 {
-    return commonShapesPendingFor_ && guitar::sameStringGaps(*commonShapesPendingFor_, context_.profile.tuning);
+    return commonShapesPendingFor_ && guitar::sameStringIntervals(*commonShapesPendingFor_, context_.profile.tuning);
 }
 
 void ChordLibraryView::requestCommonShapes()
@@ -129,17 +129,17 @@ void ChordLibraryView::requestCommonShapes()
         [this](guitar::CommonShapeList list)
         {
             commonShapesPendingFor_.reset();
-            const bool forCurrentTuning = guitar::sameStringGaps(list.tuning, context_.profile.tuning);
+            const bool forCurrentTuning = guitar::sameStringIntervals(list.tuning, context_.profile.tuning);
             generatedCommonShapes().push_back(std::move(list));
             if (forCurrentTuning)
             {
-                rebuildGrips();
+                rebuildEntries();
                 updateCards();
             }
         });
 }
 
-void ChordLibraryView::requestGeneratedGrips()
+void ChordLibraryView::requestGeneratedEntries()
 {
     const auto chord = guitar::searchedChord(filter_.search);
     if (chord == searched_)
@@ -154,12 +154,12 @@ void ChordLibraryView::requestGeneratedGrips()
     {
         return;
     }
-    searchWorker_.submitLatest<std::vector<guitar::Grip>>(
+    searchWorker_.submitLatest<std::vector<guitar::LibraryEntry>>(
         generatedRequest_, *this,
-        [chord = *chord, context = context_] { return guitar::generatedGrips(chord, context); },
-        [this](std::vector<guitar::Grip> grips)
+        [chord = *chord, context = context_] { return guitar::generatedEntries(chord, context); },
+        [this](std::vector<guitar::LibraryEntry> entries)
         {
-            generated_ = std::move(grips);
+            generated_ = std::move(entries);
             generating_ = false;
             updateCards();
         });
@@ -168,7 +168,7 @@ void ChordLibraryView::requestGeneratedGrips()
 void ChordLibraryView::filterChanged(const guitar::LibraryFilter& filter)
 {
     filter_ = filter;
-    requestGeneratedGrips();
+    requestGeneratedEntries();
     updateCards();
     viewport_.setViewPosition(0, 0);
 }
@@ -195,13 +195,13 @@ void ChordLibraryView::play(const guitar::LibraryCard& card) const
 void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const
 {
     processor_.userSettings().update(
-        [key = guitar::ShapeKey::of(card.shape, context_.profile.tuning), known = !card.known](UserSettings& settings)
-        { setShapeKnown(settings, key, known); });
+        [id = guitar::ShapeId::of(card.shape, context_.profile.tuning), known = !card.known](UserSettings& settings)
+        { setShapeKnown(settings, id, known); });
 }
 
 void ChordLibraryView::paint(juce::Graphics& g)
 {
-    paintBarShadow(g, paletteOf(*this), filters_.getBounds().toFloat());
+    paintSurfaceShadow(g, paletteOf(*this), filters_.getBounds().toFloat());
 }
 
 void ChordLibraryView::lookAndFeelChanged()
@@ -212,10 +212,10 @@ void ChordLibraryView::lookAndFeelChanged()
 void ChordLibraryView::resized()
 {
     auto area = viewContent(*this);
-    filters_.setBounds(area.removeFromLeft(widthForFont(*this, Metrics::kFilterPanelWidth)));
+    filters_.setBounds(area.removeFromLeft(scaledToFont(*this, Metrics::kFilterPanelWidth)));
     area.removeFromLeft(Metrics::kGutter);
     area.removeFromRight(Metrics::kGutter);
-    viewport_.setScrollBarThickness(widthForFont(*this, Metrics::kScrollThumbThickness));
+    viewport_.setScrollBarThickness(scaledToFont(*this, Metrics::kScrollThumbThickness));
     viewport_.setBounds(area);
     layOutGrid();
 }

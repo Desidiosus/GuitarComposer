@@ -171,17 +171,17 @@ theory::ChordName nameOf(const NoteGroup& group, const theory::Catalogue& catalo
     return *theory::nameNotes(theory::NoteInput::fromMidi(group.notes), catalogue, context, options);
 }
 
-theory::ScaleMaterial scaleMaterial(const std::span<const NoteEvent> events, const std::span<const NoteGroup> groups,
-                                    const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+theory::ScaleInput scaleInputOf(const std::span<const NoteEvent> events, const std::span<const NoteGroup> groups,
+                                const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    theory::ScaleMaterial material;
-    material.notes =
+    theory::ScaleInput input;
+    input.notes =
         theory::PitchClassSet::of(events | std::views::filter(&isSounding) | std::views::transform(&NoteEvent::note));
     for (const auto& group : groups)
     {
-        material.chords.push_back(nameOf(group, catalogue, {}, options).chord);
+        input.chords.push_back(nameOf(group, catalogue, {}, options).chord);
     }
-    return material;
+    return input;
 }
 
 } // namespace
@@ -195,7 +195,7 @@ Detection detectChords(const std::span<const NoteEvent> events, const theory::Ca
                        const theory::DisplayOptions& options)
 {
     const auto groups = groupNotes(events);
-    auto scales = theory::findScales({.material = scaleMaterial(events, groups, catalogue, options)}, catalogue);
+    auto scales = theory::findScales({.input = scaleInputOf(events, groups, catalogue, options)}, catalogue);
     const theory::SpellingContext key{.key = scales.empty() ? std::nullopt : std::optional(scales.front().scale)};
     Detection detection{.chords = {}, .scales = std::move(scales)};
     for (const auto& group : groups)

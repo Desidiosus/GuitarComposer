@@ -24,14 +24,14 @@ ScaleRow rowOf(const theory::ScaleMatch& match, std::string mode)
     return {.scale = match.scale,
             .name = theory::formatKey(match.scale, theory::Accidentals::Unicode),
             .notesFit = fitCount(sizeOf(match.matchedNotes), sizeOf(match.matchedNotes | match.otherNotes)),
-            .chordsFit = fitCount(match.fittingChords, match.evaluatedChords),
+            .chordsFit = fitCount(match.fittingChordCount, match.evaluatedChordCount),
             .mode = std::move(mode),
             .brightness = match.scale.type().brightness};
 }
 
 } // namespace
 
-std::vector<ScaleRow> scaleRows(const theory::ScaleMaterial& material, const theory::ScaleFilters& filters,
+std::vector<ScaleRow> scaleRows(const theory::ScaleInput& input, const theory::ScaleFilters& filters,
                                 const theory::Catalogue& catalogue)
 {
     // theory::findScales() lists each scale type once per root.
@@ -45,7 +45,7 @@ std::vector<ScaleRow> scaleRows(const theory::ScaleMaterial& material, const the
         }
         return found->second;
     };
-    return theory::findScales({.material = material, .filters = filters}, catalogue) |
+    return theory::findScales({.input = input, .filters = filters}, catalogue) |
            std::views::transform([&](const theory::ScaleMatch& match)
                                  { return rowOf(match, modeOf(match.scale.type())); }) |
            std::ranges::to<std::vector>();

@@ -58,16 +58,16 @@ std::optional<double> parseTempo(const std::string_view text)
 
 std::string tempoText(const double bpm)
 {
-    auto shown = std::format("{:.2f}", bpm);
-    shown.erase(shown.find_last_not_of('0') + 1);
-    if (shown.ends_with('.'))
+    auto text = std::format("{:.2f}", bpm);
+    text.erase(text.find_last_not_of('0') + 1);
+    if (text.ends_with('.'))
     {
-        shown.pop_back();
+        text.pop_back();
     }
-    return shown;
+    return text;
 }
 
-std::optional<analysis::TimeSignature> parseTimeSignature(const std::string_view text)
+std::optional<theory::TimeSignature> parseTimeSignature(const std::string_view text)
 {
     const auto slash = text.find('/');
     if (slash == std::string_view::npos)
@@ -80,15 +80,15 @@ std::optional<analysis::TimeSignature> parseTimeSignature(const std::string_view
     {
         return std::nullopt;
     }
-    const analysis::TimeSignature signature{.startBeats = 0.0, .numerator = *numerator, .denominator = *denominator};
-    if (!analysis::isValid(signature))
+    const theory::TimeSignature signature{.startBeats = 0.0, .numerator = *numerator, .denominator = *denominator};
+    if (!theory::isValid(signature))
     {
         return std::nullopt;
     }
     return signature;
 }
 
-std::string signatureText(const analysis::TimeSignature& signature)
+std::string signatureText(const theory::TimeSignature& signature)
 {
     return std::format("{}/{}", signature.numerator, signature.denominator);
 }

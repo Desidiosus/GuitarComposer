@@ -14,11 +14,11 @@ namespace guitarcomposer::theory
 
 struct TwoFive
 {
-    Chord preDominant;
+    Chord subdominant;
     Chord dominant;
 };
 
-std::optional<TwoFive> secondaryTwoFive(const Scale& scale, std::int32_t targetDegree, Stack preDominantStack,
-                                        const Catalogue& catalogue);
+std::optional<TwoFive> secondaryTwoFive(const Scale& scale, std::int32_t targetDegree,
+                                        DiatonicChordType subdominantChordType, const Catalogue& catalogue);
 
 } // namespace guitarcomposer::theory

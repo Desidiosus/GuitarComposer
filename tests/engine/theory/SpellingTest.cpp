@@ -77,15 +77,15 @@ TEST_CASE("a chord respelled in a key takes the key's root spelling", "[spelling
 {
     const SpellingContext abMajor{testdata::key(Letter::A, kFlat, "major")};
 
-    CHECK(respell(testdata::chordOf("G#m"), abMajor) == testdata::chordOf("Abm"));
-    CHECK(respell(testdata::chordOf("C/E"), abMajor) == testdata::chordOf("C/E"));
+    CHECK(spelledInKey(testdata::chordOf("G#m"), abMajor) == testdata::chordOf("Abm"));
+    CHECK(spelledInKey(testdata::chordOf("C/E"), abMajor) == testdata::chordOf("C/E"));
 }
 
 TEST_CASE("a respelled slash bass keeps its spelling as a chord tone", "[spelling]")
 {
     const SpellingContext cMajor{testdata::cMajor()};
 
-    CHECK(respell(testdata::chordOf("E/G#"), cMajor) == testdata::chordOf("E/G#"));
+    CHECK(spelledInKey(testdata::chordOf("E/G#"), cMajor) == testdata::chordOf("E/G#"));
 }
 
 TEST_CASE("a note that needs a double accidental takes the simpler name", "[spelling]")

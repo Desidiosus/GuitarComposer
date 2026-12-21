@@ -284,29 +284,29 @@ std::string formatShape(const Shape& shape)
     return joinedNumbers(shape.frets, twoDigits ? kTwoDigitSeparator : "", true);
 }
 
-ShapeKey ShapeKey::of(const Shape& shape, const Tuning& tuning)
+ShapeId ShapeId::of(const Shape& shape, const Tuning& tuning)
 {
     return of(shape, tuning.intervals());
 }
 
-ShapeKey ShapeKey::of(const Shape& shape, const std::span<const std::int32_t> stringIntervals)
+ShapeId ShapeId::of(const Shape& shape, const std::span<const std::int32_t> stringIntervals)
 {
-    ShapeKey key;
-    key.movable_ = !shape.usesOpenStrings();
+    ShapeId id;
+    id.movable_ = !shape.usesOpenStrings();
     const auto lowest = shape.lowestFret();
-    key.pattern_ = key.movable_ && lowest ? shape.movedBy(-*lowest).frets : shape.frets;
-    if (stringIntervals.size() + 1 != key.pattern_.size())
+    id.pattern_ = id.movable_ && lowest ? shape.movedBy(-*lowest).frets : shape.frets;
+    if (stringIntervals.size() + 1 != id.pattern_.size())
     {
-        key.intervals_.assign(stringIntervals.begin(), stringIntervals.end());
+        id.intervals_.assign(stringIntervals.begin(), stringIntervals.end());
     }
-    else if (const auto range = soundingRange(key.pattern_))
+    else if (const auto range = soundingRange(id.pattern_))
     {
-        key.intervals_ = gapsBetween(stringIntervals, *range);
+        id.intervals_ = gapsBetween(stringIntervals, *range);
     }
-    return key;
+    return id;
 }
 
-std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
+std::optional<ShapeId> ShapeId::parse(const std::string_view text)
 {
     const auto firstBar = text.find(kFieldSeparator);
     const auto secondBar = firstBar == std::string_view::npos ? firstBar : text.find(kFieldSeparator, firstBar + 1);
@@ -332,19 +332,19 @@ std::optional<ShapeKey> ShapeKey::parse(const std::string_view text)
         return std::nullopt;
     }
 
-    ShapeKey key;
-    key.intervals_ = std::move(*intervals);
-    key.movable_ = kind == kMovableKind;
-    key.pattern_ = std::move(*pattern);
-    return key;
+    ShapeId id;
+    id.intervals_ = std::move(*intervals);
+    id.movable_ = kind == kMovableKind;
+    id.pattern_ = std::move(*pattern);
+    return id;
 }
 
-bool ShapeKey::fits(const Tuning& tuning) const
+bool ShapeId::matchesTuning(const Tuning& tuning) const
 {
-    return fits(tuning.intervals());
+    return matchesTuning(tuning.intervals());
 }
 
-bool ShapeKey::fits(const std::span<const std::int32_t> stringIntervals) const
+bool ShapeId::matchesTuning(const std::span<const std::int32_t> stringIntervals) const
 {
     if (stringIntervals.size() + 1 != pattern_.size())
     {
@@ -354,7 +354,7 @@ bool ShapeKey::fits(const std::span<const std::int32_t> stringIntervals) const
     return !range || std::ranges::equal(stringIntervals.subspan(range->first, range->gapCount()), intervals_);
 }
 
-std::string ShapeKey::toString() const
+std::string ShapeId::toString() const
 {
     return joinedNumbers(intervals_, kNumberSeparator, false) + kFieldSeparator +
            std::string(movable_ ? kMovableKind : kOpenKind) + kFieldSeparator +

@@ -38,7 +38,7 @@ std::string numeralFor(const std::string& symbol, const theory::Scale& key, cons
     }
     const auto numeral = theory::romanNumeral(std::get<theory::Chord>(*parsed), key, catalogue, options);
     return numeral.text() + "  (" + functionLabel(numeral) + ")" +
-           (numeral.fellBack ? "  (relative to the major scale)" : "");
+           (numeral.countedFromTonic ? "  (relative to the major scale)" : "");
 }
 
 std::string chordsToNumerals(const juce::String& chordsText, const theory::Scale& key,
@@ -113,7 +113,7 @@ void RomanTab::update()
 
 RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string& numeralsText,
                                      const juce::String& chordsText, const theory::Catalogue& catalogue,
-                                     const theory::DisplayOptions& options, const guitar::Setup& setup)
+                                     const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     Analysis analysis;
     std::string text = "Key: " + theory::formatKey(key, options.accidentals) + "\n\nNumerals to chords:\n";

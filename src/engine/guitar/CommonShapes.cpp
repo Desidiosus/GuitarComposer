@@ -57,7 +57,7 @@ CommonShape readShape(const Entry& entry)
 
 CommonShapeList readList(const Entry& entry, const TuningCatalogue& tunings)
 {
-    const auto* tuning = entry.known("tuning", [&](const std::string& id) { return tunings.find(id); });
+    const auto* tuning = entry.lookUp("tuning", [&](const std::string& id) { return tunings.find(id); });
     if (!isSupportedTuning(*tuning))
     {
         entry.fail("tuning", "expected a six-string guitar tuning");
@@ -141,7 +141,7 @@ std::optional<theory::Chord> chordForCandidate(const Candidate& candidate, const
     const auto fromNotes = chordFromNotes(shape, profile, catalogue);
     if (fromNotes && fromNotes->root().pitchClass() == rootPitchClass)
     {
-        return candidate.chord.withBass(theory::spellBass(candidate.chord, bassPitchClass, {}));
+        return candidate.chord.withBass(theory::bassNote(candidate.chord, bassPitchClass, {}));
     }
     return fromNotes;
 }
@@ -196,8 +196,8 @@ const CommonShapeList* CommonShapes::listFor(const Tuning& tuning) const
 
 const CommonShapeList* findListFor(const std::span<const CommonShapeList> lists, const Tuning& tuning)
 {
-    const auto found =
-        std::ranges::find_if(lists, [&](const CommonShapeList& list) { return sameStringGaps(list.tuning, tuning); });
+    const auto found = std::ranges::find_if(lists, [&](const CommonShapeList& list)
+                                            { return sameStringIntervals(list.tuning, tuning); });
     return found == lists.end() ? nullptr : &*found;
 }
 
@@ -217,10 +217,10 @@ CommonShapeList generateCommonShapes(const Tuning& tuning, const CommonShapeList
     CommonShapeList list{.tuning = tuning, .shapes = {}};
     const auto alreadyListed = [&](const CommonShape& shape)
     {
-        const auto key = ShapeKey::of(shape.shape, tuning);
+        const auto id = ShapeId::of(shape.shape, tuning);
         return std::ranges::any_of(
             list.shapes, [&](const CommonShape& listed)
-            { return ShapeKey::of(listed.shape, tuning) == key || sameChord(listed.chord, shape.chord); });
+            { return ShapeId::of(listed.shape, tuning) == id || sameChord(listed.chord, shape.chord); });
     };
     const auto addUnlisted = [&](CommonShape shape)
     {
@@ -230,15 +230,15 @@ CommonShapeList generateCommonShapes(const Tuning& tuning, const CommonShapeList
         }
     };
 
-    for (const auto& grip : standard.shapes)
+    for (const auto& common : standard.shapes)
     {
-        if (!ShapeKey::of(grip.shape, standard.tuning).fits(tuning))
+        if (!ShapeId::of(common.shape, standard.tuning).matchesTuning(tuning))
         {
             continue;
         }
-        auto chord = commonShapeChord(grip, standard.tuning, tuning, 0);
+        auto chord = commonShapeChord(common, standard.tuning, tuning, 0);
         auto name = theory::describeChord(chord, catalogue, {}).text;
-        addUnlisted({.name = std::move(name), .chord = std::move(chord), .shape = grip.shape});
+        addUnlisted({.name = std::move(name), .chord = std::move(chord), .shape = common.shape});
     }
 
     Profile profile;

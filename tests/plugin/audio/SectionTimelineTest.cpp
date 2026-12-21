@@ -75,7 +75,7 @@ TEST_CASE("notes spanning a beat leave out the chord starting on it", "[timeline
     CHECK(notesSpanning(timeline, 4.0).none());
 }
 
-TEST_CASE("a window ending at a chord start leaves its note-ons out", "[timeline]")
+TEST_CASE("a beat range ending at a chord start leaves its note-ons out", "[timeline]")
 {
     CHECK(edgesIn(cThenE(), 0.0, 4.0) == joined(edgesOf(kCMajor, 0.0, true), edgesOf(kCMajor, 4.0, false)));
 }

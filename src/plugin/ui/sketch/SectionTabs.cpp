@@ -46,11 +46,11 @@ std::int32_t idOf(const TabMenuItem item)
 
 TabLook lookOf(const SectionTabsModel& model, const sketch::SectionId id, const bool hovered)
 {
-    if (id == model.open)
+    if (id == model.currentSection)
     {
         return TabLook::Open;
     }
-    if (std::ranges::contains(model.selected, id))
+    if (std::ranges::contains(model.selectedSections, id))
     {
         return TabLook::Selected;
     }
@@ -258,7 +258,7 @@ void SectionTabs::setModel(SectionTabsModel model)
         return;
     }
     const bool countChanged = model.tabs.size() != model_.tabs.size();
-    const bool opened = model.open != model_.open || countChanged;
+    const bool opened = model.currentSection != model_.currentSection || countChanged;
     model_ = std::move(model);
     if (renaming_ && !indexOf(*renaming_))
     {
@@ -269,9 +269,9 @@ void SectionTabs::setModel(SectionTabsModel model)
     relayout();
     hovered_ = strip_.isMouseOver() ? idAt(strip_.getMouseXYRelative().toFloat()) : std::nullopt;
     showHoverHint();
-    if (const auto open = indexOf(model_.open); open && opened)
+    if (const auto currentIndex = indexOf(model_.currentSection); currentIndex && opened)
     {
-        scrollToShow(*open);
+        scrollToShow(*currentIndex);
     }
     strip_.repaint();
     add_.repaint();
@@ -282,7 +282,7 @@ float SectionTabs::tabHeight() const
     return scaledLength(*this, Metrics::kSectionTabHeight);
 }
 
-float SectionTabs::lineBandHeight() const
+float SectionTabs::roleLineAreaHeight() const
 {
     return scaledLength(*this, Metrics::kScrollBarThickness);
 }
@@ -299,12 +299,12 @@ bool SectionTabs::full() const
 
 std::int32_t SectionTabs::preferredHeight() const
 {
-    return juce::roundToInt(lineBandHeight() + tabHeight());
+    return juce::roundToInt(roleLineAreaHeight() + tabHeight());
 }
 
 std::int32_t SectionTabs::spaceAboveTabs() const
 {
-    return juce::roundToInt(lineBandHeight());
+    return juce::roundToInt(roleLineAreaHeight());
 }
 
 void SectionTabs::lookAndFeelChanged()
@@ -320,7 +320,7 @@ void SectionTabs::resized()
 void SectionTabs::relayout()
 {
     const auto font = boldFont(*this);
-    const auto inset = static_cast<float>(2 * widthForFont(*this, Metrics::kTextInset));
+    const auto inset = static_cast<float>(2 * scaledToFont(*this, Metrics::kTextInset));
     const auto minWidth = scaledLength(*this, Metrics::kSectionTabMinWidth);
     const auto maxWidth = scaledLength(*this, Metrics::kSectionTabMaxWidth);
     const auto fieldMinWidth = scaledLength(*this, Metrics::kTabNameFieldMinWidth);
@@ -336,13 +336,15 @@ void SectionTabs::relayout()
     const auto gap = scaledLength(*this, Metrics::kSectionTabGap);
     layout_ = layoutTabRow(widths, addWidth, gap, static_cast<float>(getWidth()));
 
-    const auto band = lineBandHeight();
+    const auto band = roleLineAreaHeight();
     const auto height = tabHeight();
     viewport_.setScrollBarThickness(juce::roundToInt(band));
-    constexpr auto kOverlap = static_cast<float>(Metrics::kOpenTabOverlap);
-    viewport_.setBounds(juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + kOverlap).toNearestInt());
+    viewport_.setBounds(
+        juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + static_cast<float>(Metrics::kOpenTabOverlap))
+            .toNearestInt());
     add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
-    strip_.setSize(juce::roundToInt(layout_.stripWidth), juce::roundToInt(height + kOverlap));
+    strip_.setSize(juce::roundToInt(layout_.stripWidth),
+                   juce::roundToInt(height + static_cast<float>(Metrics::kOpenTabOverlap)));
     placeNameField();
 }
 
@@ -474,7 +476,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
     const auto look = lookOf(model_, tab.id, hovered_ == tab.id);
     const bool open = look == TabLook::Open;
     const auto pixels = pixelGridOf(g, strip_);
-    const auto area = onPixels(pixels, tabShapeArea(tabBounds(index), look));
+    const auto area = snappedToPixels(pixels, tabShapeArea(tabBounds(index), look));
     const auto fill = tabFill(palette, look);
     const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
     paintTabFace(g, palette, area, look, lineWidth);
@@ -498,7 +500,7 @@ void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
 void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
 {
     const auto pixels = pixelGridOf(g, add_);
-    const auto tab = onPixels(pixels, area.withTrimmedBottom(Metrics::kOutlineWidth));
+    const auto tab = snappedToPixels(pixels, area.withTrimmedBottom(Metrics::kOutlineWidth));
     if (fileHovering_ && full())
     {
         paintBlockedAddTab(g, tab, pixels);
@@ -507,9 +509,9 @@ void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> ar
     const auto& palette = paletteOf(*this);
     const auto lineWidth = pixels.size(fileHovering_ ? Metrics::kDropLineWidth : Metrics::kOutlineWidth);
     const bool bright = (highlighted || fileHovering_) && !full();
-    g.setColour(enabledColour(bright ? palette.bone : palette.tabLine, !full()));
+    g.setColour(enabledColour(bright ? palette.text : palette.tabLine, !full()));
     strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
-    g.setColour(enabledColour(bright ? palette.bone : palette.parchment, !full()));
+    g.setColour(enabledColour(bright ? palette.text : palette.secondaryText, !full()));
     g.setFont(boldFont(*this));
     g.drawText(kAddLabel, tab, juce::Justification::centred);
 }
@@ -519,8 +521,8 @@ void SectionTabs::paintBlockedAddTab(juce::Graphics& g, const juce::Rectangle<fl
     const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
     g.setColour(paletteOf(*this).errorRed);
     strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
-    const auto side = iconSideFor(*this, Metrics::kTabBlockIconSize);
-    fillIcon(g, blockIcon(), tab.withSizeKeepingCentre(side, side));
+    const auto side = iconSideFor(*this, Metrics::kTabNotAllowedIconSize);
+    fillIcon(g, notAllowedIcon(), tab.withSizeKeepingCentre(side, side));
 }
 
 } // namespace guitarcomposer::plugin

@@ -36,7 +36,7 @@ FieldEdge fieldEdgeOf(const juce::Component& field)
 
 FieldLook::FieldLook(const Palette& palette, const float fontScale) : palette_(palette), fontScale_(fontScale) {}
 
-juce::Rectangle<float> FieldLook::wellArea(const juce::Rectangle<float> area)
+juce::Rectangle<float> FieldLook::sunkenArea(const juce::Rectangle<float> area)
 {
     return area.withTrimmedBottom(Metrics::kOutlineWidth);
 }
@@ -46,9 +46,9 @@ float FieldLook::scaled(const float pixels) const
     return static_cast<float>(scaledPixels(pixels, fontScale_));
 }
 
-void FieldLook::paintWell(juce::Graphics& g, const juce::Rectangle<float> area) const
+void FieldLook::paintSunkenArea(juce::Graphics& g, const juce::Rectangle<float> area) const
 {
-    paintSunkenField(g, palette_, wellArea(area));
+    paintSunkenField(g, palette_, sunkenArea(area));
 }
 
 void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, const FieldEdge edge) const
@@ -59,18 +59,18 @@ void FieldLook::paintEdge(juce::Graphics& g, const juce::Rectangle<float> area, 
     }
     const auto width = edge == FieldEdge::Problem ? Metrics::kProblemOutlineWidth : Metrics::kOutlineWidth;
     g.setColour(edge == FieldEdge::Problem ? palette_.errorRed : palette_.focus);
-    strokeInside(g, wellArea(area), Metrics::kControlRadius, width);
+    strokeInside(g, sunkenArea(area), Metrics::kControlRadius, width);
 }
 
 void FieldLook::paintField(juce::Graphics& g, const juce::Rectangle<float> area, const juce::Component& field) const
 {
-    paintWell(g, area);
+    paintSunkenArea(g, area);
     paintEdge(g, area, fieldEdgeOf(field));
 }
 
 juce::Rectangle<float> FieldLook::arrowColumn(const juce::Rectangle<float> area) const
 {
-    return wellArea(area)
+    return sunkenArea(area)
         .withTrimmedRight(scaled(Metrics::kFieldInset))
         .removeFromRight(scaled(Metrics::kDropdownArrowWidth));
 }
@@ -85,14 +85,14 @@ void FieldLook::paintDropdown(juce::Graphics& g, const juce::Rectangle<float> ar
 
 juce::Rectangle<float> FieldLook::dropdownValueArea(const juce::Rectangle<float> area) const
 {
-    return wellArea(area)
+    return sunkenArea(area)
         .withTrimmedLeft(Metrics::kOutlineWidth + scaled(Metrics::kFieldInset))
         .withRight(arrowColumn(area).getX());
 }
 
 juce::Colour FieldLook::valueColour(const bool enabled) const
 {
-    return enabledColour(palette_.bone, enabled);
+    return enabledColour(palette_.text, enabled);
 }
 
 void FieldLook::paintValue(juce::Graphics& g, const juce::Label& label, const juce::Rectangle<float> area) const

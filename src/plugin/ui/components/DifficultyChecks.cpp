@@ -22,12 +22,12 @@ DifficultyChecks::DifficultyChecks()
 
 std::int32_t DifficultyChecks::rowHeight() const
 {
-    return widthForFont(*this, Metrics::kControlHeight);
+    return scaledToFont(*this, Metrics::kControlHeight);
 }
 
 std::int32_t DifficultyChecks::rowGap() const
 {
-    return widthForFont(*this, Metrics::kCheckRowGap);
+    return scaledToFont(*this, Metrics::kCheckRowGap);
 }
 
 void DifficultyChecks::resized()

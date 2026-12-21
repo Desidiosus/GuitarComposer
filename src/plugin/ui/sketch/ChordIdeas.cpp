@@ -59,10 +59,10 @@ ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
             .stopped = [this] { scaleRun_.stop(); },
             .cards = cardCallbacks(),
             .nameClicked = [this] { callbacks_.scaleNameClicked(); },
-            .colourChosen =
-                [this](const ScaleColour colour)
+            .chordTypeChosen =
+                [this](const ScaleChordType chordType)
             {
-                processor_.setScaleColour(colour);
+                processor_.setScaleChordType(chordType);
                 callbacks_.edited();
             }};
 }
@@ -75,16 +75,16 @@ ScaleBar::Model ChordIdeas::scaleBarModel(const SketchViewState& state) const
     }
     return {.scaleName = theory::formatKey(*state.scale, display_.accidentals),
             .detected = !state.sketch->scale,
-            .colour = state.colour,
-            .chips = scaleChips(*state.scale, state.colour, embeddedCatalogue(), display_)};
+            .chordType = state.scaleChordType,
+            .chips = scaleChips(*state.scale, state.scaleChordType, embeddedCatalogue(), display_)};
 }
 
 NextChordPopup::Callbacks ChordIdeas::popupCallbacks()
 {
-    return {.poolChosen =
-                [this](const theory::SuggestionPool pool)
+    return {.scopeChosen =
+                [this](const theory::SuggestionScope scope)
             {
-                pool_ = pool;
+                scope_ = scope;
                 refreshPopup();
             },
             .closed = [this] { setPopupOpen(false); },
@@ -104,13 +104,13 @@ ChordCards::Callbacks ChordIdeas::cardCallbacks()
 
 NextChordPopup::Model ChordIdeas::popupModel() const
 {
-    NextChordPopup::Model model{.seedName = {}, .pool = pool_, .chips = {}, .hasScale = scale_.has_value()};
+    NextChordPopup::Model model{.seedName = {}, .scope = scope_, .chips = {}, .hasScale = scale_.has_value()};
     if (!selected_ || !selected_->chord)
     {
         return model;
     }
     const auto& catalogue = embeddedCatalogue();
-    const auto seed = sketch::shownChord(*selected_->chord, scale_, catalogue, display_);
+    const auto seed = sketch::displayedName(*selected_->chord, scale_, catalogue, display_);
     if (!seed)
     {
         return model;
@@ -118,7 +118,7 @@ NextChordPopup::Model ChordIdeas::popupModel() const
     model.seedName = slotLabel(*selected_, seed, catalogue, display_);
     if (scale_)
     {
-        model.chips = suggestionChips(*seed, *scale_, pool_, catalogue, display_);
+        model.chips = suggestionChips(*seed, *scale_, scope_, catalogue, display_);
     }
     return model;
 }

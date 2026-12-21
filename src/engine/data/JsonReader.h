@@ -172,7 +172,7 @@ class Entry
     }
 
     template <typename Find>
-    auto known(const std::string& key, const Find& find) const -> std::invoke_result_t<const Find&, const std::string&>
+    auto lookUp(const std::string& key, const Find& find) const -> std::invoke_result_t<const Find&, const std::string&>
     {
         const auto id = string(key);
         auto found = find(id);

@@ -28,31 +28,31 @@ void Switch::setValue(const bool on)
 
 juce::Point<std::int32_t> Switch::preferredSize() const
 {
-    return {widthForFont(*this, Metrics::kSwitchWidth), widthForFont(*this, Metrics::kSwitchHeight)};
+    return {scaledToFont(*this, Metrics::kSwitchWidth), scaledToFont(*this, Metrics::kSwitchHeight)};
 }
 
 juce::Rectangle<std::int32_t> Switch::boundsAround(const juce::Rectangle<std::int32_t> shape) const
 {
-    return shape.expanded(Metrics::kFocusRingReach);
+    return shape.expanded(Metrics::kFocusRingOutset);
 }
 
 void Switch::Track::paintButton(juce::Graphics& g, bool, bool)
 {
     const auto& palette = paletteOf(*this);
-    const auto track = getLocalBounds().reduced(Metrics::kFocusRingReach).toFloat();
+    const auto track = getLocalBounds().reduced(Metrics::kFocusRingOutset).toFloat();
     const bool on = getToggleState();
-    paintSunkenTrack(g, palette, track, on ? palette.choiceOn : palette.well);
+    paintSunkenTrack(g, palette, track, on ? palette.choiceOn : palette.sunken);
     const float knobSize = track.getHeight() * Metrics::kSwitchKnobSize / Metrics::kSwitchHeight;
     const float knobInset = (track.getHeight() - knobSize) / 2;
-    auto knobLane = track.reduced(knobInset);
+    auto knobArea = track.reduced(knobInset);
     if (on)
     {
-        paintRaisedKnob(g, palette, knobLane.removeFromRight(knobSize), palette.onChoiceOn);
+        paintRaisedKnob(g, palette, knobArea.removeFromRight(knobSize), palette.onChoiceOn);
     }
     else
     {
         g.setColour(palette.switchKnobOff);
-        g.fillEllipse(knobLane.removeFromLeft(knobSize));
+        g.fillEllipse(knobArea.removeFromLeft(knobSize));
     }
     if (hasKeyboardFocus(false))
     {

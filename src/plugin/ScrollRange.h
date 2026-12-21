@@ -12,7 +12,7 @@ struct XRange
     float right = 0.0f;
 };
 
-enum class KeptEdge : std::uint8_t
+enum class PreferredEdge : std::uint8_t
 {
     Left,
     Right
@@ -20,11 +20,11 @@ enum class KeptEdge : std::uint8_t
 
 /// Returns the view's new left edge.
 inline float scrolledToShow(const float viewLeft, const float viewWidth, const XRange range,
-                            const KeptEdge kept = KeptEdge::Left)
+                            const PreferredEdge preferred = PreferredEdge::Left)
 {
     if (range.right - range.left > viewWidth)
     {
-        return kept == KeptEdge::Left ? range.left : range.right - viewWidth;
+        return preferred == PreferredEdge::Left ? range.left : range.right - viewWidth;
     }
     if (range.left < viewLeft)
     {

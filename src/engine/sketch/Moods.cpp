@@ -25,7 +25,7 @@ std::vector<std::string> toggledMoods(const std::vector<std::string>& moods, con
     return toggled;
 }
 
-std::vector<std::string> keptMoods(const std::vector<std::string>& words)
+std::vector<std::string> validMoods(const std::vector<std::string>& words)
 {
     std::vector<std::string> moods;
     for (const auto& word : words)

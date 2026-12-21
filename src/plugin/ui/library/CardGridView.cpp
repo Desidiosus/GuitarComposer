@@ -41,14 +41,14 @@ juce::Rectangle<std::int32_t> rectangleOf(const GridRect& rect)
 
 CardGridSizes gridSizesFor(const juce::Component& component)
 {
-    return {.minCardWidth = widthForFont(component, Metrics::kLibraryCardMinWidth),
+    return {.minCardWidth = scaledToFont(component, Metrics::kLibraryCardMinWidth),
             .gap = Metrics::kLibraryCardGap,
-            .headingHeight = widthForFont(component, Metrics::kHeadingHeight)};
+            .headingHeight = scaledToFont(component, Metrics::kHeadingHeight)};
 }
 
 bool showsPosition(const guitar::LibraryCard& card)
 {
-    return !guitar::movesFreely(card);
+    return !guitar::canMoveToAnyRoot(card);
 }
 
 std::int32_t diagramHeightFor(const juce::Component& component, const std::int32_t width,
@@ -60,7 +60,7 @@ std::int32_t diagramHeightFor(const juce::Component& component, const std::int32
 
 GridRect starOf(const juce::Component& component, const GridRect& cardBounds)
 {
-    return starBounds(cardBounds, widthForFont(component, Metrics::kSmallButtonSize), kCardInset);
+    return starBounds(cardBounds, scaledToFont(component, Metrics::kSmallButtonSize), kCardInset);
 }
 
 juce::Rectangle<std::int32_t> cardDiagramArea(const juce::Component& component, const GridRect& cardBounds,
@@ -76,20 +76,20 @@ std::int32_t libraryCardHeight(const juce::Component& component, const std::int3
                                const guitar::LibraryCard& card)
 {
     const auto diagram = cardDiagramArea(component, GridRect{.width = cardWidth}, card);
-    return diagram.getBottom() + widthForFont(component, Metrics::kLibraryCardBottomGap) + kCardInset;
+    return diagram.getBottom() + scaledToFont(component, Metrics::kLibraryCardBottomGap) + kCardInset;
 }
 
-juce::String sectionName(const guitar::CardSection section)
+juce::String categoryName(const guitar::ShapeCategory category)
 {
-    switch (section)
+    switch (category)
     {
-    case guitar::CardSection::Common:
+    case guitar::ShapeCategory::Common:
         return "Common chords";
-    case guitar::CardSection::Open:
+    case guitar::ShapeCategory::Open:
         return "Open shapes";
-    case guitar::CardSection::Movable:
+    case guitar::ShapeCategory::Movable:
         return "Movable shapes";
-    case guitar::CardSection::Generated:
+    case guitar::ShapeCategory::Generated:
         break;
     }
     return "More shapes";
@@ -97,23 +97,23 @@ juce::String sectionName(const guitar::CardSection section)
 
 } // namespace
 
-CardGridView::SectionRuns CardGridView::sectionRuns(const std::vector<guitar::LibraryCard>& cards, const bool bySection)
+CardGridView::CardGroups CardGridView::cardGroups(const std::vector<guitar::LibraryCard>& cards, const bool byCategory)
 {
-    if (!bySection)
+    if (!byCategory)
     {
         return {.sizes = {cards.size()}, .headings = {}};
     }
-    SectionRuns runs;
+    CardGroups groups;
     for (std::size_t index = 0; index < cards.size(); ++index)
     {
-        if (index == 0 || cards[index].section != cards[index - 1].section)
+        if (index == 0 || cards[index].category != cards[index - 1].category)
         {
-            runs.sizes.push_back(0);
-            runs.headings.push_back(sectionName(cards[index].section));
+            groups.sizes.push_back(0);
+            groups.headings.push_back(categoryName(cards[index].category));
         }
-        ++runs.sizes.back();
+        ++groups.sizes.back();
     }
-    return runs;
+    return groups;
 }
 
 CardGridView::CardGridView(Callbacks callbacks) : callbacks_(std::move(callbacks))
@@ -124,7 +124,7 @@ CardGridView::CardGridView(Callbacks callbacks) : callbacks_(std::move(callbacks
 void CardGridView::setCards(std::vector<guitar::LibraryCard> cards, const bool withHeadings, const bool mirrored)
 {
     cards_ = std::move(cards);
-    sections_ = sectionRuns(cards_, withHeadings);
+    groups_ = cardGroups(cards_, withHeadings);
     mirrored_ = mirrored;
     pressedStar_.reset();
 }
@@ -143,7 +143,7 @@ void CardGridView::layOut(const std::int32_t width)
 {
     auto sizes = gridSizesFor(*this);
     sizes.cardHeight = tallestCardHeight(widestCardWidth(width, sizes));
-    grid_ = layoutCardGrid(width, sections_.sizes, !sections_.headings.empty(), sizes);
+    grid_ = layoutCardGrid(width, groups_.sizes, !groups_.headings.empty(), sizes);
     setSize(width, showsNoMatch() ? sizes.headingHeight : grid_.height);
     repaint();
     hoverUnderMouse();
@@ -183,16 +183,16 @@ void CardGridView::paint(juce::Graphics& g)
 
 void CardGridView::paintNoMatch(juce::Graphics& g) const
 {
-    g.setColour(paletteOf(*this).parchment);
+    g.setColour(paletteOf(*this).secondaryText);
     g.setFont(textFont(*this));
     g.drawText(kNoMatchText, getLocalBounds(), juce::Justification::centredLeft);
 }
 
 void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const
 {
-    g.setColour(paletteOf(*this).bone);
+    g.setColour(paletteOf(*this).text);
     g.setFont(boldFont(*this));
-    g.drawText(sections_.headings[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
+    g.drawText(groups_.headings[*item.heading], rectangleOf(item.bounds), juce::Justification::centredLeft);
 }
 
 void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
@@ -204,7 +204,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     const auto fill = hovered ? palette.control : palette.panel;
     const auto bounds = rectangleOf(item.bounds);
     const auto pixels = pixelGridOf(g, *this);
-    const auto frame = onPixels(pixels, bounds.toFloat());
+    const auto frame = snappedToPixels(pixels, bounds.toFloat());
     g.setColour(fill);
     g.fillRoundedRectangle(frame, Metrics::kCornerRadius);
     g.setColour(palette.cardOutline);
@@ -215,7 +215,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                     {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
 
     const auto header = bounds.reduced(kCardInset).withHeight(star.getHeight()).withRight(star.getX());
-    g.setColour(palette.bone);
+    g.setColour(palette.text);
     g.setFont(boldFont(*this));
     g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),
                      juce::Justification::centredLeft, 1, kNarrowestName);
@@ -223,8 +223,8 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
     drawChordDiagram(g, *this, cardDiagramArea(*this, item.bounds, card).toFloat(), card.shape, card.fingering,
                      {.lines = palette.popupOutline,
                       .nut = palette.boneNut,
-                      .ink = palette.parchment,
-                      .root = palette.bone,
+                      .foreground = palette.secondaryText,
+                      .root = palette.text,
                       .background = fill,
                       .mirrored = mirrored_,
                       .showPosition = showsPosition(card),

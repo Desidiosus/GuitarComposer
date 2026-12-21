@@ -193,7 +193,7 @@ std::optional<sketch::ChordSlot> restoreSlot(const juce::ValueTree& saved, const
                              .lengthBeats = *length};
 }
 
-juce::ValueTree meterTree(const analysis::Meter& meter)
+juce::ValueTree meterTree(const theory::Meter& meter)
 {
     juce::ValueTree tree(sketchIds::kMeter);
     for (const auto& [startBeats, numerator, denominator] : meter.changes)
@@ -207,9 +207,9 @@ juce::ValueTree meterTree(const analysis::Meter& meter)
     return tree;
 }
 
-std::optional<analysis::Meter> restoreMeter(const juce::ValueTree& saved)
+std::optional<theory::Meter> restoreMeter(const juce::ValueTree& saved)
 {
-    analysis::Meter meter;
+    theory::Meter meter;
     for (const auto& change : childrenOfType(saved, sketchIds::kTimeSignature))
     {
         const auto start = doubleFrom(change.getProperty(sketchIds::kStart));
@@ -290,7 +290,7 @@ RestoredSlots restoreSlots(const juce::ValueTree& section, const theory::Catalog
 
 bool keepsItsChords(const sketch::Repeat& repeat, const RestoredSlots& restored)
 {
-    return sketch::fitsSection(repeat, restored.slots.size()) &&
+    return sketch::isValidRepeat(repeat, restored.slots.size()) &&
            (!restored.firstDropped || *restored.firstDropped >= repeat.end());
 }
 
@@ -301,7 +301,7 @@ std::vector<std::string> restoreMoods(const juce::ValueTree& section)
     {
         words.push_back(mood.getProperty(sketchIds::kText).toString().toStdString());
     }
-    return sketch::keptMoods(words);
+    return sketch::validMoods(words);
 }
 
 juce::ValueTree sectionTree(const sketch::Section& section)

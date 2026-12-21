@@ -16,7 +16,7 @@
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/sketch/ProjectSession.h"
-#include "plugin/sketch/ScaleColour.h"
+#include "plugin/sketch/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 
@@ -68,13 +68,13 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     AuditionId audition(const MidiClip& clip);
     void stopAudition();
-    bool auditionPlaying(AuditionId id) const { return player_.playing(id); }
+    bool auditionPlaying(AuditionId id) const { return auditionPlayer_.playing(id); }
     void panic();
 
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     double playbackTempo() const;
-    analysis::TimeSignature songSignature() const;
-    analysis::Meter songMeter() const { return {.changes = {songSignature()}}; }
+    theory::TimeSignature songSignature() const;
+    theory::Meter songMeter() const { return {.changes = {songSignature()}}; }
     std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
 
 #if GUITARCOMPOSER_LAB
@@ -86,16 +86,16 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool previewSoundEnabled() const { return previewSound_.load(); }
     void setPreviewSoundEnabled(bool enabled);
 
-    /// Saved with the project, so the open tab survives closing the window. Switching tabs is not an undo step.
-    sketch::SectionId openSection() const;
+    /// Saved with the project, so the current section survives closing the window. Switching tabs is not an undo step.
+    sketch::SectionId currentSectionId() const;
     void setOpenSection(sketch::SectionId id);
-    /// Saved with the project. Switching colours is not an undo step.
-    ScaleColour scaleColour() const;
-    void setScaleColour(ScaleColour colour);
+    /// Saved with the project. Switching chord types is not an undo step.
+    ScaleChordType scaleChordType() const;
+    void setScaleChordType(ScaleChordType chordType);
     /// Empty means every section. The list can name deleted sections.
     /// Saved with the project. Changing it is not an undo step.
-    std::vector<sketch::SectionId> scaleRanking() const;
-    void setScaleRanking(const std::vector<sketch::SectionId>& sections);
+    std::vector<sketch::SectionId> scaleRankingSections() const;
+    void setScaleRankingSections(const std::vector<sketch::SectionId>& sections);
     void playSection() { sectionPlayer_.requestPlay(); }
     void stopSection() { sectionPlayer_.requestStop(); }
     bool sectionPlaying() const { return sectionPlayer_.playing(); }
@@ -107,12 +107,12 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool followHost() const { return followHost_.load(); }
     void setFollowHost(bool follow);
     void setInternalTempo(double bpm);
-    void setInternalSignature(const analysis::TimeSignature& signature);
+    void setInternalSignature(const theory::TimeSignature& signature);
     std::shared_ptr<const sketch::Sketch> sketch() const;
-    /// Returns the result of \p change, or a default value when a project load cancelled the gesture first.
+    /// Returns the result of \p change, or a default value when a project load cancelled the transaction first.
     template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
-    void beginSketchGesture(std::string_view stepName);
-    void endSketchGesture();
+    void beginSketchTransaction(std::string_view stepName);
+    void endSketchTransaction();
     void undo();
     void redo();
     sketch::StepNames stepNames() const;
@@ -123,7 +123,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::DisplayOptions displayOptions() const;
     void setTuning(const guitar::Tuning& tuning);
     void setCapo(std::int32_t capo);
-    guitar::Setup guitarSetup() const;
+    guitar::VoicingSetup guitarSetup() const;
     guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
     /// A listener that refreshed at this count can skip a queued change message.
@@ -153,7 +153,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     juce::AudioProcessorEditor* createEditor() override;
 
-    AuditionPlayer player_;
+    AuditionPlayer auditionPlayer_;
     SectionPlayer sectionPlayer_;
     NoteMerge noteMerge_;
     juce::MidiBuffer inputMidi_;
@@ -172,7 +172,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     std::atomic<double> internalBpm_;
     std::atomic<RawSignature> internalSignature_;
     std::atomic<std::uint64_t> changes_{0};
-    analysis::TimeSignature reportedSignature_{};
+    theory::TimeSignature reportedSignature_{};
     bool previewWasOn_{};
     HeldNotes heldNotes_;
 
@@ -180,19 +180,19 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     ProjectSession session_;
-    ScaleColour scaleColour_{};
-    std::vector<sketch::SectionId> scaleRanking_;
+    ScaleChordType scaleChordType_{};
+    std::vector<sketch::SectionId> scaleRankingSections_;
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif
 
     // Runs whether or not the editor is open, because the host's meter changes what plays.
-    juce::TimedCallback upkeep_{[this]
-                                {
-                                    collectGarbage();
-                                    checkSongMeter();
-                                }};
+    juce::TimedCallback housekeepingTimer_{[this]
+                                           {
+                                               collectGarbage();
+                                               checkSongMeter();
+                                           }};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };
