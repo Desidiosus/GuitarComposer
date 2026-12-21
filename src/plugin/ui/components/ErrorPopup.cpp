@@ -3,6 +3,7 @@
 
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/PopupArrowPath.h"
 #include "plugin/ui/components/PopupRectOf.h"
 
 #include <cstdint>
@@ -125,24 +126,6 @@ void ErrorPopup::place()
     setVisible(true);
 }
 
-juce::Path ErrorPopup::outlinePath() const
-{
-    const auto body = body_.toFloat();
-    const auto left = body.getX() + static_cast<float>(arrow_.x);
-    // The base overlaps the body's outline, so the outline doesn't cross the arrow.
-    const auto base = body.getY() + Metrics::kOutlineWidth;
-    const auto tip = body.getY() + Metrics::kOutlineWidth / 2 - static_cast<float>(Metrics::kPopupArrowHeight);
-    juce::Path arrow;
-    arrow.startNewSubPath(left, base);
-    arrow.lineTo(left + static_cast<float>(Metrics::kPopupArrowWidth) / 2, tip);
-    arrow.lineTo(left + static_cast<float>(Metrics::kPopupArrowWidth), base);
-    if (arrow_.pointsDown)
-    {
-        arrow.applyTransform(juce::AffineTransform::scale(1.0f, -1.0f, 0.0f, body.getCentreY()));
-    }
-    return arrow;
-}
-
 void ErrorPopup::paint(juce::Graphics& g)
 {
     const auto& palette = paletteOf(*this);
@@ -151,7 +134,7 @@ void ErrorPopup::paint(juce::Graphics& g)
     paintPopupBox(g, palette, body, palette.errorRed);
     if (hasArrow_)
     {
-        paintPopupBody(g, palette, outlinePath(), palette.errorRed);
+        paintPopupBody(g, palette, popupArrowPath(body, arrow_), palette.errorRed);
     }
     g.setColour(palette.text);
     g.setFont(textFont(*this));

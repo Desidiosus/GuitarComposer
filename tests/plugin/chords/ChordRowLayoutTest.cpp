@@ -30,6 +30,7 @@ constexpr double kSixteenth = 0.25;
 constexpr float kHitDistance = 6.0f;
 constexpr float kNearEdge = 6.0f;
 constexpr float kLabelWidth = 90.0f;
+constexpr float kCountWidth = 30.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
 constexpr bool kMoving = false;
@@ -651,6 +652,31 @@ TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layou
     CHECK_THAT(layout.signs[0].left, WithinAbs(kBarWidth, kTolerance));
     CHECK(layout.signs[1].kind == SignKind::RepeatEnd);
     CHECK_THAT(layout.signs[1].left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
+}
+
+TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+
+    checkSpan(repeatCountSpan(layout, kCountWidth), 3 * kBarWidth + kSignWidth + (kSignWidth - kCountWidth) / 2,
+              kCountWidth);
+}
+
+TEST_CASE("a section without a repeat has no repeat count", "[chord-row-layout]")
+{
+    CHECK_FALSE(repeatCountSpan(layoutOf(fourChords()), kCountWidth).has_value());
+}
+
+TEST_CASE("the mouse on a repeat sign hits the sign before a chord's edge", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const float endLeft = layout.signs.back().left;
+    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
+
+    CHECK(hitAt(layout, endLeft + 1.0f, RowArea::Lane, 2, hitDistances) ==
+          RowHit{.kind = RowHitKind::Sign, .index = 1});
+    CHECK(hitAt(layout, layout.signs.front().left + kSignWidth / 2, RowArea::Lane, std::nullopt, hitDistances) ==
+          RowHit{.kind = RowHitKind::Sign, .index = 0});
 }
 
 TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-layout]")

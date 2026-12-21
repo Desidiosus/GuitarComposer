@@ -32,6 +32,11 @@ enum class PopupEdge
     Right
 };
 
+inline std::int32_t leftInsideWindow(const std::int32_t left, const std::int32_t width, const PopupRect window)
+{
+    return std::max(window.x, std::min(left, window.x + window.width - width));
+}
+
 /// Opens above \p field when it fits there but not below.
 inline PopupRect placeUnderField(const PopupRect field, const std::int32_t width, const std::int32_t height,
                                  const PopupEdge edge, const std::int32_t gap, const PopupRect window)
@@ -42,8 +47,23 @@ inline PopupRect placeUnderField(const PopupRect field, const std::int32_t width
     const bool fitsAbove = above >= window.y;
     const bool opensAbove = fitsAbove && !fitsBelow;
     const std::int32_t linedUp = edge == PopupEdge::Left ? field.x : field.x + field.width - width;
-    const std::int32_t x = std::max(window.x, std::min(linedUp, window.x + window.width - width));
-    return {.x = x, .y = opensAbove ? above : below, .width = width, .height = height};
+    return {.x = leftInsideWindow(linedUp, width, window),
+            .y = opensAbove ? above : below,
+            .width = width,
+            .height = height};
+}
+
+/// Opens under \p field when it doesn't fit above.
+inline PopupRect placeOverField(const PopupRect field, const std::int32_t width, const std::int32_t height,
+                                const std::int32_t gap, const PopupRect window)
+{
+    const std::int32_t above = field.y - gap - height;
+    const std::int32_t below = field.y + field.height + gap;
+    const std::int32_t centred = field.x + (field.width - width) / 2;
+    return {.x = leftInsideWindow(centred, width, window),
+            .y = above >= window.y ? above : below,
+            .width = width,
+            .height = height};
 }
 
 /// A popup pushed in from the window's edge points the arrow at the middle of \p field.

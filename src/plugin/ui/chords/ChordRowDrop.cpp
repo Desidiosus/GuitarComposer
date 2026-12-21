@@ -152,6 +152,11 @@ bool ChordRow::isInterestedInFileDrag(const juce::StringArray& files)
     return firstMidiFile(files).has_value();
 }
 
+void ChordRow::fileDragEnter(const juce::StringArray&, const std::int32_t, const std::int32_t)
+{
+    repeatCount_.closePopup();
+}
+
 void ChordRow::fileDragMove(const juce::StringArray&, const std::int32_t x, const std::int32_t y)
 {
     setHover(dropHoverAt(static_cast<float>(x), IncomingDrag::MidiFile));

@@ -14,6 +14,7 @@
 #include "plugin/ui/PixelGrid.h"
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/ChordField.h"
+#include "plugin/ui/chords/RepeatCount.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
 #include <cstddef>
@@ -86,15 +87,19 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void()> repeatPressed;
         std::function<void(RowDrop drop)> chipDropped;
         std::function<void(const juce::File& file, RowDrop drop)> fileDropped;
+        RepeatCount::Callbacks repeatCount;
     };
 
     explicit ChordRow(Callbacks callbacks);
+    ~ChordRow() override;
 
     void setModel(ChordRowModel model);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
     void selectAndShow(std::size_t slot);
+    bool openRepeatCount();
     void showPlayhead(std::optional<double> writtenBeats);
+    void showPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
     [[nodiscard]] const ChordRowModel& model() const { return model_; }
     [[nodiscard]] std::int32_t preferredHeight() const;
@@ -116,6 +121,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void itemDropped(const SourceDetails& details) override;
 
     bool isInterestedInFileDrag(const juce::StringArray& files) override;
+    void fileDragEnter(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
     void fileDragMove(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
     void fileDragExit(const juce::StringArray& files) override;
     void filesDropped(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;
@@ -271,6 +277,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void repaintPlayhead();
     void paintPlayhead(juce::Graphics& g) const;
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
+    [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> repeatCountBounds() const;
+    [[nodiscard]] bool isEndSign(std::size_t signPosition) const;
+    void layOutRepeatCount();
 
     void paintLane(juce::Graphics& g) const;
     void paintRuler(juce::Graphics& g) const;
@@ -307,8 +316,10 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     std::vector<progression::ChordSlot> copied_;
     Hover hover_;
     ChordField field_;
+    RepeatCount repeatCount_;
     Drag drag_;
     std::optional<double> playheadBeats_;
+    bool playing_ = false;
 };
 
 } // namespace guitarcomposer::plugin

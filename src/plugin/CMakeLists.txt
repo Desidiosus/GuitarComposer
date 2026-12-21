@@ -131,6 +131,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/ErrorPopup.cpp
     ui/components/SiblingShadow.cpp
     ui/components/FieldPopup.cpp
+    ui/components/PopupArrowPath.cpp
     ui/components/HoverScrollViewport.cpp
     ui/components/TabFace.cpp
     ui/fretboard/EditCursors.cpp
@@ -144,6 +145,7 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/ChordRowCommands.cpp
     ui/chords/ChordRowDrop.cpp
     ui/chords/ChordRowPaint.cpp
+    ui/chords/RepeatCount.cpp
     ui/chords/SectionTabs.cpp
     ui/chords/SectionEditor.cpp
     ui/chords/SectionDragButton.cpp

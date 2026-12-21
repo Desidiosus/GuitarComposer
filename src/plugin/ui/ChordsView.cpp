@@ -55,6 +55,7 @@ constexpr std::string_view kAddChordStep = "Add chord";
 constexpr std::string_view kImportMidiStep = "Import MIDI";
 constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
+constexpr std::string_view kChangeRepeatCountStep = "Change repeat count";
 constexpr std::int32_t kImportProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
@@ -265,7 +266,15 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             .repeatEnabled = {},
             .repeatPressed = {},
             .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
-            .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); }};
+            .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
+            .repeatCount = {.opened = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
+                            .passCountChosen =
+                                [this](const std::int32_t passCount)
+                            {
+                                editSection(kChangeRepeatCountStep, [passCount](session::Section& section)
+                                            { progression::setPassCount(section, passCount); });
+                            },
+                            .closed = [this] { processor_.endSessionTransaction(); }}};
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()
@@ -371,8 +380,17 @@ void ChordsView::resizeFromStart(const std::function<void(session::Section&)>& r
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 {
+    const bool adding = !currentSectionIn(*state_->session).repeat;
+    if (adding)
+    {
+        processor_.beginSessionTransaction(kRepeatStep);
+    }
     editSection(repeatStepFor(currentSectionIn(*state_->session)),
                 [&](session::Section& section) { progression::toggleRepeat(section, state_->songMeter, selected); });
+    if (adding && !editor_.openRepeatCount())
+    {
+        processor_.endSessionTransaction();
+    }
 }
 
 RoleAndMoodCallbacks ChordsView::labelCallbacks()

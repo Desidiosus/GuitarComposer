@@ -28,7 +28,6 @@ constexpr auto kRoleLabel = "Role";
 constexpr auto kMoodLabel = "Mood";
 constexpr auto kRoleHint = "What part of the song this section is. It sets the tab's colour.";
 const juce::String kMoodHint{std::format("Words for how this section should feel, up to {}.", session::kMaxMoods)};
-constexpr auto kRepeatLabel = "Repeat";
 constexpr std::int32_t kGridMenuWidth = 72;
 constexpr std::int32_t kRoleButtonWidth = 130;
 
@@ -141,6 +140,7 @@ void SectionEditor::showPlayback(const bool playing, const bool loop)
     if (playing != playing_)
     {
         playing_ = playing;
+        row_.showPlaying(playing);
         showRepeat();
     }
 }
@@ -187,6 +187,11 @@ void SectionEditor::showIdeasOpen(const bool open)
 void SectionEditor::finishTyping()
 {
     row_.finishTyping();
+}
+
+bool SectionEditor::openRepeatCount()
+{
+    return row_.openRepeatCount();
 }
 
 void SectionEditor::selectAndShow(const std::size_t slot)

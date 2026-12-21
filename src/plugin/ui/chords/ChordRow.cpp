@@ -5,6 +5,7 @@
 #include "engine/theory/time/Beats.h"
 #include "plugin/ScrollRange.h"
 #include "plugin/chords/ChordPlacement.h"
+#include "plugin/chords/RepeatHint.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -78,6 +79,7 @@ Hint hoverHint(const RowHit& hit, const std::vector<SlotText>& slotTexts, const 
             return {.label = textOf(slotTexts[hit.index].label), .text = kRowHint};
         }
         break;
+    case RowHitKind::Sign:
     case RowHitKind::None:
         break;
     }
@@ -110,12 +112,28 @@ ChordRow::ChordRow(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), field_({.typed = callbacks_.typed,
                                                 .checked = callbacks_.checked,
                                                 .tabbed = [this](const std::size_t index) { typeNext(index); },
-                                                .finished = [this] { grabKeyboardFocus(); }})
+                                                .finished = [this] { grabKeyboardFocus(); }}),
+      repeatCount_({.opened = callbacks_.repeatCount.opened,
+                    .passCountChosen = callbacks_.repeatCount.passCountChosen,
+                    .closed = [this]
+                    {
+                        layOutRepeatCount();
+                        if (callbacks_.repeatCount.closed)
+                        {
+                            callbacks_.repeatCount.closed();
+                        }
+                    }})
 {
     setWantsKeyboardFocus(true);
     setHint(*this, {.label = kHintLabel, .text = kRowHint});
     setHint(field_, {.label = kHintLabel, .text = textOf(kTypingHint)});
     addChildComponent(field_);
+    addChildComponent(repeatCount_);
+}
+
+ChordRow::~ChordRow()
+{
+    repeatCount_.closePopup();
 }
 
 void ChordRow::setModel(ChordRowModel model)
@@ -130,6 +148,10 @@ void ChordRow::setModel(ChordRowModel model)
         cancelMove();
     }
     model_ = std::move(model);
+    if (const auto& repeat = model_.section.repeat)
+    {
+        repeatCount_.setPassCount(repeat->passCount);
+    }
     if (textsChanged)
     {
         shapeBlockTexts();
@@ -218,6 +240,7 @@ void ChordRow::relayout()
     {
         field_.place(fieldPlacement(*index));
     }
+    layOutRepeatCount();
     repaint();
 }
 
@@ -318,6 +341,10 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     const RowHitDistances hitDistances{.insertButton = insertButtonSize() / 2,
                                        .edge = scaledLength(*this, Metrics::kEdgeHitDistance)};
     const auto hit = hitAt(layout_, position.x, band, selection_.single(), hitDistances);
+    if (hit.kind == RowHitKind::Sign)
+    {
+        return {.hit = hit, .insertDrop = std::nullopt};
+    }
     if (hit.kind == RowHitKind::Gap)
     {
         return {.hit = hit, .insertDrop = insertAt(hit.index)};
@@ -354,6 +381,7 @@ void ChordRow::setHover(const Hover& hover)
     hover_ = hover;
     showHint();
     updateCursor();
+    layOutRepeatCount();
     repaint();
 }
 
@@ -375,6 +403,12 @@ void ChordRow::updateCursor()
 
 void ChordRow::showHint()
 {
+    if (const auto& repeat = model_.section.repeat;
+        repeat && hover_.hit.kind == RowHitKind::Sign && isEndSign(hover_.hit.index))
+    {
+        setHint(*this, {.label = kRepeatLabel, .text = textOf(repeatCountHint(repeat->passCount, playing_))});
+        return;
+    }
     if (const auto hint = signDropHint())
     {
         setHint(*this, *hint);
@@ -525,6 +559,12 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHitKind::Block:
         pressBlock(index);
         return;
+    case RowHitKind::Sign:
+        if (isEndSign(index))
+        {
+            openRepeatCount();
+        }
+        return;
     case RowHitKind::None:
         select(std::nullopt);
         return;
@@ -657,6 +697,7 @@ void ChordRow::updateDrop(const float x, const bool copying)
         drag_.insertUnderPointer = insertUnderPointer;
         drag_.copying = copying;
         updatePreview();
+        layOutRepeatCount();
         updateCursor();
         showHint();
     }
@@ -675,6 +716,7 @@ void ChordRow::autoScrollAt(const juce::Point<float> position) const
 void ChordRow::cancelMove()
 {
     drag_ = {};
+    layOutRepeatCount();
     showHint();
     repaint();
 }
@@ -719,6 +761,7 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
         selectAndAudition(finished.slot);
     }
     refreshHover();
+    layOutRepeatCount();
     showHint();
     updateCursor();
     repaint();
@@ -857,6 +900,64 @@ void ChordRow::showPlayhead(const std::optional<double> writtenBeats)
     repaintPlayhead();
     playheadBeats_ = writtenBeats;
     repaintPlayhead();
+}
+
+void ChordRow::showPlaying(const bool playing)
+{
+    playing_ = playing;
+    if (playing)
+    {
+        repeatCount_.closePopup();
+    }
+}
+
+std::optional<juce::Rectangle<std::int32_t>> ChordRow::repeatCountBounds() const
+{
+    if (!model_.section.repeat)
+    {
+        return std::nullopt;
+    }
+    auto span = repeatCountSpan(paintedLayout(), static_cast<float>(repeatCount_.preferredWidth()));
+    if (!span)
+    {
+        return std::nullopt;
+    }
+    const auto height = scaledLength(*this, Metrics::kRepeatCountHeight);
+    return juce::Rectangle(span->left, (rulerHeight() - height) / 2, span->width, height).toNearestInt();
+}
+
+bool ChordRow::isEndSign(const std::size_t signPosition) const
+{
+    return endSignPosition(layout_) == signPosition;
+}
+
+bool ChordRow::openRepeatCount()
+{
+    const auto end = endSignPosition(layout_);
+    if (playing_ || !end)
+    {
+        return false;
+    }
+    const auto endSign = laneArea().withX(layout_.signs[*end].left).withWidth(layout_.signWidth);
+    scrollToShow(endSign);
+    repeatCount_.openPopup(*this, endSign.toNearestInt());
+    layOutRepeatCount();
+    return true;
+}
+
+void ChordRow::layOutRepeatCount()
+{
+    const auto bounds = repeatCountBounds();
+    if (!bounds)
+    {
+        repeatCount_.closePopup();
+        repeatCount_.setVisible(false);
+        return;
+    }
+    repeatCount_.setBounds(*bounds);
+    const auto insertButton = insertButtonBounds();
+    const bool underInsertButton = insertButton && insertButton->intersects(bounds->toFloat());
+    repeatCount_.setVisible(repeatCount_.isDisplayed() && !underInsertButton);
 }
 
 std::optional<ChordRow::Playhead> ChordRow::playhead() const

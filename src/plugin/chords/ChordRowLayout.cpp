@@ -104,11 +104,21 @@ progression::SegmentSource outsideSegmentSource(const RowSign& sign)
                                               : progression::SegmentSource::NextSlot;
 }
 
-std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
+std::optional<std::size_t> signPositionAt(const ChordRowLayout& layout, const float x)
 {
     const auto found =
         std::ranges::find_if(layout.signs, [&layout, x](const RowSign& sign) { return isInSignArea(layout, sign, x); });
-    return found == layout.signs.end() ? std::nullopt : std::optional(*found);
+    if (found == layout.signs.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - layout.signs.begin());
+}
+
+std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
+{
+    return signPositionAt(layout, x).transform([&layout](const std::size_t position)
+                                               { return layout.signs[position]; });
 }
 
 bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop)
@@ -248,6 +258,26 @@ std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t in
     return found == layout.signs.end() ? std::nullopt : std::optional(*found);
 }
 
+std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout)
+{
+    const auto end = std::ranges::find(layout.signs, SignKind::RepeatEnd, &RowSign::kind);
+    if (end == layout.signs.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(end - layout.signs.begin());
+}
+
+std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, const float countWidth)
+{
+    const auto end = endSignPosition(layout);
+    if (!end)
+    {
+        return std::nullopt;
+    }
+    return RowSpan{.left = layout.signs[*end].left + (layout.signWidth - countWidth) / 2, .width = countWidth};
+}
+
 RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
 {
     if (const auto sign = signWithAreaAt(layout, x))
@@ -332,6 +362,10 @@ RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, co
             return {.kind = RowHitKind::Gap, .index = *gap};
         }
         return {};
+    }
+    if (const auto sign = signPositionAt(layout, x))
+    {
+        return {.kind = RowHitKind::Sign, .index = *sign};
     }
     if (selected && *selected < layout.blocks.size())
     {

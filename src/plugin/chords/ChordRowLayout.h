@@ -66,12 +66,14 @@ enum class RowHitKind : std::uint8_t
     StartEdge,
     EndEdge,
     Gap,
-    AddBlockButton
+    AddBlockButton,
+    Sign
 };
 
 struct RowHit
 {
     RowHitKind kind = RowHitKind::None;
+    /// For RowHitKind::Sign, the position in ChordRowLayout::signs
     std::size_t index = 0;
 
     bool operator==(const RowHit&) const = default;
@@ -129,6 +131,9 @@ bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> gapAt(const ChordRowLayout& layout, float x, float hitDistance);
 std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
+/// The end sign's position in ChordRowLayout::signs.
+std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout);
+std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth);
 /// A drop on a sign's area goes outside the repeat.
 /// A drop on a chord's edge next to a sign goes on that chord's side.
 RowDrop insertDropAt(const ChordRowLayout& layout, float x);

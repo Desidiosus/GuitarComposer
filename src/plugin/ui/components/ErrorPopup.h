@@ -40,7 +40,6 @@ class ErrorPopup final : public juce::Component
 
     void open(Component& anchor, const juce::String& message);
     void place();
-    [[nodiscard]] juce::Path outlinePath() const;
 
     juce::String message_;
     SafePointer<Component> anchor_;

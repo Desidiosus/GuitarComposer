@@ -145,6 +145,15 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
     return std::nullopt;
 }
 
+std::string repeatCountHint(const std::int32_t passCount, const bool playing)
+{
+    if (playing)
+    {
+        return kRepeatWhilePlayingHint;
+    }
+    return std::format("Plays {} times. Click to change how many.", passCount);
+}
+
 std::string repeatHint(const session::Section& section, const theory::Meter& songMeter,
                        const std::span<const std::size_t> selected, const std::span<const SlotText> slotTexts,
                        const bool playing)

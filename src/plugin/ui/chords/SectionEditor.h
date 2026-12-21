@@ -40,6 +40,7 @@ class SectionEditor final : public juce::Component
     void showPlayhead(std::optional<double> writtenBeats);
     void showIdeasOpen(bool open);
     void finishTyping();
+    bool openRepeatCount();
     void selectAndShow(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;

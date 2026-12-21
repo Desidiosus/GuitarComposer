@@ -9,6 +9,8 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
+#include <optional>
+#include <variant>
 
 namespace guitarcomposer::plugin
 {
@@ -19,6 +21,10 @@ class FieldPopup final : public juce::Component
     /// The popup deletes itself and \p content once it closes.
     static FieldPopup& open(std::unique_ptr<Component> content, Component& field, PopupEdge edge,
                             std::int32_t gap = Metrics::kFieldPopupGap, std::function<void()> onClose = {});
+    /// \p target is in \p anchor's coordinates.
+    /// The popup deletes itself and \p content once it closes.
+    static FieldPopup& openOver(std::unique_ptr<Component> content, Component& anchor,
+                                juce::Rectangle<std::int32_t> target, std::function<void()> onClose = {});
     /// Content this wide makes the popup as wide as \p field.
     [[nodiscard]] static std::int32_t contentWidthFor(const Component& field);
 
@@ -31,7 +37,18 @@ class FieldPopup final : public juce::Component
     void inputAttemptWhenModal() override;
 
   private:
-    FieldPopup(std::unique_ptr<Component> content, Component& field, PopupEdge edge, std::int32_t gap,
+    struct UnderField
+    {
+        PopupEdge edge;
+        std::int32_t gap;
+    };
+    struct OverTarget
+    {
+        juce::Rectangle<std::int32_t> target;
+    };
+    using Placement = std::variant<UnderField, OverTarget>;
+
+    FieldPopup(std::unique_ptr<Component> content, Component& field, Placement placement,
                std::function<void()> onClose);
 
     void place();
@@ -41,10 +58,11 @@ class FieldPopup final : public juce::Component
     std::unique_ptr<Component> content_;
     SafePointer<Component> field_;
     SafePointer<Component> focusBeforeOpening_;
-    PopupEdge edge_;
-    std::int32_t gap_;
+    Placement placement_;
     std::function<void()> onClose_;
-    SiblingShadow shadow_{*this, kPopupShadowStyle};
+    juce::Rectangle<std::int32_t> body_;
+    std::optional<PopupArrow> arrow_;
+    SiblingShadow shadow_{*this, kPopupShadowStyle, [this] { return body_; }};
 };
 
 } // namespace guitarcomposer::plugin

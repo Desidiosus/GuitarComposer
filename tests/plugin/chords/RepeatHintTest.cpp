@@ -128,6 +128,16 @@ TEST_CASE("the repeat hint removes when the selection has a chord outside", "[re
     CHECK(hintFor(kFourBars, {1, 2}, kFirstTwoBars) == "Removes the repeat. The chords stay.");
 }
 
+TEST_CASE("the count hint says how many times the repeat plays", "[repeat-hint]")
+{
+    CHECK(repeatCountHint(kFourPasses, kStopped) == "Plays 4 times. Click to change how many.");
+}
+
+TEST_CASE("the count hint asks to stop playback while playing", "[repeat-hint]")
+{
+    CHECK(repeatCountHint(kFourPasses, kPlaying) == "Stop playback to change the repeat.");
+}
+
 TEST_CASE("a drop before the start sign is added before the repeat", "[repeat-hint]")
 {
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);

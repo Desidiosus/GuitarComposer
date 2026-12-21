@@ -29,6 +29,7 @@ PopupRect place(const PopupRect field, const PopupEdge edge, const std::int32_t 
 
 constexpr auto kField = fieldAt(600, 100);
 constexpr std::int32_t kUnderField = kField.y + kFieldHeight + Metrics::kFieldPopupGap;
+constexpr auto kLowField = fieldAt(600, 400);
 constexpr std::int32_t kErrorWidth = 280;
 
 PopupRect placeError(const PopupRect field, const PopupEdge edge = PopupEdge::Left)
@@ -138,4 +139,25 @@ TEST_CASE("a right-lined error popup has its arrow under the field's middle", "[
     const auto popup = placeError(kField, PopupEdge::Right);
     const auto arrow = arrowTowards(kField, popup, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
     CHECK(popup.x + arrow.x + Metrics::kPopupArrowWidth / 2 == kField.x + kFieldWidth / 2);
+}
+
+TEST_CASE("a popup over its field is centred above it", "[popup]")
+{
+    const auto popup = placeOverField(kLowField, kPopupWidth, kPopupHeight, Metrics::kPopupArrowHeight, kWindow);
+    CHECK(popup.x + kPopupWidth / 2 == kLowField.x + kFieldWidth / 2);
+    CHECK(popup.y + kPopupHeight == kLowField.y - Metrics::kPopupArrowHeight);
+}
+
+TEST_CASE("a popup over a field near the top opens under it", "[popup]")
+{
+    const auto popup = placeOverField(kField, kPopupWidth, kField.y, Metrics::kPopupArrowHeight, kWindow);
+    CHECK(popup.y == kField.y + kFieldHeight + Metrics::kPopupArrowHeight);
+}
+
+TEST_CASE("a popup over its field has its arrow pointing down at the field's middle", "[popup]")
+{
+    const auto popup = placeOverField(kLowField, kPopupWidth, kPopupHeight, Metrics::kPopupArrowHeight, kWindow);
+    const auto arrow = arrowTowards(kLowField, popup, Metrics::kPopupArrowWidth, Metrics::kPopupArrowStart);
+    CHECK(arrow.pointsDown);
+    CHECK(popup.x + arrow.x + Metrics::kPopupArrowWidth / 2 == kLowField.x + kFieldWidth / 2);
 }
