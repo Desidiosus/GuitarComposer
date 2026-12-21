@@ -31,6 +31,10 @@ std::optional<DropResult> moveOrCopyDragged(session::Section& section, std::span
                                             RowDrop drop, bool copying, const theory::Meter& songMeter);
 /// Where a slot that was at \p index ends up once \p addedRests are added.
 std::size_t indexAfterAddedRests(std::size_t index, std::span<const std::size_t> addedRests);
+/// \p sign can stay where it is even when that is inside a bar.
+SignPosition nearestSignPosition(const ChordRowLayout& layout, const session::Section& section,
+                                 const theory::Meter& songMeter, const RowSign& sign, float x);
+void moveSign(session::Section& section, SignPosition target);
 bool isDropRejected(const session::Section& section, std::span<const std::size_t> from, RowDrop drop, bool copying);
 
 } // namespace guitarcomposer::plugin

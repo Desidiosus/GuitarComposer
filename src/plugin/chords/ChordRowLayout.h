@@ -36,6 +36,14 @@ enum class SignKind : std::uint8_t
     RepeatEnd
 };
 
+struct SignPosition
+{
+    SignKind kind = SignKind::RepeatStart;
+    std::size_t slotIndex = 0;
+
+    bool operator==(const SignPosition&) const = default;
+};
+
 /// A sign takes space before the beat it stands at and no time.
 struct RowSign
 {
@@ -59,6 +67,8 @@ struct ChordRowLayout
     float beatWidth = 0.0f;
     float signWidth = 0.0f;
     std::optional<RepeatSigns> repeatSigns;
+    /// Takes space at the bar line the dragged sign would move to.
+    std::optional<RowSign> heldSign;
     std::vector<RowSpan> blocks;
     std::optional<RowSpan> addBlockButton;
     float sectionEnd = 0.0f;
@@ -145,11 +155,15 @@ struct RowWidths
 
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
                               RowWidths widths, float visibleWidth);
+/// The sign's old place keeps its area.
+ChordRowLayout layoutSignMove(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
+                              RowWidths widths, float visibleWidth, SignPosition target);
 double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
 float signGlyphInset(const ChordRowLayout& layout, float glyphWidth);
+SignPosition positionOf(const RowSign& sign);
 float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);

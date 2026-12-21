@@ -23,6 +23,17 @@ constexpr std::array<std::size_t, 1> kSecondChord{1};
 constexpr double kHalfBar = kCommonTimeBarBeats / 2;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
+constexpr float kBeatWidth = 36.0f;
+constexpr float kSignWidth = 24.0f;
+constexpr float kVisible = 1200.0f;
+constexpr double kEighth = 0.5;
+constexpr float kNearEdge = 6.0f;
+const guitarcomposer::theory::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
+
+ChordRowLayout layoutOf(const Section& section)
+{
+    return layoutChordRow(section, kCommonTime, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
+}
 
 Section repeatedHalfBars()
 {
@@ -366,4 +377,63 @@ TEST_CASE("chords copied before the end sign go inside the repeat", "[chord-plac
     CHECK(section.slots[3] == fourChords().slots[0]);
     CHECK(section.slots[4] == fourChords().slots[3]);
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
+}
+
+TEST_CASE("a dropped repeat sign moves its side of the repeat", "[chord-placement]")
+{
+    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    Section startMoved = original;
+    Section endMoved = original;
+
+    moveSign(startMoved, {.kind = SignKind::RepeatStart, .slotIndex = 0});
+    moveSign(endMoved, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+
+    CHECK(startMoved.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
+    CHECK(endMoved.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
+    CHECK(endMoved.slots == original.slots);
+}
+
+TEST_CASE("a held repeat sign snaps to the nearest bar line", "[chord-placement]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = layoutOf(section);
+    const auto& start = layout.repeatSigns->start;
+
+    CHECK(nearestSignPosition(layout, section, kCommonTime, start, kNearEdge) ==
+          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 0});
+    CHECK(nearestSignPosition(layout, section, kCommonTime, start, xAt(layout, 2.2 * kCommonTimeBarBeats)) ==
+          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 2});
+}
+
+TEST_CASE("a sign off the bar lines can stay where it is", "[chord-placement]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout =
+        layoutChordRow(section, kThreeFour, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
+    const auto& start = layout.repeatSigns->start;
+
+    CHECK(nearestSignPosition(layout, section, kThreeFour, start, start.left + kSignWidth / 2) == positionOf(start));
+}
+
+TEST_CASE("a held start sign stops a bar before the end sign", "[chord-placement]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = layoutOf(section);
+
+    CHECK(nearestSignPosition(layout, section, kCommonTime, layout.repeatSigns->start, layout.sectionEnd) ==
+          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 2});
+}
+
+TEST_CASE("a held sign skips a bar line a chord crosses", "[chord-placement]")
+{
+    const Section section = withRepeat({.slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2 * kCommonTimeBarBeats),
+                                                  slot("G", kCommonTimeBarBeats)}},
+                                       {.startSlot = 0, .bodySlotCount = 1});
+    const auto layout = layoutOf(section);
+    const auto& end = layout.repeatSigns->end;
+
+    CHECK(nearestSignPosition(layout, section, kCommonTime, end, xAt(layout, 1.8 * kCommonTimeBarBeats)) ==
+          SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 1});
+    CHECK(nearestSignPosition(layout, section, kCommonTime, end, xAt(layout, 2.2 * kCommonTimeBarBeats)) ==
+          SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 2});
 }

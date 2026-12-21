@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <ranges>
 #include <vector>
 
@@ -27,6 +28,11 @@ float xOf(const double beats, const float beatWidth)
     return static_cast<float>(beats) * beatWidth;
 }
 
+RowSign rowSignAt(const session::Section& section, const SignPosition position)
+{
+    return {.kind = position.kind, .beats = section.startBeatsOf(position.slotIndex), .index = position.slotIndex};
+}
+
 std::optional<RepeatSigns> repeatSignsOf(const session::Section& section)
 {
     if (!section.repeat)
@@ -34,12 +40,8 @@ std::optional<RepeatSigns> repeatSignsOf(const session::Section& section)
         return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    return RepeatSigns{.start = {.kind = SignKind::RepeatStart,
-                                 .beats = section.startBeatsOf(repeat.startSlot),
-                                 .index = repeat.startSlot},
-                       .end = {.kind = SignKind::RepeatEnd,
-                               .beats = section.startBeatsOf(repeat.bodyEnd()),
-                               .index = repeat.bodyEnd()}};
+    return RepeatSigns{.start = rowSignAt(section, {.kind = SignKind::RepeatStart, .slotIndex = repeat.startSlot}),
+                       .end = rowSignAt(section, {.kind = SignKind::RepeatEnd, .slotIndex = repeat.bodyEnd()})};
 }
 
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
@@ -105,6 +107,10 @@ std::vector<RowSign> signsTakingSpace(const ChordRowLayout& layout)
     {
         signs = {layout.repeatSigns->start, layout.repeatSigns->end};
     }
+    if (layout.heldSign)
+    {
+        signs.push_back(*layout.heldSign);
+    }
     return signs;
 }
 
@@ -134,6 +140,50 @@ std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float 
 {
     return findRepeatSign(layout,
                           [&layout, x, margin](const RowSign& sign) { return isInSignArea(layout, sign, x, margin); });
+}
+
+void placeSigns(ChordRowLayout& layout)
+{
+    const auto placeSign = [&layout](RowSign& sign) { sign.left = xAt(layout, sign.beats) - layout.signWidth; };
+    if (layout.repeatSigns)
+    {
+        placeSign(layout.repeatSigns->start);
+        placeSign(layout.repeatSigns->end);
+    }
+    if (layout.heldSign)
+    {
+        placeSign(*layout.heldSign);
+    }
+}
+
+ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory::Meter& songMeter,
+                                  const double gridStepBeats, const RowWidths widths, const float visibleWidth,
+                                  const std::optional<RowSign>& heldSign)
+{
+    ChordRowLayout layout;
+    layout.beatWidth = widths.beatWidth;
+    layout.signWidth = widths.signWidth;
+    layout.repeatSigns = repeatSignsOf(section);
+    layout.heldSign = heldSign;
+    placeSigns(layout);
+    for (std::size_t index = 0; index < section.slots.size(); ++index)
+    {
+        layout.blocks.push_back({.left = xAt(layout, section.startBeatsOf(index)),
+                                 .width = xOf(section.slots[index].lengthBeats, widths.beatWidth)});
+    }
+    layout.sectionEnd = xAt(layout, section.lengthBeats());
+
+    const float barAtEnd =
+        xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
+    if (!progression::isFull(section))
+    {
+        layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
+    }
+    const float contentEnd = layout.addBlockButton ? layout.addBlockButton->right() : layout.sectionEnd;
+    layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
+    layout.meter = session::sectionMeter(section, songMeter);
+    layout.gridStepBeats = gridStepBeats;
+    return layout;
 }
 
 progression::SegmentSource sideOfSignAt(const ChordRowLayout& layout, const RowSign& sign, const float x)
@@ -194,6 +244,11 @@ float signGlyphInset(const ChordRowLayout& layout, const float glyphWidth)
     return (layout.signWidth - glyphWidth) / 2;
 }
 
+SignPosition positionOf(const RowSign& sign)
+{
+    return {.kind = sign.kind, .slotIndex = sign.index};
+}
+
 float xAtIndex(const ChordRowLayout& layout, const std::size_t index)
 {
     return index < layout.blocks.size() ? layout.blocks[index].left : layout.sectionEnd;
@@ -208,34 +263,17 @@ bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter,
                               const double gridStepBeats, const RowWidths widths, const float visibleWidth)
 {
-    ChordRowLayout layout;
-    layout.beatWidth = widths.beatWidth;
-    layout.signWidth = widths.signWidth;
-    layout.repeatSigns = repeatSignsOf(section);
-    if (layout.repeatSigns)
-    {
-        const auto placeSign = [&layout](RowSign& sign) { sign.left = xAt(layout, sign.beats) - layout.signWidth; };
-        placeSign(layout.repeatSigns->start);
-        placeSign(layout.repeatSigns->end);
-    }
-    for (std::size_t index = 0; index < section.slots.size(); ++index)
-    {
-        layout.blocks.push_back({.left = xAt(layout, section.startBeatsOf(index)),
-                                 .width = xOf(section.slots[index].lengthBeats, widths.beatWidth)});
-    }
-    layout.sectionEnd = xAt(layout, section.lengthBeats());
+    return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, std::nullopt);
+}
 
-    const float barAtEnd =
-        xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
-    if (!progression::isFull(section))
-    {
-        layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
-    }
-    const float contentEnd = layout.addBlockButton ? layout.addBlockButton->right() : layout.sectionEnd;
-    layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
-    layout.meter = session::sectionMeter(section, songMeter);
-    layout.gridStepBeats = gridStepBeats;
-    return layout;
+ChordRowLayout layoutSignMove(const session::Section& section, const theory::Meter& songMeter,
+                              const double gridStepBeats, const RowWidths widths, const float visibleWidth,
+                              const SignPosition target)
+{
+    const auto signs = repeatSignsOf(section);
+    const bool signAlreadyThere = signs && std::ranges::contains(signs->both(), target, positionOf);
+    const auto heldSign = signAlreadyThere ? std::nullopt : std::optional(rowSignAt(section, target));
+    return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, heldSign);
 }
 
 double beatsAt(const ChordRowLayout& layout, const float x)
@@ -243,15 +281,14 @@ double beatsAt(const ChordRowLayout& layout, const float x)
     float signWidths = 0.0f;
     for (const auto& sign : signsTakingSpace(layout))
     {
-        if (x < sign.left)
-        {
-            break;
-        }
         if (isInSignArea(layout, sign, x))
         {
             return sign.beats;
         }
-        signWidths += layout.signWidth;
+        if (sign.left + layout.signWidth <= x)
+        {
+            signWidths += layout.signWidth;
+        }
     }
     return (x - signWidths) / layout.beatWidth;
 }

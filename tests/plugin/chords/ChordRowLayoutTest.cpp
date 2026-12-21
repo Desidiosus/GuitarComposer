@@ -45,6 +45,12 @@ ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
     return layoutChordRow(section, kCommonTime, grid, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
 }
 
+ChordRowLayout signMoveLayout(const Section& section, const SignPosition target)
+{
+    return layoutSignMove(section, kCommonTime, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible,
+                          target);
+}
+
 Section restBetweenChords()
 {
     return {.slots = {slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
@@ -964,4 +970,36 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
     CHECK(draggedSlotDropAt(layout, section, 1, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});
     CHECK_FALSE(draggedSlotDropAt(layout, section, 1, layout.blocks[1].left + kNearEdge, kMoving).has_value());
+}
+
+TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+
+    REQUIRE(layout.repeatSigns);
+    CHECK(layout.repeatSigns->end.index == 3);
+    REQUIRE(layout.heldSign);
+    CHECK(layout.heldSign->index == 4);
+    checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignWidth, kBarWidth);
+    CHECK_THAT(layout.heldSign->left, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
+    CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 3 * kSignWidth, kTolerance));
+}
+
+TEST_CASE("a start sign held at an earlier bar keeps the bars at their beats", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .slotIndex = 0});
+    const float firstBarMiddle = layout.blocks[0].left + kBarWidth / 2;
+
+    CHECK_THAT(beatsAt(layout, firstBarMiddle), WithinAbs(kCommonTimeBarBeats / 2, kTolerance));
+}
+
+TEST_CASE("a sign held over its own place leaves the layout as it is", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .slotIndex = 1});
+
+    CHECK_FALSE(layout.heldSign);
+    CHECK_THAT(layout.sectionEnd, WithinAbs(middleBarsRepeated().sectionEnd, kTolerance));
 }
