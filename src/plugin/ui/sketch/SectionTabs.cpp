@@ -24,7 +24,7 @@ const juce::String kTabHint{std::format(
     "Click to show this section's chords. {} to select several. Double-click to rename it. Right-click for more.",
     kCommandClick)};
 constexpr auto kAddHint = "Add an empty section.";
-const juce::String kFullHint{std::format("A sketch holds up to {} sections.", sketch::kMaxSections)};
+const juce::String kFullHint{std::format("A session holds up to {} sections.", sketch::kMaxSections)};
 constexpr auto kAddLabel = "+";
 constexpr std::int32_t kAddTabWidth = 40;
 constexpr std::int32_t kWheelScrollStep = 21;

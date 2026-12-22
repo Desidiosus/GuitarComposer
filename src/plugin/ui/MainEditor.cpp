@@ -78,8 +78,8 @@ void MainEditor::askToStartNewSketch()
 {
     confirm_.show(
         *this,
-        {.message = "Start a new sketch? Everything starts over, tuning and tempo included. You can't undo this.",
-         .action = "New sketch"},
+        {.message = "Start a new session? Everything starts over, tuning and tempo included. You can't undo this.",
+         .action = "New session"},
         [this] { processor_.startNewSketch(); });
 }
 

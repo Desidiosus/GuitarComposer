@@ -107,7 +107,7 @@ TopBar::TopBar(Callbacks callbacks)
     menu_.onClick = [this, newSketch = std::move(callbacks.newSketch), settings = std::move(callbacks.settings)]
     {
         auto menu = themedMenu(*this);
-        menu.addItem("New sketch", newSketch);
+        menu.addItem("New session", newSketch);
         menu.addItem("Settings", settings);
         showButtonMenu(menu_, std::move(menu));
     };
@@ -124,7 +124,7 @@ TopBar::TopBar(Callbacks callbacks)
         showFollowHost(!followHostOn_);
         changed(followHostOn_);
     };
-    setHint(menu_, {.label = kMenuLabel, .text = "Start a new sketch or open the settings."});
+    setHint(menu_, {.label = kMenuLabel, .text = "Start a new session or open the settings."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
     showHistory({});
     showPreviewSound(previewSoundOn_);
