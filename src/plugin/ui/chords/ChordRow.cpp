@@ -326,9 +326,7 @@ float ChordRow::insertButtonSize() const
 juce::Rectangle<float> ChordRow::insertButtonBoundsAt(const float x) const
 {
     const auto size = insertButtonSize();
-    const auto barLineCentre = x + kBarLineWidth / 2;
-    return juce::Rectangle(size, size)
-        .withPosition(leftInside(*this, barLineCentre, size), rulerArea().getCentreY() - size / 2);
+    return juce::Rectangle(size, size).withPosition(leftInside(*this, x, size), rulerArea().getCentreY() - size / 2);
 }
 
 ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const

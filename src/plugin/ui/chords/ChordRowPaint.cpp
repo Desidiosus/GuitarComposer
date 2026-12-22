@@ -90,6 +90,12 @@ void paintVerticalLine(const juce::Graphics& g, const PixelGrid& pixels, const j
     g.fillRect(area.withX(pixels.x(x)).withWidth(pixels.size(width)));
 }
 
+void paintVerticalLineCentredOn(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> area,
+                                const float centreX, const float width)
+{
+    paintVerticalLine(g, pixels, area, centreX - width / 2, width);
+}
+
 void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> area, const float cornerRadius,
                         const float lineWidth)
 {
@@ -323,13 +329,13 @@ void ChordRow::paintLane(juce::Graphics& g) const
     g.setColour(palette.sunken);
     g.fillRect(area);
     const auto clip = g.getClipBounds().toFloat();
-    const auto lines = linesBetween(paintedLayout(), clip.getX() - kBarLineWidth, clip.getRight());
+    const auto lines = linesBetween(paintedLayout(), clip.getX() - kBarLineWidth, clip.getRight() + kBarLineWidth / 2);
     g.setColour(palette.gridLine);
     for (const auto& line : lines)
     {
         if (!line.barNumber)
         {
-            paintVerticalLine(g, pixels, area, line.x, Metrics::kOutlineWidth);
+            paintVerticalLineCentredOn(g, pixels, area, line.x, Metrics::kOutlineWidth);
         }
     }
     paintPastEnd(g);
@@ -339,7 +345,7 @@ void ChordRow::paintLane(juce::Graphics& g) const
         if (line.barNumber && !signReplacesLineAt(paintedLayout(), line.x))
         {
             g.setColour(line.x < sectionEnd ? palette.focus : palette.pastSectionBarLine);
-            paintVerticalLine(g, pixels, area, line.x, kBarLineWidth);
+            paintVerticalLineCentredOn(g, pixels, area, line.x, kBarLineWidth);
         }
     }
     paintSectionEnd(g);
@@ -414,7 +420,7 @@ void ChordRow::paintSectionEnd(juce::Graphics& g) const
         !model_.section.slots.empty() && !signReplacesLineAt(layout, layout.sectionEnd))
     {
         g.setColour(paletteOf(*this).text);
-        paintVerticalLine(g, pixelGridOf(g, *this), laneArea(), layout.sectionEnd, kEndLineWidth);
+        paintVerticalLineCentredOn(g, pixelGridOf(g, *this), laneArea(), layout.sectionEnd, kEndLineWidth);
     }
 }
 
@@ -624,7 +630,7 @@ void ChordRow::paintInsertLine(const juce::Graphics& g, const float x, const flo
     const auto pixels = pixelGridOf(g, *this);
     const auto bottom = pixels.y(laneArea().getBottom() - kBlockInset);
     const auto lineWidth = pixels.size(width);
-    const auto left = pixels.x(x + (kBarLineWidth - lineWidth) / 2);
+    const auto left = pixels.x(x - lineWidth / 2);
     g.fillRect(juce::Rectangle(left, top, lineWidth, bottom - top));
 }
 
