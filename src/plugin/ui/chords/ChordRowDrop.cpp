@@ -23,6 +23,7 @@ namespace
 
 constexpr std::string_view kAddChordAction = "Drop it to add it";
 constexpr std::string_view kAddFileAction = "Drop it to add its chords";
+constexpr std::string_view kAddRestAction = "Click to add a bar of rest";
 
 std::string dragAction(const std::size_t count, const bool copying)
 {
@@ -58,7 +59,7 @@ ChordRow::Hover ChordRow::dropHoverAt(const float x, const IncomingDrag incoming
 
 std::optional<Hint> ChordRow::signDropHint() const
 {
-    return drag_.kind == DragKind::Move ? signDropHintForRowDrag() : signDropHintForIncomingDrag();
+    return drag_.kind == DragKind::Move ? signDropHintForRowDrag() : signHintForHover();
 }
 
 std::optional<Hint> ChordRow::signDropHintForRowDrag() const
@@ -74,16 +75,28 @@ std::optional<Hint> ChordRow::signDropHintForRowDrag() const
     return hintWith(chordsLabel(count), text);
 }
 
-std::optional<Hint> ChordRow::signDropHintForIncomingDrag() const
+std::string_view ChordRow::hoverAction() const
 {
-    const auto& insertDrop = hover_.insertDrop;
-    if (hover_.incomingDrag == IncomingDrag::None || !insertDrop)
+    switch (hover_.incomingDrag)
+    {
+    case IncomingDrag::Chord:
+        return kAddChordAction;
+    case IncomingDrag::MidiFile:
+        return kAddFileAction;
+    case IncomingDrag::None:
+        break;
+    }
+    return kAddRestAction;
+}
+
+std::optional<Hint> ChordRow::signHintForHover() const
+{
+    const auto drop = hoveredGapDrop();
+    if (!drop)
     {
         return std::nullopt;
     }
-    const auto action = hover_.incomingDrag == IncomingDrag::MidiFile ? kAddFileAction : kAddChordAction;
-    const auto text = repeatDropHint(model_.section, model_.slotTexts, *insertDrop, action, {});
-    return hintWith(kHintLabel, text);
+    return hintWith(kHintLabel, repeatDropHint(model_.section, model_.slotTexts, *drop, hoverAction(), {}));
 }
 
 std::optional<RowDrop> ChordRow::hoveredGapDrop() const

@@ -62,6 +62,11 @@ void checkSpan(const std::optional<RowSpan>& span, const float left, const float
     CHECK_THAT(span->width, WithinAbs(width, kTolerance));
 }
 
+RowDrop insertAt(const std::size_t index, const SegmentSource segmentSource = SegmentSource::NextSlot)
+{
+    return {.kind = DropKind::Insert, .index = index, .segmentSource = segmentSource};
+}
+
 std::vector<RowLine> barLines(const ChordRowLayout& layout)
 {
     std::vector<RowLine> bars;
@@ -185,7 +190,7 @@ TEST_CASE("x and beats convert both ways", "[chord-row-layout]")
 TEST_CASE("a gap is found only near a boundary between chords", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
-    CHECK(gapAt(layout, kBarWidth + 2, kHitDistance) == 1);
+    CHECK(gapAt(layout, kBarWidth + 2, kHitDistance) == insertAt(1));
     CHECK_FALSE(gapAt(layout, kBarWidth / 2, kHitDistance).has_value());
     CHECK_FALSE(gapAt(layout, 0.0f, kHitDistance).has_value());
     CHECK_FALSE(gapAt(layout, 4 * kBarWidth, kHitDistance).has_value());
@@ -303,9 +308,9 @@ TEST_CASE("the nearest boundary within hit distance takes the gap", "[chord-row-
     const auto layout = layoutOf(section);
     const float width = kBeatWidth / 4;
 
-    CHECK(gapAt(layout, 2 * width - 1, width) == 2);
-    CHECK(gapAt(layout, 3 * width - 1, 2 * width) == 3);
-    CHECK(gapAt(layout, 2 * width - 1, 2 * width) == 2);
+    CHECK(gapAt(layout, 2 * width - 1, width) == insertAt(2));
+    CHECK(gapAt(layout, 3 * width - 1, 2 * width) == insertAt(3));
+    CHECK(gapAt(layout, 2 * width - 1, 2 * width) == insertAt(2));
 }
 
 TEST_CASE("blocks and the add block button are hit away from boundaries", "[chord-row-layout]")
@@ -842,14 +847,49 @@ TEST_CASE("a drop at the section's end goes inside or after a repeat there", "[c
           RowDrop{.kind = DropKind::Insert, .index = end, .segmentSource = SegmentSource::PreviousSlot});
 }
 
+TEST_CASE("the left half of the end sign adds inside the repeat", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const auto& sign = layout.signs.back();
+
+    CHECK(gapAt(layout, sign.left + kSignWidth / 4, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, sign.left - kHitDistance, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
+}
+
+TEST_CASE("the right half of the end sign adds after the repeat", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const auto& sign = layout.signs.back();
+
+    CHECK(gapAt(layout, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(3));
+    CHECK(gapAt(layout, sign.left + kSignWidth + kHitDistance, kHitDistance) == insertAt(3));
+}
+
+TEST_CASE("the halves of the start sign add before and inside the repeat", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const auto& sign = layout.signs.front();
+
+    CHECK(gapAt(layout, sign.left + kSignWidth / 4, kHitDistance) == insertAt(1, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(1));
+}
+
+TEST_CASE("a repeat around the first chord offers both sides of its signs", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(Section{.slots = {slot("C", kCommonTimeBarBeats)}}, {.bodySlotCount = 1}));
+
+    CHECK(gapAt(layout, kSignWidth / 4, kHitDistance) == insertAt(0, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, layout.signs.back().left + kSignWidth / 4, kHitDistance) ==
+          insertAt(1, SegmentSource::PreviousSlot));
+}
+
 TEST_CASE("the insert line stands on the side of the sign a drop goes on", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
     const auto& sign = layout.signs.front();
 
-    CHECK(lineAt(layout, {.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot}).centre <
-          glyphLeft(sign));
-    CHECK(lineAt(layout, {.kind = DropKind::Insert, .index = 1}).centre > glyphRight(sign));
+    CHECK(lineAt(layout, insertAt(1, SegmentSource::PreviousSlot)).centre < glyphLeft(sign));
+    CHECK(lineAt(layout, insertAt(1)).centre > glyphRight(sign));
 }
 
 TEST_CASE("the insert line for a sign area drop stands outside the sign", "[chord-row-layout]")
@@ -865,7 +905,7 @@ TEST_CASE("the insert line for a sign area drop stands outside the sign", "[chor
 TEST_CASE("the insert line between two chords has equal gaps to both", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
-    const auto line = lineAt(layout, {.kind = DropKind::Insert, .index = 2});
+    const auto line = lineAt(layout, insertAt(2));
 
     const auto gaps = gapsAround(line, 2 * kBarWidth - kInset, 2 * kBarWidth + kInset);
 
@@ -878,8 +918,7 @@ TEST_CASE("the insert line inside the end sign keeps equal gaps", "[chord-row-la
 {
     const auto layout = middleBarsRepeated();
     const auto& sign = layout.signs.back();
-    const auto line =
-        lineAt(layout, {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot});
+    const auto line = lineAt(layout, insertAt(3, SegmentSource::PreviousSlot));
     const auto gaps = gapsAround(line, sign.left - kInset, glyphLeft(sign));
 
     CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
@@ -890,7 +929,7 @@ TEST_CASE("the insert line after the end sign keeps equal gaps", "[chord-row-lay
 {
     const auto layout = middleBarsRepeated();
     const auto& sign = layout.signs.back();
-    const auto line = lineAt(layout, {.kind = DropKind::Insert, .index = 3});
+    const auto line = lineAt(layout, insertAt(3));
     const auto gaps = gapsAround(line, glyphRight(sign), sign.left + kSignWidth + kInset);
 
     CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
@@ -900,8 +939,8 @@ TEST_CASE("the insert line after the end sign keeps equal gaps", "[chord-row-lay
 TEST_CASE("the insert line moves nothing when the gaps are wide enough", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
-    const auto line = insertLineAt(layout, {.kind = DropKind::Insert, .index = 2},
-                                   {.lineWidth = kLineWidth, .gap = kGap, .blockInset = kGap + kLineWidth});
+    const auto line =
+        insertLineAt(layout, insertAt(2), {.lineWidth = kLineWidth, .gap = kGap, .blockInset = kGap + kLineWidth});
 
     CHECK_THAT(line.leftShift, WithinAbs(0.0f, kTolerance));
     CHECK_THAT(line.rightShift, WithinAbs(0.0f, kTolerance));

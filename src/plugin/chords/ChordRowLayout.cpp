@@ -93,9 +93,9 @@ bool isReplaceDropAt(const ChordRowLayout& layout, const session::Section& secti
     return progression::isRestAt(section, slot) || isInReplaceZone(layout, layout.blocks[slot], x);
 }
 
-bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x)
+bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x, const float margin = 0.0f)
 {
-    return x >= sign.left && x < sign.left + layout.signWidth;
+    return x >= sign.left - margin && x < sign.left + layout.signWidth + margin;
 }
 
 progression::SegmentSource outsideSegmentSource(const RowSign& sign)
@@ -104,10 +104,10 @@ progression::SegmentSource outsideSegmentSource(const RowSign& sign)
                                               : progression::SegmentSource::NextSlot;
 }
 
-std::optional<std::size_t> signPositionAt(const ChordRowLayout& layout, const float x)
+std::optional<std::size_t> signPositionAt(const ChordRowLayout& layout, const float x, const float margin = 0.0f)
 {
-    const auto found =
-        std::ranges::find_if(layout.signs, [&layout, x](const RowSign& sign) { return isInSignArea(layout, sign, x); });
+    const auto found = std::ranges::find_if(layout.signs, [&layout, x, margin](const RowSign& sign)
+                                            { return isInSignArea(layout, sign, x, margin); });
     if (found == layout.signs.end())
     {
         return std::nullopt;
@@ -115,10 +115,16 @@ std::optional<std::size_t> signPositionAt(const ChordRowLayout& layout, const fl
     return static_cast<std::size_t>(found - layout.signs.begin());
 }
 
-std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
+std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x, const float margin = 0.0f)
 {
-    return signPositionAt(layout, x).transform([&layout](const std::size_t position)
-                                               { return layout.signs[position]; });
+    return signPositionAt(layout, x, margin)
+        .transform([&layout](const std::size_t position) { return layout.signs[position]; });
+}
+
+progression::SegmentSource sideOfSignAt(const ChordRowLayout& layout, const RowSign& sign, const float x)
+{
+    return x < sign.left + layout.signWidth / 2 ? progression::SegmentSource::PreviousSlot
+                                                : progression::SegmentSource::NextSlot;
 }
 
 bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop)
@@ -270,14 +276,26 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)
     return static_cast<std::size_t>(found - layout.blocks.begin());
 }
 
-std::optional<std::size_t> gapAt(const ChordRowLayout& layout, const float x, const float hitDistance)
+std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const float hitDistance)
 {
-    if (!layout.addBlockButton || layout.blocks.size() < 2)
+    if (!layout.addBlockButton)
+    {
+        return std::nullopt;
+    }
+    if (const auto sign = signWithAreaAt(layout, x, hitDistance))
+    {
+        return RowDrop{.kind = DropKind::Insert, .index = sign->index, .segmentSource = sideOfSignAt(layout, *sign, x)};
+    }
+    if (layout.blocks.size() < 2)
     {
         return std::nullopt;
     }
     const auto nearest = nearestIndex(layout, 1, layout.blocks.size(), x);
-    return distanceToIndex(layout, nearest, x) <= hitDistance ? std::optional(nearest) : std::nullopt;
+    if (distanceToIndex(layout, nearest, x) > hitDistance)
+    {
+        return std::nullopt;
+    }
+    return RowDrop{.kind = DropKind::Insert, .index = nearest};
 }
 
 std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t index)
@@ -317,11 +335,9 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
     }
     const auto index = nearestIndex(layout, 0, layout.blocks.size() + 1, x);
     const auto sign = signAt(layout, index);
-    const bool beforeSign = sign && x < sign->left;
     return {.kind = DropKind::Insert,
             .index = index,
-            .segmentSource =
-                beforeSign ? progression::SegmentSource::PreviousSlot : progression::SegmentSource::NextSlot};
+            .segmentSource = sign ? sideOfSignAt(layout, *sign, x) : progression::SegmentSource::NextSlot};
 }
 
 InsertLine insertLineAt(const ChordRowLayout& layout, const RowDrop drop, const InsertLineSizes& sizes)
@@ -392,7 +408,7 @@ RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, co
     {
         if (const auto gap = gapAt(layout, x, hitDistances.insertButton))
         {
-            return {.kind = RowHitKind::Gap, .index = *gap};
+            return {.kind = RowHitKind::Gap, .index = gap->index};
         }
         return {};
     }

@@ -24,6 +24,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -64,7 +65,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct Callbacks
     {
         std::function<void(std::size_t slot)> auditioned;
-        std::function<bool(std::size_t index)> restAdded;
+        std::function<bool(RowDrop drop)> restAdded;
         std::function<void(std::vector<std::size_t> slots)> deleted;
         std::function<void(std::vector<std::size_t> slots)> cut;
         std::function<progression::SlotRange(std::optional<std::size_t> after,
@@ -216,7 +217,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] Hover dropHoverAt(float x, IncomingDrag incomingDrag) const;
     [[nodiscard]] std::optional<Hint> signDropHint() const;
     [[nodiscard]] std::optional<Hint> signDropHintForRowDrag() const;
-    [[nodiscard]] std::optional<Hint> signDropHintForIncomingDrag() const;
+    [[nodiscard]] std::string_view hoverAction() const;
+    [[nodiscard]] std::optional<Hint> signHintForHover() const;
     [[nodiscard]] std::optional<RowDrop> hoveredGapDrop() const;
     [[nodiscard]] float signOffsetX(const RowSign& sign) const;
     [[nodiscard]] InsertLineSizes insertLineSizes() const;
@@ -234,7 +236,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void pressBlock(std::size_t slot);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
-    void selectAddedRest(std::size_t index);
+    void selectAddedRest(RowDrop drop);
     void scrollToShow(juce::Rectangle<float> area) const;
     void scrollToShowBlock(std::size_t slot) const;
     void showBlockMenu();
@@ -281,6 +283,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void paintPlayhead(juce::Graphics& g) const;
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> repeatCountBounds() const;
+    [[nodiscard]] std::optional<RowSpan> repeatCountSpanIn(const ChordRowLayout& layout) const;
     [[nodiscard]] bool isEndSign(std::size_t signPosition) const;
     void layOutRepeatCount();
 

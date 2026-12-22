@@ -336,21 +336,16 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     {
         return {};
     }
-    const auto band = areaAt(position.y);
     const RowHitDistances hitDistances{.insertButton = insertButtonSize() / 2,
                                        .edge = scaledLength(*this, Metrics::kEdgeHitDistance)};
-    const auto hit = hitAt(layout_, position.x, band, selection_.single(), hitDistances);
+    const auto hit = hitAt(layout_, position.x, areaAt(position.y), selection_.single(), hitDistances);
     if (hit.kind == RowHitKind::Sign)
     {
         return {.hit = hit, .insertDrop = std::nullopt};
     }
-    if (hit.kind == RowHitKind::Gap)
-    {
-        return {.hit = hit, .insertDrop = insertAt(hit.index)};
-    }
-    const auto showDistance = scaledLength(*this, Metrics::kInsertButtonShowDistance);
-    const auto gap = gapAt(layout_, position.x, showDistance);
-    return {.hit = hit, .insertDrop = gap ? std::optional(insertAt(*gap)) : std::nullopt};
+    const auto gapDistance = hit.kind == RowHitKind::Gap ? hitDistances.insertButton
+                                                         : scaledLength(*this, Metrics::kInsertButtonShowDistance);
+    return {.hit = hit, .insertDrop = gapAt(layout_, position.x, gapDistance)};
 }
 
 void ChordRow::refreshHover()
@@ -476,11 +471,11 @@ void ChordRow::selectAndAudition(const std::size_t slot)
     }
 }
 
-void ChordRow::selectAddedRest(const std::size_t index)
+void ChordRow::selectAddedRest(const RowDrop drop)
 {
-    if (callbacks_.restAdded(index))
+    if (callbacks_.restAdded(drop))
     {
-        select(index);
+        select(drop.index);
     }
 }
 
@@ -526,7 +521,8 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
 {
     field_.commitQuietly();
     grabKeyboardFocus();
-    const auto [kind, index] = hoverAt(event.position).hit;
+    const auto hover = hoverAt(event.position);
+    const auto [kind, index] = hover.hit;
     if (event.mods.isPopupMenu())
     {
         if (kind == RowHitKind::Block || isEdge(kind))
@@ -546,8 +542,13 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     switch (kind)
     {
     case RowHitKind::Gap:
+        if (const auto& drop = hover.insertDrop)
+        {
+            selectAddedRest(*drop);
+        }
+        return;
     case RowHitKind::AddBlockButton:
-        selectAddedRest(index);
+        selectAddedRest(insertAt(index));
         return;
     case RowHitKind::StartEdge:
     case RowHitKind::EndEdge:
@@ -916,14 +917,19 @@ std::optional<juce::Rectangle<std::int32_t>> ChordRow::repeatCountBounds() const
     {
         return std::nullopt;
     }
-    auto span = repeatCountSpan(paintedLayout(), static_cast<float>(repeatCount_.preferredWidth()),
-                                kRulerTextInset - kRepeatCountBarNumberGap);
+    auto span = repeatCountSpanIn(paintedLayout());
     if (!span)
     {
         return std::nullopt;
     }
     const auto height = scaledLength(*this, Metrics::kRepeatCountHeight);
     return juce::Rectangle(span->left, (rulerHeight() - height) / 2, span->width, height).toNearestInt();
+}
+
+std::optional<RowSpan> ChordRow::repeatCountSpanIn(const ChordRowLayout& layout) const
+{
+    return repeatCountSpan(layout, static_cast<float>(repeatCount_.preferredWidth()),
+                           kRulerTextInset - kRepeatCountBarNumberGap);
 }
 
 bool ChordRow::isEndSign(const std::size_t signPosition) const

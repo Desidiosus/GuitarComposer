@@ -194,10 +194,11 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
 {
     return {.auditioned = [this](const std::size_t slot) { audition(slot); },
             .restAdded =
-                [this](const std::size_t index)
+                [this](const RowDrop drop)
             {
-                return editSection(kAddRestStep, [this, index](session::Section& section)
-                                   { return progression::insertNoChord(section, index, state_->songMeter); });
+                return editSection(
+                    kAddRestStep, [this, drop](session::Section& section)
+                    { return progression::insertNoChord(section, drop.index, state_->songMeter, drop.segmentSource); });
             },
             .deleted =
                 [this](const std::vector<std::size_t>& slots)
