@@ -183,7 +183,7 @@ struct Metrics
     static constexpr std::int32_t kMoodWordGap = 12;
     static constexpr float kMoodPencilSize = 14.0f;
     static constexpr std::int32_t kMoodColumnWidth = 120;
-    static constexpr std::int32_t kInsertButtonShowDistance = 12;
+    static constexpr std::int32_t kInsertButtonDisplayDistance = 12;
     static constexpr std::int32_t kInsertButtonSize = 16;
     static constexpr std::int32_t kInsertLineGap = 5;
     static constexpr std::int32_t kEdgeHitDistance = 6;

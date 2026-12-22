@@ -344,7 +344,7 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
         return {.hit = hit, .insertDrop = std::nullopt};
     }
     const auto gapDistance = hit.kind == RowHitKind::Gap ? hitDistances.insertButton
-                                                         : scaledLength(*this, Metrics::kInsertButtonShowDistance);
+                                                         : scaledLength(*this, Metrics::kInsertButtonDisplayDistance);
     return {.hit = hit, .insertDrop = gapAt(layout_, position.x, gapDistance)};
 }
 
