@@ -1,0 +1,528 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/ui/chords/SectionTabs.h"
+
+#include "engine/session/Session.h"
+#include "plugin/ScrollRange.h"
+#include "plugin/midi/MidiFileImport.h"
+#include "plugin/ui/Hint.h"
+#include "plugin/ui/Text.h"
+#include "plugin/ui/Theme.h"
+#include "plugin/ui/chords/RoleColours.h"
+#include "plugin/ui/components/TabFace.h"
+
+#include <algorithm>
+#include <format>
+#include <utility>
+
+namespace guitarcomposer::plugin
+{
+
+namespace
+{
+
+const juce::String kTabHint{std::format(
+    "Click to show this section's chords. {} to select several. Double-click to rename it. Right-click for more.",
+    kCommandClick)};
+constexpr auto kAddHint = "Add an empty section.";
+const juce::String kFullHint{std::format("A session holds up to {} sections.", session::kMaxSections)};
+constexpr auto kAddLabel = "+";
+constexpr std::int32_t kAddTabWidth = 40;
+constexpr std::int32_t kWheelScrollStep = 21;
+constexpr float kClosedLineMix = 0.5f;
+
+enum class TabMenuItem : std::int32_t
+{
+    Detect = 1,
+    Rename,
+    Duplicate,
+    Clear,
+    Delete
+};
+
+std::int32_t idOf(const TabMenuItem item)
+{
+    return static_cast<std::int32_t>(item);
+}
+
+TabLook lookOf(const SectionTabsModel& model, const session::SectionId id, const bool hovered)
+{
+    if (id == model.currentSection)
+    {
+        return TabLook::Open;
+    }
+    if (std::ranges::contains(model.selectedSections, id))
+    {
+        return TabLook::Selected;
+    }
+    return hovered ? TabLook::Hovered : TabLook::Closed;
+}
+
+} // namespace
+
+SectionTabs::Strip::Strip(SectionTabs& owner) : owner_(owner)
+{
+    setHint(*this, {.label = kSectionsHintLabel, .text = kTabHint});
+}
+
+void SectionTabs::Strip::paint(juce::Graphics& g)
+{
+    for (std::size_t index = 0; index < owner_.model_.tabs.size(); ++index)
+    {
+        owner_.paintTab(g, index);
+    }
+}
+
+void SectionTabs::Strip::mouseMove(const juce::MouseEvent& event)
+{
+    owner_.setHover(owner_.idAt(event.position));
+}
+
+void SectionTabs::Strip::mouseExit(const juce::MouseEvent&)
+{
+    owner_.setHover(std::nullopt);
+}
+
+void SectionTabs::Strip::mouseDown(const juce::MouseEvent& event)
+{
+    const auto tab = owner_.tabAt(event.position);
+    pressed_ = tab ? std::optional(owner_.model_.tabs[*tab].id) : std::nullopt;
+    owner_.commitRename();
+    if (tab && event.mods.isPopupMenu())
+    {
+        owner_.showTabMenu(*tab);
+    }
+}
+
+void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
+{
+    if (const auto tab = owner_.tabAt(event.position); tab && !event.mods.isPopupMenu() && !event.mods.isCommandDown())
+    {
+        owner_.startRename(owner_.model_.tabs[*tab].id);
+    }
+}
+
+// Committing a rename on mouse down can resize the tabs, so open the tab that was pressed.
+void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
+{
+    const auto pressed = std::exchange(pressed_, std::nullopt);
+    if (!pressed || event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
+    {
+        return;
+    }
+    if (const auto& callback =
+            event.mods.isCommandDown() ? owner_.callbacks_.selectionToggled : owner_.callbacks_.opened)
+    {
+        callback(*pressed);
+    }
+}
+
+SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
+{
+    setWantsKeyboardFocus(false);
+    onClick = [this]
+    {
+        owner_.commitRename();
+        if (!owner_.full() && owner_.callbacks_.added)
+        {
+            owner_.callbacks_.added();
+        }
+    };
+}
+
+void SectionTabs::AddTab::mouseUp(const juce::MouseEvent& event)
+{
+    Button::mouseUp(event);
+    owner_.commitRename();
+}
+
+void SectionTabs::AddTab::paintButton(juce::Graphics& g, const bool highlighted, bool)
+{
+    owner_.paintAddTab(g, getLocalBounds().toFloat(), highlighted);
+}
+
+// Committing can resize the tabs, so the strip and the add button get the click first.
+bool SectionTabs::NameField::canModalEventBeSentToComponent(const Component* target)
+{
+    return target == &owner_.strip_ || target == &owner_.add_;
+}
+
+void SectionTabs::NameField::inputAttemptWhenModal()
+{
+    owner_.commitRename();
+}
+
+SectionTabs::SectionTabs(Callbacks callbacks) : callbacks_(std::move(callbacks))
+{
+    viewport_.setWantsKeyboardFocus(false);
+    viewport_.setScrollBarPosition(true, false);
+    viewport_.setSingleStepSizes(kWheelScrollStep, kWheelScrollStep);
+    viewport_.setViewedComponent(&strip_, false);
+    addAndMakeVisible(viewport_);
+    addAndMakeVisible(add_);
+
+    nameField_.setMultiLine(false);
+    centreTextVertically(nameField_, juce::Justification::centred);
+    nameField_.setInputRestrictions(session::kMaxSectionNameLength);
+    nameField_.setSelectAllWhenFocused(true);
+    nameField_.onReturnKey = [this] { commitRename(); };
+    nameField_.onEscapeKey = [this] { endRename(); };
+    nameField_.onFocusLost = [this] { commitRename(); };
+    strip_.addChildComponent(nameField_);
+}
+
+void SectionTabs::showTabMenu(const std::size_t index)
+{
+    const bool onlyTab = model_.tabs.size() == 1;
+    auto menu = themedMenu(*this);
+    menu.addItem(idOf(TabMenuItem::Detect), "Detect scale from this section", model_.tabs[index].hasChords);
+    menu.addSeparator();
+    menu.addItem(idOf(TabMenuItem::Rename), "Rename");
+    menu.addItem(idOf(TabMenuItem::Duplicate), "Duplicate", !full());
+    menu.addItem(idOf(TabMenuItem::Clear), "Clear", !model_.tabs[index].cleared);
+    menu.addSeparator();
+    menu.addItem(idOf(TabMenuItem::Delete), "Delete", !onlyTab);
+    const auto area = strip_.localAreaToGlobal(tabBounds(index)).toNearestInt();
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&strip_).withTargetScreenArea(area),
+                       [safe = SafePointer(this), id = model_.tabs[index].id](const std::int32_t chosen)
+                       {
+                           if (safe == nullptr || !safe->indexOf(id))
+                           {
+                               return;
+                           }
+                           const auto& callbacks = safe->callbacks_;
+                           switch (static_cast<TabMenuItem>(chosen))
+                           {
+                           case TabMenuItem::Detect:
+                               callbacks.detectAsked(id);
+                               break;
+                           case TabMenuItem::Rename:
+                               safe->startRename(id);
+                               break;
+                           case TabMenuItem::Duplicate:
+                               callbacks.duplicated(id);
+                               break;
+                           case TabMenuItem::Clear:
+                               callbacks.clearAsked(id);
+                               break;
+                           case TabMenuItem::Delete:
+                               callbacks.deleteAsked(id);
+                               break;
+                           default:
+                               break;
+                           }
+                       });
+}
+
+void SectionTabs::startRename(const session::SectionId id)
+{
+    const auto index = indexOf(id);
+    if (!index)
+    {
+        return;
+    }
+    renaming_ = id;
+    nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
+    relayout();
+    scrollToShow(*index);
+    strip_.repaint();
+    nameField_.setVisible(true);
+    nameField_.enterModalState();
+    nameField_.selectAll();
+}
+
+std::optional<session::SectionId> SectionTabs::endRename()
+{
+    const auto id = std::exchange(renaming_, std::nullopt);
+    if (id)
+    {
+        nameField_.exitModalState();
+        nameField_.setVisible(false);
+        relayout();
+        strip_.repaint();
+    }
+    return id;
+}
+
+void SectionTabs::commitRename()
+{
+    if (const auto id = endRename(); id && callbacks_.renamed)
+    {
+        callbacks_.renamed(*id, nameField_.getText().toStdString());
+    }
+}
+
+void SectionTabs::setModel(SectionTabsModel model)
+{
+    if (model == model_)
+    {
+        return;
+    }
+    const bool countChanged = model.tabs.size() != model_.tabs.size();
+    const bool opened = model.currentSection != model_.currentSection || countChanged;
+    model_ = std::move(model);
+    if (renaming_ && !indexOf(*renaming_))
+    {
+        endRename();
+    }
+    setHint(add_, {.label = kSectionsHintLabel, .text = full() ? kFullHint : juce::String(kAddHint)});
+    add_.setMouseCursor(full() ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
+    relayout();
+    hovered_ = strip_.isMouseOver() ? idAt(strip_.getMouseXYRelative().toFloat()) : std::nullopt;
+    showHoverHint();
+    if (const auto currentIndex = indexOf(model_.currentSection); currentIndex && opened)
+    {
+        scrollToShow(*currentIndex);
+    }
+    strip_.repaint();
+    add_.repaint();
+}
+
+float SectionTabs::tabHeight() const
+{
+    return scaledLength(*this, Metrics::kSectionTabHeight);
+}
+
+float SectionTabs::roleLineAreaHeight() const
+{
+    return scaledLength(*this, Metrics::kScrollBarThickness);
+}
+
+float SectionTabs::roleLineHeight() const
+{
+    return scaledLength(*this, Metrics::kSectionTabLineHeight);
+}
+
+bool SectionTabs::full() const
+{
+    return model_.tabs.size() >= session::kMaxSections;
+}
+
+std::int32_t SectionTabs::preferredHeight() const
+{
+    return juce::roundToInt(roleLineAreaHeight() + tabHeight());
+}
+
+std::int32_t SectionTabs::spaceAboveTabs() const
+{
+    return juce::roundToInt(roleLineAreaHeight());
+}
+
+void SectionTabs::lookAndFeelChanged()
+{
+    relayout();
+}
+
+void SectionTabs::resized()
+{
+    relayout();
+}
+
+void SectionTabs::relayout()
+{
+    const auto font = boldFont(*this);
+    const auto inset = static_cast<float>(2 * scaledToFont(*this, Metrics::kTextInset));
+    const auto minWidth = scaledLength(*this, Metrics::kSectionTabMinWidth);
+    const auto maxWidth = scaledLength(*this, Metrics::kSectionTabMaxWidth);
+    const auto fieldMinWidth = scaledLength(*this, Metrics::kTabNameFieldMinWidth);
+    const auto fieldInset = scaledLength(*this, Metrics::kTabNameFieldInset);
+    std::vector<float> widths;
+    for (const auto& tab : model_.tabs)
+    {
+        const auto width =
+            std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth);
+        widths.push_back(renaming_ == tab.id ? renamedTabWidth(width, fieldMinWidth, fieldInset) : width);
+    }
+    const auto addWidth = scaledLength(*this, kAddTabWidth);
+    const auto gap = scaledLength(*this, Metrics::kSectionTabGap);
+    layout_ = layoutTabRow(widths, addWidth, gap, static_cast<float>(getWidth()));
+
+    const auto band = roleLineAreaHeight();
+    const auto height = tabHeight();
+    viewport_.setScrollBarThickness(juce::roundToInt(band));
+    viewport_.setBounds(
+        juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + static_cast<float>(Metrics::kOpenTabOverlap))
+            .toNearestInt());
+    add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
+    strip_.setSize(juce::roundToInt(layout_.stripWidth),
+                   juce::roundToInt(height + static_cast<float>(Metrics::kOpenTabOverlap)));
+    placeNameField();
+}
+
+void SectionTabs::placeNameField()
+{
+    const auto index = renaming_ ? indexOf(*renaming_) : std::nullopt;
+    if (!index)
+    {
+        return;
+    }
+    const auto inset = scaledLength(*this, Metrics::kTabNameFieldInset);
+    const auto height = scaledLength(*this, Metrics::kTabNameFieldHeight);
+    nameField_.applyFontToAllText(boldFont(*this));
+    nameField_.setBounds(tabBounds(*index)
+                             .withTrimmedTop(roleLineHeight() + inset)
+                             .reduced(inset, 0.0f)
+                             .withHeight(height)
+                             .toNearestInt());
+}
+
+void SectionTabs::scrollToShow(const std::size_t index)
+{
+    if (index >= layout_.tabLefts.size())
+    {
+        return;
+    }
+    const auto tab = tabBounds(index);
+    const auto left = scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), layout_.viewWidth,
+                                     {.left = tab.getX(), .right = tab.getRight()});
+    viewport_.setViewPosition(juce::roundToInt(left), 0);
+}
+
+juce::Rectangle<float> SectionTabs::tabBounds(const std::size_t index) const
+{
+    return {layout_.tabLefts[index], 0.0f, layout_.tabWidths[index], tabHeight()};
+}
+
+std::optional<std::size_t> SectionTabs::indexOf(const session::SectionId id) const
+{
+    const auto found = std::ranges::find(model_.tabs, id, &SectionTab::id);
+    if (found == model_.tabs.end())
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(found - model_.tabs.begin());
+}
+
+std::optional<std::size_t> SectionTabs::tabAt(const juce::Point<float> position) const
+{
+    for (std::size_t index = 0; index < layout_.tabLefts.size(); ++index)
+    {
+        if (tabBounds(index).contains(position))
+        {
+            return index;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<session::SectionId> SectionTabs::idAt(const juce::Point<float> position) const
+{
+    if (const auto index = tabAt(position))
+    {
+        return model_.tabs[*index].id;
+    }
+    return std::nullopt;
+}
+
+void SectionTabs::setHover(const std::optional<session::SectionId> id)
+{
+    if (id == hovered_)
+    {
+        return;
+    }
+    repaintTab(std::exchange(hovered_, id));
+    repaintTab(hovered_);
+    showHoverHint();
+}
+
+void SectionTabs::repaintTab(const std::optional<session::SectionId> id)
+{
+    if (const auto index = id ? indexOf(*id) : std::nullopt)
+    {
+        strip_.repaint(tabBounds(*index).getSmallestIntegerContainer());
+    }
+}
+
+void SectionTabs::showHoverHint()
+{
+    const auto index = hovered_ ? indexOf(*hovered_) : std::nullopt;
+    const auto label = index ? juce::String(model_.tabs[*index].name) : juce::String(kSectionsHintLabel);
+    setHint(strip_, {.label = label, .text = kTabHint});
+}
+
+bool SectionTabs::isInterestedInFileDrag(const juce::StringArray& files)
+{
+    return firstMidiFile(files).has_value();
+}
+
+void SectionTabs::setFileHovering(const bool hovering)
+{
+    fileHovering_ = hovering;
+    add_.repaint();
+}
+
+void SectionTabs::fileDragEnter(const juce::StringArray&, const std::int32_t, const std::int32_t)
+{
+    setFileHovering(true);
+}
+
+void SectionTabs::fileDragExit(const juce::StringArray&)
+{
+    setFileHovering(false);
+}
+
+void SectionTabs::filesDropped(const juce::StringArray& files, const std::int32_t, const std::int32_t)
+{
+    setFileHovering(false);
+    if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
+    {
+        callbacks_.fileDropped(*midi);
+    }
+}
+
+void SectionTabs::paintTab(juce::Graphics& g, const std::size_t index) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto& tab = model_.tabs[index];
+    const auto look = lookOf(model_, tab.id, hovered_ == tab.id);
+    const bool open = look == TabLook::Open;
+    const auto pixels = pixelGridOf(g, strip_);
+    const auto area = snappedToPixels(pixels, tabShapeArea(tabBounds(index), look));
+    const auto fill = tabFill(palette, look);
+    const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
+    paintTabFace(g, palette, area, look, lineWidth);
+
+    const auto role = roleColour(palette, tab.role);
+    const auto lineHeight = pixels.size(roleLineHeight());
+    {
+        const juce::Graphics::ScopedSaveState state(g);
+        g.reduceClipRegion(topRoundedTab(area.reduced(open ? 0.0f : lineWidth, 0.0f)));
+        g.setColour(open || look == TabLook::Hovered ? role : role.interpolatedWith(fill, kClosedLineMix));
+        g.fillRect(area.withTrimmedTop(look == TabLook::Selected ? lineWidth : 0.0f).withHeight(lineHeight));
+    }
+
+    if (renaming_ != tab.id)
+    {
+        const auto inset = scaledLength(*this, Metrics::kTextInset);
+        paintTabName(g, *this, juce::String(tab.name), area.withTrimmedTop(lineHeight).reduced(inset, 0.0f), look);
+    }
+}
+
+void SectionTabs::paintAddTab(juce::Graphics& g, const juce::Rectangle<float> area, const bool highlighted) const
+{
+    const auto pixels = pixelGridOf(g, add_);
+    const auto tab = snappedToPixels(pixels, area.withTrimmedBottom(Metrics::kOutlineWidth));
+    if (fileHovering_ && full())
+    {
+        paintBlockedAddTab(g, tab, pixels);
+        return;
+    }
+    const auto& palette = paletteOf(*this);
+    const auto lineWidth = pixels.size(fileHovering_ ? Metrics::kDropLineWidth : Metrics::kOutlineWidth);
+    const bool bright = (highlighted || fileHovering_) && !full();
+    g.setColour(enabledColour(bright ? palette.text : palette.tabLine, !full()));
+    strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
+    g.setColour(enabledColour(bright ? palette.text : palette.secondaryText, !full()));
+    g.setFont(boldFont(*this));
+    g.drawText(kAddLabel, tab, juce::Justification::centred);
+}
+
+void SectionTabs::paintBlockedAddTab(juce::Graphics& g, const juce::Rectangle<float> tab, const PixelGrid& pixels) const
+{
+    const auto lineWidth = pixels.size(Metrics::kOutlineWidth);
+    g.setColour(paletteOf(*this).errorRed);
+    strokeDashed(g, topRoundedEdge(tabOutlineArea(tab, lineWidth)), lineWidth);
+    const auto side = iconSideFor(*this, Metrics::kTabNotAllowedIconSize);
+    fillIcon(g, notAllowedIcon(), tab.withSizeKeepingCentre(side, side));
+}
+
+} // namespace guitarcomposer::plugin

@@ -118,9 +118,9 @@ std::int64_t samplesIn(const std::int32_t blocks)
     return std::int64_t{blocks} * kBlockSize;
 }
 
-struct Session
+struct Playback
 {
-    Session() { player.prepare(kSampleRate); }
+    Playback() { player.prepare(kSampleRate); }
 
     std::vector<Event> run(const std::int32_t blocks)
     {
@@ -170,106 +170,106 @@ template <> struct Catch::StringMaker<Event>
 
 TEST_CASE("play runs the section once and releases every note", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
 
-    const auto events = session.run(blocksFor(2.5));
+    const auto events = playback.run(blocksFor(2.5));
 
     CHECK(events == concat({ons(0, kC), offs(kOneSecond, kC), ons(kOneSecond, kG), offs(kTwoSeconds, kG)}));
-    CHECK_FALSE(session.player.playing());
+    CHECK_FALSE(playback.player.playing());
 }
 
 TEST_CASE("looping restarts the first chord after the last one ends", "[section-player]")
 {
-    Session session;
-    session.loop = true;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
 
-    const auto events = session.run(blocksFor(2.5));
+    const auto events = playback.run(blocksFor(2.5));
 
     CHECK(eventsAt(events, kTwoSeconds) == concat({offs(kTwoSeconds, kG), ons(kTwoSeconds, kC)}));
     CHECK(soundingAfter(events) == kC);
-    CHECK(session.player.playing());
+    CHECK(playback.player.playing());
 }
 
 TEST_CASE("starting mid-chord chases the chord", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.dawPpq = 1.0;
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.dawPpq = 1.0;
 
-    CHECK(session.run(1) == ons(0, kC));
-    CHECK(session.player.playing());
+    CHECK(playback.run(1) == ons(0, kC));
+    CHECK(playback.player.playing());
 }
 
 TEST_CASE("a jump releases sounding notes and chases the new spot", "[section-player]")
 {
-    Session session;
-    session.loop = true;
-    session.player.publish(twoChordSection());
-    session.dawPpq = 0.0;
-    session.run(blocksFor(1.5));
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(twoChordSection());
+    playback.dawPpq = 0.0;
+    playback.run(blocksFor(1.5));
 
-    session.dawPpq = 7.0;
+    playback.dawPpq = 7.0;
 
-    CHECK(session.run(1) == concat({offs(0, kG), ons(0, kC)}));
+    CHECK(playback.run(1) == concat({offs(0, kG), ons(0, kC)}));
 }
 
 TEST_CASE("a jump into the chord that is sounding keeps it ringing", "[section-player]")
 {
-    Session session;
-    session.loop = true;
-    session.player.publish(twoChordSection());
-    session.dawPpq = 0.0;
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(twoChordSection());
+    playback.dawPpq = 0.0;
+    playback.run(blocksFor(0.5));
 
-    session.dawPpq = 7.0;
+    playback.dawPpq = 7.0;
 
-    CHECK(session.run(1).empty());
-    CHECK(session.player.playing());
+    CHECK(playback.run(1).empty());
+    CHECK(playback.player.playing());
 }
 
 TEST_CASE("the DAW taking over keeps the chord that is sounding", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
+    playback.run(blocksFor(0.5));
 
-    session.dawPpq = 0.0;
-    const auto events = session.run(blocksFor(1.5));
+    playback.dawPpq = 0.0;
+    const auto events = playback.run(blocksFor(1.5));
 
     CHECK(events == concat({offs(kOneSecond, kC), ons(kOneSecond, kG)}));
 }
 
 TEST_CASE("an edit keeps notes that still sound", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
+    playback.run(blocksFor(0.5));
 
     auto edited = twoChordSection();
     edited.chords.front().notes = kC7;
-    session.player.publish(edited);
+    playback.player.publish(edited);
 
-    CHECK(session.run(1) == ons(0, noteSet({70})));
+    CHECK(playback.run(1) == ons(0, noteSet({70})));
 }
 
 TEST_CASE("an edit releases notes that no longer sound", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
+    playback.run(blocksFor(0.5));
 
     auto edited = twoChordSection();
     edited.chords.erase(edited.chords.begin());
-    session.player.publish(edited);
+    playback.player.publish(edited);
 
-    CHECK(session.run(1) == offs(0, kC));
+    CHECK(playback.run(1) == offs(0, kC));
 }
 
 TEST_CASE("a shortened looping section wraps into its new length", "[section-player]")
@@ -277,14 +277,14 @@ TEST_CASE("a shortened looping section wraps into its new length", "[section-pla
     const std::int32_t playedBlocks = blocksFor(3.0);
     const std::int64_t nextLoopSample = 2 * kTwoSeconds - samplesIn(playedBlocks);
 
-    Session session;
-    session.loop = true;
-    session.player.publish(fourChordSection());
-    session.player.requestPlay();
-    auto events = session.run(playedBlocks);
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(fourChordSection());
+    playback.player.requestPlay();
+    auto events = playback.run(playedBlocks);
 
-    session.player.publish(twoChordSection());
-    const auto afterEdit = session.run(blocksFor(1.5));
+    playback.player.publish(twoChordSection());
+    const auto afterEdit = playback.run(blocksFor(1.5));
 
     CHECK(afterEdit == concat({offs(0, kF), ons(0, kG), offs(nextLoopSample, kG), ons(nextLoopSample, kC)}));
     events.insert(events.end(), afterEdit.begin(), afterEdit.end());
@@ -293,56 +293,56 @@ TEST_CASE("a shortened looping section wraps into its new length", "[section-pla
 
 TEST_CASE("stop releases every sounding note", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
+    playback.run(blocksFor(0.5));
 
-    session.player.requestStop();
+    playback.player.requestStop();
 
-    CHECK(session.run(1) == offs(0, kC));
-    CHECK_FALSE(session.player.playing());
+    CHECK(playback.run(1) == offs(0, kC));
+    CHECK_FALSE(playback.player.playing());
 }
 
 TEST_CASE("turning the loop on after an ended pass sounds the chord", "[section-player]")
 {
-    Session session;
-    session.player.publish(oneChordSection());
-    session.dawPpq = 0.0;
-    session.run(blocksFor(2.5));
+    Playback playback;
+    playback.player.publish(oneChordSection());
+    playback.dawPpq = 0.0;
+    playback.run(blocksFor(2.5));
 
-    session.loop = true;
+    playback.loop = true;
 
-    CHECK(session.run(1) == ons(0, kC));
-    CHECK(session.player.playing());
+    CHECK(playback.run(1) == ons(0, kC));
+    CHECK(playback.player.playing());
 }
 
 TEST_CASE("lengthening an ended pass strikes the new chord once", "[section-player]")
 {
-    Session session;
-    session.player.publish(oneChordSection());
-    session.dawPpq = 0.0;
-    session.run(blocksFor(2.5));
+    Playback playback;
+    playback.player.publish(oneChordSection());
+    playback.dawPpq = 0.0;
+    playback.run(blocksFor(2.5));
 
     auto lengthened = oneChordSection();
     lengthened.chords.push_back({.startBeats = 4.0, .endBeats = 8.0, .notes = kG});
     lengthened.lengthBeats = 8.0;
-    session.player.publish(lengthened);
+    playback.player.publish(lengthened);
 
-    CHECK(session.run(1) == ons(0, kG));
+    CHECK(playback.run(1) == ons(0, kG));
 }
 
 TEST_CASE("the DAW stopping releases every sounding note", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    session.dawPpq = 0.0;
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.dawPpq = 0.0;
+    playback.run(blocksFor(0.5));
 
-    session.dawPpq.reset();
+    playback.dawPpq.reset();
 
-    CHECK(session.run(1) == offs(0, kC));
-    CHECK_FALSE(session.player.playing());
+    CHECK(playback.run(1) == offs(0, kC));
+    CHECK_FALSE(playback.player.playing());
 }
 
 TEST_CASE("a loop shorter than the block repeats inside the block", "[section-player]")
@@ -352,12 +352,12 @@ TEST_CASE("a loop shorter than the block repeats inside the block", "[section-pl
         .chords = {{.startBeats = 0.0, .endBeats = kBlockBeats * kTinyBlockFraction, .notes = kC}},
         .lengthBeats = kBlockBeats * kTinyBlockFraction};
 
-    Session session;
-    session.loop = true;
-    session.player.publish(tiny);
-    session.player.requestPlay();
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(tiny);
+    playback.player.requestPlay();
 
-    const auto events = session.run(1);
+    const auto events = playback.run(1);
 
     const auto passStart = [](const std::int32_t pass) { return std::lround(pass * kTinyBlockFraction * kBlockSize); };
     CHECK(events == concat({ons(0, kC), offs(passStart(1), kC), ons(passStart(1), kC), offs(passStart(2), kC),
@@ -370,19 +370,19 @@ TEST_CASE("turning the loop off right after a wrap finishes the pass", "[section
     const std::int64_t chordChangeSample = kTwoSeconds + kOneSecond - samplesIn(loopedBlocks);
     const std::int64_t passEndSample = chordChangeSample + kOneSecond;
 
-    Session session;
-    session.loop = true;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
-    auto events = session.run(loopedBlocks);
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
+    auto events = playback.run(loopedBlocks);
 
-    session.loop = false;
-    const auto afterLoopOff = session.run(blocksFor(2.5));
+    playback.loop = false;
+    const auto afterLoopOff = playback.run(blocksFor(2.5));
 
     CHECK(afterLoopOff == concat({offs(chordChangeSample, kC), ons(chordChangeSample, kG), offs(passEndSample, kG)}));
     events.insert(events.end(), afterLoopOff.begin(), afterLoopOff.end());
     CHECK(soundingAfter(events).none());
-    CHECK_FALSE(session.player.playing());
+    CHECK_FALSE(playback.player.playing());
 }
 
 TEST_CASE("a chase just before the end still starts the next pass", "[section-player]")
@@ -396,42 +396,42 @@ TEST_CASE("a chase just before the end still starts the next pass", "[section-pl
         .lengthBeats = kSectionBeats};
     const std::int64_t wrapSample = std::lround(kBlockSize * kBlockFractionBeforeEnd);
 
-    Session session;
-    session.loop = true;
-    session.player.publish(endsOnSameChord);
-    session.player.requestPlay();
-    session.run(blocksFor(0.5));
+    Playback playback;
+    playback.loop = true;
+    playback.player.publish(endsOnSameChord);
+    playback.player.requestPlay();
+    playback.run(blocksFor(0.5));
 
-    session.dawPpq = kSectionBeats - kLastChordBeats;
+    playback.dawPpq = kSectionBeats - kLastChordBeats;
 
-    CHECK(session.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
+    CHECK(playback.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
 }
 
 TEST_CASE("the playing beat follows playback", "[section-player]")
 {
     constexpr double kBeatsPerSecond = kBpm / kSecondsPerMinute;
     const std::int32_t blocks = blocksFor(1.0);
-    Session session;
-    session.player.publish(twoChordSection());
-    session.player.requestPlay();
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    playback.player.requestPlay();
 
-    session.run(blocks);
+    playback.run(blocks);
 
-    REQUIRE(session.player.playingBeat());
-    CHECK_THAT(*session.player.playingBeat(),
+    REQUIRE(playback.player.playingBeat());
+    CHECK_THAT(*playback.player.playingBeat(),
                WithinAbs(static_cast<double>(samplesIn(blocks)) / kSampleRate * kBeatsPerSecond, kTolerance));
 }
 
 TEST_CASE("a stopped player has no playing beat", "[section-player]")
 {
-    Session session;
-    session.player.publish(twoChordSection());
-    CHECK_FALSE(session.player.playingBeat());
+    Playback playback;
+    playback.player.publish(twoChordSection());
+    CHECK_FALSE(playback.player.playingBeat());
 
-    session.player.requestPlay();
-    session.run(1);
-    session.player.requestStop();
-    session.run(1);
+    playback.player.requestPlay();
+    playback.run(1);
+    playback.player.requestStop();
+    playback.run(1);
 
-    CHECK_FALSE(session.player.playingBeat());
+    CHECK_FALSE(playback.player.playingBeat());
 }

@@ -2,7 +2,7 @@
 #pragma once
 
 #include "plugin/PluginProcessor.h"
-#include "plugin/ui/SketchView.h"
+#include "plugin/ui/ChordsView.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/StatusBar.h"
@@ -53,7 +53,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     [[nodiscard]] WindowSize displaySize() const;
     [[nodiscard]] WindowSize minimumSize() const;
     [[nodiscard]] WindowSize fittedSize(WindowSize wanted) const;
-    void askToStartNewSketch();
+    void askToStartNewSession();
     void showHistory();
     void showTransport();
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
@@ -74,18 +74,18 @@ class MainEditor final : public juce::AudioProcessorEditor,
     bool resizingForSettings_ = false;
     WindowSize openingSize_;
     bool opened_ = false;
-    TopBar topBar_{{.newSketch = [this] { askToStartNewSketch(); },
+    TopBar topBar_{{.newSession = [this] { askToStartNewSession(); },
                     .settings = [this] { settingsPopup_.open(); },
                     .viewChosen = [this](const std::int32_t index) { showView(index); },
-                    .undo = [this] { sketchView_.undo(); },
-                    .redo = [this] { sketchView_.redo(); },
+                    .undo = [this] { chordsView_.undo(); },
+                    .redo = [this] { chordsView_.redo(); },
                     .previewSoundChanged = [this](const bool on) { processor_.setPreviewSoundEnabled(on); },
                     .panic = [this] { processor_.panic(); },
                     .followHostChanged = [this](const bool follow) { processor_.setFollowHost(follow); },
                     .tempoTyped = [this](const double bpm) { processor_.setInternalTempo(bpm); },
                     .signatureTyped = [this](const theory::TimeSignature& signature)
                     { processor_.setInternalSignature(signature); }}};
-    SketchView sketchView_{processor_};
+    ChordsView chordsView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB
     LabView labView_{processor_};

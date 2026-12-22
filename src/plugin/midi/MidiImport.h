@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/guitar/shapes/ShapeGenerator.h"
-#include "engine/sketch/Section.h"
+#include "engine/session/Section.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/time/Meter.h"
@@ -19,7 +19,7 @@ namespace guitarcomposer::plugin
 
 struct ImportedSlots
 {
-    std::vector<sketch::ChordSlot> slots;
+    std::vector<session::ChordSlot> slots;
     std::size_t leftOut = 0;
     theory::Meter meter;
 };

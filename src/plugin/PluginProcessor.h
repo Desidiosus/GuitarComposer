@@ -12,11 +12,11 @@
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/SectionTransport.h"
 #include "plugin/audio/Tempo.h"
+#include "plugin/chords/Project.h"
+#include "plugin/chords/ScaleChordType.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
-#include "plugin/sketch/ProjectSession.h"
-#include "plugin/sketch/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 
@@ -87,15 +87,15 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setPreviewSoundEnabled(bool enabled);
 
     /// Saved with the project, so the current section survives closing the window. Switching tabs is not an undo step.
-    sketch::SectionId currentSectionId() const;
-    void setOpenSection(sketch::SectionId id);
+    session::SectionId currentSectionId() const;
+    void setOpenSection(session::SectionId id);
     /// Saved with the project. Switching chord types is not an undo step.
     ScaleChordType scaleChordType() const;
     void setScaleChordType(ScaleChordType chordType);
     /// Empty means every section. The list can name deleted sections.
     /// Saved with the project. Changing it is not an undo step.
-    std::vector<sketch::SectionId> scaleRankingSections() const;
-    void setScaleRankingSections(const std::vector<sketch::SectionId>& sections);
+    std::vector<session::SectionId> scaleRankingSections() const;
+    void setScaleRankingSections(const std::vector<session::SectionId>& sections);
     void playSection() { sectionPlayer_.requestPlay(); }
     void stopSection() { sectionPlayer_.requestStop(); }
     bool sectionPlaying() const { return sectionPlayer_.playing(); }
@@ -108,16 +108,16 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setFollowHost(bool follow);
     void setInternalTempo(double bpm);
     void setInternalSignature(const theory::TimeSignature& signature);
-    std::shared_ptr<const sketch::Sketch> sketch() const;
+    std::shared_ptr<const session::Session> session() const;
     /// Returns the result of \p change, or a default value when a project load cancelled the transaction first.
-    template <typename Change> auto editSketch(std::string_view stepName, Change&& change);
-    void beginSketchTransaction(std::string_view stepName);
-    void endSketchTransaction();
+    template <typename Change> auto editSession(std::string_view stepName, Change&& change);
+    void beginSessionTransaction(std::string_view stepName);
+    void endSessionTransaction();
     void undo();
     void redo();
-    sketch::StepNames stepNames() const;
+    session::StepNames stepNames() const;
     /// Resets the whole project and clears the undo history.
-    void startNewSketch();
+    void startNewSession();
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
@@ -142,8 +142,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void markProjectChanged();
     /// Every change message must go through this or notifyListenersNow(), or changeCount() misses it.
     void notifyListeners();
-    void editSketchWith(std::string_view stepName, const std::function<void(sketch::Sketch&)>& change);
-    void changeSession(const std::function<bool(ProjectSession&)>& change);
+    void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
+    void changeProject(const std::function<bool(Project&)>& change);
     void collectGarbage();
     void checkSongMeter();
     HostTransport readHostPosition();
@@ -179,9 +179,9 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
-    ProjectSession session_;
+    Project project_;
     ScaleChordType scaleChordType_{};
-    std::vector<sketch::SectionId> scaleRankingSections_;
+    std::vector<session::SectionId> scaleRankingSections_;
     std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
@@ -197,17 +197,17 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };
 
-template <typename Change> auto GuitarComposerProcessor::editSketch(const std::string_view stepName, Change&& change)
+template <typename Change> auto GuitarComposerProcessor::editSession(const std::string_view stepName, Change&& change)
 {
-    using Result = std::invoke_result_t<Change&, sketch::Sketch&>;
+    using Result = std::invoke_result_t<Change&, session::Session&>;
     if constexpr (std::is_void_v<Result>)
     {
-        editSketchWith(stepName, change);
+        editSessionWith(stepName, change);
     }
     else
     {
         Result result{};
-        editSketchWith(stepName, [&change, &result](sketch::Sketch& sketch) { result = change(sketch); });
+        editSessionWith(stepName, [&change, &result](session::Session& session) { result = change(session); });
         return result;
     }
 }

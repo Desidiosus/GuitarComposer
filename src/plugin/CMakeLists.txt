@@ -74,7 +74,7 @@ target_sources(GuitarComposer PRIVATE
     audio/SectionTransport.cpp
     audio/SoundingNotes.cpp
     state/PluginState.cpp
-    state/SketchState.cpp
+    state/SessionState.cpp
     state/InstrumentState.cpp
     settings/UserSettings.cpp
     settings/UserSettingsFile.cpp
@@ -82,22 +82,22 @@ target_sources(GuitarComposer PRIVATE
     settings/WindowSizing.cpp
     guitar/FretboardLayout.cpp
     guitar/FretboardNotes.cpp
-    sketch/ChordText.cpp
-    sketch/ChordSelection.cpp
-    sketch/RepeatHint.cpp
-    sketch/ChordPlacement.cpp
-    sketch/ScaleChips.cpp
-    sketch/Suggestions.cpp
-    sketch/ScaleChordType.cpp
-    sketch/ScaleFit.cpp
-    sketch/ChordRowLayout.cpp
-    sketch/ChordBlockFit.cpp
-    sketch/TabRowLayout.cpp
-    sketch/ChipRowLayout.cpp
-    sketch/ProjectSession.cpp
-    sketch/SectionSelection.cpp
-    sketch/ScaleText.cpp
-    sketch/ScaleRows.cpp
+    chords/ChordText.cpp
+    chords/ChordSelection.cpp
+    chords/RepeatHint.cpp
+    chords/ChordPlacement.cpp
+    chords/ScaleChips.cpp
+    chords/Suggestions.cpp
+    chords/ScaleChordType.cpp
+    chords/ScaleFit.cpp
+    chords/ChordRowLayout.cpp
+    chords/ChordBlockFit.cpp
+    chords/TabRowLayout.cpp
+    chords/ChipRowLayout.cpp
+    chords/Project.cpp
+    chords/SectionSelection.cpp
+    chords/ScaleText.cpp
+    chords/ScaleRows.cpp
     EmbeddedData.cpp
     PluginProcessor.cpp
     ui/LookAndFeel.cpp
@@ -138,28 +138,28 @@ target_sources(GuitarComposer PRIVATE
     ui/fretboard/TuningAndCapo.cpp
     ui/fretboard/NoteNameGlyphs.cpp
     ui/fretboard/FretboardView.cpp
-    ui/sketch/ChordColours.cpp
-    ui/sketch/ChordField.cpp
-    ui/sketch/ChordRow.cpp
-    ui/sketch/ChordRowCommands.cpp
-    ui/sketch/ChordRowDrop.cpp
-    ui/sketch/ChordRowPaint.cpp
-    ui/sketch/SectionTabs.cpp
-    ui/sketch/SectionEditor.cpp
-    ui/sketch/SectionDragButton.cpp
-    ui/sketch/PlaybackButtons.cpp
-    ui/sketch/ChordCards.cpp
-    ui/sketch/NextChordPopup.cpp
-    ui/sketch/ChordIdeas.cpp
-    ui/sketch/ScaleBar.cpp
-    ui/sketch/ScalesPanel.cpp
-    ui/sketch/ScaleChoices.cpp
+    ui/chords/ChordColours.cpp
+    ui/chords/ChordField.cpp
+    ui/chords/ChordRow.cpp
+    ui/chords/ChordRowCommands.cpp
+    ui/chords/ChordRowDrop.cpp
+    ui/chords/ChordRowPaint.cpp
+    ui/chords/SectionTabs.cpp
+    ui/chords/SectionEditor.cpp
+    ui/chords/SectionDragButton.cpp
+    ui/chords/PlaybackButtons.cpp
+    ui/chords/ChordCards.cpp
+    ui/chords/NextChordPopup.cpp
+    ui/chords/ChordIdeas.cpp
+    ui/chords/ScaleBar.cpp
+    ui/chords/ScalesPanel.cpp
+    ui/chords/ScaleChoices.cpp
     ui/AuditionHandle.cpp
-    ui/sketch/RoleButton.cpp
-    ui/sketch/RoleColours.cpp
-    ui/sketch/MoodPicker.cpp
+    ui/chords/RoleButton.cpp
+    ui/chords/RoleColours.cpp
+    ui/chords/MoodPicker.cpp
     ui/MidiImporter.cpp
-    ui/SketchView.cpp
+    ui/ChordsView.cpp
     ui/library/CardGridView.cpp
     ui/library/LibraryFilters.cpp
     ui/library/ChordGroupMenu.cpp

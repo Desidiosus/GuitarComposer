@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MidiImporter.h"
 
-#include "engine/sketch/Sketch.h"
+#include "engine/session/Session.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/Theme.h"
@@ -16,7 +16,7 @@ namespace
 {
 
 constexpr auto kNoChordsInFile = "This file has no chords to import.";
-constexpr auto kSketchFull = "There's no room for another section.";
+constexpr auto kSessionFull = "There's no room for another section.";
 constexpr auto kSectionFull = "The section is full, so nothing was added.";
 constexpr auto kWhichTrack = "This file has several tracks. Which one has the chords?";
 constexpr auto kImportAction = "Import";
@@ -85,9 +85,9 @@ std::optional<ImportedSlots> MidiImporter::slotsToImport(const MidiFileContents&
 void MidiImporter::importAsSection(const juce::File& file)
 {
     callbacks_.importStarted();
-    if (sketch::isFull(*processor_.sketch()))
+    if (session::isFull(*processor_.session()))
     {
-        callbacks_.problemFound(kSketchFull);
+        callbacks_.problemFound(kSessionFull);
         return;
     }
     importChosenTrack(file, [this, file](const MidiFileContents& contents, const TrackChoice track)
@@ -96,14 +96,14 @@ void MidiImporter::importAsSection(const juce::File& file)
 
 void MidiImporter::addImportedSection(const juce::File& file, const MidiFileContents& contents, const TrackChoice track)
 {
-    const auto imported = slotsToImport(contents, track, sketch::kMaxSlotsPerSection);
+    const auto imported = slotsToImport(contents, track, session::kMaxSlotsPerSection);
     if (!imported)
     {
         return;
     }
-    sketch::Section section{.name = sectionNameFor(file),
-                            .meter = sectionMeterFor(imported->meter, processor_.songMeter())};
-    sketch::insertSlots(section, 0, imported->slots);
+    session::Section section{.name = sectionNameFor(file),
+                             .meter = sectionMeterFor(imported->meter, processor_.songMeter())};
+    session::insertSlots(section, 0, imported->slots);
     callbacks_.sectionImported(section, imported->leftOut);
 }
 

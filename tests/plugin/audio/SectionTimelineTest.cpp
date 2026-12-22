@@ -2,7 +2,7 @@
 #include "plugin/audio/SectionTimeline.h"
 
 #include "MidiPitches.h"
-#include "SketchTestData.h"
+#include "SessionTestData.h"
 #include "plugin/midi/MidiClip.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -53,16 +53,16 @@ std::vector<NoteEdge> joined(std::vector<NoteEdge> first, const std::vector<Note
 
 TEST_CASE("timeline chords follow the unrolled section and skip rests", "[timeline]")
 {
-    const sketch::Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("G", 8.0)}};
+    const session::Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("G", 8.0)}};
 
     const auto timeline = sectionTimeline(section, kCommonTime);
 
     CHECK(timeline == SectionTimeline{.chords = {{.startBeats = 0.0,
                                                   .endBeats = 4.0,
-                                                  .notes = noteSetOf(playableNotes(sketchChord("C").midiNotes))},
+                                                  .notes = noteSetOf(playableNotes(sessionChord("C").midiNotes))},
                                                  {.startBeats = 8.0,
                                                   .endBeats = 16.0,
-                                                  .notes = noteSetOf(playableNotes(sketchChord("G").midiNotes))}},
+                                                  .notes = noteSetOf(playableNotes(sessionChord("G").midiNotes))}},
                                       .lengthBeats = 16.0});
 }
 

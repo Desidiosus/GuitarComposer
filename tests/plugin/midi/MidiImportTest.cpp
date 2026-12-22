@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/MidiImport.h"
 
-#include "SketchTestData.h"
+#include "SessionTestData.h"
 #include "engine/math/FloatCompare.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -27,9 +27,9 @@ void addBlock(MidiTrack& track, const double start, const double length,
     }
 }
 
-std::vector<sketch::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
+std::vector<session::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
 {
-    return importedSlots(contents, track, kQuarterGrid, sketch::kMaxSlotsPerSection, shippedCatalogue(), {},
+    return importedSlots(contents, track, kQuarterGrid, session::kMaxSlotsPerSection, shippedCatalogue(), {},
                          guitar::VoicingSetup{})
         .slots;
 }

@@ -2,11 +2,11 @@
 #pragma once
 
 #include "engine/guitar/instrument/TuningCatalogue.h"
-#include "engine/sketch/Sketch.h"
+#include "engine/session/Session.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/audio/InternalTransport.h"
-#include "plugin/sketch/ScaleChordType.h"
+#include "plugin/chords/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <cstdint>
@@ -39,10 +39,10 @@ struct PluginState
 {
     SongInstrument instrument;
     bool previewSound = true;
-    sketch::Sketch sketch;
-    sketch::SectionId currentSectionId{};
+    session::Session session;
+    session::SectionId currentSectionId{};
     ScaleChordType scaleChordType = kDefaultScaleChordType;
-    std::vector<sketch::SectionId> scaleRankingSections;
+    std::vector<session::SectionId> scaleRankingSections;
     bool loopSection = false;
     bool followHost = true;
     double internalBpm = kDefaultInternalBpm;

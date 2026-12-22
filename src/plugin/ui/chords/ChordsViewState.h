@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/guitar/instrument/Profile.h"
+#include "engine/session/Session.h"
+#include "engine/theory/scales/Scale.h"
+#include "engine/theory/time/Meter.h"
+#include "plugin/chords/ScaleChordType.h"
+#include "plugin/settings/UserSettings.h"
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+struct ChordsViewState
+{
+    HandSettings hand;
+    FretboardSettings fretboard;
+    bool leftHanded = false;
+    ChordNameSettings chordNames;
+    ChordRowSettings chordRow;
+    guitar::Profile profile;
+    std::shared_ptr<const session::Session> session;
+    std::optional<theory::Scale> scale;
+    session::SectionId currentSection{};
+    std::vector<session::SectionId> selectedSections;
+    ScaleChordType scaleChordType = kDefaultScaleChordType;
+    std::vector<session::SectionId> scaleRankingSections;
+    theory::Meter songMeter;
+
+    bool operator==(const ChordsViewState&) const = default;
+};
+
+} // namespace guitarcomposer::plugin

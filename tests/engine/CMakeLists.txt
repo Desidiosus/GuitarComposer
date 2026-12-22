@@ -22,15 +22,15 @@ add_executable(guitarcomposer_engine_tests
         math/FloatCompareTest.cpp
         theory/time/MeterTest.cpp
         analysis/ChordGroupingTest.cpp
-        sketch/RepeatTest.cpp
-        sketch/SectionTest.cpp
-        sketch/SketchTest.cpp
-        sketch/HistoryTest.cpp
-        sketch/SketchChordTest.cpp
-        sketch/UnrollTest.cpp
-        sketch/ImportTest.cpp
-        sketch/MoodsTest.cpp
-        sketch/SongScaleTest.cpp
+        session/RepeatTest.cpp
+        session/SectionTest.cpp
+        session/SessionTest.cpp
+        session/HistoryTest.cpp
+        session/SessionChordTest.cpp
+        session/UnrollTest.cpp
+        session/ImportTest.cpp
+        session/MoodsTest.cpp
+        session/SongScaleTest.cpp
         theory/chords/NamingTest.cpp
         theory/GoldensTest.cpp
         guitar/instrument/TuningTest.cpp

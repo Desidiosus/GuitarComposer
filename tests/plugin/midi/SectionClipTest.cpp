@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/SectionClip.h"
 
-#include "SketchTestData.h"
+#include "SessionTestData.h"
 #include "engine/math/FloatCompare.h"
 
 #include <algorithm>
@@ -45,14 +45,14 @@ bool sameBeats(const std::vector<double>& beats, const std::vector<double>& expe
 
 std::vector<std::int32_t> notesOf(const std::string_view symbol)
 {
-    return sketchChord(symbol).midiNotes;
+    return sessionChord(symbol).midiNotes;
 }
 
 } // namespace
 
 TEST_CASE("a section clip plays each chord at its start and length", "[sectionclip]")
 {
-    const sketch::Section section{.slots = {slot("C", 4.0), slot("G", 2.0)}};
+    const session::Section section{.slots = {slot("C", 4.0), slot("G", 2.0)}};
 
     const auto clip = sectionClip(section, kCommonTime);
 
@@ -63,7 +63,7 @@ TEST_CASE("a section clip plays each chord at its start and length", "[sectioncl
 
 TEST_CASE("rests in a section clip are silence that keeps its time", "[sectionclip]")
 {
-    const sketch::Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("G", 4.0)}};
+    const session::Section section{.slots = {slot("C", 4.0), noChord(4.0), slot("G", 4.0)}};
 
     const auto clip = sectionClip(section, kCommonTime);
 
@@ -73,15 +73,15 @@ TEST_CASE("rests in a section clip are silence that keeps its time", "[sectioncl
 
 TEST_CASE("a section clip keeps a trailing rest in its length", "[sectionclip]")
 {
-    const sketch::Section section{.slots = {slot("C", 4.0), noChord(4.0)}};
+    const session::Section section{.slots = {slot("C", 4.0), noChord(4.0)}};
 
     CHECK(math::almostEqual(sectionClip(section, kCommonTime).lengthBeats, 8.0));
 }
 
 TEST_CASE("a section clip plays repeats out in full", "[sectionclip]")
 {
-    const sketch::Section section{.slots = {slot("C", 4.0), slot("G", 4.0)},
-                                  .repeat = sketch::Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 3}};
+    const session::Section section{.slots = {slot("C", 4.0), slot("G", 4.0)},
+                                   .repeat = session::Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 3}};
 
     const auto clip = sectionClip(section, kCommonTime);
 
@@ -93,21 +93,21 @@ TEST_CASE("a section clip plays repeats out in full", "[sectionclip]")
 
 TEST_CASE("a section clip takes the section meter over the song meter", "[sectionclip]")
 {
-    const sketch::Section section{.meter = kSixEight, .slots = {slot("C", 3.0)}};
+    const session::Section section{.meter = kSixEight, .slots = {slot("C", 3.0)}};
 
     CHECK(sectionClip(section, kCommonTime).meter == kSixEight);
 }
 
 TEST_CASE("a section clip follows the song meter without its own", "[sectionclip]")
 {
-    const sketch::Section section{.slots = {slot("C", 3.0)}};
+    const session::Section section{.slots = {slot("C", 3.0)}};
 
     CHECK(sectionClip(section, kThreeFour).meter == kThreeFour);
 }
 
 TEST_CASE("a section clip is named after its section", "[sectionclip]")
 {
-    const sketch::Section section{.name = "Verse 2", .slots = {slot("C", 4.0)}};
+    const session::Section section{.name = "Verse 2", .slots = {slot("C", 4.0)}};
 
     CHECK(sectionClip(section, kCommonTime).name == "Verse 2");
 }

@@ -2,8 +2,8 @@
 #include "plugin/state/PluginState.h"
 
 #include "engine/math/FloatCompare.h"
-#include "plugin/sketch/SectionSelection.h"
-#include "plugin/state/SketchState.h"
+#include "plugin/chords/SectionSelection.h"
+#include "plugin/state/SessionState.h"
 #include "plugin/state/StateValues.h"
 
 #include <cstdint>
@@ -61,9 +61,9 @@ void restoreTransport(const juce::ValueTree& saved, PluginState& state)
     }
 }
 
-std::vector<sketch::SectionId> restoreScaleRankingSections(const juce::var& saved, const sketch::Sketch& sketch)
+std::vector<session::SectionId> restoreScaleRankingSections(const juce::var& saved, const session::Session& session)
 {
-    std::vector<sketch::SectionId> ranking;
+    std::vector<session::SectionId> ranking;
     for (const auto& token : spaceSeparated(saved.toString()))
     {
         if (const auto id = sectionIdFrom(token))
@@ -71,7 +71,7 @@ std::vector<sketch::SectionId> restoreScaleRankingSections(const juce::var& save
             ranking.push_back(*id);
         }
     }
-    return existingSections(ranking, sketch);
+    return existingSections(ranking, session);
 }
 
 } // namespace
@@ -79,7 +79,7 @@ std::vector<sketch::SectionId> restoreScaleRankingSections(const juce::var& save
 PluginState newProjectState()
 {
     PluginState state;
-    state.sketch = sketch::newSketch();
+    state.session = session::newSession();
     return state;
 }
 
@@ -88,8 +88,8 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
     juce::ValueTree tree(ids::kState,
                          {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
                           {.name = ids::kPreviewSound, .value = state.previewSound}},
-                         {instrumentTree(state.instrument), sketchTree(state.sketch)});
-    if (state.currentSectionId != sketch::SectionId{})
+                         {instrumentTree(state.instrument), sessionTree(state.session)});
+    if (state.currentSectionId != session::SectionId{})
     {
         tree.setProperty(ids::kCurrentSection, sectionIdText(state.currentSectionId), nullptr);
     }
@@ -127,7 +127,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     const auto saved = juce::ValueTree::fromXml(xml);
     PluginState state;
     state.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
-    state.sketch = restoreSketch(saved.getChildWithName(ids::sketch::kSketch), catalogue);
+    state.session = restoreSession(saved.getChildWithName(ids::session::kSession), catalogue);
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
         state.previewSound = previewSound;
@@ -139,7 +139,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     state.scaleChordType =
         findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
     state.scaleRankingSections =
-        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), state.sketch);
+        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), state.session);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
         state.loopSection = loopSection;

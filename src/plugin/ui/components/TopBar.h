@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/sketch/History.h"
+#include "engine/session/History.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/TypedField.h"
@@ -19,7 +19,7 @@ class TopBar final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void()> newSketch;
+        std::function<void()> newSession;
         std::function<void()> settings;
         std::function<void(std::int32_t)> viewChosen;
         std::function<void()> undo;
@@ -34,7 +34,7 @@ class TopBar final : public juce::Component
     explicit TopBar(Callbacks callbacks);
 
     void addView(const juce::String& name, const juce::String& hintText);
-    void showHistory(const sketch::StepNames& names);
+    void showHistory(const session::StepNames& names);
     void showHistoryButtons(bool visible);
     void showPreviewSound(bool on);
     void showTransport(bool followHost, double bpm, const theory::TimeSignature& signature);

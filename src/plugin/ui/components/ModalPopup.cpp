@@ -65,7 +65,7 @@ bool ModalPopup::keyPressed(const juce::KeyPress& key)
         moveFocusIntoDialog(!key.getModifiers().isShiftDown());
         return true;
     }
-    // Every other key stops here so nothing edits the sketch behind the popup.
+    // Every other key stops here so nothing edits the session behind the popup.
     return true;
 }
 

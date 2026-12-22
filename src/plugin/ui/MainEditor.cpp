@@ -30,7 +30,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     lookAndFeel_.setLook(applied_);
 
     addAndMakeVisible(topBar_);
-    addView(sketchView_, "Chords", "Write a song's chords section by section.");
+    addView(chordsView_, "Chords", "Write a song's chords section by section.");
     addView(chordLibraryView_, "Chord library", "Mark the chord shapes you can play.");
 #if GUITARCOMPOSER_LAB
     addView(labView_, "Lab", "Developer tools for trying out the engine.");
@@ -58,7 +58,7 @@ MainEditor::~MainEditor()
     rememberSize(sizeTracker_.pending());
     processor_.removeChangeListener(this);
     processor_.userSettings().removeListener(*this);
-    processor_.endSketchTransaction();
+    processor_.endSessionTransaction();
     setLookAndFeel(nullptr);
 }
 
@@ -74,13 +74,13 @@ void MainEditor::showTransport()
     topBar_.showTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
 }
 
-void MainEditor::askToStartNewSketch()
+void MainEditor::askToStartNewSession()
 {
     confirm_.show(
         *this,
         {.message = "Start a new session? Everything starts over, tuning and tempo included. You can't undo this.",
          .action = "New session"},
-        [this] { processor_.startNewSketch(); });
+        [this] { processor_.startNewSession(); });
 }
 
 void MainEditor::showHistory()
@@ -90,7 +90,7 @@ void MainEditor::showHistory()
 
 bool MainEditor::keyPressed(const juce::KeyPress& key)
 {
-    if (!sketchView_.isVisible())
+    if (!chordsView_.isVisible())
     {
         return false;
     }
@@ -99,12 +99,12 @@ bool MainEditor::keyPressed(const juce::KeyPress& key)
     const auto keyCode = juce::CharacterFunctions::toUpperCase(static_cast<juce::juce_wchar>(key.getKeyCode()));
     if (command && keyCode == 'Z')
     {
-        modifiers.isShiftDown() ? sketchView_.redo() : sketchView_.undo();
+        modifiers.isShiftDown() ? chordsView_.redo() : chordsView_.undo();
         return true;
     }
     if (command && !modifiers.isShiftDown() && keyCode == 'Y')
     {
-        sketchView_.redo();
+        chordsView_.redo();
         return true;
     }
     return false;
@@ -128,7 +128,7 @@ void MainEditor::showView(const std::int32_t index)
         }
         component->setVisible(static_cast<std::int32_t>(view) == index);
     }
-    topBar_.showHistoryButtons(sketchView_.isVisible());
+    topBar_.showHistoryButtons(chordsView_.isVisible());
     layoutContent();
     const auto& selected = views_[static_cast<std::size_t>(index)];
     const bool focusFellToEditor = getCurrentlyFocusedComponent() == nullptr || hasKeyboardFocus(false);

@@ -2,7 +2,7 @@
 #pragma once
 
 #include "engine/math/FloatCompare.h"
-#include "engine/sketch/Section.h"
+#include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/audio/NoteSet.h"
 
@@ -41,7 +41,7 @@ struct SectionTimeline
 };
 
 NoteSet noteSetOf(std::span<const std::int32_t> midiNotes);
-SectionTimeline sectionTimeline(const sketch::Section& section, const theory::Meter& songMeter);
+SectionTimeline sectionTimeline(const session::Section& section, const theory::Meter& songMeter);
 
 /// Leaves out the chord that starts at \p beat.
 NoteSet notesSpanning(const SectionTimeline& timeline, double beat);

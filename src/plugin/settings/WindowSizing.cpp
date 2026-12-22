@@ -20,7 +20,7 @@ struct FontMinimum
     WindowSize size;
 };
 
-// The smallest 16:10 sizes that show Sketch with four scale rows and the status bar on a six-string tuning.
+// The smallest 16:10 sizes that show Session with four scale rows and the status bar on a six-string tuning.
 constexpr std::array<FontMinimum, 5> kFontMinimums{{{.fontPercent = 90, .size = {.width = 1176, .height = 735}},
                                                     {.fontPercent = 100, .size = kDefaultWindowSize},
                                                     {.fontPercent = 110, .size = {.width = 1392, .height = 870}},

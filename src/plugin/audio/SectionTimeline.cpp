@@ -34,7 +34,7 @@ NoteSet noteSetOf(const std::span<const std::int32_t> midiNotes)
     return notes;
 }
 
-SectionTimeline sectionTimeline(const sketch::Section& section, const theory::Meter& songMeter)
+SectionTimeline sectionTimeline(const session::Section& section, const theory::Meter& songMeter)
 {
     const auto clip = sectionClip(section, songMeter);
     SectionTimeline timeline{.lengthBeats = clip.lengthBeats};

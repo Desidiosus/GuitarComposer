@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/sketch/Section.h"
+#include "engine/session/Section.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/chords/ChordRowLayout.h"
 #include "plugin/midi/MidiImport.h"
-#include "plugin/sketch/ChordRowLayout.h"
 #include "plugin/ui/components/ConfirmPopup.h"
 #include "plugin/ui/components/ValueMenu.h"
 
@@ -25,8 +25,8 @@ class MidiImporter
         std::function<void()> importStarted;
         std::function<void(const juce::String& message)> problemFound;
         std::function<std::size_t()> freeSlotsInOpenSection;
-        std::function<void(const sketch::Section& section, std::size_t leftOut)> sectionImported;
-        std::function<void(RowDrop drop, const std::vector<sketch::ChordSlot>& slots, std::size_t leftOut)>
+        std::function<void(const session::Section& section, std::size_t leftOut)> sectionImported;
+        std::function<void(RowDrop drop, const std::vector<session::ChordSlot>& slots, std::size_t leftOut)>
             chordsImported;
     };
 

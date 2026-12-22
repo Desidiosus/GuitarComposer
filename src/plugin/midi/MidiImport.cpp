@@ -2,8 +2,8 @@
 #include "plugin/midi/MidiImport.h"
 
 #include "engine/analysis/ChordGrouping.h"
-#include "engine/sketch/Import.h"
-#include "engine/sketch/SketchChord.h"
+#include "engine/session/Import.h"
+#include "engine/session/SessionChord.h"
 
 #include <algorithm>
 #include <format>
@@ -18,7 +18,7 @@ namespace
 
 constexpr auto kImportedSectionName = "Imported";
 
-sketch::ImportedChord importedChord(const analysis::DetectedChord& detected)
+session::ImportedChord importedChord(const analysis::DetectedChord& detected)
 {
     return {.startBeats = detected.startBeats,
             .lengthBeats = detected.lengthBeats,
@@ -43,7 +43,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
     const auto events = chosenEvents(contents, track);
     const auto chords = analysis::detectChords(events, catalogue, options).chords |
                         std::views::transform(importedChord) | std::ranges::to<std::vector>();
-    auto slots = sketch::slotsFrom(chords, gridStepBeats, contents.meter);
+    auto slots = session::slotsFrom(chords, gridStepBeats, contents.meter);
     const std::size_t kept = std::min(slots.size(), maxSlots);
     const std::size_t leftOut = slots.size() - kept;
     slots.resize(kept);
@@ -51,7 +51,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
     {
         if (slot.chord)
         {
-            slot.chord = sketch::chordFromPlayed(*slot.chord->name, slot.chord->midiNotes, catalogue, setup);
+            slot.chord = session::chordFromPlayed(*slot.chord->name, slot.chord->midiNotes, catalogue, setup);
         }
     }
     return {.slots = std::move(slots), .leftOut = leftOut, .meter = contents.meter};
@@ -59,13 +59,13 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
 
 std::string sectionNameFor(const juce::File& file)
 {
-    auto name = sketch::sectionNameFrom(file.getFileNameWithoutExtension().toStdString());
+    auto name = session::sectionNameFrom(file.getFileNameWithoutExtension().toStdString());
     return name.empty() ? kImportedSectionName : name;
 }
 
 std::optional<theory::Meter> sectionMeterFor(const theory::Meter& fileMeter, const theory::Meter& songMeter)
 {
-    if (fileMeter.changes.empty() || !sketch::isValidSectionMeter(fileMeter) ||
+    if (fileMeter.changes.empty() || !session::isValidSectionMeter(fileMeter) ||
         withStartingSignature(fileMeter) == withStartingSignature(songMeter))
     {
         return std::nullopt;

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/PluginState.h"
 
-#include "SketchTestData.h"
+#include "SessionTestData.h"
 #include "StateTestData.h"
 #include "plugin/audio/InternalTransport.h"
-#include "plugin/sketch/ScaleChordType.h"
+#include "plugin/chords/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -37,8 +37,8 @@ TEST_CASE("a new project starts with one section that has an id", "[state]")
 {
     const auto state = newProjectState();
 
-    REQUIRE(state.sketch.sections.size() == 1);
-    CHECK(state.sketch.sections.front().id != guitarcomposer::sketch::SectionId{});
+    REQUIRE(state.session.sections.size() == 1);
+    CHECK(state.session.sections.front().id != guitarcomposer::session::SectionId{});
 }
 
 TEST_CASE("the default state is versioned and never empty", "[state]")
@@ -72,7 +72,7 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     const auto restored = testdata::restoredFrom(saved);
     CHECK_FALSE(restored.previewSound);
     CHECK(restored.instrument == SongInstrument{});
-    CHECK(restored.sketch == guitarcomposer::sketch::Sketch{});
+    CHECK(restored.session == guitarcomposer::session::Session{});
 }
 
 TEST_CASE("restoring an older state keeps its song values", "[state]")
@@ -90,22 +90,22 @@ TEST_CASE("restoring an older state keeps its song values", "[state]")
     CHECK(restored.instrument.capo() == 3);
 }
 
-TEST_CASE("the sketch round-trips through the saved state", "[state]")
+TEST_CASE("the session round-trips through the saved state", "[state]")
 {
     PluginState state;
-    state.sketch.sections.front().name = "Verse";
-    CHECK(testdata::restoredFrom(*stateXml(state)).sketch == state.sketch);
+    state.session.sections.front().name = "Verse";
+    CHECK(testdata::restoredFrom(*stateXml(state)).session == state.session);
 }
 
 TEST_CASE("the current section loads back as current", "[state]")
 {
     PluginState state;
-    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.currentSectionId = state.sketch.sections[1].id;
+    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    state.currentSectionId = state.session.sections[1].id;
 
     const auto restored = testdata::restoredFrom(*stateXml(state));
 
-    CHECK(restored.currentSectionId == restored.sketch.sections[1].id);
+    CHECK(restored.currentSectionId == restored.session.sections[1].id);
 }
 
 TEST_CASE("every scale chord type loads back", "[state]")
@@ -127,8 +127,8 @@ TEST_CASE("triads is not saved as a scale chord type", "[state]")
 TEST_CASE("the scale ranking sections load back", "[state]")
 {
     PluginState state;
-    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRankingSections = {state.sketch.sections[2].id, state.sketch.sections[0].id};
+    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    state.scaleRankingSections = {state.session.sections[2].id, state.session.sections[0].id};
 
     CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == state.scaleRankingSections);
 }
@@ -136,10 +136,10 @@ TEST_CASE("the scale ranking sections load back", "[state]")
 TEST_CASE("a deleted section is left out of the loaded scale ranking", "[state]")
 {
     PluginState state;
-    state.sketch = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRankingSections = {state.sketch.sections[0].id, state.sketch.sections[1].id};
-    const auto kept = state.sketch.sections[0].id;
-    state.sketch.sections.erase(state.sketch.sections.begin() + 1);
+    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    state.scaleRankingSections = {state.session.sections[0].id, state.session.sections[1].id};
+    const auto kept = state.session.sections[0].id;
+    state.session.sections.erase(state.session.sections.begin() + 1);
 
     CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == std::vector{kept});
 }
@@ -177,15 +177,15 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     state.instrument =
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
     state.previewSound = false;
-    state.sketch.sections.front().id = guitarcomposer::sketch::SectionId{kSavedSectionId};
-    state.currentSectionId = state.sketch.sections.front().id;
+    state.session.sections.front().id = guitarcomposer::session::SectionId{kSavedSectionId};
+    state.currentSectionId = state.session.sections.front().id;
     state.scaleChordType = ScaleChordType::SecondInversion;
     state.scaleRankingSections = {state.currentSectionId};
     CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
           R"(<GuitarComposerState formatVersion="4" previewSound="0" currentSection="00000000000004d2")"
           R"( scaleChordType="second-inversion" scaleRankingSections="00000000000004d2">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
-          R"(<Sketch><Section id="00000000000004d2" name="Section 1"/></Sketch></GuitarComposerState>)");
+          R"(<Session><Section id="00000000000004d2" name="Section 1"/></Session></GuitarComposerState>)");
 }
 
 TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[state]")

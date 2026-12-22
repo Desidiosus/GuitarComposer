@@ -17,7 +17,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         midi/MidiClipTest.cpp
         midi/MidiFileImportTest.cpp
         state/PluginStateTest.cpp
-        state/SketchStateTest.cpp
+        state/SessionStateTest.cpp
         state/StateValuesTest.cpp
         audio/PreviewSynthTest.cpp
         state/InstrumentStateTest.cpp
@@ -26,25 +26,25 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ui/components/SegmentLayoutTest.cpp
         ui/components/PopupPlacementTest.cpp
         ui/PixelGridTest.cpp
-        ui/SketchLayoutTest.cpp
+        ui/ChordsViewLayoutTest.cpp
         settings/UserSettingsTest.cpp
         settings/UserSettingsFileTest.cpp
         settings/WindowSizingTest.cpp
-        sketch/ChordTextTest.cpp
-        sketch/ChordSelectionTest.cpp
-        sketch/RepeatHintTest.cpp
-        sketch/ChordPlacementTest.cpp
-        sketch/ScaleChipsTest.cpp
-        sketch/SuggestionsTest.cpp
-        sketch/ScaleChordTypeTest.cpp
-        sketch/ChordRowLayoutTest.cpp
-        sketch/ChordBlockFitTest.cpp
-        sketch/TabRowLayoutTest.cpp
-        sketch/ChipRowLayoutTest.cpp
-        sketch/ProjectSessionTest.cpp
-        sketch/SectionSelectionTest.cpp
-        sketch/ScaleTextTest.cpp
-        sketch/ScaleRowsTest.cpp
+        chords/ChordTextTest.cpp
+        chords/ChordSelectionTest.cpp
+        chords/RepeatHintTest.cpp
+        chords/ChordPlacementTest.cpp
+        chords/ScaleChipsTest.cpp
+        chords/SuggestionsTest.cpp
+        chords/ScaleChordTypeTest.cpp
+        chords/ChordRowLayoutTest.cpp
+        chords/ChordBlockFitTest.cpp
+        chords/TabRowLayoutTest.cpp
+        chords/ChipRowLayoutTest.cpp
+        chords/ProjectTest.cpp
+        chords/SectionSelectionTest.cpp
+        chords/ScaleTextTest.cpp
+        chords/ScaleRowsTest.cpp
         midi/ScaleRunTest.cpp
         midi/SectionClipTest.cpp
         midi/MidiImportTest.cpp
@@ -65,28 +65,28 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/SectionClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/PluginState.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/state/SketchState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/SessionState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/PreviewSynth.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettings.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/UserSettingsFile.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/settings/WindowSizing.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordText.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordSelection.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/RepeatHint.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordPlacement.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleChips.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/Suggestions.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleChordType.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleFit.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordRowLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChordBlockFit.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/TabRowLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ChipRowLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ProjectSession.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/SectionSelection.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleText.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/sketch/ScaleRows.cpp)
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordText.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordSelection.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/RepeatHint.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordPlacement.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleChips.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/Suggestions.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleChordType.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleFit.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordRowLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordBlockFit.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/TabRowLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChipRowLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/Project.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/SectionSelection.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleText.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleRows.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
     target_sources(guitarcomposer_plugin_tests PRIVATE

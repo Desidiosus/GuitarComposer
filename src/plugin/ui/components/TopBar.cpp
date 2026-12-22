@@ -104,10 +104,10 @@ TopBar::TopBar(Callbacks callbacks)
       signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.signatureTyped),
                                 juce::String("Type ") + kSignatureRule))
 {
-    menu_.onClick = [this, newSketch = std::move(callbacks.newSketch), settings = std::move(callbacks.settings)]
+    menu_.onClick = [this, newSession = std::move(callbacks.newSession), settings = std::move(callbacks.settings)]
     {
         auto menu = themedMenu(*this);
-        menu.addItem("New session", newSketch);
+        menu.addItem("New session", newSession);
         menu.addItem("Settings", settings);
         showButtonMenu(menu_, std::move(menu));
     };
@@ -147,7 +147,7 @@ TopBar::TopBar(Callbacks callbacks)
     }
 }
 
-void TopBar::showHistory(const sketch::StepNames& names)
+void TopBar::showHistory(const session::StepNames& names)
 {
     undo_.setEnabled(names.undo.has_value());
     redo_.setEnabled(names.redo.has_value());

@@ -273,24 +273,24 @@ void GuitarComposerProcessor::notifyListenersNow()
     sendSynchronousChangeMessage();
 }
 
-std::shared_ptr<const sketch::Sketch> GuitarComposerProcessor::sketch() const
+std::shared_ptr<const session::Session> GuitarComposerProcessor::session() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return session_.shared();
+    return project_.shared();
 }
 
-void GuitarComposerProcessor::changeSession(const std::function<bool(ProjectSession&)>& change)
+void GuitarComposerProcessor::changeProject(const std::function<bool(Project&)>& change)
 {
     bool changed = false;
     bool settled = false;
     {
         const juce::ScopedLock lock(stateLock_);
-        changed = change(session_);
-        settled = !session_.inTransaction();
+        changed = change(project_);
+        settled = !project_.inTransaction();
     }
     if (changed)
     {
-        // A transaction changes the sketch on every mouse move, so the host hears once when it ends.
+        // A transaction changes the session on every mouse move, so the host hears once when it ends.
         if (settled)
         {
             markProjectChanged();
@@ -300,50 +300,50 @@ void GuitarComposerProcessor::changeSession(const std::function<bool(ProjectSess
     }
 }
 
-void GuitarComposerProcessor::editSketchWith(const std::string_view stepName,
-                                             const std::function<void(sketch::Sketch&)>& change)
+void GuitarComposerProcessor::editSessionWith(const std::string_view stepName,
+                                              const std::function<void(session::Session&)>& change)
 {
-    changeSession([stepName, &change](ProjectSession& session) { return session.edit(stepName, change); });
+    changeProject([stepName, &change](Project& project) { return project.edit(stepName, change); });
 }
 
-void GuitarComposerProcessor::beginSketchTransaction(const std::string_view stepName)
+void GuitarComposerProcessor::beginSessionTransaction(const std::string_view stepName)
 {
     const juce::ScopedLock lock(stateLock_);
-    session_.beginTransaction(stepName);
+    project_.beginTransaction(stepName);
 }
 
-void GuitarComposerProcessor::endSketchTransaction()
+void GuitarComposerProcessor::endSessionTransaction()
 {
-    changeSession([](ProjectSession& session) { return session.endTransaction(); });
+    changeProject([](Project& project) { return project.endTransaction(); });
 }
 
 void GuitarComposerProcessor::undo()
 {
-    changeSession([](ProjectSession& session) { return session.undo(); });
+    changeProject([](Project& project) { return project.undo(); });
 }
 
 void GuitarComposerProcessor::redo()
 {
-    changeSession([](ProjectSession& session) { return session.redo(); });
+    changeProject([](Project& project) { return project.redo(); });
 }
 
-sketch::StepNames GuitarComposerProcessor::stepNames() const
+session::StepNames GuitarComposerProcessor::stepNames() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return session_.stepNames();
+    return project_.stepNames();
 }
 
-sketch::SectionId GuitarComposerProcessor::currentSectionId() const
+session::SectionId GuitarComposerProcessor::currentSectionId() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return session_.currentSectionId();
+    return project_.currentSectionId();
 }
 
-void GuitarComposerProcessor::setOpenSection(const sketch::SectionId id)
+void GuitarComposerProcessor::setOpenSection(const session::SectionId id)
 {
     {
         const juce::ScopedLock lock(stateLock_);
-        if (!session_.open(id))
+        if (!project_.open(id))
         {
             return;
         }
@@ -397,7 +397,7 @@ void GuitarComposerProcessor::publishOpenSection()
 {
     const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
-    auto timeline = sectionTimeline(session_.currentSection(), meter);
+    auto timeline = sectionTimeline(project_.currentSection(), meter);
     if (timeline == publishedTimeline_)
     {
         return;
@@ -417,13 +417,13 @@ void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
     changeSaved([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
 }
 
-std::vector<sketch::SectionId> GuitarComposerProcessor::scaleRankingSections() const
+std::vector<session::SectionId> GuitarComposerProcessor::scaleRankingSections() const
 {
     const juce::ScopedLock lock(stateLock_);
     return scaleRankingSections_;
 }
 
-void GuitarComposerProcessor::setScaleRankingSections(const std::vector<sketch::SectionId>& sections)
+void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session::SectionId>& sections)
 {
     changeSaved([&] { return std::exchange(scaleRankingSections_, sections) != sections; });
 }
@@ -477,7 +477,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
     }
 }
 
-void GuitarComposerProcessor::startNewSketch()
+void GuitarComposerProcessor::startNewSession()
 {
     stopSection();
     applyState(newProjectState());
@@ -490,8 +490,8 @@ PluginState GuitarComposerProcessor::currentState() const
     PluginState state;
     state.previewSound = previewSound_.load();
     state.instrument = instrument_;
-    state.sketch = session_.sketch();
-    state.currentSectionId = session_.currentSectionId();
+    state.session = project_.session();
+    state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSections_;
     state.loopSection = loopSection_.load();
@@ -506,7 +506,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
     {
         const juce::ScopedLock lock(stateLock_);
         instrument_ = std::move(state.instrument);
-        session_.reset(std::move(state.sketch), state.currentSectionId);
+        project_.reset(std::move(state.session), state.currentSectionId);
         scaleChordType_ = state.scaleChordType;
         scaleRankingSections_ = std::move(state.scaleRankingSections);
         previewSound_.store(state.previewSound);
