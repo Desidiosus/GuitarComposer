@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/chords/Project.h"
+#include "plugin/state/Project.h"
 
 #include "TestHelpers.h"
 

@@ -12,13 +12,13 @@
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/SectionTransport.h"
 #include "plugin/audio/Tempo.h"
-#include "plugin/chords/Project.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/midi/HeldNotes.h"
 #include "plugin/midi/MidiClip.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
+#include "plugin/state/Project.h"
 
 #include <array>
 #include <atomic>
