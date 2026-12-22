@@ -376,7 +376,7 @@ void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> 
     g.setColour(paletteOf(*this).text);
     for (const auto& sign : layout.signs)
     {
-        const auto left = sign.left + (layout.signWidth - sizes.glyphWidth()) / 2 + signOffsetX(sign);
+        const auto left = sign.left + signGlyphInset(layout, sizes.glyphWidth()) + signOffsetX(sign);
         const auto parts = signPartsOf(sign.kind, left, sizes);
         paintVerticalLine(g, pixels, signLineArea, parts.thickLeft, sizes.thick);
         paintVerticalLine(g, pixels, signLineArea, parts.thinLeft, sizes.thin);
