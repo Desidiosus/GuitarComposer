@@ -145,6 +145,7 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/ChordRowCommands.cpp
     ui/chords/ChordRowDrop.cpp
     ui/chords/ChordRowPaint.cpp
+    ui/chords/ChordRowRepeat.cpp
     ui/chords/RepeatCount.cpp
     ui/chords/SectionTabs.cpp
     ui/chords/SectionEditor.cpp
