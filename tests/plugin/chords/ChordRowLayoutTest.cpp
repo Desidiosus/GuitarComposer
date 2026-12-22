@@ -31,6 +31,10 @@ constexpr float kHitDistance = 6.0f;
 constexpr float kNearEdge = 6.0f;
 constexpr float kLabelWidth = 90.0f;
 constexpr float kCountWidth = 30.0f;
+constexpr float kGlyphWidth = 18.0f;
+constexpr float kLineWidth = 2.0f;
+constexpr float kGap = 5.0f;
+constexpr float kInset = 2.0f;
 constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
 constexpr bool kMoving = false;
@@ -641,6 +645,34 @@ ChordRowLayout middleBarsRepeated()
     return layoutOf(withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2}));
 }
 
+float glyphLeft(const RowSign& sign)
+{
+    return sign.left + (kSignWidth - kGlyphWidth) / 2;
+}
+
+float glyphRight(const RowSign& sign)
+{
+    return glyphLeft(sign) + kGlyphWidth;
+}
+
+InsertLine lineAt(const ChordRowLayout& layout, const RowDrop drop)
+{
+    return insertLineAt(layout, drop,
+                        {.lineWidth = kLineWidth, .gap = kGap, .blockInset = kInset, .signGlyphWidth = kGlyphWidth});
+}
+
+struct Gaps
+{
+    float left = 0.0f;
+    float right = 0.0f;
+};
+
+Gaps gapsAround(const InsertLine& line, const float leftEdge, const float rightEdge)
+{
+    return {.left = line.centre - kLineWidth / 2 - (leftEdge - line.leftShift),
+            .right = rightEdge + line.rightShift - (line.centre + kLineWidth / 2)};
+}
+
 } // namespace
 
 TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layout]")
@@ -810,28 +842,69 @@ TEST_CASE("a drop at the section's end goes inside or after a repeat there", "[c
           RowDrop{.kind = DropKind::Insert, .index = end, .segmentSource = SegmentSource::PreviousSlot});
 }
 
-TEST_CASE("the insert marker stands on the side of the sign a drop goes on", "[chord-row-layout]")
+TEST_CASE("the insert line stands on the side of the sign a drop goes on", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
     const auto& sign = layout.signs.front();
 
-    CHECK_THAT(
-        insertLineX(layout, {.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot}),
-        WithinAbs(sign.left, kTolerance));
-    CHECK_THAT(insertLineX(layout, {.kind = DropKind::Insert, .index = 1}),
-               WithinAbs(sign.left + kSignWidth, kTolerance));
+    CHECK(lineAt(layout, {.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot}).centre <
+          glyphLeft(sign));
+    CHECK(lineAt(layout, {.kind = DropKind::Insert, .index = 1}).centre > glyphRight(sign));
 }
 
-TEST_CASE("the insert marker for a sign area drop stands outside the sign", "[chord-row-layout]")
+TEST_CASE("the insert line for a sign area drop stands outside the sign", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
     const auto& start = layout.signs.front();
     const auto& end = layout.signs.back();
 
-    CHECK_THAT(insertLineX(layout, insertDropAt(layout, start.left + kSignWidth / 2)),
-               WithinAbs(start.left, kTolerance));
-    CHECK_THAT(insertLineX(layout, insertDropAt(layout, end.left + kSignWidth / 2)),
-               WithinAbs(end.left + kSignWidth, kTolerance));
+    CHECK(lineAt(layout, insertDropAt(layout, start.left + kSignWidth / 2)).centre < glyphLeft(start));
+    CHECK(lineAt(layout, insertDropAt(layout, end.left + kSignWidth / 2)).centre > glyphRight(end));
+}
+
+TEST_CASE("the insert line between two chords has equal gaps to both", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const auto line = lineAt(layout, {.kind = DropKind::Insert, .index = 2});
+
+    const auto gaps = gapsAround(line, 2 * kBarWidth - kInset, 2 * kBarWidth + kInset);
+
+    CHECK_THAT(line.centre, WithinAbs(2 * kBarWidth, kTolerance));
+    CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
+    CHECK_THAT(gaps.right, WithinAbs(kGap, kTolerance));
+}
+
+TEST_CASE("the insert line inside the end sign keeps equal gaps", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const auto& sign = layout.signs.back();
+    const auto line =
+        lineAt(layout, {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot});
+    const auto gaps = gapsAround(line, sign.left - kInset, glyphLeft(sign));
+
+    CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
+    CHECK_THAT(gaps.right, WithinAbs(kGap, kTolerance));
+}
+
+TEST_CASE("the insert line after the end sign keeps equal gaps", "[chord-row-layout]")
+{
+    const auto layout = middleBarsRepeated();
+    const auto& sign = layout.signs.back();
+    const auto line = lineAt(layout, {.kind = DropKind::Insert, .index = 3});
+    const auto gaps = gapsAround(line, glyphRight(sign), sign.left + kSignWidth + kInset);
+
+    CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
+    CHECK_THAT(gaps.right, WithinAbs(kGap, kTolerance));
+}
+
+TEST_CASE("the insert line moves nothing when the gaps are wide enough", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(fourChords());
+    const auto line = insertLineAt(layout, {.kind = DropKind::Insert, .index = 2},
+                                   {.lineWidth = kLineWidth, .gap = kGap, .blockInset = kGap + kLineWidth});
+
+    CHECK_THAT(line.leftShift, WithinAbs(0.0f, kTolerance));
+    CHECK_THAT(line.rightShift, WithinAbs(0.0f, kTolerance));
 }
 
 TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[chord-row-layout]")

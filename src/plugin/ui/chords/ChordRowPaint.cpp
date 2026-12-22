@@ -265,7 +265,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
     paintDragged(g);
     if (rejected)
     {
-        paintRejectedInsert(g, insertLineX(layout_, *drag_.drop));
+        paintRejectedInsert(g, insertLine(*drag_.drop).centre);
     }
 }
 
@@ -350,6 +350,19 @@ void ChordRow::paintLane(juce::Graphics& g) const
     }
     paintSectionEnd(g);
     paintRepeatSigns(g, area);
+}
+
+InsertLineSizes ChordRow::insertLineSizes() const
+{
+    return {.lineWidth = kBarLineWidth,
+            .gap = scaledLength(*this, Metrics::kInsertLineGap),
+            .blockInset = kBlockInset,
+            .signGlyphWidth = signSizesOf(*this).glyphWidth()};
+}
+
+InsertLine ChordRow::insertLine(const RowDrop drop) const
+{
+    return insertLineAt(layout_, drop, insertLineSizes());
 }
 
 void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> lane) const
@@ -543,10 +556,10 @@ void ChordRow::paintBlockText(juce::Graphics& g, const BlockText& text, const ju
 
 void ChordRow::paintAddBlockButton(juce::Graphics& g) const
 {
-    if (const auto& button = paintedLayout().addBlockButton)
+    if (const auto& layout = paintedLayout(); layout.addBlockButton)
     {
         paintPlusButton(g, *this,
-                        {.area = spanBounds(*button),
+                        {.area = addBlockButtonBounds(layout),
                          .plusLength = scaledLength(*this, kAddBlockButtonPlusSize),
                          .hovered = hover_.hit.kind == RowHitKind::AddBlockButton});
     }
@@ -565,11 +578,11 @@ std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
 {
     if (const auto& insertDrop = hover_.insertDrop)
     {
-        return insertButtonBoundsAt(insertLineX(layout_, *insertDrop));
+        return insertButtonBoundsAt(insertLine(*insertDrop).centre);
     }
     if (isMoveRejected())
     {
-        return insertButtonBoundsAt(insertLineX(layout_, *drag_.drop));
+        return insertButtonBoundsAt(insertLine(*drag_.drop).centre);
     }
     return std::nullopt;
 }
@@ -581,7 +594,7 @@ void ChordRow::paintInsertButton(juce::Graphics& g) const
     {
         return;
     }
-    const auto x = insertLineX(layout_, *insertDrop);
+    const auto x = insertLine(*insertDrop).centre;
     if (hover_.incomingDrag != IncomingDrag::None && progression::isFull(model_.section))
     {
         paintRejectedInsert(g, x);

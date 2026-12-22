@@ -113,6 +113,22 @@ struct RowHitDistances
     float edge = 0.0f;
 };
 
+struct InsertLineSizes
+{
+    float lineWidth = 0.0f;
+    float gap = 0.0f;
+    float blockInset = 0.0f;
+    float signGlyphWidth = 0.0f;
+};
+
+/// The shifts are how far the neighbours on each side move away from the line.
+struct InsertLine
+{
+    float centre = 0.0f;
+    float leftShift = 0.0f;
+    float rightShift = 0.0f;
+};
+
 struct RowWidths
 {
     float beatWidth = 0.0f;
@@ -125,6 +141,7 @@ double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
+float signGlyphInset(const ChordRowLayout& layout, float glyphWidth);
 float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
@@ -138,7 +155,7 @@ std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float count
 /// A drop on a sign's area goes outside the repeat.
 /// A drop on a chord's edge next to a sign goes on that chord's side.
 RowDrop insertDropAt(const ChordRowLayout& layout, float x);
-float insertLineX(const ChordRowLayout& layout, RowDrop drop);
+InsertLine insertLineAt(const ChordRowLayout& layout, RowDrop drop, const InsertLineSizes& sizes);
 RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Section& section, float x);
 std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const session::Section& section,
                                          std::size_t from, float x, bool copying);

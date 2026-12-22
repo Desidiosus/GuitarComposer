@@ -143,7 +143,35 @@ std::size_t nearestIndex(const ChordRowLayout& layout, const std::size_t first, 
     return *std::ranges::min_element(std::views::iota(first, end), {}, distance);
 }
 
+struct InsertEdges
+{
+    float left = 0.0f;
+    float right = 0.0f;
+};
+
+InsertEdges edgesAroundInsert(const ChordRowLayout& layout, const RowDrop drop, const InsertLineSizes& sizes)
+{
+    const auto sign = signAt(layout, drop.index);
+    if (!sign)
+    {
+        const float x = xAtIndex(layout, drop.index);
+        return {.left = x - sizes.blockInset, .right = x + sizes.blockInset};
+    }
+    const float glyphInset = signGlyphInset(layout, sizes.signGlyphWidth);
+    if (drop.segmentSource == progression::SegmentSource::PreviousSlot)
+    {
+        return {.left = sign->left - sizes.blockInset, .right = sign->left + glyphInset};
+    }
+    const float signRight = sign->left + layout.signWidth;
+    return {.left = signRight - glyphInset, .right = signRight + sizes.blockInset};
+}
+
 } // namespace
+
+float signGlyphInset(const ChordRowLayout& layout, const float glyphWidth)
+{
+    return (layout.signWidth - glyphWidth) / 2;
+}
 
 float xAtIndex(const ChordRowLayout& layout, const std::size_t index)
 {
@@ -296,11 +324,13 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
                 beforeSign ? progression::SegmentSource::PreviousSlot : progression::SegmentSource::NextSlot};
 }
 
-float insertLineX(const ChordRowLayout& layout, const RowDrop drop)
+InsertLine insertLineAt(const ChordRowLayout& layout, const RowDrop drop, const InsertLineSizes& sizes)
 {
-    const auto sign = signAt(layout, drop.index);
-    return sign && drop.segmentSource == progression::SegmentSource::PreviousSlot ? sign->left
-                                                                                  : xAtIndex(layout, drop.index);
+    const auto [left, right] = edgesAroundInsert(layout, drop, sizes);
+    const float extra = std::max(0.0f, 2 * sizes.gap + sizes.lineWidth - (right - left));
+    const float leftShift = std::floor(extra / 2);
+    const float rightShift = extra - leftShift;
+    return {.centre = (left - leftShift + right + rightShift) / 2, .leftShift = leftShift, .rightShift = rightShift};
 }
 
 RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Section& section, const float x)

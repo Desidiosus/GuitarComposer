@@ -287,30 +287,31 @@ juce::Rectangle<float> ChordRow::spanBounds(const RowSpan& span) const
 
 juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
 {
-    auto area = spanBounds(layout_.blocks[slot]);
+    return openedForInsert(spanBounds(layout_.blocks[slot]), slot);
+}
+
+juce::Rectangle<float> ChordRow::openedForInsert(juce::Rectangle<float> area, const std::size_t index) const
+{
     const auto drop = hoveredGapDrop();
     if (!drop)
     {
         return area;
     }
-    const auto gap = drop->index;
-    const bool gapHasSign = signAt(layout_, gap).has_value();
-    const bool shrinkBlockBefore = !gapHasSign || drop->segmentSource == progression::SegmentSource::PreviousSlot;
-    const bool shrinkBlockAfter = !gapHasSign || drop->segmentSource == progression::SegmentSource::NextSlot;
-    if (shrinkBlockBefore && slot + 1 == gap)
+    if (index + 1 == drop->index)
     {
-        area.removeFromRight(kHoveredGapOffset);
+        area.removeFromRight(insertLine(*drop).leftShift);
     }
-    else if (shrinkBlockAfter && slot == gap)
+    else if (index == drop->index)
     {
-        area.removeFromLeft(kHoveredGapOffset);
+        area.removeFromLeft(insertLine(*drop).rightShift);
     }
     return area;
 }
 
-juce::Rectangle<float> ChordRow::addBlockButtonBounds() const
+juce::Rectangle<float> ChordRow::addBlockButtonBounds(const ChordRowLayout& layout) const
 {
-    return layout_.addBlockButton ? spanBounds(*layout_.addBlockButton) : juce::Rectangle<float>{};
+    return layout.addBlockButton ? openedForInsert(spanBounds(*layout.addBlockButton), layout.blocks.size())
+                                 : juce::Rectangle<float>{};
 }
 
 float ChordRow::insertButtonScale() const
@@ -805,7 +806,7 @@ bool ChordRow::canType(const std::size_t index) const
 
 juce::Rectangle<float> ChordRow::typedBlockBounds(const std::size_t index) const
 {
-    return index < layout_.blocks.size() ? blockBounds(index) : addBlockButtonBounds();
+    return index < layout_.blocks.size() ? blockBounds(index) : addBlockButtonBounds(layout_);
 }
 
 juce::Rectangle<float> ChordRow::typingBounds(const std::size_t index) const

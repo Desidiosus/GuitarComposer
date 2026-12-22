@@ -98,7 +98,8 @@ float ChordRow::signOffsetX(const RowSign& sign) const
     {
         return 0.0f;
     }
-    return drop->segmentSource == progression::SegmentSource::PreviousSlot ? kHoveredGapOffset : -kHoveredGapOffset;
+    const auto line = insertLine(*drop);
+    return drop->segmentSource == progression::SegmentSource::PreviousSlot ? line.rightShift : -line.leftShift;
 }
 
 std::optional<std::size_t> ChordRow::replacedSlot() const
