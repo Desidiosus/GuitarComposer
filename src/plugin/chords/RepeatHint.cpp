@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/RepeatHint.h"
 
-#include "engine/session/Repeat.h"
+#include "engine/progression/Repeat.h"
 #include "engine/text/Join.h"
 
 #include <algorithm>
@@ -25,7 +25,7 @@ constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to
 constexpr auto kWholeBarsHint = " A repeat holds whole bars";
 constexpr auto kRestName = "the rest";
 
-std::string barsText(const session::Section& section, const theory::Meter& meter, const session::SlotRange bars)
+std::string barsText(const session::Section& section, const theory::Meter& meter, const progression::SlotRange bars)
 {
     const double endBeats = section.startBeatsOf(bars.end());
     const std::int32_t first = theory::barStartAt(meter, section.startBeatsOf(bars.first)).bar;
@@ -36,15 +36,15 @@ std::string barsText(const session::Section& section, const theory::Meter& meter
 std::optional<std::string> chordNameAt(const session::Section& section, std::span<const SlotText> slotTexts,
                                        const std::size_t slot)
 {
-    if (session::isRestAt(section, slot) || slot >= slotTexts.size())
+    if (progression::isRestAt(section, slot) || slot >= slotTexts.size())
     {
         return std::nullopt;
     }
     return slotTexts[slot].label;
 }
 
-std::vector<std::string> chordsComingAlong(const session::Section& section, const session::SlotRange bars,
-                                           const session::SlotRange selection, std::span<const SlotText> slotTexts)
+std::vector<std::string> chordsComingAlong(const session::Section& section, const progression::SlotRange bars,
+                                           const progression::SlotRange selection, std::span<const SlotText> slotTexts)
 {
     std::vector<std::string> names;
     for (std::size_t slot = bars.first; slot < bars.end(); ++slot)
@@ -74,10 +74,10 @@ std::string addHint(const session::Section& section, const theory::Meter& songMe
     {
         return kRepeatSectionHint;
     }
-    const auto selection = session::selectionRange(section, selected);
-    const auto bars = session::wholeBarsAround(section, songMeter, selection);
+    const auto selection = progression::selectionRange(section, selected);
+    const auto bars = progression::wholeBarsAround(section, songMeter, selection);
     const auto meter = session::sectionMeter(section, songMeter);
-    if (bars == selection && session::isBarLineAt(section, meter, selection.end()))
+    if (bars == selection && progression::isBarLineAt(section, meter, selection.end()))
     {
         return kRepeatHint;
     }
@@ -104,7 +104,7 @@ std::optional<std::string> firstUnmovedChordName(const session::Section& section
         {
             return chordNameAt(section, slotTexts, slot).value_or(kRestName);
         }
-        if (session::removingLeavesRest(section, slot))
+        if (progression::removingLeavesRest(section, slot))
         {
             return kRestName;
         }
@@ -123,7 +123,7 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
         return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    const bool beforeSign = drop.segmentSource == session::SegmentSource::PreviousSlot;
+    const bool beforeSign = drop.segmentSource == progression::SegmentSource::PreviousSlot;
     const auto body = std::views::iota(repeat.startSlot, repeat.bodyEnd());
     if (drop.index == repeat.startSlot)
     {
@@ -153,7 +153,7 @@ std::string repeatHint(const session::Section& section, const theory::Meter& son
     {
         return kRepeatWhilePlayingHint;
     }
-    if (!session::canChangeRepeat(section))
+    if (!progression::canChangeRepeat(section))
     {
         return kNothingToRepeatHint;
     }

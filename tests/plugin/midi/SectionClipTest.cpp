@@ -45,7 +45,7 @@ bool sameBeats(const std::vector<double>& beats, const std::vector<double>& expe
 
 std::vector<std::int32_t> notesOf(const std::string_view symbol)
 {
-    return sessionChord(symbol).midiNotes;
+    return chordNamed(symbol).midiNotes;
 }
 
 } // namespace
@@ -81,7 +81,7 @@ TEST_CASE("a section clip keeps a trailing rest in its length", "[sectionclip]")
 TEST_CASE("a section clip plays repeats out in full", "[sectionclip]")
 {
     const session::Section section{.slots = {slot("C", 4.0), slot("G", 4.0)},
-                                   .repeat = session::Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 3}};
+                                   .repeat = progression::Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 3}};
 
     const auto clip = sectionClip(section, kCommonTime);
 

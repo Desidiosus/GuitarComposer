@@ -19,7 +19,7 @@ namespace guitarcomposer::plugin
 
 struct ImportedSlots
 {
-    std::vector<session::ChordSlot> slots;
+    std::vector<progression::ChordSlot> slots;
     std::size_t leftOut = 0;
     theory::Meter meter;
 };

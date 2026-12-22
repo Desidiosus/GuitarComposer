@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ChordText.h"
 
-#include "engine/session/SessionChord.h"
+#include "engine/progression/Chord.h"
+#include "engine/progression/Slots.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
 #include "engine/theory/Constants.h"
@@ -71,7 +72,7 @@ theory::NumeralText slotNumeral(const std::optional<theory::Chord>& displayedNam
     return theory::romanNumeral(*displayedName, *chordScale, catalogue, options).parts;
 }
 
-ScaleFit scaleFitOfSlot(const session::ChordSlot& slot, const std::optional<theory::Scale>& scale)
+ScaleFit scaleFitOfSlot(const progression::ChordSlot& slot, const std::optional<theory::Scale>& scale)
 {
     if (!slot.chord || !scale)
     {
@@ -87,7 +88,7 @@ std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& sc
 
 } // namespace
 
-std::string slotLabel(const session::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
+std::string slotLabel(const progression::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
     if (!slot.chord)
@@ -107,11 +108,11 @@ std::string slotLabel(const session::ChordSlot& slot, const std::optional<theory
     return name.text + (unison ? " unison" : " octave");
 }
 
-SlotText slotText(const session::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+SlotText slotText(const progression::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto displayedName =
-        slot.chord ? session::displayedName(*slot.chord, scale, catalogue, options) : std::optional<theory::Chord>{};
+    const auto displayedName = slot.chord ? progression::displayedName(*slot.chord, scale, catalogue, options)
+                                          : std::optional<theory::Chord>{};
     const auto chordScale = chordScaleIn(scale, catalogue);
     return {.label = slotLabel(slot, displayedName, catalogue, options),
             .numeral = slotNumeral(displayedName, chordScale, catalogue, options),
@@ -177,14 +178,14 @@ std::string typingProblemMessage(const std::string_view typed, const theory::Par
     return std::format("Can't read {}{} in this chord.", unread.substr(0, quotedBytes), ellipsis);
 }
 
-bool applyTyping(session::Section& section, const std::size_t index, const std::optional<session::SessionChord>& chord,
+bool applyTyping(session::Section& section, const std::size_t index, const std::optional<progression::Chord>& chord,
                  const theory::Meter& songMeter)
 {
-    if (chord && !session::hasPlayableNotes(*chord))
+    if (chord && !progression::hasPlayableNotes(*chord))
     {
         return false;
     }
-    if (session::replaceChord(section, index, chord))
+    if (progression::replaceChord(section, index, chord))
     {
         return true;
     }
@@ -192,8 +193,8 @@ bool applyTyping(session::Section& section, const std::size_t index, const std::
     {
         return false;
     }
-    return chord ? session::insertChord(section, index, *chord, songMeter)
-                 : session::insertNoChord(section, index, songMeter);
+    return chord ? progression::insertChord(section, index, *chord, songMeter)
+                 : progression::insertNoChord(section, index, songMeter);
 }
 
 std::string chordNamesText(const std::span<const SlotText> texts, const std::span<const std::size_t> indices)

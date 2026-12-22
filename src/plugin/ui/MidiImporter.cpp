@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MidiImporter.h"
 
+#include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/settings/UserSettings.h"
@@ -96,14 +97,14 @@ void MidiImporter::importAsSection(const juce::File& file)
 
 void MidiImporter::addImportedSection(const juce::File& file, const MidiFileContents& contents, const TrackChoice track)
 {
-    const auto imported = slotsToImport(contents, track, session::kMaxSlotsPerSection);
+    const auto imported = slotsToImport(contents, track, progression::kMaxSlotsPerSection);
     if (!imported)
     {
         return;
     }
     session::Section section{.name = sectionNameFor(file),
                              .meter = sectionMeterFor(imported->meter, processor_.songMeter())};
-    session::insertSlots(section, 0, imported->slots);
+    progression::insertSlots(section, 0, imported->slots);
     callbacks_.sectionImported(section, imported->leftOut);
 }
 

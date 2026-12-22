@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/Repeat.h"
+#include "engine/progression/Repeat.h"
 
 #include "SessionTestData.h"
 
@@ -9,6 +9,7 @@
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 TEST_CASE("wrapped chords become the body of a repeat", "[repeat]")

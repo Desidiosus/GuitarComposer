@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/Import.h"
+#include "engine/progression/Import.h"
 
 #include "engine/theory/time/Beats.h"
 
@@ -9,7 +9,7 @@
 #include <ranges>
 #include <utility>
 
-namespace guitarcomposer::session
+namespace guitarcomposer::progression
 {
 namespace
 {
@@ -27,17 +27,17 @@ double endOf(const std::span<const ImportedChord> chords, const std::size_t inde
 
 struct TimedSlot
 {
-    std::optional<SessionChord> chord;
+    std::optional<Chord> chord;
     double start = 0.0;
     double end = 0.0;
 };
 
-bool sameChord(const SessionChord& first, const SessionChord& second)
+bool sameChord(const Chord& first, const Chord& second)
 {
     return first.name ? first.name == second.name : first.midiNotes == second.midiNotes;
 }
 
-bool continuesLastChord(const std::vector<TimedSlot>& slots, const SessionChord& chord)
+bool continuesLastChord(const std::vector<TimedSlot>& slots, const Chord& chord)
 {
     return !slots.empty() && slots.back().chord && sameChord(*slots.back().chord, chord);
 }
@@ -103,4 +103,4 @@ std::vector<ChordSlot> slotsFrom(const std::span<const ImportedChord> chords, co
     return timed | std::views::transform(cappedSlot) | std::ranges::to<std::vector>();
 }
 
-} // namespace guitarcomposer::session
+} // namespace guitarcomposer::progression

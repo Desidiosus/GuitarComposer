@@ -27,7 +27,7 @@ NextChordPopup& ChordIdeas::popup()
     return popup_;
 }
 
-void ChordIdeas::show(const ChordsViewState& state, const session::ChordSlot* selected)
+void ChordIdeas::show(const ChordsViewState& state, const progression::ChordSlot* selected)
 {
     scale_ = state.scale;
     display_ = displayOptionsOf(state.chordNames);
@@ -35,7 +35,7 @@ void ChordIdeas::show(const ChordsViewState& state, const session::ChordSlot* se
     showSelected(selected);
 }
 
-void ChordIdeas::showSelected(const session::ChordSlot* slot)
+void ChordIdeas::showSelected(const progression::ChordSlot* slot)
 {
     selected_ = slot ? std::optional(*slot) : std::nullopt;
     refreshPopup();
@@ -48,7 +48,7 @@ void ChordIdeas::setPopupOpen(const bool open)
     callbacks_.popupOpenChanged(open);
 }
 
-std::optional<session::SessionChord> ChordIdeas::takeDraggedChord()
+std::optional<progression::Chord> ChordIdeas::takeDraggedChord()
 {
     return std::exchange(draggedChord_, std::nullopt);
 }
@@ -110,7 +110,7 @@ NextChordPopup::Model ChordIdeas::popupModel() const
         return model;
     }
     const auto& catalogue = embeddedCatalogue();
-    const auto seed = session::displayedName(*selected_->chord, scale_, catalogue, display_);
+    const auto seed = progression::displayedName(*selected_->chord, scale_, catalogue, display_);
     if (!seed)
     {
         return model;
@@ -131,9 +131,9 @@ void ChordIdeas::refreshPopup()
     }
 }
 
-session::SessionChord ChordIdeas::chipChord(const ScaleChip& chip) const
+progression::Chord ChordIdeas::chipChord(const ScaleChip& chip) const
 {
-    return session::chordFromName(chip.chord, embeddedCatalogue(), processor_.guitarSetup());
+    return progression::chordFromName(chip.chord, embeddedCatalogue(), processor_.guitarSetup());
 }
 
 MidiClip ChordIdeas::clipOf(const std::span<const ScaleChip> chips) const

@@ -13,7 +13,7 @@
 namespace guitarcomposer::plugin
 {
 
-bool placeDroppedChord(session::Section& section, RowDrop drop, const session::SessionChord& chord,
+bool placeDroppedChord(session::Section& section, RowDrop drop, const progression::Chord& chord,
                        const theory::Meter& songMeter);
 /// Returns the slot the chord ends up in.
 std::optional<std::size_t> moveToDrop(session::Section& section, std::size_t from, RowDrop drop);

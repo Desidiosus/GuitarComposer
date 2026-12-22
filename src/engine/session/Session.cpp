@@ -160,9 +160,9 @@ std::optional<std::size_t> addSection(Session& session, Section section)
     return session.sections.size() - 1;
 }
 
-std::vector<SessionChord> chordsIn(const Session& session, const std::span<const SectionId> sections)
+std::vector<progression::Chord> chordsIn(const Session& session, const std::span<const SectionId> sections)
 {
-    std::vector<SessionChord> chords;
+    std::vector<progression::Chord> chords;
     for (const auto& section : session.sections)
     {
         if (!isIncluded(section, sections))

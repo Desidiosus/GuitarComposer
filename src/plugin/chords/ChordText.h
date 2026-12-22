@@ -35,10 +35,10 @@ struct SlotText
     bool operator==(const SlotText&) const = default;
 };
 
-std::string slotLabel(const session::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
+std::string slotLabel(const progression::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
                       const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
-SlotText slotText(const session::ChordSlot& slot, const std::optional<theory::Scale>& scale,
+SlotText slotText(const progression::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
 struct TypedUnchanged
@@ -72,7 +72,7 @@ TypingOutcome readTyping(std::string_view typed, std::string_view opened,
 std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
 std::optional<std::string> typingStartProblem(std::string_view typed);
 
-bool applyTyping(session::Section& section, std::size_t index, const std::optional<session::SessionChord>& chord,
+bool applyTyping(session::Section& section, std::size_t index, const std::optional<progression::Chord>& chord,
                  const theory::Meter& songMeter);
 
 std::string chordNamesText(std::span<const SlotText> texts, std::span<const std::size_t> indices);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/progression/Slots.h"
 #include "plugin/chords/ChordPlacement.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -288,7 +289,7 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     }
     const auto& section = model_.section;
     const auto text = textOf(lengthLabel(section.slots[drag_.slot].lengthBeats,
-                                         session::barLengthBeatsAt(section, drag_.slot, model_.songMeter)));
+                                         progression::barLengthBeatsAt(section, drag_.slot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
@@ -566,7 +567,7 @@ void ChordRow::paintInsertButton(juce::Graphics& g) const
         return;
     }
     const auto x = insertLineX(layout_, *insertDrop);
-    if (hover_.incomingDrag != IncomingDrag::None && session::isFull(model_.section))
+    if (hover_.incomingDrag != IncomingDrag::None && progression::isFull(model_.section))
     {
         paintRejectedInsert(g, x);
         return;

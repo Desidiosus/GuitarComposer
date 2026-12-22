@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
 #include "engine/session/Section.h"
-#include "engine/session/SessionChord.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/harmony/Suggest.h"
 #include "engine/theory/scales/Scale.h"
@@ -37,11 +37,11 @@ class ChordIdeas
     [[nodiscard]] ScaleBar& scaleBar();
     [[nodiscard]] NextChordPopup& popup();
 
-    void show(const ChordsViewState& state, const session::ChordSlot* selected);
-    void showSelected(const session::ChordSlot* slot);
+    void show(const ChordsViewState& state, const progression::ChordSlot* selected);
+    void showSelected(const progression::ChordSlot* slot);
     void setPopupOpen(bool open);
     void showPlayback();
-    [[nodiscard]] std::optional<session::SessionChord> takeDraggedChord();
+    [[nodiscard]] std::optional<progression::Chord> takeDraggedChord();
 
   private:
     [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
@@ -50,7 +50,7 @@ class ChordIdeas
     [[nodiscard]] ChordCards::Callbacks cardCallbacks();
     [[nodiscard]] NextChordPopup::Model popupModel() const;
     void refreshPopup();
-    [[nodiscard]] session::SessionChord chipChord(const ScaleChip& chip) const;
+    [[nodiscard]] progression::Chord chipChord(const ScaleChip& chip) const;
     [[nodiscard]] MidiClip clipOf(std::span<const ScaleChip> chips) const;
     void playChip(const ScaleChip& chip) const;
     void playScaleRun(std::span<const ScaleChip> chips);
@@ -62,10 +62,10 @@ class ChordIdeas
     theory::SuggestionScope scope_ = theory::SuggestionScope::InScale;
     std::optional<theory::Scale> scale_;
     theory::DisplayOptions display_;
-    std::optional<session::ChordSlot> selected_;
+    std::optional<progression::ChordSlot> selected_;
     AuditionHandle scaleRun_;
     // Starting a drag can commit typing and change the scale, so a drop reads the chord from here.
-    std::optional<session::SessionChord> draggedChord_;
+    std::optional<progression::Chord> draggedChord_;
 };
 
 } // namespace guitarcomposer::plugin

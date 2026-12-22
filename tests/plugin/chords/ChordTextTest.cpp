@@ -3,7 +3,7 @@
 
 #include "MidiPitches.h"
 #include "SessionTestData.h"
-#include "engine/session/SessionChord.h"
+#include "engine/progression/Chord.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -14,6 +14,7 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 namespace
@@ -61,18 +62,20 @@ TEST_CASE("a named chord is labelled with its name", "[chord-text]")
 
 TEST_CASE("a lone note is labelled a unison", "[chord-text]")
 {
-    CHECK(labelOf({.chord = SessionChord{.midiNotes = {kB2}}, .lengthBeats = kCommonTimeBarBeats}) == "B unison");
-    CHECK(labelOf({.chord = SessionChord{.midiNotes = {kB3, kB3}}, .lengthBeats = kCommonTimeBarBeats}) == "B unison");
+    CHECK(labelOf({.chord = progression::Chord{.midiNotes = {kB2}}, .lengthBeats = kCommonTimeBarBeats}) == "B unison");
+    CHECK(labelOf({.chord = progression::Chord{.midiNotes = {kB3, kB3}}, .lengthBeats = kCommonTimeBarBeats}) ==
+          "B unison");
 }
 
 TEST_CASE("one note in two octaves is labelled an octave", "[chord-text]")
 {
-    CHECK(labelOf({.chord = SessionChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats}) == "B octave");
+    CHECK(labelOf({.chord = progression::Chord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats}) ==
+          "B octave");
 }
 
 TEST_CASE("a cluster with no common name still gets a label", "[chord-text]")
 {
-    SessionChord cluster;
+    progression::Chord cluster;
     for (std::int32_t note = kClusterLow; note <= kClusterHigh; ++note)
     {
         cluster.midiNotes.push_back(note);
@@ -107,8 +110,8 @@ TEST_CASE("rests and missing scales show no numeral", "[chord-text]")
 TEST_CASE("a single pitch shows no numeral", "[chord-text]")
 {
     const auto cMajor = testdata::cMajor();
-    const ChordSlot unison{.chord = SessionChord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBarBeats};
-    const ChordSlot octave{.chord = SessionChord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats};
+    const ChordSlot unison{.chord = progression::Chord{.midiNotes = {kB3}}, .lengthBeats = kCommonTimeBarBeats};
+    const ChordSlot octave{.chord = progression::Chord{.midiNotes = {kB2, kB3}}, .lengthBeats = kCommonTimeBarBeats};
 
     CHECK(numeralOf(unison, cMajor).empty());
     CHECK(numeralOf(octave, cMajor).empty());
@@ -117,7 +120,7 @@ TEST_CASE("a single pitch shows no numeral", "[chord-text]")
 TEST_CASE("chords fit the scale by the notes outside it", "[chord-text]")
 {
     const auto cMinor = key(theory::Letter::C, 0, "aeolian");
-    const ChordSlot doubledThird{.chord = SessionChord{.midiNotes = {kC3, kE3, kG3, kC4, kE4}},
+    const ChordSlot doubledThird{.chord = progression::Chord{.midiNotes = {kC3, kE3, kG3, kC4, kE4}},
                                  .lengthBeats = kCommonTimeBarBeats};
 
     CHECK(fitOf(slot("Cm", kCommonTimeBarBeats), cMinor) == ScaleFit::Inside);
@@ -235,8 +238,8 @@ TEST_CASE("a problem past the end says it isn't a chord name", "[chord-text]")
 TEST_CASE("typing over a chord replaces it and keeps its length", "[chord-text]")
 {
     auto section = fourChords();
-    CHECK(applyTyping(section, 1, sessionChord("Am"), kCommonTime));
-    CHECK(section.slots[1] == ChordSlot{.chord = sessionChord("Am"), .lengthBeats = kCommonTimeBarBeats});
+    CHECK(applyTyping(section, 1, chordNamed("Am"), kCommonTime));
+    CHECK(section.slots[1] == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kCommonTimeBarBeats});
 }
 
 TEST_CASE("typing a rest over a chord leaves N.C. of the same length", "[chord-text]")
@@ -249,8 +252,8 @@ TEST_CASE("typing a rest over a chord leaves N.C. of the same length", "[chord-t
 TEST_CASE("typing on the add block button appends one bar", "[chord-text]")
 {
     auto section = fourChords();
-    CHECK(applyTyping(section, 4, sessionChord("Am"), kCommonTime));
-    CHECK(section.slots.back() == ChordSlot{.chord = sessionChord("Am"), .lengthBeats = kCommonTimeBarBeats});
+    CHECK(applyTyping(section, 4, chordNamed("Am"), kCommonTime));
+    CHECK(section.slots.back() == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kCommonTimeBarBeats});
 
     CHECK(applyTyping(section, 5, std::nullopt, kCommonTime));
     CHECK(section.slots.back() == noChord(kCommonTimeBarBeats));
@@ -260,13 +263,13 @@ TEST_CASE("typing on the add block button appends one bar", "[chord-text]")
 TEST_CASE("typing on the add block button of a full section changes nothing", "[chord-text]")
 {
     auto section = fullSection();
-    CHECK_FALSE(applyTyping(section, kMaxSlotsPerSection, sessionChord("Am"), kCommonTime));
+    CHECK_FALSE(applyTyping(section, kMaxSlotsPerSection, chordNamed("Am"), kCommonTime));
     CHECK(section.slots.size() == kMaxSlotsPerSection);
 }
 
 TEST_CASE("typing a chord with too many notes changes nothing", "[chord-text]")
 {
-    const SessionChord tooManyNotes{.midiNotes = std::vector(kMaxChordNotes + 1, kClusterLow)};
+    const progression::Chord tooManyNotes{.midiNotes = std::vector(kMaxChordNotes + 1, kClusterLow)};
     auto section = fourChords();
 
     CHECK_FALSE(applyTyping(section, 1, tooManyNotes, kCommonTime));

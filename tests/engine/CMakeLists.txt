@@ -22,13 +22,14 @@ add_executable(guitarcomposer_engine_tests
         math/FloatCompareTest.cpp
         theory/time/MeterTest.cpp
         analysis/ChordGroupingTest.cpp
-        session/RepeatTest.cpp
+        progression/RepeatTest.cpp
+        progression/SlotsTest.cpp
         session/SectionTest.cpp
         session/SessionTest.cpp
         session/HistoryTest.cpp
-        session/SessionChordTest.cpp
-        session/UnrollTest.cpp
-        session/ImportTest.cpp
+        progression/ChordTest.cpp
+        progression/UnrollTest.cpp
+        progression/ImportTest.cpp
         session/MoodsTest.cpp
         session/SongScaleTest.cpp
         theory/chords/NamingTest.cpp

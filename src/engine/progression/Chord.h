@@ -18,26 +18,26 @@
 #include <span>
 #include <vector>
 
-namespace guitarcomposer::session
+namespace guitarcomposer::progression
 {
 
 inline constexpr std::size_t kMaxChordNotes = guitar::kMaxStrings;
 
-struct SessionChord
+struct Chord
 {
     std::vector<std::int32_t> midiNotes{};
     std::optional<guitar::Shape> shape{};
     std::optional<theory::Chord> name{};
 
-    bool operator==(const SessionChord&) const = default;
+    bool operator==(const Chord&) const = default;
 };
 
-bool hasPlayableNotes(const SessionChord& chord);
+bool hasPlayableNotes(const Chord& chord);
 
-std::optional<theory::Chord> displayedName(const SessionChord& chord, const std::optional<theory::Scale>& scale,
+std::optional<theory::Chord> displayedName(const Chord& chord, const std::optional<theory::Scale>& scale,
                                            const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
-std::optional<guitar::Shape> playableShape(const SessionChord& chord, const guitar::Tuning& tuning, std::int32_t capo);
+std::optional<guitar::Shape> playableShape(const Chord& chord, const guitar::Tuning& tuning, std::int32_t capo);
 
 struct FretPosition
 {
@@ -48,17 +48,15 @@ struct FretPosition
 };
 
 /// Prefers the chord's saved shape while it still plays the notes and fits on \p fretboard.
-std::expected<guitar::Shape, guitar::NoPlacement> displayedShape(const SessionChord& chord,
-                                                                 const guitar::Profile& fretboard);
+std::expected<guitar::Shape, guitar::NoPlacement> displayedShape(const Chord& chord, const guitar::Profile& fretboard);
 
 /// \p chord and the result are nullopt for a rest. A chord that can't be shown on \p fretboard comes back unchanged.
-std::optional<SessionChord> editedAt(const std::optional<SessionChord>& chord, FretPosition position,
-                                     const guitar::Profile& fretboard, const theory::Catalogue& catalogue);
+std::optional<Chord> editedAt(const std::optional<Chord>& chord, FretPosition position,
+                              const guitar::Profile& fretboard, const theory::Catalogue& catalogue);
 
-SessionChord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue,
-                           const guitar::VoicingSetup& setup);
+Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 /// Takes the shape that sounds closest to \p played. Without one, the played notes stay as they are when they can.
-SessionChord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
-                             const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
+Chord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
+                      const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 
-} // namespace guitarcomposer::session
+} // namespace guitarcomposer::progression

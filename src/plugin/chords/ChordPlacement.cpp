@@ -1,37 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ChordPlacement.h"
 
-#include "engine/session/Repeat.h"
+#include "engine/progression/Repeat.h"
 
 #include <utility>
 
 namespace guitarcomposer::plugin
 {
 
-bool placeDroppedChord(session::Section& section, const RowDrop drop, const session::SessionChord& chord,
+bool placeDroppedChord(session::Section& section, const RowDrop drop, const progression::Chord& chord,
                        const theory::Meter& songMeter)
 {
     if (drop.kind == DropKind::Insert)
     {
-        return session::insertChord(section, drop.index, chord, songMeter, drop.segmentSource);
+        return progression::insertChord(section, drop.index, chord, songMeter, drop.segmentSource);
     }
-    return session::replaceChord(section, drop.index, chord);
+    return progression::replaceChord(section, drop.index, chord);
 }
 
 std::optional<std::size_t> moveToDrop(session::Section& section, const std::size_t from, const RowDrop drop)
 {
     if (drop.kind == DropKind::Replace)
     {
-        return session::moveSlotOnto(section, from, drop.index);
+        return progression::moveSlotOnto(section, from, drop.index);
     }
-    return session::moveSlot(section, from, drop.index, drop.segmentSource) ? std::optional(drop.index) : std::nullopt;
+    return progression::moveSlot(section, from, drop.index, drop.segmentSource) ? std::optional(drop.index)
+                                                                                : std::nullopt;
 }
 
 std::optional<std::size_t> copyToDrop(session::Section& section, const std::size_t from, const RowDrop drop)
 {
     const bool copied = drop.kind == DropKind::Replace
-                            ? session::copySlotOnto(section, from, drop.index)
-                            : session::copySlot(section, from, drop.index, drop.segmentSource);
+                            ? progression::copySlotOnto(section, from, drop.index)
+                            : progression::copySlot(section, from, drop.index, drop.segmentSource);
     return copied ? std::optional(drop.index) : std::nullopt;
 }
 
@@ -43,7 +44,7 @@ std::optional<std::size_t> placeWithoutRests(session::Section& section, const st
 {
     if (dragged.size() > 1)
     {
-        const auto place = copying ? session::copySlots : session::moveSlots;
+        const auto place = copying ? progression::copySlots : progression::moveSlots;
         return place(section, dragged, drop.index, drop.segmentSource);
     }
     const auto place = copying ? copyToDrop : moveToDrop;
@@ -65,7 +66,7 @@ std::optional<DropResult> placeDragged(session::Section& section, const std::spa
     {
         return std::nullopt;
     }
-    auto addedRests = session::alignMovedSignsToBarLines(section, before, songMeter);
+    auto addedRests = progression::alignMovedSignsToBarLines(section, before, songMeter);
     return DropResult{.first = indexAfterAddedRests(*first, addedRests), .addedRests = std::move(addedRests)};
 }
 
@@ -84,7 +85,7 @@ std::size_t indexAfterAddedRests(std::size_t index, const std::span<const std::s
 bool isDropRejected(const session::Section& section, const std::span<const std::size_t> from, const RowDrop drop,
                     const bool copying)
 {
-    return drop.kind == DropKind::Insert && !session::canInsertSlotsFrom(section, from, copying);
+    return drop.kind == DropKind::Insert && !progression::canInsertSlotsFrom(section, from, copying);
 }
 
 } // namespace guitarcomposer::plugin

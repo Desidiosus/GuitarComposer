@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/Import.h"
+#include "engine/progression/Import.h"
 
 #include "SessionTestData.h"
+#include "engine/progression/Slots.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -9,6 +10,7 @@
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 namespace
@@ -18,7 +20,7 @@ constexpr double kQuarterGrid = 1.0;
 
 ImportedChord timed(const std::string_view symbol, const double start, const double end)
 {
-    return {.startBeats = start, .lengthBeats = end - start, .chord = sessionChord(symbol)};
+    return {.startBeats = start, .lengthBeats = end - start, .chord = chordNamed(symbol)};
 }
 
 std::vector<ChordSlot> slotsOf(const std::vector<ImportedChord>& chords, const theory::Meter& meter = {})

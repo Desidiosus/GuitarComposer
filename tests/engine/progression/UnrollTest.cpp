@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/Unroll.h"
+#include "engine/progression/Unroll.h"
 
 #include "SessionTestData.h"
 
@@ -8,6 +8,7 @@
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 TEST_CASE("unrolled chords follow each other from the section start", "[unroll]")
@@ -17,9 +18,9 @@ TEST_CASE("unrolled chords follow each other from the section start", "[unroll]"
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords == std::vector<UnrolledChord>{
-                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em")},
-                                 {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sessionChord("C"), .slotIndex = 1},
-                                 {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sessionChord("G"), .slotIndex = 2},
+                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em")},
+                                 {.startBeats = 4.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1},
+                                 {.startBeats = 6.0, .lengthBeats = 2.0, .chord = chordNamed("G"), .slotIndex = 2},
                              });
     CHECK(unrolled.lengthBeats == 8.0);
 }
@@ -31,8 +32,8 @@ TEST_CASE("rests take time but play nothing", "[unroll]")
     const auto unrolled = unrollSection(section, kCommonTime);
 
     CHECK(unrolled.chords == std::vector<UnrolledChord>{
-                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em")},
-                                 {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sessionChord("G"), .slotIndex = 2},
+                                 {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em")},
+                                 {.startBeats = 8.0, .lengthBeats = 4.0, .chord = chordNamed("G"), .slotIndex = 2},
                              });
     CHECK(unrolled.lengthBeats == 14.0);
 }
@@ -57,14 +58,14 @@ TEST_CASE("a repeat plays its body on every pass", "[unroll]")
 
     CHECK(unrolled.chords ==
           std::vector<UnrolledChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 1},
-              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 1},
-              {.startBeats = 6.0, .lengthBeats = 2.0, .chord = sessionChord("G"), .slotIndex = 2, .pass = 1},
-              {.startBeats = 8.0, .lengthBeats = 2.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 2},
-              {.startBeats = 10.0, .lengthBeats = 2.0, .chord = sessionChord("G"), .slotIndex = 2, .pass = 2},
-              {.startBeats = 12.0, .lengthBeats = 2.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 3},
-              {.startBeats = 14.0, .lengthBeats = 2.0, .chord = sessionChord("G"), .slotIndex = 2, .pass = 3},
-              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = sessionChord("D"), .slotIndex = 3, .pass = 1},
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 6.0, .lengthBeats = 2.0, .chord = chordNamed("G"), .slotIndex = 2, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 2},
+              {.startBeats = 10.0, .lengthBeats = 2.0, .chord = chordNamed("G"), .slotIndex = 2, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 3},
+              {.startBeats = 14.0, .lengthBeats = 2.0, .chord = chordNamed("G"), .slotIndex = 2, .pass = 3},
+              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = chordNamed("D"), .slotIndex = 3, .pass = 1},
           });
     CHECK(unrolled.lengthBeats == 20.0);
 }
@@ -78,12 +79,12 @@ TEST_CASE("each pass plays the ending that holds it", "[unroll]")
 
     CHECK(unrolled.chords ==
           std::vector<UnrolledChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 1},
-              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 1},
-              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 2},
-              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 2},
-              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 3},
-              {.startBeats = 20.0, .lengthBeats = 4.0, .chord = sessionChord("D"), .slotIndex = 2, .pass = 3},
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 2},
+              {.startBeats = 16.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 3},
+              {.startBeats = 20.0, .lengthBeats = 4.0, .chord = chordNamed("D"), .slotIndex = 2, .pass = 3},
           });
     CHECK(unrolled.lengthBeats == 24.0);
 }
@@ -97,10 +98,10 @@ TEST_CASE("a final pass without an ending goes on after the repeat", "[unroll]")
 
     CHECK(unrolled.chords ==
           std::vector<UnrolledChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 1},
-              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 1},
-              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 2},
-              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = sessionChord("B7"), .slotIndex = 2, .pass = 1},
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 4.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 8.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = chordNamed("B7"), .slotIndex = 2, .pass = 1},
           });
     CHECK(unrolled.lengthBeats == 16.0);
 }
@@ -114,11 +115,11 @@ TEST_CASE("a middle pass without an ending rests for one bar", "[unroll]")
 
     CHECK(unrolled.chords ==
           std::vector<UnrolledChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 1},
-              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = sessionChord("C"), .slotIndex = 1, .pass = 1},
-              {.startBeats = 6.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 2},
-              {.startBeats = 14.0, .lengthBeats = 4.0, .chord = sessionChord("Em"), .slotIndex = 0, .pass = 3},
-              {.startBeats = 18.0, .lengthBeats = 2.0, .chord = sessionChord("D"), .slotIndex = 2, .pass = 3},
+              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
+              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
+              {.startBeats = 6.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
+              {.startBeats = 14.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 3},
+              {.startBeats = 18.0, .lengthBeats = 2.0, .chord = chordNamed("D"), .slotIndex = 2, .pass = 3},
           });
     CHECK(unrolled.lengthBeats == 20.0);
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/progression/Slots.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordRow.h"
@@ -221,7 +222,7 @@ void ChordRow::typeSelected()
 
 void ChordRow::copySelected()
 {
-    copied_ = session::slotsAt(model_.section, selection_.indices());
+    copied_ = progression::slotsAt(model_.section, selection_.indices());
 }
 
 void ChordRow::cutSelected()
@@ -252,7 +253,7 @@ void ChordRow::deleteSelected()
 bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 {
     return !selection_.empty() &&
-           session::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats());
+           progression::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats());
 }
 
 void ChordRow::changeSelectedLengths(const LengthChange change)

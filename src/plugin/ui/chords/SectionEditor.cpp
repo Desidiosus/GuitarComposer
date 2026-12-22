@@ -2,8 +2,8 @@
 #include "plugin/ui/chords/SectionEditor.h"
 
 #include "BinaryData.h"
+#include "engine/progression/Repeat.h"
 #include "engine/session/Moods.h"
-#include "engine/session/Repeat.h"
 #include "engine/text/Join.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/chords/RepeatHint.h"
@@ -155,7 +155,7 @@ ChordRow::Callbacks SectionEditor::withEditorCallbacks(ChordRow::Callbacks row)
 
 bool SectionEditor::isRepeatEnabled() const
 {
-    return session::canChangeRepeat(row_.model().section) && !playing_;
+    return progression::canChangeRepeat(row_.model().section) && !playing_;
 }
 
 void SectionEditor::pressRepeat()

@@ -13,6 +13,7 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 using Catch::Matchers::WithinAbs;
 

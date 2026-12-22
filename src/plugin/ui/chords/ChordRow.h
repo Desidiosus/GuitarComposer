@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ChordBlockFit.h"
@@ -65,7 +66,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<bool(std::size_t index)> restAdded;
         std::function<void(std::vector<std::size_t> slots)> deleted;
         std::function<void(std::vector<std::size_t> slots)> cut;
-        std::function<session::SlotRange(std::optional<std::size_t> after, std::vector<session::ChordSlot> slots)>
+        std::function<progression::SlotRange(std::optional<std::size_t> after,
+                                             std::vector<progression::ChordSlot> slots)>
             pasted;
         std::function<void(std::vector<std::size_t> slots, LengthChange change)> lengthsChanged;
         ChordField::ProblemCheck typed;
@@ -302,7 +304,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     BlockText restText_;
     std::int32_t visibleWidth_ = 0;
     ChordSelection selection_;
-    std::vector<session::ChordSlot> copied_;
+    std::vector<progression::ChordSlot> copied_;
     Hover hover_;
     ChordField field_;
     Drag drag_;

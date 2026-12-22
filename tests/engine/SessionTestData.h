@@ -21,23 +21,23 @@ namespace testdata
 inline const guitarcomposer::theory::Meter kCommonTime;
 inline constexpr double kCommonTimeBarBeats = 4.0;
 
-inline guitarcomposer::session::SessionChord sessionChord(const std::string_view symbol)
+inline guitarcomposer::progression::Chord chordNamed(const std::string_view symbol)
 {
     const auto chord = chordOf(symbol);
     return {.midiNotes = guitarcomposer::guitar::blockVoicing(chord), .name = chord};
 }
 
-inline guitarcomposer::session::ChordSlot slot(const std::string_view symbol, const double length)
+inline guitarcomposer::progression::ChordSlot slot(const std::string_view symbol, const double length)
 {
-    return {.chord = sessionChord(symbol), .lengthBeats = length};
+    return {.chord = chordNamed(symbol), .lengthBeats = length};
 }
 
-inline guitarcomposer::session::ChordSlot noChord(const double length)
+inline guitarcomposer::progression::ChordSlot noChord(const double length)
 {
     return {.lengthBeats = length};
 }
 
-inline guitarcomposer::session::Ending ending(const std::size_t slotCount, std::set<std::int32_t> passes)
+inline guitarcomposer::progression::Ending ending(const std::size_t slotCount, std::set<std::int32_t> passes)
 {
     return {.slotCount = slotCount, .passes = std::move(passes)};
 }
@@ -60,12 +60,12 @@ inline guitarcomposer::session::Section fourChords()
 inline guitarcomposer::session::Section fullSection()
 {
     guitarcomposer::session::Section section;
-    section.slots.assign(guitarcomposer::session::kMaxSlotsPerSection, slot("C", 1.0));
+    section.slots.assign(guitarcomposer::progression::kMaxSlotsPerSection, slot("C", 1.0));
     return section;
 }
 
 inline guitarcomposer::session::Section withRepeat(guitarcomposer::session::Section section,
-                                                   guitarcomposer::session::Repeat repeat)
+                                                   guitarcomposer::progression::Repeat repeat)
 {
     section.repeat = std::move(repeat);
     return section;
@@ -73,9 +73,9 @@ inline guitarcomposer::session::Section withRepeat(guitarcomposer::session::Sect
 
 } // namespace testdata
 
-template <> struct Catch::StringMaker<guitarcomposer::session::ChordSlot>
+template <> struct Catch::StringMaker<guitarcomposer::progression::ChordSlot>
 {
-    static std::string chordText(const guitarcomposer::session::ChordSlot& slot)
+    static std::string chordText(const guitarcomposer::progression::ChordSlot& slot)
     {
         if (!slot.chord)
         {
@@ -88,27 +88,27 @@ template <> struct Catch::StringMaker<guitarcomposer::session::ChordSlot>
         return StringMaker<std::vector<std::int32_t>>::convert(slot.chord->midiNotes);
     }
 
-    static std::string convert(const guitarcomposer::session::ChordSlot& slot)
+    static std::string convert(const guitarcomposer::progression::ChordSlot& slot)
     {
         return chordText(slot) + " for " + StringMaker<double>::convert(slot.lengthBeats);
     }
 };
 
-template <> struct Catch::StringMaker<guitarcomposer::session::Ending>
+template <> struct Catch::StringMaker<guitarcomposer::progression::Ending>
 {
-    static std::string convert(const guitarcomposer::session::Ending& ending)
+    static std::string convert(const guitarcomposer::progression::Ending& ending)
     {
         return std::to_string(ending.slotCount) + " slots on passes " +
                StringMaker<std::set<std::int32_t>>::convert(ending.passes);
     }
 };
 
-template <> struct Catch::StringMaker<guitarcomposer::session::Repeat>
+template <> struct Catch::StringMaker<guitarcomposer::progression::Repeat>
 {
-    static std::string convert(const guitarcomposer::session::Repeat& repeat)
+    static std::string convert(const guitarcomposer::progression::Repeat& repeat)
     {
         return "body from " + std::to_string(repeat.startSlot) + " for " + std::to_string(repeat.bodySlotCount) +
                " slots x" + std::to_string(repeat.passCount) + " endings " +
-               StringMaker<std::vector<guitarcomposer::session::Ending>>::convert(repeat.endings);
+               StringMaker<std::vector<guitarcomposer::progression::Ending>>::convert(repeat.endings);
     }
 };

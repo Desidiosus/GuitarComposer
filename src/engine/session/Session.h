@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
 #include "engine/session/Section.h"
-#include "engine/session/SessionChord.h"
 #include "engine/theory/scales/Scale.h"
 
 #include <cstddef>
@@ -43,7 +43,7 @@ struct ChangedSection
 [[nodiscard]] std::optional<ChangedSection> changedSection(const Session& before, const Session& after);
 
 /// Empty \p sections means every section.
-[[nodiscard]] std::vector<SessionChord> chordsIn(const Session& session, std::span<const SectionId> sections);
+[[nodiscard]] std::vector<progression::Chord> chordsIn(const Session& session, std::span<const SectionId> sections);
 
 bool isFull(const Session& session);
 std::optional<std::size_t> duplicateSection(Session& session, std::size_t index);

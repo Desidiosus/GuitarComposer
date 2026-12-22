@@ -88,7 +88,7 @@ struct RowDrop
     DropKind kind = DropKind::Insert;
     std::size_t index = 0;
     /// Which side of a sign at RowDrop::index an insert goes on
-    session::SegmentSource segmentSource = session::SegmentSource::NextSlot;
+    progression::SegmentSource segmentSource = progression::SegmentSource::NextSlot;
 
     bool operator==(const RowDrop&) const = default;
 };

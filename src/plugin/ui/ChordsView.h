@@ -53,7 +53,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
         bool operator==(const ScrolledSlot&) const = default;
     };
 
-    using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, session::SessionChord>;
+    using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, progression::Chord>;
 
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
@@ -97,7 +97,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
     [[nodiscard]] static guitar::Profile fretboardProfile(const ChordsViewState& state);
-    [[nodiscard]] const session::ChordSlot* selectedSlot(const ChordsViewState& state) const;
+    [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<SelectedChord> selectedChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void showSelectedChord();

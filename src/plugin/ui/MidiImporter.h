@@ -26,7 +26,7 @@ class MidiImporter
         std::function<void(const juce::String& message)> problemFound;
         std::function<std::size_t()> freeSlotsInOpenSection;
         std::function<void(const session::Section& section, std::size_t leftOut)> sectionImported;
-        std::function<void(RowDrop drop, const std::vector<session::ChordSlot>& slots, std::size_t leftOut)>
+        std::function<void(RowDrop drop, const std::vector<progression::ChordSlot>& slots, std::size_t leftOut)>
             chordsImported;
     };
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/chords/ChordRow.h"
 
+#include "engine/progression/Slots.h"
 #include "engine/theory/time/Beats.h"
 #include "plugin/ScrollRange.h"
 #include "plugin/chords/ChordPlacement.h"
@@ -271,8 +272,8 @@ juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
     }
     const auto gap = drop->index;
     const bool gapHasSign = signAt(layout_, gap).has_value();
-    const bool shrinkBlockBefore = !gapHasSign || drop->segmentSource == session::SegmentSource::PreviousSlot;
-    const bool shrinkBlockAfter = !gapHasSign || drop->segmentSource == session::SegmentSource::NextSlot;
+    const bool shrinkBlockBefore = !gapHasSign || drop->segmentSource == progression::SegmentSource::PreviousSlot;
+    const bool shrinkBlockAfter = !gapHasSign || drop->segmentSource == progression::SegmentSource::NextSlot;
     if (shrinkBlockBefore && slot + 1 == gap)
     {
         area.removeFromRight(kHoveredGapOffset);
@@ -603,7 +604,7 @@ void ChordRow::dragResize(const float x)
 void ChordRow::startMove(const juce::MouseEvent& event)
 {
     drag_.kind = DragKind::Move;
-    drag_.erasedIfMoved = session::slotsErasedByMove(model_.section, drag_.dragged);
+    drag_.erasedIfMoved = progression::slotsErasedByMove(model_.section, drag_.dragged);
     setHover({});
     showHint();
     dragMove(event);
@@ -758,7 +759,7 @@ void ChordRow::clampSelectionToSlots()
 bool ChordRow::canType(const std::size_t index) const
 {
     const auto count = model_.section.slots.size();
-    return index < count || (index == count && !session::isFull(model_.section));
+    return index < count || (index == count && !progression::isFull(model_.section));
 }
 
 juce::Rectangle<float> ChordRow::typedBlockBounds(const std::size_t index) const

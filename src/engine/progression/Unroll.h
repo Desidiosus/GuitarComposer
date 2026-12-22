@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/math/FloatCompare.h"
+#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 
@@ -9,7 +10,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace guitarcomposer::session
+namespace guitarcomposer::progression
 {
 
 struct UnrolledChord
@@ -17,7 +18,7 @@ struct UnrolledChord
     /// From the section's start
     double startBeats = 0.0;
     double lengthBeats = 0.0;
-    SessionChord chord;
+    Chord chord;
     std::size_t slotIndex = 0;
     /// Counted from 1.
     std::int32_t pass = 1;
@@ -42,9 +43,9 @@ struct UnrolledSection
 };
 
 /// \p songMeter counts from the section's start.
-UnrolledSection unrollSection(const Section& section, const theory::Meter& songMeter);
+UnrolledSection unrollSection(const session::Section& section, const theory::Meter& songMeter);
 /// Maps a beat of unrollSection() back to the written section. A pass that plays the rest bar maps to the end of
 /// the repeat.
-double writtenBeatAt(const Section& section, const theory::Meter& songMeter, double playedBeats);
+double writtenBeatAt(const session::Section& section, const theory::Meter& songMeter, double playedBeats);
 
-} // namespace guitarcomposer::session
+} // namespace guitarcomposer::progression

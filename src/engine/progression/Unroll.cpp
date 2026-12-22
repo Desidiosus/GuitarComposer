@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/Unroll.h"
+#include "engine/progression/Unroll.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 
-namespace guitarcomposer::session
+namespace guitarcomposer::progression
 {
 namespace
 {
@@ -19,7 +19,8 @@ struct PlayedSpan
     std::int32_t pass = 1;
 };
 
-template <typename Visit> void forEachPlayedSpan(const Section& section, const theory::Meter& songMeter, Visit visit)
+template <typename Visit>
+void forEachPlayedSpan(const session::Section& section, const theory::Meter& songMeter, Visit visit)
 {
     double playedBeats = 0.0;
     const auto emit = [&](const double lengthBeats, const std::optional<std::size_t> slotIndex, const std::int32_t pass)
@@ -60,9 +61,9 @@ template <typename Visit> void forEachPlayedSpan(const Section& section, const t
 
 } // namespace
 
-UnrolledSection unrollSection(const Section& section, const theory::Meter& songMeter)
+UnrolledSection unrollSection(const session::Section& section, const theory::Meter& songMeter)
 {
-    UnrolledSection unrolled{.meter = sectionMeter(section, songMeter)};
+    UnrolledSection unrolled{.meter = session::sectionMeter(section, songMeter)};
     unrolled.chords.reserve(section.slots.size());
     forEachPlayedSpan(section, songMeter,
                       [&](const PlayedSpan& span)
@@ -84,7 +85,7 @@ UnrolledSection unrollSection(const Section& section, const theory::Meter& songM
     return unrolled;
 }
 
-double writtenBeatAt(const Section& section, const theory::Meter& songMeter, const double playedBeats)
+double writtenBeatAt(const session::Section& section, const theory::Meter& songMeter, const double playedBeats)
 {
     std::optional<double> written;
     forEachPlayedSpan(section, songMeter,
@@ -101,4 +102,4 @@ double writtenBeatAt(const Section& section, const theory::Meter& songMeter, con
     return written.value_or(section.lengthBeats());
 }
 
-} // namespace guitarcomposer::session
+} // namespace guitarcomposer::progression

@@ -57,13 +57,12 @@ TEST_CASE("timeline chords follow the unrolled section and skip rests", "[timeli
 
     const auto timeline = sectionTimeline(section, kCommonTime);
 
-    CHECK(timeline == SectionTimeline{.chords = {{.startBeats = 0.0,
-                                                  .endBeats = 4.0,
-                                                  .notes = noteSetOf(playableNotes(sessionChord("C").midiNotes))},
-                                                 {.startBeats = 8.0,
-                                                  .endBeats = 16.0,
-                                                  .notes = noteSetOf(playableNotes(sessionChord("G").midiNotes))}},
-                                      .lengthBeats = 16.0});
+    CHECK(timeline ==
+          SectionTimeline{
+              .chords =
+                  {{.startBeats = 0.0, .endBeats = 4.0, .notes = noteSetOf(playableNotes(chordNamed("C").midiNotes))},
+                   {.startBeats = 8.0, .endBeats = 16.0, .notes = noteSetOf(playableNotes(chordNamed("G").midiNotes))}},
+              .lengthBeats = 16.0});
 }
 
 TEST_CASE("notes spanning a beat leave out the chord starting on it", "[timeline]")

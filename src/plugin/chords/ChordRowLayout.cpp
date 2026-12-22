@@ -2,6 +2,7 @@
 #include "plugin/chords/ChordRowLayout.h"
 
 #include "engine/math/FloatCompare.h"
+#include "engine/progression/Slots.h"
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
@@ -89,7 +90,7 @@ bool isInReplaceZone(const ChordRowLayout& layout, const RowSpan& block, const f
 bool isReplaceDropAt(const ChordRowLayout& layout, const session::Section& section, const std::size_t slot,
                      const float x)
 {
-    return session::isRestAt(section, slot) || isInReplaceZone(layout, layout.blocks[slot], x);
+    return progression::isRestAt(section, slot) || isInReplaceZone(layout, layout.blocks[slot], x);
 }
 
 bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x)
@@ -97,9 +98,10 @@ bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float
     return x >= sign.left && x < sign.left + layout.signWidth;
 }
 
-session::SegmentSource outsideSegmentSource(const RowSign& sign)
+progression::SegmentSource outsideSegmentSource(const RowSign& sign)
 {
-    return sign.kind == SignKind::RepeatStart ? session::SegmentSource::PreviousSlot : session::SegmentSource::NextSlot;
+    return sign.kind == SignKind::RepeatStart ? progression::SegmentSource::PreviousSlot
+                                              : progression::SegmentSource::NextSlot;
 }
 
 std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x)
@@ -112,12 +114,12 @@ std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float 
 bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop)
 {
     auto moved = section;
-    return session::moveSlot(moved, from, drop.index, drop.segmentSource) && moved != section;
+    return progression::moveSlot(moved, from, drop.index, drop.segmentSource) && moved != section;
 }
 
 bool eitherIsRest(const session::Section& section, const std::size_t first, const std::size_t second)
 {
-    return session::isRestAt(section, first) || session::isRestAt(section, second);
+    return progression::isRestAt(section, first) || progression::isRestAt(section, second);
 }
 
 float distanceToIndex(const ChordRowLayout& layout, const std::size_t index, const float x)
@@ -162,8 +164,9 @@ ChordRowLayout layoutChordRow(const session::Section& section, const theory::Met
     }
     layout.sectionEnd = xAt(layout, section.lengthBeats());
 
-    const float barAtEnd = xOf(session::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
-    if (!session::isFull(section))
+    const float barAtEnd =
+        xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
+    if (!progression::isFull(section))
     {
         layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
     }
@@ -256,14 +259,15 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
     const bool beforeSign = sign && x < sign->left;
     return {.kind = DropKind::Insert,
             .index = index,
-            .segmentSource = beforeSign ? session::SegmentSource::PreviousSlot : session::SegmentSource::NextSlot};
+            .segmentSource =
+                beforeSign ? progression::SegmentSource::PreviousSlot : progression::SegmentSource::NextSlot};
 }
 
 float insertLineX(const ChordRowLayout& layout, const RowDrop drop)
 {
     const auto sign = signAt(layout, drop.index);
-    return sign && drop.segmentSource == session::SegmentSource::PreviousSlot ? sign->left
-                                                                              : xAtIndex(layout, drop.index);
+    return sign && drop.segmentSource == progression::SegmentSource::PreviousSlot ? sign->left
+                                                                                  : xAtIndex(layout, drop.index);
 }
 
 RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Section& section, const float x)
@@ -288,7 +292,7 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
         return drop;
     }
     const auto insertUnderPointer = insertDropAt(layout, x);
-    const auto point = session::insertPointForMove(
+    const auto point = progression::insertPointForMove(
         section, std::array{from},
         {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
     const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
@@ -298,7 +302,7 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
 std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> erased,
                            const std::size_t firstDropped, const std::size_t droppedCount)
 {
-    const std::size_t afterErasing = session::indexAfterErasing(index, erased);
+    const std::size_t afterErasing = progression::indexAfterErasing(index, erased);
     return afterErasing >= firstDropped ? afterErasing + droppedCount : afterErasing;
 }
 

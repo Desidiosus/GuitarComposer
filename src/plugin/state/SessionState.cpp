@@ -2,9 +2,9 @@
 #include "plugin/state/SessionState.h"
 
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/progression/Chord.h"
+#include "engine/progression/Repeat.h"
 #include "engine/session/Moods.h"
-#include "engine/session/Repeat.h"
-#include "engine/session/SessionChord.h"
 #include "engine/text/Number.h"
 #include "engine/theory/Tokens.h"
 #include "engine/theory/chords/ChordTones.h"
@@ -122,7 +122,7 @@ std::optional<theory::Chord> restoreChordName(const juce::ValueTree& saved)
     return theory::Chord(*root, *std::move(intervals), bass);
 }
 
-juce::ValueTree chordTree(const session::SessionChord& chord)
+juce::ValueTree chordTree(const progression::Chord& chord)
 {
     juce::ValueTree tree(sessionIds::kChord);
     tree.setProperty(sessionIds::kNotes, spaceJoined(chord.midiNotes), nullptr);
@@ -137,17 +137,17 @@ juce::ValueTree chordTree(const session::SessionChord& chord)
     return tree;
 }
 
-std::optional<session::SessionChord> restoreChord(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
+std::optional<progression::Chord> restoreChord(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
 {
     auto notes = integersFrom(saved.getProperty(sessionIds::kNotes));
     if (!notes)
     {
         return std::nullopt;
     }
-    session::SessionChord chord{.midiNotes = *std::move(notes),
-                                .shape =
-                                    guitar::parseShape(saved.getProperty(sessionIds::kShape).toString().toStdString())};
-    if (!session::hasPlayableNotes(chord))
+    progression::Chord chord{.midiNotes = *std::move(notes),
+                             .shape =
+                                 guitar::parseShape(saved.getProperty(sessionIds::kShape).toString().toStdString())};
+    if (!progression::hasPlayableNotes(chord))
     {
         return std::nullopt;
     }
@@ -171,7 +171,7 @@ restoreChild(const juce::ValueTree& parent, const juce::Identifier& type, Restor
     return restore(child, context...);
 }
 
-juce::ValueTree slotTree(const session::ChordSlot& slot)
+juce::ValueTree slotTree(const progression::ChordSlot& slot)
 {
     juce::ValueTree tree(sessionIds::kSlot);
     tree.setProperty(sessionIds::kLength, doubleText(slot.lengthBeats), nullptr);
@@ -182,15 +182,15 @@ juce::ValueTree slotTree(const session::ChordSlot& slot)
     return tree;
 }
 
-std::optional<session::ChordSlot> restoreSlot(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
+std::optional<progression::ChordSlot> restoreSlot(const juce::ValueTree& saved, const theory::Catalogue& catalogue)
 {
     const auto length = doubleFrom(saved.getProperty(sessionIds::kLength));
-    if (!length || !session::isValidSlotLength(*length))
+    if (!length || !progression::isValidSlotLength(*length))
     {
         return std::nullopt;
     }
-    return session::ChordSlot{.chord = restoreChild(saved, sessionIds::kChord, restoreChord, catalogue),
-                              .lengthBeats = *length};
+    return progression::ChordSlot{.chord = restoreChild(saved, sessionIds::kChord, restoreChord, catalogue),
+                                  .lengthBeats = *length};
 }
 
 juce::ValueTree meterTree(const theory::Meter& meter)
@@ -224,7 +224,7 @@ std::optional<theory::Meter> restoreMeter(const juce::ValueTree& saved)
     return session::isValidSectionMeter(meter) ? std::optional(meter) : std::nullopt;
 }
 
-juce::ValueTree repeatTree(const session::Repeat& repeat)
+juce::ValueTree repeatTree(const progression::Repeat& repeat)
 {
     juce::ValueTree tree(sessionIds::kRepeat,
                          {{.name = sessionIds::kStart, .value = static_cast<std::int32_t>(repeat.startSlot)},
@@ -240,7 +240,7 @@ juce::ValueTree repeatTree(const session::Repeat& repeat)
     return tree;
 }
 
-std::optional<session::Repeat> restoreRepeat(const juce::ValueTree& saved)
+std::optional<progression::Repeat> restoreRepeat(const juce::ValueTree& saved)
 {
     const auto start = countFrom(saved.getProperty(sessionIds::kStart));
     const auto body = countFrom(saved.getProperty(sessionIds::kBody));
@@ -249,7 +249,7 @@ std::optional<session::Repeat> restoreRepeat(const juce::ValueTree& saved)
     {
         return std::nullopt;
     }
-    session::Repeat repeat{.startSlot = *start, .bodySlotCount = *body, .passCount = *passCount};
+    progression::Repeat repeat{.startSlot = *start, .bodySlotCount = *body, .passCount = *passCount};
     for (const auto& ending : childrenOfType(saved, sessionIds::kEnding))
     {
         const auto slotCount = countFrom(ending.getProperty(sessionIds::kSlots));
@@ -265,7 +265,7 @@ std::optional<session::Repeat> restoreRepeat(const juce::ValueTree& saved)
 
 struct RestoredSlots
 {
-    std::vector<session::ChordSlot> slots;
+    std::vector<progression::ChordSlot> slots;
     std::optional<std::size_t> firstDropped;
 };
 
@@ -275,7 +275,7 @@ RestoredSlots restoreSlots(const juce::ValueTree& section, const theory::Catalog
     std::size_t savedIndex = 0;
     for (const auto& saved : childrenOfType(section, sessionIds::kSlot))
     {
-        if (auto slot = savedIndex < session::kMaxSlotsPerSection ? restoreSlot(saved, catalogue) : std::nullopt)
+        if (auto slot = savedIndex < progression::kMaxSlotsPerSection ? restoreSlot(saved, catalogue) : std::nullopt)
         {
             restored.slots.push_back(*std::move(slot));
         }
@@ -288,9 +288,9 @@ RestoredSlots restoreSlots(const juce::ValueTree& section, const theory::Catalog
     return restored;
 }
 
-bool keepsItsChords(const session::Repeat& repeat, const RestoredSlots& restored)
+bool keepsItsChords(const progression::Repeat& repeat, const RestoredSlots& restored)
 {
-    return session::isValidRepeat(repeat, restored.slots.size()) &&
+    return progression::isValidRepeat(repeat, restored.slots.size()) &&
            (!restored.firstDropped || *restored.firstDropped >= repeat.end());
 }
 

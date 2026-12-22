@@ -17,6 +17,7 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 namespace
@@ -36,9 +37,9 @@ Session restored(const juce::ValueTree& tree)
     return restoreSession(tree, shippedCatalogue());
 }
 
-SessionChord shaped(const std::string_view symbol, const guitar::Shape& shape)
+progression::Chord shaped(const std::string_view symbol, const guitar::Shape& shape)
 {
-    auto chord = sessionChord(symbol);
+    auto chord = chordNamed(symbol);
     chord.shape = shape;
     return chord;
 }
@@ -59,9 +60,9 @@ juce::ValueTree slotAt(const juce::ValueTree& tree, const std::size_t index)
     return index < slots.size() ? slots[index] : juce::ValueTree{};
 }
 
-SessionChord unnamed(const std::string_view symbol)
+progression::Chord unnamed(const std::string_view symbol)
 {
-    auto chord = sessionChord(symbol);
+    auto chord = chordNamed(symbol);
     chord.name.reset();
     return chord;
 }
@@ -164,7 +165,7 @@ TEST_CASE("every catalogue chord on every root loads back equal", "[session-stat
             for (const auto bass : {std::optional<theory::Note>{}, std::optional(transpose(root, theory::kMajorThird))})
             {
                 const theory::Chord chord(root, quality.formula, bass);
-                const SessionChord saved{.midiNotes = guitar::blockVoicing(chord), .name = chord};
+                const progression::Chord saved{.midiNotes = guitar::blockVoicing(chord), .name = chord};
                 const auto session =
                     oneSection({.name = "Verse", .slots = {{.chord = saved, .lengthBeats = kCommonTimeBarBeats}}});
                 CHECK(roundTrip(session) == session);

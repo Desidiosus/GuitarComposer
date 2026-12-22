@@ -2,7 +2,7 @@
 #include "plugin/chords/ChordPlacement.h"
 
 #include "SessionTestData.h"
-#include "engine/session/Repeat.h"
+#include "engine/progression/Repeat.h"
 
 #include <array>
 #include <catch2/catch_test_macros.hpp>
@@ -11,6 +11,7 @@
 
 using namespace guitarcomposer::plugin;
 using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 namespace
@@ -43,7 +44,7 @@ TEST_CASE("a full section takes no dropped chord", "[chord-placement]")
 {
     auto section = fullSection();
 
-    CHECK_FALSE(placeDroppedChord(section, {.kind = DropKind::Insert, .index = 1}, sessionChord("Am"), kCommonTime));
+    CHECK_FALSE(placeDroppedChord(section, {.kind = DropKind::Insert, .index = 1}, chordNamed("Am"), kCommonTime));
     CHECK(section == fullSection());
 }
 
@@ -51,9 +52,9 @@ TEST_CASE("a dropped chord goes in at the drop's edge", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK(placeDroppedChord(section, {.kind = DropKind::Insert, .index = 0}, sessionChord("Am"), kCommonTime));
+    CHECK(placeDroppedChord(section, {.kind = DropKind::Insert, .index = 0}, chordNamed("Am"), kCommonTime));
     CHECK(section.slots.size() == 5);
-    CHECK(section.slots.front() == ChordSlot{.chord = sessionChord("Am"), .lengthBeats = kCommonTimeBarBeats});
+    CHECK(section.slots.front() == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kCommonTimeBarBeats});
 }
 
 TEST_CASE("a chord dropped on a rest fills it and keeps its length", "[chord-placement]")
@@ -61,16 +62,16 @@ TEST_CASE("a chord dropped on a rest fills it and keeps its length", "[chord-pla
     Section section;
     section.slots = {slot("C", kCommonTimeBarBeats), noChord(kTwoBars), slot("G", kCommonTimeBarBeats)};
 
-    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, sessionChord("Am"), kCommonTime));
+    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
     CHECK(section.slots.size() == 3);
-    CHECK(section.slots[1] == ChordSlot{.chord = sessionChord("Am"), .lengthBeats = kTwoBars});
+    CHECK(section.slots[1] == ChordSlot{.chord = chordNamed("Am"), .lengthBeats = kTwoBars});
 }
 
 TEST_CASE("a chord dropped on a chord replaces it and keeps its length", "[chord-placement]")
 {
     Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kTwoBars)}};
 
-    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, sessionChord("Am"), kCommonTime));
+    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("Am", kTwoBars)});
 }
 
@@ -78,17 +79,17 @@ TEST_CASE("a full section takes a chord that replaces another", "[chord-placemen
 {
     auto section = fullSection();
 
-    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, sessionChord("Am"), kCommonTime));
+    CHECK(placeDroppedChord(section, {.kind = DropKind::Replace, .index = 1}, chordNamed("Am"), kCommonTime));
     CHECK(section.slots.size() == kMaxSlotsPerSection);
-    CHECK(section.slots[1].chord == sessionChord("Am"));
+    CHECK(section.slots[1].chord == chordNamed("Am"));
 }
 
 TEST_CASE("a replacing drop past the last chord is refused", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK_FALSE(placeDroppedChord(section, {.kind = DropKind::Replace, .index = section.slots.size()},
-                                  sessionChord("Am"), kCommonTime));
+    CHECK_FALSE(placeDroppedChord(section, {.kind = DropKind::Replace, .index = section.slots.size()}, chordNamed("Am"),
+                                  kCommonTime));
     CHECK(section == fourChords());
 }
 
@@ -129,7 +130,7 @@ TEST_CASE("a full section refuses a copy at an edge but not onto a chord", "[cho
     CHECK_FALSE(copyToDrop(section, 0, {.kind = DropKind::Insert, .index = 1}).has_value());
     CHECK(section == original);
     CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 1}) == 1);
-    CHECK(section.slots[1].chord == sessionChord("Em"));
+    CHECK(section.slots[1].chord == chordNamed("Em"));
 }
 
 TEST_CASE("a full section refuses to insert a chord that would leave a rest", "[chord-placement]")
@@ -262,7 +263,7 @@ TEST_CASE("a chord dropped before the end sign goes inside the repeat", "[chord-
 
     CHECK(placeDroppedChord(section,
                             {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
-                            sessionChord("Am"), kCommonTime));
+                            chordNamed("Am"), kCommonTime));
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
 }
 

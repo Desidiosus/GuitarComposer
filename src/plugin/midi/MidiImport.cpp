@@ -2,8 +2,8 @@
 #include "plugin/midi/MidiImport.h"
 
 #include "engine/analysis/ChordGrouping.h"
-#include "engine/session/Import.h"
-#include "engine/session/SessionChord.h"
+#include "engine/progression/Chord.h"
+#include "engine/progression/Import.h"
 
 #include <algorithm>
 #include <format>
@@ -18,7 +18,7 @@ namespace
 
 constexpr auto kImportedSectionName = "Imported";
 
-session::ImportedChord importedChord(const analysis::DetectedChord& detected)
+progression::ImportedChord importedChord(const analysis::DetectedChord& detected)
 {
     return {.startBeats = detected.startBeats,
             .lengthBeats = detected.lengthBeats,
@@ -43,7 +43,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
     const auto events = chosenEvents(contents, track);
     const auto chords = analysis::detectChords(events, catalogue, options).chords |
                         std::views::transform(importedChord) | std::ranges::to<std::vector>();
-    auto slots = session::slotsFrom(chords, gridStepBeats, contents.meter);
+    auto slots = progression::slotsFrom(chords, gridStepBeats, contents.meter);
     const std::size_t kept = std::min(slots.size(), maxSlots);
     const std::size_t leftOut = slots.size() - kept;
     slots.resize(kept);
@@ -51,7 +51,7 @@ ImportedSlots importedSlots(const MidiFileContents& contents, const TrackChoice 
     {
         if (slot.chord)
         {
-            slot.chord = session::chordFromPlayed(*slot.chord->name, slot.chord->midiNotes, catalogue, setup);
+            slot.chord = progression::chordFromPlayed(*slot.chord->name, slot.chord->midiNotes, catalogue, setup);
         }
     }
     return {.slots = std::move(slots), .leftOut = leftOut, .meter = contents.meter};

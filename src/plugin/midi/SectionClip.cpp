@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/SectionClip.h"
 
-#include "engine/session/Unroll.h"
+#include "engine/progression/Unroll.h"
 #include "plugin/Utf8Text.h"
 
 namespace guitarcomposer::plugin
@@ -9,7 +9,7 @@ namespace guitarcomposer::plugin
 
 MidiClip sectionClip(const session::Section& section, const theory::Meter& songMeter)
 {
-    const auto unrolled = session::unrollSection(section, songMeter);
+    const auto unrolled = progression::unrollSection(section, songMeter);
     MidiClip clip{.name = textOf(section.name),
                   .chords = {},
                   .spans = {},

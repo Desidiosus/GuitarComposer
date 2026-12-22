@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/ChordsView.h"
 
+#include "engine/progression/Repeat.h"
+#include "engine/progression/Unroll.h"
 #include "engine/session/Moods.h"
-#include "engine/session/Repeat.h"
 #include "engine/session/SongScale.h"
-#include "engine/session/Unroll.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/ChordText.h"
@@ -125,7 +125,7 @@ void keepMovedSignsIn(session::Session& session, const session::SectionId id, co
 {
     if (const auto edited = session::indexOf(session, id))
     {
-        session::alignMovedSignsToBarLines(session.sections[*edited], before, songMeter);
+        progression::alignMovedSignsToBarLines(session.sections[*edited], before, songMeter);
     }
 }
 
@@ -191,78 +191,81 @@ ChordsView::~ChordsView()
 
 ChordRow::Callbacks ChordsView::chordRowCallbacks()
 {
-    return {
-        .auditioned = [this](const std::size_t slot) { audition(slot); },
-        .restAdded =
-            [this](const std::size_t index)
-        {
-            return editSection(kAddRestStep, [this, index](session::Section& section)
-                               { return session::insertNoChord(section, index, state_->songMeter); });
-        },
-        .deleted =
-            [this](const std::vector<std::size_t>& slots)
-        {
-            editSection(deleteStepName(slots.size()),
-                        [&slots](session::Section& section) { session::deleteSlots(section, slots); });
-        },
-        .cut = [this](const std::vector<std::size_t>& slots)
-        { editSection(kCutChordsStep, [&slots](session::Section& section) { session::cutSlots(section, slots); }); },
-        .pasted =
-            [this](const std::optional<std::size_t> after, const std::vector<session::ChordSlot>& slots)
-        {
-            const auto pasted = editSection(kPasteChordsStep, [after, &slots](session::Section& section)
-                                            { return session::pasteSlots(section, after, slots); });
-            reportLeftOut(slots.size() - pasted.count);
-            return pasted;
-        },
-        .lengthsChanged =
-            [this](const std::vector<std::size_t>& slots, const LengthChange change)
-        {
-            editSection(scaleStepName(change), [&slots, change](session::Section& section)
-                        { session::multiplySlotLengths(section, slots, factorOf(change)); });
-        },
-        .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return commitTypedChord(index, typed, opened); },
-        .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return problemWith(index, typed, opened); },
-        .moved = [this](const std::size_t from, const RowDrop drop)
-        { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
-        .copied = [this](const std::size_t from, const RowDrop drop)
-        { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
-        .movedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDragged(kMoveChordsStep, from, drop, false); },
-        .copiedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDragged(kCopyChordsStep, from, drop, true); },
-        .resizeStarted =
-            [this]
-        {
-            processor_.beginSessionTransaction(kResizeChordStep);
-            resizedFrom_ = currentSectionIn(*state_->session);
-        },
-        .resizedTo =
-            [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
-        {
-            resizeFromStart([slot, lengthBeats, gridStepBeats](session::Section& section)
-                            { session::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
-        },
-        .startMovedTo =
-            [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
-        {
-            resizeFromStart([slot, startBeats, gridStepBeats](session::Section& section)
-                            { session::moveSlotStart(section, slot, startBeats, gridStepBeats); });
-        },
-        .resizeEnded =
-            [this]
-        {
-            processor_.endSessionTransaction();
-            resizedFrom_.reset();
-        },
-        .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
-        .selectionChanged = {},
-        .repeatEnabled = {},
-        .repeatPressed = {},
-        .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
-        .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); }};
+    return {.auditioned = [this](const std::size_t slot) { audition(slot); },
+            .restAdded =
+                [this](const std::size_t index)
+            {
+                return editSection(kAddRestStep, [this, index](session::Section& section)
+                                   { return progression::insertNoChord(section, index, state_->songMeter); });
+            },
+            .deleted =
+                [this](const std::vector<std::size_t>& slots)
+            {
+                editSection(deleteStepName(slots.size()),
+                            [&slots](session::Section& section) { progression::deleteSlots(section, slots); });
+            },
+            .cut =
+                [this](const std::vector<std::size_t>& slots)
+            {
+                editSection(kCutChordsStep,
+                            [&slots](session::Section& section) { progression::cutSlots(section, slots); });
+            },
+            .pasted =
+                [this](const std::optional<std::size_t> after, const std::vector<progression::ChordSlot>& slots)
+            {
+                const auto pasted = editSection(kPasteChordsStep, [after, &slots](session::Section& section)
+                                                { return progression::pasteSlots(section, after, slots); });
+                reportLeftOut(slots.size() - pasted.count);
+                return pasted;
+            },
+            .lengthsChanged =
+                [this](const std::vector<std::size_t>& slots, const LengthChange change)
+            {
+                editSection(scaleStepName(change), [&slots, change](session::Section& section)
+                            { progression::multiplySlotLengths(section, slots, factorOf(change)); });
+            },
+            .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            { return commitTypedChord(index, typed, opened); },
+            .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            { return problemWith(index, typed, opened); },
+            .moved = [this](const std::size_t from, const RowDrop drop)
+            { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
+            .copied = [this](const std::size_t from, const RowDrop drop)
+            { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
+            .movedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            { return dropDragged(kMoveChordsStep, from, drop, false); },
+            .copiedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            { return dropDragged(kCopyChordsStep, from, drop, true); },
+            .resizeStarted =
+                [this]
+            {
+                processor_.beginSessionTransaction(kResizeChordStep);
+                resizedFrom_ = currentSectionIn(*state_->session);
+            },
+            .resizedTo =
+                [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
+            {
+                resizeFromStart([slot, lengthBeats, gridStepBeats](session::Section& section)
+                                { progression::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
+            },
+            .startMovedTo =
+                [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
+            {
+                resizeFromStart([slot, startBeats, gridStepBeats](session::Section& section)
+                                { progression::moveSlotStart(section, slot, startBeats, gridStepBeats); });
+            },
+            .resizeEnded =
+                [this]
+            {
+                processor_.endSessionTransaction();
+                resizedFrom_.reset();
+            },
+            .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
+            .selectionChanged = {},
+            .repeatEnabled = {},
+            .repeatPressed = {},
+            .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
+            .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); }};
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()
@@ -314,7 +317,7 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
             },
             .problemFound = [this](const juce::String& message) { showImportProblem(message); },
             .freeSlotsInOpenSection = [this]
-            { return session::freeSlotCount(currentSectionIn(*processor_.session())); },
+            { return progression::freeSlotCount(currentSectionIn(*processor_.session())); },
             .sectionImported =
                 [this](const session::Section& section, const std::size_t leftOut)
             {
@@ -323,10 +326,10 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
                 reportLeftOut(leftOut);
             },
             .chordsImported =
-                [this](const RowDrop drop, const std::vector<session::ChordSlot>& slots, const std::size_t leftOut)
+                [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
             {
                 editSection(kImportMidiStep, [&](session::Section& section)
-                            { return session::insertSlots(section, drop.index, slots, drop.segmentSource); });
+                            { return progression::insertSlots(section, drop.index, slots, drop.segmentSource); });
                 reportLeftOut(leftOut);
             }};
 }
@@ -347,7 +350,7 @@ void ChordsView::showPlayback()
         editor_.showPlayhead(std::nullopt);
         return;
     }
-    editor_.showPlayhead(session::writtenBeatAt(currentSectionIn(*state_->session), state_->songMeter, *beat));
+    editor_.showPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), state_->songMeter, *beat));
 }
 
 // Each step starts again from the section before the drag, so the rests that keep a repeat on its bar lines
@@ -369,7 +372,7 @@ void ChordsView::resizeFromStart(const std::function<void(session::Section&)>& r
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 {
     editSection(repeatStepFor(currentSectionIn(*state_->session)),
-                [&](session::Section& section) { session::toggleRepeat(section, state_->songMeter, selected); });
+                [&](session::Section& section) { progression::toggleRepeat(section, state_->songMeter, selected); });
 }
 
 RoleAndMoodCallbacks ChordsView::labelCallbacks()
@@ -505,8 +508,8 @@ ChordsView::CheckedEntry ChordsView::checkEntry(const session::Session& session,
     std::optional<theory::Chord> displayedName;
     if (index < slots.size() && slots[index].chord)
     {
-        displayedName = session::displayedName(*slots[index].chord, state_->scale, embeddedCatalogue(),
-                                               processor_.displayOptions());
+        displayedName = progression::displayedName(*slots[index].chord, state_->scale, embeddedCatalogue(),
+                                                   processor_.displayOptions());
     }
 
     const auto outcome = readTyping(typed, opened, displayedName);
@@ -520,8 +523,8 @@ ChordsView::CheckedEntry ChordsView::checkEntry(const session::Session& session,
     }
     if (const auto* name = std::get_if<TypedName>(&outcome))
     {
-        auto chord = session::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
-        if (!session::hasPlayableNotes(chord))
+        auto chord = progression::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
+        if (!progression::hasPlayableNotes(chord))
         {
             return TypingProblem{std::string(kTooManyNotesMessage)};
         }
@@ -560,7 +563,7 @@ std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index,
         editSection(step, [this, index](session::Section& section)
                     { applyTyping(section, index, std::nullopt, state_->songMeter); });
     }
-    else if (const auto* chord = std::get_if<session::SessionChord>(&entry))
+    else if (const auto* chord = std::get_if<progression::Chord>(&entry))
     {
         editSection(kTypeChordStep, [this, index, chord](session::Section& section)
                     { applyTyping(section, index, *chord, state_->songMeter); });
@@ -688,8 +691,8 @@ void ChordsView::editNotesAt(const FretClick& click)
                     if (slot < section.slots.size())
                     {
                         auto& chord = section.slots[slot].chord;
-                        chord = session::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard,
-                                                  embeddedCatalogue());
+                        chord = progression::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard,
+                                                      embeddedCatalogue());
                     }
                 });
     audition(slot);
@@ -702,7 +705,7 @@ guitar::Profile ChordsView::fretboardProfile(const ChordsViewState& state)
     return fretboard;
 }
 
-const session::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& state) const
+const progression::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& state) const
 {
     const auto& slots = currentSectionIn(*state.session).slots;
     return selectedSlot_ && *selectedSlot_ < slots.size() ? &slots[*selectedSlot_] : nullptr;
@@ -719,7 +722,7 @@ std::optional<SelectedChord> ChordsView::selectedChord(const ChordsViewState& st
     {
         return SelectedChord{};
     }
-    const auto shape = session::displayedShape(*slot->chord, fretboardProfile(state));
+    const auto shape = progression::displayedShape(*slot->chord, fretboardProfile(state));
     return SelectedChord{.midiNotes = slot->chord->midiNotes,
                          .shape = shape ? std::optional(*shape) : std::nullopt,
                          .problem = shape ? std::nullopt : std::optional(shape.error())};

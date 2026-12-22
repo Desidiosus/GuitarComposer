@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
 #include "engine/session/Session.h"
-#include "engine/session/SessionChord.h"
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/PluginProcessor.h"
@@ -53,7 +53,7 @@ class ScaleChoices
     std::optional<ChordsViewState> state_;
     theory::ScaleFilters filters_;
     std::vector<session::SectionId> rankedBy_;
-    std::optional<std::vector<session::SessionChord>> rankedChords_;
+    std::optional<std::vector<progression::Chord>> rankedChords_;
     AuditionHandle scaleAudition_;
 };
 

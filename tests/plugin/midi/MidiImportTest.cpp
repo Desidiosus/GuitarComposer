@@ -27,9 +27,9 @@ void addBlock(MidiTrack& track, const double start, const double length,
     }
 }
 
-std::vector<session::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
+std::vector<progression::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
 {
-    return importedSlots(contents, track, kQuarterGrid, session::kMaxSlotsPerSection, shippedCatalogue(), {},
+    return importedSlots(contents, track, kQuarterGrid, progression::kMaxSlotsPerSection, shippedCatalogue(), {},
                          guitar::VoicingSetup{})
         .slots;
 }

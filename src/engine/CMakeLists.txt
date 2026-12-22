@@ -22,13 +22,15 @@ add_library(guitarcomposer_engine STATIC
         theory/scales/ScaleFinder.cpp
         theory/time/Meter.cpp
         analysis/ChordGrouping.cpp
-        session/Repeat.cpp
+        progression/Repeat.cpp
         session/Section.cpp
-        session/SessionChord.cpp
+        progression/ChordSlot.cpp
+        progression/Slots.cpp
+        progression/Chord.cpp
         session/Session.cpp
         session/History.cpp
-        session/Unroll.cpp
-        session/Import.cpp
+        progression/Unroll.cpp
+        progression/Import.cpp
         session/Moods.cpp
         session/SongScale.cpp
         guitar/instrument/Tuning.cpp

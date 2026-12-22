@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/session/SessionChord.h"
+#include "engine/progression/Chord.h"
 
 #include "MidiPitches.h"
 #include "TestHelpers.h"
@@ -15,7 +15,7 @@
 #include <vector>
 
 using namespace guitarcomposer;
-using namespace guitarcomposer::session;
+using namespace guitarcomposer::progression;
 using namespace testdata;
 
 namespace
@@ -23,14 +23,14 @@ namespace
 
 constexpr std::int32_t kCapoTwo = 2;
 
-SessionChord gSharpMinor()
+progression::Chord gSharpMinor()
 {
     return {.midiNotes = {kGSharp2, kDSharp3, kGSharp3, kB3, kDSharp4, kGSharp4}, .name = chordOf("G#m")};
 }
 
 } // namespace
 
-TEST_CASE("a chord needs one to eight notes in order within MIDI", "[session-chord]")
+TEST_CASE("a chord needs one to eight notes in order within MIDI", "[progression-chord]")
 {
     for (const auto& notes : std::vector{{},
                                          std::vector(kMaxChordNotes + 1, kC3),
@@ -44,18 +44,18 @@ TEST_CASE("a chord needs one to eight notes in order within MIDI", "[session-cho
     CHECK(hasPlayableNotes({.midiNotes = {kC3, kC3}}));
 }
 
-TEST_CASE("an agreeing name is shown respelled in the key", "[session-chord]")
+TEST_CASE("an agreeing name is shown respelled in the key", "[progression-chord]")
 {
     CHECK(displayedName(gSharpMinor(), key(theory::Letter::A, theory::kFlat, "major"), shippedCatalogue(),
                         theory::DisplayOptions{}) == chordOf("Abm"));
 }
 
-TEST_CASE("an agreeing name keeps its spelling without a key", "[session-chord]")
+TEST_CASE("an agreeing name keeps its spelling without a key", "[progression-chord]")
 {
     CHECK(displayedName(gSharpMinor(), std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("G#m"));
 }
 
-TEST_CASE("a chord without an agreeing name is named from its notes", "[session-chord]")
+TEST_CASE("a chord without an agreeing name is named from its notes", "[progression-chord]")
 {
     const auto cMajor = testdata::cMajor();
 
@@ -65,9 +65,10 @@ TEST_CASE("a chord without an agreeing name is named from its notes", "[session-
                         theory::DisplayOptions{}) == chordOf("C"));
 }
 
-TEST_CASE("a saved shape counts only while it plays the chord's notes", "[session-chord]")
+TEST_CASE("a saved shape counts only while it plays the chord's notes", "[progression-chord]")
 {
-    const SessionChord em{.midiNotes = {kE2, kB2, kE3, kG3, kB3, kE4}, .shape = guitar::Shape{{0, 2, 2, 0, 0, 0}}};
+    const progression::Chord em{.midiNotes = {kE2, kB2, kE3, kG3, kB3, kE4},
+                                .shape = guitar::Shape{{0, 2, 2, 0, 0, 0}}};
     const auto sevenStrings = guitar::parseTuning("B1 E2 A2 D3 G3 B3 E4").value();
 
     CHECK(playableShape(em, guitar::standardTuning(), 0) == em.shape);
@@ -76,7 +77,7 @@ TEST_CASE("a saved shape counts only while it plays the chord's notes", "[sessio
     CHECK_FALSE(playableShape({.midiNotes = em.midiNotes}, guitar::standardTuning(), 0).has_value());
 }
 
-TEST_CASE("a chord from a name keeps the name and plays its shape", "[session-chord]")
+TEST_CASE("a chord from a name keeps the name and plays its shape", "[progression-chord]")
 {
     const auto named = chordFromName(chordOf("Bm7/D"), shippedCatalogue(), guitar::VoicingSetup{});
 
@@ -87,7 +88,7 @@ TEST_CASE("a chord from a name keeps the name and plays its shape", "[session-ch
     CHECK(displayedName(named, std::nullopt, shippedCatalogue(), theory::DisplayOptions{}) == chordOf("Bm7/D"));
 }
 
-TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[session-chord]")
+TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[progression-chord]")
 {
     guitar::VoicingSetup firstFretOnly;
     firstFretOnly.profile.highestFret = 1;
@@ -101,7 +102,7 @@ TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[sessio
     CHECK(hasPlayableNotes(named));
 }
 
-TEST_CASE("a chord from played notes takes the closest shape", "[session-chord]")
+TEST_CASE("a chord from played notes takes the closest shape", "[progression-chord]")
 {
     const std::vector<std::int32_t> barreC{kC3, kG3, kC4, kE4, kG4, kC5};
 
@@ -112,7 +113,7 @@ TEST_CASE("a chord from played notes takes the closest shape", "[session-chord]"
     CHECK(played.midiNotes == barreC);
 }
 
-TEST_CASE("a chord from a single played note keeps its note", "[session-chord]")
+TEST_CASE("a chord from a single played note keeps its note", "[progression-chord]")
 {
     const auto played = chordFromPlayed(chordOf("E"), std::vector{kE4}, shippedCatalogue(), guitar::VoicingSetup{});
 
@@ -120,7 +121,7 @@ TEST_CASE("a chord from a single played note keeps its note", "[session-chord]")
     CHECK_FALSE(played.shape.has_value());
 }
 
-TEST_CASE("a shapeless chord from played notes keeps them sorted", "[session-chord]")
+TEST_CASE("a shapeless chord from played notes keeps them sorted", "[progression-chord]")
 {
     guitar::VoicingSetup openStringsOnly;
     openStringsOnly.profile.highestFret = 0;
@@ -132,7 +133,7 @@ TEST_CASE("a shapeless chord from played notes keeps them sorted", "[session-cho
     CHECK(played.midiNotes == std::vector{kF3, kGSharp3, kCSharp4});
 }
 
-TEST_CASE("a shapeless chord with more notes than strings gets a block voicing", "[session-chord]")
+TEST_CASE("a shapeless chord with more notes than strings gets a block voicing", "[progression-chord]")
 {
     guitar::VoicingSetup openStringsOnly;
     openStringsOnly.profile.highestFret = 0;
@@ -154,7 +155,7 @@ constexpr std::int32_t kHandSpan = 4;
 constexpr std::int32_t kAString = 1;
 constexpr std::int32_t kHighEString = 5;
 
-SessionChord dMajor()
+progression::Chord dMajor()
 {
     return {.midiNotes = {kD3, kA3, kD4, kFSharp4},
             .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 0, 2, 3, 2}},
@@ -170,25 +171,25 @@ guitar::Profile fretboard(const std::int32_t capo = 0, const std::int32_t lastFr
     return profile;
 }
 
-std::optional<SessionChord> clickedOnD(const FretPosition position)
+std::optional<progression::Chord> clickedOnD(const FretPosition position)
 {
     return editedAt(dMajor(), position, fretboard(), shippedCatalogue());
 }
 
 } // namespace
 
-TEST_CASE("a saved shape that still plays the notes is the displayed shape", "[session-chord]")
+TEST_CASE("a saved shape that still plays the notes is the displayed shape", "[progression-chord]")
 {
     CHECK(displayedShape(dMajor(), fretboard()) == *dMajor().shape);
 }
 
-TEST_CASE("a chord whose saved shape stopped fitting gets a placed shape", "[session-chord]")
+TEST_CASE("a chord whose saved shape stopped fitting gets a placed shape", "[progression-chord]")
 {
     CHECK(displayedShape(dMajor(), fretboard(kCapoTwo)) ==
           guitar::Shape{{guitar::kMutedString, 3, guitar::kMutedString, 0, 1, 0}});
 }
 
-TEST_CASE("a stored shape past the last fret gets a placed shape", "[session-chord]")
+TEST_CASE("a stored shape past the last fret gets a placed shape", "[progression-chord]")
 {
     auto chord = dMajor();
     chord.shape = guitar::Shape{{10, 12, 12, 11, guitar::kMutedString, guitar::kMutedString}};
@@ -197,14 +198,14 @@ TEST_CASE("a stored shape past the last fret gets a placed shape", "[session-cho
     CHECK(displayedShape(chord, fretboard(0, kShortNeckFrets)) == *dMajor().shape);
 }
 
-TEST_CASE("a chord with a note below the strings has no displayed shape", "[session-chord]")
+TEST_CASE("a chord with a note below the strings has no displayed shape", "[progression-chord]")
 {
     CHECK(displayedShape({.midiNotes = {kD2, kA3}}, fretboard()) ==
           std::unexpected(
               guitar::NoPlacement{.problem = guitar::PlacementProblem::TooLow, .outOfRangeNote = kD2, .conflict = {}}));
 }
 
-TEST_CASE("adding a note on a silent string", "[session-chord]")
+TEST_CASE("adding a note on a silent string", "[progression-chord]")
 {
     const auto edited = clickedOnD({.string = kAString, .fret = 2});
 
@@ -214,7 +215,7 @@ TEST_CASE("adding a note on a silent string", "[session-chord]")
     CHECK_FALSE(edited->name.has_value());
 }
 
-TEST_CASE("clicking another fret moves the string's note", "[session-chord]")
+TEST_CASE("clicking another fret moves the string's note", "[progression-chord]")
 {
     const auto edited = clickedOnD({.string = kHighEString, .fret = 3});
 
@@ -223,7 +224,7 @@ TEST_CASE("clicking another fret moves the string's note", "[session-chord]")
     CHECK(edited->midiNotes == std::vector{kD3, kA3, kD4, kG4});
 }
 
-TEST_CASE("clicking a played note takes it out", "[session-chord]")
+TEST_CASE("clicking a played note takes it out", "[progression-chord]")
 {
     const auto edited = clickedOnD({.string = kHighEString, .fret = 2});
 
@@ -232,7 +233,7 @@ TEST_CASE("clicking a played note takes it out", "[session-chord]")
     CHECK(edited->midiNotes == std::vector{kD3, kA3, kD4});
 }
 
-TEST_CASE("a name that still fits the notes is kept", "[session-chord]")
+TEST_CASE("a name that still fits the notes is kept", "[progression-chord]")
 {
     const auto edited = clickedOnD({.string = kAString, .fret = 5});
 
@@ -241,7 +242,7 @@ TEST_CASE("a name that still fits the notes is kept", "[session-chord]")
     CHECK(edited->name == chordOf("D"));
 }
 
-TEST_CASE("a rest becomes a one note chord", "[session-chord]")
+TEST_CASE("a rest becomes a one note chord", "[progression-chord]")
 {
     const auto edited = editedAt(std::nullopt, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue());
 
@@ -252,19 +253,19 @@ TEST_CASE("a rest becomes a one note chord", "[session-chord]")
     CHECK_FALSE(edited->name.has_value());
 }
 
-TEST_CASE("taking out the last note makes a rest", "[session-chord]")
+TEST_CASE("taking out the last note makes a rest", "[progression-chord]")
 {
-    const SessionChord single{.midiNotes = {kB2},
-                              .shape =
-                                  guitar::Shape{{guitar::kMutedString, 2, guitar::kMutedString, guitar::kMutedString,
-                                                 guitar::kMutedString, guitar::kMutedString}}};
+    const progression::Chord single{
+        .midiNotes = {kB2},
+        .shape = guitar::Shape{{guitar::kMutedString, 2, guitar::kMutedString, guitar::kMutedString,
+                                guitar::kMutedString, guitar::kMutedString}}};
 
     CHECK_FALSE(editedAt(single, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue()).has_value());
 }
 
-TEST_CASE("a chord with no displayed shape is not edited", "[session-chord]")
+TEST_CASE("a chord with no displayed shape is not edited", "[progression-chord]")
 {
-    const SessionChord belowTheStrings{.midiNotes = {kD2, kA3}};
+    const progression::Chord belowTheStrings{.midiNotes = {kD2, kA3}};
 
     CHECK(editedAt(belowTheStrings, {.string = kAString, .fret = 2}, fretboard(), shippedCatalogue()) ==
           belowTheStrings);
