@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ScaleChordType.h"
 
+#include "plugin/chords/SteppedIndex.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -69,11 +71,9 @@ ChordTypeGroup groupOf(const ScaleChordType chordType)
 
 ScaleChordType steppedChordType(const ScaleChordType chordType, const std::int32_t step)
 {
-    constexpr auto kChordTypeCount = static_cast<std::int32_t>(kScaleChordTypes.size());
-    const auto index = static_cast<std::int32_t>(
+    const auto index = static_cast<std::size_t>(
         std::distance(kScaleChordTypes.begin(), std::ranges::find(kScaleChordTypes, chordType)));
-    const auto stepped = ((index + step) % kChordTypeCount + kChordTypeCount) % kChordTypeCount;
-    return kScaleChordTypes[static_cast<std::size_t>(stepped)];
+    return kScaleChordTypes[steppedIndex(index, step, kScaleChordTypes.size())];
 }
 
 } // namespace guitarcomposer::plugin
