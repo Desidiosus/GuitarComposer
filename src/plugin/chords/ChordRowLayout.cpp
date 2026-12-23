@@ -166,12 +166,13 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
     layout.repeatSigns = repeatSignsOf(section);
     layout.heldSign = heldSign;
     placeSigns(layout);
-    for (std::size_t index = 0; index < section.slots.size(); ++index)
+    double startBeats = 0.0;
+    for (const auto& slot : section.slots)
     {
-        layout.blocks.push_back({.left = xAt(layout, section.startBeatsOf(index)),
-                                 .width = xOf(section.slots[index].lengthBeats, widths.beatWidth)});
+        layout.blocks.push_back({.left = xAt(layout, startBeats), .width = xOf(slot.lengthBeats, widths.beatWidth)});
+        startBeats += slot.lengthBeats;
     }
-    layout.sectionEnd = xAt(layout, section.lengthBeats());
+    layout.sectionEnd = xAt(layout, startBeats);
 
     const float barAtEnd =
         xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
