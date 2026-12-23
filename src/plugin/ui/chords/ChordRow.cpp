@@ -775,33 +775,43 @@ const ChordRowLayout& ChordRow::paintedLayout() const
 
 void ChordRow::mouseUp(const juce::MouseEvent&)
 {
-    const bool wasResizing = isResizing();
-    const auto finished = std::exchange(drag_, {});
-    if (wasResizing)
-    {
-        callbacks_.onResizeEnd();
-    }
-    else if (finished.kind == DragKind::Move)
-    {
-        finishMove(finished);
-    }
-    else if (finished.kind == DragKind::SignDragged)
-    {
-        finishSignDrag(*finished.sign);
-    }
-    else if (finished.kind == DragKind::SignPressed && finished.sign->from.kind == SignKind::RepeatEnd)
-    {
-        openRepeatCount();
-    }
-    else if (finished.isMultiple())
-    {
-        selectAndAudition(finished.slot);
-    }
+    finishDrag(std::exchange(drag_, {}));
     refreshHover();
     layOutRepeatCount();
     showHint();
     updateCursor();
     repaint();
+}
+
+void ChordRow::finishDrag(const Drag& finished)
+{
+    switch (finished.kind)
+    {
+    case DragKind::ResizeStart:
+    case DragKind::ResizeEnd:
+        callbacks_.onResizeEnd();
+        return;
+    case DragKind::Pressed:
+        if (finished.isMultiple())
+        {
+            selectAndAudition(finished.slot);
+        }
+        return;
+    case DragKind::Move:
+        finishMove(finished);
+        return;
+    case DragKind::SignPressed:
+        if (finished.sign->from.kind == SignKind::RepeatEnd)
+        {
+            openRepeatCount();
+        }
+        return;
+    case DragKind::SignDragged:
+        finishSignDrag(*finished.sign);
+        return;
+    case DragKind::None:
+        return;
+    }
 }
 
 void ChordRow::finishMove(const Drag& finished)

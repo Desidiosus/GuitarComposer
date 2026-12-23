@@ -278,6 +278,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void typeNext(std::size_t index);
     [[nodiscard]] std::span<const std::size_t> erasedByDrop() const;
     void startMove(const juce::MouseEvent& event);
+    void finishDrag(const Drag& finished);
     void finishMove(const Drag& finished);
     void finishMultipleMove(const Drag& finished);
     void dragResize(float x);
