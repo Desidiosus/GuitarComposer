@@ -432,20 +432,29 @@ std::vector<ChordSlot> slotsAt(const session::Section& section, const std::span<
            std::ranges::to<std::vector>();
 }
 
-SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t> after,
-                     const std::span<const ChordSlot> slots, const theory::Meter& songMeter)
+namespace
+{
+
+InsertPoint pastePoint(const session::Section& section, const std::optional<std::size_t> after)
 {
     if (!after)
     {
-        return {.first = section.slots.size(), .count = insertSlots(section, section.slots.size(), slots, songMeter)};
+        return {.index = section.slots.size()};
     }
     if (isInEnding(section, *after))
     {
-        const auto first = section.repeat->end();
-        return {.first = first, .count = insertSlots(section, first, slots, songMeter)};
+        return {.index = section.repeat->end()};
     }
-    const auto first = *after + 1;
-    return {.first = first, .count = insertSlots(section, first, slots, songMeter, SegmentSource::PreviousSlot)};
+    return {.index = *after + 1, .segmentSource = SegmentSource::PreviousSlot};
+}
+
+} // namespace
+
+SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t> after,
+                     const std::span<const ChordSlot> slots, const theory::Meter& songMeter)
+{
+    const auto [index, segmentSource] = pastePoint(section, after);
+    return {.first = index, .count = insertSlots(section, index, slots, songMeter, segmentSource)};
 }
 
 void deleteSlots(session::Section& section, const std::span<const std::size_t> indices)
