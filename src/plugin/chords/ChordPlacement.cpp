@@ -130,13 +130,13 @@ progression::SlotRange insertWhatFits(session::Section& section, std::span<const
 
 } // namespace
 
-progression::SlotRange pasteWhatFits(session::Section& section, const std::optional<std::size_t> after,
+progression::SlotRange pasteWhatFits(session::Section& section, const std::optional<std::size_t> lastSelected,
                                      const std::span<const progression::ChordSlot> slots,
                                      const theory::Meter& songMeter)
 {
     return insertWhatFits(section, slots, songMeter,
                           [&](session::Section& result, const std::span<const progression::ChordSlot> fitting)
-                          { return progression::pasteSlots(result, after, fitting, songMeter); });
+                          { return progression::pasteSlots(result, lastSelected, fitting, songMeter); });
 }
 
 std::size_t importWhatFits(session::Section& section, const RowDrop drop,

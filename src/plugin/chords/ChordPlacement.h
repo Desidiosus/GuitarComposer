@@ -29,8 +29,7 @@ struct DropResult
     std::vector<std::size_t> addedRests;
 };
 
-/// Moves or copies the dragged slots as a finished drag does. \p dragged is sorted ascending. A drop on several slots
-/// inserts.
+/// \p dragged is sorted ascending. Several dragged slots are always inserted, whatever the kind of \p drop.
 std::optional<DropResult> moveOrCopyDragged(session::Section& section, std::span<const std::size_t> dragged,
                                             RowDrop drop, bool copying, const theory::Meter& songMeter);
 bool alignMovedSignsOrRevert(session::Section& section, const session::Section& before, const theory::Meter& songMeter);
@@ -38,7 +37,7 @@ bool alignMovedSignsOrRevert(session::Section& section, const session::Section& 
 /// \p section stays as it is when the resized section is too long.
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,
                          const std::function<void(session::Section&)>& resize, const theory::Meter& songMeter);
-progression::SlotRange pasteWhatFits(session::Section& section, std::optional<std::size_t> after,
+progression::SlotRange pasteWhatFits(session::Section& section, std::optional<std::size_t> lastSelected,
                                      std::span<const progression::ChordSlot> slots, const theory::Meter& songMeter);
 /// Returns how many slots went in.
 std::size_t importWhatFits(session::Section& section, RowDrop drop, std::span<const progression::ChordSlot> slots,

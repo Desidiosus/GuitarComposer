@@ -240,11 +240,11 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             editSection(kCutChordsStep, [&slots](session::Section& section) { progression::cutSlots(section, slots); });
         },
         .onPaste =
-            [this](const std::optional<std::size_t> after, const std::vector<progression::ChordSlot>& slots)
+            [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
             const auto pasted =
-                editSectionWithoutAligning(kPasteChordsStep, [this, after, &slots](session::Section& section)
-                                           { return pasteWhatFits(section, after, slots, state_->songMeter); });
+                editSectionWithoutAligning(kPasteChordsStep, [this, lastSelected, &slots](session::Section& section)
+                                           { return pasteWhatFits(section, lastSelected, slots, state_->songMeter); });
             reportLeftOut(slots.size() - pasted.count);
             return pasted;
         },

@@ -234,8 +234,8 @@ void ChordRow::cutSelected()
 void ChordRow::pasteCopied()
 {
     const auto indices = selection_.indices();
-    const auto after = indices.empty() ? std::nullopt : std::optional(indices.back());
-    const auto [first, count] = callbacks_.onPaste(after, copied_);
+    const auto lastSelected = indices.empty() ? std::nullopt : std::optional(indices.back());
+    const auto [first, count] = callbacks_.onPaste(lastSelected, copied_);
     if (count > 0)
     {
         selectRange(first, count);

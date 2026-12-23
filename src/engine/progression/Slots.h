@@ -58,9 +58,8 @@ struct SlotRange
     bool operator==(const SlotRange&) const = default;
 };
 
-/// \p after is the last selected slot.
-SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> after, std::span<const ChordSlot> slots,
-                     const theory::Meter& songMeter);
+SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> lastSelected,
+                     std::span<const ChordSlot> slots, const theory::Meter& songMeter);
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
@@ -76,17 +75,16 @@ std::optional<std::size_t> moveSlots(session::Section& section, std::span<const 
                                      SegmentSource segmentSource = SegmentSource::NextSlot);
 /// The result is sorted ascending. The other slots of \p from leave a rest behind.
 std::vector<std::size_t> slotsErasedByMove(const session::Section& section, std::span<const std::size_t> from);
-/// A move adds a slot for each rest it leaves behind.
+/// A move that leaves a rest behind makes the section longer.
 bool canInsertSlotsFrom(const session::Section& section, std::span<const std::size_t> from, bool copying,
                         const theory::Meter& songMeter);
-/// \p to is an index counted before the copy. Returns where the first copy ends up.
+/// Returns where the first copy ends up.
 std::optional<std::size_t> copySlots(session::Section& section, std::span<const std::size_t> from, std::size_t to,
                                      const theory::Meter& songMeter,
                                      SegmentSource segmentSource = SegmentSource::NextSlot);
 
 bool moveSlot(session::Section& section, std::size_t from, std::size_t to, const theory::Meter& songMeter,
               SegmentSource segmentSource = SegmentSource::NextSlot);
-/// \p to is the index the copy goes before, counted before the copy is made.
 bool copySlot(session::Section& section, std::size_t from, std::size_t to, const theory::Meter& songMeter,
               SegmentSource segmentSource = SegmentSource::NextSlot);
 /// Returns where \p replaced ends up.

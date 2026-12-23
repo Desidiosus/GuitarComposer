@@ -26,14 +26,11 @@ SlotRange wholeBarsAround(const session::Section& section, const theory::Meter& 
 /// \p selected holds slot indices sorted ascending. No selection stands for the whole section.
 SlotRange selectionRange(const session::Section& section, std::span<const std::size_t> selected);
 bool canChangeRepeat(const session::Section& section);
-/// Removes an existing repeat whatever \p selected holds.
-/// \p selected holds slot indices sorted ascending. With no repeat yet, an empty selection repeats the whole section.
+/// \p selected holds slot indices sorted ascending. An empty selection repeats the whole section.
 /// A new repeat that would end inside a bar gets a rest up to the next bar line.
 /// Returns false and changes nothing when the rests don't fit in the section.
 bool toggleRepeat(session::Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
-/// Adds a rest before each sign the edit from \p before moved inside a bar, up to the next bar line.
-/// The start sign's rest goes outside the repeat.
-/// A sign that was already inside a bar in \p before gets no rest.
+/// A sign that the edit from \p before added or moved off a bar line gets a rest up to the next one.
 /// Returns the slots of the rests it added, in ascending order.
 /// On failure \p section still holds the edit without the rests.
 std::optional<std::vector<std::size_t>>

@@ -435,25 +435,25 @@ std::vector<ChordSlot> slotsAt(const session::Section& section, const std::span<
 namespace
 {
 
-InsertPoint pastePoint(const session::Section& section, const std::optional<std::size_t> after)
+InsertPoint pastePoint(const session::Section& section, const std::optional<std::size_t> lastSelected)
 {
-    if (!after)
+    if (!lastSelected)
     {
         return {.index = section.slots.size()};
     }
-    if (isInEnding(section, *after))
+    if (isInEnding(section, *lastSelected))
     {
         return {.index = section.repeat->end()};
     }
-    return {.index = *after + 1, .segmentSource = SegmentSource::PreviousSlot};
+    return {.index = *lastSelected + 1, .segmentSource = SegmentSource::PreviousSlot};
 }
 
 } // namespace
 
-SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t> after,
+SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t> lastSelected,
                      const std::span<const ChordSlot> slots, const theory::Meter& songMeter)
 {
-    const auto [index, segmentSource] = pastePoint(section, after);
+    const auto [index, segmentSource] = pastePoint(section, lastSelected);
     return {.first = index, .count = insertSlots(section, index, slots, songMeter, segmentSource)};
 }
 
