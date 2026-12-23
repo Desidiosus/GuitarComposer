@@ -46,7 +46,7 @@ void ChordRow::dragSign(const juce::MouseEvent& event)
 
 void ChordRow::finishSignDrag(const SignDrag& finished) const
 {
-    if (finished.target.slotIndex != finished.from.index)
+    if (finished.target.slotIndex != finished.from.slotIndex)
     {
         callbacks_.onSignMove(finished.target);
     }

@@ -405,7 +405,7 @@ void ChordRow::paintRepeatSigns(juce::Graphics& g) const
     {
         const bool leftBehind = signDrag && sign.kind == signDrag->from.kind;
         const auto area = signBounds(sign).translated(signOffsetX(sign), 0.0f);
-        const RowHit hit{.kind = RowHitKind::Sign, .index = sign.index};
+        const RowHit hit{.kind = RowHitKind::Sign, .index = sign.slotIndex};
         drawButtonTile(g, palette, area, {.enabled = !playing_, .highlighted = hover_.hit == hit});
         g.setColour(leftBehind ? fadedOnLane(palette, palette.text) : palette.text);
         paintSign(g, pixels, sign.kind, area, sizes);

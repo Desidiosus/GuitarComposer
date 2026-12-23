@@ -114,7 +114,7 @@ SignPosition nearestSignPosition(const ChordRowLayout& layout, const session::Se
 {
     const double beats = beatsAt(layout, x);
     const auto canMoveTo = [&](const std::size_t index)
-    { return index == sign.index || canMoveSign(section, songMeter, {.kind = sign.kind, .slotIndex = index}); };
+    { return index == sign.slotIndex || canMoveSign(section, songMeter, {.kind = sign.kind, .slotIndex = index}); };
     const auto distance = [&](const std::size_t index) { return std::abs(section.startBeatsOf(index) - beats); };
     auto targets = std::views::iota(std::size_t{0}, section.slots.size() + 1) | std::views::filter(canMoveTo);
     return {.kind = sign.kind, .slotIndex = *std::ranges::min_element(targets, {}, distance)};

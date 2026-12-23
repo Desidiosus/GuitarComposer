@@ -107,7 +107,7 @@ std::optional<RowDrop> ChordRow::hoveredGapDrop() const
 float ChordRow::signOffsetX(const RowSign& sign) const
 {
     const auto drop = hoveredGapDrop();
-    if (!drop || drop->index != sign.index)
+    if (!drop || drop->index != sign.slotIndex)
     {
         return 0.0f;
     }

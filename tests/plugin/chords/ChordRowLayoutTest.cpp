@@ -978,9 +978,9 @@ TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layou
     const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
 
     REQUIRE(layout.repeatSigns);
-    CHECK(layout.repeatSigns->end.index == 3);
+    CHECK(layout.repeatSigns->end.slotIndex == 3);
     REQUIRE(layout.heldSign);
-    CHECK(layout.heldSign->index == 4);
+    CHECK(layout.heldSign->slotIndex == 4);
     checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignWidth, kBarWidth);
     CHECK_THAT(layout.heldSign->left, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
     CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 3 * kSignWidth, kTolerance));

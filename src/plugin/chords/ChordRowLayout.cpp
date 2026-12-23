@@ -30,7 +30,7 @@ float xOf(const double beats, const float beatWidth)
 
 RowSign rowSignAt(const session::Section& section, const SignPosition position)
 {
-    return {.kind = position.kind, .beats = section.startBeatsOf(position.slotIndex), .index = position.slotIndex};
+    return {.kind = position.kind, .beats = section.startBeatsOf(position.slotIndex), .slotIndex = position.slotIndex};
 }
 
 std::optional<RepeatSigns> repeatSignsOf(const session::Section& section)
@@ -246,7 +246,7 @@ float signGlyphInset(const float signWidth, const float glyphWidth)
 
 SignPosition positionOf(const RowSign& sign)
 {
-    return {.kind = sign.kind, .slotIndex = sign.index};
+    return {.kind = sign.kind, .slotIndex = sign.slotIndex};
 }
 
 float xAtIndex(const ChordRowLayout& layout, const std::size_t index)
@@ -338,7 +338,8 @@ std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const 
     }
     if (const auto sign = signWithAreaAt(layout, x, hitDistance))
     {
-        return RowDrop{.kind = DropKind::Insert, .index = sign->index, .segmentSource = sideOfSignAt(layout, *sign, x)};
+        return RowDrop{
+            .kind = DropKind::Insert, .index = sign->slotIndex, .segmentSource = sideOfSignAt(layout, *sign, x)};
     }
     if (layout.blocks.size() < 2)
     {
@@ -352,9 +353,9 @@ std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const 
     return RowDrop{.kind = DropKind::Insert, .index = nearest};
 }
 
-std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t index)
+std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t slotIndex)
 {
-    return findRepeatSign(layout, [index](const RowSign& sign) { return sign.index == index; });
+    return findRepeatSign(layout, [slotIndex](const RowSign& sign) { return sign.slotIndex == slotIndex; });
 }
 
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, const float countWidth, const float maxRightOffset)
@@ -373,7 +374,7 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
 {
     if (const auto sign = signWithAreaAt(layout, x))
     {
-        return {.kind = DropKind::Insert, .index = sign->index, .segmentSource = outsideSegmentSource(*sign)};
+        return {.kind = DropKind::Insert, .index = sign->slotIndex, .segmentSource = outsideSegmentSource(*sign)};
     }
     const auto index = nearestIndex(layout, 0, layout.blocks.size() + 1, x);
     const auto sign = signAt(layout, index);
@@ -456,7 +457,7 @@ RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, co
     }
     if (const auto sign = signWithAreaAt(layout, x))
     {
-        return {.kind = RowHitKind::Sign, .index = sign->index};
+        return {.kind = RowHitKind::Sign, .index = sign->slotIndex};
     }
     if (selected && *selected < layout.blocks.size())
     {

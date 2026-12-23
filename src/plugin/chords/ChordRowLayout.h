@@ -51,7 +51,7 @@ struct RowSign
     double beats = 0.0;
     /// Where its area starts
     float left = 0.0f;
-    std::size_t index = 0;
+    std::size_t slotIndex = 0;
 };
 
 struct RepeatSigns
@@ -91,7 +91,6 @@ enum class RowHitKind : std::uint8_t
 struct RowHit
 {
     RowHitKind kind = RowHitKind::None;
-    /// For RowHitKind::Sign, the sign's RowSign::index
     std::size_t index = 0;
 
     bool operator==(const RowHit&) const = default;
@@ -170,7 +169,7 @@ bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 /// Near a repeat sign the half of it under \p x picks the side of the sign.
 std::optional<RowDrop> gapAt(const ChordRowLayout& layout, float x, float hitDistance);
-std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
+std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t slotIndex);
 /// The count ends at most \p maxRightOffset past the end sign's area, so a wide count grows to the left.
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth, float maxRightOffset);
 /// A drop on a sign's area goes outside the repeat.
