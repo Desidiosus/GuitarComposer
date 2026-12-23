@@ -51,7 +51,7 @@ TEST_CASE("A taller window gives the extra height to the scales panel")
     CHECK(tall.scaleBar.height == small.scaleBar.height);
 }
 
-TEST_CASE("Scales panel, scale bar, section and neck keep their gaps")
+TEST_CASE("each area from the scales panel down to the neck keeps its gap")
 {
     const auto layout = layOutChordsView(kSmallestContent, kHeightsAt100);
 

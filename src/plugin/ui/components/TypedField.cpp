@@ -15,7 +15,7 @@ TypedField::TypedField(Callbacks callbacks) : callbacks_(std::move(callbacks))
     setJustificationType(juce::Justification::centred);
 }
 
-void TypedField::show(const juce::String& text)
+void TypedField::setTextUnlessTyping(const juce::String& text)
 {
     if (!isBeingEdited())
     {
@@ -47,7 +47,7 @@ void TypedField::inputAttemptWhenModal()
 void TypedField::textEditorTextChanged(juce::TextEditor& textEditor)
 {
     popup_.dismiss();
-    showFieldProblem(textEditor, false);
+    setFieldProblem(textEditor, false);
     Label::textEditorTextChanged(textEditor);
 }
 
@@ -57,7 +57,7 @@ void TypedField::textEditorReturnKeyPressed(juce::TextEditor& textEditor)
     {
         if (const bool stillTyping = textEditor.hasKeyboardFocus(true); stillTyping)
         {
-            showFieldProblem(textEditor, true);
+            setFieldProblem(textEditor, true);
             popup_.show(textEditor, *problem);
         }
         else
@@ -71,7 +71,7 @@ void TypedField::textEditorReturnKeyPressed(juce::TextEditor& textEditor)
 
 void TypedField::textWasEdited()
 {
-    callbacks_.committed(getText());
+    callbacks_.onCommit(getText());
 }
 
 void TypedField::editorShown(juce::TextEditor* textEditor)

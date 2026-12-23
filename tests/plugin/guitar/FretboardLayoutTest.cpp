@@ -250,7 +250,7 @@ TEST_CASE("a shape with no sounding string has no area", "[fretboard-layout]")
 
 TEST_CASE("scrolling keeps a visible range where it is", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, {.left = 200.0f, .right = 300.0f}),
+    CHECK_THAT(scrolledIntoView(kViewLeft, kViewWidth, {.left = 200.0f, .right = 300.0f}),
                WithinRel(kViewLeft, kLayoutTolerance));
 }
 
@@ -258,19 +258,19 @@ TEST_CASE("scrolling moves the least to show a range", "[fretboard-layout]")
 {
     constexpr XRange kLeftOfView{.left = 50.0f, .right = 150.0f};
     constexpr XRange kRightOfView{.left = 550.0f, .right = 700.0f};
-    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, kLeftOfView), WithinRel(kLeftOfView.left, kLayoutTolerance));
-    CHECK_THAT(scrolledToShow(kViewLeft, kViewWidth, kRightOfView),
+    CHECK_THAT(scrolledIntoView(kViewLeft, kViewWidth, kLeftOfView), WithinRel(kLeftOfView.left, kLayoutTolerance));
+    CHECK_THAT(scrolledIntoView(kViewLeft, kViewWidth, kRightOfView),
                WithinRel(kRightOfView.right - kViewWidth, kLayoutTolerance));
 }
 
 TEST_CASE("a range wider than the view shows its left edge", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange), WithinRel(kWideRange.left, kLayoutTolerance));
+    CHECK_THAT(scrolledIntoView(kViewLeft, kNarrowView, kWideRange), WithinRel(kWideRange.left, kLayoutTolerance));
 }
 
 TEST_CASE("a wide range can keep its right edge in view", "[fretboard-layout]")
 {
-    CHECK_THAT(scrolledToShow(kViewLeft, kNarrowView, kWideRange, PreferredEdge::Right),
+    CHECK_THAT(scrolledIntoView(kViewLeft, kNarrowView, kWideRange, PreferredEdge::Right),
                WithinRel(kWideRange.right - kNarrowView, kLayoutTolerance));
 }
 
@@ -278,8 +278,8 @@ TEST_CASE("a fret wire lies on the side away from the nut", "[fretboard-layout]"
 {
     constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
     constexpr float kWire = 2.0f;
-    const auto rightHanded = wireSpan(kColumn, kWire, false);
-    const auto leftHanded = wireSpan(kColumn, kWire, true);
+    const auto rightHanded = wireRange(kColumn, kWire, false);
+    const auto leftHanded = wireRange(kColumn, kWire, true);
     CHECK_THAT(rightHanded.left, WithinRel(158.0f, kLayoutTolerance));
     CHECK_THAT(rightHanded.right, WithinRel(160.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.left, WithinRel(100.0f, kLayoutTolerance));
@@ -291,8 +291,8 @@ TEST_CASE("a note fill touches its wire and keeps a gap from the last", "[fretbo
     constexpr XRange kColumn{.left = 100.0f, .right = 160.0f};
     constexpr float kNutWire = 5.0f;
     constexpr float kGap = 2.0f;
-    const auto rightHanded = fillSpan(kColumn, kNutWire, kGap, false);
-    const auto leftHanded = fillSpan(kColumn, kNutWire, kGap, true);
+    const auto rightHanded = fillRange(kColumn, kNutWire, kGap, false);
+    const auto leftHanded = fillRange(kColumn, kNutWire, kGap, true);
     CHECK_THAT(rightHanded.left, WithinRel(102.0f, kLayoutTolerance));
     CHECK_THAT(rightHanded.right, WithinRel(155.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.left, WithinRel(105.0f, kLayoutTolerance));
@@ -305,8 +305,8 @@ TEST_CASE("the capo bar lies inside its fret clear of the wire", "[fretboard-lay
     constexpr float kWire = 2.0f;
     constexpr float kBar = 8.0f;
     constexpr float kGap = 2.0f;
-    const auto rightHanded = capoBarSpan(kColumn, kWire, kBar, kGap, false);
-    const auto leftHanded = capoBarSpan(kColumn, kWire, kBar, kGap, true);
+    const auto rightHanded = capoBarRange(kColumn, kWire, kBar, kGap, false);
+    const auto leftHanded = capoBarRange(kColumn, kWire, kBar, kGap, true);
     CHECK_THAT(rightHanded.left, WithinRel(148.0f, kLayoutTolerance));
     CHECK_THAT(rightHanded.right, WithinRel(156.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.left, WithinRel(104.0f, kLayoutTolerance));
@@ -319,8 +319,8 @@ TEST_CASE("a note fill in the capo's fret keeps a gap from the bar", "[fretboard
     constexpr XRange kRightHandedBar{.left = 148.0f, .right = 156.0f};
     constexpr XRange kLeftHandedBar{.left = 104.0f, .right = 112.0f};
     constexpr float kGap = 2.0f;
-    const auto rightHanded = fillSpanBesideCapo(kColumn, kRightHandedBar, kGap, false);
-    const auto leftHanded = fillSpanBesideCapo(kColumn, kLeftHandedBar, kGap, true);
+    const auto rightHanded = fillRangeBesideCapo(kColumn, kRightHandedBar, kGap, false);
+    const auto leftHanded = fillRangeBesideCapo(kColumn, kLeftHandedBar, kGap, true);
     CHECK_THAT(rightHanded.left, WithinRel(102.0f, kLayoutTolerance));
     CHECK_THAT(rightHanded.right, WithinRel(146.0f, kLayoutTolerance));
     CHECK_THAT(leftHanded.left, WithinRel(114.0f, kLayoutTolerance));

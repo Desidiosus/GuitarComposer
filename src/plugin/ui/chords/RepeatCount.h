@@ -16,9 +16,9 @@ class RepeatCount final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void()> opened;
-        std::function<void(std::int32_t passCount)> passCountChosen;
-        std::function<void()> closed;
+        std::function<void()> onOpen;
+        std::function<void(std::int32_t passCount)> onPassCountChange;
+        std::function<void()> onClose;
     };
 
     explicit RepeatCount(Callbacks callbacks);

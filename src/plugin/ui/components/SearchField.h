@@ -13,7 +13,7 @@ namespace guitarcomposer::plugin
 class SearchField final : public juce::Component
 {
   public:
-    SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> changed);
+    SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> onChange);
 
     void resized() override;
     void lookAndFeelChanged() override;
@@ -24,7 +24,7 @@ class SearchField final : public juce::Component
     void clear();
 
     juce::String placeholder_;
-    std::function<void(const juce::String&)> changed_;
+    std::function<void(const juce::String&)> onChange_;
     juce::TextEditor editor_;
     IconButton clear_;
 };

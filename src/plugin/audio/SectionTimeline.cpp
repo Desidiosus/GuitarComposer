@@ -38,10 +38,11 @@ SectionTimeline sectionTimeline(const session::Section& section, const theory::M
 {
     const auto clip = sectionClip(section, songMeter);
     SectionTimeline timeline{.lengthBeats = clip.lengthBeats};
-    for (const auto& [notes, span] : timedChords(clip))
+    for (const auto& [notes, timing] : timedChords(clip))
     {
-        timeline.chords.push_back(
-            {.startBeats = span.startBeats, .endBeats = span.startBeats + span.lengthBeats, .notes = noteSetOf(notes)});
+        timeline.chords.push_back({.startBeats = timing.startBeats,
+                                   .endBeats = timing.startBeats + timing.lengthBeats,
+                                   .notes = noteSetOf(notes)});
     }
     return timeline;
 }

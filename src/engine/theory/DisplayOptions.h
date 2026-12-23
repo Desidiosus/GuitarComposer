@@ -26,7 +26,7 @@ struct DisplayOptions
 {
     SymbolStyle symbolStyle = SymbolStyle::Pop;
     Accidentals accidentals = Accidentals::Ascii;
-    bool showSlashBass = true;
+    bool displaySlashBass = true;
     OctaveConvention octaves = OctaveConvention::MiddleC4;
     InversionStyle inversionStyle = InversionStyle::FiguredBass;
     bool secondaryNumerals = true;

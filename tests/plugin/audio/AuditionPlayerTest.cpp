@@ -64,12 +64,12 @@ TEST_CASE("audition snapshots release notes before the next chord starts", "[aud
     CHECK(events[4].message.isNoteOn());
 }
 
-TEST_CASE("audition of a clip with spans starts at its first chord", "[audition]")
+TEST_CASE("audition of a clip with timings starts at its first chord", "[audition]")
 {
     const auto [events] = makeAuditionSnapshot(
         MidiClip{.name = "test",
                  .chords = {{60}, {62}},
-                 .spans = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
+                 .timings = {{.startBeats = 4.0, .lengthBeats = 1.0}, {.startBeats = 6.0, .lengthBeats = 0.5}}});
 
     const auto beats = events | std::views::transform(&TimedMidiEvent::beat) | std::ranges::to<std::vector>();
     CHECK(beats == std::vector{0.0, 1.0, 2.0, 2.5});
@@ -80,7 +80,7 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
     const auto [events] = makeAuditionSnapshot(
         MidiClip{.name = "test",
                  .chords = {{60}, {62}},
-                 .spans = {{.startBeats = 0.0, .lengthBeats = 0.0}, {.startBeats = 1.0, .lengthBeats = 1.0}}});
+                 .timings = {{.startBeats = 0.0, .lengthBeats = 0.0}, {.startBeats = 1.0, .lengthBeats = 1.0}}});
 
     REQUIRE(events.size() == 2);
     CHECK(events[0].message.isNoteOn());

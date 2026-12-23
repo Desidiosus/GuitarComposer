@@ -262,8 +262,8 @@ std::size_t insertSlots(session::Section& section, const std::size_t index, cons
     return fitting;
 }
 
-bool insertNoChord(session::Section& section, const std::size_t index, const theory::Meter& songMeter,
-                   const SegmentSource segmentSource)
+bool insertRest(session::Section& section, const std::size_t index, const theory::Meter& songMeter,
+                const SegmentSource segmentSource)
 {
     return insertOneBar(section, index, std::nullopt, songMeter, segmentSource);
 }
@@ -311,7 +311,7 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
     return erased;
 }
 
-// Signs stand only at the body's ends, so crossing another boundary is no move.
+// Repeat signs stand only at the body's ends, so a move that crosses no sign keeps a slot inside or outside the body.
 bool staysInsideOrOutsideBody(const session::Section& section, const std::span<const std::size_t> from,
                               const std::size_t to, const SegmentSource segmentSource)
 {

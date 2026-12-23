@@ -53,7 +53,7 @@ TransformTab::TransformTab(LabContext& labContext)
     chordsInput_.setFont(monospaceFont());
     chordsInput_.onTextChange = [this] { inputsChanged(); };
 
-    fillChoices(operationBox_, kOperationLabels);
+    addChoices(operationBox_, kOperationLabels);
     for (std::int32_t value = -kMaxTransposeSemitones; value <= kMaxTransposeSemitones; ++value)
     {
         semitonesBox_.addItem(signedSemitones(value) + " st", value + kSemitoneIdOffset);
@@ -172,8 +172,8 @@ TransformTab::Analysis TransformTab::analyse(const Request& request, const theor
         text += "  " + padded(names.back(), 12) + theory::romanNumeral(chord, result->key, catalogue, options).text() +
                 "\n";
     }
-    auto [notes, unplaced] = guitar::voiceChords(result->chords, catalogue, setup);
-    return {.text = text + noPositionLine("  ", names, unplaced), .chords = std::move(notes)};
+    auto [notes, unvoiced] = guitar::voiceChords(result->chords, catalogue, setup);
+    return {.text = text + noShapeLine("  ", names, unvoiced), .chords = std::move(notes)};
 }
 
 std::expected<theory::Progression, std::string> TransformTab::transformed(const std::vector<theory::Chord>& chords,

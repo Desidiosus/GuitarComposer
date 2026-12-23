@@ -22,7 +22,7 @@ namespace guitarcomposer::plugin
 class LibraryFilters final : public juce::Component
 {
   public:
-    explicit LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed);
+    explicit LibraryFilters(std::function<void(const guitar::LibraryFilter&)> onChange);
 
     void setCounts(guitar::KnownCounts counts);
     void setDisplayOptions(const theory::DisplayOptions& options);
@@ -38,7 +38,7 @@ class LibraryFilters final : public juce::Component
     void notify() const;
     [[nodiscard]] juce::String knownText() const;
 
-    std::function<void(const guitar::LibraryFilter&)> changed_;
+    std::function<void(const guitar::LibraryFilter&)> onChange_;
     guitar::LibraryFilter filter_;
     guitar::KnownCounts counts_;
 

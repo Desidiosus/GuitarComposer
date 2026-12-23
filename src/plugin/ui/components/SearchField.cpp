@@ -17,8 +17,8 @@ constexpr IconButtonStyle kClearButtonStyle{.buttonSize = Metrics::kControlHeigh
 
 } // namespace
 
-SearchField::SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> changed)
-    : placeholder_(std::move(placeholder)), changed_(std::move(changed)),
+SearchField::SearchField(juce::String placeholder, const Hint& hint, std::function<void(const juce::String&)> onChange)
+    : placeholder_(std::move(placeholder)), onChange_(std::move(onChange)),
       clear_("Clear search", closeIcon(), kClearButtonStyle)
 {
     editor_.setJustification(juce::Justification::centredLeft);
@@ -55,7 +55,7 @@ void SearchField::parentHierarchyChanged()
 void SearchField::textChanged()
 {
     clear_.setVisible(editor_.getText().isNotEmpty());
-    changed_(editor_.getText());
+    onChange_(editor_.getText());
 }
 
 void SearchField::clear()

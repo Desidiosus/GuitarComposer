@@ -31,7 +31,7 @@ struct DiatonicChord
 
 std::vector<DiatonicChord> diatonicChords(const Scale& scale, DiatonicChordType chordType);
 std::optional<Chord> diatonicChord(const Scale& scale, std::int32_t degree, DiatonicChordType chordType);
-std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, std::int32_t degree, const Catalogue& catalogue);
+std::vector<const ChordQuality*> qualitiesInScale(const Scale& scale, std::int32_t degree, const Catalogue& catalogue);
 
 /// A scale with fewer than seven notes gives the major or natural minor scale that holds it.
 Scale parentScaleOf(const Scale& scale, const Catalogue& catalogue);

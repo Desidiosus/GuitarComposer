@@ -245,7 +245,7 @@ TEST_CASE("edit hints say what the click does to the chord", "[fretboard-notes]"
 {
     CHECK(hintFor(dMajor(), kFreeString) == "B2, A string, fret 2. Ctrl+click to add it to the chord.");
     CHECK(hintFor(dMajor(), {.string = kDString, .fret = kOpenFret, .midi = kD3}) ==
-          "B2, A string, fret 2. Ctrl+click to take it out of the chord.");
+          "B2, A string, fret 2. Ctrl+click to remove it from the chord.");
     CHECK(hintFor(SelectedChord{}, kFreeString) == "B2, A string, fret 2. Ctrl+click to start a chord with it.");
 }
 

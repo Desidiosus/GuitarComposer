@@ -120,7 +120,7 @@ TEST_CASE("a full section has no add block button", "[chord-row-layout]")
     CHECK_FALSE(layoutOf(section).addBlockButton.has_value());
 }
 
-TEST_CASE("the row fills the view and runs one bar past the add block button", "[chord-row-layout]")
+TEST_CASE("the row fills the view and ends one bar past the add block button", "[chord-row-layout]")
 {
     CHECK_THAT(layoutOf(fourChords()).width, WithinAbs(kVisible, kTolerance));
 

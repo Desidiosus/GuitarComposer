@@ -159,7 +159,7 @@ void ScalesPanel::setStatus(std::optional<theory::Scale> current, std::string ra
     }
 }
 
-void ScalesPanel::showPlaying(std::optional<theory::Scale> scale)
+void ScalesPanel::setPlayingScale(std::optional<theory::Scale> scale)
 {
     if (scale != playing_)
     {
@@ -177,11 +177,11 @@ void ScalesPanel::showDetectMenu()
     showButtonMenu(detect_, std::move(menu),
                    [safe = SafePointer(this)](const std::int32_t chosen)
                    {
-                       if (safe == nullptr || chosen == 0 || !safe->callbacks_.detect)
+                       if (safe == nullptr || chosen == 0 || !safe->callbacks_.onDetect)
                        {
                            return;
                        }
-                       safe->callbacks_.detect(sourceOfMenuId(chosen));
+                       safe->callbacks_.onDetect(sourceOfMenuId(chosen));
                    });
 }
 
@@ -195,9 +195,9 @@ void ScalesPanel::scrollToCurrentScale()
 
 void ScalesPanel::notifyFilters() const
 {
-    if (callbacks_.filtersChanged)
+    if (callbacks_.onFiltersChange)
     {
-        callbacks_.filtersChanged(filters_);
+        callbacks_.onFiltersChange(filters_);
     }
 }
 
@@ -337,9 +337,9 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
     {
         togglePlayback(scale);
     }
-    else if (callbacks_.picked)
+    else if (callbacks_.onPick)
     {
-        callbacks_.picked(scale);
+        callbacks_.onPick(scale);
     }
 }
 
@@ -347,15 +347,15 @@ void ScalesPanel::togglePlayback(const theory::Scale& scale) const
 {
     if (playing_ == scale)
     {
-        if (callbacks_.auditionStopped)
+        if (callbacks_.onAuditionStop)
         {
-            callbacks_.auditionStopped();
+            callbacks_.onAuditionStop();
         }
         return;
     }
-    if (callbacks_.auditioned)
+    if (callbacks_.onAudition)
     {
-        callbacks_.auditioned(scale);
+        callbacks_.onAudition(scale);
     }
 }
 

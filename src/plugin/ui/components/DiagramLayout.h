@@ -19,10 +19,10 @@ struct DiagramLayout
     std::int32_t rows = kMinimumDiagramRows;
 };
 
-inline DiagramLayout diagramLayout(const guitar::Shape& shape, const bool showPosition = true)
+inline DiagramLayout diagramLayout(const guitar::Shape& shape, const bool positionVisible = true)
 {
     const std::int32_t highest = shape.highestFret().value_or(0);
-    const std::int32_t base = showPosition && highest <= kMinimumDiagramRows
+    const std::int32_t base = positionVisible && highest <= kMinimumDiagramRows
                                   ? guitar::kFirstFret
                                   : shape.lowestFret().value_or(guitar::kFirstFret);
     return DiagramLayout{.baseFret = base, .rows = std::max(kMinimumDiagramRows, highest - base + 1)};

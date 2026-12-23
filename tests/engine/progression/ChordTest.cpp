@@ -224,7 +224,7 @@ TEST_CASE("clicking another fret moves the string's note", "[progression-chord]"
     CHECK(edited->midiNotes == std::vector{kD3, kA3, kD4, kG4});
 }
 
-TEST_CASE("clicking a played note takes it out", "[progression-chord]")
+TEST_CASE("clicking a played note removes it", "[progression-chord]")
 {
     const auto edited = clickedOnD({.string = kHighEString, .fret = 2});
 
@@ -253,7 +253,7 @@ TEST_CASE("a rest becomes a one note chord", "[progression-chord]")
     CHECK_FALSE(edited->name.has_value());
 }
 
-TEST_CASE("taking out the last note makes a rest", "[progression-chord]")
+TEST_CASE("removing the last note makes a rest", "[progression-chord]")
 {
     const progression::Chord single{
         .midiNotes = {kB2},

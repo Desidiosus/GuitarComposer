@@ -13,7 +13,7 @@ namespace guitarcomposer::plugin
 
 ChordIdeas::ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks)
     : processor_(processor), callbacks_(std::move(callbacks)), scaleBar_(scaleBarCallbacks()), popup_(popupCallbacks()),
-      scaleRun_(processor, [this] { scaleBar_.showPlaying(false); })
+      scaleRun_(processor, [this] { scaleBar_.setPlaying(false); })
 {
 }
 
@@ -27,15 +27,15 @@ NextChordPopup& ChordIdeas::popup()
     return popup_;
 }
 
-void ChordIdeas::show(const ChordsViewState& state, const progression::ChordSlot* selected)
+void ChordIdeas::setState(const ChordsViewState& state, const progression::ChordSlot* selected)
 {
     scale_ = state.scale;
     display_ = displayOptionsOf(state.chordNames);
     scaleBar_.setModel(scaleBarModel(state));
-    showSelected(selected);
+    setSelectedSlot(selected);
 }
 
-void ChordIdeas::showSelected(const progression::ChordSlot* slot)
+void ChordIdeas::setSelectedSlot(const progression::ChordSlot* slot)
 {
     selected_ = slot ? std::optional(*slot) : std::nullopt;
     refreshPopup();
@@ -45,7 +45,7 @@ void ChordIdeas::setPopupOpen(const bool open)
 {
     popup_.setVisible(open);
     refreshPopup();
-    callbacks_.popupOpenChanged(open);
+    callbacks_.onPopupOpenChange(open);
 }
 
 std::optional<progression::Chord> ChordIdeas::takeDraggedChord()
@@ -55,15 +55,15 @@ std::optional<progression::Chord> ChordIdeas::takeDraggedChord()
 
 ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
 {
-    return {.played = [this](const std::span<const ScaleChip> chips) { playScaleRun(chips); },
-            .stopped = [this] { scaleRun_.stop(); },
+    return {.onPlay = [this](const std::span<const ScaleChip> chips) { playScaleRun(chips); },
+            .onStop = [this] { scaleRun_.stop(); },
             .cards = cardCallbacks(),
-            .nameClicked = [this] { callbacks_.scaleNameClicked(); },
-            .chordTypeChosen =
+            .onNameClick = [this] { callbacks_.onScaleNameClick(); },
+            .onChordTypeChange =
                 [this](const ScaleChordType chordType)
             {
                 processor_.setScaleChordType(chordType);
-                callbacks_.edited();
+                callbacks_.onEdit();
             }};
 }
 
@@ -81,24 +81,24 @@ ScaleBar::Model ChordIdeas::scaleBarModel(const ChordsViewState& state) const
 
 NextChordPopup::Callbacks ChordIdeas::popupCallbacks()
 {
-    return {.scopeChosen =
+    return {.onScopeChange =
                 [this](const theory::SuggestionScope scope)
             {
                 scope_ = scope;
                 refreshPopup();
             },
-            .closed = [this] { setPopupOpen(false); },
+            .onClose = [this] { setPopupOpen(false); },
             .cards = cardCallbacks()};
 }
 
 ChordCards::Callbacks ChordIdeas::cardCallbacks()
 {
-    return {.clicked = [this](const ScaleChip& chip) { playChip(chip); },
-            .dragStarted =
+    return {.onClick = [this](const ScaleChip& chip) { playChip(chip); },
+            .onDragStart =
                 [this](const ScaleChip& chip)
             {
                 draggedChord_ = chipChord(chip);
-                callbacks_.editStarted();
+                callbacks_.onEditStart();
             }};
 }
 
@@ -154,10 +154,10 @@ void ChordIdeas::playChip(const ScaleChip& chip) const
 void ChordIdeas::playScaleRun(const std::span<const ScaleChip> chips)
 {
     scaleRun_.play(clipOf(chips));
-    scaleBar_.showPlaying(true);
+    scaleBar_.setPlaying(true);
 }
 
-void ChordIdeas::showPlayback()
+void ChordIdeas::checkAuditionEnded()
 {
     scaleRun_.checkEnded();
 }

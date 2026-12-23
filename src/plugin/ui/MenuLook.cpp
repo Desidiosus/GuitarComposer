@@ -81,7 +81,7 @@ std::int32_t MenuLook::shortcutWidth(const MenuRow& row) const
     return row.shortcut.isEmpty() ? 0 : scaled(Metrics::kMenuTextEndGap) + textWidth(font(), row.shortcut);
 }
 
-// Shortcuts sit at the row area's edge. The wider end gap leaves room for submenu arrows.
+// Shortcuts sit at the row area's edge. The wider end gap leaves space for submenu arrows.
 std::int32_t MenuLook::endGap(const MenuRow& row) const
 {
     return scaled(row.shortcut.isEmpty() ? Metrics::kMenuTextEndGap : Metrics::kMenuTextInset);

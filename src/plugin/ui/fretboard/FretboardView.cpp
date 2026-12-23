@@ -40,13 +40,13 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
     : settingsButton_(kSettingsLabel, iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize),
                       kIconButtonStyle)
 {
-    fillTunings(tunings);
+    setTuningItems(tunings);
     setHint(tuning_, {.label = "Tuning", .text = "Changes the guitar's tuning for this project."});
     setHint(capo_, {.label = "Capo", .text = "Sets the capo fret for this project."});
-    tuning_.onChoose = std::move(callbacks.tuningChosen);
-    capo_.onChoose = std::move(callbacks.capoChosen);
-    board_.onClick = std::move(callbacks.noteClicked);
-    board_.onEdit = std::move(callbacks.noteEdited);
+    tuning_.onChoose = std::move(callbacks.onTuningChange);
+    capo_.onChoose = std::move(callbacks.onCapoChange);
+    board_.onClick = std::move(callbacks.onNoteClick);
+    board_.onEdit = std::move(callbacks.onNoteEdit);
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);
@@ -73,7 +73,7 @@ void FretboardView::openSettings()
     settingsButton_.setToggleState(true, juce::dontSendNotification);
 }
 
-void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
+void FretboardView::setTuningItems(const guitar::TuningCatalogue& tunings)
 {
     std::vector<ValueMenu<guitar::Tuning>::Entry> entries;
     for (const auto& tuning : tunings.supportedTunings())
@@ -83,7 +83,7 @@ void FretboardView::fillTunings(const guitar::TuningCatalogue& tunings)
     tuning_.setItems(std::move(entries));
 }
 
-void FretboardView::showTuning(const guitar::Tuning& tuning)
+void FretboardView::setTuning(const guitar::Tuning& tuning)
 {
     if (!tuning_.setValue(tuning))
     {
@@ -93,8 +93,8 @@ void FretboardView::showTuning(const guitar::Tuning& tuning)
 
 void FretboardView::setModel(const FretboardModel& model)
 {
-    showTuning(model.tuning);
-    capo_.show(model.neck.capo, model.highestCapo);
+    setTuning(model.tuning);
+    capo_.setCapo(model.neck.capo, model.highestCapo);
     const bool flipped = model.neck.leftHanded != leftHanded_;
     const auto distance = flipped ? 0 : scrolledFromNut();
     leftHanded_ = model.neck.leftHanded;
@@ -102,16 +102,16 @@ void FretboardView::setModel(const FretboardModel& model)
     scrollFromNut(distance);
 }
 
-void FretboardView::scrollToShow(const guitar::Shape& shape)
+void FretboardView::scrollIntoView(const guitar::Shape& shape)
 {
-    const auto area = board_.shapeSpan(shape);
+    const auto area = board_.rangeOf(shape);
     if (!area)
     {
         return;
     }
     const auto left =
-        scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), static_cast<float>(viewport_.getViewWidth()),
-                       *area, leftHanded_ ? PreferredEdge::Right : PreferredEdge::Left);
+        scrolledIntoView(static_cast<float>(viewport_.getViewPositionX()), static_cast<float>(viewport_.getViewWidth()),
+                         *area, leftHanded_ ? PreferredEdge::Right : PreferredEdge::Left);
     viewport_.setViewPosition(juce::roundToInt(left), 0);
 }
 

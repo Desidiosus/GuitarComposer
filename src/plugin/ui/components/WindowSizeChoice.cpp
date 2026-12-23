@@ -11,9 +11,9 @@
 namespace guitarcomposer::plugin
 {
 
-WindowSizeChoice::WindowSizeChoice(std::function<void(WindowSize)> choose)
+WindowSizeChoice::WindowSizeChoice(std::function<void(WindowSize)> onChoose)
 {
-    menu_.onChoose = std::move(choose);
+    menu_.onChoose = std::move(onChoose);
     addAndMakeVisible(menu_);
 }
 

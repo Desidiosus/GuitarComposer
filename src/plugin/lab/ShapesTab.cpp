@@ -149,7 +149,7 @@ class ShapesTab::ShapeGrid final : public Component
                           .root = ink,
                           .background = findColour(juce::ResizableWindow::backgroundColourId),
                           .mirrored = leftHanded,
-                          .showPosition = true,
+                          .positionVisible = true,
                           .rootStrings = {}});
 
         g.setColour(ink);

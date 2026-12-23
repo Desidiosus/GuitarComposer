@@ -20,17 +20,17 @@ class FretboardView final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void(const guitar::Tuning&)> tuningChosen;
-        std::function<void(std::int32_t)> capoChosen;
-        std::function<void(const FretClick&)> noteClicked;
-        std::function<void(const FretClick&)> noteEdited;
+        std::function<void(const guitar::Tuning&)> onTuningChange;
+        std::function<void(std::int32_t)> onCapoChange;
+        std::function<void(const FretClick&)> onNoteClick;
+        std::function<void(const FretClick&)> onNoteEdit;
     };
 
     FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks);
     ~FretboardView() override;
 
     void setModel(const FretboardModel& model);
-    void scrollToShow(const guitar::Shape& shape);
+    void scrollIntoView(const guitar::Shape& shape);
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
@@ -38,8 +38,8 @@ class FretboardView final : public juce::Component
     void lookAndFeelChanged() override;
 
   private:
-    void fillTunings(const guitar::TuningCatalogue& tunings);
-    void showTuning(const guitar::Tuning& tuning);
+    void setTuningItems(const guitar::TuningCatalogue& tunings);
+    void setTuning(const guitar::Tuning& tuning);
     void openSettings();
     [[nodiscard]] juce::Rectangle<std::int32_t> sidePanelArea() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;

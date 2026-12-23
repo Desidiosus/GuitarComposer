@@ -35,8 +35,8 @@ class NextChordPopup final : public juce::Component
 
     struct Callbacks
     {
-        std::function<void(theory::SuggestionScope scope)> scopeChosen;
-        std::function<void()> closed;
+        std::function<void(theory::SuggestionScope scope)> onScopeChange;
+        std::function<void()> onClose;
         ChordCards::Callbacks cards;
     };
 

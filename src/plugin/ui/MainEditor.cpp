@@ -42,9 +42,9 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
 
     processor_.userSettings().addListener(*this);
     processor_.addChangeListener(this);
-    showHistory();
-    topBar_.showPreviewSound(processor_.previewSoundEnabled());
-    showTransport();
+    refreshHistory();
+    topBar_.setPreviewSoundEnabled(processor_.previewSoundEnabled());
+    refreshTransport();
     setWantsKeyboardFocus(true);
     setResizable(true, true);
     applyMinimumSize();
@@ -64,14 +64,14 @@ MainEditor::~MainEditor()
 
 void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
-    showHistory();
-    topBar_.showPreviewSound(processor_.previewSoundEnabled());
-    showTransport();
+    refreshHistory();
+    topBar_.setPreviewSoundEnabled(processor_.previewSoundEnabled());
+    refreshTransport();
 }
 
-void MainEditor::showTransport()
+void MainEditor::refreshTransport()
 {
-    topBar_.showTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
+    topBar_.setTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
 }
 
 void MainEditor::askToStartNewSession()
@@ -83,9 +83,9 @@ void MainEditor::askToStartNewSession()
         [this] { processor_.startNewSession(); });
 }
 
-void MainEditor::showHistory()
+void MainEditor::refreshHistory()
 {
-    topBar_.showHistory(processor_.stepNames());
+    topBar_.setStepNames(processor_.stepNames());
 }
 
 bool MainEditor::keyPressed(const juce::KeyPress& key)
@@ -117,7 +117,7 @@ void MainEditor::addView(Component& view, const juce::String& name, const juce::
     topBar_.addView(name, hintText);
 }
 
-void MainEditor::showView(const std::int32_t index)
+void MainEditor::setCurrentView(const std::int32_t index)
 {
     for (std::size_t view = 0; view < views_.size(); ++view)
     {
@@ -128,7 +128,7 @@ void MainEditor::showView(const std::int32_t index)
         }
         component->setVisible(static_cast<std::int32_t>(view) == index);
     }
-    topBar_.showHistoryButtons(chordsView_.isVisible());
+    topBar_.setHistoryButtonsVisible(chordsView_.isVisible());
     layoutContent();
     const auto& selected = views_[static_cast<std::size_t>(index)];
     const bool focusFellToEditor = getCurrentlyFocusedComponent() == nullptr || hasKeyboardFocus(false);
@@ -197,7 +197,7 @@ void MainEditor::updateNativeLimits() const
 
 WindowControls MainEditor::windowControls()
 {
-    return {.chooseSize = [this](const WindowSize size) { chooseWindowSize(size); },
+    return {.onSizeChange = [this](const WindowSize size) { chooseWindowSize(size); },
             .displaySize = [this] { return displaySize(); },
             .minimumSize = [this] { return minimumSize(); },
             .currentSize = [this] { return currentSize(); }};
@@ -296,7 +296,7 @@ void MainEditor::timerCallback()
         finishOpening();
     }
     rememberSize(sizeTracker_.settled(juce::Time::getMillisecondCounter()));
-    showTransport();
+    refreshTransport();
 }
 
 } // namespace guitarcomposer::plugin

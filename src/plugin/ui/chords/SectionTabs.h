@@ -45,15 +45,15 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
   public:
     struct Callbacks
     {
-        std::function<void(session::SectionId)> opened;
-        std::function<void(session::SectionId)> selectionToggled;
-        std::function<void(session::SectionId)> detectAsked;
-        std::function<void()> added;
-        std::function<void(session::SectionId, std::string)> renamed;
-        std::function<void(session::SectionId)> duplicated;
-        std::function<void(session::SectionId)> clearAsked;
-        std::function<void(session::SectionId)> deleteAsked;
-        std::function<void(const juce::File&)> fileDropped;
+        std::function<void(session::SectionId)> onOpen;
+        std::function<void(session::SectionId)> onSelectionToggle;
+        std::function<void(session::SectionId)> onDetectRequest;
+        std::function<void()> onAdd;
+        std::function<void(session::SectionId, std::string)> onRename;
+        std::function<void(session::SectionId)> onDuplicate;
+        std::function<void(session::SectionId)> onClearRequest;
+        std::function<void(session::SectionId)> onDeleteRequest;
+        std::function<void(const juce::File&)> onFileDrop;
     };
 
     explicit SectionTabs(Callbacks callbacks);
@@ -117,7 +117,7 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     };
 
     void relayout();
-    void scrollToShow(std::size_t index);
+    void scrollIntoView(std::size_t index);
     [[nodiscard]] std::optional<std::size_t> tabAt(juce::Point<float> position) const;
     [[nodiscard]] std::optional<std::size_t> indexOf(session::SectionId id) const;
     [[nodiscard]] juce::Rectangle<float> tabBounds(std::size_t index) const;

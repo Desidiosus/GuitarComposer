@@ -53,10 +53,10 @@ juce::String summaryOf(const theory::ChordGroupSet groups)
 } // namespace
 
 ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const Component& field,
-                                     std::function<void(theory::ChordGroupSet)> changed, std::function<void()> closed)
+                                     std::function<void(theory::ChordGroupSet)> onChange, std::function<void()> onClose)
     : groups_(groups), rowHeight_(scaledToFont(field, Metrics::kControlHeight)),
-      buttonGap_(scaledToFont(field, Metrics::kPopupButtonGap)), changed_(std::move(changed)),
-      closed_(std::move(closed))
+      buttonGap_(scaledToFont(field, Metrics::kPopupButtonGap)), onChange_(std::move(onChange)),
+      onClose_(std::move(onClose))
 {
     // The list takes the focus when it opens, so no row shows a focus mark until Tab.
     setWantsKeyboardFocus(true);
@@ -82,14 +82,14 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const C
 
 ChordGroupMenu::GroupList::~GroupList()
 {
-    closed_();
+    onClose_();
 }
 
 void ChordGroupMenu::GroupList::choose(const theory::ChordGroupSet groups)
 {
     groups_ = groups;
     showGroups();
-    changed_(groups_);
+    onChange_(groups_);
 }
 
 void ChordGroupMenu::GroupList::showGroups()
@@ -138,9 +138,9 @@ void ChordGroupMenu::showPopup()
                 return;
             }
             menu->setGroups(groups);
-            if (menu->onGroupsChanged)
+            if (menu->onGroupsChange)
             {
-                menu->onGroupsChanged(groups);
+                menu->onGroupsChange(groups);
             }
         },
         [menu = SafePointer(this)]

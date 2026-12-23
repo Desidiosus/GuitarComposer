@@ -18,7 +18,7 @@ namespace
 
 const juce::StringArray kStackNames{"Triads", "Sevenths", "Ninths", "Elevenths", "Thirteenths", "Sus2", "Sus4"};
 
-constexpr std::size_t kQualitiesShown = 60;
+constexpr std::size_t kMaxQualitiesListed = 60;
 constexpr auto kNoneYet = "(none yet)";
 
 std::string scaleSummary(const theory::Scale& key, const theory::DisplayOptions& options)
@@ -48,14 +48,15 @@ std::string stackedChordLine(const std::int32_t degree, const std::string& name,
 std::string fittingQualities(const theory::Scale& key, const std::int32_t degreeNumber,
                              const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto fitting = theory::qualitiesFitting(key, degreeNumber, catalogue);
+    const auto fitting = theory::qualitiesInScale(key, degreeNumber, catalogue);
     const auto root = key.notes()[static_cast<std::size_t>(degreeNumber - 1)];
     const auto named = [&](const theory::ChordQuality* quality)
     { return theory::describeChord(theory::Chord(root, quality->formula), catalogue, options).text; };
-    const auto names = text::joined(fitting | std::views::take(kQualitiesShown) | std::views::transform(named), ", ");
+    const auto names =
+        text::joined(fitting | std::views::take(kMaxQualitiesListed) | std::views::transform(named), ", ");
 
     return "Chord types on degree " + std::to_string(degreeNumber) + " (" + std::to_string(fitting.size()) + "):\n" +
-           "  " + names + (fitting.size() > kQualitiesShown ? ", ..." : "") + "\n";
+           "  " + names + (fitting.size() > kMaxQualitiesListed ? ", ..." : "") + "\n";
 }
 
 } // namespace
@@ -150,9 +151,9 @@ ScaleTab::Analysis ScaleTab::analyse(const theory::Scale& key, std::optional<std
             text += stackedChordLine(degree, names.back(), chord, key, catalogue, options);
             chords.push_back(chord);
         }
-        auto [notes, unplaced] = guitar::voiceChords(chords, catalogue, setup);
+        auto [notes, unvoiced] = guitar::voiceChords(chords, catalogue, setup);
         analysis.chords = std::move(notes);
-        text += noPositionLine("", names, unplaced) + '\n';
+        text += noShapeLine("", names, unvoiced) + '\n';
     }
     else
     {

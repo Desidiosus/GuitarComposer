@@ -31,8 +31,8 @@ constexpr std::int32_t kCountLines = 3;
 
 } // namespace
 
-LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> changed)
-    : changed_(std::move(changed)),
+LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)> onChange)
+    : onChange_(std::move(onChange)),
       search_("Search chords and shapes",
               {.label = "Search", .text = "Find shapes by chord, like Bm9 or C6, or by shape name, like E-shape."},
               [this](const juce::String& text) { searchChanged(text); })
@@ -56,7 +56,7 @@ LibraryFilters::LibraryFilters(std::function<void(const guitar::LibraryFilter&)>
     root_.onChoose = choosing(filter_.rootPitchClass);
     addAndMakeVisible(root_);
 
-    chordType_.onGroupsChanged = choosing(filter_.chordGroups);
+    chordType_.onGroupsChange = choosing(filter_.chordGroups);
     addAndMakeVisible(chordType_);
 
     position_.onChange = choosing(filter_.position);
@@ -119,7 +119,7 @@ void LibraryFilters::followSearchedChord()
 
 void LibraryFilters::notify() const
 {
-    changed_(filter_);
+    onChange_(filter_);
 }
 
 void LibraryFilters::lookAndFeelChanged()

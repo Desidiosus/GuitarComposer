@@ -15,10 +15,10 @@ struct TabRowLayout
     float stripWidth = 0.0f;
     float viewWidth = 0.0f;
     /// In row coordinates
-    float addLeft = 0.0f;
+    float addTabLeft = 0.0f;
 };
 
-TabRowLayout layoutTabRow(std::span<const float> tabWidths, float addWidth, float gap, float rowWidth);
+TabRowLayout layoutTabRow(std::span<const float> tabWidths, float addTabWidth, float gap, float rowWidth);
 float renamedTabWidth(float tabWidth, float fieldMinWidth, float fieldInset);
 
 } // namespace guitarcomposer::plugin

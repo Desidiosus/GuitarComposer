@@ -137,7 +137,7 @@ std::optional<Chord> diatonicChord(const Scale& scale, const std::int32_t degree
     return stackOn(*root, scale.notes(), chordTypeTones(chordType));
 }
 
-std::vector<const ChordQuality*> qualitiesFitting(const Scale& scale, const std::int32_t degree,
+std::vector<const ChordQuality*> qualitiesInScale(const Scale& scale, const std::int32_t degree,
                                                   const Catalogue& catalogue)
 {
     const auto note = noteAtDegree(scale, degree);

@@ -33,7 +33,7 @@ class SectionDragButton final : public juce::Component, juce::Timer
 
   private:
     void timerCallback() override;
-    void showDragEvent(ClipDragEvent dragEvent);
+    void handleDragEvent(ClipDragEvent dragEvent);
     void showError(const juce::String& text);
 
     Callbacks callbacks_;

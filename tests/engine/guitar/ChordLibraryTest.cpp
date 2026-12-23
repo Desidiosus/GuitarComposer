@@ -472,7 +472,7 @@ TEST_CASE("known counts split open and movable shapes", "[chord-library]")
     CHECK(countKnown(known, tuningNamed("dadgad")) == KnownCounts{});
 }
 
-TEST_CASE("searching bm9 places movable shapes at b", "[chord-library]")
+TEST_CASE("searching bm9 finds movable shapes rooted on b", "[chord-library]")
 {
     const auto context = standardContext();
     const auto bm9 = chordOf("Bm9");
@@ -507,7 +507,7 @@ TEST_CASE("chord groups keep shapes whose types are in them", "[chord-library]")
     CHECK(std::ranges::none_of(cards, &LibraryCard::moved));
 }
 
-TEST_CASE("show open includes common open shapes", "[chord-library]")
+TEST_CASE("the open category includes common open shapes", "[chord-library]")
 {
     const auto open = cardsFor(LibraryFilter{.show = ShowFilter::Open});
     const auto movable = cardsFor(LibraryFilter{.show = ShowFilter::Movable});
@@ -629,7 +629,7 @@ TEST_CASE("root and neck position move movable shapes inside the range", "[chord
     }
 }
 
-TEST_CASE("a chord search places movable shapes inside the neck position", "[chord-library]")
+TEST_CASE("a chord search finds movable shapes inside the neck position", "[chord-library]")
 {
     auto context = standardContext();
     context.profile.highestFret = kHighestFretUpTheNeck;
@@ -807,7 +807,7 @@ TEST_CASE("a chord search names every moved shape as that chord", "[chord-librar
     }
 }
 
-TEST_CASE("root alone places and names movable shapes at that root", "[chord-library]")
+TEST_CASE("root alone finds and names movable shapes on that root", "[chord-library]")
 {
     const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassB});
 

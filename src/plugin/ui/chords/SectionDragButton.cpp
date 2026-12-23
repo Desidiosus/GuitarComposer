@@ -66,7 +66,7 @@ void SectionDragButton::mouseDrag(const juce::MouseEvent& event)
     dragStarted_ = true;
 
     dragClipOut(callbacks_.clip(), callbacks_.bpm(), *this,
-                [this](const ClipDragEvent dragEvent) { showDragEvent(dragEvent); });
+                [this](const ClipDragEvent dragEvent) { handleDragEvent(dragEvent); });
 }
 
 void SectionDragButton::mouseUp(const juce::MouseEvent&)
@@ -75,7 +75,7 @@ void SectionDragButton::mouseUp(const juce::MouseEvent&)
     repaint();
 }
 
-void SectionDragButton::showDragEvent(const ClipDragEvent dragEvent)
+void SectionDragButton::handleDragEvent(const ClipDragEvent dragEvent)
 {
     pressed_ = false;
     dragging_ = dragEvent == ClipDragEvent::Started;

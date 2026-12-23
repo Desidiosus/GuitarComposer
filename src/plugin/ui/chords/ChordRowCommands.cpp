@@ -152,7 +152,7 @@ bool ChordRow::canRun(const ChordRowCommand command) const
     case ChordRowCommand::TypeChord:
         return selection_.single().has_value();
     case ChordRowCommand::Repeat:
-        return callbacks_.repeatEnabled();
+        return callbacks_.isRepeatEnabled();
     case ChordRowCommand::Paste:
         return !copied_.empty();
     case ChordRowCommand::DoubleLength:
@@ -186,7 +186,7 @@ void ChordRow::run(const ChordRowCommand command)
         typeSelected();
         return;
     case ChordRowCommand::Repeat:
-        callbacks_.repeatPressed();
+        callbacks_.onRepeatClick();
         return;
     case ChordRowCommand::Cut:
         cutSelected();
@@ -228,14 +228,14 @@ void ChordRow::copySelected()
 void ChordRow::cutSelected()
 {
     copySelected();
-    callbacks_.cut(selection_.indices());
+    callbacks_.onCut(selection_.indices());
 }
 
 void ChordRow::pasteCopied()
 {
     const auto indices = selection_.indices();
     const auto after = indices.empty() ? std::nullopt : std::optional(indices.back());
-    const auto [first, count] = callbacks_.pasted(after, copied_);
+    const auto [first, count] = callbacks_.onPaste(after, copied_);
     if (count > 0)
     {
         selectRange(first, count);
@@ -245,7 +245,7 @@ void ChordRow::pasteCopied()
 void ChordRow::deleteSelected()
 {
     const auto indices = selection_.indices();
-    callbacks_.deleted(indices);
+    callbacks_.onDelete(indices);
     const auto first = indices.front();
     select(first < model_.section.slots.size() ? std::optional(first) : std::nullopt);
 }
@@ -258,7 +258,7 @@ bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 
 void ChordRow::changeSelectedLengths(const LengthChange change)
 {
-    callbacks_.lengthsChanged(selection_.indices(), change);
+    callbacks_.onLengthsChange(selection_.indices(), change);
 }
 
 void ChordRow::copySelectedNames() const

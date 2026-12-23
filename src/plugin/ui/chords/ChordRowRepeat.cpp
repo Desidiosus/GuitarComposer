@@ -44,7 +44,7 @@ bool ChordRow::openRepeatCount()
         return false;
     }
     const auto endSign = laneArea().withX(layout_.signs[*end].left).withWidth(layout_.signWidth);
-    scrollToShow(endSign);
+    scrollIntoView(endSign);
     repeatCount_.openPopup(*this, endSign.toNearestInt());
     layOutRepeatCount();
     return true;

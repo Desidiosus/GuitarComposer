@@ -127,7 +127,7 @@ bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
     return changed == current;
 }
 
-XRange columnSpan(const FretColumn& column, const PixelGrid& pixels)
+XRange columnRange(const FretColumn& column, const PixelGrid& pixels)
 {
     return {.left = pixels.x(column.left), .right = pixels.x(column.left + column.width)};
 }
@@ -159,7 +159,7 @@ void FretboardBoard::setModel(FretboardModel model)
     const bool layoutChanged = !differsOnlyInPaint(model, model_);
     model_ = std::move(model);
     hovered_.reset();
-    showHint(std::nullopt);
+    setHintFor(std::nullopt);
     if (layoutChanged)
     {
         relayout();
@@ -223,7 +223,7 @@ std::int32_t FretboardBoard::preferredHeight() const
            scaledToFont(*this, Metrics::kFretNumberHeight);
 }
 
-std::optional<XRange> FretboardBoard::shapeSpan(const guitar::Shape& shape) const
+std::optional<XRange> FretboardBoard::rangeOf(const guitar::Shape& shape) const
 {
     return shapeRange(layout_, shape, model_.neck.capo);
 }
@@ -263,7 +263,7 @@ std::optional<std::int32_t> FretboardBoard::hoveredMidi() const
     return hovered_ ? std::optional(midiAt(*hovered_)) : std::nullopt;
 }
 
-void FretboardBoard::showHint(const std::optional<Cell>& cell)
+void FretboardBoard::setHintFor(const std::optional<Cell>& cell)
 {
     if (!cell)
     {
@@ -299,7 +299,7 @@ void FretboardBoard::setHovered(const std::optional<Cell>& cell)
         repaintCellsOf(before);
         repaintCellsOf(after);
     }
-    showHint(cell);
+    setHintFor(cell);
 }
 
 void FretboardBoard::repaintCellsOf(const std::optional<std::int32_t> midi)
@@ -353,7 +353,7 @@ const juce::MouseCursor& FretboardBoard::editCursor(const FretEdit edit)
     {
         return found->second;
     }
-    return editCursors_.emplace(key, drawEditCursor(edit, key.second)).first->second;
+    return editCursors_.emplace(key, makeEditCursor(edit, key.second)).first->second;
 }
 
 void FretboardBoard::mouseMove(const juce::MouseEvent& event)
@@ -421,20 +421,20 @@ juce::Rectangle<float> FretboardBoard::neckArea(const PixelGrid& pixels) const
 
 juce::Rectangle<float> FretboardBoard::columnArea(const FretColumn& column, const PixelGrid& pixels) const
 {
-    const auto span = columnSpan(column, pixels);
-    return neckArea(pixels).withLeft(span.left).withRight(span.right);
+    const auto range = columnRange(column, pixels);
+    return neckArea(pixels).withLeft(range.left).withRight(range.right);
 }
 
 juce::Rectangle<float> FretboardBoard::wireArea(const FretColumn& column, const PixelGrid& pixels) const
 {
-    const auto wire = wireSpan(columnSpan(column, pixels), wireWidth(column, pixels), model_.neck.leftHanded);
+    const auto wire = wireRange(columnRange(column, pixels), wireWidth(column, pixels), model_.neck.leftHanded);
     return neckArea(pixels).withLeft(wire.left).withRight(wire.right);
 }
 
 XRange FretboardBoard::capoBar(const FretColumn& column, const PixelGrid& pixels) const
 {
-    return capoBarSpan(columnSpan(column, pixels), wireWidth(column, pixels), pixels.size(Metrics::kCapoBarWidth),
-                       pixels.size(Metrics::kCapoBarGap), model_.neck.leftHanded);
+    return capoBarRange(columnRange(column, pixels), wireWidth(column, pixels), pixels.size(Metrics::kCapoBarWidth),
+                        pixels.size(Metrics::kCapoBarGap), model_.neck.leftHanded);
 }
 
 float FretboardBoard::rowLineTop(const std::int32_t row) const
@@ -502,13 +502,13 @@ juce::Rectangle<float> FretboardBoard::fillArea(const FretColumn& column, const 
     const auto row = rowOfString(string);
     const auto inset = pixels.size(scaledLength(*this, Metrics::kNoteCellInset));
     const auto gap = pixels.size(Metrics::kNoteFillGap);
-    const auto span =
+    const auto range =
         hasCapoBar(column)
-            ? fillSpanBesideCapo(columnSpan(column, pixels), capoBar(column, pixels), gap, model_.neck.leftHanded)
-            : fillSpan(columnSpan(column, pixels), wireWidth(column, pixels), gap, model_.neck.leftHanded);
-    return juce::Rectangle<float>::leftTopRightBottom(span.left,
+            ? fillRangeBesideCapo(columnRange(column, pixels), capoBar(column, pixels), gap, model_.neck.leftHanded)
+            : fillRange(columnRange(column, pixels), wireWidth(column, pixels), gap, model_.neck.leftHanded);
+    return juce::Rectangle<float>::leftTopRightBottom(range.left,
                                                       pixels.y(static_cast<float>(row * rowHeight())) + inset,
-                                                      span.right, pixels.y(rowLineTop(row)) - inset);
+                                                      range.right, pixels.y(rowLineTop(row)) - inset);
 }
 
 void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, const std::int32_t string,
@@ -576,8 +576,8 @@ void FretboardBoard::paintInlays(juce::Graphics& g, const PixelGrid& pixels) con
     const auto& inlay = paletteOf(*this).inlay;
     for (const auto& column : layout_.columns)
     {
-        const auto span = columnSpan(column, pixels);
-        const auto centreX = (span.left + span.right) / 2.0f;
+        const auto range = columnRange(column, pixels);
+        const auto centreX = (range.left + range.right) / 2.0f;
         const auto middleDot = static_cast<float>(column.inlayDots - 1) / 2.0f;
         for (std::int32_t dot = 0; dot < column.inlayDots; ++dot)
         {

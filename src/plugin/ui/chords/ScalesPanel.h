@@ -33,18 +33,18 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
 
     struct Callbacks
     {
-        std::function<void(const theory::ScaleFilters& filters)> filtersChanged;
-        std::function<void(const theory::Scale& scale)> picked;
-        std::function<void(const theory::Scale& scale)> auditioned;
-        std::function<void()> auditionStopped;
-        std::function<void(DetectSource source)> detect;
+        std::function<void(const theory::ScaleFilters& filters)> onFiltersChange;
+        std::function<void(const theory::Scale& scale)> onPick;
+        std::function<void(const theory::Scale& scale)> onAudition;
+        std::function<void()> onAuditionStop;
+        std::function<void(DetectSource source)> onDetect;
     };
 
     ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue);
 
     void setModel(Model model);
     void setStatus(std::optional<theory::Scale> current, std::string ranking, AvailableDetectSources detect);
-    void showPlaying(std::optional<theory::Scale> scale);
+    void setPlayingScale(std::optional<theory::Scale> scale);
     void scrollToCurrentScale();
     [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
 

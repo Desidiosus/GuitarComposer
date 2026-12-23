@@ -17,8 +17,8 @@ class ChordCards final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void(const ScaleChip& chip)> clicked;
-        std::function<void(const ScaleChip& chip)> dragStarted;
+        std::function<void(const ScaleChip& chip)> onClick;
+        std::function<void(const ScaleChip& chip)> onDragStart;
     };
 
     /// \p columns works as in layoutChipRow().

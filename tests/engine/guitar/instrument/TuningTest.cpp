@@ -40,7 +40,7 @@ data::LoadError loadErrorOf(const std::string& entries)
 
 } // namespace
 
-TEST_CASE("standard tuning runs from E2 to E4", "[tuning]")
+TEST_CASE("standard tuning goes from E2 to E4", "[tuning]")
 {
     CHECK(openMidiOf(standardTuning()) == std::vector{40, 45, 50, 55, 59, 64});
     CHECK(standardTuning().intervals() == std::vector{5, 5, 5, 4, 5});

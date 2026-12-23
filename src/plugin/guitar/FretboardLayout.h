@@ -49,15 +49,15 @@ FretboardLayout layoutFretboard(const NeckSetup& neck, float availableWidth, flo
 std::optional<std::int32_t> fretAt(const FretboardLayout& layout, float xPos);
 
 /// The wire lies on the side of \p column away from the nut.
-XRange wireSpan(XRange column, float wireWidth, bool leftHanded);
+XRange wireRange(XRange column, float wireWidth, bool leftHanded);
 
 /// A note's fill touches its own wire and keeps \p gap from the wire before it.
-XRange fillSpan(XRange column, float wireWidth, float gap, bool leftHanded);
+XRange fillRange(XRange column, float wireWidth, float gap, bool leftHanded);
 
-XRange capoBarSpan(XRange column, float wireWidth, float barWidth, float gap, bool leftHanded);
+XRange capoBarRange(XRange column, float wireWidth, float barWidth, float gap, bool leftHanded);
 
 /// In the capo's fret the fill keeps \p gap from the bar and from the wire before it.
-XRange fillSpanBesideCapo(XRange column, XRange capoBar, float gap, bool leftHanded);
+XRange fillRangeBesideCapo(XRange column, XRange capoBar, float gap, bool leftHanded);
 
 std::optional<XRange> shapeRange(const FretboardLayout& layout, const guitar::Shape& shape, std::int32_t capo);
 

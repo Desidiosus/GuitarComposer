@@ -31,7 +31,7 @@ struct DiagramGrid
     std::int32_t baseFret = guitar::kFirstFret;
     std::int32_t rows = kMinimumDiagramRows;
     bool mirrored = false;
-    bool showPosition = true;
+    bool positionVisible = true;
     float scale = 1.0f;
     PixelGrid pixels;
 
@@ -96,7 +96,7 @@ struct DiagramGrid
 DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> bounds,
                     const guitar::Shape& shape, const DiagramStyle& style)
 {
-    const auto [baseFret, rows] = diagramLayout(shape, style.showPosition);
+    const auto [baseFret, rows] = diagramLayout(shape, style.positionVisible);
     const float scale = fontScaleOf(component);
     const auto frame = frameDiagram(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(),
                                     shape.stringCount(), rows, scale);
@@ -106,7 +106,7 @@ DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, c
                        .baseFret = baseFret,
                        .rows = rows,
                        .mirrored = style.mirrored,
-                       .showPosition = style.showPosition,
+                       .positionVisible = style.positionVisible,
                        .scale = scale,
                        .pixels = pixelGridOf(g, component)};
 }
@@ -129,7 +129,7 @@ void drawGrid(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& st
 
 void drawNut(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& style)
 {
-    if (!grid.showPosition || grid.baseFret != guitar::kFirstFret)
+    if (!grid.positionVisible || grid.baseFret != guitar::kFirstFret)
     {
         return;
     }
@@ -145,7 +145,7 @@ void drawNut(juce::Graphics& g, const DiagramGrid& grid, const DiagramStyle& sty
 void drawBaseFret(juce::Graphics& g, const juce::Component& component, const DiagramGrid& grid,
                   const DiagramStyle& style)
 {
-    if (!grid.showPosition || grid.baseFret == guitar::kFirstFret)
+    if (!grid.positionVisible || grid.baseFret == guitar::kFirstFret)
     {
         return;
     }
@@ -269,9 +269,10 @@ void drawFingers(juce::Graphics& g, const juce::Component& component, const Diag
 } // namespace
 
 float chordDiagramHeight(const juce::Component& component, const float width, const guitar::Shape& shape,
-                         const bool showPosition)
+                         const bool positionVisible)
 {
-    return diagramHeight(width, shape.stringCount(), diagramLayout(shape, showPosition).rows, fontScaleOf(component));
+    return diagramHeight(width, shape.stringCount(), diagramLayout(shape, positionVisible).rows,
+                         fontScaleOf(component));
 }
 
 void drawChordDiagram(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> bounds,

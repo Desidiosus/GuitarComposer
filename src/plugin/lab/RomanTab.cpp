@@ -129,9 +129,9 @@ RomanTab::Analysis RomanTab::analyse(const theory::Scale& key, const std::string
         {
             names.push_back(theory::describeChord(chord, catalogue, options).text);
         }
-        auto [notes, unplaced] = guitar::voiceChords(*numerals, catalogue, setup);
+        auto [notes, unvoiced] = guitar::voiceChords(*numerals, catalogue, setup);
         analysis.chords = std::move(notes);
-        text += "  " + text::joined(names, "  ") + "\n" + noPositionLine("  ", names, unplaced);
+        text += "  " + text::joined(names, "  ") + "\n" + noShapeLine("  ", names, unvoiced);
     }
 
     text += "\nChords to numerals:\n" + chordsToNumerals(chordsText, key, catalogue, options);

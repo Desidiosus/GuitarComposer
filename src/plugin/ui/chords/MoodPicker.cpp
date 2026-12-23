@@ -55,16 +55,16 @@ class MoodPicker::MoodList final : public Component
             row.setButtonText(textOf(word));
             row.onClick = [this, word]
             {
-                if (owner_ != nullptr && owner_->callbacks_.toggled)
+                if (owner_ != nullptr && owner_->callbacks_.onToggle)
                 {
-                    owner_->callbacks_.toggled(word);
+                    owner_->callbacks_.onToggle(word);
                 }
             };
             row.setMouseClickGrabsKeyboardFocus(false);
             row.setExplicitFocusOrder(static_cast<int>(index) + 1);
             addAndMakeVisible(row);
         }
-        showMoods(moods);
+        setMoods(moods);
         setSize(kColumnCount * columnWidth_ + (kColumnCount - 1) * columnGap_, kRowsPerColumn * rowHeight_);
     }
 
@@ -76,13 +76,13 @@ class MoodPicker::MoodList final : public Component
         }
         owner_->list_ = nullptr;
         owner_->repaint();
-        if (owner_->callbacks_.closed)
+        if (owner_->callbacks_.onClose)
         {
-            owner_->callbacks_.closed();
+            owner_->callbacks_.onClose();
         }
     }
 
-    void showMoods(const std::vector<std::string>& moods)
+    void setMoods(const std::vector<std::string>& moods)
     {
         const bool full = moods.size() >= session::kMaxMoods;
         for (auto&& [word, row] : std::views::zip(session::kMoodWords, rows_))
@@ -154,7 +154,7 @@ void MoodPicker::setMoods(std::vector<std::string> moods)
     moods_ = std::move(moods);
     if (list_ != nullptr)
     {
-        list_->showMoods(moods_);
+        list_->setMoods(moods_);
     }
     repaint();
 }
@@ -218,9 +218,9 @@ void MoodPicker::openList()
     {
         return;
     }
-    if (callbacks_.opened)
+    if (callbacks_.onOpen)
     {
-        callbacks_.opened();
+        callbacks_.onOpen();
     }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();

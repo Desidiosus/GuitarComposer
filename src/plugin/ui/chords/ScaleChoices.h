@@ -25,17 +25,17 @@ class ScaleChoices
   public:
     struct Callbacks
     {
-        std::function<void()> editStarted;
-        std::function<void()> edited;
+        std::function<void()> onEditStart;
+        std::function<void()> onEdit;
     };
 
     ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks);
 
     [[nodiscard]] ScalesPanel& panel();
 
-    void show(const ChordsViewState& state);
+    void setState(const ChordsViewState& state);
     void detectFrom(std::vector<session::SectionId> sections);
-    void showPlayback();
+    void checkAuditionEnded();
 
   private:
     [[nodiscard]] ScalesPanel::Callbacks panelCallbacks();

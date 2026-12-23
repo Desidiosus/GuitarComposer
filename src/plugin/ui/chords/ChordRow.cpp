@@ -26,7 +26,7 @@ namespace
 constexpr auto kRowHint =
     "Click a chord to hear it. Ctrl+click or Shift+click to select more. Press Enter or "
     "right-click to type a new one. Drag to move it. Alt-drag to copy it or replace another chord.";
-constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add it or take it out. "
+constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add or remove it. "
                                        "Shift+click selects the chords up to it. "
                                        "Right-click for what you can do with them.";
 constexpr auto kMultipleDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
@@ -109,18 +109,18 @@ std::size_t steppedSlot(const std::optional<std::size_t> focus, const bool towar
 } // namespace
 
 ChordRow::ChordRow(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), field_({.typed = callbacks_.typed,
+    : callbacks_(std::move(callbacks)), field_({.onCommit = callbacks_.onCommit,
                                                 .checked = callbacks_.checked,
-                                                .tabbed = [this](const std::size_t index) { typeNext(index); },
-                                                .finished = [this] { grabKeyboardFocus(); }}),
-      repeatCount_({.opened = callbacks_.repeatCount.opened,
-                    .passCountChosen = callbacks_.repeatCount.passCountChosen,
-                    .closed = [this]
+                                                .onTab = [this](const std::size_t index) { typeNext(index); },
+                                                .onFinish = [this] { grabKeyboardFocus(); }}),
+      repeatCount_({.onOpen = callbacks_.repeatCount.onOpen,
+                    .onPassCountChange = callbacks_.repeatCount.onPassCountChange,
+                    .onClose = [this]
                     {
                         layOutRepeatCount();
-                        if (callbacks_.repeatCount.closed)
+                        if (callbacks_.repeatCount.onClose)
                         {
-                            callbacks_.repeatCount.closed();
+                            callbacks_.repeatCount.onClose();
                         }
                     }})
 {
@@ -238,7 +238,7 @@ void ChordRow::relayout()
     setSize(static_cast<std::int32_t>(std::ceil(layout_.width)), preferredHeight());
     if (const auto index = field_.index())
     {
-        field_.place(fieldPlacement(*index));
+        field_.setGeometry(fieldGeometry(*index));
     }
     layOutRepeatCount();
     repaint();
@@ -451,14 +451,14 @@ void ChordRow::changeSelection(const std::function<void(ChordSelection&)>& chang
     {
         repaint();
         showHint();
-        if (callbacks_.selectionChanged)
+        if (callbacks_.onSelectionChange)
         {
-            callbacks_.selectionChanged();
+            callbacks_.onSelectionChange();
         }
     }
-    if (selection_.single() != before.single() && callbacks_.selected)
+    if (selection_.single() != before.single() && callbacks_.onSelect)
     {
-        callbacks_.selected(selection_.single());
+        callbacks_.onSelect(selection_.single());
     }
 }
 
@@ -467,30 +467,30 @@ void ChordRow::selectAndAudition(const std::size_t slot)
     select(slot);
     if (hasChordAt(slot))
     {
-        callbacks_.auditioned(slot);
+        callbacks_.onAudition(slot);
     }
 }
 
 void ChordRow::selectAddedRest(const RowDrop drop)
 {
-    if (callbacks_.restAdded(drop))
+    if (callbacks_.onAddRest(drop))
     {
         select(drop.index);
     }
 }
 
-void ChordRow::selectAndShow(const std::size_t slot)
+void ChordRow::selectAndScrollTo(const std::size_t slot)
 {
     select(slot);
-    scrollToShowBlock(slot);
+    scrollBlockIntoView(slot);
 }
 
-void ChordRow::scrollToShowBlock(const std::size_t slot) const
+void ChordRow::scrollBlockIntoView(const std::size_t slot) const
 {
-    scrollToShow(blockBounds(slot));
+    scrollIntoView(blockBounds(slot));
 }
 
-void ChordRow::scrollToShow(const juce::Rectangle<float> area) const
+void ChordRow::scrollIntoView(const juce::Rectangle<float> area) const
 {
     auto* viewport = findParentComponentOfClass<juce::Viewport>();
     if (viewport == nullptr)
@@ -499,8 +499,8 @@ void ChordRow::scrollToShow(const juce::Rectangle<float> area) const
     }
     const auto roundedArea = area.getSmallestIntegerContainer().toFloat();
     const auto view = viewport->getViewArea();
-    const auto left = scrolledToShow(static_cast<float>(view.getX()), static_cast<float>(view.getWidth()),
-                                     {.left = roundedArea.getX(), .right = roundedArea.getRight()});
+    const auto left = scrolledIntoView(static_cast<float>(view.getX()), static_cast<float>(view.getWidth()),
+                                       {.left = roundedArea.getX(), .right = roundedArea.getRight()});
     viewport->setViewPosition(juce::roundToInt(left), view.getY());
 }
 
@@ -554,7 +554,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHitKind::EndEdge:
         drag_ = {.kind = kind == RowHitKind::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd, .slot = index};
         beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-        callbacks_.resizeStarted();
+        callbacks_.onResizeStart();
         return;
     case RowHitKind::Block:
         pressBlock(index);
@@ -633,11 +633,11 @@ void ChordRow::dragResize(const float x)
     drag_.snappedStep = step;
     if (drag_.kind == DragKind::ResizeStart)
     {
-        callbacks_.startMovedTo(drag_.slot, beats, gridStepBeats());
+        callbacks_.onStartMove(drag_.slot, beats, gridStepBeats());
     }
     else
     {
-        callbacks_.resizedTo(drag_.slot, beats - model_.section.startBeatsOf(drag_.slot), gridStepBeats());
+        callbacks_.onResize(drag_.slot, beats - model_.section.startBeatsOf(drag_.slot), gridStepBeats());
     }
 }
 
@@ -729,7 +729,7 @@ void ChordRow::updatePreview()
         return;
     }
     auto previewSection = model_.section;
-    auto result = placeDragged(previewSection, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
+    auto result = moveOrCopyDragged(previewSection, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
     if (!result)
     {
         return;
@@ -750,7 +750,7 @@ void ChordRow::mouseUp(const juce::MouseEvent&)
     const auto finished = std::exchange(drag_, {});
     if (wasResizing)
     {
-        callbacks_.resizeEnded();
+        callbacks_.onResizeEnd();
     }
     else if (finished.kind == DragKind::Move)
     {
@@ -778,8 +778,8 @@ void ChordRow::finishMove(const Drag& finished)
         finishMultipleMove(finished);
         return;
     }
-    const auto& place = finished.copying ? callbacks_.copied : callbacks_.moved;
-    if (const auto dropped = place(finished.slot, *finished.drop))
+    const auto& moveOrCopy = finished.copying ? callbacks_.onCopy : callbacks_.onMove;
+    if (const auto dropped = moveOrCopy(finished.slot, *finished.drop))
     {
         select(*dropped);
     }
@@ -787,8 +787,8 @@ void ChordRow::finishMove(const Drag& finished)
 
 void ChordRow::finishMultipleMove(const Drag& finished)
 {
-    const auto& place = finished.copying ? callbacks_.copiedMultiple : callbacks_.movedMultiple;
-    if (const auto first = place(finished.dragged, *finished.drop))
+    const auto& moveOrCopy = finished.copying ? callbacks_.onCopyMultiple : callbacks_.onMoveMultiple;
+    if (const auto first = moveOrCopy(finished.dragged, *finished.drop))
     {
         selectRange(*first, finished.dragged.size());
     }
@@ -818,7 +818,7 @@ juce::Rectangle<float> ChordRow::typingBounds(const std::size_t index) const
     return area.withX(std::max(0.0f, left)).withWidth(width);
 }
 
-ChordField::Placement ChordRow::fieldPlacement(const std::size_t index) const
+ChordField::Geometry ChordRow::fieldGeometry(const std::size_t index) const
 {
     const auto field = typingBounds(index);
     const auto block = typedBlockBounds(index);
@@ -836,8 +836,8 @@ void ChordRow::openField(const std::size_t index)
         return;
     }
     select(index < model_.section.slots.size() ? std::optional(index) : std::nullopt);
-    scrollToShow(typingBounds(index));
-    field_.open(index, hasChordAt(index) ? model_.slotTexts[index].label : std::string{}, fieldPlacement(index));
+    scrollIntoView(typingBounds(index));
+    field_.open(index, hasChordAt(index) ? model_.slotTexts[index].label : std::string{}, fieldGeometry(index));
 }
 
 bool ChordRow::hasChordAt(const std::size_t index) const
@@ -887,11 +887,11 @@ bool ChordRow::stepSelection(const bool towardsEnd, const bool extending)
     }
     const auto slot = steppedSlot(selection_.focus(), towardsEnd, count);
     select(slot, extending ? SelectMode::Extend : SelectMode::Only);
-    scrollToShowBlock(slot);
+    scrollBlockIntoView(slot);
     return true;
 }
 
-void ChordRow::showPlayhead(const std::optional<double> writtenBeats)
+void ChordRow::setPlayhead(const std::optional<double> writtenBeats)
 {
     if (writtenBeats == playheadBeats_)
     {
@@ -902,7 +902,7 @@ void ChordRow::showPlayhead(const std::optional<double> writtenBeats)
     repaintPlayhead();
 }
 
-void ChordRow::showPlaying(const bool playing)
+void ChordRow::setPlaying(const bool playing)
 {
     playing_ = playing;
     if (playing)

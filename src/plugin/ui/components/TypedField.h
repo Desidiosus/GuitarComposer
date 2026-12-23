@@ -17,13 +17,12 @@ class TypedField final : public juce::Label
     {
         /// The returned text is shown to the user.
         std::function<std::optional<juce::String>(const juce::String&)> problem;
-        std::function<void(const juce::String&)> committed;
+        std::function<void(const juce::String&)> onCommit;
     };
 
     explicit TypedField(Callbacks callbacks);
 
-    /// Does nothing while the user is typing in the field.
-    void show(const juce::String& text);
+    void setTextUnlessTyping(const juce::String& text);
 
     void paint(juce::Graphics& g) override;
     void enablementChanged() override;

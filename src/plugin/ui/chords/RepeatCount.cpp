@@ -119,9 +119,9 @@ void RepeatCount::openPopup(juce::Component& anchor, const juce::Rectangle<std::
     {
         return;
     }
-    if (callbacks_.opened)
+    if (callbacks_.onOpen)
     {
-        callbacks_.opened();
+        callbacks_.onOpen();
     }
     auto stepper =
         std::make_unique<NumberStepper>(progression::kMinPassCount, progression::kMaxPassCount, StepReport::AtOnce);
@@ -129,9 +129,9 @@ void RepeatCount::openPopup(juce::Component& anchor, const juce::Rectangle<std::
     stepper_ = stepper.get();
     stepper->onChange = [this](const std::int32_t passCount)
     {
-        if (passCount != passCount_ && callbacks_.passCountChosen)
+        if (passCount != passCount_ && callbacks_.onPassCountChange)
         {
-            callbacks_.passCountChosen(passCount);
+            callbacks_.onPassCountChange(passCount);
         }
     };
     auto editor = std::make_unique<PassCountEditor>(std::move(stepper), *this);
@@ -139,9 +139,9 @@ void RepeatCount::openPopup(juce::Component& anchor, const juce::Rectangle<std::
                                    [this]
                                    {
                                        popup_ = nullptr;
-                                       if (callbacks_.closed)
+                                       if (callbacks_.onClose)
                                        {
-                                           callbacks_.closed();
+                                           callbacks_.onClose();
                                        }
                                    });
     setHint(*popup_, {.label = kRepeatLabel, .text = kStepperHint});

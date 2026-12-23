@@ -150,7 +150,7 @@ bool passesAreDisjoint(const Repeat& repeat)
     return true;
 }
 
-// A full section has no room for the rest, so the previous slot takes up the gap.
+// A full section has no free slot for the rest, so the previous slot takes up the gap.
 std::optional<std::size_t> addRestUpToBarLine(session::Section& section, const theory::Meter& meter,
                                               const std::size_t index)
 {

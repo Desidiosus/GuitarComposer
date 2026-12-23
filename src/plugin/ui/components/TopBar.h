@@ -19,25 +19,25 @@ class TopBar final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void()> newSession;
-        std::function<void()> settings;
-        std::function<void(std::int32_t)> viewChosen;
-        std::function<void()> undo;
-        std::function<void()> redo;
-        std::function<void(bool)> previewSoundChanged;
-        std::function<void()> panic;
-        std::function<void(bool)> followHostChanged;
-        std::function<void(double)> tempoTyped;
-        std::function<void(const theory::TimeSignature&)> signatureTyped;
+        std::function<void()> onNewSession;
+        std::function<void()> onSettingsClick;
+        std::function<void(std::int32_t)> onViewChange;
+        std::function<void()> onUndo;
+        std::function<void()> onRedo;
+        std::function<void(bool)> onPreviewSoundChange;
+        std::function<void()> onPanic;
+        std::function<void(bool)> onFollowHostChange;
+        std::function<void(double)> onTempoChange;
+        std::function<void(const theory::TimeSignature&)> onSignatureChange;
     };
 
     explicit TopBar(Callbacks callbacks);
 
     void addView(const juce::String& name, const juce::String& hintText);
-    void showHistory(const session::StepNames& names);
-    void showHistoryButtons(bool visible);
-    void showPreviewSound(bool on);
-    void showTransport(bool followHost, double bpm, const theory::TimeSignature& signature);
+    void setStepNames(const session::StepNames& names);
+    void setHistoryButtonsVisible(bool visible);
+    void setPreviewSoundEnabled(bool on);
+    void setTransport(bool followHost, double bpm, const theory::TimeSignature& signature);
 
     void resized() override;
     void lookAndFeelChanged() override;
@@ -46,18 +46,18 @@ class TopBar final : public juce::Component
     class ViewTabs final : public juce::TabbedButtonBar
     {
       public:
-        explicit ViewTabs(std::function<void(std::int32_t)> onChosen)
-            : TabbedButtonBar(TabsAtTop), onChosen_(std::move(onChosen))
+        explicit ViewTabs(std::function<void(std::int32_t)> onChange)
+            : TabbedButtonBar(TabsAtTop), onChange_(std::move(onChange))
         {
         }
         void currentTabChanged(std::int32_t index, const juce::String&) override;
 
       private:
-        std::function<void(std::int32_t)> onChosen_;
+        std::function<void(std::int32_t)> onChange_;
     };
 
     [[nodiscard]] std::int32_t tabsRight() const;
-    void showFollowHost(bool on);
+    void setFollowHost(bool on);
 
     IconButton menu_;
     ViewTabs tabs_;

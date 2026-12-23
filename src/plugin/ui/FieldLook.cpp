@@ -15,7 +15,7 @@ const juce::Identifier kProblemProperty{"fieldProblem"};
 
 } // namespace
 
-void showFieldProblem(juce::Component& field, const bool problem)
+void setFieldProblem(juce::Component& field, const bool problem)
 {
     if (static_cast<bool>(field.getProperties()[kProblemProperty]) == problem)
     {

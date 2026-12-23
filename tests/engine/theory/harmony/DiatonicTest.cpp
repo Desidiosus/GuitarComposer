@@ -98,7 +98,7 @@ TEST_CASE("a single degree builds its chord like the whole scale", "[diatonic]")
 TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
 {
     const Scale cMajor(Note(Letter::C, kNatural), *testCatalogue().scale("major"));
-    const auto onG = qualitiesFitting(cMajor, 5, testCatalogue());
+    const auto onG = qualitiesInScale(cMajor, 5, testCatalogue());
     const auto has = [&](const std::string_view id)
     { return std::ranges::any_of(onG, [&](const ChordQuality* q) { return q->id == id; }); };
     CHECK(has("7"));
@@ -107,7 +107,7 @@ TEST_CASE("qualities fitting a degree stay inside the scale", "[diatonic]")
     CHECK_FALSE(has("maj7"));
     CHECK_FALSE(has("m"));
     CHECK(std::ranges::is_sorted(onG, {}, [](const ChordQuality* q) { return q->complexity; }));
-    CHECK(qualitiesFitting(cMajor, 8, testCatalogue()).empty());
+    CHECK(qualitiesInScale(cMajor, 8, testCatalogue()).empty());
 }
 
 TEST_CASE("pentatonic and blues scales take their parent's chords", "[diatonic]")

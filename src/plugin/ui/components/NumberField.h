@@ -13,10 +13,10 @@ class NumberField final : public juce::Label
   public:
     explicit NumberField(std::int32_t largestNumber);
 
-    /// Gets the typed number when typing ends. The field keeps showing its number until the owner calls
-    /// showNumber().
-    std::function<void(std::int32_t)> onNumberTyped;
-    void showNumber(std::int32_t number);
+    /// Gets the typed number when typing ends. The field keeps displaying its old number until its owner
+    /// sets the new one.
+    std::function<void(std::int32_t)> onNumberChange;
+    void setNumber(std::int32_t number);
 
     void paint(juce::Graphics& g) override;
     void focusGained(FocusChangeType cause) override;

@@ -74,7 +74,7 @@ TEST_CASE("an inserted rest pushes later chords back by one bar", "[slots]")
 {
     Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", 2.0)}};
 
-    insertNoChord(section, 1, kCommonTime);
+    insertRest(section, 1, kCommonTime);
 
     CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", 2.0)});
     CHECK(section.startBeatsOf(2) == 8.0);
@@ -341,7 +341,7 @@ TEST_CASE("a resize without a finite length or grid step changes nothing", "[slo
     CHECK(section == original);
 }
 
-TEST_CASE("triplet grid lines stay reachable after several chords", "[slots]")
+TEST_CASE("triplet grid lines can still be snapped to after several chords", "[slots]")
 {
     constexpr double kEighthTriplet = 1.0 / 3.0;
     constexpr std::size_t kTripletChords = 7;
@@ -402,7 +402,7 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     Section section = original;
 
     insertChord(section, 3, chordNamed("C"), kCommonTime);
-    insertNoChord(section, 3, kCommonTime);
+    insertRest(section, 3, kCommonTime);
     deleteSlot(section, 2);
     moveSlot(section, 2, 0);
     moveSlot(section, 0, 2);
@@ -527,8 +527,8 @@ TEST_CASE("a rest inserted between endings takes the segment it is given", "[slo
     Section first = original;
     Section second = original;
 
-    insertNoChord(first, 2, kCommonTime, SegmentSource::PreviousSlot);
-    insertNoChord(second, 2, kCommonTime, SegmentSource::NextSlot);
+    insertRest(first, 2, kCommonTime, SegmentSource::PreviousSlot);
+    insertRest(second, 2, kCommonTime, SegmentSource::NextSlot);
 
     CHECK(first.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
     CHECK(second.repeat->endings == std::vector{ending(1, {1}), ending(2, {2})});
@@ -620,7 +620,7 @@ TEST_CASE("inserting into a full section changes nothing", "[slots]")
 
     CHECK(isFull(section));
     CHECK_FALSE(insertChord(section, 0, chordNamed("C"), kCommonTime));
-    CHECK_FALSE(insertNoChord(section, 0, kCommonTime));
+    CHECK_FALSE(insertRest(section, 0, kCommonTime));
     CHECK(section == original);
 }
 
@@ -629,7 +629,7 @@ TEST_CASE("an insert reports that it added a slot", "[slots]")
     Section section;
 
     CHECK(insertChord(section, 0, chordNamed("Em"), kCommonTime));
-    CHECK(insertNoChord(section, 1, kCommonTime));
+    CHECK(insertRest(section, 1, kCommonTime));
     CHECK(section.slots.size() == 2);
 }
 
@@ -685,7 +685,7 @@ TEST_CASE("a new chord is not inserted for a bar without length", "[slots]")
     const theory::Meter emptyBars{.changes = {{.numerator = 0}}};
     Section section;
 
-    CHECK_FALSE(insertNoChord(section, 0, emptyBars));
+    CHECK_FALSE(insertRest(section, 0, emptyBars));
     CHECK(section.slots.empty());
 }
 

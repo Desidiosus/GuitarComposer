@@ -44,7 +44,7 @@ class FretboardBoard final : public juce::Component
     void setModel(FretboardModel model);
     void setAvailableWidth(std::int32_t width);
     [[nodiscard]] std::int32_t preferredHeight() const;
-    [[nodiscard]] std::optional<XRange> shapeSpan(const guitar::Shape& shape) const;
+    [[nodiscard]] std::optional<XRange> rangeOf(const guitar::Shape& shape) const;
 
     std::function<void(const FretClick&)> onClick;
     std::function<void(const FretClick&)> onEdit;
@@ -73,7 +73,7 @@ class FretboardBoard final : public juce::Component
     [[nodiscard]] std::optional<Cell> cellAt(juce::Point<float> position) const;
     [[nodiscard]] std::int32_t midiAt(const Cell& cell) const;
     [[nodiscard]] std::optional<std::int32_t> hoveredMidi() const;
-    void showHint(const std::optional<Cell>& cell);
+    void setHintFor(const std::optional<Cell>& cell);
     [[nodiscard]] juce::Rectangle<float> cellArea(const FretColumn& column, std::int32_t string) const;
     void setHovered(const std::optional<Cell>& cell);
     void repaintCellsOf(std::optional<std::int32_t> midi);

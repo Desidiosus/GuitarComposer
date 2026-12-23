@@ -26,31 +26,31 @@ ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks)), 
     onEscapeKey = [this]
     {
         close();
-        callbacks_.finished();
+        callbacks_.onFinish();
     };
     onFocusLost = [this] { commit(Commit::Quietly); };
     onTextChange = [this] { checkWhileTyping(); };
 }
 
-void ChordField::open(const std::size_t index, const std::string& opened, const Placement& placement)
+void ChordField::open(const std::size_t index, const std::string& opened, const Geometry& geometry)
 {
     index_ = index;
     opened_ = opened;
     pause_.stopTimer();
     clearProblem();
     setText(textOf(opened_), juce::dontSendNotification);
-    place(placement);
+    setGeometry(geometry);
     setVisible(true);
     enterModalState();
     selectAll();
 }
 
-void ChordField::place(const Placement& placement)
+void ChordField::setGeometry(const Geometry& geometry)
 {
-    setBounds(placement.bounds);
+    setBounds(geometry.bounds);
     const auto font = chordNameFont(*this);
     applyFontToAllText(font);
-    lineUpTextWith(placement.nameArea, font);
+    lineUpTextWith(geometry.nameArea, font);
 }
 
 void ChordField::lineUpTextWith(const juce::Rectangle<float> nameArea, const juce::Font& font)
@@ -131,7 +131,7 @@ void ChordField::commit(const Commit how)
     const auto problem = [&]
     {
         const juce::ScopedValueSetter ownEdit(committing_, true);
-        return callbacks_.typed(index, getText().toStdString(), opened_);
+        return callbacks_.onCommit(index, getText().toStdString(), opened_);
     }();
     if (problem)
     {
@@ -147,13 +147,13 @@ void ChordField::commit(const Commit how)
     }
     if (how == Commit::Next)
     {
-        callbacks_.tabbed(index);
+        callbacks_.onTab(index);
         return;
     }
     close();
     if (how == Commit::Stay)
     {
-        callbacks_.finished();
+        callbacks_.onFinish();
     }
 }
 
@@ -184,14 +184,14 @@ void ChordField::checkAfterPause()
 
 void ChordField::showProblem(const std::string& message)
 {
-    showFieldProblem(*this, true);
+    setFieldProblem(*this, true);
     popup_.show(*this, textOf(message));
 }
 
 void ChordField::clearProblem()
 {
     popup_.dismiss();
-    showFieldProblem(*this, false);
+    setFieldProblem(*this, false);
 }
 
 } // namespace guitarcomposer::plugin

@@ -50,7 +50,7 @@ struct FretPosition
 /// Prefers the chord's saved shape while it still plays the notes and fits on \p fretboard.
 std::expected<guitar::Shape, guitar::NoPlacement> displayedShape(const Chord& chord, const guitar::Profile& fretboard);
 
-/// \p chord and the result are nullopt for a rest. A chord that can't be shown on \p fretboard comes back unchanged.
+/// \p chord and the result are nullopt for a rest. A chord with no shape on \p fretboard comes back unchanged.
 std::optional<Chord> editedAt(const std::optional<Chord>& chord, FretPosition position,
                               const guitar::Profile& fretboard, const theory::Catalogue& catalogue);
 

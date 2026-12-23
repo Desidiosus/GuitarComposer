@@ -333,11 +333,11 @@ TEST_CASE("dadgad names the all first fret shape from its notes", "[common-shape
 TEST_CASE("a shape whose notes keep the root keeps its chord type", "[common-shapes]")
 {
     const auto [tuning, shapes] = generatedFor("minor-thirds");
-    const auto grip = std::ranges::find(shapes, kMinorThirdsBSeventhShape,
-                                        [](const CommonShape& shape) { return shape.shape.frets; });
+    const auto found = std::ranges::find(shapes, kMinorThirdsBSeventhShape,
+                                         [](const CommonShape& shape) { return shape.shape.frets; });
 
-    REQUIRE(grip != shapes.end());
-    CHECK(grip->name == "B7/D#");
+    REQUIRE(found != shapes.end());
+    CHECK(found->name == "B7/D#");
 }
 
 TEST_CASE("generated slash names only where the notes name no root chord", "[common-shapes]")

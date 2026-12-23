@@ -111,7 +111,7 @@ const TriadQuality* triadQualityOf(const Chord& chord)
 
 std::string bassText(const Chord& chord, const DisplayOptions& options)
 {
-    if (!options.showSlashBass || !chord.bass())
+    if (!options.displaySlashBass || !chord.bass())
     {
         return "";
     }

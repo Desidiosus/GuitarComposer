@@ -110,7 +110,7 @@ void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
         return;
     }
     if (const auto& callback =
-            event.mods.isCommandDown() ? owner_.callbacks_.selectionToggled : owner_.callbacks_.opened)
+            event.mods.isCommandDown() ? owner_.callbacks_.onSelectionToggle : owner_.callbacks_.onOpen)
     {
         callback(*pressed);
     }
@@ -122,9 +122,9 @@ SectionTabs::AddTab::AddTab(SectionTabs& owner) : Button({}), owner_(owner)
     onClick = [this]
     {
         owner_.commitRename();
-        if (!owner_.full() && owner_.callbacks_.added)
+        if (!owner_.full() && owner_.callbacks_.onAdd)
         {
-            owner_.callbacks_.added();
+            owner_.callbacks_.onAdd();
         }
     };
 }
@@ -193,19 +193,19 @@ void SectionTabs::showTabMenu(const std::size_t index)
                            switch (static_cast<TabMenuItem>(chosen))
                            {
                            case TabMenuItem::Detect:
-                               callbacks.detectAsked(id);
+                               callbacks.onDetectRequest(id);
                                break;
                            case TabMenuItem::Rename:
                                safe->startRename(id);
                                break;
                            case TabMenuItem::Duplicate:
-                               callbacks.duplicated(id);
+                               callbacks.onDuplicate(id);
                                break;
                            case TabMenuItem::Clear:
-                               callbacks.clearAsked(id);
+                               callbacks.onClearRequest(id);
                                break;
                            case TabMenuItem::Delete:
-                               callbacks.deleteAsked(id);
+                               callbacks.onDeleteRequest(id);
                                break;
                            default:
                                break;
@@ -223,7 +223,7 @@ void SectionTabs::startRename(const session::SectionId id)
     renaming_ = id;
     nameField_.setText(juce::String(model_.tabs[*index].name), juce::dontSendNotification);
     relayout();
-    scrollToShow(*index);
+    scrollIntoView(*index);
     strip_.repaint();
     nameField_.setVisible(true);
     nameField_.enterModalState();
@@ -245,9 +245,9 @@ std::optional<session::SectionId> SectionTabs::endRename()
 
 void SectionTabs::commitRename()
 {
-    if (const auto id = endRename(); id && callbacks_.renamed)
+    if (const auto id = endRename(); id && callbacks_.onRename)
     {
-        callbacks_.renamed(*id, nameField_.getText().toStdString());
+        callbacks_.onRename(*id, nameField_.getText().toStdString());
     }
 }
 
@@ -271,7 +271,7 @@ void SectionTabs::setModel(SectionTabsModel model)
     showHoverHint();
     if (const auto currentIndex = indexOf(model_.currentSection); currentIndex && opened)
     {
-        scrollToShow(*currentIndex);
+        scrollIntoView(*currentIndex);
     }
     strip_.repaint();
     add_.repaint();
@@ -332,9 +332,9 @@ void SectionTabs::relayout()
             std::clamp(static_cast<float>(textWidth(font, juce::String(tab.name))) + inset, minWidth, maxWidth);
         widths.push_back(renaming_ == tab.id ? renamedTabWidth(width, fieldMinWidth, fieldInset) : width);
     }
-    const auto addWidth = scaledLength(*this, kAddTabWidth);
+    const auto addTabWidth = scaledLength(*this, kAddTabWidth);
     const auto gap = scaledLength(*this, Metrics::kSectionTabGap);
-    layout_ = layoutTabRow(widths, addWidth, gap, static_cast<float>(getWidth()));
+    layout_ = layoutTabRow(widths, addTabWidth, gap, static_cast<float>(getWidth()));
 
     const auto band = roleLineAreaHeight();
     const auto height = tabHeight();
@@ -342,7 +342,7 @@ void SectionTabs::relayout()
     viewport_.setBounds(
         juce::Rectangle(0.0f, 0.0f, layout_.viewWidth, band + height + static_cast<float>(Metrics::kOpenTabOverlap))
             .toNearestInt());
-    add_.setBounds(juce::Rectangle(layout_.addLeft, band, addWidth, height).toNearestInt());
+    add_.setBounds(juce::Rectangle(layout_.addTabLeft, band, addTabWidth, height).toNearestInt());
     strip_.setSize(juce::roundToInt(layout_.stripWidth),
                    juce::roundToInt(height + static_cast<float>(Metrics::kOpenTabOverlap)));
     placeNameField();
@@ -365,15 +365,15 @@ void SectionTabs::placeNameField()
                              .toNearestInt());
 }
 
-void SectionTabs::scrollToShow(const std::size_t index)
+void SectionTabs::scrollIntoView(const std::size_t index)
 {
     if (index >= layout_.tabLefts.size())
     {
         return;
     }
     const auto tab = tabBounds(index);
-    const auto left = scrolledToShow(static_cast<float>(viewport_.getViewPositionX()), layout_.viewWidth,
-                                     {.left = tab.getX(), .right = tab.getRight()});
+    const auto left = scrolledIntoView(static_cast<float>(viewport_.getViewPositionX()), layout_.viewWidth,
+                                       {.left = tab.getX(), .right = tab.getRight()});
     viewport_.setViewPosition(juce::roundToInt(left), 0);
 }
 
@@ -463,9 +463,9 @@ void SectionTabs::fileDragExit(const juce::StringArray&)
 void SectionTabs::filesDropped(const juce::StringArray& files, const std::int32_t, const std::int32_t)
 {
     setFileHovering(false);
-    if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
+    if (const auto midi = firstMidiFile(files); midi && callbacks_.onFileDrop)
     {
-        callbacks_.fileDropped(*midi);
+        callbacks_.onFileDrop(*midi);
     }
 }
 

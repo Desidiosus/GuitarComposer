@@ -18,23 +18,23 @@ constexpr std::int32_t kTicksPerQuarter = 960;
 constexpr double kMicrosecondsPerMinute = 60'000'000.0;
 constexpr std::int32_t kTrackNameMetaEvent = 3;
 
-std::vector<ClipSpan> evenSpans(const MidiClip& clip)
+std::vector<ChordTiming> evenTimings(const MidiClip& clip)
 {
-    std::vector<ClipSpan> spans;
+    std::vector<ChordTiming> timings;
     for (std::size_t index = 0; index < clip.chords.size(); ++index)
     {
-        spans.push_back(
+        timings.push_back(
             {.startBeats = static_cast<double>(index) * clip.beatsPerChord, .lengthBeats = clip.beatsPerChord});
     }
-    return spans;
+    return timings;
 }
 
 double endBeat(const std::span<const TimedChord> chords)
 {
     double end = 0.0;
-    for (const auto& [notes, span] : chords)
+    for (const auto& [notes, timing] : chords)
     {
-        end = std::max(end, span.startBeats + span.lengthBeats);
+        end = std::max(end, timing.startBeats + timing.lengthBeats);
     }
     return end;
 }
@@ -76,15 +76,15 @@ std::vector<std::int32_t> playableNotes(const std::vector<std::int32_t>& notes)
 
 std::vector<TimedChord> timedChords(const MidiClip& clip)
 {
-    jassert(clip.spans.empty() || clip.spans.size() == clip.chords.size());
-    const auto even = clip.spans.empty() ? evenSpans(clip) : std::vector<ClipSpan>{};
-    const auto& spans = clip.spans.empty() ? even : clip.spans;
+    jassert(clip.timings.empty() || clip.timings.size() == clip.chords.size());
+    const auto even = clip.timings.empty() ? evenTimings(clip) : std::vector<ChordTiming>{};
+    const auto& timings = clip.timings.empty() ? even : clip.timings;
     std::vector<TimedChord> chords;
-    for (const auto& [notes, span] : std::views::zip(clip.chords, spans))
+    for (const auto& [notes, timing] : std::views::zip(clip.chords, timings))
     {
-        if (span.lengthBeats > 0.0)
+        if (timing.lengthBeats > 0.0)
         {
-            chords.push_back({.notes = playableNotes(notes), .span = span});
+            chords.push_back({.notes = playableNotes(notes), .timing = timing});
         }
     }
     return chords;
@@ -93,13 +93,13 @@ std::vector<TimedChord> timedChords(const MidiClip& clip)
 std::vector<TimedMidiEvent> noteEvents(const std::span<const TimedChord> chords)
 {
     std::vector<TimedMidiEvent> events;
-    for (const auto& [notes, span] : chords)
+    for (const auto& [notes, timing] : chords)
     {
         for (const std::int32_t note : notes)
         {
             events.push_back(
-                {.beat = span.startBeats, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
-            events.push_back({.beat = span.startBeats + span.lengthBeats,
+                {.beat = timing.startBeats, .message = juce::MidiMessage::noteOn(kClipChannel, note, kClipVelocity)});
+            events.push_back({.beat = timing.startBeats + timing.lengthBeats,
                               .message = juce::MidiMessage::noteOff(kClipChannel, note)});
         }
     }

@@ -9,6 +9,6 @@
 namespace guitarcomposer::plugin
 {
 
-juce::MouseCursor drawEditCursor(FretEdit edit, std::int32_t size);
+juce::MouseCursor makeEditCursor(FretEdit edit, std::int32_t size);
 
 } // namespace guitarcomposer::plugin

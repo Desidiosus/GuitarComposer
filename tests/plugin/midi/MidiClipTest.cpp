@@ -129,12 +129,12 @@ TEST_CASE("exported notes outside the MIDI range move once to the nearest valid 
           std::vector<std::vector<std::int32_t>>{{}, {theory::kLowestMidiNote, 64}, {theory::kHighestMidiNote}});
 }
 
-TEST_CASE("clips with spans keep each chord's start and length", "[midiclip]")
+TEST_CASE("clips with timings keep each chord's start and length", "[midiclip]")
 {
     const auto file = toMidiFile(
         MidiClip{.name = "test",
                  .chords = {{60}, {62}},
-                 .spans = {{.startBeats = 1.0, .lengthBeats = 0.5}, {.startBeats = 3.0, .lengthBeats = 2.0}}},
+                 .timings = {{.startBeats = 1.0, .lengthBeats = 0.5}, {.startBeats = 3.0, .lengthBeats = 2.0}}},
         120.0);
 
     std::vector<std::pair<std::int32_t, std::int32_t>> noteTicks;

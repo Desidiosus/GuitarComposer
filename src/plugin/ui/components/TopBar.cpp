@@ -29,13 +29,18 @@ constexpr auto kTempoLabel = "Tempo";
 constexpr auto kSignatureLabel = "Time signature";
 constexpr auto kSignatureRule = "a time signature such as 3/4 or 6/8.";
 
-Hint historyHint(const juce::String& label, const juce::String& verb, const std::optional<std::string>& stepName)
+juce::String withLowercaseStart(const juce::String& text)
+{
+    return text.substring(0, 1).toLowerCase() + text.substring(1);
+}
+
+Hint historyHint(const juce::String& label, const std::optional<std::string>& stepName)
 {
     if (!stepName)
     {
         return {.label = label, .text = "Nothing to " + label.toLowerCase() + "."};
     }
-    return {.label = label, .text = verb + ": " + juce::String(*stepName) + "."};
+    return {.label = label, .text = label + " " + withLowercaseStart(*stepName) + "."};
 }
 
 enum class Edge : std::uint8_t
@@ -47,10 +52,10 @@ enum class Edge : std::uint8_t
 void placeControl(juce::Rectangle<std::int32_t>& area, juce::Component& control, const std::int32_t width,
                   const std::int32_t gapAfter, const Edge edge)
 {
-    const auto take = [&](const std::int32_t length)
+    const auto removeFromEdge = [&](const std::int32_t length)
     { return edge == Edge::Left ? area.removeFromLeft(length) : area.removeFromRight(length); };
-    control.setBounds(take(width).withSizeKeepingCentre(width, Metrics::kControlHeight));
-    take(gapAfter);
+    control.setBounds(removeFromEdge(width).withSizeKeepingCentre(width, Metrics::kControlHeight));
+    removeFromEdge(gapAfter);
 }
 
 void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& button, const Edge edge = Edge::Left)
@@ -58,18 +63,18 @@ void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& butto
     placeControl(area, button, Metrics::kTopBarButtonWidth, Metrics::kGap, edge);
 }
 
-template <typename Value, typename Typed>
-TypedField::Callbacks fieldCallbacks(std::optional<Value> (*parse)(std::string_view), Typed typed,
+template <typename Value, typename OnChange>
+TypedField::Callbacks fieldCallbacks(std::optional<Value> (*parse)(std::string_view), OnChange onChange,
                                      const juce::String& problem)
 {
     return {.problem = [parse, problem](const juce::String& text)
             { return parse(text.toStdString()) ? std::nullopt : std::optional(problem); },
-            .committed =
-                [parse, typed = std::move(typed)](const juce::String& text)
+            .onCommit =
+                [parse, onChange = std::move(onChange)](const juce::String& text)
             {
                 if (const auto value = parse(text.toStdString()))
                 {
-                    typed(*value);
+                    onChange(*value);
                 }
             }};
 }
@@ -84,12 +89,12 @@ juce::String tempoRule()
 
 void TopBar::ViewTabs::currentTabChanged(const std::int32_t index, const juce::String&)
 {
-    onChosen_(index);
+    onChange_(index);
 }
 
 TopBar::TopBar(Callbacks callbacks)
     : menu_(kMenuLabel, iconPath(BinaryData::menu_svg, BinaryData::menu_svgSize), kIconButtonStyle),
-      tabs_(std::move(callbacks.viewChosen)),
+      tabs_(std::move(callbacks.onViewChange)),
       undo_("Undo", iconPath(BinaryData::undo_svg, BinaryData::undo_svgSize), kIconButtonStyle),
       redo_("Redo", iconPath(BinaryData::redo_svg, BinaryData::redo_svgSize), kIconButtonStyle),
       soundOnIcon_(iconPath(BinaryData::volume_up_svg, BinaryData::volume_up_svgSize)),
@@ -99,35 +104,36 @@ TopBar::TopBar(Callbacks callbacks)
       followOnIcon_(iconPath(BinaryData::sync_svg, BinaryData::sync_svgSize)),
       followOffIcon_(iconPath(BinaryData::sync_disabled_svg, BinaryData::sync_disabled_svgSize)),
       followHost_(kFollowHostLabel, followOnIcon_, kIconButtonStyle),
-      tempo_(fieldCallbacks(parseTempo, std::move(callbacks.tempoTyped), "Type " + tempoRule())),
+      tempo_(fieldCallbacks(parseTempo, std::move(callbacks.onTempoChange), "Type " + tempoRule())),
       tempoUnit_({}, textOf(kTempoUnit)),
-      signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.signatureTyped),
+      signature_(fieldCallbacks(parseTimeSignature, std::move(callbacks.onSignatureChange),
                                 juce::String("Type ") + kSignatureRule))
 {
-    menu_.onClick = [this, newSession = std::move(callbacks.newSession), settings = std::move(callbacks.settings)]
+    menu_.onClick =
+        [this, onNewSession = std::move(callbacks.onNewSession), onSettingsClick = std::move(callbacks.onSettingsClick)]
     {
         auto menu = themedMenu(*this);
-        menu.addItem("New session", newSession);
-        menu.addItem("Settings", settings);
+        menu.addItem("New session", onNewSession);
+        menu.addItem("Settings", onSettingsClick);
         showButtonMenu(menu_, std::move(menu));
     };
-    undo_.onClick = std::move(callbacks.undo);
-    redo_.onClick = std::move(callbacks.redo);
-    previewSound_.onClick = [this, changed = std::move(callbacks.previewSoundChanged)]
+    undo_.onClick = std::move(callbacks.onUndo);
+    redo_.onClick = std::move(callbacks.onRedo);
+    previewSound_.onClick = [this, onChange = std::move(callbacks.onPreviewSoundChange)]
     {
-        showPreviewSound(!previewSoundOn_);
-        changed(previewSoundOn_);
+        setPreviewSoundEnabled(!previewSoundOn_);
+        onChange(previewSoundOn_);
     };
-    panic_.onClick = std::move(callbacks.panic);
-    followHost_.onClick = [this, changed = std::move(callbacks.followHostChanged)]
+    panic_.onClick = std::move(callbacks.onPanic);
+    followHost_.onClick = [this, onChange = std::move(callbacks.onFollowHostChange)]
     {
-        showFollowHost(!followHostOn_);
-        changed(followHostOn_);
+        setFollowHost(!followHostOn_);
+        onChange(followHostOn_);
     };
     setHint(menu_, {.label = kMenuLabel, .text = "Start a new session or open the settings."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
-    showHistory({});
-    showPreviewSound(previewSoundOn_);
+    setStepNames({});
+    setPreviewSoundEnabled(previewSoundOn_);
     addAndMakeVisible(menu_);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(undo_);
@@ -139,7 +145,7 @@ TopBar::TopBar(Callbacks callbacks)
     tempoUnit_.setBorderSize({});
     addAndMakeVisible(tempoUnit_);
     addAndMakeVisible(signature_);
-    showFollowHost(followHostOn_);
+    setFollowHost(followHostOn_);
     setMouseClickGrabsKeyboardFocus(false);
     for (auto* button : {&menu_, &undo_, &redo_, &previewSound_, &panic_, &followHost_})
     {
@@ -147,21 +153,21 @@ TopBar::TopBar(Callbacks callbacks)
     }
 }
 
-void TopBar::showHistory(const session::StepNames& names)
+void TopBar::setStepNames(const session::StepNames& names)
 {
     undo_.setEnabled(names.undo.has_value());
     redo_.setEnabled(names.redo.has_value());
-    setHint(undo_, historyHint("Undo", "Take back", names.undo));
-    setHint(redo_, historyHint("Redo", "Do again", names.redo));
+    setHint(undo_, historyHint("Undo", names.undo));
+    setHint(redo_, historyHint("Redo", names.redo));
 }
 
-void TopBar::showHistoryButtons(const bool visible)
+void TopBar::setHistoryButtonsVisible(const bool visible)
 {
     undo_.setVisible(visible);
     redo_.setVisible(visible);
 }
 
-void TopBar::showPreviewSound(const bool on)
+void TopBar::setPreviewSoundEnabled(const bool on)
 {
     previewSoundOn_ = on;
     previewSound_.setIcon(on ? soundOnIcon_ : soundOffIcon_);
@@ -170,17 +176,17 @@ void TopBar::showPreviewSound(const bool on)
                                        : "Play the plugin's own sound again."});
 }
 
-void TopBar::showTransport(const bool followHost, const double bpm, const theory::TimeSignature& signature)
+void TopBar::setTransport(const bool followHost, const double bpm, const theory::TimeSignature& signature)
 {
     if (followHost != followHostOn_)
     {
-        showFollowHost(followHost);
+        setFollowHost(followHost);
     }
-    tempo_.show(tempoText(bpm));
-    signature_.show(signatureText(signature));
+    tempo_.setTextUnlessTyping(tempoText(bpm));
+    signature_.setTextUnlessTyping(signatureText(signature));
 }
 
-void TopBar::showFollowHost(const bool on)
+void TopBar::setFollowHost(const bool on)
 {
     followHostOn_ = on;
     followHost_.setIcon(on ? followOnIcon_ : followOffIcon_);

@@ -71,7 +71,7 @@ TEST_CASE("a whole empty bar becomes a rest", "[import]")
           std::vector<ChordSlot>{slot("C", 4.0), noChord(4.0), slot("G", 4.0)});
 }
 
-TEST_CASE("a rest runs on to a chord starting inside a bar", "[import]")
+TEST_CASE("a rest lasts until a chord starting inside a bar", "[import]")
 {
     CHECK(slotsOf({timed("C", 0.0, 2.0), timed("G", 10.0, 12.0)}) ==
           std::vector<ChordSlot>{slot("C", 4.0), noChord(6.0), slot("G", 2.0)});

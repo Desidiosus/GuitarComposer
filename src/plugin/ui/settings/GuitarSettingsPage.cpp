@@ -35,11 +35,11 @@ GuitarSettingsPage::GuitarSettingsPage(SharedUserSettings& settings)
     addGroup("Fretboard");
     addRow("Left-handed", leftHanded_, "Flip fretboard and chord diagrams for a left-handed guitar.",
            [](auto& stored) -> auto& { return stored.leftHanded; });
-    addRow("Frets on the neck", neckFrets_, "How many frets the fretboard shows.",
+    addRow("Frets on the neck", neckFrets_, "How many frets the fretboard displays.",
            [](auto& stored) -> auto& { return stored.fretboard.frets; });
     addRow("Fret spacing", fretSpacing_, "How fret widths shrink up the neck, like a real guitar or all the same.",
            [](auto& stored) -> auto& { return stored.fretboard.spacing; });
-    addRow("Capo shown as", capoLook_, "Show the capo as the nut, or as a bar on the full neck.",
+    addRow("Capo displayed as", capoLook_, "Show the capo as the nut, or as a bar on the full neck.",
            [](auto& stored) -> auto& { return stored.fretboard.capo; });
     addRow("Fretboard colour", fretboardColour_, "The colour of scale and chord notes on the fretboard.",
            [](auto& stored) -> auto& { return stored.fretboard.colour; });

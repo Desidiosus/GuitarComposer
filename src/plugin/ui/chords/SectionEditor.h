@@ -23,7 +23,7 @@ namespace guitarcomposer::plugin
 
 struct RoleAndMoodCallbacks
 {
-    std::function<void(std::optional<session::SectionRole>)> roleChosen;
+    std::function<void(std::optional<session::SectionRole>)> onRoleChange;
     MoodPicker::Callbacks mood;
 };
 
@@ -32,16 +32,16 @@ class SectionEditor final : public juce::Component
   public:
     SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks row, RoleAndMoodCallbacks labels,
                   SectionDragButton::Callbacks drag, PlaybackButtons::Callbacks playback,
-                  std::function<void(GridStep)> gridChosen, std::function<void(bool open)> ideasToggled,
-                  std::function<void(std::vector<std::size_t> selected)> repeatPressed);
+                  std::function<void(GridStep)> onGridChange, std::function<void(bool open)> onIdeasToggle,
+                  std::function<void(std::vector<std::size_t> selected)> onRepeatClick);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row);
-    void showPlayback(bool playing, bool loop);
-    void showPlayhead(std::optional<double> writtenBeats);
-    void showIdeasOpen(bool open);
+    void setPlaybackState(bool playing, bool loop);
+    void setPlayhead(std::optional<double> writtenBeats);
+    void setIdeasOpen(bool open);
     void finishTyping();
     bool openRepeatCount();
-    void selectAndShow(std::size_t slot);
+    void selectAndScrollTo(std::size_t slot);
     [[nodiscard]] std::int32_t preferredHeight() const;
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
@@ -70,7 +70,7 @@ class SectionEditor final : public juce::Component
     SectionDragButton drag_;
     PlaybackButtons playback_;
     ChordRow row_;
-    std::function<void(std::vector<std::size_t> selected)> repeatPressed_;
+    std::function<void(std::vector<std::size_t> selected)> onRepeatClick_;
     HoverScrollViewport viewport_;
     std::optional<session::SectionId> sectionId_;
     bool playing_ = false;

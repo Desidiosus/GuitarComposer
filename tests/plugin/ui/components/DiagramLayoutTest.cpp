@@ -19,7 +19,7 @@ constexpr float kOnePixel = 1.0f;
 constexpr float kTolerance = 1e-5f;
 } // namespace
 
-TEST_CASE("shapes near the nut are drawn from the first fret", "[diagram]")
+TEST_CASE("diagrams of shapes near the nut start at the first fret", "[diagram]")
 {
     const auto [baseFret, rows] = diagramLayout(guitar::Shape{{guitar::kMutedString, 3, 2, 0, 1, 0}});
     CHECK(baseFret == 1);

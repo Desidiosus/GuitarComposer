@@ -77,7 +77,7 @@ float fittedTextWidth(const juce::Font& font, const juce::String& text, const ju
     return std::min(static_cast<float>(textWidth(font, text)), area.getWidth());
 }
 
-void fillUnderline(const juce::Graphics& g, const juce::Font& font, const juce::Rectangle<float> textArea)
+void drawUnderline(const juce::Graphics& g, const juce::Font& font, const juce::Rectangle<float> textArea)
 {
     g.fillRect(textArea.getX(), textArea.getCentreY() + font.getDescent() + kUnderlineGap, textArea.getWidth(),
                kUnderlineThickness);
@@ -93,8 +93,8 @@ juce::Rectangle<std::int32_t> squareAt(const juce::Rectangle<std::int32_t> colum
 class ScaleBar::TextLink final : public Component
 {
   public:
-    TextLink(std::function<LinkLook()> look, std::function<void()> clicked)
-        : look_(std::move(look)), clicked_(std::move(clicked))
+    TextLink(std::function<LinkLook()> look, std::function<void()> onClick)
+        : look_(std::move(look)), onClick_(std::move(onClick))
     {
         setRepaintsOnMouseActivity(true);
         setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -110,7 +110,7 @@ class ScaleBar::TextLink final : public Component
         if (isMouseOver())
         {
             const juce::Rectangle textArea{fittedTextWidth(font, text, area), area.getHeight()};
-            fillUnderline(g, font, justification.appliedToRectangle(textArea, area));
+            drawUnderline(g, font, justification.appliedToRectangle(textArea, area));
         }
     }
 
@@ -118,13 +118,13 @@ class ScaleBar::TextLink final : public Component
     {
         if (event.mouseWasClicked())
         {
-            clicked_();
+            onClick_();
         }
     }
 
   private:
     std::function<LinkLook()> look_;
-    std::function<void()> clicked_;
+    std::function<void()> onClick_;
 };
 
 class ScaleBar::ChordTypeField final : public Component
@@ -260,31 +260,31 @@ void ScaleBar::togglePlayback() const
 {
     if (playing_)
     {
-        if (callbacks_.stopped)
+        if (callbacks_.onStop)
         {
-            callbacks_.stopped();
+            callbacks_.onStop();
         }
         return;
     }
-    if (callbacks_.played)
+    if (callbacks_.onPlay)
     {
-        callbacks_.played(model_.chips);
+        callbacks_.onPlay(model_.chips);
     }
 }
 
 void ScaleBar::clickName() const
 {
-    if (callbacks_.nameClicked)
+    if (callbacks_.onNameClick)
     {
-        callbacks_.nameClicked();
+        callbacks_.onNameClick();
     }
 }
 
 void ScaleBar::chooseChordType(const ScaleChordType chordType) const
 {
-    if (callbacks_.chordTypeChosen)
+    if (callbacks_.onChordTypeChange)
     {
-        callbacks_.chordTypeChosen(chordType);
+        callbacks_.onChordTypeChange(chordType);
     }
 }
 
@@ -310,7 +310,7 @@ juce::Rectangle<std::int32_t> ScaleBar::nameColumn() const
         .withWidth(scaledToFont(*this, Metrics::kScaleNameWidth));
 }
 
-void ScaleBar::showPlaying(const bool playing)
+void ScaleBar::setPlaying(const bool playing)
 {
     if (std::exchange(playing_, playing) != playing)
     {
@@ -320,7 +320,7 @@ void ScaleBar::showPlaying(const bool playing)
 
 void ScaleBar::showPlayButton()
 {
-    showPlayOrStop(play_, playing_);
+    setPlayOrStop(play_, playing_);
     setHint(play_, {.label = kScaleLabel, .text = playing_ ? kStopHint : kPlayHint});
 }
 

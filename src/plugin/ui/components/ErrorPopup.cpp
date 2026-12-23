@@ -28,24 +28,24 @@ juce::Rectangle<std::int32_t> visibleAreaIn(const juce::Component& host, const j
 
 } // namespace
 
-ErrorPopup::AnchorWatcher::AnchorWatcher(Component& anchor, std::function<void()> changed)
-    : ComponentMovementWatcher(&anchor), changed_(std::move(changed))
+ErrorPopup::AnchorWatcher::AnchorWatcher(Component& anchor, std::function<void()> onChange)
+    : ComponentMovementWatcher(&anchor), onChange_(std::move(onChange))
 {
 }
 
 void ErrorPopup::AnchorWatcher::componentMovedOrResized(bool, bool)
 {
-    changed_();
+    onChange_();
 }
 
 void ErrorPopup::AnchorWatcher::componentPeerChanged()
 {
-    changed_();
+    onChange_();
 }
 
 void ErrorPopup::AnchorWatcher::componentVisibilityChanged()
 {
-    changed_();
+    onChange_();
 }
 
 ErrorPopup::ErrorPopup()

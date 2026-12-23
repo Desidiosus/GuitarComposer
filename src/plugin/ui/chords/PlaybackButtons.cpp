@@ -27,21 +27,21 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
     {
         if (playing_)
         {
-            callbacks_.stop();
+            callbacks_.onStop();
         }
         else
         {
-            callbacks_.play();
+            callbacks_.onPlay();
         }
     };
     loop_.onClick = [this]
     {
         loopOn_ = !loopOn_;
-        showLoop();
-        callbacks_.loopChanged(loopOn_);
+        updateLoop();
+        callbacks_.onLoopChange(loopOn_);
     };
     setHint(loop_, {.label = kLoopLabel, .text = "Play this section again and again"});
-    showPlayStop();
+    updatePlayStop();
     addAndMakeVisible(playStop_);
     addAndMakeVisible(loop_);
     disableClickFocus(*this, TabStop::Keep);
@@ -50,18 +50,18 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
 void PlaybackButtons::setCanPlay(const bool canPlay)
 {
     canPlay_ = canPlay;
-    showPlayStop();
+    updatePlayStop();
 }
 
-void PlaybackButtons::show(const bool playing, const bool loop)
+void PlaybackButtons::setPlaybackState(const bool playing, const bool loop)
 {
     if (std::exchange(playing_, playing) != playing)
     {
-        showPlayStop();
+        updatePlayStop();
     }
     if (std::exchange(loopOn_, loop) != loop)
     {
-        showLoop();
+        updateLoop();
     }
 }
 
@@ -70,9 +70,9 @@ std::int32_t PlaybackButtons::preferredWidth(const std::int32_t height)
     return 2 * height + Metrics::kGap;
 }
 
-void PlaybackButtons::showPlayStop()
+void PlaybackButtons::updatePlayStop()
 {
-    showPlayOrStop(playStop_, playing_);
+    setPlayOrStop(playStop_, playing_);
     setHint(playStop_, {.label = kPlaybackLabel, .text = playStopHint()});
     playStop_.setEnabled(playing_ || canPlay_);
 }
@@ -86,7 +86,7 @@ juce::String PlaybackButtons::playStopHint() const
     return canPlay_ ? "Play this section" : "Add a chord to play this section.";
 }
 
-void PlaybackButtons::showLoop()
+void PlaybackButtons::updateLoop()
 {
     loop_.setIcon(loopOn_ ? loopOnIcon_ : loopOffIcon_);
 }

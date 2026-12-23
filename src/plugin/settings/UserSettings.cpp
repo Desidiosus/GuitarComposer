@@ -319,7 +319,7 @@ theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names)
 {
     return {.symbolStyle = names.symbolStyle,
             .accidentals = theory::Accidentals::Unicode,
-            .showSlashBass = true,
+            .displaySlashBass = true,
             .octaves = theory::OctaveConvention::MiddleC4,
             .inversionStyle = theory::InversionStyle::SlashDegree,
             .secondaryNumerals = names.secondaryNumerals};

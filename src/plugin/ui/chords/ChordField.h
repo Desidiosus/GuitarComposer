@@ -21,23 +21,23 @@ class ChordField final : public juce::TextEditor
 
     struct Callbacks
     {
-        ProblemCheck typed;
+        ProblemCheck onCommit;
         ProblemCheck checked;
-        std::function<void(std::size_t index)> tabbed;
-        std::function<void()> finished;
+        std::function<void(std::size_t index)> onTab;
+        std::function<void()> onFinish;
     };
 
-    struct Placement
+    struct Geometry
     {
         juce::Rectangle<std::int32_t> bounds;
-        /// Where the typed block has its name, measured from the top left of ChordField::Placement::bounds.
+        /// Where the typed block has its name, measured from the top left of ChordField::Geometry::bounds.
         juce::Rectangle<float> nameArea;
     };
 
     explicit ChordField(Callbacks callbacks);
 
-    void open(std::size_t index, const std::string& opened, const Placement& placement);
-    void place(const Placement& placement);
+    void open(std::size_t index, const std::string& opened, const Geometry& geometry);
+    void setGeometry(const Geometry& geometry);
     void commitQuietly();
     void close();
     void closeUnlessCommitting();

@@ -16,7 +16,7 @@ namespace guitarcomposer::plugin
 
 struct WindowControls
 {
-    std::function<void(WindowSize)> chooseSize;
+    std::function<void(WindowSize)> onSizeChange;
     std::function<WindowSize()> displaySize;
     std::function<WindowSize()> minimumSize;
     std::function<WindowSize()> currentSize;

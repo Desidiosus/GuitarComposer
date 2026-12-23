@@ -61,7 +61,7 @@ void IconButton::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
                     buttonStateOf(*this, isMouseOver, isButtonDown));
 }
 
-void showPlayOrStop(IconButton& button, const bool playing)
+void setPlayOrStop(IconButton& button, const bool playing)
 {
     button.setIcon(playOrStopIcon(playing));
     button.setButtonText(playing ? "Stop" : "Play");

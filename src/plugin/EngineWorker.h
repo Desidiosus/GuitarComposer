@@ -38,20 +38,21 @@ class EngineWorker
 
     template <typename Result>
     void submitLatest(LatestRequest& request, juce::Component& owner, std::function<Result()> job,
-                      std::function<void(Result)> show)
+                      std::function<void(Result)> onResult)
     {
         submitStoppable<Result>(
-            request, owner, [job = std::move(job)](const std::function<bool()>&) { return job(); }, std::move(show));
+            request, owner, [job = std::move(job)](const std::function<bool()>&) { return job(); },
+            std::move(onResult));
     }
 
     template <typename Result>
     void submitStoppable(LatestRequest& request, juce::Component& owner,
                          std::function<Result(const std::function<bool()>& stillWanted)> job,
-                         std::function<void(Result)> show)
+                         std::function<void(Result)> onResult)
     {
         pool_.addJob(
             [isCurrent = request.next(), safe = juce::Component::SafePointer(&owner), job = std::move(job),
-             show = std::move(show)]() mutable
+             onResult = std::move(onResult)]() mutable
             {
                 if (!isCurrent())
                 {
@@ -59,11 +60,11 @@ class EngineWorker
                 }
                 auto result = std::make_shared<Result>(job(isCurrent));
                 juce::MessageManager::callAsync(
-                    [result, isCurrent, safe = std::move(safe), show = std::move(show)]
+                    [result, isCurrent, safe = std::move(safe), onResult = std::move(onResult)]
                     {
                         if (safe != nullptr && isCurrent())
                         {
-                            show(std::move(*result));
+                            onResult(std::move(*result));
                         }
                     });
             });

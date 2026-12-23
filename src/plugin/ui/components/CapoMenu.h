@@ -11,10 +11,10 @@ namespace guitarcomposer::plugin
 class CapoMenu final : public ValueMenu<std::int32_t>
 {
   public:
-    void show(std::int32_t capo, std::int32_t highestCapo);
+    void setCapo(std::int32_t capo, std::int32_t highestCapo);
 
   private:
-    void fill(std::int32_t highestCapo);
+    void setCapoItems(std::int32_t highestCapo);
 };
 
 } // namespace guitarcomposer::plugin

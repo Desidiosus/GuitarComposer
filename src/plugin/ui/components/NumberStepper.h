@@ -36,7 +36,7 @@ class NumberStepper final : public SettingControl, juce::Timer
     void timerCallback() override;
 
   private:
-    void show(std::int32_t value);
+    void setClampedValue(std::int32_t value);
     void step(std::int32_t change);
     void report();
 

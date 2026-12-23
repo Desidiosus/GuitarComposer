@@ -22,12 +22,12 @@ class MidiImporter
   public:
     struct Callbacks
     {
-        std::function<void()> importStarted;
-        std::function<void(const juce::String& message)> problemFound;
-        std::function<std::size_t()> freeSlotsInOpenSection;
-        std::function<void(const session::Section& section, std::size_t leftOut)> sectionImported;
+        std::function<void()> onImportStart;
+        std::function<void(const juce::String& message)> onProblem;
+        std::function<std::size_t()> freeSlotsInCurrentSection;
+        std::function<void(const session::Section& section, std::size_t leftOut)> onSectionImport;
         std::function<void(RowDrop drop, const std::vector<progression::ChordSlot>& slots, std::size_t leftOut)>
-            chordsImported;
+            onChordsImport;
     };
 
     MidiImporter(GuitarComposerProcessor& processor, juce::Component& popupAnchor, Callbacks callbacks);

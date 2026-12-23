@@ -12,13 +12,13 @@ MidiClip sectionClip(const session::Section& section, const theory::Meter& songM
     const auto unrolled = progression::unrollSection(section, songMeter);
     MidiClip clip{.name = textOf(section.name),
                   .chords = {},
-                  .spans = {},
+                  .timings = {},
                   .meter = unrolled.meter,
                   .lengthBeats = unrolled.lengthBeats};
     for (const auto& timed : unrolled.chords)
     {
         clip.chords.push_back(timed.chord.midiNotes);
-        clip.spans.push_back({.startBeats = timed.startBeats, .lengthBeats = timed.lengthBeats});
+        clip.timings.push_back({.startBeats = timed.startBeats, .lengthBeats = timed.lengthBeats});
     }
     return clip;
 }

@@ -36,7 +36,7 @@ std::vector<std::string> sectionNames(const session::Session& session, const std
 
 ScaleChoices::ScaleChoices(GuitarComposerProcessor& processor, Callbacks callbacks)
     : processor_(processor), callbacks_(std::move(callbacks)), panel_(panelCallbacks(), embeddedCatalogue()),
-      scaleAudition_(processor, [this] { panel_.showPlaying(std::nullopt); })
+      scaleAudition_(processor, [this] { panel_.setPlayingScale(std::nullopt); })
 {
 }
 
@@ -45,7 +45,7 @@ ScalesPanel& ScaleChoices::panel()
     return panel_;
 }
 
-void ScaleChoices::show(const ChordsViewState& state)
+void ScaleChoices::setState(const ChordsViewState& state)
 {
     auto existing = existingSections(state.scaleRankingSections, *state.session);
     const bool rankedByChanged = existing != rankedBy_;
@@ -64,7 +64,7 @@ void ScaleChoices::show(const ChordsViewState& state)
 
 void ScaleChoices::detectFrom(std::vector<session::SectionId> sections)
 {
-    callbacks_.editStarted();
+    callbacks_.onEditStart();
     const auto& catalogue = embeddedCatalogue();
     const auto scale =
         session::detectedScale(session::scaleInputOf(*processor_.session(), sections, catalogue), catalogue);
@@ -80,16 +80,16 @@ void ScaleChoices::detectFrom(std::vector<session::SectionId> sections)
 
 ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
 {
-    return {.filtersChanged =
+    return {.onFiltersChange =
                 [this](const theory::ScaleFilters& filters)
             {
                 filters_ = filters;
                 showRows();
             },
-            .picked = [this](const theory::Scale& scale) { pick(scale); },
-            .auditioned = [this](const theory::Scale& scale) { audition(scale); },
-            .auditionStopped = [this] { scaleAudition_.stop(); },
-            .detect = [this](const DetectSource source)
+            .onPick = [this](const theory::Scale& scale) { pick(scale); },
+            .onAudition = [this](const theory::Scale& scale) { audition(scale); },
+            .onAuditionStop = [this] { scaleAudition_.stop(); },
+            .onDetect = [this](const DetectSource source)
             { detectFrom(detectSections(source, state_->currentSection, state_->selectedSections)); }};
 }
 
@@ -126,23 +126,23 @@ AvailableDetectSources ScaleChoices::detectChoicesNow() const
 
 void ScaleChoices::pick(const theory::Scale& scale)
 {
-    callbacks_.editStarted();
+    callbacks_.onEditStart();
     setSongScale(kChangeScaleStep, scale);
 }
 
 void ScaleChoices::setSongScale(const std::string_view stepName, const theory::Scale& scale) const
 {
     processor_.editSession(stepName, [&scale](session::Session& session) { session.scale = scale; });
-    callbacks_.edited();
+    callbacks_.onEdit();
 }
 
 void ScaleChoices::audition(const theory::Scale& scale)
 {
     scaleAudition_.play(MidiClip{.name = {}, .chords = scaleRun(scale), .beatsPerChord = kBeatsPerScaleNote});
-    panel_.showPlaying(scale);
+    panel_.setPlayingScale(scale);
 }
 
-void ScaleChoices::showPlayback()
+void ScaleChoices::checkAuditionEnded()
 {
     scaleAudition_.checkEnded();
 }

@@ -16,7 +16,7 @@ enum class FieldEdge : std::uint8_t
     Problem
 };
 
-void showFieldProblem(juce::Component& field, bool problem);
+void setFieldProblem(juce::Component& field, bool problem);
 FieldEdge fieldEdgeOf(const juce::Component& field);
 
 /// Fields leave their bottom pixel row for the lit edge under the sunken area.

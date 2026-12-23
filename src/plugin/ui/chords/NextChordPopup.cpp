@@ -31,9 +31,9 @@ NextChordPopup::NextChordPopup(Callbacks callbacks)
 
     scope_.onChange = [this](const theory::SuggestionScope scope)
     {
-        if (callbacks_.scopeChosen)
+        if (callbacks_.onScopeChange)
         {
-            callbacks_.scopeChosen(scope);
+            callbacks_.onScopeChange(scope);
         }
     };
     setHint(scope_, {.label = kNextChordIdeasLabel,
@@ -42,9 +42,9 @@ NextChordPopup::NextChordPopup(Callbacks callbacks)
 
     close_.onClick = [this]
     {
-        if (callbacks_.closed)
+        if (callbacks_.onClose)
         {
-            callbacks_.closed();
+            callbacks_.onClose();
         }
     };
     setHint(close_, {.label = kNextChordIdeasLabel, .text = "Close the ideas."});

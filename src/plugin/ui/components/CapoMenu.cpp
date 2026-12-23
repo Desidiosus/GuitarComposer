@@ -10,13 +10,13 @@
 namespace guitarcomposer::plugin
 {
 
-void CapoMenu::show(const std::int32_t capo, const std::int32_t highestCapo)
+void CapoMenu::setCapo(const std::int32_t capo, const std::int32_t highestCapo)
 {
-    fill(highestCapo);
+    setCapoItems(highestCapo);
     setValue(capo);
 }
 
-void CapoMenu::fill(const std::int32_t highestCapo)
+void CapoMenu::setCapoItems(const std::int32_t highestCapo)
 {
     if (getNumItems() == highestCapo + 1)
     {

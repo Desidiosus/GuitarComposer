@@ -19,8 +19,8 @@ class CardGridView final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void(const guitar::LibraryCard&)> play;
-        std::function<void(const guitar::LibraryCard&)> toggleKnown;
+        std::function<void(const guitar::LibraryCard&)> onPlay;
+        std::function<void(const guitar::LibraryCard&)> onToggleKnown;
     };
 
     explicit CardGridView(Callbacks callbacks);
@@ -52,14 +52,14 @@ class CardGridView final : public juce::Component
         std::vector<juce::String> headings;
     };
 
-    [[nodiscard]] bool showsNoMatch() const;
+    [[nodiscard]] bool isNoMatchVisible() const;
     [[nodiscard]] static CardGroups cardGroups(const std::vector<guitar::LibraryCard>& cards, bool byCategory);
     [[nodiscard]] std::int32_t tallestCardHeight(std::int32_t cardWidth) const;
     [[nodiscard]] std::optional<Target> targetAt(juce::Point<std::int32_t> position) const;
     void setHovered(const std::optional<Target>& target);
     void hoverUnderMouse();
     void repaintCard(std::size_t card);
-    void showHintFor(const std::optional<Target>& target);
+    void setHintFor(const std::optional<Target>& target);
     void paintNoMatch(juce::Graphics& g) const;
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;

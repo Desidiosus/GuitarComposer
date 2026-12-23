@@ -46,7 +46,7 @@ CardGridSizes gridSizesFor(const juce::Component& component)
             .headingHeight = scaledToFont(component, Metrics::kHeadingHeight)};
 }
 
-bool showsPosition(const guitar::LibraryCard& card)
+bool isPositionVisible(const guitar::LibraryCard& card)
 {
     return !guitar::canMoveToAnyRoot(card);
 }
@@ -54,7 +54,7 @@ bool showsPosition(const guitar::LibraryCard& card)
 std::int32_t diagramHeightFor(const juce::Component& component, const std::int32_t width,
                               const guitar::LibraryCard& card)
 {
-    const float height = chordDiagramHeight(component, static_cast<float>(width), card.shape, showsPosition(card));
+    const float height = chordDiagramHeight(component, static_cast<float>(width), card.shape, isPositionVisible(card));
     return static_cast<std::int32_t>(std::ceil(height));
 }
 
@@ -134,7 +134,7 @@ void CardGridView::setWaitingForCards(const bool waiting)
     waitingForCards_ = waiting;
 }
 
-bool CardGridView::showsNoMatch() const
+bool CardGridView::isNoMatchVisible() const
 {
     return cards_.empty() && !waitingForCards_;
 }
@@ -144,7 +144,7 @@ void CardGridView::layOut(const std::int32_t width)
     auto sizes = gridSizesFor(*this);
     sizes.cardHeight = tallestCardHeight(widestCardWidth(width, sizes));
     grid_ = layoutCardGrid(width, groups_.sizes, !groups_.headings.empty(), sizes);
-    setSize(width, showsNoMatch() ? sizes.headingHeight : grid_.height);
+    setSize(width, isNoMatchVisible() ? sizes.headingHeight : grid_.height);
     repaint();
     hoverUnderMouse();
 }
@@ -158,7 +158,7 @@ std::int32_t CardGridView::tallestCardHeight(const std::int32_t cardWidth) const
 
 void CardGridView::paint(juce::Graphics& g)
 {
-    if (showsNoMatch())
+    if (isNoMatchVisible())
     {
         paintNoMatch(g);
         return;
@@ -227,7 +227,7 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                       .root = palette.text,
                       .background = fill,
                       .mirrored = mirrored_,
-                      .showPosition = showsPosition(card),
+                      .positionVisible = isPositionVisible(card),
                       .rootStrings = card.rootStrings});
 }
 
@@ -255,7 +255,7 @@ void CardGridView::setHovered(const std::optional<Target>& target)
         }
         hovered_ = target;
     }
-    showHintFor(target);
+    setHintFor(target);
 }
 
 void CardGridView::hoverUnderMouse()
@@ -272,7 +272,7 @@ void CardGridView::repaintCard(const std::size_t card)
     }
 }
 
-void CardGridView::showHintFor(const std::optional<Target>& target)
+void CardGridView::setHintFor(const std::optional<Target>& target)
 {
     if (!target)
     {
@@ -321,7 +321,7 @@ void CardGridView::mouseDown(const juce::MouseEvent& event)
     }
     else
     {
-        callbacks_.play(cards_[target->card]);
+        callbacks_.onPlay(cards_[target->card]);
     }
 }
 
@@ -340,7 +340,7 @@ void CardGridView::mouseUp(const juce::MouseEvent& event)
     repaintCard(*pressed);
     if (targetAt(event.getPosition()) == Target{.card = *pressed, .star = true})
     {
-        callbacks_.toggleKnown(cards_[*pressed]);
+        callbacks_.onToggleKnown(cards_[*pressed]);
     }
 }
 

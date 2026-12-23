@@ -26,10 +26,10 @@ class ChordIdeas
   public:
     struct Callbacks
     {
-        std::function<void()> editStarted;
-        std::function<void()> edited;
-        std::function<void()> scaleNameClicked;
-        std::function<void(bool open)> popupOpenChanged;
+        std::function<void()> onEditStart;
+        std::function<void()> onEdit;
+        std::function<void()> onScaleNameClick;
+        std::function<void(bool open)> onPopupOpenChange;
     };
 
     ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks);
@@ -37,10 +37,10 @@ class ChordIdeas
     [[nodiscard]] ScaleBar& scaleBar();
     [[nodiscard]] NextChordPopup& popup();
 
-    void show(const ChordsViewState& state, const progression::ChordSlot* selected);
-    void showSelected(const progression::ChordSlot* slot);
+    void setState(const ChordsViewState& state, const progression::ChordSlot* selected);
+    void setSelectedSlot(const progression::ChordSlot* slot);
     void setPopupOpen(bool open);
-    void showPlayback();
+    void checkAuditionEnded();
     [[nodiscard]] std::optional<progression::Chord> takeDraggedChord();
 
   private:

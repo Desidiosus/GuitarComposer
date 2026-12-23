@@ -101,7 +101,7 @@ inline std::optional<std::int32_t> selectedIndex(const juce::ComboBox& box)
     return index < 0 ? std::nullopt : std::optional(index);
 }
 
-template <typename Enum, std::size_t Size> void fillChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
+template <typename Enum, std::size_t Size> void addChoices(juce::ComboBox& box, const Names<Enum, Size>& labels)
 {
     for (std::size_t index = 0; index < Size; ++index)
     {

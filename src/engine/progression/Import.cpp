@@ -47,7 +47,7 @@ bool spansWholeBar(const theory::Meter& meter, const double from, const double t
     return from + theory::barLengthBeats(theory::signatureAt(meter, from)) < to + theory::kBeatTolerance;
 }
 
-void fillGap(std::vector<TimedSlot>& slots, const double start, const theory::Meter& meter)
+void closeGapBefore(std::vector<TimedSlot>& slots, const double start, const theory::Meter& meter)
 {
     if (slots.empty())
     {
@@ -92,7 +92,7 @@ std::vector<ChordSlot> slotsFrom(const std::span<const ImportedChord> chords, co
         {
             continue;
         }
-        fillGap(timed, start, meter);
+        closeGapBefore(timed, start, meter);
         if (continuesLastChord(timed, chord))
         {
             timed.back().end = end;

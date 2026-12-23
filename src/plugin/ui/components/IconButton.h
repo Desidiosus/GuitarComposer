@@ -29,7 +29,7 @@ inline constexpr IconButtonStyle kScaleBarButtonStyle{.iconSize = Metrics::kLarg
 void paintIconButton(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area,
                      const juce::Path& icon, const IconButtonStyle& style, const ButtonState& state);
 
-/// The toggle state marks an open popup. A toggle shows its state with setIcon().
+/// The toggle state marks an open popup. A toggle displays its state with an icon.
 class IconButton final : public juce::Button
 {
   public:
@@ -45,6 +45,6 @@ class IconButton final : public juce::Button
     IconButtonStyle style_;
 };
 
-void showPlayOrStop(IconButton& button, bool playing);
+void setPlayOrStop(IconButton& button, bool playing);
 
 } // namespace guitarcomposer::plugin

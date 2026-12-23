@@ -21,7 +21,7 @@ namespace
 constexpr std::int32_t kAnyChoiceId = 1;
 constexpr std::int32_t kFirstValueId = kAnyChoiceId + 1;
 
-void fillAnyOrValues(juce::ComboBox& box, const juce::String& anyText, const std::vector<std::string>& values)
+void addAnyOrValues(juce::ComboBox& box, const juce::String& anyText, const std::vector<std::string>& values)
 {
     box.addItem(anyText, kAnyChoiceId);
     std::int32_t id = kFirstValueId;
@@ -42,7 +42,7 @@ std::optional<std::int32_t> rootFrom(const std::int32_t id)
     return id >= kFirstValueId ? std::optional(id - kFirstValueId) : std::nullopt;
 }
 
-void fillRoots(juce::ComboBox& box, const theory::Accidentals accidentals)
+void setRootItems(juce::ComboBox& box, const theory::Accidentals accidentals)
 {
     box.clear(juce::dontSendNotification);
     box.addItem("Any root", kAnyChoiceId);
@@ -90,8 +90,8 @@ ScaleFinderTab::ScaleFinderTab(LabContext& labContext)
     searchInput_.setTextToShowWhenEmpty("Search scale names", juce::Colours::grey);
     requireChords_.onClick = [this] { inputsChanged(); };
 
-    fillAnyOrValues(familyBox_, "Any family", families_);
-    fillAnyOrValues(moodBox_, "Any mood", moodTags_);
+    addAnyOrValues(familyBox_, "Any family", families_);
+    addAnyOrValues(moodBox_, "Any mood", moodTags_);
     for (auto* box : {&rootBox_, &familyBox_, &moodBox_})
     {
         box->onChange = [this] { inputsChanged(); };
@@ -111,7 +111,7 @@ void ScaleFinderTab::refresh()
     notesInput_.setText(labProperty(ids::kScaleFinderNotes).toString(), juce::dontSendNotification);
     chordsInput_.setText(labProperty(ids::kScaleFinderChords).toString(), juce::dontSendNotification);
     requireChords_.setToggleState(labProperty(ids::kScaleFinderRequireChords), juce::dontSendNotification);
-    fillRoots(rootBox_, context_.processor.displayOptions().accidentals);
+    setRootItems(rootBox_, context_.processor.displayOptions().accidentals);
     rootBox_.setSelectedId(rootId(labProperty(ids::kScaleFinderRoot)), juce::dontSendNotification);
     selectValue(familyBox_, families_, labProperty(ids::kScaleFinderFamily).toString().toStdString());
     selectValue(moodBox_, moodTags_, labProperty(ids::kScaleFinderMoodTag).toString().toStdString());

@@ -41,7 +41,7 @@ TEST_CASE("an edit can be undone and redone", "[history]")
     CHECK(history.session() == sessionWith("Em"));
 }
 
-TEST_CASE("undo and redo name the step they take back", "[history]")
+TEST_CASE("undo and redo name the step to undo or redo", "[history]")
 {
     History history;
 
@@ -216,7 +216,7 @@ TEST_CASE("only a change gives a new shared session", "[history]")
     CHECK(history.shared() != before);
 }
 
-TEST_CASE("undo and redo with nothing to take back change nothing", "[history]")
+TEST_CASE("undo and redo with nothing to undo or redo change nothing", "[history]")
 {
     History history{sessionWith("Em")};
 

@@ -37,7 +37,7 @@ std::string chordFacts(const theory::Chord& chord, const guitar::VoicedChord& vo
     {
         lines += "\nBass:     " + theory::formatNote(*bass, options.accidentals);
     }
-    lines += "\nShape:    " + (voiced.shape ? guitar::formatShape(*voiced.shape) : std::string(kNoPosition));
+    lines += "\nShape:    " + (voiced.shape ? guitar::formatShape(*voiced.shape) : std::string(kNoShape));
     return lines + "\nMIDI:     " + midi + "\n\n";
 }
 

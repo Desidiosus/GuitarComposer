@@ -25,9 +25,9 @@ NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maxi
       decrease_("Decrease", iconPath(BinaryData::remove_svg, BinaryData::remove_svgSize), kSmallIconButtonStyle),
       increase_("Increase", iconPath(BinaryData::add_svg, BinaryData::add_svgSize), kSmallIconButtonStyle)
 {
-    field_.onNumberTyped = [this](const std::int32_t typed)
+    field_.onNumberChange = [this](const std::int32_t typed)
     {
-        show(typed);
+        setClampedValue(typed);
         report();
     };
     addAndMakeVisible(field_);
@@ -38,7 +38,7 @@ NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maxi
         disableClickFocus(*button);
         addAndMakeVisible(*button);
     }
-    show(value_);
+    setClampedValue(value_);
 }
 
 NumberStepper::~NumberStepper()
@@ -53,14 +53,14 @@ void NumberStepper::setValue(const std::int32_t value)
 {
     if (!isTimerRunning())
     {
-        show(value);
+        setClampedValue(value);
     }
 }
 
-void NumberStepper::show(const std::int32_t value)
+void NumberStepper::setClampedValue(const std::int32_t value)
 {
     value_ = std::clamp(value, minimum_, maximum_);
-    field_.showNumber(value_);
+    field_.setNumber(value_);
     decrease_.setEnabled(value_ > minimum_);
     increase_.setEnabled(value_ < maximum_);
 }
@@ -68,7 +68,7 @@ void NumberStepper::show(const std::int32_t value)
 void NumberStepper::step(const std::int32_t change)
 {
     field_.hideEditor(false);
-    show(value_ + change);
+    setClampedValue(value_ + change);
     if (stepReport_ == StepReport::AtOnce)
     {
         report();

@@ -74,7 +74,7 @@ SignParts signPartsOf(const SignKind kind, const float left, const SignSizes& si
     return {.thickLeft = thinLeft + sizes.thin + sizes.gap, .thinLeft = thinLeft, .dotsLeft = left};
 }
 
-void fillSignDots(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
+void drawSignDots(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> lane, const float x,
                   const SignSizes& sizes)
 {
     const float size = pixels.size(sizes.dot);
@@ -104,7 +104,7 @@ void strokeDashedInside(const juce::Graphics& g, const juce::Rectangle<float> ar
     strokeDashed(g, outline, lineWidth);
 }
 
-void fillPlus(const juce::Graphics& g, const juce::Point<float> centre, const float length, const float thickness,
+void drawPlus(const juce::Graphics& g, const juce::Point<float> centre, const float length, const float thickness,
               const PixelGrid& pixels)
 {
     const float arm = pixels.size((length - thickness) / 2);
@@ -149,7 +149,7 @@ void paintPlusButton(juce::Graphics& g, const juce::Component& component, const 
     {
         strokeDashedInside(g, area, button.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
-    fillPlus(g, area.getCentre(), button.plusLength, pixels.size(kPlusLineWidth * button.plusLineScale), pixels);
+    drawPlus(g, area.getCentre(), button.plusLength, pixels.size(kPlusLineWidth * button.plusLineScale), pixels);
 }
 
 ChordColours restColours(const Palette& palette)
@@ -380,7 +380,7 @@ void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> 
         const auto parts = signPartsOf(sign.kind, left, sizes);
         paintVerticalLine(g, pixels, signLineArea, parts.thickLeft, sizes.thick);
         paintVerticalLine(g, pixels, signLineArea, parts.thinLeft, sizes.thin);
-        fillSignDots(g, pixels, lane, parts.dotsLeft, sizes);
+        drawSignDots(g, pixels, lane, parts.dotsLeft, sizes);
     }
 }
 

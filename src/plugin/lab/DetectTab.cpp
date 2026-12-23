@@ -47,7 +47,7 @@ std::string beatsText(const double beats)
 }
 
 std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const theory::Meter& meter,
-                       const std::vector<std::size_t>& unplaced)
+                       const std::vector<std::size_t>& unvoiced)
 {
     std::string text = padded("Start", kPositionWidth) + padded("Beats", kLengthWidth) + "Chord\n";
     std::vector<std::string> names;
@@ -57,7 +57,7 @@ std::string chordLines(const std::vector<analysis::DetectedChord>& chords, const
         text += padded(positionText(theory::barPosition(meter, start)), kPositionWidth) +
                 padded(beatsText(length), kLengthWidth) + name.text + "\n";
     }
-    return text + "\n" + noPositionLine("", names, unplaced);
+    return text + "\n" + noShapeLine("", names, unvoiced);
 }
 
 juce::String trackLabel(const MidiTrack& track)
@@ -188,20 +188,21 @@ DetectTab::Analysis DetectTab::analyse(const Request& request, const theory::Cat
     const auto events = chosenEvents(contents, request.track);
     auto [chords, scales] = analysis::detectChords(events, catalogue, request.options);
 
-    auto [notes, unplaced] =
+    auto [notes, unvoiced] =
         guitar::voiceChords(chords | std::views::transform(&analysis::DetectedChord::name) |
                                 std::views::transform(&theory::ChordName::chord) | std::ranges::to<std::vector>(),
                             catalogue, request.setup);
     return {
-        .chordsText = chordLines(chords, contents.meter, unplaced),
+        .chordsText = chordLines(chords, contents.meter, unvoiced),
         .rows = ScaleList::rowsFor(scales, request.options, true),
         .clip = {.name = {},
                  .chords = std::move(notes),
-                 .spans = chords |
-                          std::views::transform(
-                              [](const analysis::DetectedChord& chord)
-                              { return ClipSpan{.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats}; }) |
-                          std::ranges::to<std::vector>()}};
+                 .timings =
+                     chords |
+                     std::views::transform(
+                         [](const analysis::DetectedChord& chord)
+                         { return ChordTiming{.startBeats = chord.startBeats, .lengthBeats = chord.lengthBeats}; }) |
+                     std::ranges::to<std::vector>()}};
 }
 
 void DetectTab::show(Analysis analysis, const ScaleList::Selection selection)

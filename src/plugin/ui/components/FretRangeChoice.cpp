@@ -40,7 +40,7 @@ FretRangeChoice::FretRangeChoice()
 
 void FretRangeChoice::setUpField(NumberField& field, std::function<void(std::int32_t)> commitFret)
 {
-    field.onNumberTyped = [this, commitFret = std::move(commitFret)](const std::int32_t fret)
+    field.onNumberChange = [this, commitFret = std::move(commitFret)](const std::int32_t fret)
     { commitTyped(fret, commitFret); };
     addAndMakeVisible(field);
 }
@@ -71,8 +71,8 @@ void FretRangeChoice::keepMinimumSize()
 
 void FretRangeChoice::showFrets()
 {
-    lowField_.showNumber(lowFret());
-    highField_.showNumber(highFret());
+    lowField_.setNumber(lowFret());
+    highField_.setNumber(highFret());
 }
 
 void FretRangeChoice::setValue(const std::optional<guitar::FretRange>& fretRange)

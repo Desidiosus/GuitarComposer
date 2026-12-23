@@ -62,9 +62,9 @@ class ChordCards::Card final : public Component
 
     void mouseDown(const juce::MouseEvent&) override
     {
-        if (cards_.callbacks_.clicked)
+        if (cards_.callbacks_.onClick)
         {
-            cards_.callbacks_.clicked(chip());
+            cards_.callbacks_.onClick(chip());
         }
     }
 
@@ -79,11 +79,11 @@ class ChordCards::Card final : public Component
         {
             const auto offsetFromMouse =
                 -(event.getMouseDownPosition() + juce::Point(kDragImageMargin, kDragImageMargin));
-            // Start the drag before dragStarted, which may commit typing and change the cards.
+            // Start the drag before onDragStart, which may commit typing and change the cards.
             container->startDragging(kScaleChipDragDescription, this, dragImage(), false, &offsetFromMouse);
-            if (cards_.callbacks_.dragStarted)
+            if (cards_.callbacks_.onDragStart)
             {
-                cards_.callbacks_.dragStarted(chip());
+                cards_.callbacks_.onDragStart(chip());
             }
             // Keeps the chord row scrolling while the pointer rests at its edge.
             beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);

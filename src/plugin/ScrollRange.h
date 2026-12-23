@@ -19,8 +19,8 @@ enum class PreferredEdge : std::uint8_t
 };
 
 /// Returns the view's new left edge.
-inline float scrolledToShow(const float viewLeft, const float viewWidth, const XRange range,
-                            const PreferredEdge preferred = PreferredEdge::Left)
+inline float scrolledIntoView(const float viewLeft, const float viewWidth, const XRange range,
+                              const PreferredEdge preferred = PreferredEdge::Left)
 {
     if (range.right - range.left > viewWidth)
     {

@@ -144,7 +144,7 @@ std::optional<std::int32_t> fretAt(const FretboardLayout& layout, const float xP
     return hit->fret;
 }
 
-XRange wireSpan(const XRange column, const float wireWidth, const bool leftHanded)
+XRange wireRange(const XRange column, const float wireWidth, const bool leftHanded)
 {
     if (leftHanded)
     {
@@ -153,7 +153,7 @@ XRange wireSpan(const XRange column, const float wireWidth, const bool leftHande
     return {.left = column.right - wireWidth, .right = column.right};
 }
 
-XRange fillSpan(const XRange column, const float wireWidth, const float gap, const bool leftHanded)
+XRange fillRange(const XRange column, const float wireWidth, const float gap, const bool leftHanded)
 {
     if (leftHanded)
     {
@@ -162,10 +162,10 @@ XRange fillSpan(const XRange column, const float wireWidth, const float gap, con
     return {.left = column.left + gap, .right = column.right - wireWidth};
 }
 
-XRange capoBarSpan(const XRange column, const float wireWidth, const float barWidth, const float gap,
-                   const bool leftHanded)
+XRange capoBarRange(const XRange column, const float wireWidth, const float barWidth, const float gap,
+                    const bool leftHanded)
 {
-    const auto wire = wireSpan(column, wireWidth, leftHanded);
+    const auto wire = wireRange(column, wireWidth, leftHanded);
     if (leftHanded)
     {
         return {.left = wire.right + gap, .right = wire.right + gap + barWidth};
@@ -173,7 +173,7 @@ XRange capoBarSpan(const XRange column, const float wireWidth, const float barWi
     return {.left = wire.left - gap - barWidth, .right = wire.left - gap};
 }
 
-XRange fillSpanBesideCapo(const XRange column, const XRange capoBar, const float gap, const bool leftHanded)
+XRange fillRangeBesideCapo(const XRange column, const XRange capoBar, const float gap, const bool leftHanded)
 {
     if (leftHanded)
     {

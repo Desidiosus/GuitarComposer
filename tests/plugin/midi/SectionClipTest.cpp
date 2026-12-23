@@ -22,20 +22,20 @@ using ChordNotes = std::vector<std::vector<std::int32_t>>;
 const theory::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
 const theory::Meter kSixEight{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}};
 
-std::vector<double> spanBeats(const MidiClip& clip, double ClipSpan::* field)
+std::vector<double> timingBeats(const MidiClip& clip, double ChordTiming::* field)
 {
-    return std::ranges::to<std::vector>(timedChords(clip) | std::views::transform(&TimedChord::span) |
+    return std::ranges::to<std::vector>(timedChords(clip) | std::views::transform(&TimedChord::timing) |
                                         std::views::transform(field));
 }
 
 std::vector<double> startsOf(const MidiClip& clip)
 {
-    return spanBeats(clip, &ClipSpan::startBeats);
+    return timingBeats(clip, &ChordTiming::startBeats);
 }
 
 std::vector<double> lengthsOf(const MidiClip& clip)
 {
-    return spanBeats(clip, &ClipSpan::lengthBeats);
+    return timingBeats(clip, &ChordTiming::lengthBeats);
 }
 
 bool sameBeats(const std::vector<double>& beats, const std::vector<double>& expected)

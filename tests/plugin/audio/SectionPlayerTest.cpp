@@ -168,7 +168,7 @@ template <> struct Catch::StringMaker<Event>
     }
 };
 
-TEST_CASE("play runs the section once and releases every note", "[section-player]")
+TEST_CASE("play plays the section once and releases every note", "[section-player]")
 {
     Playback playback;
     playback.player.publish(twoChordSection());

@@ -26,7 +26,7 @@ namespace
 {
 
 constexpr std::int32_t kHousekeepingIntervalMs = 100;
-// Room for a dense block of notes from one source without the audio thread growing its buffer.
+// Space for a dense block of notes from one source without the audio thread growing its buffer.
 constexpr std::int32_t kMidiBufferBytes = 4096;
 
 std::optional<double> toStd(const juce::Optional<double>& value)
@@ -197,7 +197,7 @@ void GuitarComposerProcessor::checkSongMeter()
     if (const auto signature = songSignature(); signature != reportedSignature_)
     {
         reportedSignature_ = signature;
-        publishOpenSection();
+        publishCurrentSection();
         notifyListeners();
     }
 }
@@ -295,7 +295,7 @@ void GuitarComposerProcessor::changeProject(const std::function<bool(Project&)>&
         {
             markProjectChanged();
         }
-        publishOpenSection();
+        publishCurrentSection();
         notifyListeners();
     }
 }
@@ -339,7 +339,7 @@ session::SectionId GuitarComposerProcessor::currentSectionId() const
     return project_.currentSectionId();
 }
 
-void GuitarComposerProcessor::setOpenSection(const session::SectionId id)
+void GuitarComposerProcessor::setCurrentSection(const session::SectionId id)
 {
     {
         const juce::ScopedLock lock(stateLock_);
@@ -348,7 +348,7 @@ void GuitarComposerProcessor::setOpenSection(const session::SectionId id)
             return;
         }
     }
-    publishOpenSection();
+    publishCurrentSection();
 }
 
 void GuitarComposerProcessor::setLoopSection(const bool loop)
@@ -393,7 +393,7 @@ void GuitarComposerProcessor::setInternalSignature(const theory::TimeSignature& 
     }
 }
 
-void GuitarComposerProcessor::publishOpenSection()
+void GuitarComposerProcessor::publishCurrentSection()
 {
     const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
@@ -515,7 +515,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
         internalBpm_.store(state.internalBpm);
         internalSignature_.store(rawOf(state.internalSignature));
     }
-    publishOpenSection();
+    publishCurrentSection();
     notifyListeners();
 }
 

@@ -62,7 +62,7 @@ std::optional<theory::NoteInput> soundingNotes(const Shape& shape, const Profile
     return theory::NoteInput::fromMidi(notes);
 }
 
-std::vector<Shape> openPlacement(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
+std::vector<Shape> openShapeForChord(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
 {
     if (const auto sounding = soundingNotes(shape, profile);
         !sounding || !shape.fitsOnNeck(profile) || !playsChordOverBass(*sounding, tones))
@@ -72,7 +72,7 @@ std::vector<Shape> openPlacement(const Shape& shape, const theory::ChordTones& t
     return {shape};
 }
 
-std::vector<Shape> movablePlacements(const Shape& pattern, const theory::ChordTones& tones, const Profile& profile)
+std::vector<Shape> movedShapesForChord(const Shape& pattern, const theory::ChordTones& tones, const Profile& profile)
 {
     const auto atFirstFret = pattern.movedBy(kFirstFret);
     const auto sounding = soundingNotes(atFirstFret, profile);
@@ -87,22 +87,23 @@ std::vector<Shape> movablePlacements(const Shape& pattern, const theory::ChordTo
     {
         return {};
     }
-    std::vector<Shape> placements;
-    for (auto placed = atFirstFret.movedBy(shift); placed.fitsOnNeck(profile);
-         placed = placed.movedBy(theory::kSemitonesPerOctave))
+    std::vector<Shape> shapes;
+    for (auto moved = atFirstFret.movedBy(shift); moved.fitsOnNeck(profile);
+         moved = moved.movedBy(theory::kSemitonesPerOctave))
     {
-        placements.push_back(placed);
+        shapes.push_back(moved);
     }
-    return placements;
+    return shapes;
 }
 
-std::vector<Shape> knownPlacements(const ShapeId& id, const theory::ChordTones& tones, const Profile& profile)
+std::vector<Shape> knownShapesForChord(const ShapeId& id, const theory::ChordTones& tones, const Profile& profile)
 {
     if (!id.matchesTuning(profile.tuning))
     {
         return {};
     }
-    return id.movable() ? movablePlacements(id.pattern(), tones, profile) : openPlacement(id.pattern(), tones, profile);
+    return id.movable() ? movedShapesForChord(id.pattern(), tones, profile)
+                        : openShapeForChord(id.pattern(), tones, profile);
 }
 
 ShapeTraits knownTraits(const Shape& shape, const theory::ChordTones& tones, const Profile& profile)
@@ -137,9 +138,9 @@ std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Ca
     std::optional<KnownCandidate> best;
     for (const auto& id : setup.known)
     {
-        for (auto& placed : knownPlacements(id, tones, profile))
+        for (auto& shape : knownShapesForChord(id, tones, profile))
         {
-            if (auto candidate = scoredKnown(std::move(placed), tones, setup, profile);
+            if (auto candidate = scoredKnown(std::move(shape), tones, setup, profile);
                 candidate &&
                 (!best || std::tie(candidate->score, candidate->lowestFret) < std::tie(best->score, best->lowestFret)))
             {

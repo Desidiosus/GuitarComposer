@@ -26,7 +26,7 @@ class ErrorPopup final : public juce::Component
     class AnchorWatcher final : public juce::ComponentMovementWatcher
     {
       public:
-        AnchorWatcher(Component& anchor, std::function<void()> changed);
+        AnchorWatcher(Component& anchor, std::function<void()> onChange);
 
         using ComponentMovementWatcher::componentMovedOrResized;
         using ComponentMovementWatcher::componentVisibilityChanged;
@@ -35,7 +35,7 @@ class ErrorPopup final : public juce::Component
         void componentVisibilityChanged() override;
 
       private:
-        std::function<void()> changed_;
+        std::function<void()> onChange_;
     };
 
     void open(Component& anchor, const juce::String& message);

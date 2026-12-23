@@ -161,11 +161,11 @@ template <typename Change> auto ChordsView::editSection(const std::string_view s
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
     : processor_(processor),
       fretboard_(embeddedTunings(),
-                 {.tuningChosen = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
-                  .capoChosen = [this](const std::int32_t capo) { processor_.setCapo(capo); },
-                  .noteClicked = [this](const FretClick& click)
+                 {.onTuningChange = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
+                  .onCapoChange = [this](const std::int32_t capo) { processor_.setCapo(capo); },
+                  .onNoteClick = [this](const FretClick& click)
                   { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
-                  .noteEdited = [this](const FretClick& click) { editNotesAt(click); }}),
+                  .onNoteEdit = [this](const FretClick& click) { editNotesAt(click); }}),
       chordIdeas_(processor, chordIdeasCallbacks()),
       editor_(
           tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
@@ -192,27 +192,27 @@ ChordsView::~ChordsView()
 
 ChordRow::Callbacks ChordsView::chordRowCallbacks()
 {
-    return {.auditioned = [this](const std::size_t slot) { audition(slot); },
-            .restAdded =
+    return {.onAudition = [this](const std::size_t slot) { audition(slot); },
+            .onAddRest =
                 [this](const RowDrop drop)
             {
                 return editSection(
                     kAddRestStep, [this, drop](session::Section& section)
-                    { return progression::insertNoChord(section, drop.index, state_->songMeter, drop.segmentSource); });
+                    { return progression::insertRest(section, drop.index, state_->songMeter, drop.segmentSource); });
             },
-            .deleted =
+            .onDelete =
                 [this](const std::vector<std::size_t>& slots)
             {
                 editSection(deleteStepName(slots.size()),
                             [&slots](session::Section& section) { progression::deleteSlots(section, slots); });
             },
-            .cut =
+            .onCut =
                 [this](const std::vector<std::size_t>& slots)
             {
                 editSection(kCutChordsStep,
                             [&slots](session::Section& section) { progression::cutSlots(section, slots); });
             },
-            .pasted =
+            .onPaste =
                 [this](const std::optional<std::size_t> after, const std::vector<progression::ChordSlot>& slots)
             {
                 const auto pasted = editSection(kPasteChordsStep, [after, &slots](session::Section& section)
@@ -220,80 +220,80 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                 reportLeftOut(slots.size() - pasted.count);
                 return pasted;
             },
-            .lengthsChanged =
+            .onLengthsChange =
                 [this](const std::vector<std::size_t>& slots, const LengthChange change)
             {
                 editSection(scaleStepName(change), [&slots, change](session::Section& section)
                             { progression::multiplySlotLengths(section, slots, factorOf(change)); });
             },
-            .typed = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+            .onCommit = [this](const std::size_t index, const std::string& typed, const std::string& opened)
             { return commitTypedChord(index, typed, opened); },
             .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
             { return problemWith(index, typed, opened); },
-            .moved = [this](const std::size_t from, const RowDrop drop)
+            .onMove = [this](const std::size_t from, const RowDrop drop)
             { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
-            .copied = [this](const std::size_t from, const RowDrop drop)
+            .onCopy = [this](const std::size_t from, const RowDrop drop)
             { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
-            .movedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            .onMoveMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
             { return dropDragged(kMoveChordsStep, from, drop, false); },
-            .copiedMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
+            .onCopyMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
             { return dropDragged(kCopyChordsStep, from, drop, true); },
-            .resizeStarted =
+            .onResizeStart =
                 [this]
             {
                 processor_.beginSessionTransaction(kResizeChordStep);
                 resizedFrom_ = currentSectionIn(*state_->session);
             },
-            .resizedTo =
+            .onResize =
                 [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
             {
                 resizeFromStart([slot, lengthBeats, gridStepBeats](session::Section& section)
                                 { progression::resizeSlot(section, slot, lengthBeats, gridStepBeats); });
             },
-            .startMovedTo =
+            .onStartMove =
                 [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
             {
                 resizeFromStart([slot, startBeats, gridStepBeats](session::Section& section)
                                 { progression::moveSlotStart(section, slot, startBeats, gridStepBeats); });
             },
-            .resizeEnded =
+            .onResizeEnd =
                 [this]
             {
                 processor_.endSessionTransaction();
                 resizedFrom_.reset();
             },
-            .selected = [this](const std::optional<std::size_t> slot) { select(slot); },
-            .selectionChanged = {},
-            .repeatEnabled = {},
-            .repeatPressed = {},
-            .chipDropped = [this](const RowDrop drop) { dropChip(drop); },
-            .fileDropped = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
-            .repeatCount = {.opened = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
-                            .passCountChosen =
+            .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
+            .onSelectionChange = {},
+            .isRepeatEnabled = {},
+            .onRepeatClick = {},
+            .onChipDrop = [this](const RowDrop drop) { dropChip(drop); },
+            .onFileDrop = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
+            .repeatCount = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
+                            .onPassCountChange =
                                 [this](const std::int32_t passCount)
                             {
                                 editSection(kChangeRepeatCountStep, [passCount](session::Section& section)
                                             { progression::setPassCount(section, passCount); });
                             },
-                            .closed = [this] { processor_.endSessionTransaction(); }}};
+                            .onClose = [this] { processor_.endSessionTransaction(); }}};
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()
 {
-    return {.opened = [this](const session::SectionId id) { openSection(id); },
-            .selectionToggled =
+    return {.onOpen = [this](const session::SectionId id) { openSection(id); },
+            .onSelectionToggle =
                 [this](const session::SectionId id)
             {
                 selectedSections_ = toggledSelection(selectedSections_, id, processor_.currentSectionId());
                 refresh();
             },
-            .detectAsked = [this](const session::SectionId id) { scaleChoices_.detectFrom({id}); },
-            .added = [this] { addSection(); },
-            .renamed = [this](const session::SectionId id, const std::string& name) { renameSection(id, name); },
-            .duplicated = [this](const session::SectionId id) { duplicateSection(id); },
-            .clearAsked = [this](const session::SectionId id) { askToClear(id); },
-            .deleteAsked = [this](const session::SectionId id) { askToDelete(id); },
-            .fileDropped = [this](const juce::File& file) { importer_.importAsSection(file); }};
+            .onDetectRequest = [this](const session::SectionId id) { scaleChoices_.detectFrom({id}); },
+            .onAdd = [this] { addSection(); },
+            .onRename = [this](const session::SectionId id, const std::string& name) { renameSection(id, name); },
+            .onDuplicate = [this](const session::SectionId id) { duplicateSection(id); },
+            .onClearRequest = [this](const session::SectionId id) { askToClear(id); },
+            .onDeleteRequest = [this](const session::SectionId id) { askToDelete(id); },
+            .onFileDrop = [this](const juce::File& file) { importer_.importAsSection(file); }};
 }
 
 SectionDragButton::Callbacks ChordsView::sectionDragCallbacks() const
@@ -304,38 +304,38 @@ SectionDragButton::Callbacks ChordsView::sectionDragCallbacks() const
 
 PlaybackButtons::Callbacks ChordsView::playbackCallbacks() const
 {
-    return {.play = [this] { processor_.playSection(); },
-            .stop = [this] { processor_.stopSection(); },
-            .loopChanged = [this](const bool loop) { processor_.setLoopSection(loop); }};
+    return {.onPlay = [this] { processor_.playSection(); },
+            .onStop = [this] { processor_.stopSection(); },
+            .onLoopChange = [this](const bool loop) { processor_.setLoopSection(loop); }};
 }
 
 ChordIdeas::Callbacks ChordsView::chordIdeasCallbacks()
 {
-    return {.editStarted = [this] { editor_.finishTyping(); },
-            .edited = [this] { refresh(); },
-            .scaleNameClicked = [this] { scaleChoices_.panel().scrollToCurrentScale(); },
-            .popupOpenChanged = [this](const bool open) { editor_.showIdeasOpen(open); }};
+    return {.onEditStart = [this] { editor_.finishTyping(); },
+            .onEdit = [this] { refresh(); },
+            .onScaleNameClick = [this] { scaleChoices_.panel().scrollToCurrentScale(); },
+            .onPopupOpenChange = [this](const bool open) { editor_.setIdeasOpen(open); }};
 }
 
 MidiImporter::Callbacks ChordsView::importerCallbacks()
 {
-    return {.importStarted =
+    return {.onImportStart =
                 [this]
             {
                 importProblem_.dismiss();
                 editor_.finishTyping();
             },
-            .problemFound = [this](const juce::String& message) { showImportProblem(message); },
-            .freeSlotsInOpenSection = [this]
+            .onProblem = [this](const juce::String& message) { showImportProblem(message); },
+            .freeSlotsInCurrentSection = [this]
             { return progression::freeSlotCount(currentSectionIn(*processor_.session())); },
-            .sectionImported =
+            .onSectionImport =
                 [this](const session::Section& section, const std::size_t leftOut)
             {
                 addAndOpen(kImportMidiStep,
                            [&section](session::Session& session) { return session::addSection(session, section); });
                 reportLeftOut(leftOut);
             },
-            .chordsImported =
+            .onChordsImport =
                 [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
             {
                 editSection(kImportMidiStep, [&](session::Section& section)
@@ -346,21 +346,21 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
 
 ScaleChoices::Callbacks ChordsView::scaleChoicesCallbacks()
 {
-    return {.editStarted = [this] { editor_.finishTyping(); }, .edited = [this] { refresh(); }};
+    return {.onEditStart = [this] { editor_.finishTyping(); }, .onEdit = [this] { refresh(); }};
 }
 
 void ChordsView::showPlayback()
 {
-    editor_.showPlayback(processor_.sectionPlaying(), processor_.loopSection());
-    scaleChoices_.showPlayback();
-    chordIdeas_.showPlayback();
+    editor_.setPlaybackState(processor_.sectionPlaying(), processor_.loopSection());
+    scaleChoices_.checkAuditionEnded();
+    chordIdeas_.checkAuditionEnded();
     const auto beat = processor_.sectionPlayingBeat();
     if (!beat || !state_)
     {
-        editor_.showPlayhead(std::nullopt);
+        editor_.setPlayhead(std::nullopt);
         return;
     }
-    editor_.showPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), state_->songMeter, *beat));
+    editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), state_->songMeter, *beat));
 }
 
 // Each step starts again from the section before the drag, so the rests that keep a repeat on its bar lines
@@ -396,16 +396,16 @@ void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 
 RoleAndMoodCallbacks ChordsView::labelCallbacks()
 {
-    return {.roleChosen = [this](const std::optional<session::SectionRole> role)
+    return {.onRoleChange = [this](const std::optional<session::SectionRole> role)
             { editSection(kChangeRoleStep, [role](session::Section& section) { section.role = role; }); },
-            .mood = {.opened = [this] { processor_.beginSessionTransaction(kChangeMoodStep); },
-                     .toggled =
+            .mood = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeMoodStep); },
+                     .onToggle =
                          [this](const std::string& word)
                      {
                          editSection(kChangeMoodStep, [&word](session::Section& section)
                                      { section.moods = session::toggledMoods(section.moods, word); });
                      },
-                     .closed =
+                     .onClose =
                          [this]
                      {
                          processor_.endSessionTransaction();
@@ -421,7 +421,7 @@ const session::Section& ChordsView::currentSectionIn(const session::Session& ses
 void ChordsView::openSection(const session::SectionId id)
 {
     editor_.finishTyping();
-    processor_.setOpenSection(id);
+    processor_.setCurrentSection(id);
     selectedSections_ = {id};
     refresh();
 }
@@ -690,7 +690,7 @@ void ChordsView::select(const std::optional<std::size_t> slot)
     selectedSlot_ = slot;
     if (state_)
     {
-        chordIdeas_.showSelected(selectedSlot(*state_));
+        chordIdeas_.setSelectedSlot(selectedSlot(*state_));
         showSelectedChord();
     }
 }
@@ -777,7 +777,7 @@ void ChordsView::showSelectedChord()
     }
     if (const ScrolledSlot slot{.section = state_->currentSection, .slot = selectedSlot_}; slot != scrolledSlot_)
     {
-        fretboard_.scrollToShow(*model.selected->shape);
+        fretboard_.scrollIntoView(*model.selected->shape);
         scrolledSlot_ = slot;
     }
 }
@@ -798,8 +798,8 @@ void ChordsView::refresh()
     editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selectedSections),
                      chordRowModel(state_->scale, currentSectionIn(*state_->session), state_->songMeter,
                                    state_->chordNames, state_->chordRow.grid));
-    chordIdeas_.show(*state_, selectedSlot(*state_));
-    scaleChoices_.show(*state_);
+    chordIdeas_.setState(*state_, selectedSlot(*state_));
+    scaleChoices_.setState(*state_);
     showSelectedChord();
     resized();
 }
@@ -829,7 +829,7 @@ std::optional<std::size_t> ChordsView::dropDragged(const std::string_view stepNa
                                                    const bool copying)
 {
     const auto result = editSection(stepName, [&](session::Section& section)
-                                    { return placeDragged(section, dragged, drop, copying, state_->songMeter); });
+                                    { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
     return result ? std::optional(result->first) : std::nullopt;
 }
 
@@ -840,12 +840,12 @@ void ChordsView::dropChip(const RowDrop drop)
     {
         return;
     }
-    const bool placed =
-        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep, [&](session::Section& section)
-                    { return placeDroppedChord(section, drop, *chord, state_->songMeter); });
-    if (placed)
+    const bool sectionChanged =
+        editSection(drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep,
+                    [&](session::Section& section) { return dropChord(section, drop, *chord, state_->songMeter); });
+    if (sectionChanged)
     {
-        editor_.selectAndShow(drop.index);
+        editor_.selectAndScrollTo(drop.index);
     }
 }
 

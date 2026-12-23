@@ -6,8 +6,8 @@
 namespace guitarcomposer::plugin
 {
 
-AuditionHandle::AuditionHandle(GuitarComposerProcessor& processor, std::function<void()> ended)
-    : processor_(processor), ended_(std::move(ended))
+AuditionHandle::AuditionHandle(GuitarComposerProcessor& processor, std::function<void()> onEnd)
+    : processor_(processor), onEnd_(std::move(onEnd))
 {
 }
 
@@ -33,7 +33,7 @@ void AuditionHandle::checkEnded()
 void AuditionHandle::end()
 {
     id_.reset();
-    ended_();
+    onEnd_();
 }
 
 } // namespace guitarcomposer::plugin

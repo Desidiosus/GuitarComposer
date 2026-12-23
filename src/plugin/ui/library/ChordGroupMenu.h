@@ -18,7 +18,7 @@ class ChordGroupMenu final : public juce::ComboBox
   public:
     ChordGroupMenu();
 
-    std::function<void(theory::ChordGroupSet)> onGroupsChanged;
+    std::function<void(theory::ChordGroupSet)> onGroupsChange;
 
     void showPopup() override;
 
@@ -27,7 +27,7 @@ class ChordGroupMenu final : public juce::ComboBox
     {
       public:
         GroupList(theory::ChordGroupSet groups, const Component& field,
-                  std::function<void(theory::ChordGroupSet)> changed, std::function<void()> closed);
+                  std::function<void(theory::ChordGroupSet)> onChange, std::function<void()> onClose);
         ~GroupList() override;
 
         void resized() override;
@@ -39,8 +39,8 @@ class ChordGroupMenu final : public juce::ComboBox
         theory::ChordGroupSet groups_;
         std::int32_t rowHeight_ = 0;
         std::int32_t buttonGap_ = 0;
-        std::function<void(theory::ChordGroupSet)> changed_;
-        std::function<void()> closed_;
+        std::function<void(theory::ChordGroupSet)> onChange_;
+        std::function<void()> onClose_;
         std::array<CheckRow, theory::kChordGroupCount> rows_;
         WordButton all_{"All", WordButtonStyle::Raised};
     };

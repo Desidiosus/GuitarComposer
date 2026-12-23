@@ -74,7 +74,7 @@ LabInstrumentBar::LabInstrumentBar(const guitar::TuningCatalogue& tunings, Callb
     capo_.setTooltip("Capo");
     capo_.onChoose = callbacks_.capoChanged;
 
-    fillLimitChoices();
+    addLimitChoices();
     for (auto* box : {&maxSpan_, &maxFingers_})
     {
         box->onChange = [this] { limitsEdited(); };
@@ -95,12 +95,12 @@ void LabInstrumentBar::setProfile(const guitar::Profile& profile)
     {
         showTuning(profile.tuning);
     }
-    capo_.show(profile.capo, highestCapoBelow(profile.highestFret));
+    capo_.setCapo(profile.capo, highestCapoBelow(profile.highestFret));
     showLimits(profile);
     resized();
 }
 
-void LabInstrumentBar::fillLimitChoices()
+void LabInstrumentBar::addLimitChoices()
 {
     for (std::int32_t span = guitar::kMinSpan; span <= guitar::kMaxSpan; ++span)
     {
@@ -123,18 +123,18 @@ void LabInstrumentBar::limitsEdited() const
     callbacks_.searchLimitsChanged(maxSpan_.getSelectedId(), maxFingers_.getSelectedId());
 }
 
-void LabInstrumentBar::showTuning(const guitar::Tuning& shown)
+void LabInstrumentBar::showTuning(const guitar::Tuning& tuning)
 {
     editingCustomTuning_ = false;
-    const bool custom = shown.category == guitar::TuningCategory::Custom;
-    const auto found = std::ranges::find(choices_, shown.id, &guitar::Tuning::id);
+    const bool custom = tuning.category == guitar::TuningCategory::Custom;
+    const auto found = std::ranges::find(choices_, tuning.id, &guitar::Tuning::id);
     tuning_.setSelectedId(custom || found == choices_.end() ? kCustomItemId
                                                             : static_cast<std::int32_t>(found - choices_.begin()) + 1,
                           juce::dontSendNotification);
     customTuning_.setVisible(custom);
-    if (custom && !editorMatches(customTuning_, shown))
+    if (custom && !editorMatches(customTuning_, tuning))
     {
-        customTuning_.setText(guitar::formatTuning(shown), juce::dontSendNotification);
+        customTuning_.setText(guitar::formatTuning(tuning), juce::dontSendNotification);
         showCustomTuningError({});
     }
 }

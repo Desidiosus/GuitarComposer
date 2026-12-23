@@ -33,8 +33,8 @@ InsertPoint insertPointForMove(const session::Section& section, std::span<const 
 
 bool insertChord(session::Section& section, std::size_t index, Chord chord, const theory::Meter& songMeter,
                  SegmentSource segmentSource = SegmentSource::NextSlot);
-bool insertNoChord(session::Section& section, std::size_t index, const theory::Meter& songMeter,
-                   SegmentSource segmentSource = SegmentSource::NextSlot);
+bool insertRest(session::Section& section, std::size_t index, const theory::Meter& songMeter,
+                SegmentSource segmentSource = SegmentSource::NextSlot);
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,
                         SegmentSource segmentSource = SegmentSource::NextSlot);

@@ -90,7 +90,7 @@ TEST_CASE("a known shape with another bass note is not used", "[voicing]")
     CHECK(formatShape(*voiced.shape) == "x35555");
 }
 
-TEST_CASE("a chord with no position falls back to block voicing", "[voicing]")
+TEST_CASE("a chord with no playable shape falls back to block voicing", "[voicing]")
 {
     const auto cSharp = chordOf("C#");
     VoicingSetup firstFretOnly;

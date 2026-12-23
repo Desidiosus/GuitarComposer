@@ -17,7 +17,7 @@ namespace
 {
 
 constexpr auto kNoChordsInFile = "This file has no chords to import.";
-constexpr auto kSessionFull = "There's no room for another section.";
+constexpr auto kSessionFull = "The session is full, so no section was added.";
 constexpr auto kSectionFull = "The section is full, so nothing was added.";
 constexpr auto kWhichTrack = "This file has several tracks. Which one has the chords?";
 constexpr auto kImportAction = "Import";
@@ -44,7 +44,7 @@ void MidiImporter::importChosenTrack(const juce::File& file, TrackImport import)
     auto contents = readMidiFile(file);
     if (!contents)
     {
-        callbacks_.problemFound(contents.error());
+        callbacks_.onProblem(contents.error());
         return;
     }
     if (contents->tracks.size() == 1)
@@ -77,7 +77,7 @@ std::optional<ImportedSlots> MidiImporter::slotsToImport(const MidiFileContents&
                                   processor_.displayOptions(), processor_.guitarSetup());
     if (imported.slots.empty())
     {
-        callbacks_.problemFound(kNoChordsInFile);
+        callbacks_.onProblem(kNoChordsInFile);
         return std::nullopt;
     }
     return imported;
@@ -85,10 +85,10 @@ std::optional<ImportedSlots> MidiImporter::slotsToImport(const MidiFileContents&
 
 void MidiImporter::importAsSection(const juce::File& file)
 {
-    callbacks_.importStarted();
+    callbacks_.onImportStart();
     if (session::isFull(*processor_.session()))
     {
-        callbacks_.problemFound(kSessionFull);
+        callbacks_.onProblem(kSessionFull);
         return;
     }
     importChosenTrack(file, [this, file](const MidiFileContents& contents, const TrackChoice track)
@@ -105,15 +105,15 @@ void MidiImporter::addImportedSection(const juce::File& file, const MidiFileCont
     session::Section section{.name = sectionNameFor(file),
                              .meter = sectionMeterFor(imported->meter, processor_.songMeter())};
     progression::insertSlots(section, 0, imported->slots);
-    callbacks_.sectionImported(section, imported->leftOut);
+    callbacks_.onSectionImport(section, imported->leftOut);
 }
 
 void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
 {
-    callbacks_.importStarted();
-    if (callbacks_.freeSlotsInOpenSection() == 0)
+    callbacks_.onImportStart();
+    if (callbacks_.freeSlotsInCurrentSection() == 0)
     {
-        callbacks_.problemFound(kSectionFull);
+        callbacks_.onProblem(kSectionFull);
         return;
     }
     importChosenTrack(file, [this, drop](const MidiFileContents& contents, const TrackChoice track)
@@ -122,12 +122,12 @@ void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
 
 void MidiImporter::insertImported(const RowDrop drop, const MidiFileContents& contents, const TrackChoice track)
 {
-    const auto imported = slotsToImport(contents, track, callbacks_.freeSlotsInOpenSection());
+    const auto imported = slotsToImport(contents, track, callbacks_.freeSlotsInCurrentSection());
     if (!imported)
     {
         return;
     }
-    callbacks_.chordsImported(drop, imported->slots, imported->leftOut);
+    callbacks_.onChordsImport(drop, imported->slots, imported->leftOut);
 }
 
 void MidiImporter::dismissQuestion()

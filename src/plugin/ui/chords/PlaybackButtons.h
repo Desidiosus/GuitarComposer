@@ -15,23 +15,23 @@ class PlaybackButtons final : public juce::Component
   public:
     struct Callbacks
     {
-        std::function<void()> play;
-        std::function<void()> stop;
-        std::function<void(bool)> loopChanged;
+        std::function<void()> onPlay;
+        std::function<void()> onStop;
+        std::function<void(bool)> onLoopChange;
     };
 
     explicit PlaybackButtons(Callbacks callbacks);
 
     void setCanPlay(bool canPlay);
-    void show(bool playing, bool loop);
+    void setPlaybackState(bool playing, bool loop);
     [[nodiscard]] static std::int32_t preferredWidth(std::int32_t height);
 
     void resized() override;
 
   private:
-    void showPlayStop();
+    void updatePlayStop();
     [[nodiscard]] juce::String playStopHint() const;
-    void showLoop();
+    void updateLoop();
 
     Callbacks callbacks_;
     juce::Path loopOffIcon_;

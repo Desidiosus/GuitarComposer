@@ -43,8 +43,9 @@ std::optional<std::string> chordNameAt(const session::Section& section, std::spa
     return slotTexts[slot].label;
 }
 
-std::vector<std::string> chordsComingAlong(const session::Section& section, const progression::SlotRange bars,
-                                           const progression::SlotRange selection, std::span<const SlotText> slotTexts)
+std::vector<std::string> unselectedChordNames(const session::Section& section, const progression::SlotRange bars,
+                                              const progression::SlotRange selection,
+                                              std::span<const SlotText> slotTexts)
 {
     std::vector<std::string> names;
     for (std::size_t slot = bars.first; slot < bars.end(); ++slot)
@@ -57,14 +58,14 @@ std::vector<std::string> chordsComingAlong(const session::Section& section, cons
     return names;
 }
 
-std::string wholeBarsText(const std::vector<std::string>& comingAlong)
+std::string wholeBarsText(const std::vector<std::string>& unselectedNames)
 {
-    if (comingAlong.empty())
+    if (unselectedNames.empty())
     {
         return std::string(kWholeBarsHint) + ".";
     }
-    return std::format("{}, so {} {} too.", kWholeBarsHint, text::listed(comingAlong),
-                       comingAlong.size() == 1 ? "comes" : "come");
+    return std::format("{}, so {} {} too.", kWholeBarsHint, text::listed(unselectedNames),
+                       unselectedNames.size() == 1 ? "comes" : "come");
 }
 
 std::string addHint(const session::Section& section, const theory::Meter& songMeter,
@@ -81,7 +82,7 @@ std::string addHint(const session::Section& section, const theory::Meter& songMe
     {
         return kRepeatHint;
     }
-    return barsText(section, meter, bars) + wholeBarsText(chordsComingAlong(section, bars, selection, slotTexts));
+    return barsText(section, meter, bars) + wholeBarsText(unselectedChordNames(section, bars, selection, slotTexts));
 }
 
 std::string insideRepeatHint(const std::string_view action, const std::string_view beforeOrAfter,

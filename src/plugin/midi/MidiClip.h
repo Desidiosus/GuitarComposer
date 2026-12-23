@@ -16,7 +16,7 @@ constexpr std::int32_t kMidiChannelCount = 16;
 constexpr std::int32_t kClipChannel = 1;
 constexpr juce::uint8 kClipVelocity = 96;
 
-struct ClipSpan
+struct ChordTiming
 {
     double startBeats = 0.0;
     double lengthBeats = 0.0;
@@ -27,8 +27,8 @@ struct MidiClip
     juce::String name;
     std::vector<std::vector<std::int32_t>> chords;
     double beatsPerChord = 2.0;
-    /// One span per chord. Without spans the chords play MidiClip::beatsPerChord apart.
-    std::vector<ClipSpan> spans{};
+    /// One timing per chord. Without timings the chords play MidiClip::beatsPerChord apart.
+    std::vector<ChordTiming> timings{};
     theory::Meter meter{};
     /// The file ends here or at the last note, whichever is later.
     double lengthBeats = 0.0;
@@ -37,7 +37,7 @@ struct MidiClip
 struct TimedChord
 {
     std::vector<std::int32_t> notes;
-    ClipSpan span;
+    ChordTiming timing;
 };
 
 struct TimedMidiEvent

@@ -6,7 +6,7 @@
 namespace guitarcomposer::plugin
 {
 
-TabRowLayout layoutTabRow(const std::span<const float> tabWidths, const float addWidth, const float gap,
+TabRowLayout layoutTabRow(const std::span<const float> tabWidths, const float addTabWidth, const float gap,
                           const float rowWidth)
 {
     TabRowLayout layout;
@@ -18,15 +18,17 @@ TabRowLayout layoutTabRow(const std::span<const float> tabWidths, const float ad
         left += width + gap;
     }
     layout.stripWidth = tabWidths.empty() ? 0.0f : left - gap;
-    const float fittingAddLeft = tabWidths.empty() ? 0.0f : layout.stripWidth + gap;
-    if (fittingAddLeft + addWidth > rowWidth)
+    // The add tab's left edge when it fits right after the last tab.
+    // When it doesn't fit, it sticks to the row's right edge and the tabs scroll.
+    const float afterTabsLeft = tabWidths.empty() ? 0.0f : layout.stripWidth + gap;
+    if (afterTabsLeft + addTabWidth > rowWidth)
     {
-        layout.addLeft = std::max(0.0f, rowWidth - addWidth);
-        layout.viewWidth = std::max(0.0f, layout.addLeft - gap);
+        layout.addTabLeft = std::max(0.0f, rowWidth - addTabWidth);
+        layout.viewWidth = std::max(0.0f, layout.addTabLeft - gap);
     }
     else
     {
-        layout.addLeft = fittingAddLeft;
+        layout.addTabLeft = afterTabsLeft;
         layout.viewWidth = layout.stripWidth;
     }
     return layout;

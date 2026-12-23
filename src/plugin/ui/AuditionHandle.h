@@ -15,7 +15,7 @@ namespace guitarcomposer::plugin
 class AuditionHandle
 {
   public:
-    AuditionHandle(GuitarComposerProcessor& processor, std::function<void()> ended);
+    AuditionHandle(GuitarComposerProcessor& processor, std::function<void()> onEnd);
 
     void play(const MidiClip& clip);
     void stop();
@@ -25,7 +25,7 @@ class AuditionHandle
     void end();
 
     GuitarComposerProcessor& processor_;
-    std::function<void()> ended_;
+    std::function<void()> onEnd_;
     std::optional<AuditionId> id_;
 };
 

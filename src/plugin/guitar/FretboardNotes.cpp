@@ -240,7 +240,7 @@ std::string editHint(const SelectedChord& selected, const FretClick& click, cons
     case FretEdit::Add:
         return selected.midiNotes.empty() ? lead + " to start a chord with it." : lead + " to add it to the chord.";
     case FretEdit::Remove:
-        return lead + " to take it out of the chord.";
+        return lead + " to remove it from the chord.";
     case FretEdit::None:
         break;
     }

@@ -127,7 +127,7 @@ TEST_CASE("the star sits in the card's top right corner", "[card-grid]")
     CHECK(star.y == kCard.y + kInset);
 }
 
-TEST_CASE("a narrow grid shows one column as wide as the grid", "[card-grid]")
+TEST_CASE("a narrow layout has one column as wide as the view", "[card-grid]")
 {
     const auto [items, height] = layoutCardGrid(kNarrowWidth, {kThreeCards}, false, kSizes);
     REQUIRE(items.size() == kThreeCards);

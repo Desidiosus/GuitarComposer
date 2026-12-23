@@ -64,30 +64,30 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
   public:
     struct Callbacks
     {
-        std::function<void(std::size_t slot)> auditioned;
-        std::function<bool(RowDrop drop)> restAdded;
-        std::function<void(std::vector<std::size_t> slots)> deleted;
-        std::function<void(std::vector<std::size_t> slots)> cut;
+        std::function<void(std::size_t slot)> onAudition;
+        std::function<bool(RowDrop drop)> onAddRest;
+        std::function<void(std::vector<std::size_t> slots)> onDelete;
+        std::function<void(std::vector<std::size_t> slots)> onCut;
         std::function<progression::SlotRange(std::optional<std::size_t> after,
                                              std::vector<progression::ChordSlot> slots)>
-            pasted;
-        std::function<void(std::vector<std::size_t> slots, LengthChange change)> lengthsChanged;
-        ChordField::ProblemCheck typed;
+            onPaste;
+        std::function<void(std::vector<std::size_t> slots, LengthChange change)> onLengthsChange;
+        ChordField::ProblemCheck onCommit;
         ChordField::ProblemCheck checked;
-        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> moved;
-        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> copied;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> movedMultiple;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> copiedMultiple;
-        std::function<void()> resizeStarted;
-        std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> resizedTo;
-        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> startMovedTo;
-        std::function<void()> resizeEnded;
-        std::function<void(std::optional<std::size_t> slot)> selected;
-        std::function<void()> selectionChanged;
-        std::function<bool()> repeatEnabled;
-        std::function<void()> repeatPressed;
-        std::function<void(RowDrop drop)> chipDropped;
-        std::function<void(const juce::File& file, RowDrop drop)> fileDropped;
+        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> onMove;
+        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> onCopy;
+        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onMoveMultiple;
+        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onCopyMultiple;
+        std::function<void()> onResizeStart;
+        std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> onResize;
+        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> onStartMove;
+        std::function<void()> onResizeEnd;
+        std::function<void(std::optional<std::size_t> slot)> onSelect;
+        std::function<void()> onSelectionChange;
+        std::function<bool()> isRepeatEnabled;
+        std::function<void()> onRepeatClick;
+        std::function<void(RowDrop drop)> onChipDrop;
+        std::function<void(const juce::File& file, RowDrop drop)> onFileDrop;
         RepeatCount::Callbacks repeatCount;
     };
 
@@ -97,10 +97,10 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setModel(ChordRowModel model);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
-    void selectAndShow(std::size_t slot);
+    void selectAndScrollTo(std::size_t slot);
     bool openRepeatCount();
-    void showPlayhead(std::optional<double> writtenBeats);
-    void showPlaying(bool playing);
+    void setPlayhead(std::optional<double> writtenBeats);
+    void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
     [[nodiscard]] const ChordRowModel& model() const { return model_; }
     [[nodiscard]] std::int32_t preferredHeight() const;
@@ -237,8 +237,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void selectAddedRest(RowDrop drop);
-    void scrollToShow(juce::Rectangle<float> area) const;
-    void scrollToShowBlock(std::size_t slot) const;
+    void scrollIntoView(juce::Rectangle<float> area) const;
+    void scrollBlockIntoView(std::size_t slot) const;
     void showBlockMenu();
     void addCommandGroup(juce::PopupMenu& menu, std::initializer_list<ChordRowCommand> commands) const;
     [[nodiscard]] const char* commandLabel(ChordRowCommand command) const;
@@ -259,7 +259,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] bool canType(std::size_t index) const;
     [[nodiscard]] juce::Rectangle<float> typedBlockBounds(std::size_t index) const;
     [[nodiscard]] juce::Rectangle<float> typingBounds(std::size_t index) const;
-    [[nodiscard]] ChordField::Placement fieldPlacement(std::size_t index) const;
+    [[nodiscard]] ChordField::Geometry fieldGeometry(std::size_t index) const;
     void openField(std::size_t index);
     void typeNext(std::size_t index);
     [[nodiscard]] std::span<const std::size_t> erasedByDrop() const;

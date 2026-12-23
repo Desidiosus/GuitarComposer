@@ -39,7 +39,7 @@ enum class SectionId : std::uint64_t
 {
 };
 
-/// Random, so it can't clash with an id from a saved session. Never SectionId{}, which means no section.
+/// Random, so it can't conflict with an id from a saved session. Never SectionId{}, which means no section.
 [[nodiscard]] SectionId newSectionId();
 
 struct Section

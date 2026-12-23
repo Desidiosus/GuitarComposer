@@ -25,7 +25,7 @@ bool playsBefore(const TimedMidiEvent& a, const TimedMidiEvent& b)
 AuditionSnapshot makeAuditionSnapshot(const MidiClip& clip)
 {
     const auto chords = timedChords(clip);
-    const auto starts = chords | std::views::transform([](const TimedChord& chord) { return chord.span.startBeats; });
+    const auto starts = chords | std::views::transform([](const TimedChord& chord) { return chord.timing.startBeats; });
     const double firstStart = chords.empty() ? 0.0 : std::ranges::min(starts);
     AuditionSnapshot snapshot{.events = noteEvents(chords)};
     for (auto& event : snapshot.events)

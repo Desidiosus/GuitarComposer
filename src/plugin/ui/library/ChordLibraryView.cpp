@@ -35,8 +35,8 @@ const guitar::CommonShapeList* commonShapesFor(const guitar::Tuning& tuning)
 
 ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     : processor_(processor), filters_([this](const guitar::LibraryFilter& filter) { filterChanged(filter); }),
-      grid_({.play = [this](const guitar::LibraryCard& card) { play(card); },
-             .toggleKnown = [this](const guitar::LibraryCard& card) { toggleKnown(card); }})
+      grid_({.onPlay = [this](const guitar::LibraryCard& card) { play(card); },
+             .onToggleKnown = [this](const guitar::LibraryCard& card) { toggleKnown(card); }})
 {
     addAndMakeVisible(filters_);
     viewport_.setViewedComponent(&grid_, false);

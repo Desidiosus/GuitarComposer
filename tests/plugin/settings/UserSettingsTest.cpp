@@ -123,7 +123,7 @@ TEST_CASE("chord names always use unicode slash bass c4 and slash degrees", "[us
     const auto display = displayOptionsOf({.symbolStyle = theory::SymbolStyle::Jazz});
     CHECK(display.symbolStyle == theory::SymbolStyle::Jazz);
     CHECK(display.accidentals == theory::Accidentals::Unicode);
-    CHECK(display.showSlashBass);
+    CHECK(display.displaySlashBass);
     CHECK(display.octaves == theory::OctaveConvention::MiddleC4);
     CHECK(display.inversionStyle == theory::InversionStyle::SlashDegree);
 }

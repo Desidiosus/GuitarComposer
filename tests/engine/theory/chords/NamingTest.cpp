@@ -56,7 +56,7 @@ TEST_CASE("dictionary chords are named from their notes", "[naming]")
     CHECK(named({57, 60, 64, 67}).text == "Am7");
     CHECK(named({60, 64, 67}).rule == NameRule::Dictionary);
 
-    constexpr DisplayOptions kNoSlash{.showSlashBass = false};
+    constexpr DisplayOptions kNoSlash{.displaySlashBass = false};
     CHECK(named({64, 67, 72}, kNoSlash).text == "C");
 }
 

@@ -53,7 +53,7 @@ juce::Path plusOrMinusPath(const FretEdit edit, const juce::Rectangle<float> are
 
 } // namespace
 
-juce::MouseCursor drawEditCursor(const FretEdit edit, const std::int32_t size)
+juce::MouseCursor makeEditCursor(const FretEdit edit, const std::int32_t size)
 {
     static const auto kPencil = iconPath(BinaryData::edit_svg, BinaryData::edit_svgSize);
     const auto pixels = std::clamp(size, 1, kLargestCursor);

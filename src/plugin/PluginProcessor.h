@@ -88,7 +88,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     /// Saved with the project, so the current section survives closing the window. Switching tabs is not an undo step.
     session::SectionId currentSectionId() const;
-    void setOpenSection(session::SectionId id);
+    void setCurrentSection(session::SectionId id);
     /// Saved with the project. Switching chord types is not an undo step.
     ScaleChordType scaleChordType() const;
     void setScaleChordType(ScaleChordType chordType);
@@ -149,7 +149,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     HostTransport readHostPosition();
     HostTransport readDawPosition();
     [[nodiscard]] double dawTempo() const;
-    void publishOpenSection();
+    void publishCurrentSection();
     void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     juce::AudioProcessorEditor* createEditor() override;
 

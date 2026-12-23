@@ -44,8 +44,8 @@ void ShapedNumeral::paint(juce::Graphics& g, const juce::Rectangle<float> area,
         g.drawText(text_, area, justification, true);
         return;
     }
-    const auto placed = justification.appliedToRectangle(juce::Rectangle(width_, font_.getHeight()), area);
-    glyphs_.draw(g, juce::AffineTransform::translation(placed.getPosition()));
+    const auto textArea = justification.appliedToRectangle(juce::Rectangle(width_, font_.getHeight()), area);
+    glyphs_.draw(g, juce::AffineTransform::translation(textArea.getPosition()));
 }
 
 } // namespace guitarcomposer::plugin

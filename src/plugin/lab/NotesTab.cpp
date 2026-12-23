@@ -93,12 +93,12 @@ void NotesTab::update()
     }
     midiNotes_ = *std::move(notes);
 
-    juce::StringArray shown;
+    juce::StringArray midiTexts;
     for (const std::int32_t midi : playableNotes(midiNotes_))
     {
-        shown.add(juce::String(midi));
+        midiTexts.add(juce::String(midi));
     }
-    result_.setText("MIDI: " + shown.joinIntoString(" "), juce::dontSendNotification);
+    result_.setText("MIDI: " + midiTexts.joinIntoString(" "), juce::dontSendNotification);
 }
 
 std::optional<MidiClip> NotesTab::currentClip() const

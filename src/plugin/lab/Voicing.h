@@ -12,17 +12,17 @@
 namespace guitarcomposer::plugin
 {
 
-inline constexpr auto kNoPosition = "No guitar shape, played as a block chord";
+inline constexpr auto kNoShape = "No guitar shape, played as a block chord";
 
-inline std::string noPositionLine(const std::string_view indent, const std::vector<std::string>& names,
-                                  const std::vector<std::size_t>& unplaced)
+inline std::string noShapeLine(const std::string_view indent, const std::vector<std::string>& names,
+                               const std::vector<std::size_t>& unvoiced)
 {
-    if (unplaced.empty())
+    if (unvoiced.empty())
     {
         return {};
     }
-    std::string line = std::string(indent) + kNoPosition + ":";
-    for (const auto index : unplaced)
+    std::string line = std::string(indent) + kNoShape + ":";
+    for (const auto index : unvoiced)
     {
         line += " " + names[index];
     }

@@ -153,9 +153,9 @@ void ChordRow::itemDropped(const SourceDetails& details)
 {
     const auto drop = replaceOrInsertDropAt(layout_, model_.section, static_cast<float>(details.localPosition.x));
     setHover({});
-    if (callbacks_.chipDropped)
+    if (callbacks_.onChipDrop)
     {
-        callbacks_.chipDropped(drop);
+        callbacks_.onChipDrop(drop);
     }
     // The keys should act on the dropped chord.
     grabKeyboardFocus();
@@ -186,9 +186,9 @@ void ChordRow::filesDropped(const juce::StringArray& files, const std::int32_t x
 {
     const auto drop = insertDropAt(layout_, static_cast<float>(x));
     setHover({});
-    if (const auto midi = firstMidiFile(files); midi && callbacks_.fileDropped)
+    if (const auto midi = firstMidiFile(files); midi && callbacks_.onFileDrop)
     {
-        callbacks_.fileDropped(*midi, drop);
+        callbacks_.onFileDrop(*midi, drop);
     }
     grabKeyboardFocus();
 }

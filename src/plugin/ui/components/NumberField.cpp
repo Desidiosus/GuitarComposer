@@ -13,10 +13,10 @@ NumberField::NumberField(const std::int32_t largestNumber) : maxDigits_(juce::St
     setKeyboardType(juce::TextInputTarget::numericKeyboard);
     setEditable(true, false, false);
     setMouseCursor(juce::MouseCursor::IBeamCursor);
-    showNumber(number_);
+    setNumber(number_);
 }
 
-void NumberField::showNumber(const std::int32_t number)
+void NumberField::setNumber(const std::int32_t number)
 {
     number_ = number;
     setText(juce::String(number), juce::dontSendNotification);
@@ -67,10 +67,10 @@ void NumberField::editorShown(juce::TextEditor* textEditor)
 void NumberField::textWasEdited()
 {
     const auto typed = getText();
-    showNumber(number_);
-    if (typed.isNotEmpty() && onNumberTyped)
+    setNumber(number_);
+    if (typed.isNotEmpty() && onNumberChange)
     {
-        onNumberTyped(typed.getIntValue());
+        onNumberChange(typed.getIntValue());
     }
 }
 

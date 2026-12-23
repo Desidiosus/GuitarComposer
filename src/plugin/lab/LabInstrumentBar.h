@@ -32,8 +32,8 @@ class LabInstrumentBar final : public juce::Component
     static constexpr std::int32_t kHeight = 26;
 
   private:
-    void showTuning(const guitar::Tuning& shown);
-    void fillLimitChoices();
+    void showTuning(const guitar::Tuning& tuning);
+    void addLimitChoices();
     void showLimits(const guitar::Profile& profile);
     void limitsEdited() const;
     void tuningChosen();
