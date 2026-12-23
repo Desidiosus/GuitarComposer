@@ -247,7 +247,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectRange(std::size_t first, std::size_t count);
     void changeSelection(const std::function<void(ChordSelection&)>& change);
     bool selectWithModifiers(const juce::MouseEvent& event);
-    void pressBlock(std::size_t slot);
+    void pressBlock(std::size_t slot, float mouseDownX);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void selectAddedRest(RowDrop drop);

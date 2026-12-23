@@ -566,7 +566,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         callbacks_.onResizeStart();
         return;
     case RowHitKind::Block:
-        pressBlock(index);
+        pressBlock(index, event.position.x);
         return;
     case RowHitKind::Sign:
         if (!playing_)
@@ -596,11 +596,13 @@ bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
     return true;
 }
 
-void ChordRow::pressBlock(const std::size_t slot)
+void ChordRow::pressBlock(const std::size_t slot, const float mouseDownX)
 {
     const bool dragsSelection = selection_.isInMultiSelection(slot);
-    drag_ = {
-        .kind = DragKind::Pressed, .slot = slot, .dragged = dragsSelection ? selection_.indices() : std::vector{slot}};
+    drag_ = {.kind = DragKind::Pressed,
+             .slot = slot,
+             .mouseDownX = mouseDownX,
+             .dragged = dragsSelection ? selection_.indices() : std::vector{slot}};
     beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
     if (!dragsSelection)
     {
@@ -680,7 +682,7 @@ std::span<const std::size_t> ChordRow::erasedByDrop() const
 void ChordRow::dragMove(const juce::MouseEvent& event)
 {
     const auto position = event.position;
-    drag_.dragOffsetX = position.x - event.mouseDownPosition.x;
+    drag_.dragOffsetX = position.x - drag_.mouseDownX;
     updateDrop(position.x, event.mods.isAltDown());
     autoScrollAt(position);
     repaint();
