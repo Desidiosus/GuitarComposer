@@ -377,7 +377,6 @@ TEST_CASE("a moved start leaves both chords at least one grid step", "[slots]")
 
 TEST_CASE("a moved start keeps the earlier chord at most 256 beats long", "[slots]")
 {
-    constexpr double kTwoBars = 2 * kCommonTimeBarBeats;
     Section section{.slots = {slot("Em", kMaxSlotBeats - kCommonTimeBarBeats), slot("G", kTwoBars)}};
 
     moveSlotStart(section, 1, kMaxSlotBeats + kTwoBars, kQuarterNote);
@@ -1043,14 +1042,6 @@ TEST_CASE("chords copied to a repeat's end sign take the segment they are given"
     CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
     CHECK(after.repeat == repeat);
 }
-
-namespace
-{
-
-constexpr double kTwoBars = 2 * kCommonTimeBarBeats;
-const theory::Meter kTwoFour{.changes = {{.numerator = 2}}};
-
-} // namespace
 
 TEST_CASE("a section of 64 one-bar chords is full", "[slots]")
 {

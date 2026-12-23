@@ -18,7 +18,6 @@ namespace
 {
 
 constexpr double kQuarterGrid = 1.0;
-constexpr double kTwoBars = 2 * testdata::kCommonTimeBarBeats;
 
 void addBlock(MidiTrack& track, const double start, const double length,
               const std::initializer_list<std::int32_t> notes)
@@ -148,8 +147,8 @@ TEST_CASE("imported chords past the bars left are counted as left out", "[midiim
     MidiTrack track = cThenG();
     addBlock(track, 12.0, 4.0, {45, 52, 57, 60, 64});
 
-    const auto imported = importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, kTwoBars, shippedCatalogue(),
-                                        {}, guitar::VoicingSetup{});
+    const auto imported = importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, testdata::kTwoBars,
+                                        shippedCatalogue(), {}, guitar::VoicingSetup{});
 
     CHECK(imported.slots.size() == 2);
     CHECK(imported.leftOut == 2);
