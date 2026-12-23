@@ -320,7 +320,7 @@ void ChordRow::paintResizeLabel(juce::Graphics& g) const
     }
     const auto& section = model_.section;
     const auto text = textOf(lengthLabel(section.slots[drag_.slot].lengthBeats,
-                                         progression::barLengthBeatsAt(section, drag_.slot, model_.songMeter)));
+                                         progression::barLengthInBeatsAt(section, drag_.slot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);

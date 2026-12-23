@@ -175,7 +175,7 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
     layout.sectionEnd = xAt(layout, startBeats);
 
     const float barAtEnd =
-        xOf(progression::barLengthBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
+        xOf(progression::barLengthInBeatsAt(section, section.slots.size(), songMeter), widths.beatWidth);
     if (progression::canInsertBar(section, section.slots.size(), songMeter))
     {
         layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};

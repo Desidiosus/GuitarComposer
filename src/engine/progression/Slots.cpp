@@ -207,7 +207,7 @@ std::size_t indexAfterRemoving(const session::Section& section, const std::size_
     return indexAfterErasing(index, std::array{from});
 }
 
-double barLengthBeatsAt(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
+double barLengthInBeatsAt(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
 {
     const auto meter = session::sectionMeter(section, songMeter);
     return theory::barLengthBeats(theory::signatureAt(meter, section.startBeatsOf(index)));
@@ -266,7 +266,7 @@ namespace
 double insertedBarLengthInBeats(const session::Section& section, const std::size_t index,
                                 const theory::Meter& songMeter)
 {
-    return std::min(barLengthBeatsAt(section, index, songMeter), kMaxSlotBeats);
+    return std::min(barLengthInBeatsAt(section, index, songMeter), kMaxSlotBeats);
 }
 
 } // namespace

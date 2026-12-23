@@ -42,7 +42,7 @@ void forEachPlayedRange(const session::Section& section, const theory::Meter& so
         return;
     }
     const auto& repeat = *section.repeat;
-    const double restBeats = barLengthBeatsAt(section, repeat.bodyEnd(), songMeter);
+    const double restBeats = barLengthInBeatsAt(section, repeat.bodyEnd(), songMeter);
     play(0, repeat.startSlot, 1);
     for (std::int32_t pass = 1; pass <= repeat.passCount; ++pass)
     {

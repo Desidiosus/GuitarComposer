@@ -14,7 +14,7 @@ namespace guitarcomposer::progression
 {
 
 /// \p songMeter counts from the section's start.
-double barLengthBeatsAt(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
+double barLengthInBeatsAt(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
 bool isValidSlotLength(double lengthBeats);
 /// \p songMeter counts from the section's start.
 double maxLengthInBeats(const session::Section& section, const theory::Meter& songMeter);
