@@ -471,14 +471,14 @@ bool canMultiplySlotLengths(const session::Section& section, const std::span<con
                             const double factor, const double shortestBeats, const theory::Meter& songMeter)
 {
     const auto slots = slotsAt(section, indices);
-    return std::ranges::all_of(slots,
-                               [&](const ChordSlot& slot)
-                               {
-                                   const double newLength = slot.lengthBeats * factor;
-                                   return isValidSlotLength(newLength) &&
-                                          (newLength > shortestBeats || math::almostEqual(newLength, shortestBeats));
-                               }) &&
-           canLengthenBy(section, lengthOfInBeats(slots) * (factor - 1.0), songMeter);
+    const auto staysValid = [&](const ChordSlot& slot)
+    {
+        const double newLength = slot.lengthBeats * factor;
+        return isValidSlotLength(newLength) &&
+               (newLength > shortestBeats || math::almostEqual(newLength, shortestBeats));
+    };
+    const double addedBeats = lengthOfInBeats(slots) * (factor - 1.0);
+    return std::ranges::all_of(slots, staysValid) && canLengthenBy(section, addedBeats, songMeter);
 }
 
 void multiplySlotLengths(session::Section& section, const std::span<const std::size_t> indices, const double factor)
