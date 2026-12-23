@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ChordPlacement.h"
 
+#include "ChordRowLayoutHelpers.h"
 #include "SessionTestData.h"
 #include "engine/progression/Repeat.h"
 
@@ -23,17 +24,7 @@ constexpr std::array<std::size_t, 1> kSecondChord{1};
 constexpr double kHalfBar = kCommonTimeBarBeats / 2;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
-constexpr float kBeatWidth = 36.0f;
-constexpr float kSignWidth = 24.0f;
-constexpr float kVisible = 1200.0f;
-constexpr double kEighth = 0.5;
-constexpr float kNearEdge = 6.0f;
 const guitarcomposer::theory::Meter kThreeFour{.changes = {{.startBeats = 0.0, .numerator = 3, .denominator = 4}}};
-
-ChordRowLayout layoutOf(const Section& section)
-{
-    return layoutChordRow(section, kCommonTime, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
-}
 
 Section repeatedHalfBars()
 {

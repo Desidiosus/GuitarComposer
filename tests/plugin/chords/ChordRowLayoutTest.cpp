@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ChordRowLayout.h"
 
+#include "ChordRowLayoutHelpers.h"
 #include "SessionTestData.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -20,15 +21,10 @@ using Catch::Matchers::WithinAbs;
 namespace
 {
 
-constexpr float kBeatWidth = 36.0f;
 constexpr float kBarWidth = 144.0f;
-constexpr float kSignWidth = 24.0f;
-constexpr float kVisible = 1200.0f;
-constexpr double kEighth = 0.5;
 constexpr double kQuarter = 1.0;
 constexpr double kSixteenth = 0.25;
 constexpr float kHitDistance = 6.0f;
-constexpr float kNearEdge = 6.0f;
 constexpr float kLabelWidth = 90.0f;
 constexpr float kCountWidth = 30.0f;
 constexpr float kGlyphWidth = 18.0f;
@@ -39,11 +35,6 @@ constexpr float kTolerance = 0.001f;
 constexpr std::size_t kLongSection = 16;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
-
-ChordRowLayout layoutOf(const Section& section, const double grid = kEighth)
-{
-    return layoutChordRow(section, kCommonTime, grid, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
-}
 
 ChordRowLayout signMoveLayout(const Section& section, const SignPosition target)
 {
