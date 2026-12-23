@@ -164,6 +164,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         /// Counted before the dragged chords are removed
         std::optional<RowDrop> insertUnderPointer{};
         bool copying = false;
+        bool rejected = false;
         std::optional<std::int64_t> snappedStep{};
         std::optional<DropPreview> preview{};
         std::optional<SignDrag> sign{};

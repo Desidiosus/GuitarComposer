@@ -279,8 +279,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
     {
         return;
     }
-    const bool rejected = isMoveRejected();
-    if (!rejected && !replacedSlot())
+    if (!drag_.rejected && !replacedSlot())
     {
         for (std::size_t position = 0; position < drag_.dragged.size(); ++position)
         {
@@ -291,7 +290,7 @@ void ChordRow::paintMove(juce::Graphics& g) const
         }
     }
     paintDragged(g);
-    if (rejected)
+    if (drag_.rejected)
     {
         paintRejectedInsert(g, insertLine(*drag_.drop).centre);
     }
@@ -644,7 +643,7 @@ std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
     {
         return insertButtonBoundsAt(insertLine(*insertDrop).centre);
     }
-    if (isMoveRejected())
+    if (drag_.rejected)
     {
         return insertButtonBoundsAt(insertLine(*drag_.drop).centre);
     }

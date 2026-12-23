@@ -756,6 +756,7 @@ void ChordRow::cancelDrag()
 
 void ChordRow::updatePreview()
 {
+    drag_.rejected = isMoveRejected();
     drag_.preview.reset();
     if (const auto* signDrag = currentSignDrag())
     {
