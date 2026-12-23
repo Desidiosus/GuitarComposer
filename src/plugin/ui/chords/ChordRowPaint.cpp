@@ -368,13 +368,17 @@ InsertLine ChordRow::insertLine(const RowDrop drop) const
 void ChordRow::paintRepeatSigns(juce::Graphics& g, const juce::Rectangle<float> lane) const
 {
     const auto& layout = paintedLayout();
+    if (!layout.repeatSigns)
+    {
+        return;
+    }
     const auto pixels = pixelGridOf(g, *this);
     const auto sizes = signSizesOf(*this);
     const auto signLineArea =
         juce::Rectangle<float>::leftTopRightBottom(lane.getX(), pixels.y(lane.getY() + sizes.lineInset),
                                                    lane.getRight(), pixels.y(lane.getBottom() - sizes.lineInset));
     g.setColour(paletteOf(*this).text);
-    for (const auto& sign : layout.signs)
+    for (const auto& sign : layout.repeatSigns->both())
     {
         const auto left = sign.left + signGlyphInset(layout, sizes.glyphWidth()) + signOffsetX(sign);
         const auto parts = signPartsOf(sign.kind, left, sizes);

@@ -31,19 +31,18 @@ std::optional<RowSpan> ChordRow::repeatCountSpanIn(const ChordRowLayout& layout)
                            kRulerTextInset - kRepeatCountBarNumberGap);
 }
 
-bool ChordRow::isEndSign(const std::size_t signPosition) const
+bool ChordRow::isEndSign(const std::size_t slotIndex) const
 {
-    return endSignPosition(layout_) == signPosition;
+    return layout_.repeatSigns && layout_.repeatSigns->end.index == slotIndex;
 }
 
 bool ChordRow::openRepeatCount()
 {
-    const auto end = endSignPosition(layout_);
-    if (playing_ || !end)
+    if (playing_ || !layout_.repeatSigns)
     {
         return false;
     }
-    const auto endSign = laneArea().withX(layout_.signs[*end].left).withWidth(layout_.signWidth);
+    const auto endSign = laneArea().withX(layout_.repeatSigns->end.left).withWidth(layout_.signWidth);
     scrollIntoView(endSign);
     repeatCount_.openPopup(*this, endSign.toNearestInt());
     layOutRepeatCount();

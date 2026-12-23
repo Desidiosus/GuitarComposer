@@ -684,11 +684,9 @@ TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layou
 {
     const auto layout = middleBarsRepeated();
 
-    REQUIRE(layout.signs.size() == 2);
-    CHECK(layout.signs[0].kind == SignKind::RepeatStart);
-    CHECK_THAT(layout.signs[0].left, WithinAbs(kBarWidth, kTolerance));
-    CHECK(layout.signs[1].kind == SignKind::RepeatEnd);
-    CHECK_THAT(layout.signs[1].left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
+    REQUIRE(layout.repeatSigns);
+    CHECK_THAT(layout.repeatSigns->start.left, WithinAbs(kBarWidth, kTolerance));
+    CHECK_THAT(layout.repeatSigns->end.left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
 }
 
 TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")
@@ -717,13 +715,13 @@ TEST_CASE("a section without a repeat has no repeat count", "[chord-row-layout]"
 TEST_CASE("the mouse on a repeat sign hits the sign before a chord's edge", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const float endLeft = layout.signs.back().left;
+    const float endLeft = layout.repeatSigns->end.left;
     const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
 
     CHECK(hitAt(layout, endLeft + 1.0f, RowArea::Lane, 2, hitDistances) ==
+          RowHit{.kind = RowHitKind::Sign, .index = 3});
+    CHECK(hitAt(layout, layout.repeatSigns->start.left + kSignWidth / 2, RowArea::Lane, std::nullopt, hitDistances) ==
           RowHit{.kind = RowHitKind::Sign, .index = 1});
-    CHECK(hitAt(layout, layout.signs.front().left + kSignWidth / 2, RowArea::Lane, std::nullopt, hitDistances) ==
-          RowHit{.kind = RowHitKind::Sign, .index = 0});
 }
 
 TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-layout]")
@@ -785,7 +783,7 @@ TEST_CASE("a drop on a start sign's area goes before the repeat", "[chord-row-la
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.signs.front().left;
+    const float signLeft = layout.repeatSigns->start.left;
     const RowDrop before{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot};
 
     CHECK(replaceOrInsertDropAt(layout, section, signLeft + kSignWidth * 0.25f) == before);
@@ -796,7 +794,7 @@ TEST_CASE("a drop on an end sign's area goes after the repeat", "[chord-row-layo
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.signs.back().left;
+    const float signLeft = layout.repeatSigns->end.left;
     const RowDrop after{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::NextSlot};
 
     CHECK(replaceOrInsertDropAt(layout, section, signLeft + kSignWidth * 0.25f) == after);
@@ -850,7 +848,7 @@ TEST_CASE("a drop at the section's end goes inside or after a repeat there", "[c
 TEST_CASE("the left half of the end sign adds inside the repeat", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.back();
+    const auto& sign = layout.repeatSigns->end;
 
     CHECK(gapAt(layout, sign.left + kSignWidth / 4, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
     CHECK(gapAt(layout, sign.left - kHitDistance, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
@@ -859,7 +857,7 @@ TEST_CASE("the left half of the end sign adds inside the repeat", "[chord-row-la
 TEST_CASE("the right half of the end sign adds after the repeat", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.back();
+    const auto& sign = layout.repeatSigns->end;
 
     CHECK(gapAt(layout, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(3));
     CHECK(gapAt(layout, sign.left + kSignWidth + kHitDistance, kHitDistance) == insertAt(3));
@@ -868,7 +866,7 @@ TEST_CASE("the right half of the end sign adds after the repeat", "[chord-row-la
 TEST_CASE("the halves of the start sign add before and inside the repeat", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.front();
+    const auto& sign = layout.repeatSigns->start;
 
     CHECK(gapAt(layout, sign.left + kSignWidth / 4, kHitDistance) == insertAt(1, SegmentSource::PreviousSlot));
     CHECK(gapAt(layout, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(1));
@@ -879,14 +877,14 @@ TEST_CASE("a repeat around the first chord offers both sides of its signs", "[ch
     const auto layout = layoutOf(withRepeat(Section{.slots = {slot("C", kCommonTimeBarBeats)}}, {.bodySlotCount = 1}));
 
     CHECK(gapAt(layout, kSignWidth / 4, kHitDistance) == insertAt(0, SegmentSource::PreviousSlot));
-    CHECK(gapAt(layout, layout.signs.back().left + kSignWidth / 4, kHitDistance) ==
+    CHECK(gapAt(layout, layout.repeatSigns->end.left + kSignWidth / 4, kHitDistance) ==
           insertAt(1, SegmentSource::PreviousSlot));
 }
 
 TEST_CASE("the insert line stands on the side of the sign a drop goes on", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.front();
+    const auto& sign = layout.repeatSigns->start;
 
     CHECK(lineAt(layout, insertAt(1, SegmentSource::PreviousSlot)).centre < glyphLeft(sign));
     CHECK(lineAt(layout, insertAt(1)).centre > glyphRight(sign));
@@ -895,8 +893,8 @@ TEST_CASE("the insert line stands on the side of the sign a drop goes on", "[cho
 TEST_CASE("the insert line for a sign area drop stands outside the sign", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& start = layout.signs.front();
-    const auto& end = layout.signs.back();
+    const auto& start = layout.repeatSigns->start;
+    const auto& end = layout.repeatSigns->end;
 
     CHECK(lineAt(layout, insertDropAt(layout, start.left + kSignWidth / 2)).centre < glyphLeft(start));
     CHECK(lineAt(layout, insertDropAt(layout, end.left + kSignWidth / 2)).centre > glyphRight(end));
@@ -917,7 +915,7 @@ TEST_CASE("the insert line between two chords has equal gaps to both", "[chord-r
 TEST_CASE("the insert line inside the end sign keeps equal gaps", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.back();
+    const auto& sign = layout.repeatSigns->end;
     const auto line = lineAt(layout, insertAt(3, SegmentSource::PreviousSlot));
     const auto gaps = gapsAround(line, sign.left - kInset, glyphLeft(sign));
 
@@ -928,7 +926,7 @@ TEST_CASE("the insert line inside the end sign keeps equal gaps", "[chord-row-la
 TEST_CASE("the insert line after the end sign keeps equal gaps", "[chord-row-layout]")
 {
     const auto layout = middleBarsRepeated();
-    const auto& sign = layout.signs.back();
+    const auto& sign = layout.repeatSigns->end;
     const auto line = lineAt(layout, insertAt(3));
     const auto gaps = gapsAround(line, glyphRight(sign), sign.left + kSignWidth + kInset);
 
@@ -950,7 +948,7 @@ TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[ch
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.signs.back().left;
+    const float signLeft = layout.repeatSigns->end.left;
 
     CHECK(draggedSlotDropAt(layout, section, 2, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::NextSlot});
@@ -961,7 +959,7 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.signs.front().left;
+    const float signLeft = layout.repeatSigns->start.left;
 
     CHECK(draggedSlotDropAt(layout, section, 1, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});

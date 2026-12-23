@@ -4,6 +4,7 @@
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -45,12 +46,19 @@ struct RowSign
     std::size_t index = 0;
 };
 
+struct RepeatSigns
+{
+    RowSign start;
+    RowSign end;
+
+    [[nodiscard]] std::array<RowSign, 2> both() const { return {start, end}; }
+};
+
 struct ChordRowLayout
 {
     float beatWidth = 0.0f;
     float signWidth = 0.0f;
-    /// In beat order
-    std::vector<RowSign> signs;
+    std::optional<RepeatSigns> repeatSigns;
     std::vector<RowSpan> blocks;
     std::optional<RowSpan> addBlockButton;
     float sectionEnd = 0.0f;
@@ -73,7 +81,7 @@ enum class RowHitKind : std::uint8_t
 struct RowHit
 {
     RowHitKind kind = RowHitKind::None;
-    /// For RowHitKind::Sign, the position in ChordRowLayout::signs
+    /// For RowHitKind::Sign, the sign's RowSign::index
     std::size_t index = 0;
 
     bool operator==(const RowHit&) const = default;
@@ -149,8 +157,6 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 /// Near a repeat sign the half of it under \p x picks the side of the sign.
 std::optional<RowDrop> gapAt(const ChordRowLayout& layout, float x, float hitDistance);
 std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
-/// The end sign's position in ChordRowLayout::signs.
-std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout);
 /// The count ends at most \p maxRightOffset past the end sign's area, so a wide count grows to the left.
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth, float maxRightOffset);
 /// A drop on a sign's area goes outside the repeat.

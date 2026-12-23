@@ -284,7 +284,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> repeatCountBounds() const;
     [[nodiscard]] std::optional<RowSpan> repeatCountSpanIn(const ChordRowLayout& layout) const;
-    [[nodiscard]] bool isEndSign(std::size_t signPosition) const;
+    [[nodiscard]] bool isEndSign(std::size_t slotIndex) const;
     void layOutRepeatCount();
 
     void paintLane(juce::Graphics& g) const;

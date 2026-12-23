@@ -10,6 +10,7 @@
 #include <cmath>
 #include <limits>
 #include <ranges>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -26,15 +27,19 @@ float xOf(const double beats, const float beatWidth)
     return static_cast<float>(beats) * beatWidth;
 }
 
-std::vector<RowSign> repeatSigns(const session::Section& section)
+std::optional<RepeatSigns> repeatSignsOf(const session::Section& section)
 {
     if (!section.repeat)
     {
-        return {};
+        return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    return {{.kind = SignKind::RepeatStart, .beats = section.startBeatsOf(repeat.startSlot), .index = repeat.startSlot},
-            {.kind = SignKind::RepeatEnd, .beats = section.startBeatsOf(repeat.bodyEnd()), .index = repeat.bodyEnd()}};
+    return RepeatSigns{.start = {.kind = SignKind::RepeatStart,
+                                 .beats = section.startBeatsOf(repeat.startSlot),
+                                 .index = repeat.startSlot},
+                       .end = {.kind = SignKind::RepeatEnd,
+                               .beats = section.startBeatsOf(repeat.bodyEnd()),
+                               .index = repeat.bodyEnd()}};
 }
 
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,
@@ -93,6 +98,16 @@ bool isReplaceDropAt(const ChordRowLayout& layout, const session::Section& secti
     return progression::isRestAt(section, slot) || isInReplaceZone(layout, layout.blocks[slot], x);
 }
 
+std::vector<RowSign> signsTakingSpace(const ChordRowLayout& layout)
+{
+    std::vector<RowSign> signs;
+    if (layout.repeatSigns)
+    {
+        signs = {layout.repeatSigns->start, layout.repeatSigns->end};
+    }
+    return signs;
+}
+
 bool isInSignArea(const ChordRowLayout& layout, const RowSign& sign, const float x, const float margin = 0.0f)
 {
     return x >= sign.left - margin && x < sign.left + layout.signWidth + margin;
@@ -104,21 +119,21 @@ progression::SegmentSource outsideSegmentSource(const RowSign& sign)
                                               : progression::SegmentSource::NextSlot;
 }
 
-std::optional<std::size_t> signPositionAt(const ChordRowLayout& layout, const float x, const float margin = 0.0f)
+template <typename Matches> std::optional<RowSign> findRepeatSign(const ChordRowLayout& layout, const Matches& matches)
 {
-    const auto found = std::ranges::find_if(layout.signs, [&layout, x, margin](const RowSign& sign)
-                                            { return isInSignArea(layout, sign, x, margin); });
-    if (found == layout.signs.end())
+    if (!layout.repeatSigns)
     {
         return std::nullopt;
     }
-    return static_cast<std::size_t>(found - layout.signs.begin());
+    const auto signs = layout.repeatSigns->both();
+    const auto found = std::ranges::find_if(signs, matches);
+    return found == signs.end() ? std::nullopt : std::optional(*found);
 }
 
 std::optional<RowSign> signWithAreaAt(const ChordRowLayout& layout, const float x, const float margin = 0.0f)
 {
-    return signPositionAt(layout, x, margin)
-        .transform([&layout](const std::size_t position) { return layout.signs[position]; });
+    return findRepeatSign(layout,
+                          [&layout, x, margin](const RowSign& sign) { return isInSignArea(layout, sign, x, margin); });
 }
 
 progression::SegmentSource sideOfSignAt(const ChordRowLayout& layout, const RowSign& sign, const float x)
@@ -186,7 +201,7 @@ float xAtIndex(const ChordRowLayout& layout, const std::size_t index)
 
 bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
 {
-    return std::ranges::any_of(layout.signs, [&layout, x](const RowSign& sign)
+    return std::ranges::any_of(signsTakingSpace(layout), [&layout, x](const RowSign& sign)
                                { return math::almostEqual(sign.left + layout.signWidth, x); });
 }
 
@@ -196,10 +211,12 @@ ChordRowLayout layoutChordRow(const session::Section& section, const theory::Met
     ChordRowLayout layout;
     layout.beatWidth = widths.beatWidth;
     layout.signWidth = widths.signWidth;
-    layout.signs = repeatSigns(section);
-    for (auto& sign : layout.signs)
+    layout.repeatSigns = repeatSignsOf(section);
+    if (layout.repeatSigns)
     {
-        sign.left = xAt(layout, sign.beats) - layout.signWidth;
+        const auto placeSign = [&layout](RowSign& sign) { sign.left = xAt(layout, sign.beats) - layout.signWidth; };
+        placeSign(layout.repeatSigns->start);
+        placeSign(layout.repeatSigns->end);
     }
     for (std::size_t index = 0; index < section.slots.size(); ++index)
     {
@@ -224,7 +241,7 @@ ChordRowLayout layoutChordRow(const session::Section& section, const theory::Met
 double beatsAt(const ChordRowLayout& layout, const float x)
 {
     float signWidths = 0.0f;
-    for (const auto& sign : layout.signs)
+    for (const auto& sign : signsTakingSpace(layout))
     {
         if (x < sign.left)
         {
@@ -241,7 +258,7 @@ double beatsAt(const ChordRowLayout& layout, const float x)
 
 float xAt(const ChordRowLayout& layout, const double beats)
 {
-    const auto signsUpTo = std::ranges::count_if(layout.signs, [beats](const RowSign& sign)
+    const auto signsUpTo = std::ranges::count_if(signsTakingSpace(layout), [beats](const RowSign& sign)
                                                  { return sign.beats <= beats + theory::kBeatTolerance; });
     return xOf(beats, layout.beatWidth) + static_cast<float>(signsUpTo) * layout.signWidth;
 }
@@ -300,28 +317,16 @@ std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const float x, const 
 
 std::optional<RowSign> signAt(const ChordRowLayout& layout, const std::size_t index)
 {
-    const auto found = std::ranges::find_if(layout.signs, [index](const RowSign& sign) { return sign.index == index; });
-    return found == layout.signs.end() ? std::nullopt : std::optional(*found);
-}
-
-std::optional<std::size_t> endSignPosition(const ChordRowLayout& layout)
-{
-    const auto end = std::ranges::find(layout.signs, SignKind::RepeatEnd, &RowSign::kind);
-    if (end == layout.signs.end())
-    {
-        return std::nullopt;
-    }
-    return static_cast<std::size_t>(end - layout.signs.begin());
+    return findRepeatSign(layout, [index](const RowSign& sign) { return sign.index == index; });
 }
 
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, const float countWidth, const float maxRightOffset)
 {
-    const auto end = endSignPosition(layout);
-    if (!end)
+    if (!layout.repeatSigns)
     {
         return std::nullopt;
     }
-    const float endLeft = layout.signs[*end].left;
+    const float endLeft = layout.repeatSigns->end.left;
     const float centredLeft = endLeft + (layout.signWidth - countWidth) / 2;
     const float maxLeft = endLeft + layout.signWidth + maxRightOffset - countWidth;
     return RowSpan{.left = std::min(centredLeft, maxLeft), .width = countWidth};
@@ -412,9 +417,9 @@ RowHit hitAt(const ChordRowLayout& layout, const float x, const RowArea band, co
         }
         return {};
     }
-    if (const auto sign = signPositionAt(layout, x))
+    if (const auto sign = signWithAreaAt(layout, x))
     {
-        return {.kind = RowHitKind::Sign, .index = *sign};
+        return {.kind = RowHitKind::Sign, .index = sign->index};
     }
     if (selected && *selected < layout.blocks.size())
     {
