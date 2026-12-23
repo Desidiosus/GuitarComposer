@@ -29,7 +29,6 @@ constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add or remove it. 
                                        "Shift+click selects the chords up to it. "
                                        "Right-click for what you can do with them.";
 constexpr auto kMultipleDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
-constexpr auto kSelectedLabelSeparator = ", ";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
