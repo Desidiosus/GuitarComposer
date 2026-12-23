@@ -37,7 +37,7 @@ theory::Meter sectionMeter(const Section& section, const theory::Meter& songMete
 bool isValidSectionMeter(const theory::Meter& meter)
 {
     const double longestSectionBeats =
-        static_cast<double>(progression::kMaxBarsPerSection) * theory::barLengthBeats(theory::kLongestBarSignature);
+        static_cast<double>(progression::kMaxBarsPerSection) * theory::barLengthInBeats(theory::kLongestBarSignature);
     return theory::isValid(meter) &&
            std::ranges::all_of(meter.changes, [longestSectionBeats](const theory::TimeSignature& change)
                                { return change.startBeats < longestSectionBeats; });

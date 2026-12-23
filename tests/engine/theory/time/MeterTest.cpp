@@ -74,10 +74,10 @@ TEST_CASE("the time signature at a beat is the last change before it", "[meter]"
 
 TEST_CASE("a bar lasts its beats counted in quarter notes", "[meter]")
 {
-    CHECK(barLengthBeats(TimeSignature{}) == 4.0);
-    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 6, .denominator = 8}) == 3.0);
-    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 7, .denominator = 8}) == 3.5);
-    CHECK(barLengthBeats({.startBeats = 0.0, .numerator = 2, .denominator = 2}) == 4.0);
+    CHECK(barLengthInBeats(TimeSignature{}) == 4.0);
+    CHECK(barLengthInBeats({.startBeats = 0.0, .numerator = 6, .denominator = 8}) == 3.0);
+    CHECK(barLengthInBeats({.startBeats = 0.0, .numerator = 7, .denominator = 8}) == 3.5);
+    CHECK(barLengthInBeats({.startBeats = 0.0, .numerator = 2, .denominator = 2}) == 4.0);
 }
 
 TEST_CASE("a meter is valid only with ascending positive signatures", "[meter]")

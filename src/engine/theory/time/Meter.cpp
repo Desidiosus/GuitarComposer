@@ -23,7 +23,7 @@ double beatLength(const TimeSignature& signature)
 std::int32_t barsUntil(const TimeSignature& signature, const double end)
 {
     // A change in the middle of a bar starts a new bar.
-    return static_cast<std::int32_t>(ceilSteps(end - signature.startBeats, barLengthBeats(signature)));
+    return static_cast<std::int32_t>(ceilSteps(end - signature.startBeats, barLengthInBeats(signature)));
 }
 
 std::span<const TimeSignature> changesUpTo(const Meter& meter, const double beat)
@@ -60,7 +60,7 @@ BarStart barStartAt(const Meter& meter, const double beat)
         current = change;
     }
 
-    const double length = barLengthBeats(current);
+    const double length = barLengthInBeats(current);
     const auto fullBars = static_cast<std::int32_t>(floorSteps(beat - current.startBeats, length));
     return {.bar = bar + fullBars, .beats = current.startBeats + fullBars * length};
 }
@@ -79,7 +79,7 @@ double barStartBeats(const Meter& meter, const std::int32_t barNumber)
         currentBar += barsBeforeChange;
         current = change;
     }
-    return current.startBeats + static_cast<double>(barNumber - currentBar) * barLengthBeats(current);
+    return current.startBeats + static_cast<double>(barNumber - currentBar) * barLengthInBeats(current);
 }
 
 bool isOnBarLine(const Meter& meter, const double beat)
@@ -89,7 +89,7 @@ bool isOnBarLine(const Meter& meter, const double beat)
 
 bool spansWholeBar(const Meter& meter, const double from, const double to)
 {
-    return from + barLengthBeats(signatureAt(meter, from)) < to + kBeatTolerance;
+    return from + barLengthInBeats(signatureAt(meter, from)) < to + kBeatTolerance;
 }
 
 double nextBarLine(const Meter& meter, const double beat)
@@ -99,7 +99,7 @@ double nextBarLine(const Meter& meter, const double beat)
     {
         return bar.beats;
     }
-    return bar.beats + barLengthBeats(signatureAt(meter, bar.beats));
+    return bar.beats + barLengthInBeats(signatureAt(meter, bar.beats));
 }
 
 BarPosition barPosition(const Meter& meter, const double beat)
@@ -114,7 +114,7 @@ TimeSignature signatureAt(const Meter& meter, const double beat)
     return changes.empty() ? TimeSignature{} : changes.back();
 }
 
-double barLengthBeats(const TimeSignature& signature)
+double barLengthInBeats(const TimeSignature& signature)
 {
     return beatLength(signature) * signature.numerator;
 }

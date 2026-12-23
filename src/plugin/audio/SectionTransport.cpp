@@ -19,7 +19,7 @@ double beatsIn(const double seconds, const double bpm)
 
 double barLineAtOrBefore(const double ppq, const theory::TimeSignature& signature)
 {
-    const double barBeats = theory::barLengthBeats(signature);
+    const double barBeats = theory::barLengthInBeats(signature);
     if (barBeats <= 0.0)
     {
         return ppq;

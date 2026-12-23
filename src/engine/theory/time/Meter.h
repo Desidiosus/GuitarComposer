@@ -68,6 +68,6 @@ double nextBarLine(const Meter& meter, double beat);
 /// \p from must be on a bar line.
 bool spansWholeBar(const Meter& meter, double from, double to);
 TimeSignature signatureAt(const Meter& meter, double beat);
-double barLengthBeats(const TimeSignature& signature);
+double barLengthInBeats(const TimeSignature& signature);
 
 } // namespace guitarcomposer::theory

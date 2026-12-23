@@ -210,7 +210,7 @@ std::size_t indexAfterRemoving(const session::Section& section, const std::size_
 double barLengthInBeatsAt(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
 {
     const auto meter = session::sectionMeter(section, songMeter);
-    return theory::barLengthBeats(theory::signatureAt(meter, section.startBeatsOf(index)));
+    return theory::barLengthInBeats(theory::signatureAt(meter, section.startBeatsOf(index)));
 }
 
 bool isValidSlotLength(const double lengthBeats)

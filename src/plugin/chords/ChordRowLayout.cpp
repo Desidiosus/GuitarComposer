@@ -314,7 +314,7 @@ std::vector<RowLine> linesBetween(const ChordRowLayout& layout, const float left
         {
             lines.push_back({.x = xAt(layout, barStart), .barNumber = bar});
         }
-        const double nextBar = barStart + theory::barLengthBeats(theory::signatureAt(layout.meter, barStart));
+        const double nextBar = barStart + theory::barLengthInBeats(theory::signatureAt(layout.meter, barStart));
         addGridLinesInBar(lines, layout, barStart, from, std::min(until, nextBar - theory::kBeatTolerance));
         barStart = nextBar;
         ++bar;
