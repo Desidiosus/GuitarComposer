@@ -80,7 +80,7 @@ ScaleBar::ScaleBar(Callbacks callbacks)
 {
     play_.onClick = [this] { togglePlayback(); };
     showPlayButton();
-    // Focus stays with the chord row, so typing commits when a chip lands and the keys act on the picked chord.
+    // Focus stays with the chord row, so its keys act on the selected chord.
     disableClickFocus(play_);
     disableClickFocus(chordType_);
     addChildComponent(chordType_);
@@ -236,7 +236,7 @@ void ScaleBar::resized()
     const auto nameArea = textAreas().name;
     const auto name = nameLook();
     name_.setBounds(nameArea.withWidth(fittedTextWidth(name.font, name.text, nameArea)).getSmallestIntegerContainer());
-    // Some chord types give no chips for some scales, and the chord type field is then the only way back.
+    // The chord type field stays visible without chips, so the user can choose another type.
     const bool hasScale = model_.scaleName.has_value();
     chordType_.setVisible(hasScale);
     name_.setVisible(hasScale);
