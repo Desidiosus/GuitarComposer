@@ -9,6 +9,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/chords/ChordColours.h"
+#include "plugin/ui/chords/SelectModifiers.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
 #include <utility>
@@ -24,15 +25,6 @@ constexpr auto kDeleteHint = "Right-click to delete it.";
 constexpr auto kMultipleSelectedHint = "Ctrl+click to add or remove one.";
 constexpr auto kDeleteMultipleHint = "Right-click them or press Delete to delete them.";
 constexpr std::int32_t kDeleteItem = 1;
-
-SelectMode selectModeOf(const juce::ModifierKeys& mods)
-{
-    if (mods.isCommandDown())
-    {
-        return SelectMode::Toggle;
-    }
-    return mods.isShiftDown() ? SelectMode::Extend : SelectMode::Only;
-}
 
 } // namespace
 

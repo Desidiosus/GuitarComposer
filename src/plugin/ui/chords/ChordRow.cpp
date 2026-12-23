@@ -10,6 +10,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordRowHint.h"
 #include "plugin/ui/chords/ChordRowStyle.h"
+#include "plugin/ui/chords/SelectModifiers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -604,8 +605,8 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
 
 bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
 {
-    const bool toggling = event.mods.isCommandDown();
-    if (!toggling && !event.mods.isShiftDown())
+    const auto mode = selectModeOf(event.mods);
+    if (mode == SelectMode::Only)
     {
         return false;
     }
@@ -614,7 +615,7 @@ bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
     {
         return false;
     }
-    select(*block, toggling ? SelectMode::Toggle : SelectMode::Extend);
+    select(*block, mode);
     return true;
 }
 
