@@ -167,9 +167,14 @@ std::size_t indexAtSign(const Repeat& repeat, const std::size_t sign)
     return sign == 0 ? repeat.startSlot : repeat.endingStart(sign - 1);
 }
 
-template <typename ShouldAlign>
-std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const theory::Meter& meter,
-                                              const ShouldAlign& shouldAlign)
+bool wasNewOrOnBarLine(const session::Section& before, const theory::Meter& meter, const std::size_t sign)
+{
+    return !before.repeat || sign >= signCount(*before.repeat) ||
+           isBarLineAt(before, meter, indexAtSign(*before.repeat, sign));
+}
+
+std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const session::Section& before,
+                                              const theory::Meter& meter)
 {
     std::vector<std::size_t> addedRests;
     if (!section.repeat)
@@ -179,7 +184,7 @@ std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const t
     for (std::size_t sign = 0; sign < signCount(*section.repeat); ++sign)
     {
         const auto index = indexAtSign(*section.repeat, sign);
-        if (shouldAlign(sign) && !isBarLineAt(section, meter, index))
+        if (wasNewOrOnBarLine(before, meter, sign) && !isBarLineAt(section, meter, index))
         {
             addRestUpToBarLine(section, meter, index);
             addedRests.push_back(index);
@@ -280,14 +285,8 @@ bool toggleRepeat(session::Section& section, const theory::Meter& songMeter,
 std::optional<std::vector<std::size_t>>
 alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter)
 {
-    const auto meter = session::sectionMeter(section, songMeter);
-    const auto wasNewOrOnBarLine = [&before, &meter](const std::size_t sign)
-    {
-        return !before.repeat || sign >= signCount(*before.repeat) ||
-               isBarLineAt(before, meter, indexAtSign(*before.repeat, sign));
-    };
     auto aligned = section;
-    auto addedRests = alignSignsToBarLines(aligned, meter, wasNewOrOnBarLine);
+    auto addedRests = alignSignsToBarLines(aligned, before, session::sectionMeter(section, songMeter));
     if (!canLengthenBy(before, aligned.lengthBeats() - before.lengthBeats(), songMeter))
     {
         return std::nullopt;
