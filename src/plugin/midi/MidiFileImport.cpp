@@ -52,11 +52,11 @@ class NotePairing
 
     std::vector<analysis::NoteEvent> finishAt(const double lastTick)
     {
-        for (std::int32_t channel = 0; channel < kMidiChannelCount; ++channel)
+        for (std::int32_t channel = 1; channel <= kMidiChannelCount; ++channel)
         {
             for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
             {
-                if (const auto& start = keys_[index(channel, note)].held)
+                if (const auto& start = keys_[channelNoteIndex(channel, note)].held)
                 {
                     finish(note, *start, lastTick);
                 }
@@ -67,14 +67,9 @@ class NotePairing
     }
 
   private:
-    static std::size_t index(const std::int32_t channel, const std::int32_t note)
-    {
-        return static_cast<std::size_t>(channel) * theory::kMidiNoteCount + static_cast<std::size_t>(note);
-    }
-
     Key& keyAt(const juce::MidiMessage& message)
     {
-        return keys_[index(message.getChannel() - 1, message.getNoteNumber())];
+        return keys_[channelNoteIndex(message.getChannel(), message.getNoteNumber())];
     }
 
     static bool endedAt(const Key& key, const double tick)
@@ -95,7 +90,7 @@ class NotePairing
     }
 
     double ticksPerBeat_;
-    std::array<Key, kMidiChannelCount * theory::kMidiNoteCount> keys_{};
+    std::array<Key, kChannelNoteCount> keys_{};
     std::vector<analysis::NoteEvent> events_;
 };
 

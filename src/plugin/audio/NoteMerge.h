@@ -39,7 +39,7 @@ class NoteMerge
     [[nodiscard]] SourceMask& sourceMaskOf(std::int32_t channel, std::int32_t note);
     void releaseChannel(std::int32_t channel);
 
-    std::array<SourceMask, static_cast<std::size_t>(kMidiChannelCount) * theory::kMidiNoteCount> sourceMasks_{};
+    std::array<SourceMask, kChannelNoteCount> sourceMasks_{};
 };
 
 } // namespace guitarcomposer::plugin

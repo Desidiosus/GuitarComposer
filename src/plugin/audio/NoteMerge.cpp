@@ -87,7 +87,7 @@ void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message,
 
 NoteMerge::SourceMask& NoteMerge::sourceMaskOf(const std::int32_t channel, const std::int32_t note)
 {
-    return sourceMasks_[static_cast<std::size_t>((channel - 1) * theory::kMidiNoteCount + note)];
+    return sourceMasks_[channelNoteIndex(channel, note)];
 }
 
 void NoteMerge::releaseChannel(const std::int32_t channel)
