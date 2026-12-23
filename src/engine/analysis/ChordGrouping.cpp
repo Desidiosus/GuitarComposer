@@ -54,7 +54,7 @@ double snapped(const double time)
 bool isSounding(const NoteEvent& event)
 {
     return event.note >= theory::kLowestMidiNote && event.note <= theory::kHighestMidiNote &&
-           snapped(event.startBeats + event.durationBeats) > snapped(event.startBeats);
+           snapped(endBeats(event)) > snapped(event.startBeats);
 }
 
 std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
@@ -65,7 +65,7 @@ std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
                      {
                          return SoundingNote{.start = snapped(event.startBeats),
                                              .note = event.note,
-                                             .end = snapped(event.startBeats + event.durationBeats)};
+                                             .end = snapped(endBeats(event))};
                      }) |
                  std::ranges::to<std::vector>();
     std::ranges::sort(notes);
