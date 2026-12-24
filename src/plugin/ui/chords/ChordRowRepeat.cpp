@@ -32,7 +32,7 @@ void ChordRow::dragSign(const juce::MouseEvent& event)
 {
     auto& sign = *drag_.sign;
     drag_.dragOffsetX = event.position.x - drag_.mouseDownX;
-    const float signCentre = sign.from.left + layout_.signWidth / 2 + drag_.dragOffsetX;
+    const float signCentre = drawnSignSpan(layout_, sign.from).centre() + drag_.dragOffsetX;
     if (const auto target = nearestSignPosition(layout_, model_.section, model_.songMeter, sign.from, signCentre);
         target != sign.target)
     {

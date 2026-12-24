@@ -16,6 +16,7 @@ inline constexpr float kPlayheadWidth = 2.0f;
 inline constexpr float kBarLineWidth = 2.0f;
 inline constexpr float kRulerTextInset = 5.0f;
 inline constexpr float kRepeatCountBarNumberGap = 1.0f;
+inline constexpr float kRepeatCountBracketGap = 1.0f;
 inline constexpr std::array kChordNameFontSizes{Metrics::kChordNameFontSize, Metrics::kFontSize,
                                                 Metrics::kSmallFontSize};
 

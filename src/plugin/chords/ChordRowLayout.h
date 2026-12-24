@@ -20,6 +20,7 @@ struct RowSpan
     float width = 0.0f;
 
     [[nodiscard]] float right() const { return left + width; }
+    [[nodiscard]] float centre() const { return left + width / 2; }
     [[nodiscard]] bool contains(const float x) const { return x >= left && x < right(); }
 };
 
@@ -49,8 +50,7 @@ struct RowSign
 {
     SignKind kind = SignKind::RepeatStart;
     double beats = 0.0;
-    /// Where its area starts
-    float left = 0.0f;
+    RowSpan area;
     std::size_t slotIndex = 0;
 };
 
@@ -71,6 +71,7 @@ struct EndingBrackets
 struct ChordRowLayout
 {
     float beatWidth = 0.0f;
+    /// A sign is drawn this wide at the end of its area.
     float signWidth = 0.0f;
     std::optional<RepeatSigns> repeatSigns;
     std::optional<EndingBrackets> endingBrackets;
@@ -157,6 +158,7 @@ struct RowWidths
 {
     float beatWidth = 0.0f;
     float signWidth = 0.0f;
+    float bracketedEndSignAreaMinWidth = 0.0f;
 };
 
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
@@ -169,6 +171,7 @@ float xAt(const ChordRowLayout& layout, double beats);
 /// In x order
 std::vector<RowLine> linesBetween(const ChordRowLayout& layout, float left, float right);
 float signGlyphInset(float signWidth, float glyphWidth);
+RowSpan drawnSignSpan(const ChordRowLayout& layout, const RowSign& sign);
 SignPosition positionOf(const RowSign& sign);
 float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.

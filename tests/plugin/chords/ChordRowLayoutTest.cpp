@@ -27,6 +27,7 @@ constexpr double kSixteenth = 0.25;
 constexpr float kHitDistance = 6.0f;
 constexpr float kLabelWidth = 90.0f;
 constexpr float kCountWidth = 30.0f;
+constexpr float kWideEndSignAreaWidth = 32.0f;
 constexpr float kGlyphWidth = 18.0f;
 constexpr float kLineWidth = 2.0f;
 constexpr float kGap = 5.0f;
@@ -40,6 +41,14 @@ ChordRowLayout signMoveLayout(const Section& section, const SignPosition target)
 {
     return layoutSignMove(section, kCommonTime, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible,
                           target);
+}
+
+ChordRowLayout layoutWithWideEndSignArea(const Section& section)
+{
+    return layoutChordRow(
+        section, kCommonTime, kEighth,
+        {.beatWidth = kBeatWidth, .signWidth = kSignWidth, .bracketedEndSignAreaMinWidth = kWideEndSignAreaWidth},
+        kVisible);
 }
 
 Section restBetweenChords()
@@ -676,7 +685,7 @@ Section middleBarsRepeated()
 
 float glyphLeft(const RowSign& sign)
 {
-    return sign.left + (kSignWidth - kGlyphWidth) / 2;
+    return sign.area.right() - kSignWidth + (kSignWidth - kGlyphWidth) / 2;
 }
 
 float glyphRight(const RowSign& sign)
@@ -709,8 +718,8 @@ TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layou
     const auto layout = layoutOf(middleBarsRepeated());
 
     REQUIRE(layout.repeatSigns);
-    CHECK_THAT(layout.repeatSigns->start.left, WithinAbs(kBarWidth, kTolerance));
-    CHECK_THAT(layout.repeatSigns->end.left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
+    CHECK_THAT(layout.repeatSigns->start.area.left, WithinAbs(kBarWidth, kTolerance));
+    CHECK_THAT(layout.repeatSigns->end.area.left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
 }
 
 TEST_CASE("the end sign stands after the first ending", "[chord-row-layout]")
@@ -769,12 +778,68 @@ TEST_CASE("a repeat without endings has no brackets", "[chord-row-layout]")
     CHECK_FALSE(layoutOf(middleBarsRepeated()).endingBrackets.has_value());
 }
 
+TEST_CASE("the end sign's area widens between ending brackets", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    REQUIRE(layout.repeatSigns);
+    checkSpan(layout.repeatSigns->start.area, 0.0f, kSignWidth);
+    checkSpan(layout.repeatSigns->end.area, kSignWidth + 3 * kBarWidth, kWideEndSignAreaWidth);
+    checkSpan(layout.blocks[3], kSignWidth + 3 * kBarWidth + kWideEndSignAreaWidth, kBarWidth);
+}
+
+TEST_CASE("the end sign is drawn at the end of its wider area", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    checkSpan(drawnSignSpan(layout, layout.repeatSigns->end),
+              kSignWidth + 3 * kBarWidth + kWideEndSignAreaWidth - kSignWidth, kSignWidth);
+}
+
+TEST_CASE("the last bracket starts after the end sign's wider area", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->first, kSignWidth + 2 * kBarWidth, kBarWidth);
+    checkSpan(layout.endingBrackets->last, kSignWidth + 3 * kBarWidth + kWideEndSignAreaWidth, kBarWidth);
+}
+
+TEST_CASE("without endings the end sign's area keeps its width", "[chord-row-layout]")
+{
+    const auto layout = layoutWithWideEndSignArea(middleBarsRepeated());
+
+    checkSpan(layout.repeatSigns->end.area, kSignWidth + 3 * kBarWidth, kSignWidth);
+}
+
+TEST_CASE("the mouse maps to beats past a wider end sign's area", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+    const float lastBarLeft = kSignWidth + 3 * kBarWidth + kWideEndSignAreaWidth;
+
+    CHECK_THAT(beatsAt(layout, lastBarLeft + kBeatWidth), WithinAbs(3 * kCommonTimeBarBeats + 1, kTolerance));
+    CHECK_THAT(beatsAt(layout, lastBarLeft - 1.0f), WithinAbs(3 * kCommonTimeBarBeats, kTolerance));
+}
+
 TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")
 {
     const auto layout = layoutOf(middleBarsRepeated());
 
     checkSpan(repeatCountSpan(layout, kCountWidth, kCountWidth),
               3 * kBarWidth + kSignWidth + (kSignWidth - kCountWidth) / 2, kCountWidth);
+}
+
+TEST_CASE("the repeat count sits centred in the end sign's wider area", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    checkSpan(repeatCountSpan(layout, kCountWidth, kCountWidth),
+              kSignWidth + 3 * kBarWidth + (kWideEndSignAreaWidth - kCountWidth) / 2, kCountWidth);
 }
 
 TEST_CASE("a wide repeat count grows left to keep clear of the next bar number", "[chord-row-layout]")
@@ -796,12 +861,12 @@ TEST_CASE("the mouse on a repeat sign hits the sign before a chord's edge", "[ch
 {
     const auto section = middleBarsRepeated();
     const auto layout = layoutOf(section);
-    const float endLeft = layout.repeatSigns->end.left;
+    const float endLeft = layout.repeatSigns->end.area.left;
     const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
 
     CHECK(hitAt(layout, section, endLeft + 1.0f, RowArea::Lane, 2, hitDistances) ==
           RowHit{.kind = RowHitKind::Sign, .index = 3});
-    CHECK(hitAt(layout, section, layout.repeatSigns->start.left + kSignWidth / 2, RowArea::Lane, std::nullopt,
+    CHECK(hitAt(layout, section, layout.repeatSigns->start.area.left + kSignWidth / 2, RowArea::Lane, std::nullopt,
                 hitDistances) == RowHit{.kind = RowHitKind::Sign, .index = 1});
 }
 
@@ -865,7 +930,7 @@ TEST_CASE("a drop on a start sign's area goes before the repeat", "[chord-row-la
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.repeatSigns->start.left;
+    const float signLeft = layout.repeatSigns->start.area.left;
     const RowDrop before{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot};
 
     CHECK(replaceOrInsertDropAt(layout, section, signLeft + kSignWidth * 0.25f) == before);
@@ -876,7 +941,7 @@ TEST_CASE("a drop on an end sign's area goes after the repeat", "[chord-row-layo
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.repeatSigns->end.left;
+    const float signLeft = layout.repeatSigns->end.area.left;
     const RowDrop after{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::NextSlot};
 
     CHECK(replaceOrInsertDropAt(layout, section, signLeft + kSignWidth * 0.25f) == after);
@@ -933,8 +998,10 @@ TEST_CASE("the left half of the end sign adds inside the repeat", "[chord-row-la
     const auto layout = layoutOf(section);
     const auto& sign = layout.repeatSigns->end;
 
-    CHECK(gapAt(layout, section, sign.left + kSignWidth / 4, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
-    CHECK(gapAt(layout, section, sign.left - kHitDistance, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, sign.area.left + kSignWidth / 4, kHitDistance) ==
+          insertAt(3, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, sign.area.left - kHitDistance, kHitDistance) ==
+          insertAt(3, SegmentSource::PreviousSlot));
 }
 
 TEST_CASE("the right half of the end sign adds after the repeat", "[chord-row-layout]")
@@ -943,8 +1010,20 @@ TEST_CASE("the right half of the end sign adds after the repeat", "[chord-row-la
     const auto layout = layoutOf(section);
     const auto& sign = layout.repeatSigns->end;
 
-    CHECK(gapAt(layout, section, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(3));
-    CHECK(gapAt(layout, section, sign.left + kSignWidth + kHitDistance, kHitDistance) == insertAt(3));
+    CHECK(gapAt(layout, section, sign.area.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(3));
+    CHECK(gapAt(layout, section, sign.area.left + kSignWidth + kHitDistance, kHitDistance) == insertAt(3));
+}
+
+TEST_CASE("the end sign's wider area splits inserts at the drawn sign's centre", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutWithWideEndSignArea(section);
+    const auto& area = layout.repeatSigns->end.area;
+    const float drawnSignCentre = area.right() - kSignWidth / 2;
+
+    CHECK(gapAt(layout, section, area.left + 1.0f, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, drawnSignCentre - 1.0f, kHitDistance) == insertAt(3, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, drawnSignCentre + 1.0f, kHitDistance) == insertAt(3));
 }
 
 TEST_CASE("the halves of the start sign add before and inside the repeat", "[chord-row-layout]")
@@ -953,8 +1032,9 @@ TEST_CASE("the halves of the start sign add before and inside the repeat", "[cho
     const auto layout = layoutOf(section);
     const auto& sign = layout.repeatSigns->start;
 
-    CHECK(gapAt(layout, section, sign.left + kSignWidth / 4, kHitDistance) == insertAt(1, SegmentSource::PreviousSlot));
-    CHECK(gapAt(layout, section, sign.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(1));
+    CHECK(gapAt(layout, section, sign.area.left + kSignWidth / 4, kHitDistance) ==
+          insertAt(1, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, sign.area.left + kSignWidth * 3 / 4, kHitDistance) == insertAt(1));
 }
 
 TEST_CASE("a repeat around the first chord offers both sides of its signs", "[chord-row-layout]")
@@ -963,7 +1043,7 @@ TEST_CASE("a repeat around the first chord offers both sides of its signs", "[ch
     const auto layout = layoutOf(section);
 
     CHECK(gapAt(layout, section, kSignWidth / 4, kHitDistance) == insertAt(0, SegmentSource::PreviousSlot));
-    CHECK(gapAt(layout, section, layout.repeatSigns->end.left + kSignWidth / 4, kHitDistance) ==
+    CHECK(gapAt(layout, section, layout.repeatSigns->end.area.left + kSignWidth / 4, kHitDistance) ==
           insertAt(1, SegmentSource::PreviousSlot));
 }
 
@@ -982,8 +1062,8 @@ TEST_CASE("the insert line for a sign area drop stands outside the sign", "[chor
     const auto& start = layout.repeatSigns->start;
     const auto& end = layout.repeatSigns->end;
 
-    CHECK(lineAt(layout, insertDropAt(layout, start.left + kSignWidth / 2)).centre < glyphLeft(start));
-    CHECK(lineAt(layout, insertDropAt(layout, end.left + kSignWidth / 2)).centre > glyphRight(end));
+    CHECK(lineAt(layout, insertDropAt(layout, start.area.left + kSignWidth / 2)).centre < glyphLeft(start));
+    CHECK(lineAt(layout, insertDropAt(layout, end.area.left + kSignWidth / 2)).centre > glyphRight(end));
 }
 
 TEST_CASE("the insert line between two chords has equal gaps to both", "[chord-row-layout]")
@@ -1003,7 +1083,7 @@ TEST_CASE("the insert line inside the end sign keeps equal gaps", "[chord-row-la
     const auto layout = layoutOf(middleBarsRepeated());
     const auto& sign = layout.repeatSigns->end;
     const auto line = lineAt(layout, insertAt(3, SegmentSource::PreviousSlot));
-    const auto gaps = gapsAround(line, sign.left - kInset, glyphLeft(sign));
+    const auto gaps = gapsAround(line, sign.area.left - kInset, glyphLeft(sign));
 
     CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
     CHECK_THAT(gaps.right, WithinAbs(kGap, kTolerance));
@@ -1014,10 +1094,22 @@ TEST_CASE("the insert line after the end sign keeps equal gaps", "[chord-row-lay
     const auto layout = layoutOf(middleBarsRepeated());
     const auto& sign = layout.repeatSigns->end;
     const auto line = lineAt(layout, insertAt(3));
-    const auto gaps = gapsAround(line, glyphRight(sign), sign.left + kSignWidth + kInset);
+    const auto gaps = gapsAround(line, glyphRight(sign), sign.area.left + kSignWidth + kInset);
 
     CHECK_THAT(gaps.left, WithinAbs(kGap, kTolerance));
     CHECK_THAT(gaps.right, WithinAbs(kGap, kTolerance));
+}
+
+TEST_CASE("the insert line inside a wider end sign's area keeps equal gaps", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutWithWideEndSignArea(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+    const auto& sign = layout.repeatSigns->end;
+    const auto line = lineAt(layout, insertAt(3, SegmentSource::PreviousSlot));
+    const auto gaps = gapsAround(line, sign.area.left - kInset, glyphLeft(sign));
+
+    CHECK_THAT(gaps.left, WithinAbs(gaps.right, kTolerance));
+    CHECK(gaps.left >= kGap);
 }
 
 TEST_CASE("the insert line moves nothing when the gaps are wide enough", "[chord-row-layout]")
@@ -1034,7 +1126,7 @@ TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[ch
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.repeatSigns->end.left;
+    const float signLeft = layout.repeatSigns->end.area.left;
 
     CHECK(draggedSlotDropAt(layout, section, 2, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::NextSlot});
@@ -1045,7 +1137,7 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
     const auto layout = layoutOf(section);
-    const float signLeft = layout.repeatSigns->start.left;
+    const float signLeft = layout.repeatSigns->start.area.left;
 
     CHECK(draggedSlotDropAt(layout, section, 1, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});
@@ -1062,7 +1154,7 @@ TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layou
     REQUIRE(layout.heldSign);
     CHECK(layout.heldSign->slotIndex == 4);
     checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignWidth, kBarWidth);
-    CHECK_THAT(layout.heldSign->left, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
+    CHECK_THAT(layout.heldSign->area.left, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
     CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 3 * kSignWidth, kTolerance));
 }
 

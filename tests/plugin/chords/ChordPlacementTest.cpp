@@ -491,7 +491,8 @@ TEST_CASE("a sign off the bar lines can stay where it is", "[chord-placement]")
         layoutChordRow(section, kThreeFour, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
     const auto& start = layout.repeatSigns->start;
 
-    CHECK(nearestSignPosition(layout, section, kThreeFour, start, start.left + kSignWidth / 2) == positionOf(start));
+    CHECK(nearestSignPosition(layout, section, kThreeFour, start, start.area.left + kSignWidth / 2) ==
+          positionOf(start));
 }
 
 TEST_CASE("a held start sign stops a bar before the end sign", "[chord-placement]")

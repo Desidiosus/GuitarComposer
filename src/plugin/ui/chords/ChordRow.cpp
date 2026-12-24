@@ -258,8 +258,10 @@ void ChordRow::relayout()
 
 RowWidths ChordRow::rowWidths() const
 {
+    const float repeatCountOutset = kBlockInset - kRepeatCountBracketGap;
     return {.beatWidth = scaledLength(*this, Metrics::kChordRowBeatWidth),
-            .signWidth = scaledLength(*this, Metrics::kRepeatSignWidth)};
+            .signWidth = scaledLength(*this, Metrics::kRepeatSignWidth),
+            .bracketedEndSignAreaMinWidth = static_cast<float>(repeatCount_.preferredWidth()) - 2 * repeatCountOutset};
 }
 
 double ChordRow::gridStepBeats() const
@@ -299,7 +301,8 @@ juce::Rectangle<float> ChordRow::spanBounds(const RowSpan& span) const
 
 juce::Rectangle<float> ChordRow::signBounds(const RowSign& sign) const
 {
-    return laneArea().withX(sign.left).withWidth(layout_.signWidth);
+    const auto drawn = drawnSignSpan(layout_, sign);
+    return laneArea().withX(drawn.left).withWidth(drawn.width);
 }
 
 juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
