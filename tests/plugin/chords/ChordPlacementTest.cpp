@@ -46,7 +46,7 @@ TEST_CASE("a full section rejects a dropped chord", "[chord-placement]")
     CHECK(section == fullSection());
 }
 
-TEST_CASE("a dropped chord goes in at the drop's edge", "[chord-placement]")
+TEST_CASE("a dropped chord goes in at the drop index", "[chord-placement]")
 {
     auto section = fourChords();
 
