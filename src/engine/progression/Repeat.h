@@ -8,7 +8,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <set>
 #include <span>
 #include <vector>
 
@@ -37,14 +36,9 @@ std::optional<std::vector<std::size_t>>
 alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter);
 void setPassCount(session::Section& section, std::int32_t passCount);
 
-void markEnding(session::Section& section, std::size_t startSlot, std::size_t slotCount, std::set<std::int32_t> passes);
-void setEndingPasses(session::Section& section, std::size_t ending, std::set<std::int32_t> passes);
-void removeEnding(session::Section& section, std::size_t ending);
-
 bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSlot);
 bool canMoveRepeatEnd(const session::Section& section, const theory::Meter& songMeter, std::size_t endSlot);
 void moveRepeatStart(session::Section& section, std::size_t firstSlot);
 void moveRepeatEnd(session::Section& section, std::size_t endSlot);
-void moveEndingEnd(session::Section& section, std::size_t ending, std::size_t endSlot);
 
 } // namespace guitarcomposer::progression

@@ -100,6 +100,11 @@ bool hasChords(const Section& section)
                                [](const progression::ChordSlot& slot) { return slot.chord.has_value(); });
 }
 
+bool hasEndings(const Section& section)
+{
+    return section.repeat && section.repeat->hasEndings();
+}
+
 bool isIncluded(const Section& section, const std::span<const SectionId> sections)
 {
     return sections.empty() || std::ranges::contains(sections, section.id);

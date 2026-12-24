@@ -56,166 +56,17 @@ TEST_CASE("zero slots or a pass count out of range is not wrapped", "[repeat]")
     CHECK_FALSE(section.repeat.has_value());
 }
 
-TEST_CASE("the body's last chords can become an ending", "[repeat]")
+TEST_CASE("changing the pass count keeps the endings", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 4, .passCount = 4});
+    const Repeat repeat{.bodySlotCount = 2, .passCount = 4, .firstEndingSlotCount = 1};
+    Section withMinPasses = withRepeat(fourChords(), repeat);
+    Section withMaxPasses = withRepeat(fourChords(), repeat);
 
-    markEnding(section, 3, 1, {1, 2, 3});
+    setPassCount(withMinPasses, kMinPassCount);
+    setPassCount(withMaxPasses, kMaxPassCount);
 
-    CHECK(section.repeat == Repeat{.bodySlotCount = 3, .passCount = 4, .endings = {ending(1, {1, 2, 3})}});
-}
-
-TEST_CASE("the chords after the repeat can become an ending", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1})}});
-
-    markEnding(section, 3, 1, {4});
-
-    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .passCount = 4, .endings = {ending(1, {1}), ending(1, {4})}});
-}
-
-TEST_CASE("an ending sits right after the body or the last ending", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.bodySlotCount = 3, .passCount = 4});
-    Section section = original;
-
-    markEnding(section, 1, 1, {1});
-    markEnding(section, 0, 3, {1});
-    markEnding(section, 0, 4, {1});
-
-    CHECK(section == original);
-}
-
-TEST_CASE("an ending's passes lie within the pass count", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.bodySlotCount = 3, .passCount = 4});
-    Section section = original;
-
-    markEnding(section, 2, 1, {});
-    markEnding(section, 2, 1, {0, 1});
-    markEnding(section, 2, 1, {4, 5});
-
-    CHECK(section == original);
-}
-
-TEST_CASE("ticking a pass another ending holds moves it", "[repeat]")
-{
-    Section section =
-        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
-
-    setEndingPasses(section, 1, {2, 3});
-
-    CHECK(section.repeat->endings == std::vector{ending(1, {1}), ending(1, {2, 3})});
-}
-
-TEST_CASE("an ending that loses its only pass becomes plain chords", "[repeat]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                              slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats),
-                              slot("B7", kCommonTimeBarBeats)},
-                    .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3})}}};
-
-    setEndingPasses(section, 2, {1, 3});
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                       slot("D", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                       slot("B7", kCommonTimeBarBeats)});
-    CHECK(section.repeat->endings == std::vector{ending(1, {2}), ending(1, {1, 3})});
-}
-
-TEST_CASE("a removed ending's chords follow the other endings", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
-
-    removeEnding(section, 0);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                       slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat->endings == std::vector{ending(1, {2})});
-}
-
-TEST_CASE("more passes move the final ending and fill the middle", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
-
-    setPassCount(section, 6);
-
-    CHECK(section.repeat == Repeat{.passCount = 6, .endings = {ending(1, {1, 2, 3, 4, 5}), ending(1, {6})}});
-}
-
-TEST_CASE("without a final ending added passes stay uncovered", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2})}});
-
-    setPassCount(section, 6);
-
-    CHECK(section.repeat == Repeat{.passCount = 6, .endings = {ending(1, {1}), ending(1, {2})}});
-}
-
-TEST_CASE("fewer passes keep only as many endings as passes", "[repeat]")
-{
-    const Section original = withRepeat(
-        fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2}), ending(1, {3}), ending(1, {4})}});
-    Section section = original;
-
-    setPassCount(section, 2);
-
-    CHECK(section.slots == original.slots);
-    CHECK(section.repeat == Repeat{.passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
-}
-
-TEST_CASE("fewer passes move the final ending to the last pass", "[repeat]")
-{
-    const Section original =
-        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1, 2, 3}), ending(1, {4})}});
-    Section twoPasses = original;
-    Section threePasses = original;
-
-    setPassCount(twoPasses, 2);
-    setPassCount(threePasses, 3);
-
-    CHECK(twoPasses.repeat == Repeat{.passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
-    CHECK(threePasses.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
-}
-
-TEST_CASE("a final ending over several passes keeps its lower ones", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {2, 3, 4})}});
-
-    setPassCount(section, 3);
-
-    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {2, 3})}});
-}
-
-TEST_CASE("without a final ending fewer passes leave the last uncovered", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {1}), ending(1, {2})}});
-
-    setPassCount(section, 3);
-
-    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {2})}});
-}
-
-TEST_CASE("an ending left without passes takes the lowest free pass", "[repeat]")
-{
-    Section section =
-        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1}), ending(1, {4})}});
-
-    setPassCount(section, 3);
-
-    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {2}), ending(1, {1}), ending(1, {3})}});
-}
-
-TEST_CASE("an ending with no free pass left becomes plain chords", "[repeat]")
-{
-    Section section =
-        withRepeat(fourChords(), {.passCount = 4, .endings = {ending(1, {3}), ending(1, {1, 2}), ending(1, {4})}});
-
-    setPassCount(section, 3);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                       slot("D", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}});
+    CHECK(withMinPasses.repeat == Repeat{.bodySlotCount = 2, .passCount = kMinPassCount, .firstEndingSlotCount = 1});
+    CHECK(withMaxPasses.repeat == Repeat{.bodySlotCount = 2, .passCount = kMaxPassCount, .firstEndingSlotCount = 1});
 }
 
 TEST_CASE("the pass count stays between two and sixteen", "[repeat]")
@@ -293,9 +144,26 @@ TEST_CASE("a section without a repeat has no signs to move", "[repeat]")
     CHECK_FALSE(canMoveRepeatEnd(fourChords(), kCommonTime, 4));
 }
 
+TEST_CASE("the start sign stays a whole bar before the first ending", "[repeat]")
+{
+    const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+
+    CHECK(canMoveRepeatStart(section, kCommonTime, 1));
+    CHECK_FALSE(canMoveRepeatStart(section, kCommonTime, 2));
+}
+
+TEST_CASE("dragging the start sign keeps the endings", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+
+    moveRepeatStart(section, 1);
+
+    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+}
+
 TEST_CASE("dragging the end sign removes the endings", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .endings = {ending(1, {1})}});
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});
 
     moveRepeatEnd(section, 1);
 
@@ -303,62 +171,25 @@ TEST_CASE("dragging the end sign removes the endings", "[repeat]")
     CHECK(section.repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
 }
 
-TEST_CASE("the last ending's end grows into the chords after it", "[repeat]")
-{
-    const Section original =
-        withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 2, .endings = {ending(1, {1})}});
-    Section longer = original;
-    Section empty = original;
-
-    moveEndingEnd(longer, 0, 4);
-    moveEndingEnd(empty, 0, 2);
-
-    CHECK(longer.repeat->endings == std::vector{ending(2, {1})});
-    CHECK(empty == original);
-}
-
-TEST_CASE("an ending's end trades chords with the next ending", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.passCount = 2, .endings = {ending(1, {1}), ending(2, {2})}});
-    Section traded = original;
-    Section swallowed = original;
-
-    moveEndingEnd(traded, 0, 3);
-    moveEndingEnd(swallowed, 0, 4);
-
-    CHECK(traded.repeat->endings == std::vector{ending(2, {1}), ending(1, {2})});
-    CHECK(swallowed == original);
-}
-
 TEST_CASE("a repeat is valid only when it stays inside its section", "[repeat]")
 {
-    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2, .endings = {ending(1, {1})}};
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2, .firstEndingSlotCount = 1};
 
     CHECK(isValidRepeat(repeat, 4));
     CHECK_FALSE(isValidRepeat(repeat, 3));
 }
 
-TEST_CASE("a repeat with broken passes or counts is not valid", "[repeat]")
+TEST_CASE("a repeat without a body or with too many passes is not valid", "[repeat]")
 {
-    const Repeat good{.startSlot = 0, .bodySlotCount = 1, .passCount = 3, .endings = {ending(1, {1}), ending(1, {2})}};
-    auto shared = good;
-    shared.endings[1].passes = {1};
-    auto outOfRange = good;
-    outOfRange.endings[0].passes = {4};
-    auto noPasses = good;
-    noPasses.endings[0].passes = {};
-    auto emptyEnding = good;
-    emptyEnding.endings[0].slotCount = 0;
+    const Repeat good{.startSlot = 0, .bodySlotCount = 1, .passCount = 3, .firstEndingSlotCount = 1};
     auto emptyBody = good;
     emptyBody.bodySlotCount = 0;
     auto tooManyPasses = good;
     tooManyPasses.passCount = kMaxPassCount + 1;
 
     CHECK(isValidRepeat(good, 8));
-    for (const auto& broken : {shared, outOfRange, noPasses, emptyEnding, emptyBody, tooManyPasses})
-    {
-        CHECK_FALSE(isValidRepeat(broken, 8));
-    }
+    CHECK_FALSE(isValidRepeat(emptyBody, 8));
+    CHECK_FALSE(isValidRepeat(tooManyPasses, 8));
 }
 
 namespace
@@ -432,16 +263,28 @@ TEST_CASE("a rest before the end sign goes inside the repeat", "[repeat]")
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
 }
 
-TEST_CASE("a rest before an ending's end goes inside the ending", "[repeat]")
+TEST_CASE("a rest before the end sign goes inside the first ending", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .endings = {ending(1, {1})}});
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
     const Section before = section;
     section.slots[2].lengthBeats = kHalfBar;
 
     alignMovedSignsToBarLines(section, before, kCommonTime);
 
     CHECK(section.slots[3] == noChord(kHalfBar));
-    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .endings = {ending(2, {1})}});
+    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .firstEndingSlotCount = 2});
+}
+
+TEST_CASE("a rest before the first ending goes inside the body", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const Section before = section;
+    section.slots[1].lengthBeats = kHalfBar;
+
+    alignMovedSignsToBarLines(section, before, kCommonTime);
+
+    CHECK(section.slots[2] == noChord(kHalfBar));
+    CHECK(section.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
 }
 
 TEST_CASE("a full section takes no edit that needs a rest before a sign", "[repeat]")

@@ -614,8 +614,7 @@ TEST_CASE("a rest moved to a later edge counts it as removed", "[chord-row-layou
 TEST_CASE("an ending's only chord moved to a later edge leaves its slot behind", "[chord-row-layout]")
 {
     const auto section =
-        withRepeat(fourChords(),
-                   {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1}), ending(1, {2})}});
+        withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
 
     CHECK(draggedSlotDropAt(layoutOf(section), section, 1, kBarWidth * 4, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 4});
@@ -712,6 +711,14 @@ TEST_CASE("each repeat sign takes its own space between bars", "[chord-row-layou
     REQUIRE(layout.repeatSigns);
     CHECK_THAT(layout.repeatSigns->start.left, WithinAbs(kBarWidth, kTolerance));
     CHECK_THAT(layout.repeatSigns->end.left, WithinAbs(3 * kBarWidth + kSignWidth, kTolerance));
+}
+
+TEST_CASE("the end sign stands after the first ending", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    REQUIRE(layout.repeatSigns);
+    CHECK(positionOf(layout.repeatSigns->end) == SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 3});
 }
 
 TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")

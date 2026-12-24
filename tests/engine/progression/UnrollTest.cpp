@@ -70,10 +70,10 @@ TEST_CASE("a repeat plays its body on every pass", "[unroll]")
     CHECK(unrolled.lengthBeats == 20.0);
 }
 
-TEST_CASE("each pass plays the ending that holds it", "[unroll]")
+TEST_CASE("the last pass skips the first ending", "[unroll]")
 {
     const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("D", 4.0)},
-                          .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1, 2}), ending(1, {3})}}};
+                          .repeat = Repeat{.passCount = 3, .firstEndingSlotCount = 1}};
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
@@ -84,15 +84,15 @@ TEST_CASE("each pass plays the ending that holds it", "[unroll]")
               {.startBeats = 8.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
               {.startBeats = 12.0, .lengthBeats = 4.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 2},
               {.startBeats = 16.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 3},
-              {.startBeats = 20.0, .lengthBeats = 4.0, .chord = chordNamed("D"), .slotIndex = 2, .pass = 3},
+              {.startBeats = 20.0, .lengthBeats = 4.0, .chord = chordNamed("D"), .slotIndex = 2, .pass = 1},
           });
     CHECK(unrolled.lengthBeats == 24.0);
 }
 
-TEST_CASE("a final pass without an ending goes on after the repeat", "[unroll]")
+TEST_CASE("a repeat with endings at the section's end stops after the body", "[unroll]")
 {
-    const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("B7", 4.0)},
-                          .repeat = Repeat{.passCount = 2, .endings = {ending(1, {1})}}};
+    const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0)},
+                          .repeat = Repeat{.passCount = 2, .firstEndingSlotCount = 1}};
 
     const auto unrolled = unrollSection(section, kCommonTime);
 
@@ -101,34 +101,15 @@ TEST_CASE("a final pass without an ending goes on after the repeat", "[unroll]")
               {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
               {.startBeats = 4.0, .lengthBeats = 4.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
               {.startBeats = 8.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
-              {.startBeats = 12.0, .lengthBeats = 4.0, .chord = chordNamed("B7"), .slotIndex = 2, .pass = 1},
           });
-    CHECK(unrolled.lengthBeats == 16.0);
-}
-
-TEST_CASE("a middle pass without an ending rests for one bar", "[unroll]")
-{
-    const Section section{.slots = {slot("Em", 4.0), slot("C", 2.0), slot("D", 2.0)},
-                          .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {3})}}};
-
-    const auto unrolled = unrollSection(section, kCommonTime);
-
-    CHECK(unrolled.chords ==
-          std::vector<UnrolledChord>{
-              {.startBeats = 0.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 1},
-              {.startBeats = 4.0, .lengthBeats = 2.0, .chord = chordNamed("C"), .slotIndex = 1, .pass = 1},
-              {.startBeats = 6.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 2},
-              {.startBeats = 14.0, .lengthBeats = 4.0, .chord = chordNamed("Em"), .slotIndex = 0, .pass = 3},
-              {.startBeats = 18.0, .lengthBeats = 2.0, .chord = chordNamed("D"), .slotIndex = 2, .pass = 3},
-          });
-    CHECK(unrolled.lengthBeats == 20.0);
+    CHECK(unrolled.lengthBeats == 12.0);
 }
 
 TEST_CASE("a played beat without a repeat is its written beat", "[unroll]")
 {
     const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0)}};
 
-    CHECK(writtenBeatAt(section, kCommonTime, 6.0) == 6.0);
+    CHECK(writtenBeatAt(section, 6.0) == 6.0);
 }
 
 TEST_CASE("every pass of a repeat maps onto its slots", "[unroll]")
@@ -136,29 +117,30 @@ TEST_CASE("every pass of a repeat maps onto its slots", "[unroll]")
     const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0)},
                           .repeat = Repeat{.bodySlotCount = 2, .passCount = 2}};
 
-    CHECK(writtenBeatAt(section, kCommonTime, 9.0) == 1.0);
-    CHECK(writtenBeatAt(section, kCommonTime, 13.0) == 5.0);
+    CHECK(writtenBeatAt(section, 9.0) == 1.0);
+    CHECK(writtenBeatAt(section, 13.0) == 5.0);
 }
 
-TEST_CASE("the rest bar of a pass without an ending maps to the repeat end", "[unroll]")
+TEST_CASE("the last pass maps past the first ending", "[unroll]")
 {
     const Section section{.slots = {slot("Em", 4.0), slot("C", 4.0), slot("D", 4.0)},
-                          .repeat = Repeat{.passCount = 3, .endings = {ending(1, {1}), ending(1, {3})}}};
+                          .repeat = Repeat{.passCount = 2, .firstEndingSlotCount = 1}};
 
-    CHECK(writtenBeatAt(section, kCommonTime, 13.0) == 12.0);
-    CHECK(writtenBeatAt(section, kCommonTime, 21.0) == 9.0);
+    CHECK(writtenBeatAt(section, 5.0) == 5.0);
+    CHECK(writtenBeatAt(section, 9.0) == 1.0);
+    CHECK(writtenBeatAt(section, 13.0) == 9.0);
 }
 
 TEST_CASE("a played beat past the end maps to the section's end", "[unroll]")
 {
     const Section section{.slots = {slot("Em", 4.0)}};
 
-    CHECK(writtenBeatAt(section, kCommonTime, 10.0) == 4.0);
+    CHECK(writtenBeatAt(section, 10.0) == 4.0);
 }
 
 TEST_CASE("rests map onto their written slots", "[unroll]")
 {
     const Section section{.slots = {slot("Em", 4.0), noChord(4.0)}, .repeat = Repeat{.bodySlotCount = 2}};
 
-    CHECK(writtenBeatAt(section, kCommonTime, 13.0) == 5.0);
+    CHECK(writtenBeatAt(section, 13.0) == 5.0);
 }

@@ -80,7 +80,7 @@ juce::ValueTree chordNameAt(const juce::ValueTree& tree, const std::size_t index
 Section repeatedSection()
 {
     return withRepeat(fourChords(),
-                      Repeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
+                      Repeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
 }
 
 } // namespace
@@ -98,10 +98,7 @@ TEST_CASE("a session with every field saves and loads back equal", "[session-sta
                   {.chord = shaped("Bm", guitar::Shape{{guitar::kMutedString, 2, 4, 4, 3, 2}}),
                    .lengthBeats = kCommonTimeBarBeats},
                   slot("D", kCommonTimeBarBeats)},
-        .repeat = Repeat{.startSlot = 0,
-                         .bodySlotCount = 2,
-                         .passCount = kThreePasses,
-                         .endings = {ending(1, {1, 2}), ending(2, {3})}}};
+        .repeat = Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = kThreePasses, .firstEndingSlotCount = 1}};
     const Session session{.scale = key(theory::Letter::E, theory::kNatural, "aeolian"),
                           .sections = {verse, {.name = "Chorus", .slots = {slot("G", kCommonTimeBarBeats)}}}};
 

@@ -126,23 +126,23 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
     }
     const auto& repeat = *section.repeat;
     const bool beforeSign = drop.segmentSource == progression::SegmentSource::PreviousSlot;
-    const auto body = std::views::iota(repeat.startSlot, repeat.bodyEnd());
+    const auto repeated = std::views::iota(repeat.startSlot, repeat.end());
     if (drop.index == repeat.startSlot)
     {
         if (beforeSign)
         {
             return std::format("{} before the repeat.", action);
         }
-        return insideRepeatHint(action, "before", firstUnmovedChordName(section, slotTexts, body, moved));
+        return insideRepeatHint(action, "before", firstUnmovedChordName(section, slotTexts, repeated, moved));
     }
-    if (drop.index == repeat.bodyEnd())
+    if (drop.index == repeat.end())
     {
         if (!beforeSign)
         {
             return std::format("{} after the repeat.", action);
         }
         return insideRepeatHint(action, "after",
-                                firstUnmovedChordName(section, slotTexts, body | std::views::reverse, moved));
+                                firstUnmovedChordName(section, slotTexts, repeated | std::views::reverse, moved));
     }
     return std::nullopt;
 }

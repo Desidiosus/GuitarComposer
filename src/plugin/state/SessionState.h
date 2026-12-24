@@ -39,8 +39,7 @@ inline const juce::Identifier kShape{"shape"};
 inline const juce::Identifier kRepeat{"Repeat"};
 inline const juce::Identifier kBody{"body"};
 inline const juce::Identifier kPasses{"passes"};
-inline const juce::Identifier kEnding{"Ending"};
-inline const juce::Identifier kSlots{"slots"};
+inline const juce::Identifier kFirstEnding{"firstEnding"};
 } // namespace ids::session
 
 juce::String sectionIdText(session::SectionId id);

@@ -69,6 +69,7 @@ bool isValidSectionMeter(const theory::Meter& meter);
 void clearSection(Section& section);
 [[nodiscard]] bool isCleared(const Section& section);
 [[nodiscard]] bool hasChords(const Section& section);
+[[nodiscard]] bool hasEndings(const Section& section);
 /// Empty \p sections means every section.
 [[nodiscard]] bool isIncluded(const Section& section, std::span<const SectionId> sections);
 [[nodiscard]] std::string sectionNameFrom(std::string_view name);

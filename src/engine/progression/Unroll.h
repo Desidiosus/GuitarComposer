@@ -2,7 +2,6 @@
 #pragma once
 
 #include "engine/math/FloatCompare.h"
-#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 
@@ -44,8 +43,6 @@ struct UnrolledSection
 
 /// \p songMeter counts from the section's start.
 UnrolledSection unrollSection(const session::Section& section, const theory::Meter& songMeter);
-/// Maps a beat of unrollSection() back to the written section. A pass that plays the rest bar maps to the end of
-/// the repeat.
-double writtenBeatAt(const session::Section& section, const theory::Meter& songMeter, double playedBeats);
+double writtenBeatAt(const session::Section& section, double playedBeats);
 
 } // namespace guitarcomposer::progression

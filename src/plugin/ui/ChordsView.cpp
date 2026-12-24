@@ -391,7 +391,7 @@ void ChordsView::showPlayback()
         editor_.setPlayhead(std::nullopt);
         return;
     }
-    editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), state_->songMeter, *beat));
+    editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), *beat));
 }
 
 void ChordsView::resizeDragged(const std::function<void(session::Section&)>& resize)

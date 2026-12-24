@@ -19,7 +19,6 @@
 #include <format>
 #include <optional>
 #include <ranges>
-#include <set>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -68,12 +67,6 @@ std::optional<std::size_t> countFrom(const juce::var& value)
         return std::nullopt;
     }
     return static_cast<std::size_t>(*number);
-}
-
-std::optional<std::set<std::int32_t>> passesFrom(const juce::var& value)
-{
-    const auto passes = integersFrom(value);
-    return passes ? std::optional(std::set(passes->begin(), passes->end())) : std::nullopt;
 }
 
 juce::String intervalsText(const theory::Chord& chord)
@@ -226,41 +219,25 @@ std::optional<theory::Meter> restoreMeter(const juce::ValueTree& saved)
 
 juce::ValueTree repeatTree(const progression::Repeat& repeat)
 {
-    juce::ValueTree tree(sessionIds::kRepeat,
-                         {{.name = sessionIds::kStart, .value = static_cast<std::int32_t>(repeat.startSlot)},
-                          {.name = sessionIds::kBody, .value = static_cast<std::int32_t>(repeat.bodySlotCount)},
-                          {.name = sessionIds::kPasses, .value = repeat.passCount}});
-    for (const auto& [slotCount, passes] : repeat.endings)
-    {
-        tree.appendChild(juce::ValueTree(sessionIds::kEnding,
-                                         {{.name = sessionIds::kSlots, .value = static_cast<std::int32_t>(slotCount)},
-                                          {.name = sessionIds::kPasses, .value = spaceJoined(passes)}}),
-                         nullptr);
-    }
-    return tree;
+    return {sessionIds::kRepeat,
+            {{.name = sessionIds::kStart, .value = static_cast<std::int32_t>(repeat.startSlot)},
+             {.name = sessionIds::kBody, .value = static_cast<std::int32_t>(repeat.bodySlotCount)},
+             {.name = sessionIds::kFirstEnding, .value = static_cast<std::int32_t>(repeat.firstEndingSlotCount)},
+             {.name = sessionIds::kPasses, .value = repeat.passCount}}};
 }
 
 std::optional<progression::Repeat> restoreRepeat(const juce::ValueTree& saved)
 {
     const auto start = countFrom(saved.getProperty(sessionIds::kStart));
     const auto body = countFrom(saved.getProperty(sessionIds::kBody));
+    const auto firstEnding = countFrom(saved.getProperty(sessionIds::kFirstEnding));
     const auto passCount = integerFrom(saved.getProperty(sessionIds::kPasses));
-    if (!start || !body || !passCount)
+    if (!start || !body || !firstEnding || !passCount)
     {
         return std::nullopt;
     }
-    progression::Repeat repeat{.startSlot = *start, .bodySlotCount = *body, .passCount = *passCount};
-    for (const auto& ending : childrenOfType(saved, sessionIds::kEnding))
-    {
-        const auto slotCount = countFrom(ending.getProperty(sessionIds::kSlots));
-        auto passes = passesFrom(ending.getProperty(sessionIds::kPasses));
-        if (!slotCount || !passes)
-        {
-            return std::nullopt;
-        }
-        repeat.endings.push_back({.slotCount = *slotCount, .passes = *std::move(passes)});
-    }
-    return repeat;
+    return progression::Repeat{
+        .startSlot = *start, .bodySlotCount = *body, .passCount = *passCount, .firstEndingSlotCount = *firstEnding};
 }
 
 struct RestoredSlots

@@ -9,7 +9,6 @@
 #include <catch2/catch_tostring.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -40,11 +39,6 @@ inline guitarcomposer::progression::ChordSlot slot(const std::string_view symbol
 inline guitarcomposer::progression::ChordSlot noChord(const double length)
 {
     return {.lengthBeats = length};
-}
-
-inline guitarcomposer::progression::Ending ending(const std::size_t slotCount, std::set<std::int32_t> passes)
-{
-    return {.slotCount = slotCount, .passes = std::move(passes)};
 }
 
 inline guitarcomposer::session::Session withSectionIds(guitarcomposer::session::Session session)
@@ -104,21 +98,12 @@ template <> struct Catch::StringMaker<guitarcomposer::progression::ChordSlot>
     }
 };
 
-template <> struct Catch::StringMaker<guitarcomposer::progression::Ending>
-{
-    static std::string convert(const guitarcomposer::progression::Ending& ending)
-    {
-        return std::to_string(ending.slotCount) + " slots on passes " +
-               StringMaker<std::set<std::int32_t>>::convert(ending.passes);
-    }
-};
-
 template <> struct Catch::StringMaker<guitarcomposer::progression::Repeat>
 {
     static std::string convert(const guitarcomposer::progression::Repeat& repeat)
     {
         return "body from " + std::to_string(repeat.startSlot) + " for " + std::to_string(repeat.bodySlotCount) +
-               " slots x" + std::to_string(repeat.passCount) + " endings " +
-               StringMaker<std::vector<guitarcomposer::progression::Ending>>::convert(repeat.endings);
+               " slots, first ending for " + std::to_string(repeat.firstEndingSlotCount) + " slots, x" +
+               std::to_string(repeat.passCount);
     }
 };

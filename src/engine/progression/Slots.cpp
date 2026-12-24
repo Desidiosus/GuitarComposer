@@ -13,7 +13,6 @@
 #include <ranges>
 #include <span>
 #include <utility>
-#include <variant>
 
 namespace guitarcomposer::progression
 {
@@ -21,55 +20,25 @@ namespace guitarcomposer::progression
 namespace
 {
 
-namespace segment
+enum class SectionSegment : std::uint8_t
 {
-
-struct BeforeRepeat
-{
-    bool operator==(const BeforeRepeat&) const = default;
+    BeforeRepeat,
+    RepeatBody,
+    FirstEnding,
+    AfterRepeat
 };
-
-struct RepeatBody
-{
-    bool operator==(const RepeatBody&) const = default;
-};
-
-struct RepeatEnding
-{
-    /// Index into Repeat::endings
-    std::size_t index = 0;
-
-    bool operator==(const RepeatEnding&) const = default;
-};
-
-struct AfterRepeat
-{
-    bool operator==(const AfterRepeat&) const = default;
-};
-
-} // namespace segment
-
-using SectionSegment =
-    std::variant<segment::BeforeRepeat, segment::RepeatBody, segment::RepeatEnding, segment::AfterRepeat>;
 
 SectionSegment segmentOf(const Repeat& repeat, const std::size_t index)
 {
     if (index < repeat.startSlot)
     {
-        return segment::BeforeRepeat{};
+        return SectionSegment::BeforeRepeat;
     }
     if (index < repeat.bodyEnd())
     {
-        return segment::RepeatBody{};
+        return SectionSegment::RepeatBody;
     }
-    for (std::size_t ending = 0; ending < repeat.endings.size(); ++ending)
-    {
-        if (index < repeat.endingEnd(ending))
-        {
-            return segment::RepeatEnding{.index = ending};
-        }
-    }
-    return segment::AfterRepeat{};
+    return index < repeat.end() ? SectionSegment::FirstEnding : SectionSegment::AfterRepeat;
 }
 
 SectionSegment segmentForInsert(const Repeat& repeat, const std::size_t index, const SegmentSource segmentSource)
@@ -80,26 +49,25 @@ SectionSegment segmentForInsert(const Repeat& repeat, const std::size_t index, c
     }
     if (index == 0)
     {
-        return segment::BeforeRepeat{};
+        return SectionSegment::BeforeRepeat;
     }
     return segmentOf(repeat, index - 1);
 }
 
-std::size_t* slotCountOf(Repeat& repeat, const SectionSegment& sectionSegment)
+std::size_t* slotCountOf(Repeat& repeat, const SectionSegment sectionSegment)
 {
-    if (std::holds_alternative<segment::BeforeRepeat>(sectionSegment))
+    switch (sectionSegment)
     {
+    case SectionSegment::BeforeRepeat:
         return &repeat.startSlot;
-    }
-    if (std::holds_alternative<segment::RepeatBody>(sectionSegment))
-    {
+    case SectionSegment::RepeatBody:
         return &repeat.bodySlotCount;
+    case SectionSegment::FirstEnding:
+        return &repeat.firstEndingSlotCount;
+    case SectionSegment::AfterRepeat:
+        return nullptr;
     }
-    if (const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment))
-    {
-        return &repeat.endings[ending->index].slotCount;
-    }
-    return nullptr;
+    std::unreachable();
 }
 
 bool insertSlotsUnchecked(session::Section& section, const std::size_t index, const std::span<const ChordSlot> slots,
@@ -132,27 +100,10 @@ ChordSlot eraseSlot(session::Section& section, const std::size_t index)
     return erased;
 }
 
-bool isOnlySlot(const Repeat& repeat, const SectionSegment& sectionSegment)
+bool isOnlySlot(const Repeat& repeat, const SectionSegment sectionSegment)
 {
-    if (std::holds_alternative<segment::RepeatBody>(sectionSegment))
-    {
-        return repeat.bodySlotCount == 1;
-    }
-    const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment);
-    return ending && repeat.endings[ending->index].slotCount == 1;
-}
-
-void removeRepeatSegment(session::Section& section, const SectionSegment& sectionSegment)
-{
-    auto& endings = section.repeat->endings;
-    if (const auto* const ending = std::get_if<segment::RepeatEnding>(&sectionSegment))
-    {
-        endings.erase(endings.begin() + static_cast<std::ptrdiff_t>(ending->index));
-    }
-    else
-    {
-        section.repeat.reset();
-    }
+    return (sectionSegment == SectionSegment::RepeatBody && repeat.bodySlotCount == 1) ||
+           (sectionSegment == SectionSegment::FirstEnding && repeat.firstEndingSlotCount == 1);
 }
 
 ChordSlot removeSlot(session::Section& section, const std::size_t index)
@@ -164,13 +115,14 @@ ChordSlot removeSlot(session::Section& section, const std::size_t index)
     }
     if (section.repeat)
     {
-        if (const auto sectionSegment = segmentOf(*section.repeat, index); isOnlySlot(*section.repeat, sectionSegment))
-        {
-            removeRepeatSegment(section, sectionSegment);
-        }
-        else if (auto* const count = slotCountOf(*section.repeat, sectionSegment))
+        auto& repeat = *section.repeat;
+        if (auto* const count = slotCountOf(repeat, segmentOf(repeat, index)))
         {
             --*count;
+        }
+        if (repeat.bodySlotCount == 0)
+        {
+            section.repeat.reset();
         }
     }
     return eraseSlot(section, index);
@@ -191,7 +143,7 @@ bool insertSlotUnchecked(session::Section& section, const std::size_t index, Cho
 
 bool removingLeavesRest(const session::Section& section, const std::size_t index)
 {
-    if (!section.repeat || section.repeat->endings.empty() || !section.slots[index].chord)
+    if (!hasEndings(section) || !section.slots[index].chord)
     {
         return false;
     }
@@ -330,7 +282,7 @@ namespace
 
 bool isInEnding(const session::Section& section, const std::size_t index)
 {
-    return section.repeat && std::holds_alternative<segment::RepeatEnding>(segmentOf(*section.repeat, index));
+    return section.repeat && segmentOf(*section.repeat, index) == SectionSegment::FirstEnding;
 }
 
 bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t index)
@@ -359,19 +311,17 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
     return erased;
 }
 
-// Repeat signs stand only at the body's ends, so a move that crosses no sign keeps a slot inside or outside the body.
-bool staysInsideOrOutsideBody(const session::Section& section, const std::span<const std::size_t> from,
-                              const std::size_t to, const SegmentSource segmentSource)
+bool staysInSameSegment(const session::Section& section, const std::span<const std::size_t> from, const std::size_t to,
+                        const SegmentSource segmentSource)
 {
     if (!section.repeat)
     {
         return true;
     }
     const auto& repeat = *section.repeat;
-    const bool intoBody = std::holds_alternative<segment::RepeatBody>(segmentForInsert(repeat, to, segmentSource));
-    return std::ranges::all_of(
-        from, [&](const std::size_t index)
-        { return std::holds_alternative<segment::RepeatBody>(segmentOf(repeat, index)) == intoBody; });
+    const auto insertSegment = segmentForInsert(repeat, to, segmentSource);
+    return std::ranges::all_of(from,
+                               [&](const std::size_t index) { return segmentOf(repeat, index) == insertSegment; });
 }
 
 bool dropLeavesSlotsInPlace(const session::Section& section, const std::span<const std::size_t> from,
@@ -379,7 +329,7 @@ bool dropLeavesSlotsInPlace(const session::Section& section, const std::span<con
 {
     const bool contiguous = from.back() - from.front() + 1 == from.size();
     return contiguous && from.front() <= to && to <= from.back() &&
-           staysInsideOrOutsideBody(section, from, to, segmentSource);
+           staysInSameSegment(section, from, to, segmentSource);
 }
 
 } // namespace

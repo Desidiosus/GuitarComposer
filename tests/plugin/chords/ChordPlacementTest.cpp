@@ -144,7 +144,7 @@ TEST_CASE("a full section refuses a copy at an edge but not onto a chord", "[cho
 TEST_CASE("a full section refuses to insert a chord that would leave a rest", "[chord-placement]")
 {
     const auto original =
-        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
+        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
     auto section = original;
 
     CHECK_FALSE(moveToDrop(section, 1, {.kind = DropKind::Insert, .index = 3}, kCommonTime).has_value());
@@ -167,7 +167,7 @@ TEST_CASE("an Alt-copy into a section with bars left is not rejected", "[chord-p
 TEST_CASE("a move in a full section is rejected only when it leaves a rest", "[chord-placement]")
 {
     const auto leavesRest =
-        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .endings = {ending(1, {1})}});
+        withRepeat(fullSection(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
 
     CHECK_FALSE(isDropRejected(fullSection(), kFirstChord, {.kind = DropKind::Insert, .index = 3}, false, kCommonTime));
     CHECK(isDropRejected(leavesRest, kSecondChord, {.kind = DropKind::Insert, .index = 3}, false, kCommonTime));

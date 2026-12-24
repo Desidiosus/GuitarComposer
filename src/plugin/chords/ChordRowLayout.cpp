@@ -41,7 +41,7 @@ std::optional<RepeatSigns> repeatSignsOf(const session::Section& section)
     }
     const auto& repeat = *section.repeat;
     return RepeatSigns{.start = rowSignAt(section, {.kind = SignKind::RepeatStart, .slotIndex = repeat.startSlot}),
-                       .end = rowSignAt(section, {.kind = SignKind::RepeatEnd, .slotIndex = repeat.bodyEnd()})};
+                       .end = rowSignAt(section, {.kind = SignKind::RepeatEnd, .slotIndex = repeat.end()})};
 }
 
 void addGridLinesInBar(std::vector<RowLine>& lines, const ChordRowLayout& layout, const double barStart,

@@ -191,13 +191,13 @@ TEST_CASE("a moved chord is not named as its own neighbour", "[repeat-hint]")
 TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hint]")
 {
     const Repeat oneChordWithEndings{
-        .startSlot = 1, .bodySlotCount = 1, .passCount = kMinPassCount, .endings = {ending(1, {1}), ending(1, {2})}};
+        .startSlot = 1, .bodySlotCount = 1, .passCount = kMinPassCount, .firstEndingSlotCount = 1};
     const auto repeated = withRepeat(sectionOf(kFourBars), oneChordWithEndings);
 
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
-                         {.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot},
+                         {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
                          "Drop it to move it",
-                         std::vector<std::size_t>{1}) == "Drop it to move it inside the repeat, after the rest.");
+                         std::vector<std::size_t>{2}) == "Drop it to move it inside the repeat, after the rest.");
 }
 
 TEST_CASE("a drop away from the signs has no repeat hint", "[repeat-hint]")
