@@ -62,11 +62,18 @@ struct RepeatSigns
     [[nodiscard]] std::array<RowSign, 2> both() const { return {start, end}; }
 };
 
+struct EndingBrackets
+{
+    RowSpan first;
+    std::optional<RowSpan> last;
+};
+
 struct ChordRowLayout
 {
     float beatWidth = 0.0f;
     float signWidth = 0.0f;
     std::optional<RepeatSigns> repeatSigns;
+    std::optional<EndingBrackets> endingBrackets;
     /// Takes space at the bar line the dragged sign would move to.
     std::optional<RowSign> heldSign;
     std::vector<RowSpan> blocks;

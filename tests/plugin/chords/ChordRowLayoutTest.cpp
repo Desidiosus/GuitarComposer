@@ -721,6 +721,44 @@ TEST_CASE("the end sign stands after the first ending", "[chord-row-layout]")
     CHECK(positionOf(layout.repeatSigns->end) == SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 3});
 }
 
+TEST_CASE("the first bracket covers the first ending up to the end sign", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->first, kSignWidth + 2 * kBarWidth, kBarWidth);
+}
+
+TEST_CASE("the last bracket covers as many bars after the end sign as the first", "[chord-row-layout]")
+{
+    const auto layout =
+        layoutOf(withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 2, .firstEndingSlotCount = 2}));
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->last, 2 * kSignWidth + 4 * kBarWidth, 2 * kBarWidth);
+}
+
+TEST_CASE("the last bracket ends with the section when fewer bars follow", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 2}));
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->last, 2 * kSignWidth + 3 * kBarWidth, kBarWidth);
+}
+
+TEST_CASE("endings at the section's end have no last bracket", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 3, .firstEndingSlotCount = 1}));
+
+    REQUIRE(layout.endingBrackets);
+    CHECK_FALSE(layout.endingBrackets->last.has_value());
+}
+
+TEST_CASE("a repeat without endings has no brackets", "[chord-row-layout]")
+{
+    CHECK_FALSE(layoutOf(middleBarsRepeated()).endingBrackets.has_value());
+}
+
 TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")
 {
     const auto layout = layoutOf(middleBarsRepeated());

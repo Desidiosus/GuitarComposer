@@ -156,6 +156,32 @@ void placeSigns(ChordRowLayout& layout)
     }
 }
 
+double lastBracketEndBeats(const session::Section& section, const theory::Meter& meter,
+                           const progression::Repeat& repeat)
+{
+    const std::int32_t firstBar = theory::barStartAt(meter, section.startBeatsOf(repeat.bodyEnd())).bar;
+    const std::int32_t barAfterRepeat = theory::barStartAt(meter, section.startBeatsOf(repeat.end())).bar;
+    const std::int32_t barCount = std::max(1, barAfterRepeat - firstBar);
+    return std::min(theory::barStartBeats(meter, barAfterRepeat + barCount), section.lengthBeats());
+}
+
+std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, const session::Section& section)
+{
+    if (!session::hasEndings(section))
+    {
+        return std::nullopt;
+    }
+    const auto& repeat = *section.repeat;
+    const auto& endSign = layout.repeatSigns->end;
+    const float firstLeft = xAtIndex(layout, repeat.bodyEnd());
+    const float lastLeft = endSign.left + layout.signWidth;
+    const float lastRight = xAt(layout, lastBracketEndBeats(section, layout.meter, repeat));
+    return EndingBrackets{.first = {.left = firstLeft, .width = endSign.left - firstLeft},
+                          .last = lastRight > lastLeft
+                                      ? std::optional(RowSpan{.left = lastLeft, .width = lastRight - lastLeft})
+                                      : std::nullopt};
+}
+
 ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory::Meter& songMeter,
                                   const double gridStepBeats, const RowWidths widths, const float visibleWidth,
                                   const std::optional<RowSign>& heldSign)
@@ -184,6 +210,7 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
     layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
     layout.meter = session::sectionMeter(section, songMeter);
     layout.gridStepBeats = gridStepBeats;
+    layout.endingBrackets = endingBracketsOf(layout, section);
     return layout;
 }
 
