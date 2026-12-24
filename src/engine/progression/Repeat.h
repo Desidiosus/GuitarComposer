@@ -36,6 +36,12 @@ std::optional<std::vector<std::size_t>>
 alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter);
 void setPassCount(session::Section& section, std::int32_t passCount);
 
+bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
+/// The first ending starts at the bar line at or before \p firstSelected and ends at the end sign.
+void addEndingsAt(session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
+/// The first ending's slots stay in the repeat.
+void removeEndings(session::Section& section);
+
 bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSlot);
 bool canMoveRepeatEnd(const session::Section& section, const theory::Meter& songMeter, std::size_t endSlot);
 void moveRepeatStart(session::Section& section, std::size_t firstSlot);

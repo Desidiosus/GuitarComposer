@@ -63,6 +63,22 @@ std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const s
     return addedRests;
 }
 
+std::optional<std::size_t> newFirstEndingStart(const session::Section& section, const theory::Meter& songMeter,
+                                               const std::size_t firstSelected)
+{
+    if (!section.repeat || section.repeat->hasEndings())
+    {
+        return std::nullopt;
+    }
+    const auto& repeat = *section.repeat;
+    if (firstSelected >= repeat.end())
+    {
+        return std::nullopt;
+    }
+    const auto start = wholeBarsAround(section, songMeter, {.first = firstSelected, .count = 1}).first;
+    return start > repeat.startSlot ? std::optional(start) : std::nullopt;
+}
+
 bool canMoveSign(const session::Section& section, const theory::Meter& songMeter, const std::size_t startSlot,
                  const std::size_t endSlot, const std::size_t movedSlot)
 {
@@ -167,6 +183,30 @@ void setPassCount(session::Section& section, const std::int32_t passCount)
     if (section.repeat && validPassCount(passCount))
     {
         section.repeat->passCount = passCount;
+    }
+}
+
+bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)
+{
+    return newFirstEndingStart(section, songMeter, firstSelected).has_value();
+}
+
+void addEndingsAt(session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)
+{
+    if (const auto start = newFirstEndingStart(section, songMeter, firstSelected))
+    {
+        auto& repeat = *section.repeat;
+        repeat.firstEndingSlotCount = repeat.end() - *start;
+        repeat.bodySlotCount = *start - repeat.startSlot;
+    }
+}
+
+void removeEndings(session::Section& section)
+{
+    if (section.repeat)
+    {
+        auto& repeat = *section.repeat;
+        repeat.bodySlotCount += std::exchange(repeat.firstEndingSlotCount, 0);
     }
 }
 
