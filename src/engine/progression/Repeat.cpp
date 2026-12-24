@@ -235,12 +235,16 @@ void moveRepeatStart(session::Section& section, const std::size_t firstSlot)
 
 void moveRepeatEnd(session::Section& section, const std::size_t endSlot)
 {
-    if (!section.repeat || endSlot <= section.repeat->startSlot || endSlot > section.slots.size() ||
-        endSlot == section.repeat->end())
+    if (!section.repeat || endSlot <= section.repeat->startSlot || endSlot > section.slots.size())
     {
         return;
     }
     auto& repeat = *section.repeat;
+    if (repeat.hasEndings() && endSlot > repeat.bodyEnd())
+    {
+        repeat.firstEndingSlotCount = endSlot - repeat.bodyEnd();
+        return;
+    }
     repeat.bodySlotCount = endSlot - repeat.startSlot;
     repeat.firstEndingSlotCount = 0;
 }

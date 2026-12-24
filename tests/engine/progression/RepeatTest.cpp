@@ -224,14 +224,36 @@ TEST_CASE("dragging the start sign keeps the endings", "[repeat]")
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
 }
 
-TEST_CASE("dragging the end sign removes the endings", "[repeat]")
+TEST_CASE("the end sign dragged right adds bars to the first ending", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
 
-    moveRepeatEnd(section, 1);
+    moveRepeatEnd(section, 4);
 
-    CHECK(section.slots == fourChords().slots);
-    CHECK(section.repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
+    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .firstEndingSlotCount = 2});
+}
+
+TEST_CASE("the end sign dragged left inside the first ending shortens it", "[repeat]")
+{
+    Section section = withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 3});
+
+    moveRepeatEnd(section, 2);
+
+    CHECK(section.repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 1});
+}
+
+TEST_CASE("the end sign dragged to the first ending's start removes the endings", "[repeat]")
+{
+    const Section original = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});
+    Section ontoTheStart = original;
+    Section intoTheBody = original;
+
+    moveRepeatEnd(ontoTheStart, 2);
+    moveRepeatEnd(intoTheBody, 1);
+
+    CHECK(ontoTheStart.slots == fourChords().slots);
+    CHECK(ontoTheStart.repeat == Repeat{.bodySlotCount = 2, .passCount = 3});
+    CHECK(intoTheBody.repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
 }
 
 TEST_CASE("a repeat is valid only when it stays inside its section", "[repeat]")
