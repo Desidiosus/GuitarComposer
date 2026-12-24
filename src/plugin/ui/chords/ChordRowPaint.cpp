@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/Slots.h"
 #include "plugin/chords/ChordPlacement.h"
+#include "plugin/chords/RepeatHint.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Text.h"
 #include "plugin/ui/Theme.h"
@@ -37,6 +38,7 @@ constexpr std::int32_t kSignDotSize = 5;
 constexpr std::int32_t kSignPartGap = 3;
 constexpr std::int32_t kSignLineInset = 2;
 constexpr std::int32_t kSignDotSpacing = 17;
+constexpr float kEndingBracketTopInset = 1.0f;
 
 struct SignParts
 {
@@ -110,6 +112,27 @@ void paintSign(const juce::Graphics& g, const PixelGrid& pixels, const SignKind 
     paintVerticalLine(g, pixels, lineArea, parts.thickLeft, sizes.thick);
     paintVerticalLine(g, pixels, lineArea, parts.thinLeft, sizes.thin);
     drawSignDots(g, pixels, area, parts.dotsLeft, sizes);
+}
+
+enum class BracketEnd : std::uint8_t
+{
+    Closed,
+    Open
+};
+
+void drawEndingBracket(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> area,
+                       const juce::String& label, const BracketEnd end)
+{
+    const float lineWidth = pixels.size(Metrics::kOutlineWidth);
+    const auto outline = juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
+                                                                    pixels.x(area.getRight()), area.getBottom());
+    g.fillRect(outline.withHeight(lineWidth));
+    g.fillRect(outline.withWidth(lineWidth));
+    if (end == BracketEnd::Closed)
+    {
+        g.fillRect(outline.withLeft(outline.getRight() - lineWidth));
+    }
+    g.drawText(label, area.withTrimmedLeft(kRulerTextInset), juce::Justification::centredLeft, false);
 }
 
 void liftDragged(juce::Graphics& g, const PixelGrid& pixels, const float offsetX)
@@ -461,11 +484,39 @@ void ChordRow::paintRuler(juce::Graphics& g) const
         }
         const auto number = juce::String(*barNumber);
         const auto area = ruler.withX(x + kRulerTextInset).withWidth(numberWidth);
-        if (isCovered(area.withWidth(static_cast<float>(textWidth(font, number)))))
+        if (endingBracketStartsAt(paintedLayout(), x) ||
+            isCovered(area.withWidth(static_cast<float>(textWidth(font, number)))))
         {
             continue;
         }
         g.drawText(number, area, juce::Justification::centredLeft, false);
+    }
+    drawEndingBrackets(g);
+}
+
+void ChordRow::drawEndingBrackets(juce::Graphics& g) const
+{
+    const auto& brackets = paintedLayout().endingBrackets;
+    if (!brackets || !model_.section.repeat)
+    {
+        return;
+    }
+    const auto pixels = pixelGridOf(g, *this);
+    const auto labels = endingLabels(model_.section.repeat->passCount);
+    const auto bracketArea = [this](const RowSpan& bracket)
+    {
+        return rulerArea()
+            .withTrimmedTop(kEndingBracketTopInset)
+            .withX(bracket.left)
+            .withWidth(bracket.width)
+            .reduced(kBlockInset, 0.0f);
+    };
+    g.setColour(paletteOf(*this).text);
+    g.setFont(scaledFont(*this, Metrics::kSmallFontSize, FontWeight::Bold));
+    drawEndingBracket(g, pixels, bracketArea(brackets->first), textOf(labels.first), BracketEnd::Closed);
+    if (brackets->last)
+    {
+        drawEndingBracket(g, pixels, bracketArea(*brackets->last), textOf(labels.last), BracketEnd::Open);
     }
 }
 

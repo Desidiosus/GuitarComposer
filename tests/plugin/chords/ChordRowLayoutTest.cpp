@@ -754,6 +754,16 @@ TEST_CASE("endings at the section's end have no last bracket", "[chord-row-layou
     CHECK_FALSE(layout.endingBrackets->last.has_value());
 }
 
+TEST_CASE("each bracket starts at the line of its first bar", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+    const auto bars = barLines(layout);
+
+    CHECK_FALSE(endingBracketStartsAt(layout, bars[1].x));
+    CHECK(endingBracketStartsAt(layout, bars[2].x));
+    CHECK(endingBracketStartsAt(layout, bars[3].x));
+}
+
 TEST_CASE("a repeat without endings has no brackets", "[chord-row-layout]")
 {
     CHECK_FALSE(layoutOf(middleBarsRepeated()).endingBrackets.has_value());

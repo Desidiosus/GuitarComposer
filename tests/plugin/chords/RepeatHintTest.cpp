@@ -200,6 +200,12 @@ TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hin
                          std::vector<std::size_t>{2}) == "Drop it to move it inside the repeat, after the rest.");
 }
 
+TEST_CASE("the ending labels follow the pass count", "[repeat-hint]")
+{
+    CHECK(endingLabels(kMinPassCount) == EndingLabels{.first = "1.", .last = "2."});
+    CHECK(endingLabels(kFourPasses) == EndingLabels{.first = "1.–3.", .last = "4."});
+}
+
 TEST_CASE("a drop away from the signs has no repeat hint", "[repeat-hint]")
 {
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);

@@ -147,6 +147,13 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
     return std::nullopt;
 }
 
+EndingLabels endingLabels(const std::int32_t passCount)
+{
+    const std::int32_t firstEndingLastPass = passCount - 1;
+    return {.first = firstEndingLastPass == 1 ? "1." : std::format("1.–{}.", firstEndingLastPass),
+            .last = std::format("{}.", passCount)};
+}
+
 std::string repeatSignHint(const bool playing, const std::optional<std::int32_t> passCount)
 {
     if (playing)

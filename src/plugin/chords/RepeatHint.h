@@ -20,6 +20,16 @@ inline constexpr auto kRepeatLabel = "Repeat";
 inline constexpr auto kRepeatStartLabel = "Repeat start";
 inline constexpr auto kRepeatEndLabel = "Repeat end";
 
+struct EndingLabels
+{
+    std::string first;
+    std::string last;
+
+    bool operator==(const EndingLabels&) const = default;
+};
+
+EndingLabels endingLabels(std::int32_t passCount);
+
 /// \p selected is sorted ascending. \p slotTexts has one entry per slot.
 std::string repeatHint(const session::Section& section, const theory::Meter& songMeter,
                        std::span<const std::size_t> selected, std::span<const SlotText> slotTexts, bool playing);

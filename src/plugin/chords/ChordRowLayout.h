@@ -173,6 +173,7 @@ SignPosition positionOf(const RowSign& sign);
 float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 /// A sign stands in for the bar line right after its area.
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
+bool endingBracketStartsAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 /// Left of a repeat sign's centre, the insert goes before the sign.
 std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const session::Section& section, float x, float hitDistance);

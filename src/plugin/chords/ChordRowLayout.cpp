@@ -289,6 +289,16 @@ bool signReplacesLineAt(const ChordRowLayout& layout, const float x)
                                { return math::almostEqual(sign.left + layout.signWidth, x); });
 }
 
+bool endingBracketStartsAt(const ChordRowLayout& layout, const float x)
+{
+    if (!layout.endingBrackets)
+    {
+        return false;
+    }
+    const auto& [first, last] = *layout.endingBrackets;
+    return math::almostEqual(first.left, x) || (last && math::almostEqual(last->left, x));
+}
+
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter,
                               const double gridStepBeats, const RowWidths widths, const float visibleWidth)
 {
