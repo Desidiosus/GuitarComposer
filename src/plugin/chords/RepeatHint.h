@@ -37,6 +37,9 @@ std::string repeatHint(const session::Section& section, const theory::Meter& son
 /// Give \p passCount only when a click opens the repeat count.
 std::string repeatSignHint(bool playing, std::optional<std::int32_t> passCount);
 
+std::optional<std::string> heldEndSignHint(const session::Section& section, const theory::Meter& songMeter,
+                                           std::size_t endSlot);
+
 /// \p action starts the text, like "Drop it to add it".
 /// \p moved are the dragged slots of a move, sorted ascending.
 std::optional<std::string> repeatDropHint(const session::Section& section, std::span<const SlotText> slotTexts,

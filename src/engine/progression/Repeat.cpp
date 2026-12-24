@@ -115,6 +115,11 @@ bool isBarLineAt(const session::Section& section, const theory::Meter& meter, co
     return theory::isOnBarLine(meter, section.startBeatsOf(index));
 }
 
+std::int32_t barNumberAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
+{
+    return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
+}
+
 SlotRange wholeBarsAround(const session::Section& section, const theory::Meter& songMeter, const SlotRange range)
 {
     const auto meter = session::sectionMeter(section, songMeter);
@@ -210,6 +215,14 @@ void removeEndings(session::Section& section)
     }
 }
 
+std::int32_t firstEndingBarCount(const session::Section& section, const theory::Meter& meter)
+{
+    const auto& repeat = *section.repeat;
+    const std::int32_t firstBarNumber = barNumberAt(section, meter, repeat.bodyEnd());
+    const std::int32_t barNumberAfterRepeat = barNumberAt(section, meter, repeat.end());
+    return std::max(1, barNumberAfterRepeat - firstBarNumber);
+}
+
 bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSlot)
 {
     return section.repeat && firstSlot < section.repeat->bodyEnd() &&
@@ -240,13 +253,18 @@ void moveRepeatEnd(session::Section& section, const std::size_t endSlot)
         return;
     }
     auto& repeat = *section.repeat;
-    if (repeat.hasEndings() && endSlot > repeat.bodyEnd())
+    if (!repeat.hasEndings() || movingRepeatEndRemovesEndings(section, endSlot))
     {
-        repeat.firstEndingSlotCount = endSlot - repeat.bodyEnd();
+        repeat.bodySlotCount = endSlot - repeat.startSlot;
+        repeat.firstEndingSlotCount = 0;
         return;
     }
-    repeat.bodySlotCount = endSlot - repeat.startSlot;
-    repeat.firstEndingSlotCount = 0;
+    repeat.firstEndingSlotCount = endSlot - repeat.bodyEnd();
+}
+
+bool movingRepeatEndRemovesEndings(const session::Section& section, const std::size_t endSlot)
+{
+    return hasEndings(section) && endSlot <= section.repeat->bodyEnd();
 }
 
 } // namespace guitarcomposer::progression

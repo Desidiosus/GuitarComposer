@@ -38,6 +38,7 @@ void ChordRow::dragSign(const juce::MouseEvent& event)
     {
         sign.target = target;
         updatePreview();
+        showHint();
     }
     layOutRepeatCount();
     autoScrollAt(event.position);

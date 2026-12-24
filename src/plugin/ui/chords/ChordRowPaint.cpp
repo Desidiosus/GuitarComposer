@@ -40,6 +40,7 @@ constexpr std::int32_t kSignLineInset = 2;
 constexpr std::int32_t kSignDotSpacing = 17;
 constexpr float kEndingBracketTopInset = 1.0f;
 constexpr float kEndingBracketInsertButtonGap = 2.0f;
+constexpr float kRemovedBracketAlpha = 0.4f;
 
 struct SignParts
 {
@@ -536,7 +537,8 @@ void ChordRow::drawEndingBrackets(juce::Graphics& g) const
             .withWidth(bracket.width)
             .reduced(kBlockInset, 0.0f);
     };
-    g.setColour(paletteOf(*this).text);
+    g.setColour(
+        paletteOf(*this).text.withMultipliedAlpha(brackets->heldSignRemovesEndings ? kRemovedBracketAlpha : 1.0f));
     g.setFont(scaledFont(*this, Metrics::kSmallFontSize, FontWeight::Bold));
     auto first = drawnBracketIn(bracketArea(brackets->first), BracketEnd::Closed);
     if (const auto& insertDrop = hover_.insertDrop; insertDrop && insertDrop->index == brackets->firstEndingStartSlot)

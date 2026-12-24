@@ -25,6 +25,8 @@ constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to
 constexpr auto kWholeBarsHint = " A repeat holds whole bars";
 constexpr auto kRestName = "the rest";
 constexpr auto kDragSignHint = "Drag it to change which bars repeat.";
+constexpr auto kHeldEndSignRemovesEndingsHint =
+    "Let go here to remove the endings. Their chords then play once after the repeat.";
 
 std::string barsText(const session::Section& section, const theory::Meter& meter, const progression::SlotRange bars)
 {
@@ -169,6 +171,24 @@ EndingLabels endingLabels(const std::int32_t passCount)
     const std::int32_t firstEndingLastPass = passCount - 1;
     return {.first = firstEndingLastPass == 1 ? "1." : std::format("1.–{}.", firstEndingLastPass),
             .last = std::format("{}.", passCount)};
+}
+
+std::optional<std::string> heldEndSignHint(const session::Section& section, const theory::Meter& songMeter,
+                                           const std::size_t endSlot)
+{
+    if (!session::hasEndings(section) || endSlot == section.repeat->end())
+    {
+        return std::nullopt;
+    }
+    if (progression::movingRepeatEndRemovesEndings(section, endSlot))
+    {
+        return kHeldEndSignRemovesEndingsHint;
+    }
+    auto withMovedEndSign = section;
+    progression::moveRepeatEnd(withMovedEndSign, endSlot);
+    const auto barCount =
+        progression::firstEndingBarCount(withMovedEndSign, session::sectionMeter(withMovedEndSign, songMeter));
+    return std::format("Let go here to make the first ending {} {} long.", barCount, barCount == 1 ? "bar" : "bars");
 }
 
 std::string repeatSignHint(const bool playing, const std::optional<std::int32_t> passCount)

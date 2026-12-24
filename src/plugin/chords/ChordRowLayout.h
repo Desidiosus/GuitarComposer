@@ -67,6 +67,7 @@ struct EndingBrackets
     RowSpan first;
     std::optional<RowSpan> last;
     std::size_t firstEndingStartSlot = 0;
+    bool heldSignRemovesEndings = false;
 };
 
 struct ChordRowLayout
@@ -165,6 +166,7 @@ struct RowWidths
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
                               RowWidths widths, float visibleWidth);
 /// The sign's old place keeps its area.
+/// The ending brackets stay where they are when the move removes the endings.
 ChordRowLayout layoutSignMove(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
                               RowWidths widths, float visibleWidth, SignPosition target);
 double beatsAt(const ChordRowLayout& layout, float x);

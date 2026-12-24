@@ -135,11 +135,18 @@ std::optional<Hint> ChordRow::signHint() const
     {
         return std::nullopt;
     }
+    const auto label = *kind == SignKind::RepeatStart ? kRepeatStartLabel : kRepeatEndLabel;
+    if (const auto* signDrag = currentSignDrag(); signDrag && *kind == SignKind::RepeatEnd)
+    {
+        if (const auto text = heldEndSignHint(model_.section, model_.songMeter, signDrag->target.slotIndex))
+        {
+            return Hint{.label = label, .text = textOf(*text)};
+        }
+    }
     const auto& repeat = model_.section.repeat;
     const bool clickOpensCount = *kind == SignKind::RepeatEnd && !drag_.sign && repeat;
     const auto passCount = clickOpensCount ? std::optional(repeat->passCount) : std::nullopt;
-    return Hint{.label = *kind == SignKind::RepeatStart ? kRepeatStartLabel : kRepeatEndLabel,
-                .text = textOf(repeatSignHint(playing_, passCount))};
+    return Hint{.label = label, .text = textOf(repeatSignHint(playing_, passCount))};
 }
 
 std::optional<std::size_t> ChordRow::replacedSlot() const

@@ -242,6 +242,38 @@ TEST_CASE("the end sign dragged left inside the first ending shortens it", "[rep
     CHECK(section.repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 1});
 }
 
+TEST_CASE("only an end sign move up to the first ending's start removes the endings", "[repeat]")
+{
+    const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+
+    CHECK(movingRepeatEndRemovesEndings(section, 1));
+    CHECK(movingRepeatEndRemovesEndings(section, 2));
+    CHECK_FALSE(movingRepeatEndRemovesEndings(section, 3));
+    CHECK_FALSE(movingRepeatEndRemovesEndings(section, 4));
+}
+
+TEST_CASE("an end sign move removes no endings from a repeat without them", "[repeat]")
+{
+    CHECK_FALSE(movingRepeatEndRemovesEndings(withRepeat(fourChords(), {.bodySlotCount = 2}), 1));
+    CHECK_FALSE(movingRepeatEndRemovesEndings(fourChords(), 1));
+}
+
+TEST_CASE("the first ending's bar count counts bars and not chords", "[repeat]")
+{
+    const Section halfBarsInEnding = withRepeat(halfBarsInSecondBar(), {.bodySlotCount = 1, .firstEndingSlotCount = 3});
+
+    CHECK(firstEndingBarCount(halfBarsInEnding, kCommonTime) == 2);
+    CHECK(firstEndingBarCount(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}), kCommonTime) ==
+          1);
+}
+
+TEST_CASE("a first ending that ends inside its first bar counts as one bar", "[repeat]")
+{
+    const Section endingOfHalfBar = withRepeat(halfBarsInSecondBar(), {.bodySlotCount = 1, .firstEndingSlotCount = 1});
+
+    CHECK(firstEndingBarCount(endingOfHalfBar, kCommonTime) == 1);
+}
+
 TEST_CASE("the end sign dragged to the first ending's start removes the endings", "[repeat]")
 {
     const Section original = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});

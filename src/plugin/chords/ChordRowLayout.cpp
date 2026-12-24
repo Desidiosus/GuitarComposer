@@ -2,6 +2,7 @@
 #include "plugin/chords/ChordRowLayout.h"
 
 #include "engine/math/FloatCompare.h"
+#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "engine/theory/time/Beats.h"
 
@@ -165,26 +166,24 @@ void placeSigns(ChordRowLayout& layout)
     }
 }
 
-double lastBracketEndBeats(const session::Section& section, const theory::Meter& meter,
-                           const progression::Repeat& repeat)
+double lastBracketEndBeats(const session::Section& section, const theory::Meter& meter)
 {
-    const std::int32_t firstBar = theory::barStartAt(meter, section.startBeatsOf(repeat.bodyEnd())).bar;
-    const std::int32_t barAfterRepeat = theory::barStartAt(meter, section.startBeatsOf(repeat.end())).bar;
-    const std::int32_t barCount = std::max(1, barAfterRepeat - firstBar);
-    return std::min(theory::barStartBeats(meter, barAfterRepeat + barCount), section.lengthBeats());
+    const std::int32_t barNumberAfterRepeat = progression::barNumberAt(section, meter, section.repeat->end());
+    const std::int32_t barCount = progression::firstEndingBarCount(section, meter);
+    return std::min(theory::barStartBeats(meter, barNumberAfterRepeat + barCount), section.lengthBeats());
 }
 
-std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, const session::Section& section)
+std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, const session::Section& section,
+                                               const RowSign& endSign)
 {
     if (!session::hasEndings(section))
     {
         return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    const auto& endSign = layout.repeatSigns->end;
     const float firstLeft = xAtIndex(layout, repeat.bodyEnd());
     const float lastLeft = endSign.area.right();
-    const float lastRight = xAt(layout, lastBracketEndBeats(section, layout.meter, repeat));
+    const float lastRight = xAt(layout, lastBracketEndBeats(section, layout.meter));
     return EndingBrackets{.first = {.left = firstLeft, .width = endSign.area.left - firstLeft},
                           .last = lastRight > lastLeft
                                       ? std::optional(RowSpan{.left = lastLeft, .width = lastRight - lastLeft})
@@ -220,7 +219,10 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
     layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
     layout.meter = session::sectionMeter(section, songMeter);
     layout.gridStepBeats = gridStepBeats;
-    layout.endingBrackets = endingBracketsOf(layout, section);
+    if (layout.repeatSigns)
+    {
+        layout.endingBrackets = endingBracketsOf(layout, section, layout.repeatSigns->end);
+    }
     return layout;
 }
 
@@ -342,7 +344,21 @@ ChordRowLayout layoutSignMove(const session::Section& section, const theory::Met
     const auto signs = repeatSignsOf(section, widths);
     const bool signAlreadyThere = signs && std::ranges::contains(signs->both(), target, positionOf);
     const auto heldSign = signAlreadyThere ? std::nullopt : std::optional(rowSignAt(section, target, widths));
-    return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, heldSign);
+    auto layout = layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, heldSign);
+    const bool movesEndSign = layout.heldSign && target.kind == SignKind::RepeatEnd;
+    if (!movesEndSign || !layout.endingBrackets)
+    {
+        return layout;
+    }
+    if (progression::movingRepeatEndRemovesEndings(section, target.slotIndex))
+    {
+        layout.endingBrackets->heldSignRemovesEndings = true;
+        return layout;
+    }
+    auto withMovedEndSign = section;
+    progression::moveRepeatEnd(withMovedEndSign, target.slotIndex);
+    layout.endingBrackets = endingBracketsOf(layout, withMovedEndSign, *layout.heldSign);
+    return layout;
 }
 
 double beatsAt(const ChordRowLayout& layout, const float x)
