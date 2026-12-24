@@ -42,7 +42,7 @@ std::vector<std::string> sectionNames(const session::Session& session, const std
 std::optional<theory::Scale> detectScale(const std::span<const progression::Chord> chords)
 {
     const auto& catalogue = embeddedCatalogue();
-    return session::detectedScale(session::scaleInputOf(chords, catalogue), catalogue);
+    return session::detectScale(session::scaleInputOf(chords, catalogue), catalogue);
 }
 
 } // namespace
@@ -80,7 +80,7 @@ void ScaleChoices::setState(const ChordsViewState& state)
     }
 }
 
-void ScaleChoices::detectFrom(std::vector<session::SectionId> sections)
+void ScaleChoices::detectFromSections(std::vector<session::SectionId> sections)
 {
     callbacks_.onEditStart();
     const auto scale = detectScale(session::chordsIn(*processor_.session(), sections));
@@ -123,7 +123,7 @@ ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
             .onAudition = [this](const theory::Scale& scale) { audition(scale); },
             .onAuditionStop = [this] { scaleAudition_.stop(); },
             .onDetect = [this](const DetectSource source)
-            { detectFrom(detectSections(source, state_->currentSection, state_->selectedSections)); },
+            { detectFromSections(detectSections(source, state_->currentSection, state_->selectedSections)); },
             .onPanelChange = callbacks_.onPanelChange};
 }
 

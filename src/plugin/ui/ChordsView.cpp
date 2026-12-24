@@ -325,7 +325,7 @@ SectionTabs::Callbacks ChordsView::tabCallbacks()
                 selectedSections_ = toggledSelection(selectedSections_, id, processor_.currentSectionId());
                 refresh();
             },
-            .onDetectRequest = [this](const session::SectionId id) { scaleChoices_.detectFrom({id}); },
+            .onDetectRequest = [this](const session::SectionId id) { scaleChoices_.detectFromSections({id}); },
             .onAdd = [this] { addSection(); },
             .onRename = [this](const session::SectionId id, const std::string& name) { renameSection(id, name); },
             .onDuplicate = [this](const session::SectionId id) { duplicateSection(id); },

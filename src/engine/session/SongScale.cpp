@@ -19,7 +19,7 @@ theory::ScaleInput scaleInputOf(const std::span<const progression::Chord> chords
     return input;
 }
 
-std::optional<theory::Scale> detectedScale(const theory::ScaleInput& input, const theory::Catalogue& catalogue)
+std::optional<theory::Scale> detectScale(const theory::ScaleInput& input, const theory::Catalogue& catalogue)
 {
     if (input.chords.empty())
     {
@@ -39,7 +39,7 @@ std::optional<theory::Scale> songScale(const Session& session, const theory::Cat
     {
         return session.scale;
     }
-    return detectedScale(scaleInputOf(chordsIn(session, {}), catalogue), catalogue);
+    return detectScale(scaleInputOf(chordsIn(session, {}), catalogue), catalogue);
 }
 
 } // namespace guitarcomposer::session

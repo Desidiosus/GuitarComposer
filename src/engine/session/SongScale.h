@@ -15,7 +15,7 @@ namespace guitarcomposer::session
 
 theory::ScaleInput scaleInputOf(std::span<const progression::Chord> chords, const theory::Catalogue& catalogue);
 
-std::optional<theory::Scale> detectedScale(const theory::ScaleInput& input, const theory::Catalogue& catalogue);
+std::optional<theory::Scale> detectScale(const theory::ScaleInput& input, const theory::Catalogue& catalogue);
 
 std::optional<theory::Scale> songScale(const Session& session, const theory::Catalogue& catalogue);
 

@@ -36,7 +36,7 @@ class ScaleChoices
     [[nodiscard]] ScalesPanel& panel();
 
     void setState(const ChordsViewState& state);
-    void detectFrom(std::vector<session::SectionId> sections);
+    void detectFromSections(std::vector<session::SectionId> sections);
     void detectFromRecordedChords(std::vector<progression::Chord> chords);
     void checkAuditionEnded();
 

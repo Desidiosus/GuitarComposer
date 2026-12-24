@@ -99,12 +99,12 @@ TEST_CASE("scale input can come from included sections", "[song-scale]")
     const auto session = sessionOf({minor, major});
     const std::array included{major.id};
 
-    CHECK(detectedScale(scaleInputOf(chordsIn(session, included), shippedCatalogue()), shippedCatalogue()) == cMajor());
+    CHECK(detectScale(scaleInputOf(chordsIn(session, included), shippedCatalogue()), shippedCatalogue()) == cMajor());
 }
 
 TEST_CASE("scale input can come from chords outside the sections", "[song-scale]")
 {
     const std::vector chords{chordNamed("Am"), chordNamed("F"), chordNamed("C"), chordNamed("G")};
 
-    CHECK(detectedScale(scaleInputOf(chords, shippedCatalogue()), shippedCatalogue()) == kAMinor);
+    CHECK(detectScale(scaleInputOf(chords, shippedCatalogue()), shippedCatalogue()) == kAMinor);
 }
