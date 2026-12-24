@@ -105,8 +105,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void editNotesAt(const FretClick& click);
     [[nodiscard]] static guitar::Profile fretboardProfile(const ChordsViewState& state);
     [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
-    [[nodiscard]] std::optional<SelectedChord> selectedChord(const ChordsViewState& state) const;
-    [[nodiscard]] std::optional<SelectedChord> fretboardChord(const ChordsViewState& state) const;
+    [[nodiscard]] std::optional<FretboardChord> selectedChord(const ChordsViewState& state) const;
+    [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;

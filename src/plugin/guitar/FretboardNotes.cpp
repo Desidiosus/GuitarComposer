@@ -32,15 +32,15 @@ std::string pitchName(const std::int32_t midi, const std::optional<theory::Scale
     return theory::formatPitch(pitch, display.accidentals, display.octaves);
 }
 
-bool soundsOn(const SelectedChord& selected, const std::int32_t string)
+bool soundsOn(const FretboardChord& chord, const std::int32_t string)
 {
-    const auto& shape = selected.shape;
+    const auto& shape = chord.shape;
     return shape && string < shape->stringCount() && shape->sounds(string);
 }
 
-bool isPlayedAt(const SelectedChord& selected, const std::int32_t string, const std::int32_t fretFromCapo)
+bool isPlayedAt(const FretboardChord& chord, const std::int32_t string, const std::int32_t fretFromCapo)
 {
-    return soundsOn(selected, string) && selected.shape->fretOn(string) == fretFromCapo;
+    return soundsOn(chord, string) && chord.shape->fretOn(string) == fretFromCapo;
 }
 
 std::int32_t guitarStringNumber(const guitar::Tuning& tuning, const std::int32_t string)
@@ -135,10 +135,10 @@ std::string problemText(const guitar::NoPlacement& problem, const guitar::Tuning
     return {};
 }
 
-std::string moveText(const SelectedChord& selected, const FretClick& click, const std::optional<theory::Scale>& scale,
+std::string moveText(const FretboardChord& chord, const FretClick& click, const std::optional<theory::Scale>& scale,
                      const theory::DisplayOptions& display)
 {
-    const auto replaced = click.midi - click.fret + selected.shape->fretOn(click.string);
+    const auto replaced = click.midi - click.fret + chord.shape->fretOn(click.string);
     const bool sameNote = theory::pitchClassOf(replaced) == theory::pitchClassOf(click.midi);
     const auto name = [&](const std::int32_t midi)
     {
@@ -187,11 +187,11 @@ std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, co
     return pitchName(midi, scale, display) + ", " + stringName(tuning, string, scale, display) + ", " + fret;
 }
 
-CellFill cellFill(const std::optional<SelectedChord>& selected, const std::int32_t string,
+CellFill cellFill(const std::optional<FretboardChord>& chord, const std::int32_t string,
                   const std::int32_t fretFromCapo, const std::int32_t midi,
                   const std::optional<std::int32_t> hoveredMidi)
 {
-    if (selected && isPlayedAt(*selected, string, fretFromCapo))
+    if (chord && isPlayedAt(*chord, string, fretFromCapo))
     {
         return CellFill::Played;
     }
@@ -199,54 +199,54 @@ CellFill cellFill(const std::optional<SelectedChord>& selected, const std::int32
     {
         return CellFill::Hovered;
     }
-    if (selected && std::ranges::contains(selected->midiNotes, midi))
+    if (chord && std::ranges::contains(chord->midiNotes, midi))
     {
         return CellFill::ChordPitch;
     }
     return CellFill::None;
 }
 
-FretEdit fretEditAt(const std::optional<SelectedChord>& selected, const std::int32_t string,
+FretEdit fretEditAt(const std::optional<FretboardChord>& chord, const std::int32_t string,
                     const std::int32_t fretFromCapo)
 {
-    if (!selected)
+    if (!chord)
     {
         return FretEdit::None;
     }
-    if (selected->midiNotes.empty())
+    if (chord->midiNotes.empty())
     {
         return FretEdit::Add;
     }
-    if (!selected->shape)
+    if (!chord->shape)
     {
         return FretEdit::None;
     }
-    if (isPlayedAt(*selected, string, fretFromCapo))
+    if (isPlayedAt(*chord, string, fretFromCapo))
     {
         return FretEdit::Remove;
     }
-    return soundsOn(*selected, string) ? FretEdit::Move : FretEdit::Add;
+    return soundsOn(*chord, string) ? FretEdit::Move : FretEdit::Add;
 }
 
-std::string editHint(const SelectedChord& selected, const FretClick& click, const std::string_view noteText,
+std::string editHint(const FretboardChord& chord, const FretClick& click, const std::string_view noteText,
                      const std::string_view clickName, const guitar::Tuning& tuning,
                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display)
 {
     const auto lead = std::string(noteText) + ". " + std::string(clickName);
-    switch (fretEditAt(selected, click.string, click.fret))
+    switch (fretEditAt(chord, click.string, click.fret))
     {
     case FretEdit::Move:
-        return lead + " to play " + moveText(selected, click, scale, display) + " in the chord.";
+        return lead + " to play " + moveText(chord, click, scale, display) + " in the chord.";
     case FretEdit::Add:
-        return selected.midiNotes.empty() ? lead + " to start a chord with it." : lead + " to add it to the chord.";
+        return chord.midiNotes.empty() ? lead + " to start a chord with it." : lead + " to add it to the chord.";
     case FretEdit::Remove:
         return lead + " to remove it from the chord.";
     case FretEdit::None:
         break;
     }
-    if (selected.problem)
+    if (chord.problem)
     {
-        return std::string(noteText) + ". " + problemText(*selected.problem, tuning, scale, display);
+        return std::string(noteText) + ". " + problemText(*chord.problem, tuning, scale, display);
     }
     return std::string(noteText);
 }

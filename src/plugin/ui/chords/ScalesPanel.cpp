@@ -30,7 +30,7 @@ const juce::String kDetectLabel = textOf("Detect from\xe2\x80\xa6");
 constexpr std::int32_t kSearchWidth = 240;
 constexpr std::int32_t kRootMenuWidth = 72;
 constexpr std::int32_t kFamilyMenuWidth = 150;
-constexpr std::int32_t kTitleGap = 20;
+constexpr std::int32_t kPanelMenuButtonGap = 20;
 constexpr std::int32_t kLabelGap = 14;
 constexpr float kScaleColumnFraction = 0.28f;
 constexpr float kFitColumnFraction = 0.14f;
@@ -395,7 +395,7 @@ void ScalesPanel::layOutHeader(const juce::Rectangle<std::int32_t> content)
     panelMenuButton_.setBounds(row.removeFromLeft(panelMenuButton_.preferredWidth())
                                    .withSizeKeepingCentre(panelMenuButton_.preferredWidth(),
                                                           scaledToFont(*this, Metrics::kHeaderMenuButtonHeight)));
-    row.removeFromLeft(scaledToFont(*this, kTitleGap));
+    row.removeFromLeft(scaledToFont(*this, kPanelMenuButtonGap));
     search_.setBounds(row.removeFromLeft(scaledToFont(*this, kSearchWidth)));
     const auto placeLabelled = [&](juce::Rectangle<std::int32_t>& label, const juce::String& text, Component& menu,
                                    const std::int32_t menuWidth)

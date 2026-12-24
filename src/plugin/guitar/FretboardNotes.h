@@ -26,13 +26,13 @@ enum class NoteRole : std::uint8_t
 
 NoteRole noteRole(std::int32_t pitchClass, const std::optional<theory::Scale>& scale);
 
-struct SelectedChord
+struct FretboardChord
 {
     std::vector<std::int32_t> midiNotes;
     std::optional<guitar::Shape> shape;
     std::optional<guitar::NoPlacement> problem;
 
-    bool operator==(const SelectedChord&) const = default;
+    bool operator==(const FretboardChord&) const = default;
 };
 
 enum class CellFill : std::uint8_t
@@ -60,13 +60,13 @@ struct FretClick
     std::int32_t midi = 0;
 };
 
-CellFill cellFill(const std::optional<SelectedChord>& selected, std::int32_t string, std::int32_t fretFromCapo,
+CellFill cellFill(const std::optional<FretboardChord>& chord, std::int32_t string, std::int32_t fretFromCapo,
                   std::int32_t midi, std::optional<std::int32_t> hoveredMidi);
 
-FretEdit fretEditAt(const std::optional<SelectedChord>& selected, std::int32_t string, std::int32_t fretFromCapo);
+FretEdit fretEditAt(const std::optional<FretboardChord>& chord, std::int32_t string, std::int32_t fretFromCapo);
 
 /// \p noteText is the hint for the note itself. \p clickName is what the platform calls the edit click.
-std::string editHint(const SelectedChord& selected, const FretClick& click, std::string_view noteText,
+std::string editHint(const FretboardChord& chord, const FretClick& click, std::string_view noteText,
                      std::string_view clickName, const guitar::Tuning& tuning,
                      const std::optional<theory::Scale>& scale, const theory::DisplayOptions& display);
 

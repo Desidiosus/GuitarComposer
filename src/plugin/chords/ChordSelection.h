@@ -20,17 +20,17 @@ enum class SelectMode : std::uint8_t
 class ChordSelection
 {
   public:
-    void select(std::size_t slot, SelectMode mode);
-    void selectOnly(std::size_t slot);
-    void toggle(std::size_t slot);
-    void extendTo(std::size_t slot);
+    void select(std::size_t index, SelectMode mode);
+    void selectOnly(std::size_t index);
+    void toggle(std::size_t index);
+    void extendTo(std::size_t index);
     void selectRange(std::size_t first, std::size_t count);
-    void selectAll(std::size_t slotCount);
+    void selectAll(std::size_t count);
     void clear();
-    void clampTo(std::size_t slotCount);
+    void clampTo(std::size_t count);
 
-    [[nodiscard]] bool contains(std::size_t slot) const;
-    [[nodiscard]] bool isInMultiSelection(std::size_t slot) const;
+    [[nodiscard]] bool contains(std::size_t index) const;
+    [[nodiscard]] bool isInMultiSelection(std::size_t index) const;
     [[nodiscard]] bool empty() const;
     [[nodiscard]] std::size_t size() const;
     [[nodiscard]] std::vector<std::size_t> indices() const;
@@ -40,7 +40,7 @@ class ChordSelection
     bool operator==(const ChordSelection&) const = default;
 
   private:
-    std::set<std::size_t> slots_;
+    std::set<std::size_t> indices_;
     std::optional<std::size_t> anchor_;
     std::optional<std::size_t> focus_;
 };

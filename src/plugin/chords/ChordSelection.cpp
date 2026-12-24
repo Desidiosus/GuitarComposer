@@ -6,52 +6,52 @@
 namespace guitarcomposer::plugin
 {
 
-void ChordSelection::select(const std::size_t slot, const SelectMode mode)
+void ChordSelection::select(const std::size_t index, const SelectMode mode)
 {
     switch (mode)
     {
     case SelectMode::Only:
-        selectOnly(slot);
+        selectOnly(index);
         return;
     case SelectMode::Toggle:
-        toggle(slot);
+        toggle(index);
         return;
     case SelectMode::Extend:
-        extendTo(slot);
+        extendTo(index);
         return;
     }
 }
 
-void ChordSelection::selectOnly(const std::size_t slot)
+void ChordSelection::selectOnly(const std::size_t index)
 {
-    slots_ = {slot};
-    anchor_ = slot;
-    focus_ = slot;
+    indices_ = {index};
+    anchor_ = index;
+    focus_ = index;
 }
 
-void ChordSelection::toggle(const std::size_t slot)
+void ChordSelection::toggle(const std::size_t index)
 {
-    if (slots_.erase(slot) == 0)
+    if (indices_.erase(index) == 0)
     {
-        slots_.insert(slot);
+        indices_.insert(index);
     }
-    anchor_ = slot;
-    focus_ = slot;
+    anchor_ = index;
+    focus_ = index;
 }
 
-void ChordSelection::extendTo(const std::size_t slot)
+void ChordSelection::extendTo(const std::size_t index)
 {
     if (!anchor_)
     {
-        selectOnly(slot);
+        selectOnly(index);
         return;
     }
-    slots_.clear();
-    for (std::size_t covered = std::min(*anchor_, slot); covered <= std::max(*anchor_, slot); ++covered)
+    indices_.clear();
+    for (std::size_t covered = std::min(*anchor_, index); covered <= std::max(*anchor_, index); ++covered)
     {
-        slots_.insert(covered);
+        indices_.insert(covered);
     }
-    focus_ = slot;
+    focus_ = index;
 }
 
 void ChordSelection::selectRange(const std::size_t first, const std::size_t count)
@@ -63,65 +63,65 @@ void ChordSelection::selectRange(const std::size_t first, const std::size_t coun
     }
     for (std::size_t offset = 0; offset < count; ++offset)
     {
-        slots_.insert(first + offset);
+        indices_.insert(first + offset);
     }
     anchor_ = first;
     focus_ = first + count - 1;
 }
 
-void ChordSelection::selectAll(const std::size_t slotCount)
+void ChordSelection::selectAll(const std::size_t count)
 {
-    selectRange(0, slotCount);
+    selectRange(0, count);
 }
 
 void ChordSelection::clear()
 {
-    slots_.clear();
+    indices_.clear();
     anchor_.reset();
     focus_.reset();
 }
 
-void ChordSelection::clampTo(const std::size_t slotCount)
+void ChordSelection::clampTo(const std::size_t count)
 {
-    slots_.erase(slots_.lower_bound(slotCount), slots_.end());
-    const std::optional<std::size_t> last = slots_.empty() ? std::nullopt : std::optional(*slots_.rbegin());
+    indices_.erase(indices_.lower_bound(count), indices_.end());
+    const std::optional<std::size_t> last = indices_.empty() ? std::nullopt : std::optional(*indices_.rbegin());
     for (auto* end : {&anchor_, &focus_})
     {
-        if (end->has_value() && **end >= slotCount)
+        if (end->has_value() && **end >= count)
         {
             *end = last;
         }
     }
 }
 
-bool ChordSelection::contains(const std::size_t slot) const
+bool ChordSelection::contains(const std::size_t index) const
 {
-    return slots_.contains(slot);
+    return indices_.contains(index);
 }
 
-bool ChordSelection::isInMultiSelection(const std::size_t slot) const
+bool ChordSelection::isInMultiSelection(const std::size_t index) const
 {
-    return size() > 1 && contains(slot);
+    return size() > 1 && contains(index);
 }
 
 bool ChordSelection::empty() const
 {
-    return slots_.empty();
+    return indices_.empty();
 }
 
 std::size_t ChordSelection::size() const
 {
-    return slots_.size();
+    return indices_.size();
 }
 
 std::vector<std::size_t> ChordSelection::indices() const
 {
-    return {slots_.begin(), slots_.end()};
+    return {indices_.begin(), indices_.end()};
 }
 
 std::optional<std::size_t> ChordSelection::single() const
 {
-    return slots_.size() == 1 ? std::optional(*slots_.begin()) : std::nullopt;
+    return indices_.size() == 1 ? std::optional(*indices_.begin()) : std::nullopt;
 }
 
 std::optional<std::size_t> ChordSelection::focus() const

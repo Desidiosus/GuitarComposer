@@ -123,7 +123,7 @@ void paintPearl(juce::Graphics& g, const juce::Rectangle<float> area, const juce
 bool differsOnlyInPaint(FretboardModel changed, const FretboardModel& current)
 {
     changed.colour = current.colour;
-    changed.selected = current.selected;
+    changed.chord = current.chord;
     return changed == current;
 }
 
@@ -272,10 +272,10 @@ void FretboardBoard::setHintFor(const std::optional<Cell>& cell)
     }
     auto text = noteHint(model_.tuning, cell->string, fretFromNut(model_.neck, cell->fret), midiAt(*cell), model_.scale,
                          model_.display);
-    if (model_.selected)
+    if (model_.chord)
     {
-        text = editHint(*model_.selected, clickAt(*cell), text, kCommandClick, model_.tuning, model_.scale,
-                        model_.display);
+        text =
+            editHint(*model_.chord, clickAt(*cell), text, kCommandClick, model_.tuning, model_.scale, model_.display);
     }
     setHint(*this, {.label = "Note", .text = textOf(text)});
 }
@@ -327,7 +327,7 @@ std::int32_t FretboardBoard::fretFromCapo(const Cell& cell) const
 
 FretEdit FretboardBoard::editAt(const Cell& cell) const
 {
-    return fretEditAt(model_.selected, cell.string, fretFromCapo(cell));
+    return fretEditAt(model_.chord, cell.string, fretFromCapo(cell));
 }
 
 FretClick FretboardBoard::clickAt(const Cell& cell) const
@@ -523,7 +523,7 @@ void FretboardBoard::paintNote(juce::Graphics& g, const FretColumn& column, cons
     const auto midi = midiAt(cell);
     const auto pitchClass = theory::pitchClassOf(midi);
     const auto fill =
-        column.playable ? cellFill(model_.selected, string, fretFromCapo(cell), midi, hoveredMidi()) : CellFill::None;
+        column.playable ? cellFill(model_.chord, string, fretFromCapo(cell), midi, hoveredMidi()) : CellFill::None;
     const auto look = lookOf(fill, noteRole(pitchClass, model_.scale), palette, colours);
     const float alpha = column.playable ? 1.0f : Metrics::kBlockedNoteAlpha;
     if (look.fill)

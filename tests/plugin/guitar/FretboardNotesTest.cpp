@@ -152,33 +152,33 @@ namespace
 constexpr std::string_view kNoteText = "B2, A string, fret 2";
 constexpr std::string_view kCtrlClick = "Ctrl+click";
 
-SelectedChord dMajor()
+FretboardChord dMajor()
 {
     return {.midiNotes = {kD3, kA3, kD4, kFSharp4},
             .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, 0, 2, 3, 2}},
             .problem = std::nullopt};
 }
 
-SelectedChord unplaceable(guitar::NoPlacement problem)
+FretboardChord unplaceable(guitar::NoPlacement problem)
 {
     return {.midiNotes = {kD3}, .shape = std::nullopt, .problem = std::move(problem)};
 }
 
-SelectedChord unplaceable(const guitar::PlacementProblem problem, const std::int32_t midi)
+FretboardChord unplaceable(const guitar::PlacementProblem problem, const std::int32_t midi)
 {
     return unplaceable({.problem = problem, .outOfRangeNote = midi, .conflict = {}});
 }
 
-SelectedChord conflicting(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
+FretboardChord conflicting(std::vector<std::int32_t> notes, std::vector<std::int32_t> strings)
 {
     return unplaceable({.problem = guitar::PlacementProblem::SameString,
                         .outOfRangeNote = 0,
                         .conflict = {.notes = std::move(notes), .strings = std::move(strings)}});
 }
 
-std::string hintFor(const SelectedChord& selected, const FretClick& click)
+std::string hintFor(const FretboardChord& chord, const FretClick& click)
 {
-    return editHint(selected, click, kNoteText, kCtrlClick, guitar::standardTuning(), std::nullopt, kUnicode);
+    return editHint(chord, click, kNoteText, kCtrlClick, guitar::standardTuning(), std::nullopt, kUnicode);
 }
 
 constexpr FretClick kFreeString{.string = kAString, .fret = 2, .midi = kB2};
@@ -202,10 +202,10 @@ TEST_CASE("another octave of a chord note gets no fill", "[fretboard-notes]")
 
 TEST_CASE("both places of a unison are filled", "[fretboard-notes]")
 {
-    const SelectedChord unison{.midiNotes = {kB3, kB3},
-                               .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString, guitar::kMutedString,
-                                                       4, 0, guitar::kMutedString}},
-                               .problem = std::nullopt};
+    const FretboardChord unison{.midiNotes = {kB3, kB3},
+                                .shape = guitar::Shape{{guitar::kMutedString, guitar::kMutedString,
+                                                        guitar::kMutedString, 4, 0, guitar::kMutedString}},
+                                .problem = std::nullopt};
     CHECK(cellFill(unison, kGString, 4, kB3, std::nullopt) == CellFill::Played);
     CHECK(cellFill(unison, kBString, kOpenFret, kB3, std::nullopt) == CellFill::Played);
     CHECK(cellFill(unison, kDString, 9, kB3, std::nullopt) == CellFill::ChordPitch);
@@ -235,7 +235,7 @@ TEST_CASE("clicking another fret on a played string moves its note", "[fretboard
 
 TEST_CASE("a rest takes notes and a chord with no shape takes none", "[fretboard-notes]")
 {
-    CHECK(fretEditAt(SelectedChord{}, kFreeString.string, kFreeString.fret) == FretEdit::Add);
+    CHECK(fretEditAt(FretboardChord{}, kFreeString.string, kFreeString.fret) == FretEdit::Add);
     CHECK(fretEditAt(unplaceable(guitar::PlacementProblem::TooLow, kD2), kFreeString.string, kFreeString.fret) ==
           FretEdit::None);
     CHECK(fretEditAt(std::nullopt, kFreeString.string, kFreeString.fret) == FretEdit::None);
@@ -246,7 +246,7 @@ TEST_CASE("edit hints say what the click does to the chord", "[fretboard-notes]"
     CHECK(hintFor(dMajor(), kFreeString) == "B2, A string, fret 2. Ctrl+click to add it to the chord.");
     CHECK(hintFor(dMajor(), {.string = kDString, .fret = kOpenFret, .midi = kD3}) ==
           "B2, A string, fret 2. Ctrl+click to remove it from the chord.");
-    CHECK(hintFor(SelectedChord{}, kFreeString) == "B2, A string, fret 2. Ctrl+click to start a chord with it.");
+    CHECK(hintFor(FretboardChord{}, kFreeString) == "B2, A string, fret 2. Ctrl+click to start a chord with it.");
 }
 
 TEST_CASE("a move hint names the note it replaces", "[fretboard-notes]")
@@ -301,6 +301,6 @@ TEST_CASE("a note no string can play says so", "[fretboard-notes]")
 
 TEST_CASE("with nothing to edit the hint is the note", "[fretboard-notes]")
 {
-    const SelectedChord unplacedWithoutReason{.midiNotes = {kD3}, .shape = std::nullopt, .problem = std::nullopt};
+    const FretboardChord unplacedWithoutReason{.midiNotes = {kD3}, .shape = std::nullopt, .problem = std::nullopt};
     CHECK(hintFor(unplacedWithoutReason, kFreeString) == kNoteText);
 }

@@ -31,7 +31,7 @@ struct FretboardModel
     std::optional<theory::Scale> scale;
     theory::DisplayOptions display;
     FretboardColour colour = FretboardColour::Gold;
-    std::optional<SelectedChord> selected;
+    std::optional<FretboardChord> chord;
 
     bool operator==(const FretboardModel&) const = default;
 };

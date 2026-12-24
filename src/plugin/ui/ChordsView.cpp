@@ -83,12 +83,12 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ses
     return model;
 }
 
-SelectedChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard)
+FretboardChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard)
 {
     const auto shape = progression::displayedShape(chord, fretboard);
-    return SelectedChord{.midiNotes = chord.midiNotes,
-                         .shape = shape ? std::optional(*shape) : std::nullopt,
-                         .problem = shape ? std::nullopt : std::optional(shape.error())};
+    return FretboardChord{.midiNotes = chord.midiNotes,
+                          .shape = shape ? std::optional(*shape) : std::nullopt,
+                          .problem = shape ? std::nullopt : std::optional(shape.error())};
 }
 
 std::string_view deleteStepName(const std::size_t slotCount)
@@ -796,7 +796,7 @@ const progression::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& st
     return selectedSlot_ && *selectedSlot_ < slots.size() ? &slots[*selectedSlot_] : nullptr;
 }
 
-std::optional<SelectedChord> ChordsView::selectedChord(const ChordsViewState& state) const
+std::optional<FretboardChord> ChordsView::selectedChord(const ChordsViewState& state) const
 {
     const auto* slot = selectedSlot(state);
     if (!slot)
@@ -805,12 +805,12 @@ std::optional<SelectedChord> ChordsView::selectedChord(const ChordsViewState& st
     }
     if (!slot->chord)
     {
-        return SelectedChord{};
+        return FretboardChord{};
     }
     return fretboardChordOf(*slot->chord, fretboardProfile(state));
 }
 
-std::optional<SelectedChord> ChordsView::fretboardChord(const ChordsViewState& state) const
+std::optional<FretboardChord> ChordsView::fretboardChord(const ChordsViewState& state) const
 {
     if (const auto recorded = recordingEditor_.hoveredChord())
     {
@@ -834,7 +834,7 @@ FretboardModel ChordsView::fretboardModel(const ChordsViewState& state) const
             .scale = state.scale,
             .display = displayOptionsOf(state.chordNames),
             .colour = look.colour,
-            .selected = fretboardChord(state)};
+            .chord = fretboardChord(state)};
 }
 // ReSharper restore CppUseStructuredBinding
 
@@ -842,7 +842,7 @@ void ChordsView::updateFretboard()
 {
     const auto model = fretboardModel(*state_);
     fretboard_.setModel(model);
-    if (!model.selected || !model.selected->shape)
+    if (!model.chord || !model.chord->shape)
     {
         lastScrollTarget_.reset();
         return;
@@ -851,7 +851,7 @@ void ChordsView::updateFretboard()
             .section = state_->currentSection, .slot = selectedSlot_, .recordedChord = recordingEditor_.hoveredChord()};
         target != lastScrollTarget_)
     {
-        fretboard_.scrollIntoView(*model.selected->shape);
+        fretboard_.scrollIntoView(*model.chord->shape);
         lastScrollTarget_ = target;
     }
 }
