@@ -809,19 +809,16 @@ void ChordRow::updatePreview()
                         .droppedSlots = {}};
         return;
     }
-    if (drag_.kind != DragKind::Move || !drag_.drop || replacedSlot())
+    if (drag_.kind == DragKind::Move && drag_.drop && !replacedSlot())
     {
-        return;
+        drag_.preview = makeDropPreview(
+            [this](session::Section& section)
+            {
+                return moveOrCopyDragged(section, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter)
+                    .transform([this](const std::size_t first)
+                               { return progression::SlotRange{.first = first, .count = drag_.dragged.size()}; });
+            });
     }
-    auto previewSection = model_.section;
-    const auto firstDropped =
-        moveOrCopyDragged(previewSection, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
-    if (!firstDropped)
-    {
-        return;
-    }
-    drag_.preview = DropPreview{.layout = layoutOf(previewSection),
-                                .droppedSlots = {.first = *firstDropped, .count = drag_.dragged.size()}};
 }
 
 std::optional<ChordRow::DropPreview>
