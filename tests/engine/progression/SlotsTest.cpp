@@ -838,18 +838,17 @@ TEST_CASE("pasting after a repeat body's last chord joins the body", "[slots]")
     CHECK(section.repeat->bodySlotCount == kBodySlots + kPastedCount);
 }
 
-TEST_CASE("pasting after an ending chord goes after the repeat", "[slots]")
+TEST_CASE("pasting after a chord in the first ending joins the ending", "[slots]")
 {
     auto section = sectionWithOneSlotFirstEnding();
     const auto pasted = twoChords();
 
     const auto result = pasteSlots(section, kFirstEndingSlot, pasted, kCommonTime);
 
-    CHECK(result.first == kRepeatEnd);
-    CHECK(section.repeat == sectionWithOneSlotFirstEnding().repeat);
-    CHECK(section.slots[kRepeatEnd] == pasted[0]);
-    CHECK(section.slots[kRepeatEnd + 1] == pasted[1]);
-    CHECK(section.slots[kRepeatEnd + kPastedCount] == slot("G", kCommonTimeBarBeats));
+    CHECK(result.first == kFirstEndingSlot + 1);
+    CHECK(section.repeat->firstEndingSlotCount == 1 + kPastedCount);
+    CHECK(section.slots[kFirstEndingSlot + 1] == pasted[0]);
+    CHECK(section.slots[kFirstEndingSlot + kPastedCount] == pasted[1]);
 }
 
 TEST_CASE("pasting with nothing selected goes after everything", "[slots]")

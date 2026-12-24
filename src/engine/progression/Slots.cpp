@@ -280,11 +280,6 @@ void deleteSlot(session::Section& section, const std::size_t index)
 namespace
 {
 
-bool isInEnding(const session::Section& section, const std::size_t index)
-{
-    return section.repeat && segmentOf(*section.repeat, index) == SectionSegment::FirstEnding;
-}
-
 bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t index)
 {
     const bool last = index + 1 == section.slots.size();
@@ -390,10 +385,6 @@ InsertPoint pastePoint(const session::Section& section, const std::optional<std:
     if (!lastSelected)
     {
         return {.index = section.slots.size()};
-    }
-    if (isInEnding(section, *lastSelected))
-    {
-        return {.index = section.repeat->end()};
     }
     return {.index = *lastSelected + 1, .segmentSource = SegmentSource::PreviousSlot};
 }
