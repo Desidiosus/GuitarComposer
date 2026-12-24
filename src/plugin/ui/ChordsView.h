@@ -71,6 +71,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void showPlayback();
     void resizeDragged(const std::function<void(session::Section&)>& resize);
     void pressRepeat(const std::vector<std::size_t>& selected);
+    void pressEndings(std::size_t firstSelected);
     [[nodiscard]] const session::Section& currentSectionIn(const session::Session& session) const;
     void openSection(session::SectionId id);
     template <typename Change>

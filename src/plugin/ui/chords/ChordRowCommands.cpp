@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordRow.h"
 
+#include <array>
 #include <cstdint>
-#include <initializer_list>
 #include <optional>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -18,6 +21,8 @@ namespace
 constexpr auto kTypeChordItem = "Type chord";
 constexpr auto kRepeatItem = "Repeat";
 constexpr auto kRemoveRepeatItem = "Remove repeat";
+constexpr auto kEndingsItem = "Alternate endings";
+constexpr auto kRemoveEndingsItem = "Remove endings";
 constexpr auto kCutItem = "Cut";
 constexpr auto kCopyItem = "Copy";
 constexpr auto kPasteItem = "Paste";
@@ -52,6 +57,8 @@ CommandText commandText(const ChordRowCommand command)
         return {.label = kTypeChordItem, .shortcut = kEnterShortcut};
     case ChordRowCommand::Repeat:
         return {.label = kRepeatItem};
+    case ChordRowCommand::Endings:
+        return {.label = kEndingsItem};
     case ChordRowCommand::Cut:
         return {.label = kCutItem, .shortcut = kCutShortcut};
     case ChordRowCommand::Copy:
@@ -105,11 +112,16 @@ double factorOf(const LengthChange change)
 void ChordRow::showBlockMenu()
 {
     auto menu = themedMenu(*this);
-    addCommandGroup(menu, {ChordRowCommand::TypeChord, ChordRowCommand::Repeat});
-    addCommandGroup(menu,
-                    {ChordRowCommand::Cut, ChordRowCommand::Copy, ChordRowCommand::Paste, ChordRowCommand::Delete});
-    addCommandGroup(menu, {ChordRowCommand::DoubleLength, ChordRowCommand::HalveLength});
-    addCommandGroup(menu, {ChordRowCommand::CopyChordNames});
+    std::vector firstGroup{ChordRowCommand::TypeChord, ChordRowCommand::Repeat};
+    if (model_.section.repeat)
+    {
+        firstGroup.push_back(ChordRowCommand::Endings);
+    }
+    addCommandGroup(menu, firstGroup);
+    addCommandGroup(
+        menu, std::array{ChordRowCommand::Cut, ChordRowCommand::Copy, ChordRowCommand::Paste, ChordRowCommand::Delete});
+    addCommandGroup(menu, std::array{ChordRowCommand::DoubleLength, ChordRowCommand::HalveLength});
+    addCommandGroup(menu, std::array{ChordRowCommand::CopyChordNames});
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),
                        [safe = SafePointer(this)](const std::int32_t chosen)
                        {
@@ -120,7 +132,7 @@ void ChordRow::showBlockMenu()
                        });
 }
 
-void ChordRow::addCommandGroup(juce::PopupMenu& menu, const std::initializer_list<ChordRowCommand> commands) const
+void ChordRow::addCommandGroup(juce::PopupMenu& menu, const std::span<const ChordRowCommand> commands) const
 {
     if (menu.getNumItems() > 0)
     {
@@ -142,6 +154,10 @@ const char* ChordRow::commandLabel(const ChordRowCommand command) const
     {
         return model_.section.repeat ? kRemoveRepeatItem : kRepeatItem;
     }
+    if (command == ChordRowCommand::Endings && session::hasEndings(model_.section))
+    {
+        return kRemoveEndingsItem;
+    }
     return commandText(command).label;
 }
 
@@ -153,6 +169,8 @@ bool ChordRow::canRun(const ChordRowCommand command) const
         return selection_.single().has_value();
     case ChordRowCommand::Repeat:
         return callbacks_.isRepeatEnabled();
+    case ChordRowCommand::Endings:
+        return canChangeEndings();
     case ChordRowCommand::Paste:
         return !copied_.empty();
     case ChordRowCommand::DoubleLength:
@@ -166,6 +184,17 @@ bool ChordRow::canRun(const ChordRowCommand command) const
         return !selection_.empty();
     }
     return false;
+}
+
+bool ChordRow::canChangeEndings() const
+{
+    const auto& section = model_.section;
+    if (playing_ || !section.repeat || selection_.empty())
+    {
+        return false;
+    }
+    return section.repeat->hasEndings() ||
+           progression::canAddEndingsAt(section, model_.songMeter, selection_.indices().front());
 }
 
 bool ChordRow::runIfAllowed(const ChordRowCommand command)
@@ -187,6 +216,9 @@ void ChordRow::run(const ChordRowCommand command)
         return;
     case ChordRowCommand::Repeat:
         callbacks_.onRepeatClick();
+        return;
+    case ChordRowCommand::Endings:
+        callbacks_.onEndingsClick(selection_.indices().front());
         return;
     case ChordRowCommand::Cut:
         cutSelected();

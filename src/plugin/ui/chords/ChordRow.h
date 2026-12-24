@@ -20,7 +20,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <initializer_list>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
 #include <span>
@@ -42,6 +41,7 @@ enum class ChordRowCommand : std::int32_t
 {
     TypeChord = 1,
     Repeat,
+    Endings,
     Cut,
     Copy,
     Paste,
@@ -86,6 +86,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void()> onSelectionChange;
         std::function<bool()> isRepeatEnabled;
         std::function<void()> onRepeatClick;
+        std::function<void(std::size_t firstSelected)> onEndingsClick;
         std::function<void(RowDrop drop)> onChipDrop;
         std::function<void(const juce::File& file, RowDrop drop)> onFileDrop;
         RepeatCount::Callbacks repeatCount;
@@ -255,9 +256,10 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
     void showBlockMenu();
-    void addCommandGroup(juce::PopupMenu& menu, std::initializer_list<ChordRowCommand> commands) const;
+    void addCommandGroup(juce::PopupMenu& menu, std::span<const ChordRowCommand> commands) const;
     [[nodiscard]] const char* commandLabel(ChordRowCommand command) const;
     [[nodiscard]] bool canRun(ChordRowCommand command) const;
+    [[nodiscard]] bool canChangeEndings() const;
     bool runCommandKey(const juce::KeyPress& key);
     bool runIfAllowed(ChordRowCommand command);
     void run(ChordRowCommand command);

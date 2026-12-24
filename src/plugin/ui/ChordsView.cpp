@@ -59,6 +59,8 @@ constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
 constexpr std::string_view kChangeRepeatCountStep = "Change repeat count";
 constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
+constexpr std::string_view kAddEndingsStep = "Add endings";
+constexpr std::string_view kRemoveEndingsStep = "Remove endings";
 constexpr auto kSectionFullNothingChanged = "The section is full, so nothing was changed.";
 constexpr std::int32_t kProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
@@ -294,6 +296,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onSelectionChange = {},
         .isRepeatEnabled = {},
         .onRepeatClick = {},
+        .onEndingsClick = [this](const std::size_t firstSelected) { pressEndings(firstSelected); },
         .onChipDrop = [this](const RowDrop drop) { dropChip(drop); },
         .onFileDrop = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
         .repeatCount = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
@@ -306,6 +309,17 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                         .onClose = [this] { processor_.endSessionTransaction(); }},
         .onSignMove = [this](const SignPosition target)
         { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); }};
+}
+
+void ChordsView::pressEndings(const std::size_t firstSelected)
+{
+    if (session::hasEndings(currentSectionIn(*state_->session)))
+    {
+        editSection(kRemoveEndingsStep, progression::removeEndings);
+        return;
+    }
+    editSection(kAddEndingsStep, [this, firstSelected](session::Section& section)
+                { progression::addEndingsAt(section, state_->songMeter, firstSelected); });
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()
