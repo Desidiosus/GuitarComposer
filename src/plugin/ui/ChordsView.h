@@ -110,8 +110,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
-    std::optional<std::size_t> dropDragged(std::string_view stepName, std::span<const std::size_t> dragged,
-                                           RowDrop drop, bool copying);
+    std::optional<std::size_t> dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged,
+                                                RowDrop drop, bool copying);
     std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
     void reportLeftOut(std::size_t leftOut);
     void reportSectionPastMaxLength();

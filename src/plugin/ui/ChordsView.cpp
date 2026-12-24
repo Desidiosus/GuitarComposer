@@ -255,13 +255,13 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return problemWith(index, typed, opened); },
         .onMove = [this](const std::size_t from, const RowDrop drop)
-        { return dropDragged(kMoveChordStep, std::array{from}, drop, false); },
+        { return dropDraggedSlots(kMoveChordStep, std::array{from}, drop, false); },
         .onCopy = [this](const std::size_t from, const RowDrop drop)
-        { return dropDragged(kCopyChordStep, std::array{from}, drop, true); },
+        { return dropDraggedSlots(kCopyChordStep, std::array{from}, drop, true); },
         .onMoveMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDragged(kMoveChordsStep, from, drop, false); },
+        { return dropDraggedSlots(kMoveChordsStep, from, drop, false); },
         .onCopyMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDragged(kCopyChordsStep, from, drop, true); },
+        { return dropDraggedSlots(kCopyChordsStep, from, drop, true); },
         .onResizeStart =
             [this](const std::size_t resizedSlotCount)
         {
@@ -927,9 +927,9 @@ void ChordsView::reportLeftOut(const std::size_t leftOut)
     }
 }
 
-std::optional<std::size_t> ChordsView::dropDragged(const std::string_view stepName,
-                                                   const std::span<const std::size_t> dragged, const RowDrop drop,
-                                                   const bool copying)
+std::optional<std::size_t> ChordsView::dropDraggedSlots(const std::string_view stepName,
+                                                        const std::span<const std::size_t> dragged, const RowDrop drop,
+                                                        const bool copying)
 {
     return editSection(stepName, [&](session::Section& section)
                        { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
