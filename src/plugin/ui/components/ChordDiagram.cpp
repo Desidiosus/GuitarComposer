@@ -2,7 +2,6 @@
 #include "plugin/ui/components/ChordDiagram.h"
 
 #include "plugin/ui/Theme.h"
-#include "plugin/ui/components/DiagramLayout.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -97,9 +96,7 @@ DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, c
                     const guitar::Shape& shape, const DiagramStyle& style)
 {
     const auto [baseFret, rows] = diagramLayout(shape, style.positionVisible);
-    const float scale = fontScaleOf(component);
-    const auto frame = frameDiagram(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(),
-                                    shape.stringCount(), rows, scale);
+    const auto frame = chordDiagramFrame(component, bounds, shape, style.positionVisible);
     return DiagramGrid{.area = {frame.gridLeft, frame.gridTop, frame.gridWidth, frame.gridHeight},
                        .fretNumbersLeft = frame.fretNumbersLeft,
                        .strings = shape.stringCount(),
@@ -107,7 +104,7 @@ DiagramGrid gridFor(const juce::Graphics& g, const juce::Component& component, c
                        .rows = rows,
                        .mirrored = style.mirrored,
                        .positionVisible = style.positionVisible,
-                       .scale = scale,
+                       .scale = fontScaleOf(component),
                        .pixels = pixelGridOf(g, component)};
 }
 
@@ -285,6 +282,13 @@ float chordDiagramHeight(const juce::Component& component, const float width, co
 {
     return diagramHeight(width, shape.stringCount(), diagramLayout(shape, positionVisible).rows,
                          fontScaleOf(component));
+}
+
+DiagramFrame chordDiagramFrame(const juce::Component& component, const juce::Rectangle<float> bounds,
+                               const guitar::Shape& shape, const bool positionVisible)
+{
+    return frameDiagram(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), shape.stringCount(),
+                        diagramLayout(shape, positionVisible).rows, fontScaleOf(component));
 }
 
 void drawChordDiagram(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> bounds,
