@@ -39,6 +39,7 @@ constexpr std::int32_t kSignPartGap = 3;
 constexpr std::int32_t kSignLineInset = 2;
 constexpr std::int32_t kSignDotSpacing = 17;
 constexpr float kEndingBracketTopInset = 1.0f;
+constexpr float kEndingBracketInsertButtonGap = 2.0f;
 
 struct SignParts
 {
@@ -120,19 +121,43 @@ enum class BracketEnd : std::uint8_t
     Open
 };
 
-void drawEndingBracket(const juce::Graphics& g, const PixelGrid& pixels, const juce::Rectangle<float> area,
-                       const juce::String& label, const BracketEnd end)
+struct DrawnBracket
 {
+    juce::Rectangle<float> area;
+    float labelLeft = 0.0f;
+    BracketEnd end = BracketEnd::Closed;
+};
+
+void drawEndingBracket(const juce::Graphics& g, const PixelGrid& pixels, const DrawnBracket& bracket,
+                       const juce::String& label)
+{
+    const auto& area = bracket.area;
     const float lineWidth = pixels.size(Metrics::kOutlineWidth);
     const auto outline = juce::Rectangle<float>::leftTopRightBottom(pixels.x(area.getX()), pixels.y(area.getY()),
                                                                     pixels.x(area.getRight()), area.getBottom());
     g.fillRect(outline.withHeight(lineWidth));
     g.fillRect(outline.withWidth(lineWidth));
-    if (end == BracketEnd::Closed)
+    if (bracket.end == BracketEnd::Closed)
     {
         g.fillRect(outline.withLeft(outline.getRight() - lineWidth));
     }
-    g.drawText(label, area.withTrimmedLeft(kRulerTextInset), juce::Justification::centredLeft, false);
+    g.drawText(label, area.withLeft(bracket.labelLeft), juce::Justification::centredLeft, false);
+}
+
+DrawnBracket drawnBracketIn(const juce::Rectangle<float> area, const BracketEnd end)
+{
+    return {.area = area, .labelLeft = area.getX() + kRulerTextInset, .end = end};
+}
+
+DrawnBracket withStartNextToInsertButton(DrawnBracket bracket, const juce::Rectangle<float> insertButton,
+                                         const progression::SegmentSource segmentSource)
+{
+    const float leftBeforeButton = insertButton.getX() - kEndingBracketInsertButtonGap - Metrics::kOutlineWidth;
+    const float leftAfterButton = insertButton.getRight() + kEndingBracketInsertButtonGap;
+    const bool insertsInsideEnding = segmentSource == progression::SegmentSource::NextSlot;
+    bracket.area.setLeft(insertsInsideEnding ? leftBeforeButton : leftAfterButton);
+    bracket.labelLeft = leftAfterButton + kRulerTextInset;
+    return bracket;
 }
 
 void liftDragged(juce::Graphics& g, const PixelGrid& pixels, const float offsetX)
@@ -513,10 +538,17 @@ void ChordRow::drawEndingBrackets(juce::Graphics& g) const
     };
     g.setColour(paletteOf(*this).text);
     g.setFont(scaledFont(*this, Metrics::kSmallFontSize, FontWeight::Bold));
-    drawEndingBracket(g, pixels, bracketArea(brackets->first), textOf(labels.first), BracketEnd::Closed);
+    auto first = drawnBracketIn(bracketArea(brackets->first), BracketEnd::Closed);
+    if (const auto& insertDrop = hover_.insertDrop; insertDrop && insertDrop->index == brackets->firstEndingStartSlot)
+    {
+        first = withStartNextToInsertButton(first, insertButtonBoundsAt(insertLine(*insertDrop).centre),
+                                            insertDrop->segmentSource);
+    }
+    drawEndingBracket(g, pixels, first, textOf(labels.first));
     if (brackets->last)
     {
-        drawEndingBracket(g, pixels, bracketArea(*brackets->last), textOf(labels.last), BracketEnd::Open);
+        drawEndingBracket(g, pixels, drawnBracketIn(bracketArea(*brackets->last), BracketEnd::Open),
+                          textOf(labels.last));
     }
 }
 

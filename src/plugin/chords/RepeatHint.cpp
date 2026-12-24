@@ -86,14 +86,18 @@ std::string addHint(const session::Section& section, const theory::Meter& songMe
     return barsText(section, meter, bars) + wholeBarsText(unselectedChordNames(section, bars, selection, slotTexts));
 }
 
-std::string insideRepeatHint(const std::string_view action, const std::string_view beforeOrAfter,
-                             const std::optional<std::string>& neighbourName)
+constexpr std::string_view kInsideRepeat = "inside the repeat";
+constexpr std::string_view kInsideFirstEnding = "inside the first ending";
+constexpr std::string_view kBeforeFirstEnding = "before the first ending";
+
+std::string dropHintNextTo(const std::string_view action, const std::string_view position,
+                           const std::string_view beforeOrAfter, const std::optional<std::string>& neighbourName)
 {
     if (!neighbourName)
     {
-        return std::format("{} inside the repeat.", action);
+        return std::format("{} {}.", action, position);
     }
-    return std::format("{} inside the repeat, {} {}.", action, beforeOrAfter, *neighbourName);
+    return std::format("{} {}, {} {}.", action, position, beforeOrAfter, *neighbourName);
 }
 
 template <typename Slots>
@@ -125,24 +129,37 @@ std::optional<std::string> repeatDropHint(const session::Section& section, const
         return std::nullopt;
     }
     const auto& repeat = *section.repeat;
-    const bool beforeSign = drop.segmentSource == progression::SegmentSource::PreviousSlot;
-    const auto repeated = std::views::iota(repeat.startSlot, repeat.end());
+    const bool joinsPreviousSlot = drop.segmentSource == progression::SegmentSource::PreviousSlot;
+    const auto nameIn = [&](auto&& slots) { return firstUnmovedChordName(section, slotTexts, slots, moved); };
+    const auto body = std::views::iota(repeat.startSlot, repeat.bodyEnd());
+    const auto firstEnding = std::views::iota(repeat.bodyEnd(), repeat.end());
     if (drop.index == repeat.startSlot)
     {
-        if (beforeSign)
+        if (joinsPreviousSlot)
         {
             return std::format("{} before the repeat.", action);
         }
-        return insideRepeatHint(action, "before", firstUnmovedChordName(section, slotTexts, repeated, moved));
+        return dropHintNextTo(action, kInsideRepeat, "before", nameIn(body));
     }
     if (drop.index == repeat.end())
     {
-        if (!beforeSign)
+        if (!joinsPreviousSlot)
         {
             return std::format("{} after the repeat.", action);
         }
-        return insideRepeatHint(action, "after",
-                                firstUnmovedChordName(section, slotTexts, repeated | std::views::reverse, moved));
+        if (repeat.hasEndings())
+        {
+            return dropHintNextTo(action, kInsideFirstEnding, "after", nameIn(firstEnding | std::views::reverse));
+        }
+        return dropHintNextTo(action, kInsideRepeat, "after", nameIn(body | std::views::reverse));
+    }
+    if (repeat.hasEndings() && drop.index == repeat.bodyEnd())
+    {
+        if (joinsPreviousSlot)
+        {
+            return dropHintNextTo(action, kBeforeFirstEnding, "after", nameIn(body | std::views::reverse));
+        }
+        return dropHintNextTo(action, kInsideFirstEnding, "before", nameIn(firstEnding));
     }
     return std::nullopt;
 }

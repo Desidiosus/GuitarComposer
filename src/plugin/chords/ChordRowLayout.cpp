@@ -188,7 +188,8 @@ std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, con
     return EndingBrackets{.first = {.left = firstLeft, .width = endSign.area.left - firstLeft},
                           .last = lastRight > lastLeft
                                       ? std::optional(RowSpan{.left = lastLeft, .width = lastRight - lastLeft})
-                                      : std::nullopt};
+                                      : std::nullopt,
+                          .firstEndingStartSlot = repeat.bodyEnd()};
 }
 
 ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory::Meter& songMeter,
@@ -227,6 +228,21 @@ progression::SegmentSource sideOfSignAt(const ChordRowLayout& layout, const RowS
 {
     return x < drawnSignSpan(layout, sign).centre() ? progression::SegmentSource::PreviousSlot
                                                     : progression::SegmentSource::NextSlot;
+}
+
+bool firstEndingStartsAt(const ChordRowLayout& layout, const std::size_t index)
+{
+    return layout.endingBrackets && layout.endingBrackets->firstEndingStartSlot == index;
+}
+
+progression::SegmentSource segmentSourceAt(const ChordRowLayout& layout, const std::size_t index, const float x)
+{
+    if (const auto sign = signAt(layout, index))
+    {
+        return sideOfSignAt(layout, *sign, x);
+    }
+    return firstEndingStartsAt(layout, index) && x < xAtIndex(layout, index) ? progression::SegmentSource::PreviousSlot
+                                                                             : progression::SegmentSource::NextSlot;
 }
 
 bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop,
@@ -309,8 +325,8 @@ bool endingBracketStartsAt(const ChordRowLayout& layout, const float x)
     {
         return false;
     }
-    const auto& [first, last] = *layout.endingBrackets;
-    return math::almostEqual(first.left, x) || (last && math::almostEqual(last->left, x));
+    const auto& brackets = *layout.endingBrackets;
+    return math::almostEqual(brackets.first.left, x) || (brackets.last && math::almostEqual(brackets.last->left, x));
 }
 
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter,
@@ -408,7 +424,7 @@ std::optional<RowDrop> insertDropNear(const ChordRowLayout& layout, const float 
     {
         return std::nullopt;
     }
-    return RowDrop{.kind = DropKind::Insert, .index = nearest};
+    return RowDrop{.kind = DropKind::Insert, .index = nearest, .segmentSource = segmentSourceAt(layout, nearest, x)};
 }
 
 } // namespace
@@ -444,10 +460,7 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
         return {.kind = DropKind::Insert, .index = sign->slotIndex, .segmentSource = outsideSegmentSource(*sign)};
     }
     const auto index = nearestIndex(layout, 0, layout.blocks.size() + 1, x);
-    const auto sign = signAt(layout, index);
-    return {.kind = DropKind::Insert,
-            .index = index,
-            .segmentSource = sign ? sideOfSignAt(layout, *sign, x) : progression::SegmentSource::NextSlot};
+    return {.kind = DropKind::Insert, .index = index, .segmentSource = segmentSourceAt(layout, index, x)};
 }
 
 InsertLine insertLineAt(const ChordRowLayout& layout, const RowDrop drop, const InsertLineSizes& sizes)
@@ -485,8 +498,9 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
         section, std::array{from},
         {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
     const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
-    return target.index == from && !changesSection(section, from, target, layout.meter) ? std::nullopt
-                                                                                        : std::optional(target);
+    const bool staysInPlace = progression::isIndexNextToMovedSlot(section, from, target.index) &&
+                              !changesSection(section, from, target, layout.meter);
+    return staysInPlace ? std::nullopt : std::optional(target);
 }
 
 std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> erased,

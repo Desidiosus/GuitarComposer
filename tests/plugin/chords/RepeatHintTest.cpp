@@ -65,6 +65,7 @@ std::string hintFor(const std::vector<Written>& written, const std::vector<std::
 const std::vector<Written> kFourBars{{"Em"}, {"C"}, {"G"}, {"D"}};
 const Repeat kFirstTwoBars{.startSlot = 0, .bodySlotCount = 2, .passCount = kFourPasses};
 const Repeat kMiddleBars{.startSlot = 1, .bodySlotCount = 2};
+const Repeat kThirdBarFirstEnding{.startSlot = 0, .bodySlotCount = 2, .firstEndingSlotCount = 1};
 constexpr std::string_view kAddAction = "Drop it to add it";
 
 } // namespace
@@ -178,6 +179,32 @@ TEST_CASE("a drop after the end sign is added after the repeat", "[repeat-hint]"
           "Drop it to add it after the repeat.");
 }
 
+TEST_CASE("a drop left of the first ending's start is added before the ending", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot},
+                         kAddAction, {}) == "Drop it to add it before the first ending, after C.");
+}
+
+TEST_CASE("a drop right of the first ending's start is added inside the ending", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars), {.kind = DropKind::Insert, .index = 2}, kAddAction, {}) ==
+          "Drop it to add it inside the first ending, before G.");
+}
+
+TEST_CASE("a drop before the end sign is added inside the first ending", "[repeat-hint]")
+{
+    const auto repeated = withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding);
+
+    CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
+                         {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
+                         kAddAction, {}) == "Drop it to add it inside the first ending, after G.");
+}
+
 TEST_CASE("a moved chord is not named as its own neighbour", "[repeat-hint]")
 {
     const auto repeated = withRepeat(sectionOf(kFourBars), kMiddleBars);
@@ -197,7 +224,7 @@ TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hin
     CHECK(repeatDropHint(repeated, labelsOf(kFourBars),
                          {.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::PreviousSlot},
                          "Drop it to move it",
-                         std::vector<std::size_t>{2}) == "Drop it to move it inside the repeat, after the rest.");
+                         std::vector<std::size_t>{2}) == "Drop it to move it inside the first ending, after the rest.");
 }
 
 TEST_CASE("the ending labels follow the pass count", "[repeat-hint]")

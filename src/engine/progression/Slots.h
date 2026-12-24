@@ -27,6 +27,8 @@ bool canInsertBar(const session::Section& section, std::size_t index, const theo
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
 bool removingLeavesRest(const session::Section& section, std::size_t index);
+/// \p to is counted after \p from is removed.
+bool isIndexNextToMovedSlot(const session::Section& section, std::size_t from, std::size_t to);
 std::size_t indexAfterRemoving(const session::Section& section, std::size_t from, std::size_t index);
 /// \p erased is sorted ascending.
 std::size_t indexAfterErasing(std::size_t index, std::span<const std::size_t> erased);

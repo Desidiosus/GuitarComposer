@@ -128,9 +128,20 @@ ChordSlot removeSlot(session::Section& section, const std::size_t index)
     return eraseSlot(section, index);
 }
 
-bool moveInPlaceIsNoOp(const session::Section& section, const std::size_t index)
+bool moveInPlaceIsNoOp(const session::Section& section, const std::size_t from, const std::size_t to,
+                       const SegmentSource segmentSource)
 {
-    return !section.repeat || isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
+    if (!section.repeat)
+    {
+        return true;
+    }
+    const auto& repeat = *section.repeat;
+    const auto sectionSegment = segmentOf(repeat, from);
+    if (!isOnlySlot(repeat, sectionSegment))
+    {
+        return false;
+    }
+    return !removingLeavesRest(section, from) || segmentForInsert(repeat, to, segmentSource) == sectionSegment;
 }
 
 } // namespace
@@ -148,6 +159,11 @@ bool removingLeavesRest(const session::Section& section, const std::size_t index
         return false;
     }
     return isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
+}
+
+bool isIndexNextToMovedSlot(const session::Section& section, const std::size_t from, const std::size_t to)
+{
+    return to == from || (to == from + 1 && removingLeavesRest(section, from));
 }
 
 std::size_t indexAfterRemoving(const session::Section& section, const std::size_t from, const std::size_t index)
@@ -505,7 +521,7 @@ bool moveSlot(session::Section& section, const std::size_t from, const std::size
     {
         return false;
     }
-    if (from == to && moveInPlaceIsNoOp(section, from))
+    if (isIndexNextToMovedSlot(section, from, to) && moveInPlaceIsNoOp(section, from, to, segmentSource))
     {
         return false;
     }

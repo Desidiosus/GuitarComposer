@@ -825,6 +825,35 @@ TEST_CASE("the mouse maps to beats past a wider end sign's area", "[chord-row-la
     CHECK_THAT(beatsAt(layout, lastBarLeft - 1.0f), WithinAbs(3 * kCommonTimeBarBeats, kTolerance));
 }
 
+TEST_CASE("an insert left of the first ending's start goes before the ending", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const float firstEndingStart = layout.blocks[2].left;
+
+    CHECK(insertDropAt(layout, firstEndingStart - 1.0f) == insertAt(2, SegmentSource::PreviousSlot));
+    CHECK(gapAt(layout, section, firstEndingStart - 1.0f, kHitDistance) == insertAt(2, SegmentSource::PreviousSlot));
+}
+
+TEST_CASE("an insert right of the first ending's start goes inside the ending", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const float firstEndingStart = layout.blocks[2].left;
+
+    CHECK(insertDropAt(layout, firstEndingStart + 1.0f) == insertAt(2));
+    CHECK(gapAt(layout, section, firstEndingStart + 1.0f, kHitDistance) == insertAt(2));
+}
+
+TEST_CASE("an insert on either side of a line inside the repeat goes to one place", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+    const float secondBarStart = layout.blocks[1].left;
+
+    CHECK(insertDropAt(layout, secondBarStart - 1.0f) == insertAt(1));
+    CHECK(insertDropAt(layout, secondBarStart + 1.0f) == insertAt(1));
+}
+
 TEST_CASE("the repeat count sits centred over the end sign", "[chord-row-layout]")
 {
     const auto layout = layoutOf(middleBarsRepeated());
@@ -1142,6 +1171,39 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
     CHECK(draggedSlotDropAt(layout, section, 1, signLeft + kSignWidth / 2, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 1, .segmentSource = SegmentSource::PreviousSlot});
     CHECK_FALSE(draggedSlotDropAt(layout, section, 1, layout.blocks[1].left + kNearEdge, kMoving).has_value());
+}
+
+TEST_CASE("an ending's only chord moves just before it from left of its start", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const float firstEndingStart = layout.blocks[2].left;
+
+    CHECK(draggedSlotDropAt(layout, section, 2, firstEndingStart - 1.0f, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot});
+    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, firstEndingStart + 1.0f, kMoving).has_value());
+}
+
+TEST_CASE("an ending's only chord dropped on its own right edge has no drop", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const auto& endSignArea = layout.repeatSigns->end.area;
+
+    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, layout.blocks[2].right() - kNearEdge, kMoving).has_value());
+    CHECK(draggedSlotDropAt(layout, section, 2, endSignArea.left + kSignWidth * 3 / 4, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 3});
+}
+
+TEST_CASE("a body's only chord dropped on its own right edge has no drop", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const float firstEndingStart = layout.blocks[2].left;
+
+    CHECK_FALSE(draggedSlotDropAt(layout, section, 1, firstEndingStart - kNearEdge, kMoving).has_value());
+    CHECK(draggedSlotDropAt(layout, section, 1, firstEndingStart + kNearEdge, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2});
 }
 
 TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layout]")

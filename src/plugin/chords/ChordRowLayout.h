@@ -66,6 +66,7 @@ struct EndingBrackets
 {
     RowSpan first;
     std::optional<RowSpan> last;
+    std::size_t firstEndingStartSlot = 0;
 };
 
 struct ChordRowLayout

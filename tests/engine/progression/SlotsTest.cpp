@@ -602,6 +602,42 @@ TEST_CASE("dropping the only slot of a body or ending on its own place keeps it"
     CHECK(rest == restEnding);
 }
 
+TEST_CASE("the only chord of a body or ending dropped just before it leaves a rest", "[slots]")
+{
+    Section loneBody = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    Section loneEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+
+    CHECK(moveSlot(loneBody, 1, 1, kCommonTime, SegmentSource::PreviousSlot));
+    CHECK(moveSlot(loneEnding, 2, 2, kCommonTime, SegmentSource::PreviousSlot));
+
+    CHECK(loneBody.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
+                                        noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
+                                        slot("D", kCommonTimeBarBeats)});
+    CHECK(loneBody.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    CHECK(loneEnding.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
+                                          slot("G", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats),
+                                          slot("D", kCommonTimeBarBeats)});
+    CHECK(loneEnding.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
+}
+
+TEST_CASE("an ending's only chord dropped right after itself stays put", "[slots]")
+{
+    const Section loneEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    Section section = loneEnding;
+
+    CHECK_FALSE(moveSlot(section, 2, 3, kCommonTime, SegmentSource::PreviousSlot));
+    CHECK(section == loneEnding);
+}
+
+TEST_CASE("a body's only chord dropped right after itself stays put", "[slots]")
+{
+    const Section loneBody = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    Section section = loneBody;
+
+    CHECK_FALSE(moveSlot(section, 1, 2, kCommonTime, SegmentSource::PreviousSlot));
+    CHECK(section == loneBody);
+}
+
 TEST_CASE("dropping a chord past the end sign moves it out of the body", "[slots]")
 {
     Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
