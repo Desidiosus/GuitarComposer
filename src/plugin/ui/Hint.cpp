@@ -7,27 +7,46 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-const juce::Identifier kHintLabel{"hintLabel"};
-const juce::Identifier kHintText{"hintText"};
-const juce::Identifier kStatusMessageLabel{"statusMessageLabel"};
-const juce::Identifier kStatusMessageText{"statusMessageText"};
+struct HintPropertyNames
+{
+    juce::Identifier label;
+    juce::Identifier text;
+};
+
+const HintPropertyNames kHintPropertyNames{.label = "hintLabel", .text = "hintText"};
+const HintPropertyNames kStatusMessagePropertyNames{.label = "statusMessageLabel", .text = "statusMessageText"};
+
+void storeHint(juce::Component& component, const HintPropertyNames& names, const Hint& hint)
+{
+    auto& properties = component.getProperties();
+    properties.set(names.label, hint.label);
+    properties.set(names.text, hint.text);
+}
+
+std::optional<Hint> storedHint(const juce::Component& component, const HintPropertyNames& names)
+{
+    const auto& properties = component.getProperties();
+    if (!properties.contains(names.label))
+    {
+        return std::nullopt;
+    }
+    return Hint{.label = properties[names.label].toString(), .text = properties[names.text].toString()};
+}
 
 } // namespace
 
 void setHint(juce::Component& component, const Hint& hint)
 {
-    auto& properties = component.getProperties();
-    properties.set(kHintLabel, hint.label);
-    properties.set(kHintText, hint.text);
+    storeHint(component, kHintPropertyNames, hint);
 }
 
 std::optional<Hint> hintFor(const juce::Component* component)
 {
     for (; component != nullptr; component = component->getParentComponent())
     {
-        if (const auto& properties = component->getProperties(); properties.contains(kHintLabel))
+        if (auto hint = storedHint(*component, kHintPropertyNames))
         {
-            return Hint{.label = properties[kHintLabel].toString(), .text = properties[kHintText].toString()};
+            return hint;
         }
     }
     return std::nullopt;
@@ -35,26 +54,19 @@ std::optional<Hint> hintFor(const juce::Component* component)
 
 void setStatusMessage(juce::Component& component, const Hint& message)
 {
-    auto& properties = component.getTopLevelComponent()->getProperties();
-    properties.set(kStatusMessageLabel, message.label);
-    properties.set(kStatusMessageText, message.text);
+    storeHint(*component.getTopLevelComponent(), kStatusMessagePropertyNames, message);
 }
 
 void clearStatusMessage(juce::Component& component)
 {
     auto& properties = component.getTopLevelComponent()->getProperties();
-    properties.remove(kStatusMessageLabel);
-    properties.remove(kStatusMessageText);
+    properties.remove(kStatusMessagePropertyNames.label);
+    properties.remove(kStatusMessagePropertyNames.text);
 }
 
 std::optional<Hint> statusMessageOf(const juce::Component& component)
 {
-    const auto& properties = component.getTopLevelComponent()->getProperties();
-    if (!properties.contains(kStatusMessageLabel))
-    {
-        return std::nullopt;
-    }
-    return Hint{.label = properties[kStatusMessageLabel].toString(), .text = properties[kStatusMessageText].toString()};
+    return storedHint(*component.getTopLevelComponent(), kStatusMessagePropertyNames);
 }
 
 } // namespace guitarcomposer::plugin
