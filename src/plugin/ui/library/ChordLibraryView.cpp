@@ -158,11 +158,6 @@ void ChordLibraryView::updateCards()
     grid_.setCards(guitar::libraryCards(listed_, generated_, filter_, known_, context_),
                    filter_.show == guitar::ShowFilter::All, leftHanded_);
     filters_.setCounts(guitar::countKnown(known_, context_.profile.tuning));
-    layOutGrid();
-}
-
-void ChordLibraryView::layOutGrid()
-{
     grid_.layOut(viewport_);
 }
 
@@ -197,7 +192,7 @@ void ChordLibraryView::resized()
     area.removeFromRight(Metrics::kGutter);
     viewport_.setScrollBarThickness(scaledToFont(*this, Metrics::kScrollThumbThickness));
     viewport_.setBounds(area);
-    layOutGrid();
+    grid_.layOut(viewport_);
 }
 
 } // namespace guitarcomposer::plugin

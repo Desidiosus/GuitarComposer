@@ -36,7 +36,6 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
     void requestGeneratedEntries();
     void filterChanged(const guitar::LibraryFilter& filter);
     void updateCards();
-    void layOutGrid();
     void play(const guitar::LibraryCard& card) const;
     void toggleKnown(const guitar::LibraryCard& card) const;
 
