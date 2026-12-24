@@ -153,7 +153,7 @@ std::string ScaleChoices::rankingLine() const
     {
         return recordedChordsRankingText(*rankingSource_.recordedChords);
     }
-    return rankingText(sectionNames(*state_->session, rankingSource_.sections));
+    return sectionsRankingText(sectionNames(*state_->session, rankingSource_.sections));
 }
 
 AvailableDetectSources ScaleChoices::detectChoicesNow() const

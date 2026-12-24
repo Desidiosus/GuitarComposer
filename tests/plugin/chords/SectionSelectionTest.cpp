@@ -140,10 +140,3 @@ TEST_CASE("each source names its sections", "[section-selection]")
     CHECK(detectSections(DetectSource::Selected, a, {a, b}) == std::vector{a, b});
     CHECK(detectSections(DetectSource::All, a, {a, b}).empty());
 }
-
-TEST_CASE("the ranking text names the sections the scales fit best", "[section-selection]")
-{
-    CHECK(rankingText({}) == "Best fit for all sections");
-    const std::vector<std::string> names{"Verse", "Chorus"};
-    CHECK(rankingText(names) == "Best fit for Verse, Chorus");
-}

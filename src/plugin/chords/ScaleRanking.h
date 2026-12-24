@@ -24,6 +24,7 @@ struct ScaleRankingSource
 
 std::vector<progression::Chord> scaleRankingChords(const ScaleRankingSource& rankingSource,
                                                    const session::Session& session);
+std::string sectionsRankingText(std::span<const std::string> sectionNames);
 std::string recordedChordsRankingText(std::span<const progression::Chord> chords);
 
 } // namespace guitarcomposer::plugin

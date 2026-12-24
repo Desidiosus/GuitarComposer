@@ -2,6 +2,7 @@
 #include "plugin/chords/ScaleRanking.h"
 
 #include "engine/text/Count.h"
+#include "engine/text/Join.h"
 #include "engine/theory/pitch/PitchClassSet.h"
 
 #include <algorithm>
@@ -39,6 +40,15 @@ std::vector<progression::Chord> scaleRankingChords(const ScaleRankingSource& ran
 {
     return rankingSource.recordedChords ? *rankingSource.recordedChords
                                         : session::chordsIn(session, rankingSource.sections);
+}
+
+std::string sectionsRankingText(const std::span<const std::string> sectionNames)
+{
+    if (sectionNames.empty())
+    {
+        return "Best fit for all sections";
+    }
+    return "Best fit for " + text::joined(sectionNames, ", ");
 }
 
 std::string recordedChordsRankingText(const std::span<const progression::Chord> chords)

@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
@@ -29,6 +30,13 @@ TEST_CASE("scales are ranked by the recorded chords when there are any", "[scale
     const std::vector recorded{chordNamed("Am"), chordNamed("F")};
 
     CHECK(scaleRankingChords({.sections = {session.sections[0].id}, .recordedChords = recorded}, session) == recorded);
+}
+
+TEST_CASE("the ranking text names the sections the scales fit best", "[scale-ranking]")
+{
+    CHECK(sectionsRankingText({}) == "Best fit for all sections");
+    const std::vector<std::string> names{"Verse", "Chorus"};
+    CHECK(sectionsRankingText(names) == "Best fit for Verse, Chorus");
 }
 
 TEST_CASE("the ranking text counts the recorded chords", "[scale-ranking]")

@@ -4,8 +4,6 @@
 #include "engine/session/Session.h"
 
 #include <cstdint>
-#include <span>
-#include <string>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -42,6 +40,5 @@ AvailableDetectSources availableDetectSources(const session::Session& session, s
 /// Empty means every section.
 std::vector<session::SectionId> detectSections(DetectSource source, session::SectionId current,
                                                const std::vector<session::SectionId>& selection);
-std::string rankingText(std::span<const std::string> sectionNames);
 
 } // namespace guitarcomposer::plugin

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/SectionSelection.h"
 
-#include "engine/text/Join.h"
-
 #include <algorithm>
 #include <cstddef>
 #include <ranges>
@@ -84,15 +82,6 @@ std::vector<session::SectionId> detectSections(const DetectSource source, const 
         return {};
     }
     return {};
-}
-
-std::string rankingText(const std::span<const std::string> sectionNames)
-{
-    if (sectionNames.empty())
-    {
-        return "Best fit for all sections";
-    }
-    return "Best fit for " + text::joined(sectionNames, ", ");
 }
 
 } // namespace guitarcomposer::plugin
