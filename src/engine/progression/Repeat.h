@@ -18,7 +18,6 @@ bool isValidRepeat(const Repeat& repeat, std::size_t slotCount);
 void wrapInRepeat(session::Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
 void removeRepeat(session::Section& section);
 bool isBarLineAt(const session::Section& section, const theory::Meter& meter, std::size_t index);
-std::int32_t barNumberAt(const session::Section& section, const theory::Meter& meter, std::size_t index);
 std::optional<std::int32_t> enclosingBarNumberAt(const session::Section& section, const theory::Meter& meter,
                                                  std::size_t index);
 /// Widens \p range out to the nearest bar lines no chord crosses, or to the section's ends.

@@ -146,7 +146,12 @@ std::optional<Hint> ChordRow::signHint() const
     const auto& repeat = model_.section.repeat;
     const bool clickOpensCount = *kind == SignKind::RepeatEnd && !drag_.sign && repeat;
     const auto passCount = clickOpensCount ? std::optional(repeat->passCount) : std::nullopt;
-    return Hint{.label = label, .text = textOf(repeatSignHint(playing_, passCount))};
+    auto text = repeatSignHint(playing_, passCount);
+    if (const auto barErrorText = barErrorHint(model_.section, model_.songMeter, *kind); barErrorText && !drag_.sign)
+    {
+        text = *barErrorText + " " + text;
+    }
+    return Hint{.label = label, .text = textOf(text)};
 }
 
 std::optional<std::size_t> ChordRow::replacedSlot() const

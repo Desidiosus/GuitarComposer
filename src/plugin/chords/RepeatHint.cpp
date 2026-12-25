@@ -199,6 +199,23 @@ std::optional<std::string> heldEndSignHint(const session::Section& section, cons
     return std::format("Let go here to make the first ending {} {} long.", barCount, barCount == 1 ? "bar" : "bars");
 }
 
+std::optional<std::string> barErrorHint(const session::Section& section, const theory::Meter& songMeter,
+                                        const SignKind kind)
+{
+    if (!section.repeat)
+    {
+        return std::nullopt;
+    }
+    const bool isStart = kind == SignKind::RepeatStart;
+    const auto index = isStart ? section.repeat->startSlot : section.repeat->end();
+    const auto barNumber = progression::enclosingBarNumberAt(section, session::sectionMeter(section, songMeter), index);
+    if (!barNumber)
+    {
+        return std::nullopt;
+    }
+    return std::format("The repeat {} inside bar {}.", isStart ? "starts" : "ends", *barNumber);
+}
+
 std::string repeatSignHint(const bool playing, const std::optional<std::int32_t> passCount)
 {
     if (playing)

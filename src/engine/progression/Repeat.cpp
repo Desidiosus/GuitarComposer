@@ -17,6 +17,11 @@ bool validPassCount(const std::int32_t passCount)
     return passCount >= kMinPassCount && passCount <= kMaxPassCount;
 }
 
+std::int32_t barNumberAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
+{
+    return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
+}
+
 std::optional<std::size_t> newFirstEndingStart(const session::Section& section, const theory::Meter& songMeter,
                                                const std::size_t firstSelected)
 {
@@ -67,11 +72,6 @@ void removeRepeat(session::Section& section)
 bool isBarLineAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
 {
     return theory::isOnBarLine(meter, section.startBeatsOf(index));
-}
-
-std::int32_t barNumberAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
-{
-    return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
 }
 
 std::optional<std::int32_t> enclosingBarNumberAt(const session::Section& section, const theory::Meter& meter,

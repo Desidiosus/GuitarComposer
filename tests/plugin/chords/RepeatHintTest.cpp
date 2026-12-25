@@ -147,6 +147,31 @@ TEST_CASE("the start sign hint says what dragging it does", "[repeat-hint]")
     CHECK(repeatSignHint(kStopped, std::nullopt) == "Drag it to change which bars repeat.");
 }
 
+TEST_CASE("the bar error hint says which bar a sign is in", "[repeat-hint]")
+{
+    const auto section =
+        withRepeat(sectionOf({{"Em"}, {"C", kHalfBar}, {"G"}, {"D"}}), {.startSlot = 2, .bodySlotCount = 2});
+
+    CHECK(barErrorHint(section, kCommonTime, SignKind::RepeatStart) == "The repeat starts inside bar 2.");
+    CHECK(barErrorHint(section, kCommonTime, SignKind::RepeatEnd) == "The repeat ends inside bar 4.");
+}
+
+TEST_CASE("the bar error hint names the bar the first ending ends in", "[repeat-hint]")
+{
+    const auto section =
+        withRepeat(sectionOf({{"Em"}, {"C"}, {"G", kHalfBar}, {"D"}}), {.bodySlotCount = 1, .firstEndingSlotCount = 2});
+
+    CHECK(barErrorHint(section, kCommonTime, SignKind::RepeatEnd) == "The repeat ends inside bar 3.");
+}
+
+TEST_CASE("a sign on a bar line has no bar error hint", "[repeat-hint]")
+{
+    const auto section = withRepeat(sectionOf(kFourBars), kMiddleBars);
+
+    CHECK_FALSE(barErrorHint(section, kCommonTime, SignKind::RepeatStart).has_value());
+    CHECK_FALSE(barErrorHint(section, kCommonTime, SignKind::RepeatEnd).has_value());
+}
+
 TEST_CASE("the sign hint asks to stop playback while playing", "[repeat-hint]")
 {
     CHECK(repeatSignHint(kPlaying, kFourPasses) == "Stop playback to change the repeat.");
