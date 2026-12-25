@@ -341,7 +341,7 @@ void ChordRow::drawMove(juce::Graphics& g) const
     drawDragged(g);
     if (drag_.rejected)
     {
-        drawRejectedInsert(g, insertLine(*drag_.drop).centre);
+        drawRejectedInsert(g, insertLine(*drag_.insertUnderPointer).centre);
     }
 }
 
@@ -730,7 +730,7 @@ std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
     }
     if (drag_.rejected)
     {
-        return insertButtonBoundsAt(insertLine(*drag_.drop).centre);
+        return insertButtonBoundsAt(insertLine(*drag_.insertUnderPointer).centre);
     }
     return std::nullopt;
 }
