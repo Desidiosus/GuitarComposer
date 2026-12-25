@@ -50,6 +50,11 @@ FieldPopup::FieldPopup(std::unique_ptr<Component> content, Component& field, con
     place();
 }
 
+FieldPopup::~FieldPopup()
+{
+    reportClose();
+}
+
 void FieldPopup::place()
 {
     if (field_ == nullptr)
@@ -82,9 +87,14 @@ void FieldPopup::close()
     exitModalState();
     setVisible(false);
     restoreFocus(focusBeforeOpening_);
-    if (onClose_)
+    reportClose();
+}
+
+void FieldPopup::reportClose()
+{
+    if (const auto onClose = std::exchange(onClose_, {}))
     {
-        onClose_();
+        onClose();
     }
 }
 

@@ -25,6 +25,8 @@ class FieldPopup final : public juce::Component
     /// The popup deletes itself and \p content once it closes.
     static FieldPopup& openOver(std::unique_ptr<Component> content, Component& anchor,
                                 juce::Rectangle<std::int32_t> target, std::function<void()> onClose = {});
+    ~FieldPopup() override;
+
     /// Content this wide makes the popup as wide as \p field.
     [[nodiscard]] static std::int32_t contentWidthFor(const Component& field);
 
@@ -52,6 +54,7 @@ class FieldPopup final : public juce::Component
                std::function<void()> onClose);
 
     void place();
+    void reportClose();
     void closeWithoutReopening();
     [[nodiscard]] bool isMouseOverField() const;
 
