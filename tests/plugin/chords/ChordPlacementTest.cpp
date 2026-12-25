@@ -48,7 +48,7 @@ Section committed(const Section& dropped, const Section& dragStart)
 
 } // namespace
 
-TEST_CASE("a full section takes no dropped chord", "[chord-placement]")
+TEST_CASE("a full section rejects a dropped chord", "[chord-placement]")
 {
     auto section = fullSection();
 
@@ -83,7 +83,7 @@ TEST_CASE("a chord dropped on a chord replaces it and keeps its length", "[chord
     CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("Am", kTwoBars)});
 }
 
-TEST_CASE("a full section takes a chord that replaces another", "[chord-placement]")
+TEST_CASE("a full section accepts a chord that replaces another", "[chord-placement]")
 {
     auto section = fullSection();
 

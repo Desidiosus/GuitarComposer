@@ -404,7 +404,7 @@ TEST_CASE("a rest before the first ending goes inside the body", "[repeat]")
     CHECK(section.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
 }
 
-TEST_CASE("a full section takes no edit that needs a rest before a sign", "[repeat]")
+TEST_CASE("a full section rejects an edit that needs a rest before a sign", "[repeat]")
 {
     const Section before = withRepeat(fullSection(), {.bodySlotCount = 4});
     Section section = before;

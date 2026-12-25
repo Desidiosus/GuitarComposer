@@ -489,7 +489,7 @@ TEST_CASE("deleting the rest left in the body removes the repeat", "[slots]")
     CHECK_FALSE(section.repeat.has_value());
 }
 
-TEST_CASE("a chord inserted at the start sign takes the segment it is given", "[slots]")
+TEST_CASE("a chord inserted at the start sign joins the segment it is given", "[slots]")
 {
     const Section original{
         .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
@@ -504,7 +504,7 @@ TEST_CASE("a chord inserted at the start sign takes the segment it is given", "[
     CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
 }
 
-TEST_CASE("a chord inserted at the end sign takes the segment it is given", "[slots]")
+TEST_CASE("a chord inserted at the end sign joins the segment it is given", "[slots]")
 {
     const Section original{
         .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
@@ -901,7 +901,7 @@ TEST_CASE("pasting with nothing selected goes after everything", "[slots]")
     CHECK(section.repeat == sectionWithOneSlotFirstEnding().repeat);
 }
 
-TEST_CASE("pasting into a full section takes what fits", "[slots]")
+TEST_CASE("pasting into a full section pastes only what fits", "[slots]")
 {
     auto section = fullSection();
     section.slots.pop_back();
@@ -1077,7 +1077,7 @@ TEST_CASE("copying more chords than fit changes nothing", "[slots]")
     CHECK(section == original);
 }
 
-TEST_CASE("chords copied to a repeat's end sign take the segment they are given", "[slots]")
+TEST_CASE("chords copied to a repeat's end sign join the segment they are given", "[slots]")
 {
     const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
     const std::vector<std::size_t> copied{0, 3};
@@ -1097,7 +1097,7 @@ TEST_CASE("a section of 64 one-bar chords is full", "[slots]")
     CHECK_FALSE(isFull(oneBarChords(kBarsInFullSection - 1), kCommonTime));
 }
 
-TEST_CASE("a section takes 256 quarter-note chords before it is full", "[slots]")
+TEST_CASE("a section holds 256 quarter-note chords before it is full", "[slots]")
 {
     auto section = fullSection();
     CHECK(isFull(section, kCommonTime));
