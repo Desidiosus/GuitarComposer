@@ -106,10 +106,10 @@ MoodPicker::MoodPicker(Callbacks callbacks) : Button(kName), callbacks_(std::mov
 
 MoodPicker::~MoodPicker()
 {
-    close();
+    closePopup();
 }
 
-void MoodPicker::close()
+void MoodPicker::closePopup()
 {
     if (popup_ != nullptr)
     {

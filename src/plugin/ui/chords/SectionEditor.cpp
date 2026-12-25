@@ -118,7 +118,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row)
     sectionId_ = row.section.id;
     if (otherSection)
     {
-        mood_.close();
+        mood_.closePopup();
     }
     tabs_.setModel(std::move(tabs));
     grid_.setValue(row.grid);
