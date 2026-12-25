@@ -1,10 +1,31 @@
 # GuitarComposer
-Open-source songwriting tool and plugin
 
-GuitarComposer runs as a standalone app and as VST3, LV2 and CLAP plugins on Linux. Builds are on
-the [releases page](https://github.com/Desidiosus/GuitarComposer/releases).
+GuitarComposer is an open-source songwriting tool for guitarists. You write a song's chords section by
+section, and it shows you which scales fit them, which chords could come next and how to play them on
+the guitar.
+
+It runs on 64-bit Linux as a standalone app and as a CLAP, VST3 or LV2 plugin. macOS and Windows
+support is planned. You can download it from the
+[releases page](https://github.com/Desidiosus/GuitarComposer/releases).
 
 ![The Chords view with a verse in C major, its repeat and the fretboard](.github/screenshot.png)
+
+## What it does
+
+- **Chords:** Type chord names or drag them in from the current scale. You can move, resize and copy
+  them, and repeat part of a section with a different ending on the last pass.
+- **Scales:** GuitarComposer finds the scales that fit your chords. Pick one to see its chords, and how
+  each chord in your song fits it.
+- **Ideas:** If you're stuck, ask for chords that could come next.
+- **Fretboard:** Select a chord to see where to play it, and Ctrl+click a string to change its notes.
+  You can set the tuning and the capo.
+- **Chord library:** Browse chord shapes and star the ones you can play. Your chords use those shapes
+  first.
+- **DAW:** Play your chords in time with the DAW, or drag a section into it as a MIDI clip. You can also
+  drop in a MIDI file to get its chords.
+
+It's still early, so expect things to change. Projects saved in one version may not open fully in the
+next. The [changelog](CHANGELOG.md) lists what's new.
 
 ## Building
 
