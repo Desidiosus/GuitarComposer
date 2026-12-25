@@ -68,20 +68,6 @@ class MoodPicker::MoodList final : public Component
         setSize(kColumnCount * columnWidth_ + (kColumnCount - 1) * columnGap_, kRowsPerColumn * rowHeight_);
     }
 
-    ~MoodList() override
-    {
-        if (owner_ == nullptr)
-        {
-            return;
-        }
-        owner_->list_ = nullptr;
-        owner_->repaint();
-        if (owner_->callbacks_.onClose)
-        {
-            owner_->callbacks_.onClose();
-        }
-    }
-
     void setMoods(const std::vector<std::string>& moods)
     {
         const bool full = moods.size() >= session::kMaxMoods;
@@ -123,25 +109,20 @@ MoodPicker::~MoodPicker()
     close();
 }
 
-FieldPopup* MoodPicker::popup() const
+void MoodPicker::close()
 {
-    return list_ != nullptr ? list_->findParentComponentOfClass<FieldPopup>() : nullptr;
-}
-
-void MoodPicker::close() const
-{
-    if (auto* fieldPopup = popup())
+    if (popup_ != nullptr)
     {
-        fieldPopup->close();
+        popup_->close();
     }
 }
 
 void MoodPicker::setFieldHint(const Hint& hint)
 {
     setHint(*this, hint);
-    if (auto* fieldPopup = popup())
+    if (popup_ != nullptr)
     {
-        setHint(*fieldPopup, hint);
+        setHint(*popup_, hint);
     }
 }
 
@@ -195,7 +176,7 @@ void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
     auto area = FieldLook::sunkenArea(bounds)
                     .withTrimmedLeft(scaledLength(*this, Metrics::kMoodFieldLeftPadding))
                     .withTrimmedRight(scaledLength(*this, Metrics::kMoodFieldRightPadding));
-    const bool pencilHighlighted = isMouseOver || isButtonDown || list_ != nullptr;
+    const bool pencilHighlighted = isMouseOver || isButtonDown || popup_ != nullptr;
     g.setColour(pencilHighlighted ? palette.text : palette.secondaryText);
     fillIcon(g, pencilIcon(), area.removeFromRight(pencilSide()));
 
@@ -214,7 +195,7 @@ void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
 
 void MoodPicker::openList()
 {
-    if (list_ != nullptr)
+    if (popup_ != nullptr)
     {
         return;
     }
@@ -224,10 +205,19 @@ void MoodPicker::openList()
     }
     auto list = std::make_unique<MoodList>(*this, moods_);
     list_ = list.get();
-    auto& fieldPopup = FieldPopup::open(std::move(list), *this, PopupEdge::Right);
+    popup_ = &FieldPopup::open(std::move(list), *this, PopupEdge::Right, Metrics::kFieldPopupGap,
+                               [this]
+                               {
+                                   popup_ = nullptr;
+                                   repaint();
+                                   if (callbacks_.onClose)
+                                   {
+                                       callbacks_.onClose();
+                                   }
+                               });
     if (const auto hint = hintFor(this))
     {
-        setHint(fieldPopup, *hint);
+        setHint(*popup_, *hint);
     }
     repaint();
 }

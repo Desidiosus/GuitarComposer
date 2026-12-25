@@ -449,12 +449,7 @@ RoleAndMoodCallbacks ChordsView::labelCallbacks()
                          editSection(kChangeMoodStep, [&word](session::Section& section)
                                      { section.moods = session::toggledMoods(section.moods, word); });
                      },
-                     .onClose =
-                         [this]
-                     {
-                         processor_.endSessionTransaction();
-                         refresh();
-                     }}};
+                     .onClose = [this] { processor_.endSessionTransaction(); }}};
 }
 
 const session::Section& ChordsView::currentSectionIn(const session::Session& session) const

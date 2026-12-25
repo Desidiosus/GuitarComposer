@@ -28,7 +28,7 @@ class MoodPicker final : public juce::Button
     ~MoodPicker() override;
 
     void setMoods(std::vector<std::string> moods);
-    void close() const;
+    void close();
     /// Gives the open popup the same hint, which plugin::setHint() on the field doesn't.
     void setFieldHint(const Hint& hint);
     [[nodiscard]] std::int32_t preferredWidth() const;
@@ -40,12 +40,12 @@ class MoodPicker final : public juce::Button
     class MoodList;
 
     void openList();
-    [[nodiscard]] FieldPopup* popup() const;
     [[nodiscard]] std::vector<juce::String> displayedWords() const;
     [[nodiscard]] float pencilSide() const;
 
     Callbacks callbacks_;
     std::vector<std::string> moods_;
+    SafePointer<FieldPopup> popup_;
     SafePointer<MoodList> list_;
 };
 
