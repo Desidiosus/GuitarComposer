@@ -5,7 +5,6 @@
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ChordBlockFit.h"
-#include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordSelection.h"
 #include "plugin/chords/ChordText.h"
@@ -144,7 +143,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct DropPreview
     {
         ChordRowLayout layout;
-        DropResult result;
+        std::size_t firstDropped = 0;
     };
 
     struct SignDrag
@@ -316,9 +315,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> drawnBlockBounds(std::size_t slot) const;
     void drawBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
-    void drawPreviewRests(juce::Graphics& g) const;
-    void drawBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
-                       const BlockText& text, bool ringed) const;
     [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
     void drawBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const BlockSizes& sizes,
                        juce::Colour nameColour, juce::Colour numeralColour) const;
@@ -341,7 +337,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] BlockText shapedText(const SlotText& texts, bool rest) const;
 
     std::vector<BlockText> blockTexts_;
-    BlockText restText_;
     std::int32_t visibleWidth_ = 0;
     ChordSelection selection_;
     std::vector<progression::ChordSlot> copied_;

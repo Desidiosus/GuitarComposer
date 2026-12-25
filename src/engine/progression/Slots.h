@@ -21,8 +21,6 @@ double maxLengthInBeats(const session::Section& section, const theory::Meter& so
 double beatsLeft(const session::Section& section, const theory::Meter& songMeter);
 bool isFull(const session::Section& section, const theory::Meter& songMeter);
 bool isPastMaxLength(const session::Section& section, const theory::Meter& songMeter);
-/// Zero or negative \p beats always fit, even when the section is already too long.
-bool canLengthenBy(const session::Section& section, double beats, const theory::Meter& songMeter);
 bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
@@ -45,8 +43,6 @@ bool insertRest(session::Section& section, std::size_t index, const theory::Mete
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,
                         const theory::Meter& songMeter, SegmentSource segmentSource = SegmentSource::NextSlot);
-/// Doesn't check that \p slot fits in the section.
-bool insertSlotUnchecked(session::Section& section, std::size_t index, ChordSlot slot, SegmentSource segmentSource);
 void deleteSlot(session::Section& section, std::size_t index);
 
 struct SlotRange

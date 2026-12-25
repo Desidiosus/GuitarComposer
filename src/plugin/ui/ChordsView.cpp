@@ -61,7 +61,6 @@ constexpr std::string_view kChangeRepeatCountStep = "Change repeat count";
 constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
 constexpr std::string_view kAddEndingsStep = "Add endings";
 constexpr std::string_view kRemoveEndingsStep = "Remove endings";
-constexpr auto kSectionFullNothingChanged = "The section is full, so nothing was changed.";
 constexpr std::int32_t kProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
 
@@ -133,19 +132,6 @@ template <typename Run, typename After> auto invokeThen(const Run& run, const Af
     }
 }
 
-template <typename Change> bool tryChange(const Change& change, session::Section& section)
-{
-    if constexpr (std::is_void_v<std::invoke_result_t<const Change&, session::Section&>>)
-    {
-        change(section);
-        return true;
-    }
-    else
-    {
-        return change(section);
-    }
-}
-
 } // namespace
 
 template <typename Change>
@@ -160,31 +146,12 @@ auto ChordsView::editSectionWithId(const std::string_view stepName, const sessio
                                   });
 }
 
-template <typename Change> auto ChordsView::editSectionWithoutAligning(const std::string_view stepName, Change&& change)
+template <typename Change> auto ChordsView::editSection(const std::string_view stepName, Change&& change)
 {
     const auto changeCurrent = [&change](session::Session& session, const std::size_t index)
     { return change(session.sections[index]); };
     return invokeThen([&] { return editSectionWithId(stepName, processor_.currentSectionId(), changeCurrent); },
                       [this] { refresh(); });
-}
-
-template <typename Change> bool ChordsView::editSection(const std::string_view stepName, Change&& change)
-{
-    bool fits = true;
-    const bool changed = editSectionWithoutAligning(stepName,
-                                                    [&](session::Section& section)
-                                                    {
-                                                        const auto before = section;
-                                                        const bool succeeded = tryChange(change, section);
-                                                        fits =
-                                                            alignMovedSignsOrRevert(section, before, state_->songMeter);
-                                                        return succeeded && fits;
-                                                    });
-    if (!fits)
-    {
-        showProblem(kSectionFullNothingChanged);
-    }
-    return changed;
 }
 
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
@@ -245,8 +212,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
             const auto pasted =
-                editSectionWithoutAligning(kPasteChordsStep, [this, lastSelected, &slots](session::Section& section)
-                                           { return pasteWhatFits(section, lastSelected, slots, state_->songMeter); });
+                editSection(kPasteChordsStep, [this, lastSelected, &slots](session::Section& section)
+                            { return progression::pasteSlots(section, lastSelected, slots, state_->songMeter); });
             reportLeftOut(slots.size() - pasted.count);
             return pasted;
         },
@@ -383,8 +350,12 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
                 [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
             {
                 const auto imported =
-                    editSectionWithoutAligning(kImportMidiStep, [&](session::Section& section)
-                                               { return importWhatFits(section, drop, slots, state_->songMeter); });
+                    editSection(kImportMidiStep,
+                                [&](session::Section& section)
+                                {
+                                    return progression::insertSlots(section, drop.index, slots, state_->songMeter,
+                                                                    drop.segmentSource);
+                                });
                 reportLeftOut(leftOut + slots.size() - imported);
             }};
 }
@@ -414,8 +385,8 @@ void ChordsView::resizeDragged(const std::function<void(session::Section&)>& res
     {
         return;
     }
-    editSectionWithoutAligning(kResizeChordStep, [&](session::Section& section)
-                               { resizeFromDragStart(section, *resizedFrom_, resize, state_->songMeter); });
+    editSection(kResizeChordStep,
+                [&](session::Section& section) { resizeFromDragStart(section, *resizedFrom_, resize); });
 }
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
@@ -425,13 +396,8 @@ void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
     {
         processor_.beginSessionTransaction(kRepeatStep);
     }
-    const bool toggled =
-        editSectionWithoutAligning(repeatStepFor(currentSectionIn(*state_->session)), [&](session::Section& section)
-                                   { return progression::toggleRepeat(section, state_->songMeter, selected); });
-    if (!toggled)
-    {
-        showProblem(kSectionFullNothingChanged);
-    }
+    editSection(repeatStepFor(currentSectionIn(*state_->session)),
+                [&](session::Section& section) { progression::toggleRepeat(section, state_->songMeter, selected); });
     if (adding && !editor_.openRepeatCount())
     {
         processor_.endSessionTransaction();
@@ -882,10 +848,8 @@ std::optional<std::size_t> ChordsView::dropDragged(const std::string_view stepNa
                                                    const std::span<const std::size_t> dragged, const RowDrop drop,
                                                    const bool copying)
 {
-    const auto result =
-        editSectionWithoutAligning(stepName, [&](session::Section& section)
-                                   { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
-    return result ? std::optional(result->first) : std::nullopt;
+    return editSection(stepName, [&](session::Section& section)
+                       { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
 }
 
 void ChordsView::dropChip(const RowDrop drop)

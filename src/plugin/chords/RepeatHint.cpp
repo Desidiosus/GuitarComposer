@@ -22,7 +22,7 @@ constexpr auto kNothingToRepeatHint = "Add chords to repeat them.";
 constexpr auto kRemoveRepeatHint = "Removes the repeat. The chords stay.";
 constexpr auto kRepeatHint = "Repeats the selected chords. Shift+click a chord to select the chords up to it.";
 constexpr auto kRepeatSectionHint = "Repeats the whole section. Select chords to repeat only those.";
-constexpr auto kWholeBarsHint = " A repeat holds whole bars";
+constexpr auto kWholeBarsHint = "A repeat holds whole bars";
 constexpr auto kRestName = "the rest";
 constexpr auto kDragSignHint = "Drag it to change which bars repeat.";
 constexpr auto kHeldEndSignRemovesEndingsHint =
@@ -61,14 +61,15 @@ std::vector<std::string> unselectedChordNames(const session::Section& section, c
     return names;
 }
 
+std::string unselectedChordsText(const std::vector<std::string>& unselectedNames)
+{
+    return std::format("{} {} too.", text::listed(unselectedNames), unselectedNames.size() == 1 ? "comes" : "come");
+}
+
 std::string wholeBarsText(const std::vector<std::string>& unselectedNames)
 {
-    if (unselectedNames.empty())
-    {
-        return std::string(kWholeBarsHint) + ".";
-    }
-    return std::format("{}, so {} {} too.", kWholeBarsHint, text::listed(unselectedNames),
-                       unselectedNames.size() == 1 ? "comes" : "come");
+    return unselectedNames.empty() ? std::format("{}.", kWholeBarsHint)
+                                   : std::format("{}, so {}", kWholeBarsHint, unselectedChordsText(unselectedNames));
 }
 
 std::string addHint(const session::Section& section, const theory::Meter& songMeter,
@@ -80,12 +81,19 @@ std::string addHint(const session::Section& section, const theory::Meter& songMe
     }
     const auto selection = progression::selectionRange(section, selected);
     const auto bars = progression::wholeBarsAround(section, songMeter, selection);
-    const auto meter = session::sectionMeter(section, songMeter);
-    if (bars == selection && progression::isBarLineAt(section, meter, selection.end()))
+    if (bars == selection)
     {
         return kRepeatHint;
     }
-    return barsText(section, meter, bars) + wholeBarsText(unselectedChordNames(section, bars, selection, slotTexts));
+    const auto meter = session::sectionMeter(section, songMeter);
+    const auto unselectedNames = unselectedChordNames(section, bars, selection, slotTexts);
+    const auto repeatedBarsText = barsText(section, meter, bars);
+    if (progression::isBarLineAt(section, meter, bars.end()))
+    {
+        return std::format("{} {}", repeatedBarsText, wholeBarsText(unselectedNames));
+    }
+    return unselectedNames.empty() ? repeatedBarsText
+                                   : std::format("{} {}", repeatedBarsText, unselectedChordsText(unselectedNames));
 }
 
 constexpr std::string_view kInsideRepeat = "inside the repeat";

@@ -747,6 +747,31 @@ TEST_CASE("the last bracket covers as many bars after the end sign as the first"
     checkSpan(layout.endingBrackets->last, 2 * kSignWidth + 4 * kBarWidth, 2 * kBarWidth);
 }
 
+TEST_CASE("the last bracket is as long as a first ending that ends inside a bar", "[chord-row-layout]")
+{
+    constexpr float kFirstEndingWidth = kBarWidth + 3 * kBeatWidth;
+    auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 1, .firstEndingSlotCount = 2});
+    section.slots[2].lengthBeats = 3 * kQuarter;
+
+    const auto layout = layoutOf(section);
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->first, kSignWidth + kBarWidth, kFirstEndingWidth);
+    checkSpan(layout.endingBrackets->last, 2 * kSignWidth + kBarWidth + kFirstEndingWidth, kFirstEndingWidth);
+}
+
+TEST_CASE("the last bracket is as long as a first ending that starts inside a bar", "[chord-row-layout]")
+{
+    auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 1, .firstEndingSlotCount = 1});
+    section.slots[0].lengthBeats = 3 * kQuarter;
+
+    const auto layout = layoutOf(section);
+
+    REQUIRE(layout.endingBrackets);
+    checkSpan(layout.endingBrackets->first, kSignWidth + 3 * kBeatWidth, kBarWidth);
+    checkSpan(layout.endingBrackets->last, 2 * kSignWidth + 3 * kBeatWidth + kBarWidth, kBarWidth);
+}
+
 TEST_CASE("the last bracket ends with the section when fewer bars follow", "[chord-row-layout]")
 {
     const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 2}));

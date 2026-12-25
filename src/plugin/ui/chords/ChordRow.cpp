@@ -214,7 +214,6 @@ void ChordRow::shapeBlockTexts()
         }
         blockTexts_.push_back(entry->second);
     }
-    restText_ = shapedText({.label = std::string(kRestLabel), .numeral = {}}, true);
 }
 
 ChordRow::BlockText ChordRow::shapedText(const SlotText& texts, const bool rest) const
@@ -765,8 +764,7 @@ void ChordRow::updatePreview()
     {
         drag_.preview =
             DropPreview{.layout = layoutSignMove(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
-                                                 static_cast<float>(visibleWidth_), signDrag->target),
-                        .result = {}};
+                                                 static_cast<float>(visibleWidth_), signDrag->target)};
         return;
     }
     if (drag_.kind != DragKind::Move || !drag_.drop || replacedSlot())
@@ -774,14 +772,15 @@ void ChordRow::updatePreview()
         return;
     }
     auto previewSection = model_.section;
-    auto result = moveOrCopyDragged(previewSection, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
-    if (!result)
+    const auto firstDropped =
+        moveOrCopyDragged(previewSection, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
+    if (!firstDropped)
     {
         return;
     }
     drag_.preview = DropPreview{.layout = layoutChordRow(previewSection, model_.songMeter, gridStepBeats(), rowWidths(),
                                                          static_cast<float>(visibleWidth_)),
-                                .result = std::move(*result)};
+                                .firstDropped = *firstDropped};
 }
 
 const ChordRowLayout& ChordRow::drawnLayout() const

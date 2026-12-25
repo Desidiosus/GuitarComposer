@@ -2,12 +2,10 @@
 #include "engine/progression/Repeat.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace guitarcomposer::progression
 {
@@ -17,50 +15,6 @@ namespace
 bool validPassCount(const std::int32_t passCount)
 {
     return passCount >= kMinPassCount && passCount <= kMaxPassCount;
-}
-
-void addRestUpToBarLine(session::Section& section, const theory::Meter& meter, const std::size_t index)
-{
-    const double beats = section.startBeatsOf(index);
-    const double gap = theory::nextBarLine(meter, beats) - beats;
-    insertSlotUnchecked(section, index, {.lengthBeats = gap}, SegmentSource::PreviousSlot);
-}
-
-constexpr std::size_t kBarLineIndexCount = 3;
-
-std::array<std::optional<std::size_t>, kBarLineIndexCount> barLineIndices(const Repeat& repeat)
-{
-    return {repeat.startSlot, repeat.hasEndings() ? std::optional(repeat.bodyEnd()) : std::nullopt, repeat.end()};
-}
-
-bool wasNewOrOnBarLine(const session::Section& before, const theory::Meter& meter, const std::size_t sign)
-{
-    if (!before.repeat)
-    {
-        return true;
-    }
-    const auto index = barLineIndices(*before.repeat)[sign];
-    return !index || isBarLineAt(before, meter, *index);
-}
-
-std::vector<std::size_t> alignSignsToBarLines(session::Section& section, const session::Section& before,
-                                              const theory::Meter& meter)
-{
-    std::vector<std::size_t> addedRests;
-    if (!section.repeat)
-    {
-        return addedRests;
-    }
-    for (std::size_t sign = 0; sign < kBarLineIndexCount; ++sign)
-    {
-        const auto index = barLineIndices(*section.repeat)[sign];
-        if (index && wasNewOrOnBarLine(before, meter, sign) && !isBarLineAt(section, meter, *index))
-        {
-            addRestUpToBarLine(section, meter, *index);
-            addedRests.push_back(*index);
-        }
-    }
-    return addedRests;
 }
 
 std::optional<std::size_t> newFirstEndingStart(const session::Section& section, const theory::Meter& songMeter,
@@ -151,36 +105,16 @@ bool canChangeRepeat(const session::Section& section)
     return section.repeat.has_value() || hasChords(section);
 }
 
-bool toggleRepeat(session::Section& section, const theory::Meter& songMeter,
+void toggleRepeat(session::Section& section, const theory::Meter& songMeter,
                   const std::span<const std::size_t> selected)
 {
     if (section.repeat)
     {
         removeRepeat(section);
-        return true;
+        return;
     }
     const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, selected));
-    auto repeated = section;
-    wrapInRepeat(repeated, bars.first, bars.count, kMinPassCount);
-    if (!alignMovedSignsToBarLines(repeated, section, songMeter))
-    {
-        return false;
-    }
-    section = std::move(repeated);
-    return true;
-}
-
-std::optional<std::vector<std::size_t>>
-alignMovedSignsToBarLines(session::Section& section, const session::Section& before, const theory::Meter& songMeter)
-{
-    auto aligned = section;
-    auto addedRests = alignSignsToBarLines(aligned, before, session::sectionMeter(section, songMeter));
-    if (!canLengthenBy(before, aligned.lengthBeats() - before.lengthBeats(), songMeter))
-    {
-        return std::nullopt;
-    }
-    section = std::move(aligned);
-    return addedRests;
+    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
 }
 
 void setPassCount(session::Section& section, const std::int32_t passCount)

@@ -91,9 +91,10 @@ TEST_CASE("the repeat hint with nothing selected repeats the whole section", "[r
     CHECK(hintFor(kFourBars, {}) == "Repeats the whole section. Select chords to repeat only those.");
 }
 
-TEST_CASE("the repeat hint names bars ending inside the last bar", "[repeat-hint]")
+TEST_CASE("the repeat hint for chords that end inside a bar explains shift click", "[repeat-hint]")
 {
-    CHECK(hintFor({{"Em"}, {"C", kHalfBar}}, {0, 1}) == "Repeats bars 1–2. A repeat holds whole bars.");
+    CHECK(hintFor({{"Em"}, {"C", kHalfBar}}, {0, 1}) ==
+          "Repeats the selected chords. Shift+click a chord to select the chords up to it.");
 }
 
 TEST_CASE("the repeat hint names the bar a part-bar selection repeats", "[repeat-hint]")
@@ -117,6 +118,12 @@ TEST_CASE("the repeat hint names several bars", "[repeat-hint]")
 TEST_CASE("the repeat hint skips rests that come along", "[repeat-hint]")
 {
     CHECK(hintFor({{kRest, kHalfBar}, {"G", kHalfBar}}, {1}) == "Repeats bar 1. A repeat holds whole bars.");
+}
+
+TEST_CASE("the repeat hint promises no whole bars when the last bar is short", "[repeat-hint]")
+{
+    CHECK(hintFor({{"Em"}, {"C", kQuarterNote}, {"G", kQuarterNote}}, {1}) == "Repeats bar 2. G comes too.");
+    CHECK(hintFor({{"Em"}, {"C", kQuarterNote}, {kRest, kQuarterNote}}, {1}) == "Repeats bar 2.");
 }
 
 TEST_CASE("the repeat hint removes when the selection is inside", "[repeat-hint]")

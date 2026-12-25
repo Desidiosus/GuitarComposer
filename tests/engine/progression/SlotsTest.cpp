@@ -1145,6 +1145,18 @@ TEST_CASE("a resized chord ends at bar 64 at the latest", "[slots]")
     CHECK(isFull(section, kCommonTime));
 }
 
+TEST_CASE("a chord made shorter in a full section can get its length back", "[slots]")
+{
+    const auto original = oneBarChords(kBarsInFullSection);
+    auto section = original;
+
+    resizeSlot(section, 0, kQuarterNote, kQuarterNote, kCommonTime);
+    CHECK(section.slots.front().lengthBeats == kQuarterNote);
+    resizeSlot(section, 0, kCommonTimeBarBeats, kQuarterNote, kCommonTime);
+
+    CHECK(section == original);
+}
+
 TEST_CASE("doubling chords past bar 64 is refused", "[slots]")
 {
     const auto section = oneBarChords(kBarsInFullSection - 1);

@@ -43,13 +43,13 @@ std::optional<std::size_t> copyToDrop(session::Section& section, const std::size
     return copied ? std::optional(drop.index) : std::nullopt;
 }
 
-namespace
+std::optional<std::size_t> moveOrCopyDragged(session::Section& section, const std::span<const std::size_t> dragged,
+                                             const RowDrop drop, const bool copying, const theory::Meter& songMeter)
 {
-
-std::optional<std::size_t> dropWithoutAddingRests(session::Section& section, const std::span<const std::size_t> dragged,
-                                                  const RowDrop drop, const bool copying,
-                                                  const theory::Meter& songMeter)
-{
+    if (dragged.empty())
+    {
+        return std::nullopt;
+    }
     if (dragged.size() > 1)
     {
         const auto moveOrCopy = copying ? progression::copySlots : progression::moveSlots;
@@ -59,124 +59,19 @@ std::optional<std::size_t> dropWithoutAddingRests(session::Section& section, con
     return moveOrCopy(section, dragged.front(), drop, songMeter);
 }
 
-} // namespace
-
-std::optional<DropResult> moveOrCopyDragged(session::Section& section, const std::span<const std::size_t> dragged,
-                                            const RowDrop drop, const bool copying, const theory::Meter& songMeter)
-{
-    if (dragged.empty())
-    {
-        return std::nullopt;
-    }
-    auto result = section;
-    const auto first = dropWithoutAddingRests(result, dragged, drop, copying, songMeter);
-    if (!first)
-    {
-        return std::nullopt;
-    }
-    auto addedRests = progression::alignMovedSignsToBarLines(result, section, songMeter);
-    if (!addedRests)
-    {
-        return std::nullopt;
-    }
-    section = std::move(result);
-    return DropResult{.first = indexAfterAddedRests(*first, *addedRests), .addedRests = *std::move(addedRests)};
-}
-
-bool alignMovedSignsOrRevert(session::Section& section, const session::Section& before, const theory::Meter& songMeter)
-{
-    if (progression::alignMovedSignsToBarLines(section, before, songMeter))
-    {
-        return true;
-    }
-    section = before;
-    return false;
-}
-
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,
-                         const std::function<void(session::Section&)>& resize, const theory::Meter& songMeter)
+                         const std::function<void(session::Section&)>& resize)
 {
-    auto resized = dragStart;
-    resize(resized);
-    if (progression::alignMovedSignsToBarLines(resized, dragStart, songMeter))
-    {
-        section = std::move(resized);
-    }
+    // Each step starts from the section as it was when the drag began. In a section past the max length,
+    // a chord made shorter in an earlier step couldn't be made longer again.
+    section = dragStart;
+    resize(section);
 }
 
-namespace
-{
-
-template <typename Insert>
-progression::SlotRange insertWhatFits(session::Section& section, std::span<const progression::ChordSlot> slots,
-                                      const theory::Meter& songMeter, const Insert& insert)
-{
-    while (true)
-    {
-        auto result = section;
-        const progression::SlotRange inserted = insert(result, slots);
-        if (inserted.count == 0)
-        {
-            return inserted;
-        }
-        if (progression::alignMovedSignsToBarLines(result, section, songMeter))
-        {
-            section = std::move(result);
-            return inserted;
-        }
-        slots = slots.first(inserted.count - 1);
-    }
-}
-
-} // namespace
-
-progression::SlotRange pasteWhatFits(session::Section& section, const std::optional<std::size_t> lastSelected,
-                                     const std::span<const progression::ChordSlot> slots,
-                                     const theory::Meter& songMeter)
-{
-    return insertWhatFits(section, slots, songMeter,
-                          [&](session::Section& result, const std::span<const progression::ChordSlot> fitting)
-                          { return progression::pasteSlots(result, lastSelected, fitting, songMeter); });
-}
-
-std::size_t importWhatFits(session::Section& section, const RowDrop drop,
-                           const std::span<const progression::ChordSlot> slots, const theory::Meter& songMeter)
-{
-    const auto insert = [&](session::Section& result, const std::span<const progression::ChordSlot> fitting)
-    {
-        return progression::SlotRange{
-            .first = drop.index,
-            .count = progression::insertSlots(result, drop.index, fitting, songMeter, drop.segmentSource)};
-    };
-    return insertWhatFits(section, slots, songMeter, insert).count;
-}
-
-std::size_t indexAfterAddedRests(std::size_t index, const std::span<const std::size_t> addedRests)
-{
-    for (const auto rest : addedRests)
-    {
-        if (rest <= index)
-        {
-            ++index;
-        }
-    }
-    return index;
-}
-
-bool isDropRejected(const session::Section& section, const std::span<const std::size_t> from, const RowDrop drop,
+bool isDropRejected(const session::Section& section, const std::span<const std::size_t> dragged, const RowDrop drop,
                     const bool copying, const theory::Meter& songMeter)
 {
-    if (drop.kind == DropKind::Replace)
-    {
-        return false;
-    }
-    if (!progression::canInsertSlotsFrom(section, from, copying, songMeter))
-    {
-        return true;
-    }
-    auto dropped = section;
-    return dropWithoutAddingRests(dropped, from, drop, copying, songMeter) &&
-           !progression::alignMovedSignsToBarLines(dropped, section, songMeter);
+    return drop.kind == DropKind::Insert && !progression::canInsertSlotsFrom(section, dragged, copying, songMeter);
 }
 
 namespace

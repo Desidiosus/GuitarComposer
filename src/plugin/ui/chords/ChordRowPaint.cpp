@@ -334,7 +334,7 @@ void ChordRow::drawMove(juce::Graphics& g) const
         {
             drawDropOutline(g, *this,
                             drag_.preview
-                                ? spanBounds(drag_.preview->layout.blocks[drag_.preview->result.first + position])
+                                ? spanBounds(drag_.preview->layout.blocks[drag_.preview->firstDropped + position])
                                 : blockBounds(drag_.dragged[position]));
         }
     }
@@ -582,9 +582,8 @@ std::optional<juce::Rectangle<float>> ChordRow::drawnBlockBounds(const std::size
     {
         return std::nullopt;
     }
-    const auto& result = drag_.preview->result;
-    const auto indexAfterDropped = indexAfterDrop(slot, erased, result.first, drag_.dragged.size());
-    return spanBounds(drag_.preview->layout.blocks[indexAfterAddedRests(indexAfterDropped, result.addedRests)]);
+    const auto& preview = *drag_.preview;
+    return spanBounds(preview.layout.blocks[indexAfterDrop(slot, erased, preview.firstDropped, drag_.dragged.size())]);
 }
 
 void ChordRow::drawBlocks(juce::Graphics& g) const
@@ -604,20 +603,6 @@ void ChordRow::drawBlocks(juce::Graphics& g) const
             drawDropOutline(g, *this, *area);
         }
     }
-    drawPreviewRests(g);
-}
-
-void ChordRow::drawPreviewRests(juce::Graphics& g) const
-{
-    if (!drag_.preview)
-    {
-        return;
-    }
-    const auto colours = restColours(paletteOf(*this));
-    for (const auto rest : drag_.preview->result.addedRests)
-    {
-        drawBlockFace(g, spanBounds(drag_.preview->layout.blocks[rest]), BlockLook::Normal, colours, restText_, false);
-    }
 }
 
 void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::Rectangle<float> area,
@@ -631,13 +616,6 @@ void ChordRow::drawBlock(juce::Graphics& g, const std::size_t slot, const juce::
         colours = fadedColours(palette, colours);
     }
     const bool ringed = look == BlockLook::Normal && selection_.contains(slot) && !isDragSource(slot);
-    drawBlockFace(g, area, look, colours, blockTexts_[slot], ringed);
-}
-
-void ChordRow::drawBlockFace(juce::Graphics& g, const juce::Rectangle<float> area, const BlockLook look,
-                             const ChordColours& colours, const BlockText& text, const bool ringed) const
-{
-    const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
     const auto block = blockShapeOn(pixels, area);
     if (look == BlockLook::Dragged)
@@ -652,7 +630,7 @@ void ChordRow::drawBlockFace(juce::Graphics& g, const juce::Rectangle<float> are
         strokeInside(g, block.area, block.cornerRadius, pixels.size(Metrics::kOutlineWidth));
     }
     const auto sizes = blockSizes(block.area);
-    drawBlockText(g, text, block.area, sizes, colours.name, colours.numeral);
+    drawBlockText(g, blockTexts_[slot], block.area, sizes, colours.name, colours.numeral);
 
     if (ringed)
     {

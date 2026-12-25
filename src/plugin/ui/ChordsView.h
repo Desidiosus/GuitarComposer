@@ -76,9 +76,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void openSection(session::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
-    /// For changes that keep repeat signs on bar lines themselves.
-    template <typename Change> auto editSectionWithoutAligning(std::string_view stepName, Change&& change);
-    template <typename Change> bool editSection(std::string_view stepName, Change&& change);
+    template <typename Change> auto editSection(std::string_view stepName, Change&& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void addSection();
     void renameSection(session::SectionId id, const std::string& name);
