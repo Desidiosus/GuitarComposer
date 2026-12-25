@@ -220,14 +220,13 @@ TEST_CASE("the selected chord's edges are hit from both sides of a boundary", "[
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    CHECK(hitAt(layout, section, 2 * kBarWidth - 1, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, 2 * kBarWidth - 1, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::EndEdge, .index = 1});
-    CHECK(hitAt(layout, section, 2 * kBarWidth + 1, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, 2 * kBarWidth + 1, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::EndEdge, .index = 1});
-    CHECK(hitAt(layout, section, kBarWidth + 1, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, kBarWidth + 1, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::StartEdge, .index = 1});
-    CHECK(hitAt(layout, section, kBarWidth - 1, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, kBarWidth - 1, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::StartEdge, .index = 1});
 }
 
@@ -235,8 +234,8 @@ TEST_CASE("an unselected chord has no edges", "[chord-row-layout]")
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    CHECK(hitAt(layout, section, 2 * kBarWidth - 1, RowArea::Lane, {},
-                {.insertButton = kHitDistance, .edge = kHitDistance}) == RowHit{.kind = RowHitKind::Block, .index = 1});
+    CHECK(hitAt(layout, section, 2 * kBarWidth - 1, RowArea::Lane, {}, kRowHitDistances) ==
+          RowHit{.kind = RowHitKind::Block, .index = 1});
 }
 
 TEST_CASE("every selected chord has an end edge", "[chord-row-layout]")
@@ -275,17 +274,16 @@ TEST_CASE("gaps are hit only in the ruler", "[chord-row-layout]")
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    CHECK(hitAt(layout, section, 2 * kBarWidth + 1, RowArea::Ruler, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, 2 * kBarWidth + 1, RowArea::Ruler, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::Gap, .index = 2});
-    CHECK(hitAt(layout, section, kBarWidth / 2, RowArea::Ruler, {}, hitDistances) == RowHit{});
+    CHECK(hitAt(layout, section, kBarWidth / 2, RowArea::Ruler, {}, kRowHitDistances) == RowHit{});
 }
 
 TEST_CASE("the first chord has no start edge", "[chord-row-layout]")
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    CHECK(hitAt(layout, section, 1.0f, RowArea::Lane, {0}, {.insertButton = kHitDistance, .edge = kHitDistance}) ==
+    CHECK(hitAt(layout, section, 1.0f, RowArea::Lane, {0}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::Block, .index = 0});
 }
 
@@ -296,10 +294,9 @@ TEST_CASE("a short selected chord offers its nearer edge", "[chord-row-layout]")
     const auto layout = layoutOf(section);
     const float start = kBarWidth;
     const float width = kBeatWidth / 2;
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    CHECK(hitAt(layout, section, start + 2, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, start + 2, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::StartEdge, .index = 1});
-    CHECK(hitAt(layout, section, start + width - 2, RowArea::Lane, {1}, hitDistances) ==
+    CHECK(hitAt(layout, section, start + width - 2, RowArea::Lane, {1}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::EndEdge, .index = 1});
 }
 
@@ -307,8 +304,7 @@ TEST_CASE("a long chord's edge hit distance stops at the limit", "[chord-row-lay
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    const auto hit = [&](const float x) { return hitAt(layout, section, x, RowArea::Lane, {1}, hitDistances); };
+    const auto hit = [&](const float x) { return hitAt(layout, section, x, RowArea::Lane, {1}, kRowHitDistances); };
 
     CHECK(hit(kBarWidth + kHitDistance + 1) == RowHit{.kind = RowHitKind::Block, .index = 1});
     CHECK(hit(2 * kBarWidth - kHitDistance - 1) == RowHit{.kind = RowHitKind::Block, .index = 1});
@@ -322,9 +318,8 @@ TEST_CASE("a long chord's edge hit distance is a quarter of a narrow neighbour",
     const float width = kBeatWidth / 4;
     const float end = start + width;
     const float quarter = width / 4;
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
     const auto hit = [&](const float x, const std::size_t selected)
-    { return hitAt(layout, section, x, RowArea::Lane, {selected}, hitDistances); };
+    { return hitAt(layout, section, x, RowArea::Lane, {selected}, kRowHitDistances); };
 
     CHECK(hit(start - kHitDistance + kTolerance, 0) == RowHit{.kind = RowHitKind::EndEdge, .index = 0});
     CHECK(hit(start + quarter - kTolerance, 0) == RowHit{.kind = RowHitKind::EndEdge, .index = 0});
@@ -341,8 +336,7 @@ TEST_CASE("a narrow chord's edge hit distance is a quarter of its width", "[chor
     const float start = kBarWidth;
     const float width = kBeatWidth / 4;
     const float quarter = width / 4;
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    const auto hit = [&](const float x) { return hitAt(layout, section, x, RowArea::Lane, {1}, hitDistances); };
+    const auto hit = [&](const float x) { return hitAt(layout, section, x, RowArea::Lane, {1}, kRowHitDistances); };
 
     CHECK(hit(start - quarter + kTolerance) == RowHit{.kind = RowHitKind::StartEdge, .index = 1});
     CHECK(hit(start + quarter - kTolerance) == RowHit{.kind = RowHitKind::StartEdge, .index = 1});
@@ -369,12 +363,11 @@ TEST_CASE("blocks and the add block button are hit away from boundaries", "[chor
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
-    CHECK(hitAt(layout, section, kBarWidth / 2, RowArea::Lane, {}, hitDistances) ==
+    CHECK(hitAt(layout, section, kBarWidth / 2, RowArea::Lane, {}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::Block, .index = 0});
-    CHECK(hitAt(layout, section, 4.5f * kBarWidth, RowArea::Lane, {}, hitDistances) ==
+    CHECK(hitAt(layout, section, 4.5f * kBarWidth, RowArea::Lane, {}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::AddBlockButton, .index = 4});
-    CHECK(hitAt(layout, section, 7 * kBarWidth, RowArea::Lane, {}, hitDistances) == RowHit{});
+    CHECK(hitAt(layout, section, 7 * kBarWidth, RowArea::Lane, {}, kRowHitDistances) == RowHit{});
 }
 
 TEST_CASE("a gap is offered only where a bar of its time signature fits", "[chord-row-layout]")
@@ -397,8 +390,7 @@ TEST_CASE("a full section offers no gap", "[chord-row-layout]")
     const auto section = fullSection();
     const auto layout = layoutOf(section);
     CHECK_FALSE(gapAt(layout, section, kBeatWidth, kHitDistance).has_value());
-    CHECK(hitAt(layout, section, kBeatWidth, RowArea::Ruler, {},
-                {.insertButton = kHitDistance, .edge = kHitDistance}) == RowHit{});
+    CHECK(hitAt(layout, section, kBeatWidth, RowArea::Ruler, {}, kRowHitDistances) == RowHit{});
 }
 
 TEST_CASE("the length label ends where a lengthened chord ends", "[chord-row-layout]")
@@ -1112,12 +1104,11 @@ TEST_CASE("the mouse on a repeat sign hits the sign before a chord's edge", "[ch
     const auto section = middleBarsRepeated();
     const auto layout = layoutOf(section);
     const float endLeft = layout.repeatSigns->end.area.left;
-    const RowHitDistances hitDistances{.insertButton = kHitDistance, .edge = kHitDistance};
 
-    CHECK(hitAt(layout, section, endLeft + 1.0f, RowArea::Lane, {2}, hitDistances) ==
+    CHECK(hitAt(layout, section, endLeft + 1.0f, RowArea::Lane, {2}, kRowHitDistances) ==
           RowHit{.kind = RowHitKind::Sign, .index = 3});
     CHECK(hitAt(layout, section, layout.repeatSigns->start.area.left + kSignWidth / 2, RowArea::Lane, {},
-                hitDistances) == RowHit{.kind = RowHitKind::Sign, .index = 1});
+                kRowHitDistances) == RowHit{.kind = RowHitKind::Sign, .index = 1});
 }
 
 TEST_CASE("chords after a repeat sign move right at full width", "[chord-row-layout]")
@@ -1172,8 +1163,8 @@ TEST_CASE("a chord right after a repeat sign has no start edge", "[chord-row-lay
     const auto layout = layoutOf(section);
     const float justInside = layout.blocks[1].left + 1.0f;
 
-    CHECK(hitAt(layout, section, justInside, RowArea::Lane, {1},
-                {.insertButton = kHitDistance, .edge = kHitDistance}) == RowHit{.kind = RowHitKind::Block, .index = 1});
+    CHECK(hitAt(layout, section, justInside, RowArea::Lane, {1}, kRowHitDistances) ==
+          RowHit{.kind = RowHitKind::Block, .index = 1});
 }
 
 TEST_CASE("a drop on a start sign's area goes before the repeat", "[chord-row-layout]")
