@@ -190,10 +190,9 @@ std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, con
     const float firstLeft = xAtIndex(layout, repeat.bodyEnd());
     const float lastLeft = endSign.area.right();
     const float lastRight = xAt(layout, lastBracketEndBeats(section));
-    return EndingBrackets{.first = {.left = firstLeft, .width = endSign.area.left - firstLeft},
-                          .last = lastRight > lastLeft
-                                      ? std::optional(RowSpan{.left = lastLeft, .width = lastRight - lastLeft})
-                                      : std::nullopt,
+    return EndingBrackets{.first = rowSpanBetween(firstLeft, endSign.area.left),
+                          .last =
+                              lastRight > lastLeft ? std::optional(rowSpanBetween(lastLeft, lastRight)) : std::nullopt,
                           .firstEndingStartSlot = repeat.bodyEnd()};
 }
 
