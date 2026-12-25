@@ -605,18 +605,16 @@ void moveSlotStart(session::Section& section, const std::size_t index, const dou
         return;
     }
     const double previousStart = section.startBeatsOf(index - 1);
+    const double currentStart = section.startBeatsOf(index);
     const double endBeats = section.startBeatsOf(index + 1);
     const double earliestStart = std::max(theory::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
                                           theory::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
     const double latestStart = std::min(theory::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
                                         theory::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
-    if (earliestStart > latestStart)
-    {
-        return;
-    }
-    const double newStart = std::clamp(theory::nearestGridLine(startBeats, gridStepBeats), earliestStart, latestStart);
-    section.slots[index - 1].lengthBeats = newStart - previousStart;
-    section.slots[index].lengthBeats = endBeats - newStart;
+    const double newStart = std::clamp(theory::nearestGridLine(startBeats, gridStepBeats),
+                                       std::min(earliestStart, currentStart), std::max(latestStart, currentStart));
+    section.slots[index - 1].lengthBeats += newStart - currentStart;
+    section.slots[index].lengthBeats -= newStart - currentStart;
 }
 
 } // namespace guitarcomposer::progression

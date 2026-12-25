@@ -379,6 +379,26 @@ TEST_CASE("a moved start leaves both chords at least one grid step", "[slots]")
     CHECK(section.slots == std::vector{slot("Em", kQuarterNote), slot("G", 7.0)});
 }
 
+TEST_CASE("a chord's start moved left never ends up further right", "[slots]")
+{
+    const Section original{.slots = {slot("Em", kSixteenthNote), slot("G", kCommonTimeBarBeats)}};
+    auto section = original;
+
+    moveSlotStart(section, 1, -1.0, kQuarterNote);
+
+    CHECK(section == original);
+}
+
+TEST_CASE("a chord's start moved right never ends up further left", "[slots]")
+{
+    const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kSixteenthNote)}};
+    auto section = original;
+
+    moveSlotStart(section, 1, 6.0, kQuarterNote);
+
+    CHECK(section == original);
+}
+
 TEST_CASE("a moved start keeps the earlier chord at most 256 beats long", "[slots]")
 {
     Section section{.slots = {slot("Em", kMaxSlotBeats - kCommonTimeBarBeats), slot("G", kTwoBars)}};
