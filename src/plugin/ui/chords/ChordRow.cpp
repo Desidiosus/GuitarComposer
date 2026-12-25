@@ -34,6 +34,7 @@ constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add or remove it. 
 constexpr auto kMultipleDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
+constexpr auto kMultipleEndEdgeHint = "Drag to make them all longer or shorter by the same amount.";
 constexpr auto kStartEdgeHint = "Drag to change where the chord starts. The chord before it gets longer or shorter.";
 constexpr auto kTypingHint =
     "Type a chord, like Am7 or D/F♯. Press Enter or click anywhere to keep it, or Tab to go on to the next one.";
@@ -69,6 +70,10 @@ Hint hoverHint(const RowHit& hit, const std::vector<SlotText>& slotTexts, const 
     case RowHitKind::StartEdge:
         return {.label = kHintLabel, .text = kStartEdgeHint};
     case RowHitKind::EndEdge:
+        if (selection.isInMultiSelection(hit.index))
+        {
+            return multipleHint(selection.size(), kMultipleEndEdgeHint);
+        }
         return {.label = kHintLabel, .text = kEndEdgeHint};
     case RowHitKind::Block:
         if (selection.isInMultiSelection(hit.index))
@@ -357,7 +362,7 @@ ChordRow::Hover ChordRow::hoverAt(const juce::Point<float> position) const
     }
     const RowHitDistances hitDistances{.insertButton = insertButtonSize() / 2,
                                        .edge = scaledLength(*this, Metrics::kEdgeHitDistance)};
-    const auto hit = hitAt(layout_, model_.section, position.x, areaAt(position.y), selection_.single(), hitDistances);
+    const auto hit = hitAt(layout_, model_.section, position.x, areaAt(position.y), selection_.indices(), hitDistances);
     if (hit.kind == RowHitKind::Sign)
     {
         return {.hit = hit, .insertDrop = std::nullopt};
@@ -400,7 +405,7 @@ void ChordRow::setHover(const Hover& hover)
 
 bool ChordRow::isResizing() const
 {
-    return drag_.kind == DragKind::ResizeStart || drag_.kind == DragKind::ResizeEnd;
+    return drag_.kind == DragKind::ResizeStartEdge || drag_.kind == DragKind::ResizeEndEdge;
 }
 
 void ChordRow::updateCursor()
@@ -575,9 +580,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
         return;
     case RowHitKind::StartEdge:
     case RowHitKind::EndEdge:
-        drag_ = {.kind = kind == RowHitKind::StartEdge ? DragKind::ResizeStart : DragKind::ResizeEnd, .slot = index};
-        beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-        callbacks_.onResizeStart();
+        pressEdge(hover.hit, event.position.x);
         return;
     case RowHitKind::Block:
         pressBlock(index, event.position.x);
@@ -610,28 +613,44 @@ bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
     return true;
 }
 
+std::vector<std::size_t> ChordRow::draggedSlotsFor(const std::size_t pressedSlot) const
+{
+    return selection_.isInMultiSelection(pressedSlot) ? selection_.indices() : std::vector{pressedSlot};
+}
+
 void ChordRow::pressBlock(const std::size_t slot, const float mouseDownX)
 {
-    const bool dragsSelection = selection_.isInMultiSelection(slot);
-    drag_ = {.kind = DragKind::Pressed,
-             .slot = slot,
-             .mouseDownX = mouseDownX,
-             .dragged = dragsSelection ? selection_.indices() : std::vector{slot}};
+    drag_ = {.kind = DragKind::Pressed, .slot = slot, .mouseDownX = mouseDownX, .dragged = draggedSlotsFor(slot)};
     beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
-    if (!dragsSelection)
+    if (!drag_.isMultiple())
     {
         selectAndAudition(slot);
     }
+}
+
+void ChordRow::pressEdge(const RowHit& edge, const float mouseDownX)
+{
+    const bool isStartEdge = edge.kind == RowHitKind::StartEdge;
+    drag_ = {.kind = isStartEdge ? DragKind::ResizeStartEdge : DragKind::ResizeEndEdge,
+             .slot = edge.index,
+             .mouseDownX = mouseDownX,
+             .pressedEdgeBeats = model_.section.startBeatsOf(isStartEdge ? edge.index : edge.index + 1),
+             .dragged = isStartEdge ? std::vector{edge.index} : draggedSlotsFor(edge.index)};
+    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+    callbacks_.onResizeStart(drag_.dragged.size());
 }
 
 void ChordRow::mouseDrag(const juce::MouseEvent& event)
 {
     switch (drag_.kind)
     {
-    case DragKind::ResizeStart:
-    case DragKind::ResizeEnd:
-        dragResize(event.position.x);
-        autoScrollAt(event.position);
+    case DragKind::ResizeStartEdge:
+    case DragKind::ResizeEndEdge:
+        if (event.source.hasMovedSignificantlySincePressed())
+        {
+            dragResize(event.position.x);
+            autoScrollAt(event.position);
+        }
         return;
     case DragKind::Pressed:
         if (event.mouseWasDraggedSinceMouseDown())
@@ -658,20 +677,20 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
 
 void ChordRow::dragResize(const float x)
 {
-    const double beats = beatsAt(layout_, x);
+    const double beats = drag_.pressedEdgeBeats + (x - drag_.mouseDownX) / layout_.beatWidth;
     const auto step = static_cast<std::int64_t>(theory::roundSteps(beats, gridStepBeats()));
     if (step == drag_.snappedStep || drag_.slot >= model_.section.slots.size())
     {
         return;
     }
     drag_.snappedStep = step;
-    if (drag_.kind == DragKind::ResizeStart)
+    if (drag_.kind == DragKind::ResizeStartEdge)
     {
-        callbacks_.onStartMove(drag_.slot, beats, gridStepBeats());
+        callbacks_.onStartEdgeMove(drag_.slot, beats, gridStepBeats());
     }
     else
     {
-        callbacks_.onResize(drag_.slot, beats - model_.section.startBeatsOf(drag_.slot), gridStepBeats());
+        callbacks_.onResize(drag_.dragged, drag_.slot, beats, gridStepBeats());
     }
 }
 
@@ -802,8 +821,8 @@ void ChordRow::finishDrag(const Drag& finished)
 {
     switch (finished.kind)
     {
-    case DragKind::ResizeStart:
-    case DragKind::ResizeEnd:
+    case DragKind::ResizeStartEdge:
+    case DragKind::ResizeEndEdge:
         callbacks_.onResizeEnd();
         return;
     case DragKind::Pressed:

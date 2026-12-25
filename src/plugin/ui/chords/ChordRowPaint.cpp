@@ -382,7 +382,7 @@ void ChordRow::drawResizeLabel(juce::Graphics& g) const
         static_cast<float>(textWidth(font, text)) + 2 * scaledLength(*this, Metrics::kLengthLabelPadding);
     const auto height = scaledLength(*this, Metrics::kLengthLabelHeight);
     const auto block = spanBounds(layout_.blocks[drag_.slot]);
-    const auto dragged = drag_.kind == DragKind::ResizeStart ? RowEdge::Start : RowEdge::End;
+    const auto dragged = drag_.kind == DragKind::ResizeStartEdge ? RowEdge::Start : RowEdge::End;
     const auto left = lengthLabelLeft({.left = block.getX(), .width = block.getWidth()}, dragged, width,
                                       static_cast<float>(getWidth()));
     const auto area = snappedToPixels(pixels, {left, (rulerHeight() - height) / 2, width, height});

@@ -77,9 +77,11 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> onCopy;
         std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onMoveMultiple;
         std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onCopyMultiple;
-        std::function<void()> onResizeStart;
-        std::function<void(std::size_t slot, double lengthBeats, double gridStepBeats)> onResize;
-        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> onStartMove;
+        std::function<void(std::size_t resizedSlotCount)> onResizeStart;
+        std::function<void(std::vector<std::size_t> resizedSlots, std::size_t pressedSlot, double endBeats,
+                           double gridStepBeats)>
+            onResize;
+        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> onStartEdgeMove;
         std::function<void()> onResizeEnd;
         std::function<void(std::optional<std::size_t> slot)> onSelect;
         std::function<void()> onSelectionChange;
@@ -134,8 +136,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         None,
         Pressed,
         Move,
-        ResizeStart,
-        ResizeEnd,
+        ResizeStartEdge,
+        ResizeEndEdge,
         SignPressed,
         SignDragged
     };
@@ -157,6 +159,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         DragKind kind = DragKind::None;
         std::size_t slot = 0;
         float mouseDownX = 0.0f;
+        double pressedEdgeBeats = 0.0;
         std::vector<std::size_t> dragged{};
         std::vector<std::size_t> erasedIfMoved{};
         float dragOffsetX = 0.0f;
@@ -248,7 +251,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectRange(std::size_t first, std::size_t count);
     void changeSelection(const std::function<void(ChordSelection&)>& change);
     bool selectWithModifiers(const juce::MouseEvent& event);
+    [[nodiscard]] std::vector<std::size_t> draggedSlotsFor(std::size_t pressedSlot) const;
     void pressBlock(std::size_t slot, float mouseDownX);
+    void pressEdge(const RowHit& edge, float mouseDownX);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void selectAddedRest(RowDrop drop);

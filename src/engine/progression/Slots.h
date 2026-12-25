@@ -89,8 +89,10 @@ bool copySlot(session::Section& section, std::size_t from, std::size_t to, const
 std::optional<std::size_t> moveSlotOnto(session::Section& section, std::size_t from, std::size_t replaced);
 bool copySlotOnto(session::Section& section, std::size_t from, std::size_t replaced);
 bool replaceChord(session::Section& section, std::size_t index, std::optional<Chord> chord);
-void resizeSlot(session::Section& section, std::size_t index, double lengthBeats, double gridStepBeats,
-                const theory::Meter& songMeter);
+/// \p indices must contain \p draggedIndex.
+/// \p endBeats is where the end of the slot at \p draggedIndex is dragged to, before the other slots change.
+void resizeSlots(session::Section& section, std::span<const std::size_t> indices, std::size_t draggedIndex,
+                 double endBeats, double gridStepBeats, const theory::Meter& songMeter);
 void moveSlotStart(session::Section& section, std::size_t index, double startBeats, double gridStepBeats);
 
 } // namespace guitarcomposer::progression

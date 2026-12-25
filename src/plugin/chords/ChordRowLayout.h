@@ -211,7 +211,8 @@ float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, f
 /// \p dragged must contain \p pressedSlot.
 std::vector<RowSpan> draggedSpans(const ChordRowLayout& layout, std::span<const std::size_t> dragged,
                                   std::size_t pressedSlot);
-RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, float x, RowArea band,
-             std::optional<std::size_t> selected, RowHitDistances hitDistances);
+/// \p selected is sorted ascending.
+RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, float x, RowArea area,
+             const std::vector<std::size_t>& selected, RowHitDistances hitDistances);
 
 } // namespace guitarcomposer::plugin

@@ -179,10 +179,10 @@ TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[c
 {
     const auto dragStart = oneBarChords(kBarsInFullSection);
     auto section = dragStart;
-    const auto dragTo = [&](const double lengthBeats)
+    const auto dragTo = [&](const double endBeats)
     {
         resizeFromDragStart(section, dragStart,
-                            [&](Section& resized) { resizeSlot(resized, 0, lengthBeats, 1.0, kTwoFour); });
+                            [&](Section& resized) { resizeSlots(resized, kFirstChord, 0, endBeats, 1.0, kTwoFour); });
     };
 
     dragTo(kHalfBar);

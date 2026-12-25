@@ -4,6 +4,7 @@
 #include "SessionTestData.h"
 #include "engine/theory/time/Beats.h"
 
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
@@ -24,7 +25,9 @@ namespace
 
 constexpr double kQuarterNote = 1.0;
 constexpr double kEighthNote = 0.5;
+constexpr double kSixteenthNote = 0.25;
 constexpr double kHalfBar = 2.0;
+constexpr std::array<std::size_t, 1> kFirstChord{0};
 const theory::Meter kEightFour{.changes = {{.numerator = 8}}};
 
 Section unevenChords()
@@ -275,7 +278,7 @@ TEST_CASE("resizing snaps the chord's end to the grid", "[slots]")
 {
     Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
 
-    resizeSlot(section, 0, 2.3, kEighthNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, 2.3, kEighthNote, kCommonTime);
 
     CHECK(section.slots.front().lengthBeats == 2.5);
     CHECK(section.startBeatsOf(1) == 2.5);
@@ -285,10 +288,10 @@ TEST_CASE("a resized chord keeps at least one grid step", "[slots]")
 {
     Section section{.slots = {slot("Em", kCommonTimeBarBeats)}};
 
-    resizeSlot(section, 0, 0.1, kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, 0.1, kQuarterNote, kCommonTime);
     CHECK(section.slots.front().lengthBeats == kQuarterNote);
 
-    resizeSlot(section, 0, -3.0, kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, -3.0, kQuarterNote, kCommonTime);
     CHECK(section.slots.front().lengthBeats == kQuarterNote);
 }
 
@@ -296,20 +299,19 @@ TEST_CASE("grid lines count from the section start", "[slots]")
 {
     Section section{.slots = {slot("Em", 1.5), slot("G", kCommonTimeBarBeats)}};
 
-    resizeSlot(section, 1, 2.2, kQuarterNote, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{1}, 1, 3.7, kQuarterNote, kCommonTime);
     CHECK(section.slots.back().lengthBeats == 2.5);
 
-    resizeSlot(section, 1, 0.1, kQuarterNote, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{1}, 1, 1.6, kQuarterNote, kCommonTime);
     CHECK(section.slots.back().lengthBeats == 1.5);
 }
 
 TEST_CASE("a chord starting just before a grid line keeps one grid step", "[slots]")
 {
-    constexpr double kSixteenthNote = 0.25;
     constexpr double kOneTick = 1.0 / 960.0;
     Section section{.slots = {slot("Em", kCommonTimeBarBeats - kOneTick), slot("G", kCommonTimeBarBeats)}};
 
-    resizeSlot(section, 1, 0.0, kSixteenthNote, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{1}, 1, kCommonTimeBarBeats - kOneTick, kSixteenthNote, kCommonTime);
 
     CHECK(section.slots.back().lengthBeats >= kSixteenthNote);
     CHECK_THAT(section.lengthBeats(),
@@ -322,22 +324,23 @@ TEST_CASE("an end halfway between grid lines snaps to the later line", "[slots]"
     constexpr double kOneAndAHalfSteps = 1.5 * kEighthTriplet;
     Section section{.slots = {slot("Em", kEighthTriplet), slot("C", kEighthTriplet), slot("G", kCommonTimeBarBeats)}};
 
-    resizeSlot(section, 2, kOneAndAHalfSteps, kEighthTriplet, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{2}, 2, 2 * kEighthTriplet + kOneAndAHalfSteps, kEighthTriplet,
+                kCommonTime);
 
     CHECK_THAT(section.slots.back().lengthBeats,
                Catch::Matchers::WithinAbs(2 * kEighthTriplet, theory::kBeatTolerance));
 }
 
-TEST_CASE("a resize without a finite length or grid step changes nothing", "[slots]")
+TEST_CASE("a resize without a finite end or grid step changes nothing", "[slots]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
     Section section = original;
 
-    resizeSlot(section, 0, std::numeric_limits<double>::quiet_NaN(), kQuarterNote, kCommonTime);
-    resizeSlot(section, 0, std::numeric_limits<double>::infinity(), kQuarterNote, kCommonTime);
-    resizeSlot(section, 0, 2.0, 0.0, kCommonTime);
-    resizeSlot(section, 0, 2.0, -kQuarterNote, kCommonTime);
-    resizeSlot(section, 0, 2.0, std::numeric_limits<double>::quiet_NaN(), kCommonTime);
+    resizeSlots(section, kFirstChord, 0, std::numeric_limits<double>::quiet_NaN(), kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, std::numeric_limits<double>::infinity(), kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, 2.0, 0.0, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, 2.0, -kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, 2.0, std::numeric_limits<double>::quiet_NaN(), kCommonTime);
 
     CHECK(section == original);
 }
@@ -349,7 +352,8 @@ TEST_CASE("triplet grid lines can still be snapped to after several chords", "[s
     Section section{.slots = std::vector(kTripletChords, slot("Em", kEighthTriplet))};
     section.slots.push_back(slot("G", kCommonTimeBarBeats));
 
-    resizeSlot(section, kTripletChords, 0.0, kEighthTriplet, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{kTripletChords}, kTripletChords, kTripletChords * kEighthTriplet,
+                kEighthTriplet, kCommonTime);
 
     CHECK_THAT(section.slots.back().lengthBeats, Catch::Matchers::WithinAbs(kEighthTriplet, theory::kBeatTolerance));
 }
@@ -406,7 +410,8 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     deleteSlot(section, 2);
     moveSlot(section, 2, 0, kCommonTime);
     moveSlot(section, 0, 2, kCommonTime);
-    resizeSlot(section, 2, kQuarterNote, kQuarterNote, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{2}, 2, kQuarterNote, kQuarterNote, kCommonTime);
+    resizeSlots(section, std::vector<std::size_t>{0, 2}, 2, kQuarterNote, kQuarterNote, kCommonTime);
     moveSlotStart(section, 2, kQuarterNote, kQuarterNote);
 
     CHECK(section == original);
@@ -689,7 +694,7 @@ TEST_CASE("a resized chord is at most 256 beats long", "[slots]")
 {
     auto section = fourChords();
 
-    resizeSlot(section, 1, kMaxSlotBeats + kCommonTimeBarBeats, kQuarterNote, kEightFour);
+    resizeSlots(section, std::vector<std::size_t>{1}, 1, kMaxSlotBeats + kTwoBars, kQuarterNote, kEightFour);
 
     CHECK(section.slots[1].lengthBeats == kMaxSlotBeats);
     CHECK(section.slots[2] == fourChords().slots[2]);
@@ -701,7 +706,7 @@ TEST_CASE("a chord at the length limit still ends on the grid", "[slots]")
     constexpr double kEightyFiveBars = 85 * kThreeFourBar;
     Section section{.slots = {slot("Em", kThreeFourBar)}};
 
-    resizeSlot(section, 0, kMaxSlotBeats + kThreeFourBar, kThreeFourBar, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, kMaxSlotBeats + kThreeFourBar, kThreeFourBar, kCommonTime);
 
     CHECK(section.slots.front().lengthBeats == kEightyFiveBars);
 }
@@ -1139,7 +1144,7 @@ TEST_CASE("a resized chord ends at bar 64 at the latest", "[slots]")
 {
     auto section = oneBarChords(kBarsInFullSection - 1);
 
-    resizeSlot(section, 0, kTwoBars + kCommonTimeBarBeats, kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, kTwoBars + kCommonTimeBarBeats, kQuarterNote, kCommonTime);
 
     CHECK(section.slots.front().lengthBeats == kTwoBars);
     CHECK(isFull(section, kCommonTime));
@@ -1150,11 +1155,97 @@ TEST_CASE("a chord made shorter in a full section can get its length back", "[sl
     const auto original = oneBarChords(kBarsInFullSection);
     auto section = original;
 
-    resizeSlot(section, 0, kQuarterNote, kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, kQuarterNote, kQuarterNote, kCommonTime);
     CHECK(section.slots.front().lengthBeats == kQuarterNote);
-    resizeSlot(section, 0, kCommonTimeBarBeats, kQuarterNote, kCommonTime);
+    resizeSlots(section, kFirstChord, 0, kCommonTimeBarBeats, kQuarterNote, kCommonTime);
 
     CHECK(section == original);
+}
+
+TEST_CASE("lengthening a chord in a full section never shortens it", "[slots]")
+{
+    auto section = oneBarChords(kBarsInFullSection - 1);
+    section.slots.insert(section.slots.begin(), {slot("Em", 1.5), slot("C", 2.5)});
+    const auto original = section;
+
+    resizeSlots(section, kFirstChord, 0, kHalfBar, kQuarterNote, kCommonTime);
+
+    CHECK(section == original);
+}
+
+TEST_CASE("resizing several chords changes each by the same number of beats", "[slots]")
+{
+    auto section = unevenChords();
+
+    resizeSlots(section, std::vector<std::size_t>{0, 2}, 2, 9.0, kQuarterNote, kCommonTime);
+    CHECK(section.slots ==
+          std::vector{slot("Em", 5.0), slot("C", kHalfBar), slot("G", 3.0), slot("D", kCommonTimeBarBeats)});
+
+    resizeSlots(section, std::vector<std::size_t>{0, 2}, 2, 9.0, kQuarterNote, kCommonTime);
+    CHECK(section == unevenChords());
+}
+
+TEST_CASE("several chords change by as much as the snapped end moves", "[slots]")
+{
+    Section section{.slots = {slot("Em", 1.5), slot("C", kHalfBar)}};
+
+    resizeSlots(section, std::vector<std::size_t>{0, 1}, 0, 2.6, kQuarterNote, kCommonTime);
+
+    CHECK(section.slots == std::vector{slot("Em", 3.0), slot("C", 3.5)});
+}
+
+TEST_CASE("several chords stop getting shorter when the shortest is one grid step", "[slots]")
+{
+    auto section = unevenChords();
+
+    resizeSlots(section, std::vector<std::size_t>{0, 1}, 1, kHalfBar, kQuarterNote, kCommonTime);
+
+    CHECK(section.slots ==
+          std::vector{slot("Em", 3.0), slot("C", kQuarterNote), slot("G", kHalfBar), slot("D", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("shortening several chords changes nothing if one is under a grid step", "[slots]")
+{
+    const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kSixteenthNote)}};
+    auto section = original;
+
+    resizeSlots(section, std::vector<std::size_t>{0, 1}, 0, 3.0, kEighthNote, kCommonTime);
+
+    CHECK(section == original);
+}
+
+TEST_CASE("several chords stop getting longer when the longest is 256 beats", "[slots]")
+{
+    Section section{.slots = {slot("Em", kMaxSlotBeats - kQuarterNote), slot("C", kCommonTimeBarBeats)}};
+
+    resizeSlots(section, std::vector<std::size_t>{0, 1}, 1, kMaxSlotBeats + kTwoBars, kQuarterNote, kEightFour);
+
+    CHECK(section.slots == std::vector{slot("Em", kMaxSlotBeats), slot("C", 5.0)});
+}
+
+TEST_CASE("several chords stop getting longer together at bar 64", "[slots]")
+{
+    auto section = oneBarChords(kBarsInFullSection - 1);
+
+    resizeSlots(section, std::vector<std::size_t>{0, 1, 2}, 2, 20.0, kQuarterNote, kCommonTime);
+
+    const std::vector resized(section.slots.begin(), section.slots.begin() + 3);
+    CHECK(resized == std::vector(3, slot("Em", 5.0)));
+    CHECK(beatsLeft(section, kCommonTime) == kQuarterNote);
+}
+
+TEST_CASE("chords in a section past bar 64 can only get shorter", "[slots]")
+{
+    const auto original = oneBarChords(kBarsInFullSection);
+    const std::vector<std::size_t> indices{0, 1};
+    auto section = original;
+
+    resizeSlots(section, indices, 1, 9.0, kQuarterNote, kTwoFour);
+    CHECK(section == original);
+
+    resizeSlots(section, indices, 1, 7.0, kQuarterNote, kTwoFour);
+    CHECK(section.slots[0].lengthBeats == 3.0);
+    CHECK(section.slots[1].lengthBeats == 3.0);
 }
 
 TEST_CASE("doubling chords past bar 64 is refused", "[slots]")
@@ -1174,7 +1265,7 @@ TEST_CASE("a section past bar 64 after a time signature change keeps its chords"
     CHECK(isPastMaxLength(section, kTwoFour));
     CHECK(isFull(section, kTwoFour));
     CHECK_FALSE(insertRest(section, 0, kTwoFour));
-    resizeSlot(section, 0, kTwoBars, kQuarterNote, kTwoFour);
+    resizeSlots(section, kFirstChord, 0, kTwoBars, kQuarterNote, kTwoFour);
     CHECK(section == original);
     section.slots.front() = slot("C", kCommonTimeBarBeats);
     CHECK(moveSlot(section, 0, 2, kTwoFour));

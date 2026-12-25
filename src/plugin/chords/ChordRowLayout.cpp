@@ -99,6 +99,29 @@ std::optional<RowHit> edgeAt(const ChordRowLayout& layout, const std::size_t slo
     return RowHit{.kind = toEnd <= toStart ? RowHitKind::EndEdge : RowHitKind::StartEdge, .index = slot};
 }
 
+std::optional<RowHit> selectedChordEdgeAt(const ChordRowLayout& layout, const std::vector<std::size_t>& selected,
+                                          const float x, const float maxDistance)
+{
+    for (const auto slot : selected)
+    {
+        if (slot >= layout.blocks.size())
+        {
+            break;
+        }
+        const auto edge = edgeAt(layout, slot, x, maxDistance);
+        if (!edge)
+        {
+            continue;
+        }
+        const bool followsSelected = slot > 0 && std::ranges::binary_search(selected, slot - 1);
+        if (edge->kind == RowHitKind::EndEdge || !followsSelected)
+        {
+            return edge;
+        }
+    }
+    return std::nullopt;
+}
+
 bool isInReplaceZone(const ChordRowLayout& layout, const RowSpan& block, const float x)
 {
     const float insertZoneWidth = std::min(block.width * kInsertZoneFraction, kMaxInsertZoneBeats * layout.beatWidth);
@@ -600,10 +623,10 @@ float lengthLabelLeft(const RowSpan& block, const RowEdge dragged, const float l
     return leftInsideRow(left, labelWidth, rowWidth);
 }
 
-RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, const float x, const RowArea band,
-             const std::optional<std::size_t> selected, const RowHitDistances hitDistances)
+RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, const float x, const RowArea area,
+             const std::vector<std::size_t>& selected, const RowHitDistances hitDistances)
 {
-    if (band == RowArea::Ruler)
+    if (area == RowArea::Ruler)
     {
         if (const auto gap = gapAt(layout, section, x, hitDistances.insertButton))
         {
@@ -615,12 +638,9 @@ RowHit hitAt(const ChordRowLayout& layout, const session::Section& section, cons
     {
         return {.kind = RowHitKind::Sign, .index = sign->slotIndex};
     }
-    if (selected && *selected < layout.blocks.size())
+    if (const auto edge = selectedChordEdgeAt(layout, selected, x, hitDistances.edge))
     {
-        if (const auto edge = edgeAt(layout, *selected, x, hitDistances.edge))
-        {
-            return *edge;
-        }
+        return *edge;
     }
     if (const auto block = blockAt(layout, x))
     {

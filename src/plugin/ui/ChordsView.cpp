@@ -34,6 +34,7 @@ namespace
 constexpr std::string_view kAddRestStep = "Add rest";
 constexpr std::string_view kTypeChordStep = "Type chord";
 constexpr std::string_view kResizeChordStep = "Resize chord";
+constexpr std::string_view kResizeChordsStep = "Resize chords";
 constexpr std::string_view kCopyChordStep = "Copy chord";
 constexpr std::string_view kMoveChordStep = "Move chord";
 constexpr std::string_view kMoveChordsStep = "Move chords";
@@ -85,6 +86,11 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ses
 std::string_view deleteStepName(const std::size_t slotCount)
 {
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
+}
+
+std::string_view resizeStepName(const std::size_t resizedSlotCount)
+{
+    return resizedSlotCount == 1 ? kResizeChordStep : kResizeChordsStep;
 }
 
 std::string_view repeatStepFor(const session::Section& section)
@@ -236,18 +242,21 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onCopyMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
         { return dropDragged(kCopyChordsStep, from, drop, true); },
         .onResizeStart =
-            [this]
+            [this](const std::size_t resizedSlotCount)
         {
-            processor_.beginSessionTransaction(kResizeChordStep);
+            processor_.beginSessionTransaction(resizeStepName(resizedSlotCount));
             resizedFrom_ = currentSectionIn(*state_->session);
         },
         .onResize =
-            [this](const std::size_t slot, const double lengthBeats, const double gridStepBeats)
+            [this](const std::vector<std::size_t>& resizedSlots, const std::size_t pressedSlot, const double endBeats,
+                   const double gridStepBeats)
         {
-            resizeDragged([this, slot, lengthBeats, gridStepBeats](session::Section& section)
-                          { progression::resizeSlot(section, slot, lengthBeats, gridStepBeats, state_->songMeter); });
+            const auto& songMeter = state_->songMeter;
+            resizeDragged(
+                [&](session::Section& section)
+                { progression::resizeSlots(section, resizedSlots, pressedSlot, endBeats, gridStepBeats, songMeter); });
         },
-        .onStartMove =
+        .onStartEdgeMove =
             [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
         {
             resizeDragged([slot, startBeats, gridStepBeats](session::Section& section)

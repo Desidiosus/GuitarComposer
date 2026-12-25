@@ -565,43 +565,32 @@ bool replaceChord(session::Section& section, const std::size_t index, std::optio
     return true;
 }
 
-namespace
+void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,
+                 const double endBeats, const double gridStepBeats, const theory::Meter& songMeter)
 {
-
-double latestSlotEndBeats(const session::Section& section, const std::size_t index, const double gridStepBeats,
-                          const theory::Meter& songMeter)
-{
-    const double currentEnd = section.startBeatsOf(index + 1);
-    const double latestEndInSection =
-        std::max(theory::lastGridLineUpTo(currentEnd + beatsLeft(section, songMeter), gridStepBeats), currentEnd);
-    const double latestEndOfLongestSlot =
-        theory::lastGridLineUpTo(section.startBeatsOf(index) + kMaxSlotBeats, gridStepBeats);
-    return std::min(latestEndOfLongestSlot, latestEndInSection);
-}
-
-} // namespace
-
-void resizeSlot(session::Section& section, const std::size_t index, const double lengthBeats,
-                const double gridStepBeats, const theory::Meter& songMeter)
-{
-    if (index >= section.slots.size())
+    const auto resized = indicesInRange(section, indices);
+    if (resized.empty() || draggedIndex >= section.slots.size())
     {
         return;
     }
-    if (!std::isfinite(lengthBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
+    if (!std::isfinite(endBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
     {
         return;
     }
-    const double startBeats = section.startBeatsOf(index);
-    const double earliestEnd = theory::firstGridLineFrom(startBeats + gridStepBeats, gridStepBeats);
-    const double latestEnd = latestSlotEndBeats(section, index, gridStepBeats, songMeter);
-    if (earliestEnd > latestEnd)
+    const auto [shortestSlotBeats, longestSlotBeats] = std::ranges::minmax(
+        resized | std::views::transform([&](const std::size_t index) { return section.slots[index].lengthBeats; }));
+    const double currentEnd = section.startBeatsOf(draggedIndex + 1);
+    const double maxAddedBeatsPerSlot =
+        std::min(kMaxSlotBeats - longestSlotBeats, beatsLeft(section, songMeter) / static_cast<double>(resized.size()));
+    const double earliestEnd =
+        std::min(theory::firstGridLineFrom(currentEnd + gridStepBeats - shortestSlotBeats, gridStepBeats), currentEnd);
+    const double latestEnd =
+        std::max(theory::lastGridLineUpTo(currentEnd + maxAddedBeatsPerSlot, gridStepBeats), currentEnd);
+    const double newEnd = std::clamp(theory::nearestGridLine(endBeats, gridStepBeats), earliestEnd, latestEnd);
+    for (const auto index : resized)
     {
-        return;
+        section.slots[index].lengthBeats += newEnd - currentEnd;
     }
-    const double endBeats =
-        std::clamp(theory::nearestGridLine(startBeats + lengthBeats, gridStepBeats), earliestEnd, latestEnd);
-    section.slots[index].lengthBeats = endBeats - startBeats;
 }
 
 void moveSlotStart(session::Section& section, const std::size_t index, const double startBeats,
