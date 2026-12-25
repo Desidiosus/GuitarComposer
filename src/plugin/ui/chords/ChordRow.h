@@ -295,45 +295,45 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void dragSign(const juce::MouseEvent& event);
     void finishSignDrag(const SignDrag& finished) const;
     [[nodiscard]] const SignDrag* currentSignDrag() const;
-    void paintDraggedSign(juce::Graphics& g) const;
+    void drawDraggedSign(juce::Graphics& g) const;
     void updatePreview();
-    [[nodiscard]] const ChordRowLayout& paintedLayout() const;
-    void paintMove(juce::Graphics& g) const;
-    void paintDragged(juce::Graphics& g) const;
+    [[nodiscard]] const ChordRowLayout& drawnLayout() const;
+    void drawMove(juce::Graphics& g) const;
+    void drawDragged(juce::Graphics& g) const;
     [[nodiscard]] bool isDragSource(std::size_t slot) const;
-    void paintResizeLabel(juce::Graphics& g) const;
+    void drawResizeLabel(juce::Graphics& g) const;
     [[nodiscard]] std::optional<Playhead> playhead() const;
     void repaintPlayhead();
-    void paintPlayhead(juce::Graphics& g) const;
+    void drawPlayhead(juce::Graphics& g) const;
     [[nodiscard]] std::optional<std::size_t> replacedSlot() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> repeatCountBounds() const;
     [[nodiscard]] std::optional<RowSpan> repeatCountSpanIn(const ChordRowLayout& layout) const;
     void layOutRepeatCount();
 
-    void paintLane(juce::Graphics& g) const;
-    void paintRuler(juce::Graphics& g) const;
+    void drawLane(juce::Graphics& g) const;
+    void drawRuler(juce::Graphics& g) const;
     void drawEndingBrackets(juce::Graphics& g) const;
-    void paintBlocks(juce::Graphics& g) const;
-    [[nodiscard]] std::optional<juce::Rectangle<float>> paintedBlockBounds(std::size_t slot) const;
-    void paintBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
-    void paintPreviewRests(juce::Graphics& g) const;
-    void paintBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
-                        const BlockText& text, bool ringed) const;
+    void drawBlocks(juce::Graphics& g) const;
+    [[nodiscard]] std::optional<juce::Rectangle<float>> drawnBlockBounds(std::size_t slot) const;
+    void drawBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;
+    void drawPreviewRests(juce::Graphics& g) const;
+    void drawBlockFace(juce::Graphics& g, juce::Rectangle<float> area, BlockLook look, const ChordColours& colours,
+                       const BlockText& text, bool ringed) const;
     [[nodiscard]] juce::Rectangle<float> blockNameArea(juce::Rectangle<float> block, float sidePadding) const;
-    void paintBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const BlockSizes& sizes,
-                        juce::Colour nameColour, juce::Colour numeralColour) const;
-    void paintPastEnd(juce::Graphics& g) const;
-    void paintSectionEnd(juce::Graphics& g) const;
-    void paintRepeatSigns(juce::Graphics& g) const;
-    void paintAddBlockButton(juce::Graphics& g) const;
+    void drawBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const BlockSizes& sizes,
+                       juce::Colour nameColour, juce::Colour numeralColour) const;
+    void drawPastEnd(juce::Graphics& g) const;
+    void drawSectionEnd(juce::Graphics& g) const;
+    void drawRepeatSigns(juce::Graphics& g) const;
+    void drawAddBlockButton(juce::Graphics& g) const;
     [[nodiscard]] bool isMoveRejected() const;
     [[nodiscard]] bool isIncomingDropRejected(std::size_t index) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> insertButtonBounds() const;
-    void paintInsertButton(juce::Graphics& g) const;
+    void drawInsertButton(juce::Graphics& g) const;
     [[nodiscard]] juce::Rectangle<float> fillInsertButton(juce::Graphics& g, float x) const;
     [[nodiscard]] float insertButtonRadius(const PixelGrid& pixels) const;
-    void paintRejectedInsert(juce::Graphics& g, float x) const;
-    void paintInsertLine(const juce::Graphics& g, float x, float top, float width) const;
+    void drawRejectedInsert(juce::Graphics& g, float x) const;
+    void drawInsertLine(const juce::Graphics& g, float x, float top, float width) const;
 
     Callbacks callbacks_;
     ChordRowModel model_;

@@ -66,7 +66,7 @@ std::optional<juce::Rectangle<std::int32_t>> ChordRow::repeatCountBounds() const
     }
     const auto* signDrag = currentSignDrag();
     const bool endSignDragged = signDrag && signDrag->from.kind == SignKind::RepeatEnd;
-    auto span = repeatCountSpanIn(endSignDragged ? layout_ : paintedLayout());
+    auto span = repeatCountSpanIn(endSignDragged ? layout_ : drawnLayout());
     if (!span)
     {
         return std::nullopt;

@@ -784,7 +784,7 @@ void ChordRow::updatePreview()
                                 .result = std::move(*result)};
 }
 
-const ChordRowLayout& ChordRow::paintedLayout() const
+const ChordRowLayout& ChordRow::drawnLayout() const
 {
     return drag_.preview ? drag_.preview->layout : layout_;
 }
