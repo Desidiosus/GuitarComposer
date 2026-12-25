@@ -4,6 +4,8 @@ Open-source songwriting tool and plugin
 GuitarComposer runs as a standalone app and as VST3, LV2 and CLAP plugins on Linux. Builds are on
 the [releases page](https://github.com/Desidiosus/GuitarComposer/releases).
 
+![The Chords view with a verse in C major, its repeat and the fretboard](.github/screenshot.png)
+
 ## Building
 
 GuitarComposer is developed on Linux. You need:
