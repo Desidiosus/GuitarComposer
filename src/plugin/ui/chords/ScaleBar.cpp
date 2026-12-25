@@ -116,7 +116,7 @@ class ScaleBar::TextLink final : public Component
 
     void mouseUp(const juce::MouseEvent& event) override
     {
-        if (event.mouseWasClicked())
+        if (!event.source.hasMovedSignificantlySincePressed())
         {
             onClick_();
         }

@@ -653,7 +653,7 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
         }
         return;
     case DragKind::Pressed:
-        if (event.mouseWasDraggedSinceMouseDown())
+        if (event.source.hasMovedSignificantlySincePressed())
         {
             startMove(event);
         }
@@ -662,7 +662,7 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
         dragMove(event);
         return;
     case DragKind::SignPressed:
-        if (event.mouseWasDraggedSinceMouseDown())
+        if (event.source.hasMovedSignificantlySincePressed())
         {
             startSignDrag(event);
         }

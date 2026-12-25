@@ -105,7 +105,7 @@ void SectionTabs::Strip::mouseDoubleClick(const juce::MouseEvent& event)
 void SectionTabs::Strip::mouseUp(const juce::MouseEvent& event)
 {
     const auto pressed = std::exchange(pressed_, std::nullopt);
-    if (!pressed || event.mods.isPopupMenu() || event.mouseWasDraggedSinceMouseDown())
+    if (!pressed || event.mods.isPopupMenu() || event.source.hasMovedSignificantlySincePressed())
     {
         return;
     }
