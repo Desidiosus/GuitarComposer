@@ -100,7 +100,7 @@ ChordSlot eraseSlot(session::Section& section, const std::size_t index)
     return erased;
 }
 
-bool isOnlySlot(const Repeat& repeat, const SectionSegment sectionSegment)
+bool hasOneSlot(const Repeat& repeat, const SectionSegment sectionSegment)
 {
     return (sectionSegment == SectionSegment::RepeatBody && repeat.bodySlotCount == 1) ||
            (sectionSegment == SectionSegment::FirstEnding && repeat.firstEndingSlotCount == 1);
@@ -137,7 +137,7 @@ bool moveInPlaceIsNoOp(const session::Section& section, const std::size_t from, 
     }
     const auto& repeat = *section.repeat;
     const auto sectionSegment = segmentOf(repeat, from);
-    if (!isOnlySlot(repeat, sectionSegment))
+    if (!hasOneSlot(repeat, sectionSegment))
     {
         return false;
     }
@@ -158,7 +158,7 @@ bool removingLeavesRest(const session::Section& section, const std::size_t index
     {
         return false;
     }
-    return isOnlySlot(*section.repeat, segmentOf(*section.repeat, index));
+    return hasOneSlot(*section.repeat, segmentOf(*section.repeat, index));
 }
 
 bool isIndexNextToMovedSlot(const session::Section& section, const std::size_t from, const std::size_t to)
