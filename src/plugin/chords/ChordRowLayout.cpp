@@ -166,6 +166,11 @@ void placeSigns(ChordRowLayout& layout)
     }
 }
 
+RowSpan rowSpanBetween(const float left, const float right)
+{
+    return {.left = left, .width = right - left};
+}
+
 double lastBracketEndBeats(const session::Section& section)
 {
     const auto& repeat = *section.repeat;
@@ -190,6 +195,58 @@ std::optional<EndingBrackets> endingBracketsOf(const ChordRowLayout& layout, con
                                       ? std::optional(RowSpan{.left = lastLeft, .width = lastRight - lastLeft})
                                       : std::nullopt,
                           .firstEndingStartSlot = repeat.bodyEnd()};
+}
+
+RowSpan barSpanAround(const ChordRowLayout& layout, const double beats)
+{
+    return rowSpanBetween(xAt(layout, theory::barStartAt(layout.meter, beats).beats),
+                          xAt(layout, theory::nextBarLine(layout.meter, beats)));
+}
+
+bool hasRepeatCountOrEndingLabelAt(const ChordRowLayout& layout, const progression::Repeat& repeat,
+                                   const std::size_t index)
+{
+    if (index == repeat.end())
+    {
+        const bool hasLastEndingLabel = layout.endingBrackets && layout.endingBrackets->last;
+        return hasLastEndingLabel || repeat.passCount > progression::kMinPassCount;
+    }
+    return index == repeat.bodyEnd();
+}
+
+RowSpan widerSideOf(const ChordRowLayout& layout, const RowSpan& bar, const std::size_t splitIndex)
+{
+    const auto leftSide = rowSpanBetween(bar.left, layout.blocks[splitIndex - 1].right());
+    const auto rightSide = rowSpanBetween(xAtIndex(layout, splitIndex), bar.right());
+    return leftSide.width > rightSide.width ? leftSide : rightSide;
+}
+
+std::vector<BarError> barErrorsOf(const ChordRowLayout& layout, const session::Section& section)
+{
+    std::vector<BarError> errors;
+    if (!section.repeat)
+    {
+        return errors;
+    }
+    const auto& repeat = *section.repeat;
+    for (const auto index : {repeat.startSlot, repeat.bodyEnd(), repeat.end()})
+    {
+        const auto barNumber = progression::enclosingBarNumberAt(section, layout.meter, index);
+        if (!barNumber)
+        {
+            continue;
+        }
+        if (errors.empty() || errors.back().barNumber != *barNumber)
+        {
+            const auto barSpan = barSpanAround(layout, section.startBeatsOf(index));
+            errors.push_back({.barNumber = *barNumber, .barSpan = barSpan, .iconCentre = barSpan.centre()});
+        }
+        if (hasRepeatCountOrEndingLabelAt(layout, repeat, index))
+        {
+            errors.back().iconCentre = widerSideOf(layout, errors.back().barSpan, index).centre();
+        }
+    }
+    return errors;
 }
 
 ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory::Meter& songMeter,
@@ -224,6 +281,7 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
     {
         layout.endingBrackets = endingBracketsOf(layout, section, layout.repeatSigns->end);
     }
+    layout.barErrors = barErrorsOf(layout, section);
     return layout;
 }
 

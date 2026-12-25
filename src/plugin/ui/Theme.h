@@ -35,6 +35,7 @@ juce::Font smallBoldFont(const juce::Component& component);
 std::int32_t textWidth(const juce::Font& font, const juce::String& text);
 juce::Path iconPath(const char* svgData, std::int32_t size);
 const juce::Path& notAllowedIcon();
+const juce::Path& exclamationMarkIcon();
 const juce::Path& checkIcon();
 const juce::Path& expandMoreIcon();
 const juce::Path& playIcon();

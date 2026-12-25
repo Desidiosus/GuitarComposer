@@ -312,6 +312,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawLane(juce::Graphics& g) const;
     void drawRuler(juce::Graphics& g) const;
     void drawEndingBrackets(juce::Graphics& g) const;
+    void drawBarErrors(juce::Graphics& g) const;
     void drawBlocks(juce::Graphics& g) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> drawnBlockBounds(std::size_t slot) const;
     void drawBlock(juce::Graphics& g, std::size_t slot, juce::Rectangle<float> area, BlockLook look) const;

@@ -738,7 +738,7 @@ TEST_CASE("the first bracket covers the first ending up to the end sign", "[chor
     checkSpan(layout.endingBrackets->first, kSignWidth + 2 * kBarWidth, kBarWidth);
 }
 
-TEST_CASE("the last bracket covers as many bars after the end sign as the first", "[chord-row-layout]")
+TEST_CASE("the last bracket is as long as the first", "[chord-row-layout]")
 {
     const auto layout =
         layoutOf(withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 2, .firstEndingSlotCount = 2}));
@@ -801,6 +801,169 @@ TEST_CASE("each bracket starts at the line of its first bar", "[chord-row-layout
 TEST_CASE("a repeat without endings has no brackets", "[chord-row-layout]")
 {
     CHECK_FALSE(layoutOf(middleBarsRepeated()).endingBrackets.has_value());
+}
+
+namespace
+{
+
+constexpr double kHalfBar = kCommonTimeBarBeats / 2;
+
+Section sectionWithEndSignInsideBarTwo()
+{
+    return withRepeat({.slots = {slot("C", kCommonTimeBarBeats), slot("G", kHalfBar), slot("Am", kCommonTimeBarBeats)}},
+                      {.startSlot = 0, .bodySlotCount = 2});
+}
+
+std::vector<std::int32_t> barNumbersWithErrors(const ChordRowLayout& layout)
+{
+    std::vector<std::int32_t> numbers;
+    for (const auto& error : layout.barErrors)
+    {
+        numbers.push_back(error.barNumber);
+    }
+    return numbers;
+}
+
+} // namespace
+
+TEST_CASE("a bar with a repeat sign inside it is split", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(sectionWithEndSignInsideBarTwo());
+
+    REQUIRE(layout.barErrors.size() == 1);
+    CHECK(layout.barErrors[0].barNumber == 2);
+    checkSpan(layout.barErrors[0].barSpan, kSignWidth + kBarWidth, kBarWidth + kSignWidth);
+}
+
+TEST_CASE("a repeat on bar lines splits no bar", "[chord-row-layout]")
+{
+    CHECK(layoutOf(middleBarsRepeated()).barErrors.empty());
+}
+
+TEST_CASE("a section without a repeat has no bar errors", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kHalfBar), slot("G", kCommonTimeBarBeats)}};
+
+    CHECK(layoutOf(section).barErrors.empty());
+}
+
+TEST_CASE("a repeat of 4/4 bars splits a bar in 3/4", "[chord-row-layout]")
+{
+    const auto layout = layoutChordRow(middleBarsRepeated(), kThreeFour, kEighth,
+                                       {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible);
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{2});
+}
+
+TEST_CASE("a first ending that starts inside a bar splits it", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kHalfBar), slot("D", kHalfBar)}};
+
+    const auto layout = layoutOf(withRepeat(section, {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{2});
+}
+
+TEST_CASE("a repeat with endings that starts inside a bar splits it", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kHalfBar), slot("G", kHalfBar), slot("D", kCommonTimeBarBeats)}};
+
+    const auto layout = layoutOf(withRepeat(section, {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1}));
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{1});
+}
+
+TEST_CASE("a first ending that ends inside a bar splits it", "[chord-row-layout]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBarBeats), slot("G", kHalfBar), slot("D", kCommonTimeBarBeats)}};
+
+    const auto layout = layoutOf(withRepeat(section, {.bodySlotCount = 1, .firstEndingSlotCount = 1}));
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{2});
+}
+
+TEST_CASE("repeat signs inside different bars split both bars", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kHalfBar), slot("G", kCommonTimeBarBeats), slot("D", kHalfBar)}};
+
+    const auto layout = layoutOf(withRepeat(section, {.startSlot = 1, .bodySlotCount = 1}));
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{1, 2});
+}
+
+TEST_CASE("a bar with both repeat signs inside it is split once", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kQuarter), slot("G", kQuarter), slot("D", kHalfBar)}};
+
+    const auto layout = layoutOf(withRepeat(section, {.startSlot = 1, .bodySlotCount = 1}));
+
+    CHECK(barNumbersWithErrors(layout) == std::vector{1});
+}
+
+TEST_CASE("a bar error's icon is centred without a repeat count or endings", "[chord-row-layout]")
+{
+    const auto error = layoutOf(sectionWithEndSignInsideBarTwo()).barErrors.at(0);
+
+    CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.centre(), kTolerance));
+}
+
+TEST_CASE("a bar error's icon is above the wider side beside a repeat count", "[chord-row-layout]")
+{
+    auto section = sectionWithEndSignInsideBarTwo();
+    section.repeat->passCount = kMinPassCount + 1;
+
+    SECTION("the chord after the sign has more of the bar")
+    {
+        section.slots[1].lengthBeats = kQuarter;
+        const auto error = layoutOf(section).barErrors.at(0);
+        CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.right() - 3 * kBeatWidth / 2, kTolerance));
+    }
+    SECTION("equally wide sides")
+    {
+        const auto error = layoutOf(section).barErrors.at(0);
+        CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.right() - kBarWidth / 4, kTolerance));
+    }
+}
+
+TEST_CASE("a repeat count leaves the icon centred above the start sign's bar", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kHalfBar), slot("G", kHalfBar + kCommonTimeBarBeats)}};
+
+    const auto error =
+        layoutOf(withRepeat(section, {.startSlot = 1, .bodySlotCount = 1, .passCount = kMinPassCount + 1}))
+            .barErrors.at(0);
+
+    CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.centre(), kTolerance));
+}
+
+TEST_CASE("a bar error's icon is above the wider side beside a last ending's label", "[chord-row-layout]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBarBeats), slot("G", kQuarter), slot("D", kCommonTimeBarBeats)}};
+
+    const auto error = layoutOf(withRepeat(section, {.bodySlotCount = 1, .firstEndingSlotCount = 1})).barErrors.at(0);
+
+    CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.right() - 3 * kBeatWidth / 2, kTolerance));
+}
+
+TEST_CASE("a bar error's icon is centred without a repeat count or last ending label", "[chord-row-layout]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats), slot("D", kHalfBar)}};
+
+    const auto error = layoutOf(withRepeat(section, {.bodySlotCount = 2, .firstEndingSlotCount = 1})).barErrors.at(0);
+
+    CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.centre(), kTolerance));
+}
+
+TEST_CASE("a bar error's icon is above the wider side beside a first ending's label", "[chord-row-layout]")
+{
+    const Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", 3 * kQuarter), slot("D", kQuarter)}};
+
+    const auto error = layoutOf(withRepeat(section, {.bodySlotCount = 2, .firstEndingSlotCount = 1})).barErrors.at(0);
+
+    CHECK_THAT(error.iconCentre, WithinAbs(error.barSpan.left + 3 * kBeatWidth / 2, kTolerance));
 }
 
 TEST_CASE("the end sign's area widens between ending brackets", "[chord-row-layout]")

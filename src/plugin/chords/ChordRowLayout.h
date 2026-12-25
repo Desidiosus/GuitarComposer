@@ -70,6 +70,13 @@ struct EndingBrackets
     bool heldSignRemovesEndings = false;
 };
 
+struct BarError
+{
+    std::int32_t barNumber = 0;
+    RowSpan barSpan;
+    float iconCentre = 0.0f;
+};
+
 struct ChordRowLayout
 {
     float beatWidth = 0.0f;
@@ -77,6 +84,7 @@ struct ChordRowLayout
     float signWidth = 0.0f;
     std::optional<RepeatSigns> repeatSigns;
     std::optional<EndingBrackets> endingBrackets;
+    std::vector<BarError> barErrors;
     /// Takes space at the bar line the dragged sign would move to.
     std::optional<RowSign> heldSign;
     std::vector<RowSpan> blocks;

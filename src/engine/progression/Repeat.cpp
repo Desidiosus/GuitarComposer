@@ -74,6 +74,12 @@ std::int32_t barNumberAt(const session::Section& section, const theory::Meter& m
     return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
 }
 
+std::optional<std::int32_t> enclosingBarNumberAt(const session::Section& section, const theory::Meter& meter,
+                                                 const std::size_t index)
+{
+    return isBarLineAt(section, meter, index) ? std::nullopt : std::optional(barNumberAt(section, meter, index));
+}
+
 SlotRange wholeBarsAround(const session::Section& section, const theory::Meter& songMeter, const SlotRange range)
 {
     const auto meter = session::sectionMeter(section, songMeter);

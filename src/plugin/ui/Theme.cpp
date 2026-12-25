@@ -70,6 +70,12 @@ const juce::Path& notAllowedIcon()
     return kIcon;
 }
 
+const juce::Path& exclamationMarkIcon()
+{
+    static const auto kIcon = iconPath(BinaryData::priority_high_svg, BinaryData::priority_high_svgSize);
+    return kIcon;
+}
+
 const juce::Path& checkIcon()
 {
     static const auto kIcon = iconPath(BinaryData::check_svg, BinaryData::check_svgSize);

@@ -41,6 +41,10 @@ constexpr std::int32_t kSignDotSpacing = 17;
 constexpr float kEndingBracketTopInset = 1.0f;
 constexpr float kEndingBracketInsertButtonGap = 2.0f;
 constexpr float kRemovedBracketAlpha = 0.4f;
+constexpr float kBarErrorLineWidth = 2.0f;
+constexpr float kBarErrorLineGap = 1.0f;
+constexpr std::int32_t kBarErrorIconSize = 16;
+constexpr float kErrorSymbolFraction = 0.875f;
 
 struct SignParts
 {
@@ -485,9 +489,6 @@ void ChordRow::drawDraggedSign(juce::Graphics& g) const
 void ChordRow::drawRuler(juce::Graphics& g) const
 {
     const auto& palette = paletteOf(*this);
-    const auto font = smallFont(*this);
-    g.setColour(palette.secondaryText);
-    g.setFont(font);
     const auto ruler = rulerArea();
     const auto numberWidth = layout_.beatWidth * 2;
     const auto insertButton = insertButtonBounds();
@@ -510,14 +511,45 @@ void ChordRow::drawRuler(juce::Graphics& g) const
         }
         const auto number = juce::String(*barNumber);
         const auto area = ruler.withX(x + kRulerTextInset).withWidth(numberWidth);
+        const bool hasError = std::ranges::contains(drawnLayout().barErrors, *barNumber, &BarError::barNumber);
+        const auto font = hasError ? smallBoldFont(*this) : smallFont(*this);
         if (endingBracketStartsAt(drawnLayout(), x) ||
             isCovered(area.withWidth(static_cast<float>(textWidth(font, number)))))
         {
             continue;
         }
+        g.setColour(hasError ? palette.barError : palette.secondaryText);
+        g.setFont(font);
         g.drawText(number, area, juce::Justification::centredLeft, false);
     }
     drawEndingBrackets(g);
+    drawBarErrors(g);
+}
+
+void ChordRow::drawBarErrors(juce::Graphics& g) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto pixels = pixelGridOf(g, *this);
+    const auto lineWidth = pixels.size(kBarErrorLineWidth);
+    const auto lineTop = pixels.y(rulerArea().getBottom() - kBarErrorLineGap - kBarErrorLineWidth);
+    const auto iconSize = scaledLength(*this, kBarErrorIconSize);
+    const auto insertButton = insertButtonBounds();
+    for (const auto& error : drawnLayout().barErrors)
+    {
+        const auto left = pixels.x(error.barSpan.left);
+        g.setColour(palette.barError);
+        g.fillRect(left, lineTop, pixels.x(error.barSpan.right()) - left, lineWidth);
+        const juce::Rectangle icon{error.iconCentre - iconSize / 2, lineTop - kBarErrorLineGap - iconSize, iconSize,
+                                   iconSize};
+        if (insertButton && insertButton->intersects(icon))
+        {
+            continue;
+        }
+        g.fillEllipse(icon);
+        g.setColour(palette.onBarError);
+        const float errorSymbolSize = iconSize * kErrorSymbolFraction;
+        fillIcon(g, exclamationMarkIcon(), icon.withSizeKeepingCentre(errorSymbolSize, errorSymbolSize));
+    }
 }
 
 void ChordRow::drawEndingBrackets(juce::Graphics& g) const
@@ -539,7 +571,7 @@ void ChordRow::drawEndingBrackets(juce::Graphics& g) const
     };
     g.setColour(
         paletteOf(*this).text.withMultipliedAlpha(brackets->heldSignRemovesEndings ? kRemovedBracketAlpha : 1.0f));
-    g.setFont(scaledFont(*this, Metrics::kSmallFontSize, FontWeight::Bold));
+    g.setFont(smallBoldFont(*this));
     auto first = drawnBracketIn(bracketArea(brackets->first), BracketEnd::Closed);
     if (const auto& insertDrop = hover_.insertDrop; insertDrop && insertDrop->index == brackets->firstEndingStartSlot)
     {

@@ -19,6 +19,7 @@ namespace testdata
 
 inline const guitarcomposer::theory::Meter kCommonTime;
 inline const guitarcomposer::theory::Meter kTwoFour{.changes = {{.numerator = 2}}};
+inline const guitarcomposer::theory::Meter kThreeFour{.changes = {{.numerator = 3}}};
 inline constexpr double kCommonTimeBarBeats = 4.0;
 inline constexpr double kTwoBars = 2 * kCommonTimeBarBeats;
 inline constexpr auto kBarsInFullSection = static_cast<std::size_t>(guitarcomposer::progression::kMaxBarsPerSection);

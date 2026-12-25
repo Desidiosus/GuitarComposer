@@ -100,7 +100,7 @@ TopBar::TopBar(Callbacks callbacks)
       soundOnIcon_(iconPath(BinaryData::volume_up_svg, BinaryData::volume_up_svgSize)),
       soundOffIcon_(iconPath(BinaryData::volume_off_svg, BinaryData::volume_off_svgSize)),
       previewSound_(kPreviewSoundLabel, soundOnIcon_, kIconButtonStyle),
-      panic_(kPanicLabel, iconPath(BinaryData::priority_high_svg, BinaryData::priority_high_svgSize), kIconButtonStyle),
+      panic_(kPanicLabel, exclamationMarkIcon(), kIconButtonStyle),
       followOnIcon_(iconPath(BinaryData::sync_svg, BinaryData::sync_svgSize)),
       followOffIcon_(iconPath(BinaryData::sync_disabled_svg, BinaryData::sync_disabled_svgSize)),
       followHost_(kFollowHostLabel, followOnIcon_, kIconButtonStyle),
