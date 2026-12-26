@@ -10,6 +10,7 @@
 #include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/ChordRowHint.h"
+#include "plugin/ui/chords/RectangleDrag.h"
 #include "plugin/ui/chords/SelectModifiers.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
@@ -39,21 +40,8 @@ constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. C
 constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
 constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
 constexpr auto kMultipleMenuHintWhileRecording = "Right-click them to detect the scale.";
-constexpr auto kSelectionRectangleHint =
-    "Hold Ctrl or Shift when you start dragging to keep the chords already selected.";
 constexpr std::int32_t kDetectScaleItem = 1;
 constexpr std::int32_t kDeleteItem = 2;
-
-juce::String selectedCountLabel(const std::size_t count)
-{
-    return juce::String(count) + " selected";
-}
-
-juce::Rectangle<std::int32_t> rectangleIncluding(const juce::Point<std::int32_t> first,
-                                                 const juce::Point<std::int32_t> second)
-{
-    return juce::Rectangle(first, second).withTrimmedRight(-1).withTrimmedBottom(-1);
-}
 
 } // namespace
 
@@ -160,7 +148,8 @@ class RecordPanel::ChipList final : public Component
         }
         if (rectangleDrag_ && rectangleDrag_->rectangle)
         {
-            paintSelectionRectangle(g, paletteOf(*this), rectangleDrag_->rectangle->toFloat(), pixels);
+            const auto area = rectangleDrag_->rectangle->getIntersection(getLocalBounds());
+            paintSelectionRectangle(g, paletteOf(*this), area.toFloat(), pixels);
         }
     }
 
@@ -246,14 +235,6 @@ class RecordPanel::ChipList final : public Component
     }
 
   private:
-    struct RectangleDrag
-    {
-        juce::Point<std::int32_t> start;
-        ChordSelection selectionBefore;
-        bool addsToSelection = false;
-        std::optional<juce::Rectangle<std::int32_t>> rectangle{};
-    };
-
     void clearIfChordsChanged(ChordSelection& selection, const std::vector<RecordedChord>& chords) const
     {
         selection.clampTo(chords.size());
@@ -270,10 +251,8 @@ class RecordPanel::ChipList final : public Component
             clearSelection();
             return;
         }
-        const bool addsToSelection = selectModeOf(event.mods) != SelectMode::Only;
-        rectangleDrag_ = {
-            .start = event.getPosition(), .selectionBefore = selection_, .addsToSelection = addsToSelection};
-        if (!addsToSelection)
+        rectangleDrag_ = startRectangleDrag(event, selection_);
+        if (!rectangleDrag_->addsToSelection)
         {
             clearSelection();
         }
@@ -282,11 +261,9 @@ class RecordPanel::ChipList final : public Component
 
     void resizeRectangle(const juce::MouseEvent& event)
     {
-        const auto screenPosition = event.getScreenPosition();
-        autoScrollParentViewport(*this, event.position, 0);
-        rectangleDrag_->rectangle = rectangleIncluding(rectangleDrag_->start, getLocalPoint(nullptr, screenPosition))
-                                        .getIntersection(getLocalBounds());
-        selectTouchedChords();
+        rectangleDrag_->resizeWithAutoScroll(*this, event, 0);
+        changeSelection([this](ChordSelection& selection)
+                        { selection = rectangleDrag_->selectionWithTouched(chipAreas_); });
         showHint();
         repaint();
     }
@@ -297,24 +274,6 @@ class RecordPanel::ChipList final : public Component
         changeSelection([&](ChordSelection& selection) { selection = cancelled->selectionBefore; });
         showHint();
         repaint();
-    }
-
-    void selectTouchedChords()
-    {
-        std::vector<std::size_t> touchedChords;
-        for (std::size_t chordIndex = 0; chordIndex < chipAreas_.size(); ++chordIndex)
-        {
-            if (chipAreas_[chordIndex].intersects(*rectangleDrag_->rectangle))
-            {
-                touchedChords.push_back(chordIndex);
-            }
-        }
-        changeSelection(
-            [&](ChordSelection& selection)
-            {
-                selection = rectangleDrag_->addsToSelection ? rectangleDrag_->selectionBefore : ChordSelection{};
-                selection.add(touchedChords);
-            });
     }
 
     [[nodiscard]] std::int32_t numberHeightWithGap() const
@@ -472,7 +431,7 @@ class RecordPanel::ChipList final : public Component
     {
         if (rectangleDrag_ && rectangleDrag_->rectangle)
         {
-            setHint(*this, {.label = selectedCountLabel(selection_.size()), .text = kSelectionRectangleHint});
+            setHint(*this, rectangleDragHint(selection_.size()));
         }
         else if (!hovered_)
         {

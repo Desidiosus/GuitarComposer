@@ -16,4 +16,9 @@ inline juce::String chordsLabel(const std::size_t count)
     return count > 1 ? countText(count, "chord") : juce::String(kHintLabel);
 }
 
+inline juce::String selectedCountLabel(const std::size_t count)
+{
+    return juce::String(count) + " selected";
+}
+
 } // namespace guitarcomposer::plugin

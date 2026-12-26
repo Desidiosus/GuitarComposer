@@ -164,6 +164,7 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/ChordIdeas.cpp
     ui/chords/ScaleBar.cpp
     ui/chords/ScalesPanel.cpp
+    ui/chords/RectangleDrag.cpp
     ui/chords/RecordPanel.cpp
     ui/chords/RecordingEditor.cpp
     ui/chords/WorkAreaPanel.cpp
