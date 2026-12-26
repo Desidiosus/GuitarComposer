@@ -78,9 +78,10 @@ bool Project::edit(const std::string_view stepName, const std::function<void(ses
     return true;
 }
 
-bool Project::addTake(const std::span<const analysis::NoteEvent> take)
+bool Project::addTake(const std::span<const analysis::NoteEvent> take, const theory::Meter& songMeter)
 {
-    return edit(kRecordStep, [take](session::Session& session) { session::appendTake(session.recordedNotes, take); });
+    return edit(kRecordStep,
+                [&](session::Session& session) { session::appendTake(session.recordedNotes, take, songMeter); });
 }
 
 bool Project::undo()

@@ -28,7 +28,7 @@ class Project
     bool open(session::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(session::Session&)>& change);
-    bool addTake(std::span<const analysis::NoteEvent> take);
+    bool addTake(std::span<const analysis::NoteEvent> take, const theory::Meter& songMeter);
     void beginTransaction(const std::string_view stepName) { history_.beginTransaction(stepName); }
     bool endTransaction() { return history_.endTransaction(); }
     [[nodiscard]] bool inTransaction() const { return history_.inTransaction(); }

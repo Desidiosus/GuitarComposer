@@ -16,13 +16,14 @@ double recordingEnd(const std::span<const analysis::NoteEvent> recording)
 
 } // namespace
 
-void appendTake(std::vector<analysis::NoteEvent>& recording, const std::span<const analysis::NoteEvent> take)
+void appendTake(std::vector<analysis::NoteEvent>& recording, const std::span<const analysis::NoteEvent> take,
+                const theory::Meter& songMeter)
 {
     if (take.empty())
     {
         return;
     }
-    const double shift = recordingEnd(recording) - take.front().startBeats;
+    const double shift = theory::nextBarLine(songMeter, recordingEnd(recording)) - take.front().startBeats;
     recording.reserve(recording.size() + take.size());
     for (auto note : take)
     {

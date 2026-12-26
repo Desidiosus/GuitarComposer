@@ -168,8 +168,8 @@ TEST_CASE("opening an unknown section keeps the current one", "[project-session]
 TEST_CASE("undo removes only the last take", "[project-session]")
 {
     Project project;
-    project.addTake(kTake);
-    project.addTake(kTake);
+    project.addTake(kTake, {});
+    project.addTake(kTake, {});
 
     project.undo();
 

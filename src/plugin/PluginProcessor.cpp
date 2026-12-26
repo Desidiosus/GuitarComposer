@@ -207,7 +207,7 @@ void GuitarComposerProcessor::startRecording()
 
 void GuitarComposerProcessor::stopRecording()
 {
-    changeProject([this](Project& project) { return project.addTake(recorder_.stop()); });
+    changeProject([this](Project& project) { return project.addTake(recorder_.stop(), songMeter()); });
     notifyListeners();
 }
 
@@ -234,7 +234,7 @@ std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurre
 {
     const juce::ScopedLock lock(stateLock_);
     auto notes = project_.session().recordedNotes;
-    session::appendTake(notes, recorder_.currentTake());
+    session::appendTake(notes, recorder_.currentTake(), songMeter());
     return notes;
 }
 
