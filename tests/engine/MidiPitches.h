@@ -9,6 +9,7 @@ namespace testdata
 inline constexpr std::int32_t kD2 = 38;
 inline constexpr std::int32_t kE2 = 40;
 inline constexpr std::int32_t kF2 = 41;
+inline constexpr std::int32_t kFSharp2 = 42;
 inline constexpr std::int32_t kG2 = 43;
 inline constexpr std::int32_t kGSharp2 = 44;
 inline constexpr std::int32_t kB2 = 47;

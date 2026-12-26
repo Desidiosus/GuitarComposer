@@ -129,16 +129,16 @@ TEST_CASE("all tracks import the notes of every track together", "[midiimport]")
     CHECK(slots != slotsOf(contents, 1));
 }
 
-TEST_CASE("imported chords get the voicing closest to the file", "[midiimport]")
+TEST_CASE("an imported open chord keeps its notes", "[midiimport]")
 {
-    MidiTrack barre;
-    addBlock(barre, 0.0, 4.0, {48, 55, 60, 64, 67, 72});
+    MidiTrack openC;
+    addBlock(openC, 0.0, 4.0, {48, 52, 55, 60, 64});
 
-    const auto slots = slotsOf({.tracks = {barre}, .meter = {}});
+    const auto slots = slotsOf({.tracks = {openC}, .meter = {}});
 
     REQUIRE(slots.size() == 1);
     REQUIRE(slots[0].chord.has_value());
-    CHECK(slots[0].chord->midiNotes == std::vector<std::int32_t>{48, 55, 60, 64, 67, 72});
+    CHECK(slots[0].chord->midiNotes == std::vector<std::int32_t>{48, 52, 55, 60, 64});
     CHECK(slots[0].chord->shape.has_value());
     CHECK(slots[0].chord->name.has_value());
 }

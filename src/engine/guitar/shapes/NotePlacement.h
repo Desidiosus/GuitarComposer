@@ -6,6 +6,8 @@
 
 #include <cstdint>
 #include <expected>
+#include <functional>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -46,5 +48,7 @@ struct NoPlacement
 
 /// Frets count from the capo. When nothing fits within Profile::maxSpan, returns the narrowest placement found.
 std::expected<Shape, NoPlacement> placeNotes(std::span<const std::int32_t> midiNotes, const Profile& profile);
+std::optional<Shape> bestAllowedPlacement(std::span<const std::int32_t> midiNotes, const Profile& profile,
+                                          const std::function<bool(const Shape&)>& isAllowed);
 
 } // namespace guitarcomposer::guitar

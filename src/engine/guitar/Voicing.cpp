@@ -3,6 +3,7 @@
 
 #include "engine/guitar/RepeatedChords.h"
 #include "engine/guitar/shapes/Fingering.h"
+#include "engine/guitar/shapes/NotePlacement.h"
 #include "engine/guitar/shapes/Ranking.h"
 #include "engine/theory/chords/ChordTones.h"
 #include "engine/theory/chords/Naming.h"
@@ -197,6 +198,17 @@ VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& cata
         return {.notes = blockVoicing(chord), .shape = std::nullopt};
     }
     return {.notes = best->midiNotes(setup.profile.clamped()), .shape = std::move(best)};
+}
+
+std::optional<Shape> placeNotesForOneHand(const std::span<const std::int32_t> midiNotes, const VoicingSetup& setup)
+{
+    const auto profile = setup.profile.clamped();
+    const auto isPlayable = [&](const Shape& shape)
+    { return shape.span() <= profile.maxSpan && fingeringWithinMaxFingers(shape, setup, profile); };
+    const auto isPlayableWithoutInnerMutedStrings = [&](const Shape& shape)
+    { return shape.innerMutedCount() == 0 && isPlayable(shape); };
+    return bestAllowedPlacement(midiNotes, profile, isPlayableWithoutInnerMutedStrings)
+        .or_else([&] { return bestAllowedPlacement(midiNotes, profile, isPlayable); });
 }
 
 std::size_t closestCandidate(const std::span<const std::vector<std::int32_t>> candidates,

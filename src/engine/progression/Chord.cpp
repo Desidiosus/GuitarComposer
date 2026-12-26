@@ -107,12 +107,21 @@ Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalog
 Chord chordFromPlayed(const theory::Chord& chord, const std::span<const std::int32_t> played,
                       const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)
 {
-    auto voiced =
-        played.size() < kMinChordNotes ? std::nullopt : guitar::closestVoicing(chord, played, catalogue, setup);
-    if (voiced)
+    if (played.size() >= kMinChordNotes)
     {
-        std::ranges::sort(voiced->notes);
-        return {.midiNotes = std::move(voiced->notes), .shape = std::move(voiced->shape), .name = chord};
+        auto shape = guitar::placeNotesForOneHand(played, setup)
+                         .or_else(
+                             [&]
+                             {
+                                 return guitar::closestVoicing(chord, played, catalogue, setup)
+                                     .and_then([](guitar::VoicedChord&& voiced) { return std::move(voiced.shape); });
+                             });
+        if (shape)
+        {
+            auto notes = shape->midiNotes(setup.profile.clamped());
+            std::ranges::sort(notes);
+            return {.midiNotes = std::move(notes), .shape = std::move(shape), .name = chord};
+        }
     }
     Chord asPlayed{.midiNotes = std::ranges::to<std::vector>(played), .shape = std::nullopt, .name = chord};
     std::ranges::sort(asPlayed.midiNotes);

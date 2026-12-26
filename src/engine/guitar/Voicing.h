@@ -32,6 +32,7 @@ struct VoicedChords
 
 std::vector<std::int32_t> blockVoicing(const theory::Chord& chord);
 VoicedChord voiceChord(const theory::Chord& chord, const theory::Catalogue& catalogue, const VoicingSetup& setup);
+std::optional<Shape> placeNotesForOneHand(std::span<const std::int32_t> midiNotes, const VoicingSetup& setup);
 /// The earliest of the closest candidates wins, so pass them in ranking order. Needs at least one candidate.
 std::size_t closestCandidate(std::span<const std::vector<std::int32_t>> candidates,
                              std::span<const std::int32_t> played);

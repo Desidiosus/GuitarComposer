@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/Chord.h"
 
+#include "GuitarTestData.h"
 #include "MidiPitches.h"
 #include "TestHelpers.h"
 #include "engine/guitar/Voicing.h"
@@ -10,8 +11,11 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cstdint>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -102,15 +106,103 @@ TEST_CASE("a chord from a name with no shape keeps sorted plain notes", "[progre
     CHECK(hasPlayableNotes(named));
 }
 
-TEST_CASE("a chord from played notes takes the closest shape", "[progression-chord]")
+namespace
 {
-    const std::vector<std::int32_t> barreC{kC3, kG3, kC4, kE4, kG4, kC5};
 
-    const auto played = chordFromPlayed(chordOf("C"), barreC, shippedCatalogue(), guitar::VoicingSetup{});
+struct PlayedNotesCase
+{
+    std::string_view chordName;
+    std::vector<std::int32_t> notes;
+    std::string_view expectedShape;
+};
 
-    CHECK(played.name == chordOf("C"));
-    REQUIRE(played.shape.has_value());
-    CHECK(played.midiNotes == barreC);
+std::string shapeTextOf(const progression::Chord& chord)
+{
+    REQUIRE(chord.shape.has_value());
+    return guitar::formatShape(*chord.shape);
+}
+
+guitar::VoicingSetup shippedSetup()
+{
+    guitar::VoicingSetup setup;
+    setup.library = &shippedShapes();
+    return setup;
+}
+
+progression::Chord chordFromCase(const PlayedNotesCase& playedCase, const guitar::VoicingSetup& setup = shippedSetup())
+{
+    return chordFromPlayed(chordOf(playedCase.chordName), playedCase.notes, shippedCatalogue(), setup);
+}
+
+} // namespace
+
+TEST_CASE("a chord one hand can play keeps its played notes", "[progression-chord]")
+{
+    const auto playedCase = GENERATE(values<PlayedNotesCase>({{"C", {kC3, kE3, kG3, kC4, kE4}, "x32010"},
+                                                              {"Cmaj7", {kC3, kE3, kG3, kB3}, "x3200x"},
+                                                              {"Cmaj7", {kC3, kE3, kB3, kC4, kG4}, "x32503"},
+                                                              {"Am/F#", {kFSharp2, kA3, kC4, kE4}, "2xx210"},
+                                                              {"C", {kC3, kE3, kG3}, "x320xx"},
+                                                              {"C5", {kC3, kG3, kC4}, "x355xx"}}));
+    INFO(playedCase.chordName);
+
+    const auto chord = chordFromCase(playedCase);
+
+    CHECK(chord.name == chordOf(playedCase.chordName));
+    CHECK(chord.midiNotes == playedCase.notes);
+    CHECK(shapeTextOf(chord) == playedCase.expectedShape);
+}
+
+TEST_CASE("a playable chord ignores the difficulty and fret range settings", "[progression-chord]")
+{
+    const PlayedNotesCase barreC{"C", {kC3, kG3, kC4, kE4, kG4}, "x35553"};
+    auto setup = shippedSetup();
+    setup.profile.preferences.difficulties = guitar::DifficultySet::of({guitar::Difficulty::Easy});
+    setup.profile.preferences.fretRange = guitar::FretRange{.low = 7, .high = 12};
+
+    const auto chord = chordFromCase(barreC, setup);
+
+    CHECK(chord.midiNotes == barreC.notes);
+    CHECK(shapeTextOf(chord) == barreC.expectedShape);
+}
+
+TEST_CASE("a playable chord with a capo keeps its notes", "[progression-chord]")
+{
+    const PlayedNotesCase openCUpTwoFrets{"D", {kD3, kFSharp3, kA3, kD4, kFSharp4}, "x32010"};
+    auto setup = shippedSetup();
+    setup.profile.capo = kCapoTwo;
+
+    const auto chord = chordFromCase(openCUpTwoFrets, setup);
+
+    CHECK(chord.midiNotes == openCUpTwoFrets.notes);
+    CHECK(shapeTextOf(chord) == openCUpTwoFrets.expectedShape);
+}
+
+TEST_CASE("a playable chord keeps its notes when the capo is out of range", "[progression-chord]")
+{
+    const PlayedNotesCase openC{"C", {kC3, kE3, kG3, kC4, kE4}, "x32010"};
+    auto capoBelowNut = shippedSetup();
+    capoBelowNut.profile.capo = -2;
+
+    const auto chord = chordFromCase(openC, capoBelowNut);
+
+    CHECK(chord.midiNotes == openC.notes);
+    CHECK(shapeTextOf(chord) == openC.expectedShape);
+}
+
+TEST_CASE("a chord beyond the max span or max fingers gets another shape", "[progression-chord]")
+{
+    const std::vector openCNotes{kC3, kE3, kG3, kC4, kE4};
+    auto twoFretSpan = shippedSetup();
+    twoFretSpan.profile.maxSpan = 2;
+    auto twoFingers = shippedSetup();
+    twoFingers.profile.maxFingers = 2;
+
+    for (const auto& setup : {twoFretSpan, twoFingers})
+    {
+        INFO("max span " << setup.profile.maxSpan << ", max fingers " << setup.profile.maxFingers);
+        CHECK(chordFromPlayed(chordOf("C"), openCNotes, shippedCatalogue(), setup).midiNotes != openCNotes);
+    }
 }
 
 TEST_CASE("a chord from a single played note keeps its note", "[progression-chord]")

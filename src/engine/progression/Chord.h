@@ -55,7 +55,6 @@ std::optional<Chord> editedAt(const std::optional<Chord>& chord, FretPosition po
                               const guitar::Profile& fretboard, const theory::Catalogue& catalogue);
 
 Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
-/// Takes the shape that sounds closest to \p played. Without one, the played notes stay as they are when they can.
 Chord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
                       const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 

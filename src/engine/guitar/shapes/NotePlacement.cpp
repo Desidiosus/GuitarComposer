@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <ranges>
 #include <tuple>
@@ -52,8 +53,9 @@ Rank rank(const Shape& shape, const std::int32_t maxSpan)
 class Search
 {
   public:
-    Search(const Profile& profile, const std::span<const std::int32_t> notes)
-        : profile_(profile), notes_(notes), current_(Shape::muted(profile.tuning.stringCount()))
+    Search(const Profile& profile, const std::span<const std::int32_t> notes,
+           const std::function<bool(const Shape&)>& isAllowed)
+        : profile_(profile), notes_(notes), isAllowed_(isAllowed), current_(Shape::muted(profile.tuning.stringCount()))
     {
     }
 
@@ -68,7 +70,8 @@ class Search
     {
         if (index == notes_.size())
         {
-            if (!best_ || rank(current_, profile_.maxSpan) < rank(*best_, profile_.maxSpan))
+            const bool isBetter = !best_ || rank(current_, profile_.maxSpan) < rank(*best_, profile_.maxSpan);
+            if (isBetter && isAllowed_(current_))
             {
                 best_ = current_;
             }
@@ -90,6 +93,7 @@ class Search
 
     const Profile& profile_;
     std::span<const std::int32_t> notes_;
+    const std::function<bool(const Shape&)>& isAllowed_;
     Shape current_;
     std::optional<Shape> best_;
 };
@@ -195,11 +199,17 @@ std::expected<Shape, NoPlacement> placeNotes(const std::span<const std::int32_t>
     {
         return std::unexpected(*problem);
     }
-    if (auto shape = Search(profile, midiNotes).best())
+    if (auto shape = bestAllowedPlacement(midiNotes, profile, [](const Shape&) { return true; }))
     {
         return *std::move(shape);
     }
     return std::unexpected(sameStringConflict(midiNotes, profile));
+}
+
+std::optional<Shape> bestAllowedPlacement(const std::span<const std::int32_t> midiNotes, const Profile& profile,
+                                          const std::function<bool(const Shape&)>& isAllowed)
+{
+    return Search(profile, midiNotes, isAllowed).best();
 }
 
 } // namespace guitarcomposer::guitar
