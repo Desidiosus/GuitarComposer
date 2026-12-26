@@ -221,7 +221,13 @@ target_link_libraries(GuitarComposer
         juce::juce_audio_utils
         clap_juce_extensions
     PUBLIC
-        juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags)
+        juce::juce_recommended_config_flags)
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(GuitarComposer PUBLIC $<$<CONFIG:Release>:-flto>)
+    target_link_libraries(GuitarComposer PUBLIC $<$<CONFIG:Release>:-flto=auto>)
+else()
+    target_link_libraries(GuitarComposer PUBLIC juce::juce_recommended_lto_flags)
+endif()
 
 guitarcomposer_enable_plugin_warnings(GuitarComposer)
