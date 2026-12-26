@@ -720,39 +720,31 @@ std::optional<juce::Rectangle<std::int32_t>> ChordRow::selectionRectangle() cons
 
 void ChordRow::mouseDrag(const juce::MouseEvent& event)
 {
+    if (!event.source.hasMovedSignificantlySincePressed())
+    {
+        return;
+    }
     switch (drag_.kind)
     {
     case DragKind::ResizeStartEdge:
     case DragKind::ResizeEndEdge:
-        if (event.source.hasMovedSignificantlySincePressed())
-        {
-            dragResize(event.position.x);
-            autoScrollAt(event.position);
-        }
+        dragResize(event.position.x);
+        autoScrollAt(event.position);
         return;
     case DragKind::Pressed:
-        if (event.source.hasMovedSignificantlySincePressed())
-        {
-            startMove(event);
-        }
+        startMove(event);
         return;
     case DragKind::Move:
         dragMove(event);
         return;
     case DragKind::SignPressed:
-        if (event.source.hasMovedSignificantlySincePressed())
-        {
-            startSignDrag(event);
-        }
+        startSignDrag(event);
         return;
     case DragKind::SignDragged:
         dragSign(event);
         return;
     case DragKind::Rectangle:
-        if (event.source.hasMovedSignificantlySincePressed())
-        {
-            resizeRectangle(event);
-        }
+        resizeRectangle(event);
         return;
     case DragKind::None:
         return;
