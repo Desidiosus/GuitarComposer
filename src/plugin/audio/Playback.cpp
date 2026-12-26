@@ -55,16 +55,16 @@ void Playback::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& m
     sectionMidi_.clear();
     auditionMidi_.clear();
 
-    const auto position = playHead == nullptr ? HostPosition{} : playHead->getPosition();
-    storeHostTempoAndSignature(position);
-    const auto transport = followedTransport(position);
-    heldNotes_.track(inputMidi_);
-    recorder_.process(inputMidi_, audio.getNumSamples(), transport.bpm);
     if (panicRequested_.exchange(false))
     {
         silenceAll(midi);
     }
 
+    const auto position = playHead == nullptr ? HostPosition{} : playHead->getPosition();
+    storeHostTempoAndSignature(position);
+    const auto transport = followedTransport(position);
+    heldNotes_.track(inputMidi_);
+    recorder_.process(inputMidi_, audio.getNumSamples(), transport.bpm);
     sectionPlayer_.process(sectionMidi_, audio.getNumSamples(), transport, loopSection_.load());
     auditionPlayer_.process(auditionMidi_, audio.getNumSamples(), transport.bpm);
     noteMerge_.merge(inputMidi_, sectionMidi_, auditionMidi_, midi);

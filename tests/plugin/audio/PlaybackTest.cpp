@@ -218,6 +218,15 @@ TEST_CASE("a note played in the block of a panic still ends", "[playback]")
     CHECK(harness.processBlockWithNoteOff().endOf(kInputNote));
 }
 
+TEST_CASE("a note played in the block of a panic is held", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.playback.panic();
+    harness.processBlockWithNoteOn();
+
+    CHECK(harness.playback.heldInputNotes()[kInputNote]);
+}
+
 TEST_CASE("panic ends the notes held in the current take", "[playback]")
 {
     PlaybackHarness harness;
@@ -230,6 +239,21 @@ TEST_CASE("panic ends the notes held in the current take", "[playback]")
 
     REQUIRE(take.size() == 1);
     CHECK(take.front().durationBeats <= 2.0 * kBlockSeconds * kFallbackBpm / kSecondsPerMinute + kTolerance);
+}
+
+TEST_CASE("a note played in the block of a panic keeps its length in the take", "[playback]")
+{
+    PlaybackHarness harness({.followHost = false, .internalBpm = kSlowInternalBpm});
+    harness.playback.startRecording();
+    harness.playback.panic();
+    harness.processBlockWithNoteOn();
+    harness.processOneSecond();
+
+    const auto take = harness.playback.stopRecording();
+
+    REQUIRE(take.size() == 1);
+    CHECK_THAT(take.front().durationBeats,
+               WithinAbs((1.0 + kBlockSeconds) * kSlowInternalBpm / kSecondsPerMinute, kTolerance));
 }
 
 TEST_CASE("notes from the track and the section and an audition all play", "[playback]")
