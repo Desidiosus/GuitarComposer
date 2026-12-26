@@ -53,10 +53,22 @@ bool isSingleNote(const RecordedChord& chord)
     return theory::PitchClassSet::of(chord.chord.midiNotes).size() == 1;
 }
 
-progression::Chord chordForSection(const RecordedChord& recordedChord, const theory::Catalogue& catalogue,
-                                   const guitar::VoicingSetup& setup)
+progression::Chord chordToPlay(const RecordedChord& recordedChord, const bool playAsGuitarChords,
+                               const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)
 {
-    return progression::chordFromPlayed(*recordedChord.chord.name, recordedChord.chord.midiNotes, catalogue, setup);
+    if (!playAsGuitarChords || isSingleNote(recordedChord))
+    {
+        return recordedChord.chord;
+    }
+    return chordForSection(recordedChord, playAsGuitarChords, catalogue, setup);
+}
+
+progression::Chord chordForSection(const RecordedChord& recordedChord, const bool playAsGuitarChords,
+                                   const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)
+{
+    const auto& chord = recordedChord.chord;
+    return playAsGuitarChords ? progression::guitarChordFromPlayed(*chord.name, chord.midiNotes, catalogue, setup)
+                              : progression::chordFromPlayed(*chord.name, chord.midiNotes, catalogue, setup);
 }
 
 std::vector<RecordedChord> recordedChords(const std::span<const analysis::NoteEvent> notes,

@@ -23,7 +23,7 @@
 namespace guitarcomposer::guitar
 {
 
-inline constexpr std::size_t kCommonShapeCount = 25;
+inline constexpr std::size_t kGeneratedCommonShapeCount = 25;
 inline constexpr std::int32_t kCommonShapeHighestFret = 5;
 inline constexpr std::array kGeneratedCommonQualities{"maj", "m", "7", "m7", "maj7", "sus2", "sus4"};
 

@@ -14,6 +14,8 @@
 namespace guitarcomposer::guitar
 {
 
+class CommonShapes;
+
 inline constexpr std::size_t kDefaultShapeLimit = 200;
 
 struct ShapeSources
@@ -30,6 +32,7 @@ struct VoicingSetup
     Profile profile;
     KnownShapes known;
     const ShapeLibrary* library = nullptr;
+    const CommonShapes* commonShapes = nullptr;
 
     [[nodiscard]] ShapeSources sources(const theory::Catalogue& catalogue, std::size_t limit) const;
 

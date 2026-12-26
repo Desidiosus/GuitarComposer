@@ -47,11 +47,13 @@ class RecordingEditor
         std::optional<theory::Scale> scale;
         ChordNameSettings chordNames;
         bool recording = false;
+        bool playAsGuitarChords = true;
 
         bool operator==(const ModelInput&) const = default;
     };
 
     [[nodiscard]] RecordPanel::Callbacks panelCallbacks();
+    [[nodiscard]] progression::Chord chordToPlayAt(std::size_t chordIndex) const;
     void toggleRecording();
     void play(std::size_t chordIndex) const;
     void edit(std::string_view stepName, const std::function<void(std::vector<analysis::NoteEvent>&)>& change);

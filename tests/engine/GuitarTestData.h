@@ -60,6 +60,7 @@ inline guitarcomposer::guitar::VoicingSetup shippedSetup()
 {
     guitarcomposer::guitar::VoicingSetup setup;
     setup.library = &shippedShapes();
+    setup.commonShapes = &shippedCommonShapes();
     return setup;
 }
 

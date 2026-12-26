@@ -60,6 +60,20 @@ namespace
 {
 
 constexpr std::size_t kMinChordNotes = 2;
+constexpr std::size_t kTriadNoteCount = 3;
+
+bool isTriadOrSusChord(const theory::Chord& chord)
+{
+    const auto& formula = chord.formula();
+    return formula.size() == kTriadNoteCount && formula.back().number() == theory::kPerfectFifth.number();
+}
+
+Chord chordWithShape(const theory::Chord& name, guitar::Shape shape, const guitar::VoicingSetup& setup)
+{
+    auto notes = shape.midiNotes(setup.profile.clamped());
+    std::ranges::sort(notes);
+    return {.midiNotes = std::move(notes), .shape = std::move(shape), .name = name};
+}
 
 std::optional<guitar::Shape> editableShape(const std::optional<Chord>& chord, const guitar::Profile& fretboard)
 {
@@ -110,17 +124,28 @@ Chord chordFromPlayed(const theory::Chord& chord, const std::span<const std::int
     if (played.size() >= kMinChordNotes)
     {
         auto shape = guitar::placeNotesForOneHand(played, setup)
-                         .or_else([&] { return guitar::shapeNearNotes(chord, played, catalogue, setup); });
+                         .or_else([&] { return guitar::nearestCommonOrBestShape(chord, played, catalogue, setup); });
         if (shape)
         {
-            auto notes = shape->midiNotes(setup.profile.clamped());
-            std::ranges::sort(notes);
-            return {.midiNotes = std::move(notes), .shape = std::move(shape), .name = chord};
+            return chordWithShape(chord, *std::move(shape), setup);
         }
     }
     Chord asPlayed{.midiNotes = std::ranges::to<std::vector>(played), .shape = std::nullopt, .name = chord};
     std::ranges::sort(asPlayed.midiNotes);
     return hasPlayableNotes(asPlayed) ? asPlayed : chordFromName(chord, catalogue, setup);
+}
+
+Chord guitarChordFromPlayed(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                            const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup)
+{
+    if (played.size() == kTriadNoteCount && isTriadOrSusChord(chord))
+    {
+        if (auto shape = guitar::nearestCommonOrBestFullShape(chord, played, catalogue, setup))
+        {
+            return chordWithShape(chord, *std::move(shape), setup);
+        }
+    }
+    return chordFromPlayed(chord, played, catalogue, setup);
 }
 
 } // namespace guitarcomposer::progression

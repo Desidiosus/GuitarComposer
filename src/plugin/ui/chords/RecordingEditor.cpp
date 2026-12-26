@@ -32,7 +32,7 @@ RecordPanel& RecordingEditor::panel()
 std::optional<progression::Chord> RecordingEditor::hoveredChord() const
 {
     const auto hovered = panel_.hoveredChordIndex();
-    return hovered ? std::optional(chords_[*hovered].chord) : std::nullopt;
+    return hovered ? std::optional(chordToPlayAt(*hovered)) : std::nullopt;
 }
 
 void RecordingEditor::setState(const ChordsViewState& state)
@@ -41,7 +41,8 @@ void RecordingEditor::setState(const ChordsViewState& state)
                           .songMeter = state.songMeter,
                           .scale = state.scale,
                           .chordNames = state.chordNames,
-                          .recording = processor_.isRecording()};
+                          .recording = processor_.isRecording(),
+                          .playAsGuitarChords = state.playAsGuitarChords};
     if (modelInput == modelInput_)
     {
         return;
@@ -50,7 +51,9 @@ void RecordingEditor::setState(const ChordsViewState& state)
     chords_ = recordedChords(modelInput.notes, modelInput.songMeter, modelInput.scale, embeddedCatalogue(),
                              displayOptionsOf(modelInput.chordNames));
     modelInput_ = std::move(modelInput);
-    panel_.setModel({.chords = chords_, .recording = modelInput_->recording});
+    panel_.setModel({.chords = chords_,
+                     .recording = modelInput_->recording,
+                     .playAsGuitarChords = modelInput_->playAsGuitarChords});
     if (hoveredChord() != hoveredBefore)
     {
         callbacks_.onHoveredChordChange();
@@ -61,13 +64,23 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
 {
     return {.onPanelChange = callbacks_.onPanelChange,
             .onRecordClick = [this] { toggleRecording(); },
+            .onPlayAsGuitarChordsChange =
+                [this](const bool playAsGuitarChords)
+            {
+                processor_.userSettings().update([playAsGuitarChords](UserSettings& settings)
+                                                 { settings.playAsGuitarChords = playAsGuitarChords; });
+            },
             .onClearClick = [this]
             { edit(kClearRecordingStep, [](std::vector<analysis::NoteEvent>& notes) { notes.clear(); }); },
             .onPlay = [this](const std::size_t chordIndex) { play(chordIndex); },
             .onSelect = callbacks_.onSelect,
             .onHoveredChordChange = callbacks_.onHoveredChordChange,
-            .chordForSection = [this](const std::size_t chordIndex)
-            { return chordForSection(chords_[chordIndex], embeddedCatalogue(), processor_.guitarSetup()); },
+            .chordForSection =
+                [this](const std::size_t chordIndex)
+            {
+                return chordForSection(chords_[chordIndex], modelInput_->playAsGuitarChords, embeddedCatalogue(),
+                                       processor_.guitarSetup());
+            },
             .onDelete =
                 [this](const std::vector<std::size_t>& chordIndices)
             {
@@ -83,6 +96,12 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
                     std::views::transform([this](const std::size_t index) { return chords_[index].chord; }) |
                     std::ranges::to<std::vector>());
             }};
+}
+
+progression::Chord RecordingEditor::chordToPlayAt(const std::size_t chordIndex) const
+{
+    return chordToPlay(chords_[chordIndex], modelInput_->playAsGuitarChords, embeddedCatalogue(),
+                       processor_.guitarSetup());
 }
 
 void RecordingEditor::toggleRecording()
@@ -102,7 +121,7 @@ void RecordingEditor::play(const std::size_t chordIndex) const
 {
     if (chordIndex < chords_.size())
     {
-        processor_.audition(MidiClip{.name = {}, .chords = {chords_[chordIndex].chord.midiNotes}});
+        processor_.audition(MidiClip{.name = {}, .chords = {chordToPlayAt(chordIndex).midiNotes}});
     }
 }
 

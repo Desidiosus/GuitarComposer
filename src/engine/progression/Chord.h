@@ -57,5 +57,7 @@ std::optional<Chord> editedAt(const std::optional<Chord>& chord, FretPosition po
 Chord chordFromName(const theory::Chord& chord, const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 Chord chordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
                       const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
+Chord guitarChordFromPlayed(const theory::Chord& chord, std::span<const std::int32_t> played,
+                            const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 
 } // namespace guitarcomposer::progression

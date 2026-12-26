@@ -21,6 +21,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.fretboard = {
         .spacing = FretSpacing::Even, .capo = CapoLook::Bar, .frets = 21, .colour = FretboardColour::Violet};
     settings.chordRow.grid = GridStep::Sixteenth;
+    settings.playAsGuitarChords = false;
     settings.hand.highestFret = 15;
     settings.hand.preferences.fretRange = guitar::FretRange{.low = 3, .high = 7};
     settings.hand.preferences.difficulties = guitar::DifficultySet{}.with(guitar::Difficulty::Easy);
@@ -59,6 +60,11 @@ TEST_CASE("an empty JSON object gives the default settings", "[user-settings]")
 TEST_CASE("the chord row grid defaults to eighths", "[user-settings]")
 {
     CHECK(userSettingsFromJson("{}")->chordRow.grid == GridStep::Eighth);
+}
+
+TEST_CASE("recorded chords play as guitar chords by default", "[user-settings]")
+{
+    CHECK(userSettingsFromJson("{}")->playAsGuitarChords);
 }
 
 TEST_CASE("a bad chord row grid falls back to eighths", "[user-settings]")

@@ -111,6 +111,7 @@ struct UserSettings
     bool leftHanded = false;
     FretboardSettings fretboard;
     ChordRowSettings chordRow;
+    bool playAsGuitarChords = true;
     HandSettings hand;
     WindowSettings window;
     guitar::KnownShapes knownShapes;

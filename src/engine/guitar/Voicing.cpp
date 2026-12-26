@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/guitar/Voicing.h"
 
+#include "engine/guitar/CommonShapes.h"
 #include "engine/guitar/RepeatedChords.h"
 #include "engine/guitar/shapes/Fingering.h"
 #include "engine/guitar/shapes/NotePlacement.h"
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -40,9 +40,8 @@ std::vector<std::int32_t> blockVoicing(const theory::Chord& chord)
 namespace
 {
 
-constexpr std::size_t kRankedShapeLimit = 10;
 constexpr std::int32_t kMinFullShapeStrings = 4;
-constexpr std::int32_t kPowerChordStrings = 3;
+constexpr std::int32_t kFifthString = 1;
 
 struct KnownCandidate
 {
@@ -162,12 +161,76 @@ std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Ca
     return std::move(best).transform([](KnownCandidate&& found) { return std::move(found.shape); });
 }
 
+bool hasChordBass(const RankedShape& ranked)
+{
+    return ranked.traits.rootInBass;
+}
+
 bool isFullShapeWithChordBass(const RankedShape& ranked)
 {
-    const std::int32_t sounding = ranked.shape.soundingCount();
-    const bool hasFullStringCount =
-        ranked.traits.dyad ? sounding == kPowerChordStrings : sounding >= kMinFullShapeStrings;
-    return ranked.traits.rootInBass && hasFullStringCount && ranked.shape.innerMutedCount() == 0;
+    return hasChordBass(ranked) && ranked.shape.soundingCount() >= kMinFullShapeStrings &&
+           ranked.shape.innerMutedCount() == 0;
+}
+
+bool canMoveUpNeck(const Shape& commonShape)
+{
+    const auto bassString = commonShape.mutedBassCount();
+    return !commonShape.usesOpenStrings() || (bassString <= kFifthString && commonShape.fretOn(bassString) == 0);
+}
+
+bool isCommonShape(const Shape& shape, const CommonShapeList& list)
+{
+    const auto id = ShapeId::of(shape, list.tuning);
+    return std::ranges::any_of(list.shapes,
+                               [&](const CommonShape& commonShape)
+                               {
+                                   return commonShape.shape == shape ||
+                                          (canMoveUpNeck(commonShape.shape) &&
+                                           ShapeId::of(commonShape.shape.movedBy(kFirstFret), list.tuning) == id);
+                               });
+}
+
+bool matchesAboveBass(const Shape& shapeOverBass, const Shape& commonShape)
+{
+    const auto highestString = commonShape.stringCount() - 1;
+    return std::ranges::all_of(std::views::iota(shapeOverBass.mutedBassCount() + 1, commonShape.stringCount()),
+                               [&](const std::int32_t string)
+                               {
+                                   return shapeOverBass.fretOn(string) == commonShape.fretOn(string) ||
+                                          (string == highestString && !shapeOverBass.sounds(string));
+                               });
+}
+
+std::vector<RankedShape> commonShapesForChord(const theory::Chord& chord, const theory::Catalogue& catalogue,
+                                              const VoicingSetup& setup)
+{
+    const auto* list = setup.commonShapes != nullptr ? setup.commonShapes->listFor(setup.profile.tuning) : nullptr;
+    if (list == nullptr)
+    {
+        return {};
+    }
+    const auto sources = setup.sources(catalogue, kDefaultShapeLimit);
+    auto common = generateShapes(chord.withoutBass(), setup.profile, sources);
+    std::erase_if(common, [list](const RankedShape& ranked)
+                  { return !isFullShapeWithChordBass(ranked) || !isCommonShape(ranked.shape, *list); });
+    if (!chord.bass())
+    {
+        return common;
+    }
+    auto shapesOverBass = generateShapes(chord, setup.profile, sources);
+    std::erase_if(shapesOverBass,
+                  [&common](const RankedShape& shapeOverBass)
+                  {
+                      return !isFullShapeWithChordBass(shapeOverBass) ||
+                             std::ranges::none_of(common, [&shapeOverBass](const RankedShape& ranked)
+                                                  { return matchesAboveBass(shapeOverBass.shape, ranked.shape); });
+                  });
+    return shapesOverBass;
+}
+
+Shape shapeOf(RankedShape&& ranked)
+{
+    return std::move(ranked.shape);
 }
 
 std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
@@ -179,8 +242,32 @@ std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::
     }
     auto unknownOnly = setup.sources(catalogue, 1);
     unknownOnly.known = nullptr;
-    return bestShape(chord, setup.profile, unknownOnly)
-        .transform([](RankedShape&& ranked) { return std::move(ranked.shape); });
+    return bestShape(chord, setup.profile, unknownOnly).transform(shapeOf);
+}
+
+std::optional<Shape> nearestCommonShape(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                                        const theory::Catalogue& catalogue, const VoicingSetup& setup)
+{
+    auto shapes = commonShapesForChord(chord, catalogue, setup);
+    if (shapes.empty())
+    {
+        return std::nullopt;
+    }
+    const auto keptNoteCount = [&played, profile = setup.profile.clamped()](const RankedShape& ranked)
+    {
+        const auto notes = ranked.shape.midiNotes(profile);
+        return std::ranges::count_if(played,
+                                     [&notes](const std::int32_t note) { return std::ranges::contains(notes, note); });
+    };
+    return shapeOf(std::move(*std::ranges::max_element(shapes, {}, keptNoteCount)));
+}
+
+std::optional<Shape> bestShapeWhere(const theory::Chord& chord, const theory::Catalogue& catalogue,
+                                    const VoicingSetup& setup, bool (*isAllowed)(const RankedShape&))
+{
+    auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kDefaultShapeLimit));
+    const auto best = std::ranges::find_if(shapes, isAllowed);
+    return best == shapes.end() ? std::nullopt : std::optional(std::move(best->shape));
 }
 
 } // namespace
@@ -206,27 +293,20 @@ std::optional<Shape> placeNotesForOneHand(const std::span<const std::int32_t> mi
         .or_else([&] { return bestAllowedPlacement(midiNotes, profile, isPlayable); });
 }
 
-std::optional<Shape> shapeNearNotes(const theory::Chord& chord, const std::span<const std::int32_t> played,
-                                    const theory::Catalogue& catalogue, const VoicingSetup& setup)
+std::optional<Shape> nearestCommonOrBestShape(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                                              const theory::Catalogue& catalogue, const VoicingSetup& setup)
 {
-    auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kRankedShapeLimit));
-    if (shapes.empty())
-    {
-        return std::nullopt;
-    }
-    const auto profile = setup.profile.clamped();
-    const auto bassDistanceThenSharedNotes = [&](const RankedShape& ranked)
-    {
-        const auto notes = ranked.shape.midiNotes(profile);
-        const auto bassDistance = std::abs(std::ranges::min(notes) - std::ranges::min(played));
-        const auto sharedCount = std::ranges::count_if(played, [&notes](const std::int32_t note)
-                                                       { return std::ranges::contains(notes, note); });
-        // Counting shared notes on the same bass favours uncommon shapes with a low third.
-        return std::pair{bassDistance, bassDistance == 0 ? 0 : -sharedCount};
-    };
-    auto fullShapes = shapes | std::views::filter(isFullShapeWithChordBass);
-    const auto nearest = std::ranges::min_element(fullShapes, {}, bassDistanceThenSharedNotes);
-    return std::move(nearest == fullShapes.end() ? shapes.front().shape : nearest->shape);
+    return nearestCommonShape(chord, played, catalogue, setup)
+        .or_else([&] { return bestShapeWhere(chord, catalogue, setup, hasChordBass); })
+        .or_else([&] { return bestShape(chord, setup.profile, setup.sources(catalogue, 1)).transform(shapeOf); });
+}
+
+std::optional<Shape> nearestCommonOrBestFullShape(const theory::Chord& chord,
+                                                  const std::span<const std::int32_t> played,
+                                                  const theory::Catalogue& catalogue, const VoicingSetup& setup)
+{
+    return nearestCommonShape(chord, played, catalogue, setup)
+        .or_else([&] { return bestShapeWhere(chord, catalogue, setup, isFullShapeWithChordBass); });
 }
 
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,

@@ -293,8 +293,10 @@ guitar::VoicingSetup GuitarComposerProcessor::guitarSetup() const
 {
     auto [hand, known] = userSettings_->read([](const UserSettings& settings)
                                              { return std::pair(settings.hand, settings.knownShapes); });
-    return guitar::VoicingSetup{
-        .profile = profileWith(hand), .known = std::move(known), .library = &embeddedData().shapes};
+    return guitar::VoicingSetup{.profile = profileWith(hand),
+                                .known = std::move(known),
+                                .library = &embeddedData().shapes,
+                                .commonShapes = &embeddedData().commonShapes};
 }
 
 theory::DisplayOptions GuitarComposerProcessor::displayOptions() const

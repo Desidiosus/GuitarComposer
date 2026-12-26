@@ -249,7 +249,7 @@ CommonShapeList generateCommonShapes(const Tuning& tuning, const CommonShapeList
     std::ranges::stable_sort(candidates, {}, [](const Candidate& candidate) { return candidate.ranked.difficulty; });
     for (const auto& candidate : candidates)
     {
-        if (list.shapes.size() >= kCommonShapeCount)
+        if (list.shapes.size() >= kGeneratedCommonShapeCount)
         {
             break;
         }

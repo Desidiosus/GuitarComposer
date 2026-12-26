@@ -28,8 +28,10 @@ struct RecordedChord
 
 bool isSingleNote(const RecordedChord& chord);
 
-progression::Chord chordForSection(const RecordedChord& recordedChord, const theory::Catalogue& catalogue,
-                                   const guitar::VoicingSetup& setup);
+progression::Chord chordToPlay(const RecordedChord& recordedChord, bool playAsGuitarChords,
+                               const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
+progression::Chord chordForSection(const RecordedChord& recordedChord, bool playAsGuitarChords,
+                                   const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 
 std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> notes, const theory::Meter& songMeter,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,

@@ -98,21 +98,43 @@ TEST_CASE("a note and its octave are single notes but a fifth is a chord", "[rec
     CHECK_FALSE(isSingleNote(chords[3]));
 }
 
-TEST_CASE("a recorded chord one hand can play goes into a section as played", "[recorded-chords]")
+TEST_CASE("a playable triad is filled out only when played as guitar chords", "[recorded-chords]")
 {
-    const auto chord = chordForSection(onlyChordOf({kC4, kE4, kG4}), shippedCatalogue(), shippedSetup());
+    const auto recordedChord = onlyChordOf({kC4, kE4, kG4});
 
-    CHECK(chord.midiNotes == std::vector{kC4, kE4, kG4});
-    CHECK(shapeTextOf(chord) == "xxx553");
+    const auto filledOutChord = chordForSection(recordedChord, true, shippedCatalogue(), shippedSetup());
+    CHECK(shapeTextOf(filledOutChord) == "x35553");
+    CHECK(chordToPlay(recordedChord, true, shippedCatalogue(), shippedSetup()) == filledOutChord);
+
+    CHECK(shapeTextOf(chordForSection(recordedChord, false, shippedCatalogue(), shippedSetup())) == "xxx553");
+    CHECK(chordToPlay(recordedChord, false, shippedCatalogue(), shippedSetup()).midiNotes ==
+          std::vector{kC4, kE4, kG4});
 }
 
 TEST_CASE("a recorded chord one hand can't play goes into a section as a full shape", "[recorded-chords]")
 {
+    const std::vector highTriad{kC5, kE5, kG5};
     const std::vector nineNotes{kC2, kE2, kG2, kC3, kE3, kG3, kC4, kE4, kG4};
 
-    CHECK(shapeTextOf(chordForSection(onlyChordOf({kC5, kE5, kG5}), shippedCatalogue(), shippedSetup())) ==
-          "8-10-10-9-8-8");
-    CHECK(shapeTextOf(chordForSection(onlyChordOf(nineNotes), shippedCatalogue(), shippedSetup())) == "x32010");
+    for (const bool playAsGuitarChords : {true, false})
+    {
+        INFO("play as guitar chords: " << playAsGuitarChords);
+        const auto shapeTextInSection = [playAsGuitarChords](const std::vector<std::int32_t>& notes)
+        {
+            return shapeTextOf(
+                chordForSection(onlyChordOf(notes), playAsGuitarChords, shippedCatalogue(), shippedSetup()));
+        };
+        CHECK(shapeTextInSection(highTriad) == "8-10-10-9-8-8");
+        CHECK(shapeTextInSection(nineNotes) == "x32010");
+    }
+    CHECK(chordToPlay(onlyChordOf(highTriad), false, shippedCatalogue(), shippedSetup()).midiNotes == highTriad);
+}
+
+TEST_CASE("a recorded single note stays as played with guitar chords on", "[recorded-chords]")
+{
+    const std::vector octaves{kE2, kE6};
+
+    CHECK(chordToPlay(onlyChordOf(octaves), true, shippedCatalogue(), shippedSetup()).midiNotes == octaves);
 }
 
 TEST_CASE("deleting recorded chords removes only their notes", "[recorded-chords]")

@@ -5,6 +5,7 @@
 #include "plugin/ui/chords/WorkAreaPanel.h"
 #include "plugin/ui/components/HeaderMenuButton.h"
 #include "plugin/ui/components/RecordButton.h"
+#include "plugin/ui/components/Switch.h"
 #include "plugin/ui/components/WordButton.h"
 
 #include <cstddef>
@@ -25,12 +26,14 @@ class RecordPanel final : public juce::Component
     {
         std::vector<RecordedChord> chords;
         bool recording = false;
+        bool playAsGuitarChords = true;
     };
 
     struct Callbacks
     {
         std::function<void(WorkAreaPanel panel)> onPanelChange;
         std::function<void()> onRecordClick;
+        std::function<void(bool playAsGuitarChords)> onPlayAsGuitarChordsChange;
         std::function<void()> onClearClick;
         std::function<void(std::size_t chordIndex)> onPlay;
         std::function<void()> onSelect;
@@ -61,6 +64,8 @@ class RecordPanel final : public juce::Component
     Callbacks callbacks_;
     HeaderMenuButton panelMenuButton_;
     RecordButton record_;
+    juce::Label playAsGuitarChordsLabel_;
+    Switch playAsGuitarChordsSwitch_;
     WordButton clear_{"Clear", WordButtonStyle::Raised};
     juce::Viewport viewport_;
     std::unique_ptr<ChipList> list_;

@@ -244,11 +244,12 @@ bool namesSearchedChord(const std::string& name, const std::string& chord)
 TEST_CASE("common shapes come first in list order", "[chord-library]")
 {
     const auto& entries = defaultEntries();
+    const auto commonCount = shippedCommonShapes().standard().shapes.size();
 
-    REQUIRE(entries.size() > kCommonShapeCount);
-    CHECK(std::ranges::all_of(entries | std::views::take(kCommonShapeCount),
+    REQUIRE(entries.size() > commonCount);
+    CHECK(std::ranges::all_of(entries | std::views::take(commonCount),
                               [](const LibraryEntry& entry) { return entry.category == ShapeCategory::Common; }));
-    CHECK(entries[kCommonShapeCount].category != ShapeCategory::Common);
+    CHECK(entries[commonCount].category != ShapeCategory::Common);
     CHECK(entries.front().name == "E");
     CHECK(entries.front().shape == kOpenEShape);
 }

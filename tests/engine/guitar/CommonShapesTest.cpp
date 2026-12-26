@@ -25,6 +25,7 @@ using namespace testdata;
 namespace
 {
 
+constexpr std::size_t kStandardShapeCount = 30;
 constexpr std::size_t kOpenAmIndex = 3;
 constexpr std::size_t kSlashChordIndex = 8;
 constexpr std::int32_t kCapoTwo = 2;
@@ -90,16 +91,16 @@ std::string singleShapeList(const std::string& tuning, const std::string& name)
 
 } // namespace
 
-TEST_CASE("the standard list holds the 25 chart shapes in order", "[common-shapes]")
+TEST_CASE("the standard list holds the 30 chart shapes in order", "[common-shapes]")
 {
     const auto& shapes = shippedCommonShapes().standard().shapes;
 
-    REQUIRE(shapes.size() == kCommonShapeCount);
+    REQUIRE(shapes.size() == kStandardShapeCount);
     CHECK(shapes.front().name == "E");
     CHECK(shapes.front().shape.frets == std::vector<std::int32_t>{0, 2, 2, 1, 0, 0});
     CHECK(shapes[kSlashChordIndex].name == "F/C");
     CHECK(shapes[kSlashChordIndex].shape.frets == std::vector<std::int32_t>{-1, 3, 3, 2, 1, -1});
-    CHECK(shapes.back().name == "Dsus2");
+    CHECK(shapes.back().name == "Bdim");
 }
 
 TEST_CASE("eb standard uses the standard list", "[common-shapes]")
@@ -173,7 +174,7 @@ TEST_CASE("generated lists hold 25 shapes no higher than fret 5", "[common-shape
 {
     const auto [tuning, shapes] = generatedFor("dadgad");
 
-    CHECK(shapes.size() == kCommonShapeCount);
+    CHECK(shapes.size() == kGeneratedCommonShapeCount);
     CHECK(std::ranges::all_of(shapes, [](const CommonShape& shape)
                               { return shape.shape.highestFret().value_or(0) <= kCommonShapeHighestFret; }));
 }
@@ -183,7 +184,7 @@ TEST_CASE("a stopped generation returns a shorter list", "[common-shapes]")
     const auto [tuning, shapes] = generateCommonShapes(tuningNamed("dadgad"), shippedCommonShapes().standard(),
                                                        shippedCatalogue(), shippedShapes(), [] { return false; });
 
-    CHECK(shapes.size() < kCommonShapeCount);
+    CHECK(shapes.size() < kGeneratedCommonShapeCount);
 }
 
 TEST_CASE("generated lists never repeat a shape", "[common-shapes]")
@@ -317,7 +318,7 @@ TEST_CASE("generated lists never repeat a chord", "[common-shapes]")
 
 TEST_CASE("drop c keeps 25 shapes after skipping a repeated chord", "[common-shapes]")
 {
-    CHECK(generatedFor("drop-c").shapes.size() == kCommonShapeCount);
+    CHECK(generatedFor("drop-c").shapes.size() == kGeneratedCommonShapeCount);
 }
 
 TEST_CASE("dadgad names the all first fret shape from its notes", "[common-shapes]")
