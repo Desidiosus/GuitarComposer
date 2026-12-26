@@ -12,11 +12,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-double beatsIn(const double seconds, const double bpm)
-{
-    return seconds * bpm / kSecondsPerMinute;
-}
-
 double barLineAtOrBefore(const double ppq, const theory::TimeSignature& signature)
 {
     const double barBeats = theory::barLengthInBeats(signature);

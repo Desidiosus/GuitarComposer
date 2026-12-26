@@ -12,4 +12,9 @@ constexpr double playbackBpm(const double hostBpm)
     return hostBpm > 0.0 ? hostBpm : kFallbackBpm;
 }
 
+constexpr double beatsIn(const double seconds, const double bpm)
+{
+    return seconds * bpm / kSecondsPerMinute;
+}
+
 } // namespace guitarcomposer::plugin

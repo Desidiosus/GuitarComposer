@@ -165,8 +165,7 @@ class PlaybackHarness
     {
         if (playHead.position->getIsPlaying())
         {
-            playHead.position->setPpqPosition(*playHead.position->getPpqPosition() +
-                                              kBlockSeconds * kHostBpm / kSecondsPerMinute);
+            playHead.position->setPpqPosition(*playHead.position->getPpqPosition() + beatsIn(kBlockSeconds, kHostBpm));
         }
     }
 };
@@ -238,7 +237,7 @@ TEST_CASE("panic ends the notes held in the current take", "[playback]")
     const auto take = harness.playback.stopRecording();
 
     REQUIRE(take.size() == 1);
-    CHECK(take.front().durationBeats <= 2.0 * kBlockSeconds * kFallbackBpm / kSecondsPerMinute + kTolerance);
+    CHECK(take.front().durationBeats <= beatsIn(2.0 * kBlockSeconds, kFallbackBpm) + kTolerance);
 }
 
 TEST_CASE("a note played in the block of a panic keeps its length in the take", "[playback]")
@@ -252,8 +251,7 @@ TEST_CASE("a note played in the block of a panic keeps its length in the take", 
     const auto take = harness.playback.stopRecording();
 
     REQUIRE(take.size() == 1);
-    CHECK_THAT(take.front().durationBeats,
-               WithinAbs((1.0 + kBlockSeconds) * kSlowInternalBpm / kSecondsPerMinute, kTolerance));
+    CHECK_THAT(take.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
 }
 
 TEST_CASE("notes from the track and the section and an audition all play", "[playback]")
@@ -335,7 +333,7 @@ TEST_CASE("with Follow host on the section plays at the host's tempo", "[playbac
 
     harness.processOneSecond();
 
-    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(kHostBpm / kSecondsPerMinute, kTolerance));
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(beatsIn(1.0, kHostBpm), kTolerance));
     CHECK_THAT(harness.playback.tempo(), WithinAbs(kHostBpm, kTolerance));
 }
 
@@ -367,8 +365,7 @@ TEST_CASE("with Follow host off the section plays at the internal tempo", "[play
 
     harness.processOneSecond();
 
-    CHECK_THAT(harness.playback.sectionPlayingBeat().value(),
-               WithinAbs(kSlowInternalBpm / kSecondsPerMinute, kTolerance));
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(beatsIn(1.0, kSlowInternalBpm), kTolerance));
 }
 
 TEST_CASE("with Follow host off an audition plays at the internal tempo", "[playback]")
@@ -394,8 +391,7 @@ TEST_CASE("with Follow host off a take counts beats at the internal tempo", "[pl
     const auto take = harness.playback.stopRecording();
 
     REQUIRE(take.size() == 1);
-    const double seconds = 1.0 + kBlockSeconds;
-    CHECK_THAT(take.front().durationBeats, WithinAbs(seconds * kSlowInternalBpm / kSecondsPerMinute, kTolerance));
+    CHECK_THAT(take.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
 }
 
 TEST_CASE("a changed tempo setting applies without waiting for a block", "[playback]")
