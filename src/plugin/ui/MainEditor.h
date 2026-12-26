@@ -54,6 +54,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     [[nodiscard]] WindowSize minimumSize() const;
     [[nodiscard]] WindowSize fittedSize(WindowSize wanted) const;
     void askToStartNewSession();
+    void refreshTopBar();
     void refreshHistory();
     void refreshTransport();
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
