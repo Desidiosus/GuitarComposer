@@ -5,7 +5,6 @@
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "plugin/audio/Playback.h"
 #include "plugin/audio/PlaybackSettings.h"
-#include "plugin/audio/SectionTimeline.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/chords/ScaleRanking.h"
 #include "plugin/settings/SharedUserSettings.h"
@@ -19,7 +18,6 @@
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
-#include <optional>
 #include <string_view>
 #include <type_traits>
 #include <vector>
@@ -148,7 +146,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     PlaybackSettings playbackSettings_;
     ScaleChordType scaleChordType_{};
     ScaleRankingSource scaleRankingSource_;
-    std::optional<SectionTimeline> publishedTimeline_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif

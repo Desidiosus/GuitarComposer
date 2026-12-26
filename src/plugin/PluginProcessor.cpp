@@ -4,6 +4,7 @@
 #include "engine/session/Recording.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/SectionTimeline.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 #include "plugin/ui/MainEditor.h"
@@ -319,13 +320,7 @@ void GuitarComposerProcessor::publishCurrentSection()
 {
     const auto meter = songMeter();
     const juce::ScopedLock lock(stateLock_);
-    auto timeline = sectionTimeline(project_.currentSection(), meter);
-    if (timeline == publishedTimeline_)
-    {
-        return;
-    }
-    playback_.publishSection(timeline);
-    publishedTimeline_ = std::move(timeline);
+    playback_.publishSection(sectionTimeline(project_.currentSection(), meter));
 }
 
 ScaleChordType GuitarComposerProcessor::scaleChordType() const

@@ -145,7 +145,12 @@ void Playback::setSettings(const PlaybackSettings& settings)
 
 void Playback::publishSection(SectionTimeline timeline)
 {
-    sectionPlayer_.publish(std::move(timeline));
+    if (timeline == publishedTimeline_)
+    {
+        return;
+    }
+    sectionPlayer_.publish(timeline);
+    publishedTimeline_ = std::move(timeline);
 }
 
 void Playback::collectGarbage()

@@ -83,6 +83,7 @@ class Playback
     PreviewSynth synth_;
     HeldNotes heldNotes_;
     MidiRecorder recorder_;
+    std::optional<SectionTimeline> publishedTimeline_;
 
     juce::MidiBuffer inputMidi_;
     juce::MidiBuffer sectionMidi_;
