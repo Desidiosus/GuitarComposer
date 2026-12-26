@@ -18,6 +18,5 @@ struct RawSignature
 
 RawSignature rawOf(const theory::TimeSignature& signature);
 theory::TimeSignature signatureOf(RawSignature signature);
-theory::Meter meterOf(RawSignature signature);
 
 } // namespace guitarcomposer::plugin

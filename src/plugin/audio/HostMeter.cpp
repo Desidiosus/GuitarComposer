@@ -16,9 +16,4 @@ theory::TimeSignature signatureOf(const RawSignature signature)
     return theory::isValid(candidate) ? candidate : theory::TimeSignature{};
 }
 
-theory::Meter meterOf(const RawSignature signature)
-{
-    return {.changes = {signatureOf(signature)}};
-}
-
 } // namespace guitarcomposer::plugin
