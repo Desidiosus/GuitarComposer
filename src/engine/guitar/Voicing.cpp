@@ -218,9 +218,11 @@ std::optional<Shape> shapeNearNotes(const theory::Chord& chord, const std::span<
     const auto bassDistanceThenSharedNotes = [&](const RankedShape& ranked)
     {
         const auto notes = ranked.shape.midiNotes(profile);
+        const auto bassDistance = std::abs(std::ranges::min(notes) - std::ranges::min(played));
         const auto sharedCount = std::ranges::count_if(played, [&notes](const std::int32_t note)
                                                        { return std::ranges::contains(notes, note); });
-        return std::pair{std::abs(std::ranges::min(notes) - std::ranges::min(played)), -sharedCount};
+        // Counting shared notes on the same bass favours uncommon shapes with a low third.
+        return std::pair{bassDistance, bassDistance == 0 ? 0 : -sharedCount};
     };
     auto fullShapes = shapes | std::views::filter(isFullShapeWithChordBass);
     const auto nearest = std::ranges::min_element(fullShapes, {}, bassDistanceThenSharedNotes);

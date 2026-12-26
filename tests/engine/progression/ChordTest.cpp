@@ -209,6 +209,17 @@ TEST_CASE("an unplayable chord becomes a full shape with the nearest bass note",
     CHECK(playableShape(chord, guitar::standardTuning(), 0) == chord.shape);
 }
 
+TEST_CASE("an unplayable chord gets the best ranked full shape on its lowest note", "[progression-chord]")
+{
+    const auto playedCase = GENERATE(values<PlayedNotesCase>({{"A", {kA2, kCSharp3, kE3, kE5}, "x02220"},
+                                                              {"B", {kB2, kDSharp3, kFSharp3, kFSharp5}, "x24442"},
+                                                              {"D", {kD3, kFSharp3, kA3, kFSharp5}, "xx0232"},
+                                                              {"Gm", {kG2, kBFlat2, kD3, kG5}, "355333"}}));
+    INFO(playedCase.chordName);
+
+    CHECK(shapeTextOf(chordFromCase(playedCase)) == playedCase.expectedShape);
+}
+
 TEST_CASE("a chord beyond the max span or max fingers gets another shape", "[progression-chord]")
 {
     const std::vector openCNotes{kC3, kE3, kG3, kC4, kE4};
