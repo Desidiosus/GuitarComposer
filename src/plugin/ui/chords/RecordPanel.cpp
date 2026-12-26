@@ -33,9 +33,6 @@ constexpr auto kDraggedChordHint = "Drop it to add it here. Drop it on a chord t
 constexpr auto kDraggedChordsHint = "Drop them to add them here, one bar each.";
 constexpr auto kSingleNotesLeftOutHint = "Single notes are left out.";
 constexpr auto kDraggedSingleNotesHint = "Single notes can't be added to a section.";
-static_assert(progression::kMaxChordNotes == 8, "The hints below name the limit.");
-constexpr auto kChordsWithTooManyNotesLeftOutHint = "Chords with more than 8 notes are left out.";
-constexpr auto kDraggedChordsWithTooManyNotesHint = "Chords with more than 8 notes can't be added to a section.";
 constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. Ctrl+click to add or remove one.";
 constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
 constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
@@ -315,7 +312,8 @@ class RecordPanel::ChipList final : public Component
             {
                 grabbedChipIndex = dragged.size();
             }
-            dragged.push_back({.chord = chords_[chordIndex].chord, .text = chords_[chordIndex].text});
+            dragged.push_back(
+                {.chord = panel_.callbacks_.chordForSection(chordIndex), .text = chords_[chordIndex].text});
             faces.push_back(faceOf(chordIndex));
         }
         startChipDrag(*this, std::move(dragged), faces, grabbedChipIndex, chipAreas_[pressedChord], mouseDownPosition);
@@ -324,28 +322,21 @@ class RecordPanel::ChipList final : public Component
     [[nodiscard]] std::vector<std::size_t> draggableAmong(const std::vector<std::size_t>& chords) const
     {
         return chords |
-               std::views::filter([this](const std::size_t chordIndex)
-                                  { return canBeAddedToSection(chords_[chordIndex]); }) |
+               std::views::filter([this](const std::size_t chordIndex) { return !isSingleNote(chords_[chordIndex]); }) |
                std::ranges::to<std::vector>();
     }
 
     [[nodiscard]] Hint dragHint(const std::vector<std::size_t>& draggable,
                                 const std::vector<std::size_t>& chordsToDrag) const
     {
-        const auto chordAt = [this](const std::size_t chordIndex) -> const RecordedChord&
-        { return chords_[chordIndex]; };
         juce::StringArray sentences;
         if (!draggable.empty())
         {
             sentences.add(draggable.size() == 1 ? kDraggedChordHint : kDraggedChordsHint);
         }
-        if (std::ranges::any_of(chordsToDrag, isSingleNote, chordAt))
+        if (draggable.size() < chordsToDrag.size())
         {
             sentences.add(draggable.empty() ? kDraggedSingleNotesHint : kSingleNotesLeftOutHint);
-        }
-        if (std::ranges::any_of(chordsToDrag, hasTooManyNotes, chordAt))
-        {
-            sentences.add(draggable.empty() ? kDraggedChordsWithTooManyNotesHint : kChordsWithTooManyNotesLeftOutHint);
         }
         return {.label = dragLabel(draggable, chordsToDrag), .text = sentences.joinIntoString(" ")};
     }
@@ -447,7 +438,7 @@ class RecordPanel::ChipList final : public Component
         }
         else
         {
-            const auto* const text = canBeAddedToSection(chords_[*hovered_]) ? kChordHint : kNotDraggableHint;
+            const auto* const text = isSingleNote(chords_[*hovered_]) ? kNotDraggableHint : kChordHint;
             const auto* const menuHint = deleteEnabled_ ? kMenuHint : kMenuHintWhileRecording;
             setHint(*this, {.label = names_[*hovered_], .text = juce::String(text) + " " + menuHint});
         }

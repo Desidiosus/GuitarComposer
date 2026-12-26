@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/RecordedChords.h"
 
+#include "GuitarTestData.h"
+#include "MidiPitches.h"
 #include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -14,8 +16,8 @@
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
+using namespace testdata;
 using analysis::NoteEvent;
-using testdata::shippedCatalogue;
 
 namespace
 {
@@ -43,6 +45,13 @@ std::vector<std::string> chordLabelsOf(const std::vector<NoteEvent>& notes)
         labels.push_back(recorded.text.label);
     }
     return labels;
+}
+
+RecordedChord onlyChordOf(const std::vector<std::int32_t>& notes)
+{
+    const auto chords = recordedChords(playedNotes({notes}), {}, std::nullopt, shippedCatalogue(), {});
+    REQUIRE(chords.size() == 1);
+    return chords.front();
 }
 
 } // namespace
@@ -89,20 +98,21 @@ TEST_CASE("a note and its octave are single notes but a fifth is a chord", "[rec
     CHECK_FALSE(isSingleNote(chords[3]));
 }
 
-TEST_CASE("a recorded chord goes into a section unless it is one note or too many", "[recorded-chords]")
+TEST_CASE("a recorded chord one hand can play goes into a section as played", "[recorded-chords]")
 {
-    const std::vector<std::int32_t> mostNotes{36, 40, 43, 48, 52, 55, 60, 64};
-    REQUIRE(mostNotes.size() == progression::kMaxChordNotes);
-    auto tooManyNotes = mostNotes;
-    tooManyNotes.push_back(67);
-    const auto chords = recordedChords(playedNotes({{64}, {52, 59}, mostNotes, tooManyNotes}), {}, std::nullopt,
-                                       shippedCatalogue(), {});
+    const auto chord = chordForSection(onlyChordOf({kC4, kE4, kG4}), shippedCatalogue(), shippedSetup());
 
-    REQUIRE(chords.size() == 4);
-    CHECK_FALSE(canBeAddedToSection(chords[0]));
-    CHECK(canBeAddedToSection(chords[1]));
-    CHECK(canBeAddedToSection(chords[2]));
-    CHECK_FALSE(canBeAddedToSection(chords[3]));
+    CHECK(chord.midiNotes == std::vector{kC4, kE4, kG4});
+    CHECK(shapeTextOf(chord) == "xxx553");
+}
+
+TEST_CASE("a recorded chord one hand can't play goes into a section as a full shape", "[recorded-chords]")
+{
+    const std::vector nineNotes{kC2, kE2, kG2, kC3, kE3, kG3, kC4, kE4, kG4};
+
+    CHECK(shapeTextOf(chordForSection(onlyChordOf({kC5, kE5, kG5}), shippedCatalogue(), shippedSetup())) ==
+          "8-10-10-9-8-8");
+    CHECK(shapeTextOf(chordForSection(onlyChordOf(nineNotes), shippedCatalogue(), shippedSetup())) == "x32010");
 }
 
 TEST_CASE("deleting recorded chords removes only their notes", "[recorded-chords]")

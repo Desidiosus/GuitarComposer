@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/analysis/NoteEvent.h"
+#include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/progression/Chord.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
@@ -26,8 +27,9 @@ struct RecordedChord
 };
 
 bool isSingleNote(const RecordedChord& chord);
-bool hasTooManyNotes(const RecordedChord& chord);
-bool canBeAddedToSection(const RecordedChord& chord);
+
+progression::Chord chordForSection(const RecordedChord& recordedChord, const theory::Catalogue& catalogue,
+                                   const guitar::VoicingSetup& setup);
 
 std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> notes, const theory::Meter& songMeter,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,

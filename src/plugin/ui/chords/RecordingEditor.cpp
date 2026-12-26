@@ -66,6 +66,8 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
             .onPlay = [this](const std::size_t chordIndex) { play(chordIndex); },
             .onSelect = callbacks_.onSelect,
             .onHoveredChordChange = callbacks_.onHoveredChordChange,
+            .chordForSection = [this](const std::size_t chordIndex)
+            { return chordForSection(chords_[chordIndex], embeddedCatalogue(), processor_.guitarSetup()); },
             .onDelete =
                 [this](const std::vector<std::size_t>& chordIndices)
             {

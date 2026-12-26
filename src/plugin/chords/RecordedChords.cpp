@@ -53,14 +53,10 @@ bool isSingleNote(const RecordedChord& chord)
     return theory::PitchClassSet::of(chord.chord.midiNotes).size() == 1;
 }
 
-bool hasTooManyNotes(const RecordedChord& chord)
+progression::Chord chordForSection(const RecordedChord& recordedChord, const theory::Catalogue& catalogue,
+                                   const guitar::VoicingSetup& setup)
 {
-    return chord.chord.midiNotes.size() > progression::kMaxChordNotes;
-}
-
-bool canBeAddedToSection(const RecordedChord& chord)
-{
-    return !isSingleNote(chord) && !hasTooManyNotes(chord);
+    return progression::chordFromPlayed(*recordedChord.chord.name, recordedChord.chord.midiNotes, catalogue, setup);
 }
 
 std::vector<RecordedChord> recordedChords(const std::span<const analysis::NoteEvent> notes,
