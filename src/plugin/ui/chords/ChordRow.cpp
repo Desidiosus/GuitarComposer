@@ -44,7 +44,6 @@ constexpr float kPlayheadHeadWidth = 10.0f;
 constexpr float kPlayheadHeadHeight = 7.0f;
 constexpr float kInsertButtonMinScale = 1.1f;
 constexpr std::int32_t kAutoScrollEdge = 30;
-constexpr std::int32_t kAutoScrollSpeed = 12;
 
 float leftInside(const juce::Component& component, const float centreX, const float width)
 {
@@ -780,12 +779,7 @@ void ChordRow::updateDrop(const float x, const bool copying)
 
 void ChordRow::autoScrollAt(const juce::Point<float> position) const
 {
-    if (auto* viewport = findParentComponentOfClass<juce::Viewport>())
-    {
-        const auto inViewport = viewport->getLocalPoint(this, position).toInt();
-        viewport->autoScroll(inViewport.x, inViewport.y, scaledToFont(*this, kAutoScrollEdge),
-                             scaledToFont(*this, kAutoScrollSpeed));
-    }
+    autoScrollParentViewport(*this, position, scaledToFont(*this, kAutoScrollEdge));
 }
 
 void ChordRow::cancelDrag()

@@ -312,6 +312,17 @@ void setScrollAreaBounds(juce::Viewport& viewport, const juce::Rectangle<std::in
     setScrollAreaBounds(viewport, viewport, content);
 }
 
+void autoScrollParentViewport(const juce::Component& content, const juce::Point<float> position,
+                              const std::int32_t edgeSize)
+{
+    if (auto* viewport = content.findParentComponentOfClass<juce::Viewport>())
+    {
+        const auto positionInViewport = viewport->getLocalPoint(&content, position).toInt();
+        viewport->autoScroll(positionInViewport.x, positionInViewport.y, edgeSize,
+                             scaledToFont(content, Metrics::kAutoScrollSpeed));
+    }
+}
+
 void fillPanel(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<float> area)
 {
     g.setColour(paletteOf(component).panel);

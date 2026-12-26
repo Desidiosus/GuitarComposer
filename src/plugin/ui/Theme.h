@@ -76,6 +76,8 @@ void paintPopupBox(juce::Graphics& g, const Palette& palette, juce::Rectangle<fl
 void fillPanel(juce::Graphics& g, const juce::Component& component, juce::Rectangle<float> area);
 void setScrollAreaBounds(juce::Component& scrolled, juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
 void setScrollAreaBounds(juce::Viewport& viewport, juce::Rectangle<std::int32_t> content);
+/// Scrolls when \p position is within \p edgeSize of the viewport's edge, or outside the viewport.
+void autoScrollParentViewport(const juce::Component& content, juce::Point<float> position, std::int32_t edgeSize);
 
 std::int32_t scaledToFont(const juce::Component& component, std::int32_t width);
 float scaledLength(const juce::Component& component, std::int32_t pixels);

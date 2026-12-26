@@ -53,6 +53,7 @@ struct Metrics
     static constexpr std::int32_t kScrollBarThickness = 8;
     static constexpr std::int32_t kScrollThumbThickness = 6;
     static constexpr std::int32_t kAutoScrollMilliseconds = 40;
+    static constexpr std::int32_t kAutoScrollSpeed = 12;
     static constexpr std::int32_t kWideMenuWidth = 150;
     static constexpr std::int32_t kMenuInset = 5;
     static constexpr std::int32_t kMenuMinWidth = 150;
