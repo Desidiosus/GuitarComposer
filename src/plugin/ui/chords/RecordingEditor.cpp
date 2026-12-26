@@ -121,7 +121,7 @@ void RecordingEditor::play(const std::size_t chordIndex) const
 {
     if (chordIndex < chords_.size())
     {
-        processor_.audition(MidiClip{.name = {}, .chords = {chordToPlayAt(chordIndex).midiNotes}});
+        processor_.playback().audition(MidiClip{.name = {}, .chords = {chordToPlayAt(chordIndex).midiNotes}});
     }
 }
 

@@ -56,9 +56,9 @@ LabView::LabView(GuitarComposerProcessor& owner)
                         juce::String(juce::PluginHostType().getHostDescription()),
                     juce::dontSendNotification);
 
-    previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
+    previewToggle_.setToggleState(processor_.playbackSettings().previewSound, juce::dontSendNotification);
     previewToggle_.onClick = [this] { processor_.setPreviewSoundEnabled(previewToggle_.getToggleState()); };
-    panicButton_.onClick = [this] { processor_.panic(); };
+    panicButton_.onClick = [this] { processor_.playback().panic(); };
 
     hostNotice_.setText("Your DAW hasn't started this plugin yet. Press play and stop once to wake it up.",
                         juce::dontSendNotification);
@@ -127,7 +127,7 @@ void LabView::auditionRequested(const MidiClip& clip)
 {
     pendingAudition_ = PendingAudition{.processCallsAtRequest = processor_.processCallCount(),
                                        .requestedAtMs = juce::Time::getMillisecondCounter()};
-    processor_.audition(clip);
+    processor_.playback().audition(clip);
     startTimerHz(kAuditionChecksPerSecond);
 }
 
@@ -165,7 +165,7 @@ void LabView::changeListenerCallback(juce::ChangeBroadcaster*)
 void LabView::showLatestSettings()
 {
     auto latest = currentAnalysisSettings();
-    previewToggle_.setToggleState(processor_.previewSoundEnabled(), juce::dontSendNotification);
+    previewToggle_.setToggleState(processor_.playbackSettings().previewSound, juce::dontSendNotification);
     labInstrumentBar_.setProfile(latest.setup.profile);
     refreshTabsIfChanged(std::move(latest));
     tabs_.repaint();

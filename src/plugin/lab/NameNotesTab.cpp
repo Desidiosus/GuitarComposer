@@ -128,7 +128,7 @@ void NameNotesTab::refresh()
 
 void NameNotesTab::timerCallback()
 {
-    const auto held = context_.processor.heldInputNotes();
+    const auto held = context_.processor.playback().heldInputNotes();
     if (held == heldInput_)
     {
         return;

@@ -81,7 +81,7 @@ ResultActions::ResultActions(LabContext& labContext, std::function<std::optional
             context_.audition(*clip);
         }
     };
-    stopButton_.onClick = [this] { context_.processor.stopAudition(); };
+    stopButton_.onClick = [this] { context_.processor.playback().stopAudition(); };
     exportButton_.onClick = [this] { exportMidi(); };
 
     for (auto* component :
@@ -93,7 +93,7 @@ ResultActions::ResultActions(LabContext& labContext, std::function<std::optional
 
 double ResultActions::currentBpm() const
 {
-    return context_.processor.playbackTempo();
+    return context_.processor.playback().tempo();
 }
 
 void ResultActions::exportMidi()

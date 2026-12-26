@@ -2,7 +2,6 @@
 #pragma once
 
 #include "engine/theory/time/Meter.h"
-#include "plugin/audio/SectionTransport.h"
 
 #include <optional>
 #include <string>
@@ -21,8 +20,5 @@ std::optional<double> parseTempo(std::string_view text);
 std::string tempoText(double bpm);
 std::optional<theory::TimeSignature> parseTimeSignature(std::string_view text);
 std::string signatureText(const theory::TimeSignature& signature);
-
-/// With \p followHost off, the DAW's play state and position are dropped.
-HostTransport followedTransport(const HostTransport& daw, bool followHost, double internalBpm);
 
 } // namespace guitarcomposer::plugin

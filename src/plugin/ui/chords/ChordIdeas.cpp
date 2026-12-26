@@ -139,7 +139,7 @@ MidiClip ChordIdeas::clipOf(const std::span<const ScaleChip> chips) const
 
 void ChordIdeas::playChip(const ScaleChip& chip) const
 {
-    processor_.audition(clipOf(std::span(&chip, 1)));
+    processor_.playback().audition(clipOf(std::span(&chip, 1)));
 }
 
 void ChordIdeas::playScaleRun(const std::span<const ScaleChip> chips)

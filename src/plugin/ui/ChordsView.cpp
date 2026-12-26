@@ -184,7 +184,7 @@ ChordsView::ChordsView(GuitarComposerProcessor& processor)
                  {.onTuningChange = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
                   .onCapoChange = [this](const std::int32_t capo) { processor_.setCapo(capo); },
                   .onNoteClick = [this](const FretClick& click)
-                  { processor_.audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
+                  { processor_.playback().audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .onNoteEdit = [this](const FretClick& click) { editNotesAt(click); }}),
       chordIdeas_(processor, chordIdeasCallbacks()),
       editor_(
@@ -349,13 +349,13 @@ SectionTabs::Callbacks ChordsView::tabCallbacks()
 SectionDragButton::Callbacks ChordsView::sectionDragCallbacks() const
 {
     return {.clip = [this] { return sectionClip(currentSectionIn(*state_->session), state_->songMeter); },
-            .bpm = [this] { return processor_.playbackTempo(); }};
+            .bpm = [this] { return processor_.playback().tempo(); }};
 }
 
 PlaybackButtons::Callbacks ChordsView::playbackCallbacks() const
 {
-    return {.onPlay = [this] { processor_.playSection(); },
-            .onStop = [this] { processor_.stopSection(); },
+    return {.onPlay = [this] { processor_.playback().playSection(); },
+            .onStop = [this] { processor_.playback().stopSection(); },
             .onLoopChange = [this](const bool loop) { processor_.setLoopSection(loop); }};
 }
 
@@ -442,10 +442,10 @@ void ChordsView::openPanel(const WorkAreaPanel panel)
 
 void ChordsView::showPlayback()
 {
-    editor_.setPlaybackState(processor_.sectionPlaying(), processor_.loopSection());
+    editor_.setPlaybackState(processor_.playback().sectionPlaying(), processor_.playbackSettings().loopSection);
     scaleChoices_.checkAuditionEnded();
     chordIdeas_.checkAuditionEnded();
-    const auto beat = processor_.sectionPlayingBeat();
+    const auto beat = processor_.playback().sectionPlayingBeat();
     if (!beat || !state_)
     {
         editor_.setPlayhead(std::nullopt);
@@ -675,7 +675,7 @@ void ChordsView::audition(const std::size_t slot) const
     const auto session = processor_.session();
     if (const auto& slots = currentSectionIn(*session).slots; slot < slots.size() && slots[slot].chord)
     {
-        processor_.audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
+        processor_.playback().audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
     }
 }
 

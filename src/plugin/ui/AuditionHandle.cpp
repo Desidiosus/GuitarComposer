@@ -13,18 +13,18 @@ AuditionHandle::AuditionHandle(GuitarComposerProcessor& processor, std::function
 
 void AuditionHandle::play(const MidiClip& clip)
 {
-    id_ = processor_.audition(clip);
+    id_ = processor_.playback().audition(clip);
 }
 
 void AuditionHandle::stop()
 {
-    processor_.stopAudition();
+    processor_.playback().stopAudition();
     end();
 }
 
 void AuditionHandle::checkEnded()
 {
-    if (id_ && !processor_.auditionPlaying(*id_))
+    if (id_ && !processor_.playback().auditionPlaying(*id_))
     {
         end();
     }

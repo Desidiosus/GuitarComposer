@@ -6,6 +6,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         audio/HostMeterTest.cpp
         audio/InternalTransportTest.cpp
         audio/NoteMergeTest.cpp
+        audio/PlaybackTest.cpp
         audio/SectionPlayerTest.cpp
         audio/SectionTimelineTest.cpp
         audio/SectionTransportTest.cpp
@@ -55,6 +56,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/HostMeter.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/InternalTransport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/NoteMerge.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/audio/Playback.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionPlayer.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionTimeline.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/SectionTransport.cpp

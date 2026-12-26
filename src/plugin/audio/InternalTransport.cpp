@@ -93,13 +93,4 @@ std::string signatureText(const theory::TimeSignature& signature)
     return std::format("{}/{}", signature.numerator, signature.denominator);
 }
 
-HostTransport followedTransport(const HostTransport& daw, const bool followHost, const double internalBpm)
-{
-    if (followHost)
-    {
-        return daw;
-    }
-    return {.bpm = internalBpm};
-}
-
 } // namespace guitarcomposer::plugin

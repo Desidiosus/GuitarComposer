@@ -3,26 +3,16 @@
 
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
-#include "engine/theory/Constants.h"
-#include "plugin/audio/AuditionPlayer.h"
-#include "plugin/audio/HostMeter.h"
-#include "plugin/audio/NoteMerge.h"
-#include "plugin/audio/PreviewSynth.h"
-#include "plugin/audio/SectionPlayer.h"
+#include "plugin/audio/Playback.h"
+#include "plugin/audio/PlaybackSettings.h"
 #include "plugin/audio/SectionTimeline.h"
-#include "plugin/audio/SectionTransport.h"
-#include "plugin/audio/Tempo.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/chords/ScaleRanking.h"
-#include "plugin/midi/HeldNotes.h"
-#include "plugin/midi/MidiClip.h"
-#include "plugin/midi/MidiRecorder.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 #include "plugin/state/Project.h"
 
-#include <array>
 #include <atomic>
 #include <clap-juce-extensions/clap-juce-extensions.h>
 #include <cstdint>
@@ -68,21 +58,15 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void getStateInformation(juce::MemoryBlock& destination) override;
     void setStateInformation(const void* data, std::int32_t size) override;
 
-    AuditionId audition(const MidiClip& clip);
-    void stopAudition();
-    bool auditionPlaying(AuditionId id) const { return auditionPlayer_.playing(id); }
-    void panic();
-
+    /// Settings and recordings are saved with the project, so change those through the processor.
+    Playback& playback() { return playback_; }
     std::uint32_t processCallCount() const { return processCalls_.load(); }
-    double playbackTempo() const;
-    theory::TimeSignature songSignature() const;
-    theory::Meter songMeter() const { return {.changes = {songSignature()}}; }
-    std::array<bool, theory::kMidiNoteCount> heldInputNotes() const { return heldNotes_.snapshot(); }
+    theory::Meter songMeter() const { return {.changes = {playback_.timeSignature()}}; }
 
     void startRecording();
     /// Adds the current take to the recording as one undo step.
     void stopRecording();
-    bool isRecording() const { return recorder_.isRecording(); }
+    bool isRecording() const { return playback_.isRecording(); }
     std::vector<analysis::NoteEvent> recordedNotesWithCurrentTake() const;
 
 #if GUITARCOMPOSER_LAB
@@ -91,8 +75,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 #endif
 
     juce::String formatName() const;
-    bool previewSoundEnabled() const { return previewSound_.load(); }
-    void setPreviewSoundEnabled(bool enabled);
 
     /// Saved with the project, so the current section survives closing the window. Switching tabs is not an undo step.
     session::SectionId currentSectionId() const;
@@ -105,15 +87,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     ScaleRankingSource scaleRankingSource() const;
     void setScaleRankingSections(const std::vector<session::SectionId>& sections);
     void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
-    void playSection() { sectionPlayer_.requestPlay(); }
-    void stopSection() { sectionPlayer_.requestStop(); }
-    bool sectionPlaying() const { return sectionPlayer_.playing(); }
-    std::optional<double> sectionPlayingBeat() const { return sectionPlayer_.playingBeat(); }
-    /// Saved with the project. Switching the loop is not an undo step.
-    bool loopSection() const { return loopSection_.load(); }
+    /// Changing a playback setting is not an undo step.
+    PlaybackSettings playbackSettings() const;
+    void setPreviewSoundEnabled(bool enabled);
     void setLoopSection(bool loop);
-    /// Saved with the project. Switching Follow host is not an undo step.
-    bool followHost() const { return followHost_.load(); }
     void setFollowHost(bool follow);
     void setInternalTempo(double bpm);
     void setInternalSignature(const theory::TimeSignature& signature);
@@ -153,44 +130,22 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void notifyListeners();
     void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
     void changeProject(const std::function<bool(Project&)>& change);
-    void collectGarbage();
     void collectPlayedNotes();
     void checkSongMeter();
-    HostTransport readHostPosition();
-    HostTransport readDawPosition();
-    [[nodiscard]] double dawTempo() const;
+    void changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change);
     void publishCurrentSection();
-    void renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
     juce::AudioProcessorEditor* createEditor() override;
 
-    AuditionPlayer auditionPlayer_;
-    SectionPlayer sectionPlayer_;
-    NoteMerge noteMerge_;
-    juce::MidiBuffer inputMidi_;
-    juce::MidiBuffer sectionMidi_;
-    juce::MidiBuffer auditionMidi_;
-    PreviewSynth synth_;
-
+    Playback playback_;
     std::atomic<std::uint32_t> processCalls_{0};
-    std::atomic<double> currentBpm_{0.0};
-    std::atomic<RawSignature> hostSignature_{};
-    static_assert(std::atomic<RawSignature>::is_always_lock_free);
-    std::atomic<bool> panicRequested_{false};
-    std::atomic<bool> previewSound_;
-    std::atomic<bool> loopSection_;
-    std::atomic<bool> followHost_;
-    std::atomic<double> internalBpm_;
-    std::atomic<RawSignature> internalSignature_;
     std::atomic<std::uint64_t> changes_{0};
     theory::TimeSignature reportedSignature_{};
-    bool previewWasOn_{};
-    HeldNotes heldNotes_;
-    MidiRecorder recorder_;
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     Project project_;
+    PlaybackSettings playbackSettings_;
     ScaleChordType scaleChordType_{};
     ScaleRankingSource scaleRankingSource_;
     std::optional<SectionTimeline> publishedTimeline_;
@@ -201,7 +156,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     // Runs whether or not the editor is open, because the host's meter changes what plays.
     juce::TimedCallback housekeepingTimer_{[this]
                                            {
-                                               collectGarbage();
+                                               playback_.collectGarbage();
                                                collectPlayedNotes();
                                                checkSongMeter();
                                            }};

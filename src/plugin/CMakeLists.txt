@@ -72,6 +72,7 @@ target_sources(GuitarComposer PRIVATE
     audio/HostMeter.cpp
     audio/InternalTransport.cpp
     audio/NoteMerge.cpp
+    audio/Playback.cpp
     audio/SectionPlayer.cpp
     audio/SectionTimeline.cpp
     audio/SectionTransport.cpp

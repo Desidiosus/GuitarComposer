@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/InternalTransport.h"
 
-#include "plugin/audio/SectionTransport.h"
-
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include <cstdint>
 #include <optional>
 
 using namespace guitarcomposer;
@@ -16,30 +13,7 @@ namespace
 {
 
 constexpr double kTolerance = 1e-9;
-constexpr double kDawBpm = 120.0;
-constexpr double kInternalBpm = 90.0;
-constexpr double kSlowInternalBpm = 60.0;
-constexpr double kOneSecond = 1.0;
-constexpr double kHalfBeatSeconds = 0.25;
-constexpr double kLength = 16.0;
-constexpr double kDawPpq = 8.0;
-constexpr std::int32_t kBlocks = 8;
 constexpr theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
-
-HostTransport playingDawAt(const double ppq)
-{
-    return {.playing = true, .ppq = ppq, .barStartPpq = ppq, .loopStartPpq = 0.0, .bpm = kDawBpm};
-}
-
-TransportStep advance(SectionTransport& transport, const HostTransport& host, const TransportCommands commands = {})
-{
-    return transport.advance(host, commands, kHalfBeatSeconds, kLength, false);
-}
-
-TransportStep advanceOneSecond(SectionTransport& transport, const HostTransport& host, const TransportCommands commands)
-{
-    return transport.advance(host, commands, kOneSecond, kLength, false);
-}
 
 void checkTempo(const std::optional<double> parsed, const double expected)
 {
@@ -117,49 +91,4 @@ TEST_CASE("a time signature the meter can't use is rejected", "[internal-transpo
 TEST_CASE("signature text is top over bottom", "[internal-transport]")
 {
     CHECK(signatureText({.numerator = 6, .denominator = 8}) == "6/8");
-}
-
-TEST_CASE("with Follow host on the section plays at the DAW's tempo", "[internal-transport]")
-{
-    SectionTransport transport;
-
-    const auto step = advanceOneSecond(transport, followedTransport(playingDawAt(kDawPpq), true, kSlowInternalBpm), {});
-
-    REQUIRE(step.range);
-    CHECK_THAT(step.range->fromBeats, WithinAbs(0.0, kTolerance));
-    CHECK_THAT(step.range->toBeats, WithinAbs(kDawBpm / kSecondsPerMinute, kTolerance));
-}
-
-TEST_CASE("with Follow host off a playing DAW never starts the section", "[internal-transport]")
-{
-    SectionTransport transport;
-    for (std::int32_t block = 0; block < kBlocks; ++block)
-    {
-        const double ppq = static_cast<double>(block) * kHalfBeatSeconds * kDawBpm / kSecondsPerMinute;
-        CHECK_FALSE(advance(transport, followedTransport(playingDawAt(ppq), false, kDefaultInternalBpm)).range);
-    }
-}
-
-TEST_CASE("turning Follow host off while the DAW plays stops the section", "[internal-transport]")
-{
-    SectionTransport transport;
-    REQUIRE(advance(transport, followedTransport(playingDawAt(0.0), true, kInternalBpm)).range);
-
-    const auto step = advance(transport, followedTransport(playingDawAt(0.5), false, kInternalBpm));
-
-    CHECK(step.releaseAll);
-    CHECK_FALSE(step.range);
-    CHECK_FALSE(transport.sounding(kLength, false));
-}
-
-TEST_CASE("play with Follow host off runs at the internal tempo", "[internal-transport]")
-{
-    SectionTransport transport;
-
-    const auto step =
-        advanceOneSecond(transport, followedTransport(playingDawAt(kDawPpq), false, kSlowInternalBpm), {.play = true});
-
-    REQUIRE(step.range);
-    CHECK_THAT(step.range->fromBeats, WithinAbs(0.0, kTolerance));
-    CHECK_THAT(step.range->toBeats, WithinAbs(kSlowInternalBpm / kSecondsPerMinute, kTolerance));
 }

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PluginProcessor.h"
 
-#include "engine/math/FloatCompare.h"
 #include "engine/session/Recording.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/audio/InternalTransport.h"
-#include "plugin/midi/MidiClip.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 #include "plugin/ui/MainEditor.h"
@@ -27,13 +25,6 @@ namespace
 {
 
 constexpr std::int32_t kHousekeepingIntervalMs = 100;
-// Space for a dense block of notes from one source without the audio thread growing its buffer.
-constexpr std::int32_t kMidiBufferBytes = 4096;
-
-std::optional<double> toStd(const juce::Optional<double>& value)
-{
-    return value ? std::optional{*value} : std::nullopt;
-}
 
 } // namespace
 
@@ -55,14 +46,7 @@ GuitarComposerProcessor::~GuitarComposerProcessor()
 
 void GuitarComposerProcessor::prepareToPlay(const double sampleRate, std::int32_t)
 {
-    auditionPlayer_.prepare(sampleRate);
-    sectionPlayer_.prepare(sampleRate);
-    synth_.prepare(sampleRate);
-    recorder_.prepare(sampleRate);
-    for (auto* buffer : {&inputMidi_, &sectionMidi_, &auditionMidi_})
-    {
-        buffer->ensureSize(kMidiBufferBytes);
-    }
+    playback_.prepare(sampleRate);
 }
 
 bool GuitarComposerProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -73,141 +57,22 @@ bool GuitarComposerProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
 
 void GuitarComposerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
-    juce::ScopedNoDenormals noDenormals;
-    buffer.clear();
     processCalls_.fetch_add(1, std::memory_order_relaxed);
-
-    const auto transport = readHostPosition();
-    heldNotes_.track(midi);
-    recorder_.process(midi, buffer.getNumSamples(), transport.bpm);
-    inputMidi_.clear();
-    inputMidi_.swapWith(midi);
-    sectionMidi_.clear();
-    auditionMidi_.clear();
-
-    if (panicRequested_.exchange(false))
-    {
-        auditionPlayer_.requestStop();
-        sectionPlayer_.requestStop();
-        heldNotes_.releaseAll();
-        recorder_.endHeldNotes();
-        noteMerge_.panic(midi);
-        synth_.allNotesOff();
-    }
-
-    sectionPlayer_.process(sectionMidi_, buffer.getNumSamples(), transport, loopSection_.load());
-    auditionPlayer_.process(auditionMidi_, buffer.getNumSamples(), transport.bpm);
-    noteMerge_.merge(inputMidi_, sectionMidi_, auditionMidi_, midi);
-
-    renderPreview(buffer, midi);
-}
-
-HostTransport GuitarComposerProcessor::readHostPosition()
-{
-    return followedTransport(readDawPosition(), followHost_.load(), internalBpm_.load());
-}
-
-HostTransport GuitarComposerProcessor::readDawPosition()
-{
-    const auto* head = getPlayHead();
-    if (head == nullptr)
-    {
-        return {.bpm = dawTempo()};
-    }
-    const auto position = head->getPosition();
-    if (!position)
-    {
-        return {.bpm = dawTempo()};
-    }
-    if (const auto bpm = position->getBpm())
-    {
-        currentBpm_.store(*bpm);
-    }
-    if (const auto signature = position->getTimeSignature())
-    {
-        hostSignature_.store({.numerator = signature->numerator, .denominator = signature->denominator});
-    }
-
-    std::optional<double> loopStartPpq;
-    if (position->getIsLooping())
-    {
-        if (const auto loop = position->getLoopPoints())
-        {
-            loopStartPpq = loop->ppqStart;
-        }
-    }
-    return {.playing = position->getIsPlaying(),
-            .ppq = toStd(position->getPpqPosition()),
-            .barStartPpq = toStd(position->getPpqPositionOfLastBarStart()),
-            .loopStartPpq = loopStartPpq,
-            .bpm = dawTempo(),
-            .signature = signatureOf(hostSignature_.load())};
-}
-
-double GuitarComposerProcessor::dawTempo() const
-{
-    return playbackBpm(currentBpm_.load());
-}
-
-double GuitarComposerProcessor::playbackTempo() const
-{
-    return followHost_.load() ? dawTempo() : internalBpm_.load();
-}
-
-theory::TimeSignature GuitarComposerProcessor::songSignature() const
-{
-    return signatureOf(followHost_.load() ? hostSignature_.load() : internalSignature_.load());
-}
-
-void GuitarComposerProcessor::renderPreview(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi)
-{
-    const bool previewNow = previewSound_.load();
-    if (previewNow != previewWasOn_)
-    {
-        synth_.allNotesOff();
-        previewWasOn_ = previewNow;
-    }
-    if (!previewNow)
-    {
-        return;
-    }
-
-    synth_.render(buffer, midi);
-}
-
-AuditionId GuitarComposerProcessor::audition(const MidiClip& clip)
-{
-    return auditionPlayer_.publish(makeAuditionSnapshot(clip));
-}
-
-void GuitarComposerProcessor::stopAudition()
-{
-    auditionPlayer_.requestStop();
-}
-
-void GuitarComposerProcessor::panic()
-{
-    panicRequested_.store(true);
-}
-
-void GuitarComposerProcessor::collectGarbage()
-{
-    auditionPlayer_.collectGarbage();
-    sectionPlayer_.collectGarbage();
+    playback_.processBlock(buffer, midi, getPlayHead());
 }
 
 void GuitarComposerProcessor::startRecording()
 {
     {
         const juce::ScopedLock lock(stateLock_);
-        recorder_.start();
+        playback_.startRecording();
     }
     notifyListeners();
 }
 
 void GuitarComposerProcessor::stopRecording()
 {
-    changeProject([this](Project& project) { return project.addTake(recorder_.stop(), songMeter()); });
+    changeProject([this](Project& project) { return project.addTake(playback_.stopRecording(), songMeter()); });
     notifyListeners();
 }
 
@@ -220,7 +85,7 @@ void GuitarComposerProcessor::collectPlayedNotes()
     bool changed = false;
     {
         const juce::ScopedLock lock(stateLock_);
-        changed = recorder_.collectPlayedNotes();
+        changed = playback_.collectPlayedNotes();
     }
     if (changed)
     {
@@ -234,13 +99,13 @@ std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurre
 {
     const juce::ScopedLock lock(stateLock_);
     auto notes = project_.session().recordedNotes;
-    session::appendTake(notes, recorder_.currentTake(), songMeter());
+    session::appendTake(notes, playback_.currentTake(), songMeter());
     return notes;
 }
 
 void GuitarComposerProcessor::checkSongMeter()
 {
-    if (const auto signature = songSignature(); signature != reportedSignature_)
+    if (const auto signature = playback_.timeSignature(); signature != reportedSignature_)
     {
         reportedSignature_ = signature;
         publishCurrentSection();
@@ -399,45 +264,54 @@ void GuitarComposerProcessor::setCurrentSection(const session::SectionId id)
     publishCurrentSection();
 }
 
+PlaybackSettings GuitarComposerProcessor::playbackSettings() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return playbackSettings_;
+}
+
+void GuitarComposerProcessor::changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change)
+{
+    changeSaved(
+        [&]
+        {
+            const auto previousSettings = playbackSettings_;
+            change(playbackSettings_);
+            playback_.setSettings(playbackSettings_);
+            return playbackSettings_ != previousSettings;
+        });
+    checkSongMeter();
+}
+
+void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
+{
+    changePlaybackSettings([enabled](PlaybackSettings& settings) { settings.previewSound = enabled; });
+    notifyListeners();
+}
+
 void GuitarComposerProcessor::setLoopSection(const bool loop)
 {
-    if (loopSection_.exchange(loop) != loop)
-    {
-        markProjectChanged();
-    }
+    changePlaybackSettings([loop](PlaybackSettings& settings) { settings.loopSection = loop; });
 }
 
 void GuitarComposerProcessor::setFollowHost(const bool follow)
 {
-    if (followHost_.exchange(follow) != follow)
-    {
-        markProjectChanged();
-        checkSongMeter();
-    }
+    changePlaybackSettings([follow](PlaybackSettings& settings) { settings.followHost = follow; });
 }
 
 void GuitarComposerProcessor::setInternalTempo(const double bpm)
 {
-    if (!isInternalTempo(bpm))
+    if (isInternalTempo(bpm))
     {
-        return;
-    }
-    if (const double before = internalBpm_.exchange(bpm); !math::almostEqual(before, bpm))
-    {
-        markProjectChanged();
+        changePlaybackSettings([bpm](PlaybackSettings& settings) { settings.internalBpm = bpm; });
     }
 }
 
 void GuitarComposerProcessor::setInternalSignature(const theory::TimeSignature& signature)
 {
-    if (!theory::isValid(signature))
+    if (theory::isValid(signature))
     {
-        return;
-    }
-    if (const auto raw = rawOf(signature); internalSignature_.exchange(raw) != raw)
-    {
-        markProjectChanged();
-        checkSongMeter();
+        changePlaybackSettings([&signature](PlaybackSettings& settings) { settings.internalSignature = signature; });
     }
 }
 
@@ -450,7 +324,7 @@ void GuitarComposerProcessor::publishCurrentSection()
     {
         return;
     }
-    sectionPlayer_.publish(timeline);
+    playback_.publishSection(timeline);
     publishedTimeline_ = std::move(timeline);
 }
 
@@ -485,15 +359,6 @@ void GuitarComposerProcessor::setScaleRankingRecordedChords(std::vector<progress
 {
     const juce::ScopedLock lock(stateLock_);
     scaleRankingSource_.recordedChords = std::move(chords);
-}
-
-void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
-{
-    if (previewSound_.exchange(enabled) != enabled)
-    {
-        markProjectChanged();
-        notifyListeners();
-    }
 }
 
 void GuitarComposerProcessor::changeSaved(const std::function<bool()>& change)
@@ -538,7 +403,7 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
 
 void GuitarComposerProcessor::startNewSession()
 {
-    stopSection();
+    playback_.stopSection();
     applyState(newProjectState());
     markProjectChanged();
 }
@@ -547,17 +412,13 @@ PluginState GuitarComposerProcessor::currentState() const
 {
     const juce::ScopedLock lock(stateLock_);
     PluginState state;
-    state.playbackSettings.previewSound = previewSound_.load();
     state.instrument = instrument_;
     state.session = project_.session();
     state.session.recordedNotes = recordedNotesWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSource_.sections;
-    state.playbackSettings.loopSection = loopSection_.load();
-    state.playbackSettings.followHost = followHost_.load();
-    state.playbackSettings.internalBpm = internalBpm_.load();
-    state.playbackSettings.internalSignature = signatureOf(internalSignature_.load());
+    state.playbackSettings = playbackSettings_;
     return state;
 }
 
@@ -565,16 +426,13 @@ void GuitarComposerProcessor::applyState(PluginState state)
 {
     {
         const juce::ScopedLock lock(stateLock_);
-        recorder_.stop();
+        playback_.stopRecording();
         instrument_ = std::move(state.instrument);
         project_.reset(std::move(state.session), state.currentSectionId);
         scaleChordType_ = state.scaleChordType;
         scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
-        previewSound_.store(state.playbackSettings.previewSound);
-        loopSection_.store(state.playbackSettings.loopSection);
-        followHost_.store(state.playbackSettings.followHost);
-        internalBpm_.store(state.playbackSettings.internalBpm);
-        internalSignature_.store(rawOf(state.playbackSettings.internalSignature));
+        playbackSettings_ = state.playbackSettings;
+        playback_.setSettings(playbackSettings_);
     }
     publishCurrentSection();
     notifyListeners();

@@ -80,7 +80,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
                     .onUndo = [this] { chordsView_.undo(); },
                     .onRedo = [this] { chordsView_.redo(); },
                     .onPreviewSoundChange = [this](const bool on) { processor_.setPreviewSoundEnabled(on); },
-                    .onPanic = [this] { processor_.panic(); },
+                    .onPanic = [this] { processor_.playback().panic(); },
                     .onFollowHostChange = [this](const bool follow) { processor_.setFollowHost(follow); },
                     .onTempoChange = [this](const double bpm) { processor_.setInternalTempo(bpm); },
                     .onSignatureChange = [this](const theory::TimeSignature& signature)

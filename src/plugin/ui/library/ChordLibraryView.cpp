@@ -189,7 +189,8 @@ void ChordLibraryView::layOutGrid()
 
 void ChordLibraryView::play(const guitar::LibraryCard& card) const
 {
-    processor_.audition(MidiClip{.name = juce::String(card.name), .chords = {card.shape.midiNotes(context_.profile)}});
+    processor_.playback().audition(
+        MidiClip{.name = juce::String(card.name), .chords = {card.shape.midiNotes(context_.profile)}});
 }
 
 void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const

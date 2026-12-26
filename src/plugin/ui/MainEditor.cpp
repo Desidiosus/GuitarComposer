@@ -43,7 +43,7 @@ MainEditor::MainEditor(GuitarComposerProcessor& owner) : AudioProcessorEditor(ow
     processor_.userSettings().addListener(*this);
     processor_.addChangeListener(this);
     refreshHistory();
-    topBar_.setPreviewSoundEnabled(processor_.previewSoundEnabled());
+    topBar_.setPreviewSoundEnabled(processor_.playbackSettings().previewSound);
     refreshTransport();
     setWantsKeyboardFocus(true);
     setResizable(true, true);
@@ -65,13 +65,14 @@ MainEditor::~MainEditor()
 void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 {
     refreshHistory();
-    topBar_.setPreviewSoundEnabled(processor_.previewSoundEnabled());
+    topBar_.setPreviewSoundEnabled(processor_.playbackSettings().previewSound);
     refreshTransport();
 }
 
 void MainEditor::refreshTransport()
 {
-    topBar_.setTransport(processor_.followHost(), processor_.playbackTempo(), processor_.songSignature());
+    topBar_.setTransport(processor_.playbackSettings().followHost, processor_.playback().tempo(),
+                         processor_.playback().timeSignature());
 }
 
 void MainEditor::askToStartNewSession()
