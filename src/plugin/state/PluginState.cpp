@@ -2,6 +2,7 @@
 #include "plugin/state/PluginState.h"
 
 #include "engine/math/FloatCompare.h"
+#include "plugin/audio/InternalTransport.h"
 #include "plugin/chords/SectionSelection.h"
 #include "plugin/state/SessionState.h"
 #include "plugin/state/StateValues.h"
@@ -28,36 +29,36 @@ constexpr Names<ScaleChordType, 9> kScaleChordTypeIds{{
     {ScaleChordType::SecondInversion, "second-inversion"},
 }};
 
-void writeTransport(juce::ValueTree& tree, const PluginState& state)
+void writeTransport(juce::ValueTree& tree, const PlaybackSettings& settings)
 {
-    if (!state.followHost)
+    if (!settings.followHost)
     {
         tree.setProperty(ids::kFollowHost, false, nullptr);
     }
-    if (!math::almostEqual(state.internalBpm, kDefaultInternalBpm))
+    if (!math::almostEqual(settings.internalBpm, kDefaultInternalBpm))
     {
-        tree.setProperty(ids::kInternalTempo, juce::String(tempoText(state.internalBpm)), nullptr);
+        tree.setProperty(ids::kInternalTempo, juce::String(tempoText(settings.internalBpm)), nullptr);
     }
-    if (state.internalSignature != theory::TimeSignature{})
+    if (settings.internalSignature != theory::TimeSignature{})
     {
-        tree.setProperty(ids::kInternalTimeSignature, juce::String(signatureText(state.internalSignature)), nullptr);
+        tree.setProperty(ids::kInternalTimeSignature, juce::String(signatureText(settings.internalSignature)), nullptr);
     }
 }
 
-void restoreTransport(const juce::ValueTree& saved, PluginState& state)
+void restoreTransport(const juce::ValueTree& saved, PlaybackSettings& settings)
 {
     if (const auto& followHost = saved.getProperty(ids::kFollowHost); isBoolean(followHost))
     {
-        state.followHost = followHost;
+        settings.followHost = followHost;
     }
     if (const auto bpm = parseTempo(saved.getProperty(ids::kInternalTempo).toString().toStdString()))
     {
-        state.internalBpm = *bpm;
+        settings.internalBpm = *bpm;
     }
     if (const auto signature =
             parseTimeSignature(saved.getProperty(ids::kInternalTimeSignature).toString().toStdString()))
     {
-        state.internalSignature = *signature;
+        settings.internalSignature = *signature;
     }
 }
 
@@ -87,7 +88,7 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
 {
     juce::ValueTree tree(ids::kState,
                          {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
-                          {.name = ids::kPreviewSound, .value = state.previewSound}},
+                          {.name = ids::kPreviewSound, .value = state.playbackSettings.previewSound}},
                          {instrumentTree(state.instrument), sessionTree(state.session)});
     if (state.currentSectionId != session::SectionId{})
     {
@@ -102,11 +103,11 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
         tree.setProperty(ids::kScaleRankingSections,
                          spaceJoined(state.scaleRankingSections | std::views::transform(sectionIdText)), nullptr);
     }
-    if (state.loopSection)
+    if (state.playbackSettings.loopSection)
     {
         tree.setProperty(ids::kLoopSection, true, nullptr);
     }
-    writeTransport(tree, state);
+    writeTransport(tree, state.playbackSettings);
     return tree.createXml();
 }
 
@@ -130,7 +131,7 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     state.session = restoreSession(saved.getChildWithName(ids::session::kSession), catalogue);
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
-        state.previewSound = previewSound;
+        state.playbackSettings.previewSound = previewSound;
     }
     if (const auto current = sectionIdFrom(saved.getProperty(ids::kCurrentSection)))
     {
@@ -142,9 +143,9 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
         restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), state.session);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
-        state.loopSection = loopSection;
+        state.playbackSettings.loopSection = loopSection;
     }
-    restoreTransport(saved, state);
+    restoreTransport(saved, state.playbackSettings);
     return state;
 }
 

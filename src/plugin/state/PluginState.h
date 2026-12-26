@@ -4,8 +4,7 @@
 #include "engine/guitar/instrument/TuningCatalogue.h"
 #include "engine/session/Session.h"
 #include "engine/theory/Catalogue.h"
-#include "engine/theory/time/Meter.h"
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/PlaybackSettings.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 
@@ -38,15 +37,11 @@ inline constexpr std::int32_t kCurrentStateVersion = 4;
 struct PluginState
 {
     SongInstrument instrument;
-    bool previewSound = true;
+    PlaybackSettings playbackSettings;
     session::Session session;
     session::SectionId currentSectionId{};
     ScaleChordType scaleChordType = kDefaultScaleChordType;
     std::vector<session::SectionId> scaleRankingSections;
-    bool loopSection = false;
-    bool followHost = true;
-    double internalBpm = kDefaultInternalBpm;
-    theory::TimeSignature internalSignature{};
 };
 
 PluginState newProjectState();

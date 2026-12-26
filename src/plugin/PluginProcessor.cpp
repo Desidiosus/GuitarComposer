@@ -547,17 +547,17 @@ PluginState GuitarComposerProcessor::currentState() const
 {
     const juce::ScopedLock lock(stateLock_);
     PluginState state;
-    state.previewSound = previewSound_.load();
+    state.playbackSettings.previewSound = previewSound_.load();
     state.instrument = instrument_;
     state.session = project_.session();
     state.session.recordedNotes = recordedNotesWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSource_.sections;
-    state.loopSection = loopSection_.load();
-    state.followHost = followHost_.load();
-    state.internalBpm = internalBpm_.load();
-    state.internalSignature = signatureOf(internalSignature_.load());
+    state.playbackSettings.loopSection = loopSection_.load();
+    state.playbackSettings.followHost = followHost_.load();
+    state.playbackSettings.internalBpm = internalBpm_.load();
+    state.playbackSettings.internalSignature = signatureOf(internalSignature_.load());
     return state;
 }
 
@@ -570,11 +570,11 @@ void GuitarComposerProcessor::applyState(PluginState state)
         project_.reset(std::move(state.session), state.currentSectionId);
         scaleChordType_ = state.scaleChordType;
         scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
-        previewSound_.store(state.previewSound);
-        loopSection_.store(state.loopSection);
-        followHost_.store(state.followHost);
-        internalBpm_.store(state.internalBpm);
-        internalSignature_.store(rawOf(state.internalSignature));
+        previewSound_.store(state.playbackSettings.previewSound);
+        loopSection_.store(state.playbackSettings.loopSection);
+        followHost_.store(state.playbackSettings.followHost);
+        internalBpm_.store(state.playbackSettings.internalBpm);
+        internalSignature_.store(rawOf(state.playbackSettings.internalSignature));
     }
     publishCurrentSection();
     notifyListeners();

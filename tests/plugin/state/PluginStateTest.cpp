@@ -26,9 +26,9 @@ constexpr guitarcomposer::theory::TimeSignature kSevenEight{.startBeats = 0.0, .
 
 void checkDefaultTransport(const PluginState& state)
 {
-    CHECK(state.followHost);
-    CHECK_THAT(state.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
-    CHECK(state.internalSignature == guitarcomposer::theory::TimeSignature{});
+    CHECK(state.playbackSettings.followHost);
+    CHECK_THAT(state.playbackSettings.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
+    CHECK(state.playbackSettings.internalSignature == guitarcomposer::theory::TimeSignature{});
 }
 
 } // namespace
@@ -70,7 +70,7 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     saved.setAttribute("previewSound", 0);
 
     const auto restored = testdata::restoredFrom(saved);
-    CHECK_FALSE(restored.previewSound);
+    CHECK_FALSE(restored.playbackSettings.previewSound);
     CHECK(restored.instrument == SongInstrument{});
     CHECK(restored.session == guitarcomposer::session::Session{});
 }
@@ -86,7 +86,7 @@ TEST_CASE("restoring an older state keeps its song values", "[state]")
     instrument->setAttribute("leftHanded", "1");
     instrument->setAttribute("maxSpan", "5");
     const auto restored = testdata::restoredFrom(saved);
-    CHECK_FALSE(restored.previewSound);
+    CHECK_FALSE(restored.playbackSettings.previewSound);
     CHECK(restored.instrument.capo() == 3);
 }
 
@@ -152,9 +152,9 @@ TEST_CASE("a state without a scale ranking ranks by every section", "[state]")
 TEST_CASE("the section loop round-trips through the saved state", "[state]")
 {
     PluginState state;
-    state.loopSection = true;
+    state.playbackSettings.loopSection = true;
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).loopSection);
+    CHECK(testdata::restoredFrom(*stateXml(state)).playbackSettings.loopSection);
 }
 
 TEST_CASE("a section that plays once saves no loop attribute", "[state]")
@@ -176,7 +176,7 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
     PluginState state;
     state.instrument =
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
-    state.previewSound = false;
+    state.playbackSettings.previewSound = false;
     state.session.sections.front().id = guitarcomposer::session::SectionId{kSavedSectionId};
     state.currentSectionId = state.session.sections.front().id;
     state.scaleChordType = ScaleChordType::SecondInversion;
@@ -191,22 +191,22 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
 TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[state]")
 {
     PluginState state;
-    state.followHost = false;
-    state.internalBpm = kTypedBpm;
-    state.internalSignature = kSevenEight;
+    state.playbackSettings.followHost = false;
+    state.playbackSettings.internalBpm = kTypedBpm;
+    state.playbackSettings.internalSignature = kSevenEight;
 
     const auto restored = testdata::restoredFrom(*stateXml(state));
 
-    CHECK_FALSE(restored.followHost);
-    CHECK_THAT(restored.internalBpm, WithinAbs(kTypedBpm, kTolerance));
-    CHECK(restored.internalSignature == kSevenEight);
+    CHECK_FALSE(restored.playbackSettings.followHost);
+    CHECK_THAT(restored.playbackSettings.internalBpm, WithinAbs(kTypedBpm, kTolerance));
+    CHECK(restored.playbackSettings.internalSignature == kSevenEight);
 }
 
 TEST_CASE("a section past bar 64 in the song's time signature opens with every chord", "[state]")
 {
     PluginState state;
-    state.followHost = false;
-    state.internalSignature = kSevenEight;
+    state.playbackSettings.followHost = false;
+    state.playbackSettings.internalSignature = kSevenEight;
     state.session.sections.front().slots.assign(testdata::kBarsInFullSection + 1,
                                                 testdata::slot("Em", testdata::kCommonTimeBarBeats));
 
