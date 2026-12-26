@@ -14,7 +14,6 @@
 #include <catch2/generators/catch_generators.hpp>
 #include <cstdint>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <vector>
 
@@ -116,16 +115,10 @@ struct PlayedNotesCase
     std::string_view expectedShape;
 };
 
-std::string shapeTextOf(const progression::Chord& chord)
+guitar::VoicingSetup openStringsSetup()
 {
-    REQUIRE(chord.shape.has_value());
-    return guitar::formatShape(*chord.shape);
-}
-
-guitar::VoicingSetup shippedSetup()
-{
-    guitar::VoicingSetup setup;
-    setup.library = &shippedShapes();
+    auto setup = shippedSetup();
+    setup.profile.highestFret = 0;
     return setup;
 }
 
@@ -274,11 +267,8 @@ TEST_CASE("a chord from a single played note keeps its note", "[progression-chor
 
 TEST_CASE("a shapeless chord from played notes keeps them sorted", "[progression-chord]")
 {
-    guitar::VoicingSetup openStringsOnly;
-    openStringsOnly.profile.highestFret = 0;
-
     const auto played =
-        chordFromPlayed(chordOf("C#"), std::vector{kCSharp4, kF3, kGSharp3}, shippedCatalogue(), openStringsOnly);
+        chordFromPlayed(chordOf("C#"), std::vector{kCSharp4, kF3, kGSharp3}, shippedCatalogue(), openStringsSetup());
 
     CHECK_FALSE(played.shape.has_value());
     CHECK(played.midiNotes == std::vector{kF3, kGSharp3, kCSharp4});
@@ -286,13 +276,11 @@ TEST_CASE("a shapeless chord from played notes keeps them sorted", "[progression
 
 TEST_CASE("a shapeless chord with more notes than strings gets a block voicing", "[progression-chord]")
 {
-    guitar::VoicingSetup openStringsOnly;
-    openStringsOnly.profile.highestFret = 0;
     const std::vector<std::int32_t> cluster{37, 41, 44, 49, 53, 56, 61, 65, 68, 73};
     auto plainNotes = guitar::blockVoicing(chordOf("C#"));
     std::ranges::sort(plainNotes);
 
-    const auto played = chordFromPlayed(chordOf("C#"), cluster, shippedCatalogue(), openStringsOnly);
+    const auto played = chordFromPlayed(chordOf("C#"), cluster, shippedCatalogue(), openStringsSetup());
 
     CHECK_FALSE(played.shape.has_value());
     CHECK(played.midiNotes == plainNotes);
