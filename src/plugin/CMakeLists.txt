@@ -141,6 +141,7 @@ target_sources(GuitarComposer PRIVATE
     ui/components/PopupArrowPath.cpp
     ui/components/HoverScrollViewport.cpp
     ui/components/TabFace.cpp
+    ui/components/ToolbarLabel.cpp
     ui/fretboard/EditCursors.cpp
     ui/fretboard/FretboardBoard.cpp
     ui/fretboard/TuningAndCapo.cpp

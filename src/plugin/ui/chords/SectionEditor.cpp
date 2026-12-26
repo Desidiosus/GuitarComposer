@@ -12,6 +12,7 @@
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/NextChordPopup.h"
+#include "plugin/ui/components/ToolbarLabel.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -31,12 +32,6 @@ constexpr auto kRoleHint = "What part of the song this section is. It sets the t
 const juce::String kMoodHint{std::format("Words for how this section should feel, up to {}.", session::kMaxMoods)};
 constexpr std::int32_t kGridMenuWidth = 72;
 constexpr std::int32_t kRoleButtonWidth = 130;
-
-void setUpLabel(juce::Label& label)
-{
-    label.setBorderSize({});
-    label.setJustificationType(juce::Justification::centredRight);
-}
 
 void placeLabelledFromRight(juce::Rectangle<std::int32_t>& toolbar, juce::Label& label, juce::Component& control,
                             const std::int32_t controlWidth)
@@ -60,9 +55,9 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
       gridLabel_(kGridLabel, kGridLabel), drag_(std::move(drag)), playback_(std::move(playback)),
       row_(withEditorCallbacks(std::move(row))), onRepeatClick_(std::move(onRepeatClick))
 {
-    setUpLabel(roleLabel_);
-    setUpLabel(moodLabel_);
-    setUpLabel(gridLabel_);
+    setUpToolbarLabel(roleLabel_);
+    setUpToolbarLabel(moodLabel_);
+    setUpToolbarLabel(gridLabel_);
     role_.onChange = std::move(labels.onRoleChange);
     const Hint roleHint{.label = kSectionsHintLabel, .text = kRoleHint};
     setHint(roleLabel_, roleHint);
@@ -285,8 +280,7 @@ void SectionEditor::lookAndFeelChanged()
 {
     for (auto* label : {&roleLabel_, &moodLabel_, &gridLabel_})
     {
-        label->setFont(textFont(*this));
-        label->setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
+        updateToolbarLabelLook(*label);
     }
     resized();
 }
