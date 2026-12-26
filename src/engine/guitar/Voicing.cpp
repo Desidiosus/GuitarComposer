@@ -40,6 +40,10 @@ std::vector<std::int32_t> blockVoicing(const theory::Chord& chord)
 namespace
 {
 
+constexpr std::size_t kRankedShapeLimit = 10;
+constexpr std::int32_t kMinFullShapeStrings = 4;
+constexpr std::int32_t kPowerChordStrings = 3;
+
 struct KnownCandidate
 {
     Shape shape;
@@ -158,21 +162,12 @@ std::optional<Shape> bestKnownShape(const theory::Chord& chord, const theory::Ca
     return std::move(best).transform([](KnownCandidate&& found) { return std::move(found.shape); });
 }
 
-std::ptrdiff_t sharedNoteCount(const std::span<const std::int32_t> notes, const std::span<const std::int32_t> others)
+bool isFullShapeWithChordBass(const RankedShape& ranked)
 {
-    return std::ranges::count_if(notes,
-                                 [others](const std::int32_t note) { return std::ranges::contains(others, note); });
-}
-
-std::int32_t nearestGapSum(const std::span<const std::int32_t> notes, const std::span<const std::int32_t> others)
-{
-    std::int32_t sum = 0;
-    for (const std::int32_t note : notes)
-    {
-        sum += std::ranges::min(
-            others | std::views::transform([note](const std::int32_t other) { return std::abs(note - other); }));
-    }
-    return sum;
+    const std::int32_t sounding = ranked.shape.soundingCount();
+    const bool hasFullStringCount =
+        ranked.traits.dyad ? sounding == kPowerChordStrings : sounding >= kMinFullShapeStrings;
+    return ranked.traits.rootInBass && hasFullStringCount && ranked.shape.innerMutedCount() == 0;
 }
 
 std::optional<Shape> knownOrBestShape(const theory::Chord& chord, const theory::Catalogue& catalogue,
@@ -211,33 +206,25 @@ std::optional<Shape> placeNotesForOneHand(const std::span<const std::int32_t> mi
         .or_else([&] { return bestAllowedPlacement(midiNotes, profile, isPlayable); });
 }
 
-std::size_t closestCandidate(const std::span<const std::vector<std::int32_t>> candidates,
-                             const std::span<const std::int32_t> played)
+std::optional<Shape> shapeNearNotes(const theory::Chord& chord, const std::span<const std::int32_t> played,
+                                    const theory::Catalogue& catalogue, const VoicingSetup& setup)
 {
-    const auto distanceKey = [played](const std::vector<std::int32_t>& candidate)
-    {
-        return std::tuple{std::ranges::min(candidate) != std::ranges::min(played), -sharedNoteCount(candidate, played),
-                          nearestGapSum(played, candidate) + nearestGapSum(candidate, played)};
-    };
-    const auto closest = std::ranges::min_element(candidates, {}, distanceKey);
-    return static_cast<std::size_t>(closest - candidates.begin());
-}
-
-std::optional<VoicedChord> closestVoicing(const theory::Chord& chord, const std::span<const std::int32_t> played,
-                                          const theory::Catalogue& catalogue, const VoicingSetup& setup)
-{
-    auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kDefaultShapeLimit));
+    auto shapes = generateShapes(chord, setup.profile, setup.sources(catalogue, kRankedShapeLimit));
     if (shapes.empty())
     {
         return std::nullopt;
     }
     const auto profile = setup.profile.clamped();
-    const auto candidates =
-        shapes |
-        std::views::transform([&profile](const RankedShape& ranked) { return ranked.shape.midiNotes(profile); }) |
-        std::ranges::to<std::vector>();
-    const std::size_t closest = closestCandidate(candidates, played);
-    return VoicedChord{.notes = candidates[closest], .shape = std::move(shapes[closest].shape)};
+    const auto bassDistanceThenSharedNotes = [&](const RankedShape& ranked)
+    {
+        const auto notes = ranked.shape.midiNotes(profile);
+        const auto sharedCount = std::ranges::count_if(played, [&notes](const std::int32_t note)
+                                                       { return std::ranges::contains(notes, note); });
+        return std::pair{std::abs(std::ranges::min(notes) - std::ranges::min(played)), -sharedCount};
+    };
+    auto fullShapes = shapes | std::views::filter(isFullShapeWithChordBass);
+    const auto nearest = std::ranges::min_element(fullShapes, {}, bassDistanceThenSharedNotes);
+    return std::move(nearest == fullShapes.end() ? shapes.front().shape : nearest->shape);
 }
 
 VoicedChords voiceChords(const std::vector<theory::Chord>& chords, const theory::Catalogue& catalogue,

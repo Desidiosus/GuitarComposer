@@ -190,6 +190,25 @@ TEST_CASE("a playable chord keeps its notes when the capo is out of range", "[pr
     CHECK(shapeTextOf(chord) == openC.expectedShape);
 }
 
+TEST_CASE("an unplayable chord becomes a full shape with the nearest bass note", "[progression-chord]")
+{
+    const auto playedCase = GENERATE(values<PlayedNotesCase>({{"C", {kC2, kC4, kE4, kG4}, "x35553"},
+                                                              {"C/E", {kE1, kC4, kE4, kG4}, "032010"},
+                                                              {"Dm7", {kD3, kF3, kA3, kC4}, "xx0211"},
+                                                              {"G7", {kG2, kB2, kD3, kF3}, "320001"},
+                                                              {"C", {kC6, kE6, kG6}, "x32010"},
+                                                              {"Cmaj7", {kC4, kE5, kG5, kB5}, "x-x-10-12-12-12"},
+                                                              {"D", {kD2, kFSharp3, kA3}, "x54232"},
+                                                              {"Adim", {kA3, kC5, kDSharp5}, "xx7545"}}));
+    INFO(playedCase.chordName);
+
+    const auto chord = chordFromCase(playedCase);
+
+    CHECK(chord.name == chordOf(playedCase.chordName));
+    CHECK(shapeTextOf(chord) == playedCase.expectedShape);
+    CHECK(playableShape(chord, guitar::standardTuning(), 0) == chord.shape);
+}
+
 TEST_CASE("a chord beyond the max span or max fingers gets another shape", "[progression-chord]")
 {
     const std::vector openCNotes{kC3, kE3, kG3, kC4, kE4};
@@ -203,6 +222,35 @@ TEST_CASE("a chord beyond the max span or max fingers gets another shape", "[pro
         INFO("max span " << setup.profile.maxSpan << ", max fingers " << setup.profile.maxFingers);
         CHECK(chordFromPlayed(chordOf("C"), openCNotes, shippedCatalogue(), setup).midiNotes != openCNotes);
     }
+}
+
+TEST_CASE("an unplayable chord gets a full shape when partial shapes are allowed", "[progression-chord]")
+{
+    const PlayedNotesCase unplayableA{"A", {kA3, kCSharp6, kE6}, "x02220"};
+    auto setup = shippedSetup();
+    setup.profile.preferences.partialShapes = true;
+
+    CHECK(shapeTextOf(chordFromCase(unplayableA, setup)) == unplayableA.expectedShape);
+}
+
+TEST_CASE("without a full shape an unplayable chord gets the best shape", "[progression-chord]")
+{
+    auto twoFingers = shippedSetup();
+    twoFingers.profile.maxFingers = 2;
+    const PlayedNotesCase unplayableC7{"C7", {kC2, kE4, kG4, kBFlat4}, "8x8080"};
+
+    CHECK(shapeTextOf(chordFromCase(unplayableC7, twoFingers)) == unplayableC7.expectedShape);
+}
+
+TEST_CASE("a power chord one hand can't play becomes the three string shape", "[progression-chord]")
+{
+    const auto playedCase = GENERATE(values<PlayedNotesCase>({{"C5", {kC2, kG2}, "x355xx"},
+                                                              {"E5", {kE1, kB1, kE2}, "022xxx"},
+                                                              {"F#5", {kFSharp1, kCSharp2}, "244xxx"},
+                                                              {"A5", {kA4, kE6}, "x022xx"}}));
+    INFO(playedCase.chordName);
+
+    CHECK(shapeTextOf(chordFromCase(playedCase)) == playedCase.expectedShape);
 }
 
 TEST_CASE("a chord from a single played note keeps its note", "[progression-chord]")

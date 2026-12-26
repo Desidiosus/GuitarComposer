@@ -6,6 +6,11 @@
 namespace testdata
 {
 
+inline constexpr std::int32_t kE1 = 28;
+inline constexpr std::int32_t kFSharp1 = 30;
+inline constexpr std::int32_t kB1 = 35;
+inline constexpr std::int32_t kC2 = 36;
+inline constexpr std::int32_t kCSharp2 = 37;
 inline constexpr std::int32_t kD2 = 38;
 inline constexpr std::int32_t kE2 = 40;
 inline constexpr std::int32_t kF2 = 41;
@@ -33,10 +38,19 @@ inline constexpr std::int32_t kE4 = 64;
 inline constexpr std::int32_t kFSharp4 = 66;
 inline constexpr std::int32_t kG4 = 67;
 inline constexpr std::int32_t kGSharp4 = 68;
+inline constexpr std::int32_t kA4 = 69;
+inline constexpr std::int32_t kBFlat4 = 70;
 inline constexpr std::int32_t kC5 = 72;
 inline constexpr std::int32_t kCSharp5 = 73;
 inline constexpr std::int32_t kD5 = 74;
+inline constexpr std::int32_t kDSharp5 = 75;
+inline constexpr std::int32_t kE5 = 76;
 inline constexpr std::int32_t kFSharp5 = 78;
+inline constexpr std::int32_t kG5 = 79;
+inline constexpr std::int32_t kB5 = 83;
+inline constexpr std::int32_t kC6 = 84;
+inline constexpr std::int32_t kCSharp6 = 85;
 inline constexpr std::int32_t kE6 = 88;
+inline constexpr std::int32_t kG6 = 91;
 
 } // namespace testdata

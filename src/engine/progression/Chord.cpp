@@ -110,12 +110,7 @@ Chord chordFromPlayed(const theory::Chord& chord, const std::span<const std::int
     if (played.size() >= kMinChordNotes)
     {
         auto shape = guitar::placeNotesForOneHand(played, setup)
-                         .or_else(
-                             [&]
-                             {
-                                 return guitar::closestVoicing(chord, played, catalogue, setup)
-                                     .and_then([](guitar::VoicedChord&& voiced) { return std::move(voiced.shape); });
-                             });
+                         .or_else([&] { return guitar::shapeNearNotes(chord, played, catalogue, setup); });
         if (shape)
         {
             auto notes = shape->midiNotes(setup.profile.clamped());
