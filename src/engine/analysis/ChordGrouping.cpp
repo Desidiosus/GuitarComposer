@@ -11,6 +11,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <ranges>
 #include <set>
@@ -63,9 +64,8 @@ std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
                  std::views::transform(
                      [](const NoteEvent& event)
                      {
-                         return SoundingNote{.start = snapped(event.startBeats),
-                                             .note = event.note,
-                                             .end = snapped(endBeats(event))};
+                         return SoundingNote{
+                             .start = snapped(event.startBeats), .note = event.note, .end = snapped(endBeats(event))};
                      }) |
                  std::ranges::to<std::vector>();
     std::ranges::sort(notes);
@@ -163,7 +163,7 @@ std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const So
         }
         else
         {
-            onsets.append_range(struckNotes | std::views::chunk_by(&startAtSameTime));
+            std::ranges::copy(struckNotes | std::views::chunk_by(&startAtSameTime), std::back_inserter(onsets));
         }
     }
     return onsets;
@@ -183,7 +183,7 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
                           .bar = theory::barStartAt(meter, time).bar,
                           .struckNotes = struckNotes | std::ranges::to<std::vector>(),
                           .ringingNotes = ringing | std::ranges::to<std::vector>()});
-        held.append_range(struckNotes);
+        std::ranges::copy(struckNotes, std::back_inserter(held));
     }
     return onsets;
 }
@@ -191,7 +191,7 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
 std::vector<SoundingNote> soundingNotesAt(const Onset& onset)
 {
     auto notes = onset.ringingNotes;
-    notes.append_range(onset.struckNotes);
+    std::ranges::copy(onset.struckNotes, std::back_inserter(notes));
     return notes;
 }
 
@@ -237,8 +237,9 @@ class ChordCandidate
   private:
     void append(const std::span<const SoundingNote> notes)
     {
-        notes_.append_range(notes);
-        noteNumbers_.insert_range(notes | std::views::transform(&SoundingNote::note));
+        std::ranges::copy(notes, std::back_inserter(notes_));
+        std::ranges::copy(notes | std::views::transform(&SoundingNote::note),
+                          std::inserter(noteNumbers_, noteNumbers_.end()));
         pitchClasses_ = pitchClasses_ | pitchClassesOf(notes);
     }
 
@@ -415,7 +416,7 @@ NoteGroup noteGroupOf(const std::span<const Onset> onsets)
     auto notes = onsets.front().ringingNotes;
     for (const auto& onset : onsets)
     {
-        notes.append_range(onset.struckNotes);
+        std::ranges::copy(onset.struckNotes, std::back_inserter(notes));
     }
     const double start = onsets.front().time;
     const double end = std::ranges::max(notes | std::views::transform(&SoundingNote::end));
