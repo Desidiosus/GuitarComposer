@@ -53,6 +53,23 @@ TEST_CASE("recorded chords and single notes keep the order played", "[recorded-c
           std::vector<std::string>{"Am", "E unison", "F"});
 }
 
+TEST_CASE("a recorded arpeggio that starts slightly before the bar line is one chord", "[recorded-chords]")
+{
+    auto notes = playedNotes({{48}, {52}, {55}, {60}, {45}, {48}, {52}, {57}});
+    notes[4].startBeats -= 0.1;
+
+    CHECK(chordLabelsOf(notes) == std::vector<std::string>{"C", "Am"});
+}
+
+TEST_CASE("the last sixteenth note of a recorded bar stays in the chord of that bar", "[recorded-chords]")
+{
+    auto notes = playedNotes({{48}, {52}, {55}, {67}, {45}, {48}, {52}, {57}});
+    notes[3].startBeats = 3.75;
+    notes[3].durationBeats = 0.25;
+
+    CHECK(chordLabelsOf(notes) == std::vector<std::string>{"C", "Am"});
+}
+
 TEST_CASE("recorded chords take their numerals from the song scale", "[recorded-chords]")
 {
     const auto chords = recordedChords(playedNotes({{57, 60, 64}}), {}, testdata::cMajor(), shippedCatalogue(), {});
