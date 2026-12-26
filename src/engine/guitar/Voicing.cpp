@@ -115,12 +115,18 @@ ShapeTraits knownTraits(const Shape& shape, const theory::ChordTones& tones, con
             .familiarity = Familiarity::Known};
 }
 
-std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const VoicingSetup& setup,
-                                          const Profile& profile)
+std::optional<Fingering> fingeringWithinMaxFingers(const Shape& shape, const VoicingSetup& setup,
+                                                   const Profile& profile)
 {
     const auto* stored =
         setup.library != nullptr ? setup.library->fingeringFor(ShapeId::of(shape, profile.tuning)) : nullptr;
-    const auto fingering = storedOrFingered(shape, stored, profile.maxFingers);
+    return storedOrFingered(shape, stored, profile.maxFingers);
+}
+
+std::optional<KnownCandidate> scoredKnown(Shape shape, const theory::ChordTones& tones, const VoicingSetup& setup,
+                                          const Profile& profile)
+{
+    const auto fingering = fingeringWithinMaxFingers(shape, setup, profile);
     if (!fingering)
     {
         return std::nullopt;
