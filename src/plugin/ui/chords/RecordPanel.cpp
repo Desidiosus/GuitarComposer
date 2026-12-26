@@ -39,12 +39,20 @@ constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. C
 constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
 constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
 constexpr auto kMultipleMenuHintWhileRecording = "Right-click them to detect the scale.";
+constexpr auto kSelectionRectangleHint =
+    "Hold Ctrl or Shift when you start dragging to keep the chords already selected.";
 constexpr std::int32_t kDetectScaleItem = 1;
 constexpr std::int32_t kDeleteItem = 2;
 
 juce::String selectedCountLabel(const std::size_t count)
 {
     return juce::String(count) + " selected";
+}
+
+juce::Rectangle<std::int32_t> rectangleIncluding(const juce::Point<std::int32_t> first,
+                                                 const juce::Point<std::int32_t> second)
+{
+    return juce::Rectangle(first, second).withTrimmedRight(-1).withTrimmedBottom(-1);
 }
 
 } // namespace
@@ -60,10 +68,10 @@ class RecordPanel::ChipList final : public Component
 
     void setChords(std::vector<RecordedChord> chords)
     {
-        selection_.clampTo(chords.size());
-        if (!areSameChords(chords_, chords, selection_.indices()))
+        clearIfChordsChanged(selection_, chords);
+        if (rectangleDrag_)
         {
-            selection_.clear();
+            clearIfChordsChanged(rectangleDrag_->selectionBefore, chords);
         }
         chords_ = std::move(chords);
         if (hovered_ && *hovered_ >= chords_.size())
@@ -76,7 +84,7 @@ class RecordPanel::ChipList final : public Component
             chordToSelectOnRelease_.reset();
         }
         shapeTexts();
-        layOut(getWidth());
+        layOut();
         if (!isDragAndDropActiveIn(*this))
         {
             showHint();
@@ -90,16 +98,20 @@ class RecordPanel::ChipList final : public Component
         changeSelection([](ChordSelection& selection) { selection.clear(); });
     }
 
+    [[nodiscard]] bool isSelectingWithRectangle() const { return rectangleDrag_.has_value(); }
+
     [[nodiscard]] std::size_t chordCount() const { return chords_.size(); }
 
     [[nodiscard]] std::optional<std::size_t> hoveredChordIndex() const { return hovered_; }
 
-    void layOut(const std::int32_t width)
+    void layOut()
     {
+        const auto& viewport = panel_.viewport_;
+        const auto widthBesideScrollBar = viewport.getWidth() - viewport.getScrollBarThickness();
         const auto gap = scaledToFont(*this, Metrics::kRecordedChipGap);
         const auto padding = scaledToFont(*this, Metrics::kRecordedListPadding);
-        columns_ = recordedChipColumns(width, scaledToFont(*this, Metrics::kRecordedChipMinWidth), gap);
-        const auto spans = layoutChipRow(columns_, columns_, width, gap);
+        columns_ = recordedChipColumns(widthBesideScrollBar, scaledToFont(*this, Metrics::kRecordedChipMinWidth), gap);
+        const auto spans = layoutChipRow(columns_, columns_, widthBesideScrollBar, gap);
         chipAreas_.clear();
         for (std::size_t chordIndex = 0; chordIndex < chords_.size(); ++chordIndex)
         {
@@ -109,9 +121,11 @@ class RecordPanel::ChipList final : public Component
                                     scaledToFont(*this, Metrics::kScaleChipHeight));
         }
         const auto rows = static_cast<std::int32_t>((chords_.size() + columns_ - 1) / columns_);
-        setSize(width, rows == 0
-                           ? 0
-                           : 2 * padding + rows * rowHeightWithGap() - scaledToFont(*this, Metrics::kRecordedRowGap));
+        const auto rowsHeight =
+            rows == 0 ? 0 : 2 * padding + rows * rowHeightWithGap() - scaledToFont(*this, Metrics::kRecordedRowGap);
+        const bool needsScrollBar = rowsHeight > viewport.getHeight();
+        setSize(needsScrollBar ? widthBesideScrollBar : viewport.getWidth(),
+                std::max(rowsHeight, viewport.getHeight()));
         repaint();
     }
 
@@ -124,7 +138,7 @@ class RecordPanel::ChipList final : public Component
     void lookAndFeelChanged() override
     {
         shapeTexts();
-        layOut(getWidth());
+        layOut();
     }
 
     void paint(juce::Graphics& g) override
@@ -144,6 +158,10 @@ class RecordPanel::ChipList final : public Component
                 }
             }
         }
+        if (rectangleDrag_ && rectangleDrag_->rectangle)
+        {
+            paintSelectionRectangle(g, paletteOf(*this), rectangleDrag_->rectangle->toFloat(), pixels);
+        }
     }
 
     void mouseMove(const juce::MouseEvent& event) override { setHovered(chipAt(event.getPosition())); }
@@ -156,7 +174,7 @@ class RecordPanel::ChipList final : public Component
         const auto chordIndex = chipAt(event.getPosition());
         if (!chordIndex)
         {
-            clearSelection();
+            pressEmptyArea(event);
             return;
         }
         if (event.mods.isPopupMenu())
@@ -180,6 +198,11 @@ class RecordPanel::ChipList final : public Component
 
     void mouseDrag(const juce::MouseEvent& event) override
     {
+        if (rectangleDrag_ && event.source.hasMovedSignificantlySincePressed())
+        {
+            resizeRectangle(event);
+            return;
+        }
         if (!pressed_ || !canStartChipDrag(*this, event))
         {
             return;
@@ -190,6 +213,10 @@ class RecordPanel::ChipList final : public Component
 
     void mouseUp(const juce::MouseEvent&) override
     {
+        if (std::exchange(rectangleDrag_, std::nullopt))
+        {
+            repaint();
+        }
         pressed_.reset();
         if (const auto chordIndex = std::exchange(chordToSelectOnRelease_, std::nullopt))
         {
@@ -205,6 +232,11 @@ class RecordPanel::ChipList final : public Component
             deleteSelected();
             return true;
         }
+        if (key == juce::KeyPress::escapeKey && rectangleDrag_)
+        {
+            cancelRectangleDrag();
+            return true;
+        }
         if (key == juce::KeyPress::escapeKey && !selection_.empty())
         {
             clearSelection();
@@ -214,6 +246,77 @@ class RecordPanel::ChipList final : public Component
     }
 
   private:
+    struct RectangleDrag
+    {
+        juce::Point<std::int32_t> start;
+        ChordSelection selectionBefore;
+        bool addsToSelection = false;
+        std::optional<juce::Rectangle<std::int32_t>> rectangle{};
+    };
+
+    void clearIfChordsChanged(ChordSelection& selection, const std::vector<RecordedChord>& chords) const
+    {
+        selection.clampTo(chords.size());
+        if (!areSameChords(chords_, chords, selection.indices()))
+        {
+            selection.clear();
+        }
+    }
+
+    void pressEmptyArea(const juce::MouseEvent& event)
+    {
+        if (event.mods.isPopupMenu())
+        {
+            clearSelection();
+            return;
+        }
+        const bool addsToSelection = selectModeOf(event.mods) != SelectMode::Only;
+        rectangleDrag_ = {
+            .start = event.getPosition(), .selectionBefore = selection_, .addsToSelection = addsToSelection};
+        if (!addsToSelection)
+        {
+            clearSelection();
+        }
+        beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+    }
+
+    void resizeRectangle(const juce::MouseEvent& event)
+    {
+        const auto screenPosition = event.getScreenPosition();
+        autoScrollParentViewport(*this, event.position, 0);
+        rectangleDrag_->rectangle = rectangleIncluding(rectangleDrag_->start, getLocalPoint(nullptr, screenPosition))
+                                        .getIntersection(getLocalBounds());
+        selectTouchedChords();
+        showHint();
+        repaint();
+    }
+
+    void cancelRectangleDrag()
+    {
+        const auto cancelled = std::exchange(rectangleDrag_, std::nullopt);
+        changeSelection([&](ChordSelection& selection) { selection = cancelled->selectionBefore; });
+        showHint();
+        repaint();
+    }
+
+    void selectTouchedChords()
+    {
+        std::vector<std::size_t> touchedChords;
+        for (std::size_t chordIndex = 0; chordIndex < chipAreas_.size(); ++chordIndex)
+        {
+            if (chipAreas_[chordIndex].intersects(*rectangleDrag_->rectangle))
+            {
+                touchedChords.push_back(chordIndex);
+            }
+        }
+        changeSelection(
+            [&](ChordSelection& selection)
+            {
+                selection = rectangleDrag_->addsToSelection ? rectangleDrag_->selectionBefore : ChordSelection{};
+                selection.add(touchedChords);
+            });
+    }
+
     [[nodiscard]] std::int32_t numberHeightWithGap() const
     {
         return scaledToFont(*this, Metrics::kRecordedNumberHeight) +
@@ -367,7 +470,11 @@ class RecordPanel::ChipList final : public Component
 
     void showHint()
     {
-        if (!hovered_)
+        if (rectangleDrag_ && rectangleDrag_->rectangle)
+        {
+            setHint(*this, {.label = selectedCountLabel(selection_.size()), .text = kSelectionRectangleHint});
+        }
+        else if (!hovered_)
         {
             setHint(*this, {});
         }
@@ -454,6 +561,7 @@ class RecordPanel::ChipList final : public Component
     std::optional<std::size_t> hovered_;
     std::optional<std::size_t> pressed_;
     std::optional<std::size_t> chordToSelectOnRelease_;
+    std::optional<RectangleDrag> rectangleDrag_;
     std::size_t columns_ = kMinRecordedChipColumns;
     std::vector<juce::Rectangle<std::int32_t>> chipAreas_;
 };
@@ -490,7 +598,7 @@ void RecordPanel::setModel(Model model)
     clear_.setEnabled(!model.chords.empty() && !model.recording);
     list_->setDeleteEnabled(!model.recording);
     list_->setChords(std::move(model.chords));
-    if (hasNewChords && model.recording)
+    if (hasNewChords && model.recording && !list_->isSelectingWithRectangle())
     {
         scrollToLastRow();
     }
@@ -542,14 +650,6 @@ void RecordPanel::paint(juce::Graphics& g)
     }
 }
 
-void RecordPanel::mouseDown(const juce::MouseEvent& event)
-{
-    if (viewport_.getBounds().contains(event.getPosition()))
-    {
-        clearSelection();
-    }
-}
-
 void RecordPanel::resized()
 {
     auto area = getLocalBounds();
@@ -564,7 +664,7 @@ void RecordPanel::resized()
 
     area.reduce(Metrics::kGutter, 0);
     setScrollAreaBounds(viewport_, area);
-    list_->layOut(viewport_.getWidth() - viewport_.getScrollBarThickness());
+    list_->layOut();
 }
 
 void RecordPanel::lookAndFeelChanged()

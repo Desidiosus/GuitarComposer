@@ -74,6 +74,17 @@ void ChordSelection::selectAll(const std::size_t count)
     selectRange(0, count);
 }
 
+void ChordSelection::add(const std::span<const std::size_t> indices)
+{
+    if (indices.empty())
+    {
+        return;
+    }
+    indices_.insert(indices.begin(), indices.end());
+    anchor_ = indices.front();
+    focus_ = indices.back();
+}
+
 void ChordSelection::clear()
 {
     indices_.clear();

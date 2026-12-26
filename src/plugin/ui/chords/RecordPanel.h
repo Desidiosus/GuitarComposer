@@ -48,7 +48,6 @@ class RecordPanel final : public juce::Component
     [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
 
     void paint(juce::Graphics& g) override;
-    void mouseDown(const juce::MouseEvent& event) override;
     void resized() override;
     void lookAndFeelChanged() override;
     void parentHierarchyChanged() override;

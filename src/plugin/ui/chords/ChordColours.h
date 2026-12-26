@@ -25,6 +25,8 @@ ChordColours chordColours(const Palette& palette, ScaleFit fit);
 
 void paintSelectionRing(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
                         const PixelGrid& pixels);
+void paintSelectionRectangle(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area,
+                             const PixelGrid& pixels);
 void fillDragBorder(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area, float cornerRadius,
                     float edgeWidth);
 

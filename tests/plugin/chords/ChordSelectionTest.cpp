@@ -95,3 +95,32 @@ TEST_CASE("a select mode picks how the selection changes", "[chord-selection]")
 
     CHECK(selection.indices() == Indices{kFourth, kFifth});
 }
+
+TEST_CASE("adding chords keeps the ones already selected", "[chord-selection]")
+{
+    ChordSelection selection;
+    selection.selectOnly(kFirst);
+    selection.add(Indices{kSecond, kFourth});
+
+    CHECK(selection.indices() == Indices{kFirst, kSecond, kFourth});
+}
+
+TEST_CASE("shift click extends from the first added chord", "[chord-selection]")
+{
+    ChordSelection selection;
+    selection.selectOnly(kFirst);
+    selection.add(Indices{kThird, kFourth});
+    selection.extendTo(kFifth);
+
+    CHECK(selection.indices() == Indices{kThird, kFourth, kFifth});
+}
+
+TEST_CASE("shift click extends from the old anchor when no chords are added", "[chord-selection]")
+{
+    ChordSelection selection;
+    selection.selectOnly(kSecond);
+    selection.add(Indices{});
+    selection.extendTo(kThird);
+
+    CHECK(selection.indices() == Indices{kSecond, kThird});
+}

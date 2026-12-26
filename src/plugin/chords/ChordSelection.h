@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <span>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -26,6 +27,7 @@ class ChordSelection
     void extendTo(std::size_t index);
     void selectRange(std::size_t first, std::size_t count);
     void selectAll(std::size_t count);
+    void add(std::span<const std::size_t> indices);
     void clear();
     void clampTo(std::size_t count);
 

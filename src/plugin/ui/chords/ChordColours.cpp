@@ -10,6 +10,8 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr float kSelectionRectangleFillAlpha = 0.35f;
+
 ChordColours chordColoursOn(const Palette& palette, const juce::Colour fill, const juce::Colour text,
                             const juce::Colour hoverFill, const std::optional<juce::Colour> outline = std::nullopt)
 {
@@ -47,6 +49,16 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, const juce::R
     strokeInside(g, area, cornerRadius, ringWidth);
     g.setColour(palette.background);
     strokeInside(g, area.reduced(ringWidth), cornerRadius - ringWidth, pixels.size(Metrics::kOutlineWidth));
+}
+
+void paintSelectionRectangle(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
+                             const PixelGrid& pixels)
+{
+    const auto snapped = snappedToPixels(pixels, area);
+    g.setColour(palette.toggleOn.withAlpha(kSelectionRectangleFillAlpha));
+    g.fillRect(snapped);
+    g.setColour(palette.toggleOn);
+    g.drawRect(snapped, pixels.size(Metrics::kOutlineWidth));
 }
 
 void fillDragBorder(juce::Graphics& g, const Palette& palette, const juce::Rectangle<float> area,
