@@ -14,6 +14,7 @@
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/ChordDrag.h"
 #include "plugin/ui/chords/ChordField.h"
+#include "plugin/ui/chords/RectangleDrag.h"
 #include "plugin/ui/chords/RepeatCount.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
@@ -86,6 +87,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void()> onResizeEnd;
         std::function<void(std::optional<std::size_t> slot)> onSelect;
         std::function<void()> onSelectionChange;
+        std::function<void()> onSelectionRectangleChange;
         std::function<bool()> isRepeatEnabled;
         std::function<void()> onRepeatClick;
         std::function<void(std::size_t firstSelected)> onEndingsClick;
@@ -107,6 +109,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setPlayhead(std::optional<double> writtenBeats);
     void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
+    [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> selectionRectangle() const;
     [[nodiscard]] const ChordRowModel& model() const { return model_; }
     [[nodiscard]] std::int32_t preferredHeight() const;
 
@@ -141,7 +144,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         ResizeStartEdge,
         ResizeEndEdge,
         SignPressed,
-        SignDragged
+        SignDragged,
+        Rectangle
     };
 
     struct DropPreview
@@ -173,6 +177,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::optional<std::int64_t> snappedStep{};
         std::optional<DropPreview> preview{};
         std::optional<SignDrag> sign{};
+        std::optional<RectangleDrag> rectangleDrag{};
 
         [[nodiscard]] bool isMultiple() const { return dragged.size() > 1; }
     };
@@ -276,6 +281,11 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::vector<std::size_t> draggedSlotsFor(std::size_t pressedSlot) const;
     void pressBlock(std::size_t slot, float mouseDownX);
     void pressEdge(const RowHit& edge, float mouseDownX);
+    void pressEmptyArea(const juce::MouseEvent& event);
+    void resizeRectangle(const juce::MouseEvent& event);
+    [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> blockAreas() const;
+    void cancelRectangleDrag();
+    void finishRectangleDrag(const RectangleDrag& finished);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void selectAddedRest(RowDrop drop);
@@ -315,6 +325,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::optional<RowDrop> dropAt(float x, bool copying) const;
     void updateDrop(float x, bool copying);
     void autoScrollAt(juce::Point<float> position) const;
+    Drag resetDrag();
     void cancelDrag();
     void pressSign(std::size_t slotIndex, float mouseDownX);
     void startSignDrag(const juce::MouseEvent& event);

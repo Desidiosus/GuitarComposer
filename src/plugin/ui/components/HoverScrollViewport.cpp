@@ -24,13 +24,17 @@ class HoverScrollBar final : public juce::ScrollBar
 
     void paint(juce::Graphics& g) override
     {
-        if (viewportHovered_ && getRangeLimit().getLength() > getCurrentRangeSize())
+        if (viewportHovered_ && canScroll())
         {
             ScrollBar::paint(g);
         }
     }
 
+    bool hitTest(std::int32_t, std::int32_t) override { return canScroll(); }
+
   private:
+    [[nodiscard]] bool canScroll() const { return getRangeLimit().getLength() > getCurrentRangeSize(); }
+
     bool viewportHovered_ = false;
 };
 

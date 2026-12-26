@@ -48,6 +48,10 @@ class SectionEditor final : public juce::Component
     [[nodiscard]] juce::Rectangle<std::int32_t> panelArea() const;
 
     void paint(juce::Graphics& g) override;
+    void paintOverChildren(juce::Graphics& g) override;
+    void mouseDown(const juce::MouseEvent& event) override;
+    void mouseDrag(const juce::MouseEvent& event) override;
+    void mouseUp(const juce::MouseEvent& event) override;
     void resized() override;
     void lookAndFeelChanged() override;
 
@@ -55,6 +59,7 @@ class SectionEditor final : public juce::Component
     [[nodiscard]] std::int32_t toolbarHeight() const;
     [[nodiscard]] std::int32_t scrollBarThickness() const;
     [[nodiscard]] ChordRow::Callbacks withEditorCallbacks(ChordRow::Callbacks row);
+    [[nodiscard]] juce::Rectangle<std::int32_t> rectangleDragArea() const;
     [[nodiscard]] bool isRepeatEnabled() const;
     void pressRepeat();
     void showRepeat();

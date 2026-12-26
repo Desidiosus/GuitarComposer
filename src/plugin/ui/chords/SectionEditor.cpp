@@ -10,6 +10,7 @@
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/NextChordPopup.h"
 
 #include <algorithm>
@@ -155,6 +156,7 @@ ChordRow::Callbacks SectionEditor::withEditorCallbacks(ChordRow::Callbacks row)
             onRowSelectionChange();
         }
     };
+    row.onSelectionRectangleChange = [this] { repaint(rectangleDragArea()); };
     row.isRepeatEnabled = [this] { return isRepeatEnabled(); };
     row.onRepeatClick = [this] { pressRepeat(); };
     return row;
@@ -240,6 +242,43 @@ juce::Rectangle<std::int32_t> SectionEditor::panelArea() const
 void SectionEditor::paint(juce::Graphics& g)
 {
     paintRaisedSurface(g, paletteOf(*this), panelArea().toFloat());
+}
+
+juce::Rectangle<std::int32_t> SectionEditor::rectangleDragArea() const
+{
+    return viewport_.getBounds().withBottom(getHeight());
+}
+
+void SectionEditor::paintOverChildren(juce::Graphics& g)
+{
+    const auto rectangle = row_.selectionRectangle();
+    if (!rectangle)
+    {
+        return;
+    }
+    g.reduceClipRegion(rectangleDragArea());
+    const auto limits = getLocalArea(&row_, row_.getLocalBounds()).withBottom(getHeight());
+    const auto area = getLocalArea(&row_, *rectangle).getIntersection(limits);
+    paintSelectionRectangle(g, paletteOf(*this), area.toFloat(), pixelGridOf(g, *this));
+}
+
+void SectionEditor::mouseDown(const juce::MouseEvent& event)
+{
+    const auto rowEvent = event.getEventRelativeTo(&row_);
+    if (rowEvent.y >= row_.getHeight())
+    {
+        row_.mouseDown(rowEvent);
+    }
+}
+
+void SectionEditor::mouseDrag(const juce::MouseEvent& event)
+{
+    row_.mouseDrag(event.getEventRelativeTo(&row_));
+}
+
+void SectionEditor::mouseUp(const juce::MouseEvent& event)
+{
+    row_.mouseUp(event.getEventRelativeTo(&row_));
 }
 
 void SectionEditor::lookAndFeelChanged()

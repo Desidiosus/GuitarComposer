@@ -298,6 +298,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                 recordingEditor_.panel().clearSelection();
             }
         },
+        .onSelectionRectangleChange = {},
         .isRepeatEnabled = {},
         .onRepeatClick = {},
         .onEndingsClick = [this](const std::size_t firstSelected) { pressEndings(firstSelected); },

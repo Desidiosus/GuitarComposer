@@ -149,8 +149,8 @@ void ChordRow::setModel(ChordRowModel model)
     const bool sectionChanged = model.section != model_.section;
     const bool otherSection = model.section.id != model_.section.id;
     const bool textsChanged = model.slotTexts != model_.slotTexts;
-    const bool draggingBlockOrSign = drag_.kind != DragKind::None && !isResizing();
-    if ((sectionChanged || otherSection) && draggingBlockOrSign)
+    const bool dragNeedsSameSection = drag_.kind != DragKind::None && !isResizing();
+    if ((sectionChanged || otherSection) && dragNeedsSameSection)
     {
         cancelDrag();
     }
@@ -582,6 +582,10 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
             }
             showBlockMenu();
         }
+        else if (kind == RowHitKind::AddBlockButton || kind == RowHitKind::None)
+        {
+            clearSelection();
+        }
         return;
     }
     if (selectWithModifiers(event))
@@ -596,9 +600,6 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
             selectAddedRest(*drop);
         }
         return;
-    case RowHitKind::AddBlockButton:
-        selectAddedRest(insertAt(index));
-        return;
     case RowHitKind::StartEdge:
     case RowHitKind::EndEdge:
         pressEdge(hover.hit, event.position.x);
@@ -612,8 +613,9 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
             pressSign(index, event.position.x);
         }
         return;
+    case RowHitKind::AddBlockButton:
     case RowHitKind::None:
-        select(std::nullopt);
+        pressEmptyArea(event);
         return;
     }
 }
@@ -625,7 +627,7 @@ bool ChordRow::selectWithModifiers(const juce::MouseEvent& event)
     {
         return false;
     }
-    const auto block = areaAt(event.position.y) == RowArea::Lane ? blockAt(layout_, event.position.x) : std::nullopt;
+    const auto block = laneArea().contains(event.position) ? blockAt(layout_, event.position.x) : std::nullopt;
     if (!block)
     {
         return false;
@@ -661,6 +663,61 @@ void ChordRow::pressEdge(const RowHit& edge, const float mouseDownX)
     callbacks_.onResizeStart(drag_.dragged.size());
 }
 
+void ChordRow::pressEmptyArea(const juce::MouseEvent& event)
+{
+    drag_ = {.kind = DragKind::Rectangle, .rectangleDrag = startRectangleDrag(event, selection_)};
+    if (!drag_.rectangleDrag->addsToSelection)
+    {
+        clearSelection();
+    }
+    beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
+}
+
+void ChordRow::resizeRectangle(const juce::MouseEvent& event)
+{
+    setHover({});
+    drag_.rectangleDrag->resizeWithAutoScroll(*this, event, scaledToFont(*this, kAutoScrollEdge));
+    changeSelection([this](ChordSelection& selection)
+                    { selection = drag_.rectangleDrag->selectionWithTouched(blockAreas()); });
+    setStatusMessage(*this, rectangleDragHint(selection_.size()));
+    callbacks_.onSelectionRectangleChange();
+}
+
+std::vector<juce::Rectangle<std::int32_t>> ChordRow::blockAreas() const
+{
+    std::vector<juce::Rectangle<std::int32_t>> areas;
+    for (std::size_t slot = 0; slot < layout_.blocks.size(); ++slot)
+    {
+        areas.push_back(blockBounds(slot).toNearestInt());
+    }
+    return areas;
+}
+
+void ChordRow::cancelRectangleDrag()
+{
+    const auto selectionBefore = drag_.rectangleDrag->selectionBefore;
+    cancelDrag();
+    changeSelection([&](ChordSelection& selection) { selection = selectionBefore; });
+}
+
+void ChordRow::finishRectangleDrag(const RectangleDrag& finished)
+{
+    if (finished.rectangle)
+    {
+        return;
+    }
+    const auto [kind, index] = hoverAt(finished.start.toFloat()).hit;
+    if (kind == RowHitKind::AddBlockButton)
+    {
+        selectAddedRest(insertAt(index));
+    }
+}
+
+std::optional<juce::Rectangle<std::int32_t>> ChordRow::selectionRectangle() const
+{
+    return drag_.rectangleDrag ? drag_.rectangleDrag->rectangle : std::nullopt;
+}
+
 void ChordRow::mouseDrag(const juce::MouseEvent& event)
 {
     switch (drag_.kind)
@@ -690,6 +747,12 @@ void ChordRow::mouseDrag(const juce::MouseEvent& event)
         return;
     case DragKind::SignDragged:
         dragSign(event);
+        return;
+    case DragKind::Rectangle:
+        if (event.source.hasMovedSignificantlySincePressed())
+        {
+            resizeRectangle(event);
+        }
         return;
     case DragKind::None:
         return;
@@ -782,9 +845,20 @@ void ChordRow::autoScrollAt(const juce::Point<float> position) const
     autoScrollParentViewport(*this, position, scaledToFont(*this, kAutoScrollEdge));
 }
 
+ChordRow::Drag ChordRow::resetDrag()
+{
+    auto ended = std::exchange(drag_, {});
+    if (ended.rectangleDrag)
+    {
+        clearStatusMessage(*this);
+        callbacks_.onSelectionRectangleChange();
+    }
+    return ended;
+}
+
 void ChordRow::cancelDrag()
 {
-    drag_ = {};
+    resetDrag();
     layOutRepeatCount();
     showHint();
     updateCursor();
@@ -844,7 +918,7 @@ const ChordRowLayout& ChordRow::drawnLayout() const
 
 void ChordRow::mouseUp(const juce::MouseEvent&)
 {
-    finishDrag(std::exchange(drag_, {}));
+    finishDrag(resetDrag());
     refreshHover();
     layOutRepeatCount();
     showHint();
@@ -877,6 +951,9 @@ void ChordRow::finishDrag(const Drag& finished)
         return;
     case DragKind::SignDragged:
         finishSignDrag(*finished.sign);
+        return;
+    case DragKind::Rectangle:
+        finishRectangleDrag(*finished.rectangleDrag);
         return;
     case DragKind::None:
         return;
@@ -977,7 +1054,11 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
 {
     if (key == juce::KeyPress::escapeKey)
     {
-        if (drag_.kind == DragKind::Move || drag_.sign)
+        if (drag_.rectangleDrag)
+        {
+            cancelRectangleDrag();
+        }
+        else if (drag_.kind == DragKind::Move || drag_.sign)
         {
             cancelDrag();
         }
