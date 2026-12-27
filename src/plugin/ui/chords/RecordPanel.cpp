@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/chords/RecordPanel.h"
 
+#include "BinaryData.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/chords/ChipRowLayout.h"
 #include "plugin/chords/ChordSelection.h"
@@ -489,6 +490,7 @@ class RecordPanel::ChipList final : public Component
 
 RecordPanel::RecordPanel(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), playAsGuitarChordsLabel_(kPlayAsGuitarChordsLabel, kPlayAsGuitarChordsLabel),
+      clear_("Clear", iconPath(BinaryData::delete_svg, BinaryData::delete_svgSize), kIconButtonStyle),
       list_(std::make_unique<ChipList>(*this))
 {
     setUpPanelMenuButton(panelMenuButton_, WorkAreaPanel::Record, callbacks_.onPanelChange);
@@ -509,9 +511,10 @@ RecordPanel::RecordPanel(Callbacks callbacks)
     addAndMakeVisible(playAsGuitarChordsLabel_);
     addAndMakeVisible(playAsGuitarChordsSwitch_);
 
-    setHint(clear_, {.label = "Clear", .text = "Remove everything recorded."});
+    setHint(clear_, {.label = "Clear", .text = "Remove everything recorded. This can't be undone."});
     clear_.onClick = callbacks_.onClearClick;
     clear_.setEnabled(false);
+    disableClickFocus(clear_, TabStop::Keep);
     addAndMakeVisible(clear_);
 
     viewport_.setViewedComponent(list_.get(), false);
@@ -590,8 +593,8 @@ void RecordPanel::resized()
     panelMenuButton_.setBounds(bar.removeFromLeft(panelMenuButton_.preferredWidth()));
     bar.removeFromLeft(scaledToFont(*this, Metrics::kHeaderMenuButtonGap));
     record_.setBounds(bar.removeFromLeft(scaledToFont(*this, Metrics::kRecordButtonSize)));
-    clear_.setBounds(bar.removeFromRight(clear_.preferredWidth())
-                         .withSizeKeepingCentre(clear_.preferredWidth(), scaledToFont(*this, Metrics::kControlHeight)));
+    const auto clearButtonSize = scaledToFont(*this, Metrics::kControlHeight);
+    clear_.setBounds(bar.removeFromRight(clearButtonSize).withSizeKeepingCentre(clearButtonSize, clearButtonSize));
     bar.removeFromRight(scaledToFont(*this, Metrics::kToolbarGap));
     const auto [switchWidth, switchHeight] = playAsGuitarChordsSwitch_.preferredSize();
     playAsGuitarChordsSwitch_.setBounds(playAsGuitarChordsSwitch_.boundsAround(

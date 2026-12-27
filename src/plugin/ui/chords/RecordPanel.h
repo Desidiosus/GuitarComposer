@@ -4,9 +4,9 @@
 #include "plugin/chords/RecordedChords.h"
 #include "plugin/ui/chords/WorkAreaPanel.h"
 #include "plugin/ui/components/HeaderMenuButton.h"
+#include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/RecordButton.h"
 #include "plugin/ui/components/Switch.h"
-#include "plugin/ui/components/WordButton.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,7 +65,7 @@ class RecordPanel final : public juce::Component
     RecordButton record_;
     juce::Label playAsGuitarChordsLabel_;
     Switch playAsGuitarChordsSwitch_;
-    WordButton clear_{"Clear", WordButtonStyle::Raised};
+    IconButton clear_;
     juce::Viewport viewport_;
     std::unique_ptr<ChipList> list_;
     juce::Rectangle<std::int32_t> header_;

@@ -31,6 +31,7 @@ juce_add_binary_data(guitarcomposer_data
         ${PROJECT_SOURCE_DIR}/data/fonts/MPLUS1p-Bold.ttf
         ${PROJECT_SOURCE_DIR}/data/icons/check.svg
         ${PROJECT_SOURCE_DIR}/data/icons/close.svg
+        ${PROJECT_SOURCE_DIR}/data/icons/delete.svg
         ${PROJECT_SOURCE_DIR}/data/icons/edit.svg
         ${PROJECT_SOURCE_DIR}/data/icons/expand_more.svg
         ${PROJECT_SOURCE_DIR}/data/icons/menu.svg
