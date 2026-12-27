@@ -54,7 +54,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     {
         session::SectionId section{};
         std::optional<std::size_t> slot;
-        std::optional<progression::Chord> recordedChord;
+        std::optional<progression::Chord> hoveredChord;
 
         bool operator==(const ScrollTarget&) const = default;
     };
@@ -110,6 +110,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
     [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
+    [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
     [[nodiscard]] std::optional<FretboardChord> selectedChord(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;

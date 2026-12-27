@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
 #include "engine/progression/Slots.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/chords/ChordRow.h"
@@ -44,6 +45,7 @@ class SectionEditor final : public juce::Component
     bool openRepeatCount();
     void clearSelection();
     [[nodiscard]] bool hasSelection() const;
+    [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
     void selectAndScrollTo(std::size_t slot);
     void setEditingChord(bool editing);
     [[nodiscard]] std::int32_t preferredHeight() const;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
@@ -88,6 +89,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void()> onResizeEnd;
         std::function<void(std::optional<std::size_t> slot)> onSelect;
         std::function<void()> onSelectionChange;
+        std::function<void()> onHoveredChordChange;
         std::function<void()> onSelectionRectangleChange;
         std::function<bool()> isRepeatEnabled;
         std::function<void()> onRepeatClick;
@@ -116,6 +118,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setPlayhead(std::optional<double> writtenBeats);
     void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
+    [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> selectionRectangle() const;
     [[nodiscard]] const ChordRowModel& model() const { return model_; }
     [[nodiscard]] std::int32_t preferredHeight() const;

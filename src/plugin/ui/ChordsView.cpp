@@ -303,6 +303,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                 recordingEditor_.panel().clearSelection();
             }
         },
+        .onHoveredChordChange = [this] { updateFretboard(); },
         .onSelectionRectangleChange = {},
         .isRepeatEnabled = {},
         .onRepeatClick = {},
@@ -875,11 +876,16 @@ std::optional<FretboardChord> ChordsView::selectedChord(const ChordsViewState& s
     return fretboardChordOf(*slot->chord, fretboardProfile(state));
 }
 
+std::optional<progression::Chord> ChordsView::hoveredChord() const
+{
+    return recordingEditor_.hoveredChord().or_else([this] { return editor_.hoveredChord(); });
+}
+
 std::optional<FretboardChord> ChordsView::fretboardChord(const ChordsViewState& state) const
 {
-    if (const auto recorded = recordingEditor_.hoveredChord())
+    if (const auto chord = hoveredChord())
     {
-        return fretboardChordOf(*recorded, fretboardProfile(state));
+        return fretboardChordOf(*chord, fretboardProfile(state));
     }
     return selectedChord(state);
 }
@@ -913,7 +919,7 @@ void ChordsView::updateFretboard()
         return;
     }
     if (const ScrollTarget target{
-            .section = state_->currentSection, .slot = selectedSlot_, .recordedChord = recordingEditor_.hoveredChord()};
+            .section = state_->currentSection, .slot = selectedSlot_, .hoveredChord = hoveredChord()};
         target != lastScrollTarget_)
     {
         fretboard_.scrollIntoView(*model.chord->shape);

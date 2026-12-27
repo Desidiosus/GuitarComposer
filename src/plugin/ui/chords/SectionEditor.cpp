@@ -209,6 +209,11 @@ bool SectionEditor::hasSelection() const
     return !row_.selectedSlots().empty();
 }
 
+std::optional<progression::Chord> SectionEditor::hoveredChord() const
+{
+    return row_.hoveredChord();
+}
+
 void SectionEditor::selectAndScrollTo(const std::size_t slot)
 {
     row_.selectAndScrollTo({.first = slot, .count = 1});

@@ -412,7 +412,7 @@ void ChordRow::refreshHover()
             endIncomingDrag();
         }
     }
-    else if (drag_.kind == DragKind::None && isMouseOver())
+    else if (drag_.kind == DragKind::None && isMouseOver() && !isCurrentlyBlockedByAnotherModalComponent())
     {
         setHover(hoverAt(getMouseXYRelative().toFloat()));
     }
@@ -428,11 +428,23 @@ void ChordRow::setHover(const Hover& hover)
     {
         return;
     }
+    const auto hoveredBefore = hoveredChord();
     hover_ = hover;
     showHint();
     updateCursor();
     layOutRepeatCount();
     repaint();
+    if (hoveredChord() != hoveredBefore)
+    {
+        callbacks_.onHoveredChordChange();
+    }
+}
+
+std::optional<progression::Chord> ChordRow::hoveredChord() const
+{
+    const auto [kind, index] = hover_.hit;
+    const bool hoversChord = hover_.incomingDrag == IncomingDrag::None && isOnBlock(kind) && hasChordAt(index);
+    return hoversChord ? model_.section.slots[index].chord : std::nullopt;
 }
 
 bool ChordRow::isResizing() const
