@@ -30,12 +30,12 @@ struct Event
 std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
 {
     std::vector<Event> events;
-    for (const auto metadata : buffer)
+    for (const auto event : buffer)
     {
-        if (const auto message = metadata.getMessage(); message.isNoteOnOrOff())
+        if (const auto message = event.getMessage(); message.isNoteOnOrOff())
         {
             events.push_back(
-                {.sample = metadata.samplePosition, .noteOn = message.isNoteOn(), .note = message.getNoteNumber()});
+                {.sample = event.samplePosition, .noteOn = message.isNoteOn(), .note = message.getNoteNumber()});
         }
     }
     return events;

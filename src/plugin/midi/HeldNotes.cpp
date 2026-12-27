@@ -11,9 +11,9 @@ namespace guitarcomposer::plugin
 
 void HeldNotes::track(const juce::MidiBuffer& midi)
 {
-    for (const auto metadata : midi | std::views::filter(isChannelMessage))
+    for (const auto event : midi | std::views::filter(isChannelMessage))
     {
-        const auto message = metadata.getMessage();
+        const auto message = event.getMessage();
         if (message.isAllNotesOff() || message.isAllSoundOff())
         {
             releaseAll();

@@ -67,13 +67,13 @@ struct Merge
 std::vector<Event> notesIn(const juce::MidiBuffer& buffer)
 {
     std::vector<Event> events;
-    for (const auto metadata : buffer)
+    for (const auto event : buffer)
     {
-        const auto message = metadata.getMessage();
+        const auto message = event.getMessage();
         if (message.isNoteOnOrOff())
         {
             events.push_back(
-                {.sample = metadata.samplePosition, .on = message.isNoteOn(), .note = message.getNoteNumber()});
+                {.sample = event.samplePosition, .on = message.isNoteOn(), .note = message.getNoteNumber()});
         }
     }
     return events;
@@ -82,9 +82,9 @@ std::vector<Event> notesIn(const juce::MidiBuffer& buffer)
 std::set<std::int32_t> channelsSilencedIn(const juce::MidiBuffer& buffer)
 {
     std::set<std::int32_t> channels;
-    for (const auto metadata : buffer)
+    for (const auto event : buffer)
     {
-        if (const auto message = metadata.getMessage(); message.isAllNotesOff())
+        if (const auto message = event.getMessage(); message.isAllNotesOff())
         {
             channels.insert(message.getChannel());
         }

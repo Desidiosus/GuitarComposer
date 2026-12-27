@@ -129,10 +129,10 @@ struct SectionPlayerHarness
         {
             juce::MidiBuffer buffer;
             player.process(buffer, kBlockSize, host(), loop);
-            for (const auto metadata : buffer)
+            for (const auto event : buffer)
             {
-                const auto message = metadata.getMessage();
-                events.push_back({.sample = std::int64_t{block} * kBlockSize + metadata.samplePosition,
+                const auto message = event.getMessage();
+                events.push_back({.sample = std::int64_t{block} * kBlockSize + event.samplePosition,
                                   .on = message.isNoteOn(),
                                   .note = message.getNoteNumber()});
             }

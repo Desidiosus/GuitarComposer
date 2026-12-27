@@ -166,9 +166,9 @@ class PlaybackHarness
 
     static void addEvents(Output& output, const double blockStartSeconds, const juce::MidiBuffer& midi)
     {
-        for (const auto metadata : midi)
+        for (const auto event : midi)
         {
-            const auto message = metadata.getMessage();
+            const auto message = event.getMessage();
             if (message.isAllSoundOff())
             {
                 output.silencedChannels.insert(message.getChannel());
@@ -179,7 +179,7 @@ class PlaybackHarness
             }
             else if (message.isNoteOnOrOff())
             {
-                output.noteChanges.push_back({.seconds = blockStartSeconds + metadata.samplePosition / kSampleRate,
+                output.noteChanges.push_back({.seconds = blockStartSeconds + event.samplePosition / kSampleRate,
                                               .on = message.isNoteOn(),
                                               .note = message.getNoteNumber()});
             }

@@ -42,9 +42,9 @@ void MidiRecorder::process(const juce::MidiBuffer& midi, const std::int32_t numS
     const double beatsPerSample = bpm / (kSecondsPerMinute * sampleRate_);
     if (recording_.load())
     {
-        for (const auto metadata : midi | std::views::filter(isChannelMessage))
+        for (const auto event : midi | std::views::filter(isChannelMessage))
         {
-            if (const auto change = changeOf(metadata.getMessage(), clock + metadata.samplePosition * beatsPerSample))
+            if (const auto change = changeOf(event.getMessage(), clock + event.samplePosition * beatsPerSample))
             {
                 push(*change);
             }

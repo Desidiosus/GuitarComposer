@@ -28,12 +28,11 @@ struct Event
 std::vector<Event> eventsIn(const juce::MidiBuffer& buffer)
 {
     std::vector<Event> events;
-    for (const auto metadata : buffer)
+    for (const auto event : buffer)
     {
-        const auto message = metadata.getMessage();
+        const auto message = event.getMessage();
         REQUIRE(message.getChannel() == kClipChannel);
-        events.push_back(
-            {.sample = metadata.samplePosition, .on = message.isNoteOn(), .note = message.getNoteNumber()});
+        events.push_back({.sample = event.samplePosition, .on = message.isNoteOn(), .note = message.getNoteNumber()});
     }
     return events;
 }
