@@ -28,8 +28,14 @@ constexpr double kBlockSeconds = kBlockSize / kSampleRate;
 constexpr std::int32_t kBlocksPerSecond = static_cast<std::int32_t>(kSampleRate / kBlockSize);
 constexpr double kTolerance = 1e-6;
 constexpr double kHostBpm = 90.0;
+constexpr double kHostBlockBeats = beatsIn(kBlockSeconds, kHostBpm);
+constexpr double kBarStartPpq = 16.0;
+constexpr double kLoopStartPpq = 18.0;
+constexpr double kLoopEndPpq = 21.0;
 constexpr double kSlowInternalBpm = 60.0;
 constexpr theory::TimeSignature kSixEight{.startBeats = 0.0, .numerator = 6, .denominator = 8};
+constexpr juce::AudioPlayHead::TimeSignature kHostSixEight{.numerator = kSixEight.numerator,
+                                                           .denominator = kSixEight.denominator};
 constexpr theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
 
 constexpr juce::uint8 kVelocity = 100;
@@ -97,12 +103,19 @@ class PlaybackHarness
                                  .lengthBeats = 2.0 * kSecondChordBeat});
     }
 
-    void startHost()
+    void startHost(const double ppq = 0.0)
     {
         playHead.position->setIsPlaying(true);
         playHead.position->setBpm(kHostBpm);
-        playHead.position->setPpqPosition(0.0);
-        playHead.position->setPpqPositionOfLastBarStart(0.0);
+        playHead.position->setPpqPosition(ppq);
+    }
+
+    void startHostAtLoopStart()
+    {
+        startHost(kLoopStartPpq);
+        playHead.position->setPpqPositionOfLastBarStart(kBarStartPpq);
+        playHead.position->setLoopPoints(
+            juce::AudioPlayHead::LoopPoints{.ppqStart = kLoopStartPpq, .ppqEnd = kLoopEndPpq});
     }
 
     void startAudition()
@@ -175,9 +188,9 @@ class PlaybackHarness
 
     void moveHostToNextBlock()
     {
-        if (playHead.position->getIsPlaying())
+        if (playHead.position && playHead.position->getIsPlaying())
         {
-            playHead.position->setPpqPosition(*playHead.position->getPpqPosition() + beatsIn(kBlockSeconds, kHostBpm));
+            playHead.position->setPpqPosition(*playHead.position->getPpqPosition() + kHostBlockBeats);
         }
     }
 };
@@ -441,12 +454,116 @@ TEST_CASE("a changed tempo setting applies without waiting for a block", "[playb
 TEST_CASE("Follow host picks between the host's and the internal time signature", "[playback]")
 {
     PlaybackHarness harness({.internalSignature = kSevenEight});
-    harness.playHead.position->setTimeSignature(
-        juce::AudioPlayHead::TimeSignature{.numerator = kSixEight.numerator, .denominator = kSixEight.denominator});
+    harness.playHead.position->setTimeSignature(kHostSixEight);
     harness.processBlock();
     CHECK(harness.playback.timeSignature() == kSixEight);
 
     harness.playback.setSettings({.followHost = false, .internalSignature = kSevenEight});
 
     CHECK(harness.playback.timeSignature() == kSevenEight);
+}
+
+TEST_CASE("the section plays at the fallback tempo when the host gives no tempo", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.playback.playSection();
+
+    harness.processOneSecond();
+
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(beatsIn(1.0, kFallbackBpm), kTolerance));
+    CHECK_THAT(harness.playback.tempo(), WithinAbs(kFallbackBpm, kTolerance));
+}
+
+TEST_CASE("the last tempo and time signature stay when the host stops giving them", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.startHost();
+    harness.playHead.position->setTimeSignature(kHostSixEight);
+    harness.processBlock();
+
+    harness.playHead.position = juce::AudioPlayHead::PositionInfo{};
+    harness.processBlock();
+
+    CHECK_THAT(harness.playback.tempo(), WithinAbs(kHostBpm, kTolerance));
+    CHECK(harness.playback.timeSignature() == kSixEight);
+}
+
+TEST_CASE("the section stops when the host stops giving its position", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.startHost();
+    REQUIRE(harness.processBlock().startOf(kFirstChordNote));
+
+    harness.playHead.position = juce::nullopt;
+
+    CHECK(harness.processBlock().endOf(kFirstChordNote));
+    CHECK_FALSE(harness.playback.sectionPlaying());
+}
+
+TEST_CASE("without a host position the section plays at the host's last tempo", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.startHost();
+    harness.processBlock();
+    harness.playHead.position = juce::nullopt;
+    harness.processBlock();
+    harness.playback.playSection();
+
+    harness.processOneSecond();
+
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(beatsIn(1.0, kHostBpm), kTolerance));
+}
+
+TEST_CASE("a host starting mid-bar starts the section at the same beat of the bar", "[playback]")
+{
+    const double reportedBarStartPpq = 5.0;
+    PlaybackHarness harness;
+    harness.startHost(reportedBarStartPpq + kSecondChordBeat);
+    harness.playHead.position->setPpqPositionOfLastBarStart(reportedBarStartPpq);
+
+    const auto output = harness.processBlock();
+
+    CHECK(output.startOf(kSecondChordNote));
+    CHECK_FALSE(output.startOf(kFirstChordNote));
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(),
+               WithinAbs(kSecondChordBeat + kHostBlockBeats, kTolerance));
+}
+
+TEST_CASE("the host's time signature gives the bar line when no bar start is reported", "[playback]")
+{
+    const double beatInBar = 2.0;
+    PlaybackHarness harness;
+    harness.startHost(theory::barLengthInBeats(kSixEight) + beatInBar);
+    harness.playHead.position->setTimeSignature(kHostSixEight);
+
+    harness.processBlock();
+
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(beatInBar + kHostBlockBeats, kTolerance));
+}
+
+TEST_CASE("the section's first beat falls on the loop start only when the loop is on", "[playback]")
+{
+    const bool hostIsLooping = GENERATE(false, true);
+    PlaybackHarness harness;
+    harness.startHostAtLoopStart();
+    harness.playHead.position->setIsLooping(hostIsLooping);
+
+    harness.processBlock();
+
+    const double startBeat = hostIsLooping ? 0.0 : kLoopStartPpq - kBarStartPpq;
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(startBeat + kHostBlockBeats, kTolerance));
+}
+
+TEST_CASE("the section starts over when the host loops back", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.startHostAtLoopStart();
+    harness.playHead.position->setIsLooping(true);
+    harness.processOneSecond();
+    REQUIRE(harness.processOneSecond().startOf(kSecondChordNote));
+
+    harness.playHead.position->setPpqPosition(kLoopStartPpq);
+
+    CHECK(harness.processBlock().startOf(kFirstChordNote));
+    CHECK_THAT(harness.playback.sectionPlayingBeat().value(), WithinAbs(kHostBlockBeats, kTolerance));
 }
