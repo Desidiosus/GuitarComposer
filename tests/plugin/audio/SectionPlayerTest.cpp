@@ -128,7 +128,7 @@ struct SectionPlayerHarness
         for (std::int32_t block = 0; block < blocks; ++block)
         {
             juce::MidiBuffer buffer;
-            player.process(buffer, kBlockSize, daw(), loop);
+            player.process(buffer, kBlockSize, host(), loop);
             for (const auto metadata : buffer)
             {
                 const auto message = metadata.getMessage();
@@ -136,26 +136,26 @@ struct SectionPlayerHarness
                                   .on = message.isNoteOn(),
                                   .note = message.getNoteNumber()});
             }
-            if (dawPpq)
+            if (hostPpq)
             {
-                *dawPpq += kBlockBeats;
+                *hostPpq += kBlockBeats;
             }
         }
         return events;
     }
 
-    [[nodiscard]] HostTransport daw() const
+    [[nodiscard]] HostTransport host() const
     {
-        if (!dawPpq)
+        if (!hostPpq)
         {
             return {.bpm = kBpm};
         }
-        return {.playing = true, .ppq = dawPpq, .barStartPpq = 0.0, .bpm = kBpm};
+        return {.playing = true, .ppq = hostPpq, .barStartPpq = 0.0, .bpm = kBpm};
     }
 
     SectionPlayer player;
     bool loop = false;
-    std::optional<double> dawPpq{};
+    std::optional<double> hostPpq{};
 };
 
 } // namespace
@@ -198,7 +198,7 @@ TEST_CASE("starting mid-chord chases the chord", "[section-player]")
 {
     SectionPlayerHarness harness;
     harness.player.publish(twoChordSection());
-    harness.dawPpq = 1.0;
+    harness.hostPpq = 1.0;
 
     CHECK(harness.run(1) == ons(0, kC));
     CHECK(harness.player.playing());
@@ -209,10 +209,10 @@ TEST_CASE("a jump releases sounding notes and chases the new spot", "[section-pl
     SectionPlayerHarness harness;
     harness.loop = true;
     harness.player.publish(twoChordSection());
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     harness.run(blocksFor(1.5));
 
-    harness.dawPpq = 7.0;
+    harness.hostPpq = 7.0;
 
     CHECK(harness.run(1) == concat({offs(0, kG), ons(0, kC)}));
 }
@@ -222,23 +222,23 @@ TEST_CASE("a jump into the chord that is sounding keeps it ringing", "[section-p
     SectionPlayerHarness harness;
     harness.loop = true;
     harness.player.publish(twoChordSection());
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     harness.run(blocksFor(0.5));
 
-    harness.dawPpq = 7.0;
+    harness.hostPpq = 7.0;
 
     CHECK(harness.run(1).empty());
     CHECK(harness.player.playing());
 }
 
-TEST_CASE("the DAW taking over keeps the chord that is sounding", "[section-player]")
+TEST_CASE("the host taking over keeps the chord that is sounding", "[section-player]")
 {
     SectionPlayerHarness harness;
     harness.player.publish(twoChordSection());
     harness.player.requestPlay();
     harness.run(blocksFor(0.5));
 
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     const auto events = harness.run(blocksFor(1.5));
 
     CHECK(events == concat({offs(kOneSecond, kC), ons(kOneSecond, kG)}));
@@ -308,7 +308,7 @@ TEST_CASE("turning the loop on after an ended pass sounds the chord", "[section-
 {
     SectionPlayerHarness harness;
     harness.player.publish(oneChordSection());
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     harness.run(blocksFor(2.5));
 
     harness.loop = true;
@@ -321,7 +321,7 @@ TEST_CASE("lengthening an ended pass strikes the new chord once", "[section-play
 {
     SectionPlayerHarness harness;
     harness.player.publish(oneChordSection());
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     harness.run(blocksFor(2.5));
 
     auto lengthened = oneChordSection();
@@ -332,14 +332,14 @@ TEST_CASE("lengthening an ended pass strikes the new chord once", "[section-play
     CHECK(harness.run(1) == ons(0, kG));
 }
 
-TEST_CASE("the DAW stopping releases every sounding note", "[section-player]")
+TEST_CASE("the host stopping releases every sounding note", "[section-player]")
 {
     SectionPlayerHarness harness;
     harness.player.publish(twoChordSection());
-    harness.dawPpq = 0.0;
+    harness.hostPpq = 0.0;
     harness.run(blocksFor(0.5));
 
-    harness.dawPpq.reset();
+    harness.hostPpq.reset();
 
     CHECK(harness.run(1) == offs(0, kC));
     CHECK_FALSE(harness.player.playing());
@@ -402,7 +402,7 @@ TEST_CASE("a chase just before the end still starts the next pass", "[section-pl
     harness.player.requestPlay();
     harness.run(blocksFor(0.5));
 
-    harness.dawPpq = kSectionBeats - kLastChordBeats;
+    harness.hostPpq = kSectionBeats - kLastChordBeats;
 
     CHECK(harness.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
 }

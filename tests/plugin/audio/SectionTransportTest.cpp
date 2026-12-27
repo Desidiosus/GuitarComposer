@@ -30,7 +30,7 @@ HostTransport playingAt(const double ppq)
     return {.playing = true, .ppq = ppq, .bpm = kBpm};
 }
 
-HostTransport stoppedDaw()
+HostTransport stoppedHost()
 {
     return {.bpm = kBpm};
 }
@@ -81,7 +81,7 @@ void checkRangeFrom(const TransportStep& step, const double from)
 
 } // namespace
 
-TEST_CASE("the DAW starting mid-bar anchors at the bar line", "[section-transport]")
+TEST_CASE("the host starting mid-bar anchors at the bar line", "[section-transport]")
 {
     SectionTransport transport;
     auto host = playingAt(6.0);
@@ -93,7 +93,7 @@ TEST_CASE("the DAW starting mid-bar anchors at the bar line", "[section-transpor
     checkRangeFrom(step, 2.0);
 }
 
-TEST_CASE("the DAW's reported bar start wins over counting bars", "[section-transport]")
+TEST_CASE("the host's reported bar start wins over counting bars", "[section-transport]")
 {
     SectionTransport transport;
     auto host = playingAt(7.0);
@@ -217,7 +217,7 @@ TEST_CASE("beat ranges across a loop wrap meet exactly", "[section-transport]")
     CHECK(wraps > 1);
 }
 
-TEST_CASE("the first block of a playing DAW counts as a start", "[section-transport]")
+TEST_CASE("the first block of a playing host counts as a start", "[section-transport]")
 {
     SectionTransport transport;
 
@@ -250,27 +250,27 @@ TEST_CASE("an empty section never plays and never spins", "[section-transport]")
     CHECK_FALSE(transport.sounding(0.0, true));
 }
 
-TEST_CASE("play with the DAW stopped runs the plugin clock", "[section-transport]")
+TEST_CASE("play with the host stopped runs the plugin clock", "[section-transport]")
 {
     SectionTransport transport;
 
-    const auto first = advance(transport, stoppedDaw(), {.play = true});
+    const auto first = advance(transport, stoppedHost(), {.play = true});
     CHECK(first.chase);
     checkRange(first, 0.0, 1.0);
-    checkRange(advance(transport, stoppedDaw()), 1.0, 2.0);
+    checkRange(advance(transport, stoppedHost()), 1.0, 2.0);
 }
 
 TEST_CASE("the plugin clock stops at the end in once mode", "[section-transport]")
 {
     constexpr double kSectionBeats = 2.0;
     SectionTransport transport;
-    transport.advance(stoppedDaw(), {.play = true}, kOneBeatSeconds, kSectionBeats, false);
-    transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false);
+    transport.advance(stoppedHost(), {.play = true}, kOneBeatSeconds, kSectionBeats, false);
+    transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false);
 
-    const auto step = transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false);
+    const auto step = transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false);
 
     CHECK_FALSE(step.range);
-    CHECK_FALSE(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, true).range);
+    CHECK_FALSE(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, true).range);
 }
 
 TEST_CASE("the plugin clock stops on an empty section", "[section-transport]")
@@ -278,16 +278,16 @@ TEST_CASE("the plugin clock stops on an empty section", "[section-transport]")
     const bool loop = GENERATE(true, false);
     SectionTransport transport;
 
-    const auto step = transport.advance(stoppedDaw(), {.play = true}, kOneBeatSeconds, 0.0, loop);
+    const auto step = transport.advance(stoppedHost(), {.play = true}, kOneBeatSeconds, 0.0, loop);
 
     CHECK_FALSE(step.range);
     CHECK_FALSE(transport.sounding(0.0, loop));
 }
 
-TEST_CASE("the DAW starting takes over from the plugin clock", "[section-transport]")
+TEST_CASE("the host starting takes over from the plugin clock", "[section-transport]")
 {
     SectionTransport transport;
-    advance(transport, stoppedDaw(), {.play = true});
+    advance(transport, stoppedHost(), {.play = true});
 
     const auto step = advance(transport, playingAt(4.0));
 
@@ -296,7 +296,7 @@ TEST_CASE("the DAW starting takes over from the plugin clock", "[section-transpo
     checkRangeFrom(step, 0.0);
 }
 
-TEST_CASE("stop while the DAW plays stays silent through jumps", "[section-transport]")
+TEST_CASE("stop while the host plays stays silent through jumps", "[section-transport]")
 {
     SectionTransport transport;
     advance(transport, playingAt(0.0));
@@ -326,7 +326,7 @@ TEST_CASE("play after a silent jump rejoins from the jump", "[section-transport]
     checkRangeFrom(rejoined, kOneBeat);
 }
 
-TEST_CASE("play rejoins the DAW and keeps the anchor", "[section-transport]")
+TEST_CASE("play rejoins the host and keeps the anchor", "[section-transport]")
 {
     SectionTransport transport;
     advance(transport, playingAt(0.0));
@@ -341,7 +341,7 @@ TEST_CASE("play rejoins the DAW and keeps the anchor", "[section-transport]")
     checkRangeFrom(step, 5.0);
 }
 
-TEST_CASE("play after an ended pass starts over at the DAW position", "[section-transport]")
+TEST_CASE("play after an ended pass starts over at the host position", "[section-transport]")
 {
     constexpr double kSectionBeats = 4.0;
     constexpr double kTenBeatsSeconds = 5.0;
@@ -367,18 +367,18 @@ TEST_CASE("turning the loop on after an ended pass chases the chord", "[section-
     checkRangeFrom(step, 3.0);
 }
 
-TEST_CASE("the DAW stopping stops playback", "[section-transport]")
+TEST_CASE("the host stopping stops playback", "[section-transport]")
 {
     SectionTransport transport;
     advance(transport, playingAt(0.0));
 
-    const auto step = advance(transport, stoppedDaw());
+    const auto step = advance(transport, stoppedHost());
 
     CHECK(step.releaseAll);
     CHECK_FALSE(step.range);
 }
 
-TEST_CASE("the DAW stopping after a finished pass stops playback", "[section-transport]")
+TEST_CASE("the host stopping after a finished pass stops playback", "[section-transport]")
 {
     constexpr double kSectionBeats = 2.0;
     SectionTransport transport;
@@ -386,20 +386,20 @@ TEST_CASE("the DAW stopping after a finished pass stops playback", "[section-tra
     transport.advance(playingAt(1.0), {}, kOneBeatSeconds, kSectionBeats, false);
     REQUIRE_FALSE(transport.advance(playingAt(2.0), {}, kOneBeatSeconds, kSectionBeats, false).range);
 
-    transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false);
+    transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false);
 
-    CHECK_FALSE(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, true).range);
+    CHECK_FALSE(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, true).range);
 }
 
-TEST_CASE("play as the DAW stops starts the plugin clock", "[section-transport]")
+TEST_CASE("play as the host stops starts the plugin clock", "[section-transport]")
 {
     SectionTransport transport;
     advance(transport, playingAt(0.0));
 
-    const auto step = advance(transport, stoppedDaw(), {.play = true});
+    const auto step = advance(transport, stoppedHost(), {.play = true});
 
     checkRange(step, 0.0, kOneBeat);
-    checkRange(advance(transport, stoppedDaw()), kOneBeat, 2.0);
+    checkRange(advance(transport, stoppedHost()), kOneBeat, 2.0);
 }
 
 TEST_CASE("turning the loop off after a wrap plays the pass to its end", "[section-transport]")
@@ -407,15 +407,15 @@ TEST_CASE("turning the loop off after a wrap plays the pass to its end", "[secti
     constexpr double kSectionBeats = 4.0;
     constexpr double kWrapRangeEnd = 4.5;
     SectionTransport transport;
-    transport.advance(stoppedDaw(), {.play = true}, kOneBeatSeconds, kSectionBeats, true);
-    transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, true);
-    transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, true);
-    checkRange(transport.advance(stoppedDaw(), {}, kHalfBeatSeconds, kSectionBeats, true), 3.0, 3.5);
-    checkRange(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, true), 3.5, kWrapRangeEnd);
+    transport.advance(stoppedHost(), {.play = true}, kOneBeatSeconds, kSectionBeats, true);
+    transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, true);
+    transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, true);
+    checkRange(transport.advance(stoppedHost(), {}, kHalfBeatSeconds, kSectionBeats, true), 3.0, 3.5);
+    checkRange(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, true), 3.5, kWrapRangeEnd);
 
-    checkRange(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false), 0.5, 1.5);
-    checkRange(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false), 1.5, 2.5);
-    checkRange(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false), 2.5, 3.5);
-    checkRange(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false), 3.5, kWrapRangeEnd);
-    CHECK_FALSE(transport.advance(stoppedDaw(), {}, kOneBeatSeconds, kSectionBeats, false).range);
+    checkRange(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false), 0.5, 1.5);
+    checkRange(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false), 1.5, 2.5);
+    checkRange(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false), 2.5, 3.5);
+    checkRange(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false), 3.5, kWrapRangeEnd);
+    CHECK_FALSE(transport.advance(stoppedHost(), {}, kOneBeatSeconds, kSectionBeats, false).range);
 }

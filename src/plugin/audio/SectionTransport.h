@@ -18,7 +18,7 @@ struct HostTransport
     std::optional<double> ppq{};
     std::optional<double> barStartPpq{};
     std::optional<double> loopStartPpq{};
-    /// Above 0. A DAW without a tempo gets kFallbackBpm.
+    /// Above 0. A host without a tempo gets kFallbackBpm.
     double bpm = kFallbackBpm;
     theory::TimeSignature signature{};
 };

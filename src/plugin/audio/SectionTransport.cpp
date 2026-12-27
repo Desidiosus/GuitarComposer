@@ -195,7 +195,7 @@ bool SectionTransport::followsHost() const
     return mode_ == Mode::Host || mode_ == Mode::Silenced;
 }
 
-// A tempo change inside the last block moves the DAW by an amount between the old and the new tempo.
+// A tempo change inside the last block moves the host by an amount between the old and the new tempo.
 bool SectionTransport::jumped(const double ppq, const double bpm) const
 {
     if (!lastPpq_)
