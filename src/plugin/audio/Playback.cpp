@@ -12,7 +12,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-// Space for a dense block of notes from one source without the audio thread growing its buffer.
+// Space for a dense block of notes, because a growing buffer allocates on the audio thread.
 constexpr std::int32_t kMidiBufferBytes = 4096;
 
 std::optional<double> toStd(const juce::Optional<double>& value)
