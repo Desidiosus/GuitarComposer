@@ -35,7 +35,7 @@ class NoteMerge
   private:
     using SourceMask = std::bitset<kNoteSourceCount>;
 
-    void route(NoteSource source, const juce::MidiMessage& message, std::int32_t sample, juce::MidiBuffer& output);
+    void route(NoteSource source, const juce::MidiMessageMetadata& event, juce::MidiBuffer& output);
     [[nodiscard]] SourceMask& sourceMaskOf(std::int32_t channel, std::int32_t note);
     void releaseChannel(std::int32_t channel);
 

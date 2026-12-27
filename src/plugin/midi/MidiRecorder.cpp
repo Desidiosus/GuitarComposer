@@ -2,9 +2,11 @@
 #include "plugin/midi/MidiRecorder.h"
 
 #include "plugin/audio/Tempo.h"
+#include "plugin/midi/ChannelMessage.h"
 
 #include <algorithm>
 #include <cstddef>
+#include <ranges>
 #include <tuple>
 
 namespace guitarcomposer::plugin
@@ -40,7 +42,7 @@ void MidiRecorder::process(const juce::MidiBuffer& midi, const std::int32_t numS
     const double beatsPerSample = bpm / (kSecondsPerMinute * sampleRate_);
     if (recording_.load())
     {
-        for (const auto metadata : midi)
+        for (const auto metadata : midi | std::views::filter(isChannelMessage))
         {
             if (const auto change = changeOf(metadata.getMessage(), clock + metadata.samplePosition * beatsPerSample))
             {

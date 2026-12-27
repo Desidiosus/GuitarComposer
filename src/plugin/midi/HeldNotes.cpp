@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/HeldNotes.h"
 
+#include "plugin/midi/ChannelMessage.h"
+
 #include <cstddef>
+#include <ranges>
 
 namespace guitarcomposer::plugin
 {
 
 void HeldNotes::track(const juce::MidiBuffer& midi)
 {
-    for (const auto metadata : midi)
+    for (const auto metadata : midi | std::views::filter(isChannelMessage))
     {
         const auto message = metadata.getMessage();
         if (message.isAllNotesOff() || message.isAllSoundOff())

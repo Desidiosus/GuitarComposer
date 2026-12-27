@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/NoteMerge.h"
 
+#include "plugin/midi/ChannelMessage.h"
+
 #include <optional>
 
 namespace guitarcomposer::plugin
@@ -35,7 +37,7 @@ void NoteMerge::merge(const juce::MidiBuffer& input, const juce::MidiBuffer& sec
         }
         const auto event = *next[*earliest];
         ++next[*earliest];
-        route(static_cast<NoteSource>(*earliest), event.getMessage(), event.samplePosition, output);
+        route(static_cast<NoteSource>(*earliest), event, output);
     }
 }
 
@@ -49,9 +51,15 @@ void NoteMerge::panic(juce::MidiBuffer& output)
     sourceMasks_.fill({});
 }
 
-void NoteMerge::route(const NoteSource source, const juce::MidiMessage& message, const std::int32_t sample,
-                      juce::MidiBuffer& output)
+void NoteMerge::route(const NoteSource source, const juce::MidiMessageMetadata& event, juce::MidiBuffer& output)
 {
+    const std::int32_t sample = event.samplePosition;
+    if (!isChannelMessage(event))
+    {
+        output.addEvent(event.data, event.numBytes, sample);
+        return;
+    }
+    const auto message = event.getMessage();
     const auto index = static_cast<std::size_t>(source);
     if (message.isNoteOn())
     {

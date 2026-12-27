@@ -24,6 +24,7 @@ constexpr juce::uint8 kVelocity = 100;
 constexpr std::int32_t kSustainPedal = 64;
 constexpr std::int32_t kPedalDown = 127;
 constexpr std::int32_t kBendUp = 9000;
+constexpr juce::uint8 kSysExDataByte = 1;
 
 struct Event
 {
@@ -176,16 +177,20 @@ TEST_CASE("other messages pass through", "[note-merge]")
     merge.source(NoteSource::Input)
         .addEvent(juce::MidiMessage::controllerEvent(kChannel, kSustainPedal, kPedalDown), 3);
     merge.source(NoteSource::Input).addEvent(juce::MidiMessage::pitchWheel(kChannel, kBendUp), 7);
+    merge.source(NoteSource::Input).addEvent(juce::MidiMessage::createSysExMessage(&kSysExDataByte, 1), 9);
 
     const auto output = merge.run();
 
-    REQUIRE(output.getNumEvents() == 2);
+    REQUIRE(output.getNumEvents() == 3);
     auto event = output.begin();
     CHECK((*event).getMessage().isControllerOfType(kSustainPedal));
     CHECK((*event).samplePosition == 3);
     ++event;
     CHECK((*event).getMessage().isPitchWheel());
     CHECK((*event).samplePosition == 7);
+    ++event;
+    CHECK((*event).getMessage().isSysEx());
+    CHECK((*event).samplePosition == 9);
 }
 
 TEST_CASE("panic silences every channel and drops later note-offs", "[note-merge]")

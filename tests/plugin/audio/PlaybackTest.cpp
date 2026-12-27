@@ -10,6 +10,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
 #include <initializer_list>
+#include <numeric>
 #include <optional>
 #include <set>
 #include <vector>
@@ -31,6 +32,9 @@ constexpr double kSlowInternalBpm = 60.0;
 constexpr theory::TimeSignature kSixEight{.startBeats = 0.0, .numerator = 6, .denominator = 8};
 constexpr theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
 
+constexpr juce::uint8 kVelocity = 100;
+constexpr std::int32_t kLongSysExDataSize = 100;
+constexpr std::uint8_t kSysExDataByte = 1;
 constexpr std::int32_t kInputNote = 40;
 constexpr std::int32_t kFirstChordNote = 60;
 constexpr std::int32_t kSecondChordNote = 62;
@@ -45,6 +49,11 @@ struct PlayHeadStub final : juce::AudioPlayHead
     juce::Optional<PositionInfo> position{PositionInfo{}};
 };
 
+std::vector<std::uint8_t> bytesOf(const juce::MidiMessage& message)
+{
+    return {message.getRawData(), message.getRawData() + message.getRawDataSize()};
+}
+
 struct NoteChange
 {
     double seconds = 0.0;
@@ -56,6 +65,7 @@ struct Output
 {
     std::vector<NoteChange> noteChanges{};
     std::set<std::int32_t> silencedChannels{};
+    std::vector<std::uint8_t> sysExBytes{};
     float peak = 0.0f;
 
     [[nodiscard]] std::optional<double> startOf(const std::int32_t note) const { return timeOf(note, true); }
@@ -125,8 +135,6 @@ class PlaybackHarness
     PlayHeadStub playHead;
 
   private:
-    static constexpr juce::uint8 kVelocity = 100;
-
     void processBlockInto(Output& output, const double blockStartSeconds,
                           const std::initializer_list<juce::MidiMessage> input)
     {
@@ -151,6 +159,10 @@ class PlaybackHarness
             if (message.isAllSoundOff())
             {
                 output.silencedChannels.insert(message.getChannel());
+            }
+            else if (message.isSysEx())
+            {
+                output.sysExBytes = bytesOf(message);
             }
             else if (message.isNoteOnOrOff())
             {
@@ -265,6 +277,29 @@ TEST_CASE("notes from the track and the section and an audition all play", "[pla
     CHECK(output.startOf(kInputNote));
     CHECK(output.startOf(kFirstChordNote));
     CHECK(output.startOf(kAuditionNote));
+}
+
+TEST_CASE("a long SysEx message comes out unchanged", "[playback]")
+{
+    std::array<std::uint8_t, kLongSysExDataSize> data{};
+    std::ranges::iota(data, std::uint8_t{0});
+    const auto sysEx = juce::MidiMessage::createSysExMessage(data.data(), kLongSysExDataSize);
+    PlaybackHarness harness;
+
+    CHECK(harness.processBlock({sysEx}).sysExBytes == bytesOf(sysEx));
+}
+
+TEST_CASE("a note after a SysEx message plays and is held and recorded", "[playback]")
+{
+    PlaybackHarness harness;
+    harness.playback.startRecording();
+
+    const auto output = harness.processBlock({juce::MidiMessage::createSysExMessage(&kSysExDataByte, 1),
+                                              juce::MidiMessage::noteOn(1, kInputNote, kVelocity)});
+
+    CHECK(output.startOf(kInputNote));
+    CHECK(harness.playback.heldInputNotes()[kInputNote]);
+    CHECK(harness.playback.stopRecording().size() == 1);
 }
 
 TEST_CASE("the preview plays the input", "[playback]")
