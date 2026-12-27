@@ -101,7 +101,6 @@ void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chor
     {
         return;
     }
-    // Opening the panel stops the recording. Its undo step must come before the one for the scale.
     callbacks_.onPanelChange(WorkAreaPanel::Scales);
     processor_.setScaleRankingRecordedChords(chords);
     rankingSource_.recordedChords = std::move(chords);

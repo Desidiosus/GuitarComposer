@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
 #include "engine/session/History.h"
 #include "engine/session/Session.h"
 
 #include <functional>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string_view>
 
 namespace guitarcomposer::plugin
@@ -28,7 +26,6 @@ class Project
     bool open(session::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(session::Session&)>& change);
-    bool addTake(std::span<const analysis::NoteEvent> take, const theory::Meter& songMeter);
     void beginTransaction(const std::string_view stepName) { history_.beginTransaction(stepName); }
     bool endTransaction() { return history_.endTransaction(); }
     bool applyPendingEdit(const std::string_view stepName, const std::function<void(session::Session&)>& change)

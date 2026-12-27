@@ -90,6 +90,10 @@ std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
                          {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
                           {.name = ids::kPreviewSound, .value = state.playbackSettings.previewSound}},
                          {instrumentTree(state.instrument), sessionTree(state.session)});
+    if (!state.recordedNotes.empty())
+    {
+        tree.getChildWithName(ids::session::kSession).appendChild(recordingTree(state.recordedNotes), nullptr);
+    }
     if (state.currentSectionId != session::SectionId{})
     {
         tree.setProperty(ids::kCurrentSection, sectionIdText(state.currentSectionId), nullptr);
@@ -128,7 +132,9 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     const auto saved = juce::ValueTree::fromXml(xml);
     PluginState state;
     state.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
-    state.session = restoreSession(saved.getChildWithName(ids::session::kSession), catalogue);
+    const auto savedSession = saved.getChildWithName(ids::session::kSession);
+    state.session = restoreSession(savedSession, catalogue);
+    state.recordedNotes = restoreRecording(savedSession.getChildWithName(ids::session::kRecording));
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
         state.playbackSettings.previewSound = previewSound;

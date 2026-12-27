@@ -5,14 +5,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
-#include <vector>
 
 using namespace guitarcomposer::plugin;
 
 namespace
 {
 
-using guitarcomposer::analysis::NoteEvent;
 using guitarcomposer::session::newSectionId;
 using guitarcomposer::session::SectionId;
 using guitarcomposer::session::Session;
@@ -45,10 +43,6 @@ void renameSectionAt(Project& project, const std::size_t index)
 {
     project.edit(kStep, [index](Session& session) { session.sections[index].name = "Renamed"; });
 }
-
-const std::vector<NoteEvent> kTake{{.startBeats = 0.0, .durationBeats = 1.0, .note = 60},
-                                   {.startBeats = 1.0, .durationBeats = 1.0, .note = 64},
-                                   {.startBeats = 2.0, .durationBeats = 1.0, .note = 67}};
 
 } // namespace
 
@@ -163,17 +157,6 @@ TEST_CASE("opening an unknown section keeps the current one", "[project-session]
 
     CHECK_FALSE(project.open(newSectionId()));
     CHECK(project.currentSectionId() == open);
-}
-
-TEST_CASE("undo removes only the last take", "[project-session]")
-{
-    Project project;
-    project.addTake(kTake, {});
-    project.addTake(kTake, {});
-
-    project.undo();
-
-    CHECK(project.session().recordedNotes == kTake);
 }
 
 TEST_CASE("opening another section cancels the pending edit", "[project-session]")

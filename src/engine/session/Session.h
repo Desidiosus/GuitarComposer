@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
 #include "engine/progression/Chord.h"
 #include "engine/session/Section.h"
 #include "engine/theory/scales/Scale.h"
@@ -24,7 +23,6 @@ struct Session
 {
     std::optional<theory::Scale> scale{};
     std::vector<Section> sections{Section{.name = newSectionName({})}};
-    std::vector<analysis::NoteEvent> recordedNotes{};
 
     bool operator==(const Session&) const = default;
 };

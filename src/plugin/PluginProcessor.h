@@ -62,8 +62,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::Meter songMeter() const { return {.changes = {playback_.timeSignature()}}; }
 
     void startRecording();
-    /// Adds the current take to the recording as one undo step.
     void stopRecording();
+    void clearRecording();
     bool isRecording() const { return playback_.isRecording(); }
     std::vector<analysis::NoteEvent> recordedNotesWithCurrentTake() const;
 
@@ -148,6 +148,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     Project project_;
+    std::vector<analysis::NoteEvent> recordedNotes_;
     PlaybackSettings playbackSettings_;
     ScaleChordType scaleChordType_{};
     ScaleRankingSource scaleRankingSource_;

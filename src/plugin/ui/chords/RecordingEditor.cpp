@@ -10,13 +10,6 @@
 namespace guitarcomposer::plugin
 {
 
-namespace
-{
-
-constexpr std::string_view kClearRecordingStep = "Clear recording";
-
-} // namespace
-
 RecordingEditor::RecordingEditor(GuitarComposerProcessor& processor, Callbacks callbacks)
     : processor_(processor), callbacks_(std::move(callbacks)), panel_(panelCallbacks())
 {
@@ -109,8 +102,7 @@ void RecordingEditor::toggleRecording()
 
 void RecordingEditor::clearRecording()
 {
-    callbacks_.onEditStart();
-    processor_.editSession(kClearRecordingStep, [](session::Session& session) { session.recordedNotes.clear(); });
+    processor_.clearRecording();
     callbacks_.onChange();
 }
 

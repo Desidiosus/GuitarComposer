@@ -73,7 +73,24 @@ void GuitarComposerProcessor::startRecording()
 
 void GuitarComposerProcessor::stopRecording()
 {
-    changeProject([this](Project& project) { return project.addTake(playback_.stopRecording(), songMeter()); });
+    changeSavedState(
+        [this]
+        {
+            const auto take = playback_.stopRecording();
+            session::appendTake(recordedNotes_, take, songMeter());
+            return !take.empty();
+        });
+    notifyListeners();
+}
+
+void GuitarComposerProcessor::clearRecording()
+{
+    changeSavedState(
+        [this]
+        {
+            recordedNotes_.clear();
+            return true;
+        });
     notifyListeners();
 }
 
@@ -99,7 +116,7 @@ void GuitarComposerProcessor::collectPlayedNotes()
 std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurrentTake() const
 {
     const juce::ScopedLock lock(stateLock_);
-    auto notes = project_.session().recordedNotes;
+    auto notes = recordedNotes_;
     session::appendTake(notes, playback_.currentTake(), songMeter());
     return notes;
 }
@@ -428,7 +445,7 @@ PluginState GuitarComposerProcessor::currentState() const
     PluginState state;
     state.instrument = instrument_;
     state.session = project_.sessionWithoutPendingEdit();
-    state.session.recordedNotes = recordedNotesWithCurrentTake();
+    state.recordedNotes = recordedNotesWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSource_.sections;
@@ -443,6 +460,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
         playback_.stopRecording();
         instrument_ = std::move(state.instrument);
         project_.reset(std::move(state.session), state.currentSectionId);
+        recordedNotes_ = std::move(state.recordedNotes);
         scaleChordType_ = state.scaleChordType;
         scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
         playbackSettings_ = state.playbackSettings;

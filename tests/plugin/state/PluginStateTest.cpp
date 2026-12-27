@@ -3,11 +3,14 @@
 
 #include "SessionTestData.h"
 #include "StateTestData.h"
+#include "engine/theory/Constants.h"
 #include "plugin/audio/TransportText.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
+#include "plugin/state/SessionState.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstdint>
 #include <vector>
@@ -238,4 +241,35 @@ TEST_CASE("an invalid internal tempo or time signature loads as the default", "[
     junk.setAttribute("internalTempo", "fast");
     junk.setAttribute("followHost", "maybe");
     checkDefaultTransport(testdata::restoredFrom(junk));
+}
+
+TEST_CASE("recorded notes round-trip with their timing and velocity", "[state]")
+{
+    PluginState state;
+    state.recordedNotes = {
+        {.startBeats = 0.0, .durationBeats = 1.5, .note = 60, .velocity = guitarcomposer::theory::kHighestMidiVelocity},
+        {.startBeats = 0.25, .durationBeats = 0.75, .note = 64, .velocity = 40}};
+
+    CHECK(testdata::restoredFrom(*stateXml(state)).recordedNotes == state.recordedNotes);
+}
+
+TEST_CASE("a saved note with a value out of range is dropped", "[state]")
+{
+    const auto [attribute, value] = GENERATE(table<juce::Identifier, juce::String>({{ids::session::kNoteNumber, "-1"},
+                                                                                    {ids::session::kNoteNumber, "128"},
+                                                                                    {ids::session::kVelocity, "0"},
+                                                                                    {ids::session::kVelocity, "128"},
+                                                                                    {ids::session::kStart, "-1"},
+                                                                                    {ids::session::kLength, "0"},
+                                                                                    {ids::session::kLength, "-1"}}));
+    PluginState state;
+    state.recordedNotes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
+                           {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
+    const auto saved = stateXml(state);
+    saved->getChildByName(ids::session::kSession)
+        ->getChildByName(ids::session::kRecording)
+        ->getFirstChildElement()
+        ->setAttribute(attribute, value);
+
+    CHECK(testdata::restoredFrom(*saved).recordedNotes == std::vector{state.recordedNotes[1]});
 }

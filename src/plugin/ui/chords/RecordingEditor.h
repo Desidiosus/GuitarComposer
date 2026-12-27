@@ -23,7 +23,6 @@ class RecordingEditor
   public:
     struct Callbacks
     {
-        std::function<void()> onEditStart;
         std::function<void()> onChange;
         std::function<void(WorkAreaPanel panel)> onPanelChange;
         std::function<void()> onSelect;

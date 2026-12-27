@@ -445,8 +445,7 @@ ScaleChoices::Callbacks ChordsView::scaleChoicesCallbacks()
 
 RecordingEditor::Callbacks ChordsView::recordingEditorCallbacks()
 {
-    return {.onEditStart = [this] { editor_.finishTyping(); },
-            .onChange = [this] { refresh(); },
+    return {.onChange = [this] { refresh(); },
             .onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); },
             .onSelect = [this] { editor_.clearSelection(); },
             .onHoveredChordChange =

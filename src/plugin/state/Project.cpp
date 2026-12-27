@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/Project.h"
 
-#include "engine/session/Recording.h"
-
 #include <algorithm>
 #include <cstddef>
 #include <optional>
@@ -13,8 +11,6 @@ namespace guitarcomposer::plugin
 
 namespace
 {
-
-constexpr std::string_view kRecordStep = "Record";
 
 session::SectionId leftOfRemoved(const session::Session& session, const std::size_t removedIndex)
 {
@@ -77,12 +73,6 @@ bool Project::edit(const std::string_view stepName, const std::function<void(ses
         current_ = leftOfRemoved(history_.session(), currentIndex);
     }
     return true;
-}
-
-bool Project::addTake(const std::span<const analysis::NoteEvent> take, const theory::Meter& songMeter)
-{
-    return edit(kRecordStep,
-                [&](session::Session& session) { session::appendTake(session.recordedNotes, take, songMeter); });
 }
 
 bool Project::undo()
