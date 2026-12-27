@@ -23,6 +23,16 @@ TEST_CASE("file URIs are percent-encoded for hosts that require it", "[clipexpor
           "file:///tmp/Guitar%20Composer/C%20maj.mid");
 }
 
+TEST_CASE("dragged files are named the way the platform's drag needs", "[clipexport]")
+{
+    const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("C maj.mid");
+#if JUCE_LINUX || JUCE_BSD
+    CHECK(externalDragName(file) == percentEncodedFileUri(file));
+#else
+    CHECK(externalDragName(file) == file.getFullPathName());
+#endif
+}
+
 TEST_CASE("exported files always get a MIDI extension", "[clipexport]")
 {
     CHECK(withMidiExtension(juce::File("/tmp/song")).getFileName() == "song.mid");
