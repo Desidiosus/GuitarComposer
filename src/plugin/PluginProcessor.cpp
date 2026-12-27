@@ -147,7 +147,7 @@ void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
 {
     cancelPendingSessionEdit();
-    changeSaved(
+    changeSavedState(
         [&]
         {
             const auto old = std::exchange(instrument_, change(instrument_));
@@ -292,7 +292,7 @@ PlaybackSettings GuitarComposerProcessor::playbackSettings() const
 
 void GuitarComposerProcessor::changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change)
 {
-    changeSaved(
+    changeSavedState(
         [&]
         {
             const auto previousSettings = playbackSettings_;
@@ -350,7 +350,7 @@ ScaleChordType GuitarComposerProcessor::scaleChordType() const
 
 void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
 {
-    changeSaved([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
+    changeSavedState([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
 }
 
 ScaleRankingSource GuitarComposerProcessor::scaleRankingSource() const
@@ -361,7 +361,7 @@ ScaleRankingSource GuitarComposerProcessor::scaleRankingSource() const
 
 void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session::SectionId>& sections)
 {
-    changeSaved(
+    changeSavedState(
         [&]
         {
             scaleRankingSource_.recordedChords.reset();
@@ -375,7 +375,7 @@ void GuitarComposerProcessor::setScaleRankingRecordedChords(std::vector<progress
     scaleRankingSource_.recordedChords = std::move(chords);
 }
 
-void GuitarComposerProcessor::changeSaved(const std::function<bool()>& change)
+void GuitarComposerProcessor::changeSavedState(const std::function<bool()>& change)
 {
     bool changed = false;
     {
