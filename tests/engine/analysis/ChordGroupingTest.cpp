@@ -6,7 +6,9 @@
 #include "engine/theory/scales/ScaleFinder.h"
 #include "engine/theory/time/Meter.h"
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -18,6 +20,8 @@ using testdata::shippedCatalogue;
 
 namespace
 {
+
+constexpr std::initializer_list<std::int32_t> kArpeggioWithRepeatedNotes{54, 66, 55, 64, 58, 55, 64, 54};
 
 struct Grouped
 {
@@ -70,6 +74,28 @@ std::vector<NoteEvent> singleNotes(const double start, const double noteLength,
     {
         events.push_back(note(noteStart, noteLength, midiNote));
         noteStart += noteLength;
+    }
+    return events;
+}
+
+std::vector<NoteEvent> ringingArpeggio(const double firstBarStart, const std::initializer_list<std::int32_t> notes,
+                                       const double gapBeforeSameNote = 0.0)
+{
+    constexpr double kEighthNoteLength = 0.5;
+    constexpr double kBarLength = 4.0;
+    const double barCount = std::ceil(static_cast<double>(notes.size()) * kEighthNoteLength / kBarLength);
+    const double lastBarEnd = firstBarStart + barCount * kBarLength;
+    std::vector<NoteEvent> events;
+    double start = firstBarStart;
+    for (const std::int32_t midiNote : notes)
+    {
+        const auto previous = std::ranges::find(events.rbegin(), events.rend(), midiNote, &NoteEvent::note);
+        if (previous != events.rend())
+        {
+            previous->durationBeats = start - gapBeforeSameNote - previous->startBeats;
+        }
+        events.push_back(note(start, lastBarEnd - start, midiNote));
+        start += kEighthNoteLength;
     }
     return events;
 }
@@ -527,6 +553,189 @@ TEST_CASE("a ringing seventh arpeggio that repeats a note that ended is one chor
                              note(2.0, 2.0, 60)};
 
     CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "Cmaj7"}});
+}
+
+TEST_CASE("a ringing arpeggio that strikes notes again is one chord", "[chord-grouping]")
+{
+    const auto events = ringingArpeggio(0.0, kArpeggioWithRepeatedNotes);
+
+    const auto groups = groupNotes(events, {});
+
+    REQUIRE(groups.size() == 1);
+    CHECK(groups.front().lengthBeats == 4.0);
+    CHECK(groups.front().notes == std::vector{54, 55, 58, 64, 66});
+    CHECK(groupNotes(ringingArpeggio(0.0, {52, 64, 55, 56, 55, 64, 52, 64}), {}).size() == 1);
+}
+
+TEST_CASE("a ringing arpeggio that strikes a note again before a new one is one chord", "[chord-grouping]")
+{
+    CHECK(groupNotes(ringingArpeggio(0.0, {54, 55, 54, 58, 64, 66}), {}).size() == 1);
+    CHECK(groupNotes(ringingArpeggio(0.0, {54, 55, 64, 55, 58, 55, 66}), {}).size() == 1);
+    CHECK(groupNotes(ringingArpeggio(0.0, {54, 64, 55, 56, 55, 56, 66}), {}).size() == 1);
+}
+
+TEST_CASE("a ringing arpeggio that starts with a repeated note is one chord", "[chord-grouping]")
+{
+    CHECK(groupNotes(ringingArpeggio(0.0, {54, 54, 55, 58, 64, 55, 54, 66}), {}).size() == 1);
+    CHECK(groupNotes(ringingArpeggio(0.0, {54, 54, 54, 55, 64}), {}).size() == 1);
+}
+
+TEST_CASE("a note struck several times on its own gives single notes", "[chord-grouping]")
+{
+    const std::vector heldNote{note(0.0, 4.0, 52)};
+    const std::vector<std::string> singleNoteEachTime{"E", "E", "E"};
+
+    CHECK(detectedNames(ringingArpeggio(0.0, {52, 52, 52})) == singleNoteEachTime);
+    CHECK(detectedNames(joined({heldNote, singleNotes(0.0, 1.0, {52, 52, 52})})) == singleNoteEachTime);
+}
+
+TEST_CASE("a repeated bass note stays out of the next bar's arpeggio", "[chord-grouping]")
+{
+    const auto events = joined({singleNotes(0.0, 1.0, {40, 40, 40, 40}), ringingArpeggio(4.0, {40, 47, 52, 55})});
+
+    CHECK(detectedSummary(events) ==
+          std::vector<Grouped>{{0.0, 1.0, "E"}, {1.0, 1.0, "E"}, {2.0, 1.0, "E"}, {3.0, 1.0, "E"}, {4.0, 4.0, "Em"}});
+}
+
+TEST_CASE("notes repeated over a bass held for two bars give a chord in each bar", "[chord-grouping]")
+{
+    const std::vector bass{note(0.0, 8.0, 40)};
+    const auto repeatedThird = singleNotes(0.0, 1.0, {55, 55, 55, 55, 55, 55, 55, 55});
+    const auto repeatedFifth = singleNotes(0.0, 1.0, {59, 59, 59, 59, 59, 59, 59, 59});
+
+    CHECK(detectedSummary(joined({bass, repeatedThird})) ==
+          std::vector<Grouped>{{0.0, 4.0, "Emno5"}, {4.0, 4.0, "Emno5"}});
+    CHECK(detectedSummary(joined({bass, repeatedThird, repeatedFifth})) ==
+          std::vector<Grouped>{{0.0, 4.0, "Em"}, {4.0, 4.0, "Em"}});
+}
+
+TEST_CASE("a note repeated over a bass note from the previous bar is one chord", "[chord-grouping]")
+{
+    const std::vector bass{note(0.0, 8.0, 40)};
+
+    CHECK(detectedSummary(joined({bass, singleNotes(4.0, 1.0, {55, 55, 55, 55})})) ==
+          std::vector<Grouped>{{0.0, 8.0, "Emno5"}});
+}
+
+TEST_CASE("a ringing arpeggio over a bass note from the previous bar is one chord", "[chord-grouping]")
+{
+    const std::vector pickupBass{note(3.5, 4.5, 42)};
+
+    const auto groups = groupNotes(joined({pickupBass, ringingArpeggio(4.0, kArpeggioWithRepeatedNotes)}), {});
+
+    REQUIRE(groups.size() == 1);
+    CHECK(groups.front().startBeats == 3.5);
+    CHECK(groups.front().notes == std::vector{42, 54, 55, 58, 64, 66});
+}
+
+TEST_CASE("arpeggios that ring over the bar line give one chord per bar", "[chord-grouping]")
+{
+    const auto events = ringingArpeggio(0.0, {50, 57, 62, 64, 62, 57, 62, 57, 50, 57, 62, 67, 62, 57, 62, 57});
+
+    const auto groups = groupNotes(events, {});
+
+    REQUIRE(groups.size() == 2);
+    CHECK(groups.front().lengthBeats == 4.0);
+    CHECK(groups.back().startBeats == 4.0);
+    CHECK(groups.back().lengthBeats == 4.0);
+}
+
+TEST_CASE("a power chord struck again gives the chord twice", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 1.0, {40, 47}), block(1.0, 1.0, {40, 47})});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 1.0, "E5"}, {1.0, 1.0, "E5"}});
+}
+
+TEST_CASE("a ringing arpeggio that repeats a note along with a new one is one chord", "[chord-grouping]")
+{
+    const auto events = joined({ringingArpeggio(0.0, {54, 55, 64, 55, 66}), {note(1.5, 2.5, 58)}});
+
+    CHECK(groupNotes(events, {}).size() == 1);
+}
+
+TEST_CASE("a ringing bar played four times gives one chord per bar", "[chord-grouping]")
+{
+    const auto groups = groupNotes(
+        joined({ringingArpeggio(0.0, kArpeggioWithRepeatedNotes), ringingArpeggio(4.0, kArpeggioWithRepeatedNotes),
+                ringingArpeggio(8.0, kArpeggioWithRepeatedNotes), ringingArpeggio(12.0, kArpeggioWithRepeatedNotes)}),
+        {});
+
+    REQUIRE(groups.size() == 4);
+    for (const auto& group : groups)
+    {
+        CHECK(group.lengthBeats == 4.0);
+        CHECK(group.notes == std::vector{54, 55, 58, 64, 66});
+    }
+}
+
+TEST_CASE("a ringing arpeggio doubled on two tracks is one chord", "[chord-grouping]")
+{
+    const auto events = ringingArpeggio(0.0, kArpeggioWithRepeatedNotes);
+
+    CHECK(groupNotes(joined({events, events}), {}).size() == 1);
+}
+
+TEST_CASE("a ringing arpeggio splits if the gap before a repeated note is too long", "[chord-grouping]")
+{
+    constexpr double kLongestGap = 0.08;
+    constexpr double kTooLongGap = 0.1;
+
+    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kLongestGap), {}).size() == 1);
+    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kTooLongGap), {}).size() > 1);
+}
+
+TEST_CASE("a short note struck again and left ringing starts a new chord", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 0.4, 56), note(0.5, 1.5, 56), note(1.0, 1.0, 66)};
+
+    const auto groups = groupNotes(events, {});
+
+    REQUIRE(groups.size() == 2);
+    CHECK(groups.front().notes == std::vector{56});
+    CHECK(groups.back().startBeats == 0.5);
+    CHECK(groups.back().notes == std::vector{56, 66});
+}
+
+TEST_CASE("a note struck again as the bass note ends stays a single note", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 1.0, 41), note(0.5, 0.5, 52), note(1.0, 1.5, 52)};
+
+    const auto groups = groupNotes(events, {});
+
+    REQUIRE(groups.size() == 2);
+    CHECK(groups.front().notes == std::vector{41, 52});
+    CHECK(groups.back().startBeats == 1.0);
+    CHECK(groups.back().notes == std::vector{52});
+}
+
+TEST_CASE("a ringing arpeggio with notes that overlap their next strike is one chord", "[chord-grouping]")
+{
+    constexpr double kOverlap = 0.1;
+
+    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, -kOverlap), {}).size() == 1);
+}
+
+TEST_CASE("a chord change between arpeggios that strike notes again gives two chords", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 1.5, 48), note(0.5, 1.5, 52), note(1.0, 1.0, 55), note(1.5, 0.5, 48),
+                             note(2.0, 1.5, 53), note(2.5, 1.5, 57), note(3.0, 1.0, 60), note(3.5, 0.5, 53)};
+    const auto overHeldBass = joined({{note(0.0, 4.0, 40)},
+                                      {note(0.0, 1.0, 55), note(0.5, 1.5, 59), note(1.0, 1.0, 55)},
+                                      {note(2.0, 1.0, 57), note(2.5, 1.5, 60), note(3.0, 1.0, 57)}});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 2.0, "F"}});
+    CHECK(detectedSummary(overHeldBass) == std::vector<Grouped>{{0.0, 2.0, "Em"}, {2.0, 2.0, "Am/E"}});
+}
+
+TEST_CASE("a legato melody that returns to a note stays single notes", "[chord-grouping]")
+{
+    constexpr double kLegatoLength = 0.8;
+    const std::vector events{note(0.0, kLegatoLength, 64), note(0.5, kLegatoLength, 62), note(1.0, kLegatoLength, 60),
+                             note(1.5, kLegatoLength, 62), note(2.0, kLegatoLength, 64), note(2.5, kLegatoLength, 62),
+                             note(3.0, kLegatoLength, 64)};
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"E", "D", "C", "D", "E", "D", "E"});
 }
 
 TEST_CASE("a new ringing arpeggio after the bar line gives a new chord", "[chord-grouping]")

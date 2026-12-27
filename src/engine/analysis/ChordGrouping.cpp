@@ -42,6 +42,9 @@ constexpr double kMinRingingOverlapFraction = 0.51;
 // Shorter than a 32nd note triplet, the fastest notes likely to be played one by one.
 constexpr double kMaxStrumGapBeats = 0.08;
 
+// A keyboard key must be released before it can be struck again.
+constexpr double kMaxGapBeforeSameNoteBeats = kMaxStrumGapBeats;
+
 constexpr std::int32_t kTriadPitchClassCount = 3;
 
 // Two notes struck together are often part of a fingerpicked arpeggio.
@@ -141,10 +144,18 @@ bool ringsWithAny(const SoundingNote& held, const std::span<const SoundingNote> 
                                });
 }
 
+bool isStruckAgainWithinMaxGap(const SoundingNote& note, const std::span<const SoundingNote> laterNotes)
+{
+    const auto startsWithinMaxGap = [&note](const SoundingNote& later)
+    { return snapped(later.start - note.end) <= kMaxGapBeforeSameNoteBeats; };
+    return std::ranges::contains(laterNotes | std::views::take_while(startsWithinMaxGap), note.note,
+                                 &SoundingNote::note);
+}
+
 struct Onset
 {
     double time = 0.0;
-    std::int32_t bar = 1;
+    double barStart = 0.0;
     std::vector<SoundingNote> struckNotes;
     std::vector<SoundingNote> ringingNotes;
 
@@ -177,10 +188,12 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
     {
         const double time = struckNotes.front().start;
         std::erase_if(held, [time](const SoundingNote& note) { return note.end <= time; });
-        auto ringing =
-            held | std::views::filter([&](const SoundingNote& note) { return ringsWithAny(note, struckNotes); });
+        const std::span laterNotes(struckNotes.end(), notes.end());
+        const auto isRinging = [&](const SoundingNote& note)
+        { return ringsWithAny(note, struckNotes) || isStruckAgainWithinMaxGap(note, laterNotes); };
+        auto ringing = held | std::views::filter(isRinging);
         onsets.push_back({.time = time,
-                          .bar = theory::barStartAt(meter, time).bar,
+                          .barStart = snapped(theory::barStartAt(meter, time).beats),
                           .struckNotes = struckNotes | std::ranges::to<std::vector>(),
                           .ringingNotes = ringing | std::ranges::to<std::vector>()});
         std::ranges::copy(struckNotes, std::back_inserter(held));
@@ -199,7 +212,7 @@ class ChordCandidate
 {
   public:
     explicit ChordCandidate(const Onset& first)
-        : bar_(first.bar),
+        : barStart_(first.barStart),
           firstBassNote_(std::ranges::min(soundingNotesAt(first) | std::views::transform(&SoundingNote::note)))
     {
         append(soundingNotesAt(first));
@@ -210,13 +223,18 @@ class ChordCandidate
 
     bool tryAdd(const Onset& onset)
     {
+        if (!onset.isStrum())
+        {
+            eraseNotesStruckAgain(onset);
+        }
         if (!ringsOnThrough(onset))
         {
             if (!canJoin(onset))
             {
                 return false;
             }
-            ringsTogether_ = ringsTogether_ && repeatsChordNotes(onset) && !onset.ringingNotes.empty();
+            ringsTogether_ =
+                ringsTogether_ && repeatsChordNotes(onset) && (!onset.ringingNotes.empty() || repeatsSingleNote(onset));
         }
         append(onset.struckNotes);
         hasStrum_ = hasStrum_ || onset.isStrum();
@@ -231,28 +249,50 @@ class ChordCandidate
         return isTriadOrSeventh(pitchClasses_) || (isBassSounding_ && isMajorOrMinorTriad(pitchClassesWithoutBass()));
     }
 
-    [[nodiscard]] bool ringsTogether() const { return ringsTogether_; }
+    [[nodiscard]] bool ringsTogether() const { return ringsTogether_ && noteNumbers_.size() > 1; }
     [[nodiscard]] bool isBassSounding() const { return isBassSounding_; }
 
   private:
     void append(const std::span<const SoundingNote> notes)
     {
-        std::ranges::copy(notes, std::back_inserter(notes_));
+        std::ranges::copy(notes, std::back_inserter(notesRequiredToRing_));
         std::ranges::copy(notes | std::views::transform(&SoundingNote::note),
                           std::inserter(noteNumbers_, noteNumbers_.end()));
         pitchClasses_ = pitchClasses_ | pitchClassesOf(notes);
     }
 
+    void eraseNotesStruckAgain(const Onset& onset)
+    {
+        const bool chordStartsInSameBar = barStart_ == onset.barStart;
+        std::erase_if(notesRequiredToRing_,
+                      [&](const SoundingNote& note)
+                      {
+                          const bool noteStartsInSameBar = note.start >= onset.barStart;
+                          return (chordStartsInSameBar || noteStartsInSameBar) &&
+                                 isStruckAgainWithinMaxGap(note, onset.struckNotes);
+                      });
+    }
+
+    [[nodiscard]] bool repeatsSingleNote(const Onset& onset) const
+    {
+        return notesRequiredToRing_.empty() && onset.isSingleNote();
+    }
+
     [[nodiscard]] bool ringsOnThrough(const Onset& onset) const
     {
-        const bool allNotesRing = std::ranges::includes(onset.ringingNotes, notes_);
-        return allNotesRing || (!onset.isStrum() && noteNumbersOf(onset.ringingNotes).size() > 1 &&
-                                pitchClassesOf(onset.struckNotes).isSubsetOf(pitchClassesOf(onset.ringingNotes)));
+        if (onset.ringingNotes.empty())
+        {
+            return false;
+        }
+        const bool allRequiredNotesRing = std::ranges::includes(onset.ringingNotes, notesRequiredToRing_);
+        return allRequiredNotesRing ||
+               (!onset.isStrum() && noteNumbersOf(onset.ringingNotes).size() > 1 &&
+                pitchClassesOf(onset.struckNotes).isSubsetOf(pitchClassesOf(onset.ringingNotes)));
     }
 
     [[nodiscard]] bool canJoin(const Onset& onset) const
     {
-        if (onset.bar != bar_ || (onset.isStrum() && !repeatsNotesAfterBassEnded(onset)) ||
+        if (onset.barStart != barStart_ || (onset.isStrum() && !repeatsNotesAfterBassEnded(onset)) ||
             (hasStrum_ && onset.ringingNotes.empty()))
         {
             return false;
@@ -325,9 +365,9 @@ class ChordCandidate
             noteNumbers_ | std::views::filter([this](const std::int32_t note) { return note != firstBassNote_; }));
     }
 
-    std::int32_t bar_;
+    double barStart_;
     std::int32_t firstBassNote_;
-    std::vector<SoundingNote> notes_;
+    std::vector<SoundingNote> notesRequiredToRing_;
     std::set<std::int32_t> noteNumbers_;
     theory::PitchClassSet pitchClasses_;
     bool isBassSounding_ = true;
