@@ -61,6 +61,7 @@ class Playback
     void startRecording();
     /// Notes still held end with the take.
     std::vector<analysis::NoteEvent> stopRecording();
+    void clearCurrentTake();
     [[nodiscard]] bool isRecording() const;
     /// Call this regularly while recording, because a full queue drops notes.
     /// Returns whether there was anything to collect.

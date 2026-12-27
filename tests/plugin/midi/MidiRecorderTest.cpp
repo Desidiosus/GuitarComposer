@@ -183,6 +183,22 @@ TEST_CASE("held notes are in the take while recording", "[midi-recorder]")
     CHECK_FALSE(harness.recorder.collectPlayedNotes());
 }
 
+TEST_CASE("clearing the current take keeps only the notes pressed afterwards", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(48)}, {.beat = 0.0, .message = press(52)}});
+    harness.recorder.collectPlayedNotes();
+    harness.playBeat({{.beat = 0.0, .message = release(48)}, {.beat = 0.5, .message = press(55)}});
+    harness.recorder.clearCurrentTake();
+    harness.playBeat({{.beat = 0.0, .message = release(52)},
+                      {.beat = 0.0, .message = press(60)},
+                      {.beat = 0.25, .message = release(55)},
+                      {.beat = 0.5, .message = release(60)}});
+
+    CHECK(harness.recorder.stop() == std::vector{note(2.0, 0.5, 60)});
+}
+
 TEST_CASE("the same note on two channels keeps both lengths", "[midi-recorder]")
 {
     RecorderHarness harness;

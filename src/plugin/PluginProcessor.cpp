@@ -88,6 +88,7 @@ void GuitarComposerProcessor::clearRecording()
     changeSavedState(
         [this]
         {
+            playback_.clearCurrentTake();
             recordedNotes_.clear();
             return true;
         });

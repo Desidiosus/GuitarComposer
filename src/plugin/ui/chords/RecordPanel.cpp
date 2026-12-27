@@ -527,7 +527,7 @@ void RecordPanel::setModel(Model model)
     const bool hasNewChords = model.chords.size() > list_->chordCount();
     record_.setToggleState(model.recording, juce::dontSendNotification);
     playAsGuitarChordsSwitch_.setValue(model.playAsGuitarChords);
-    clear_.setEnabled(!model.chords.empty() && !model.recording);
+    clear_.setEnabled(!model.chords.empty());
     list_->setChords(std::move(model.chords));
     if (hasNewChords && model.recording && !list_->isSelectingWithRectangle())
     {

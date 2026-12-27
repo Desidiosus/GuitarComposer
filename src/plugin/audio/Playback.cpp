@@ -224,6 +224,11 @@ std::vector<analysis::NoteEvent> Playback::stopRecording()
     return recorder_.stop();
 }
 
+void Playback::clearCurrentTake()
+{
+    recorder_.clearCurrentTake();
+}
+
 bool Playback::isRecording() const
 {
     return recorder_.isRecording();

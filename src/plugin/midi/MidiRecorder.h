@@ -29,6 +29,7 @@ class MidiRecorder
     void start();
     /// Returns the finished take. Notes still held end with it.
     std::vector<analysis::NoteEvent> stop();
+    void clearCurrentTake();
     [[nodiscard]] bool isRecording() const { return recording_.load(); }
     /// Call this regularly while recording, because a full queue drops notes.
     /// Returns whether there was anything to collect.

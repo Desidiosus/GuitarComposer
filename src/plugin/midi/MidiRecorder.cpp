@@ -115,9 +115,15 @@ std::vector<analysis::NoteEvent> MidiRecorder::stop()
     recording_.store(false);
     applyQueuedChanges();
     auto take = currentTake();
+    clearCurrentTake();
+    return take;
+}
+
+void MidiRecorder::clearCurrentTake()
+{
+    discardQueuedChanges();
     take_.clear();
     held_.fill(std::nullopt);
-    return take;
 }
 
 bool MidiRecorder::collectPlayedNotes()
