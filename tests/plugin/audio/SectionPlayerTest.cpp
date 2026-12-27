@@ -118,9 +118,9 @@ std::int64_t samplesIn(const std::int32_t blocks)
     return std::int64_t{blocks} * kBlockSize;
 }
 
-struct Playback
+struct SectionPlayerHarness
 {
-    Playback() { player.prepare(kSampleRate); }
+    SectionPlayerHarness() { player.prepare(kSampleRate); }
 
     std::vector<Event> run(const std::int32_t blocks)
     {
@@ -170,106 +170,106 @@ template <> struct Catch::StringMaker<Event>
 
 TEST_CASE("play plays the section once and releases every note", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
 
-    const auto events = playback.run(blocksFor(2.5));
+    const auto events = harness.run(blocksFor(2.5));
 
     CHECK(events == concat({ons(0, kC), offs(kOneSecond, kC), ons(kOneSecond, kG), offs(kTwoSeconds, kG)}));
-    CHECK_FALSE(playback.player.playing());
+    CHECK_FALSE(harness.player.playing());
 }
 
 TEST_CASE("looping restarts the first chord after the last one ends", "[section-player]")
 {
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
 
-    const auto events = playback.run(blocksFor(2.5));
+    const auto events = harness.run(blocksFor(2.5));
 
     CHECK(eventsAt(events, kTwoSeconds) == concat({offs(kTwoSeconds, kG), ons(kTwoSeconds, kC)}));
     CHECK(soundingAfter(events) == kC);
-    CHECK(playback.player.playing());
+    CHECK(harness.player.playing());
 }
 
 TEST_CASE("starting mid-chord chases the chord", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.dawPpq = 1.0;
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.dawPpq = 1.0;
 
-    CHECK(playback.run(1) == ons(0, kC));
-    CHECK(playback.player.playing());
+    CHECK(harness.run(1) == ons(0, kC));
+    CHECK(harness.player.playing());
 }
 
 TEST_CASE("a jump releases sounding notes and chases the new spot", "[section-player]")
 {
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(twoChordSection());
-    playback.dawPpq = 0.0;
-    playback.run(blocksFor(1.5));
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(twoChordSection());
+    harness.dawPpq = 0.0;
+    harness.run(blocksFor(1.5));
 
-    playback.dawPpq = 7.0;
+    harness.dawPpq = 7.0;
 
-    CHECK(playback.run(1) == concat({offs(0, kG), ons(0, kC)}));
+    CHECK(harness.run(1) == concat({offs(0, kG), ons(0, kC)}));
 }
 
 TEST_CASE("a jump into the chord that is sounding keeps it ringing", "[section-player]")
 {
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(twoChordSection());
-    playback.dawPpq = 0.0;
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(twoChordSection());
+    harness.dawPpq = 0.0;
+    harness.run(blocksFor(0.5));
 
-    playback.dawPpq = 7.0;
+    harness.dawPpq = 7.0;
 
-    CHECK(playback.run(1).empty());
-    CHECK(playback.player.playing());
+    CHECK(harness.run(1).empty());
+    CHECK(harness.player.playing());
 }
 
 TEST_CASE("the DAW taking over keeps the chord that is sounding", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
+    harness.run(blocksFor(0.5));
 
-    playback.dawPpq = 0.0;
-    const auto events = playback.run(blocksFor(1.5));
+    harness.dawPpq = 0.0;
+    const auto events = harness.run(blocksFor(1.5));
 
     CHECK(events == concat({offs(kOneSecond, kC), ons(kOneSecond, kG)}));
 }
 
 TEST_CASE("an edit keeps notes that still sound", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
+    harness.run(blocksFor(0.5));
 
     auto edited = twoChordSection();
     edited.chords.front().notes = kC7;
-    playback.player.publish(edited);
+    harness.player.publish(edited);
 
-    CHECK(playback.run(1) == ons(0, noteSet({70})));
+    CHECK(harness.run(1) == ons(0, noteSet({70})));
 }
 
 TEST_CASE("an edit releases notes that no longer sound", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
+    harness.run(blocksFor(0.5));
 
     auto edited = twoChordSection();
     edited.chords.erase(edited.chords.begin());
-    playback.player.publish(edited);
+    harness.player.publish(edited);
 
-    CHECK(playback.run(1) == offs(0, kC));
+    CHECK(harness.run(1) == offs(0, kC));
 }
 
 TEST_CASE("a shortened looping section wraps into its new length", "[section-player]")
@@ -277,14 +277,14 @@ TEST_CASE("a shortened looping section wraps into its new length", "[section-pla
     const std::int32_t playedBlocks = blocksFor(3.0);
     const std::int64_t nextLoopSample = 2 * kTwoSeconds - samplesIn(playedBlocks);
 
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(fourChordSection());
-    playback.player.requestPlay();
-    auto events = playback.run(playedBlocks);
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(fourChordSection());
+    harness.player.requestPlay();
+    auto events = harness.run(playedBlocks);
 
-    playback.player.publish(twoChordSection());
-    const auto afterEdit = playback.run(blocksFor(1.5));
+    harness.player.publish(twoChordSection());
+    const auto afterEdit = harness.run(blocksFor(1.5));
 
     CHECK(afterEdit == concat({offs(0, kF), ons(0, kG), offs(nextLoopSample, kG), ons(nextLoopSample, kC)}));
     events.insert(events.end(), afterEdit.begin(), afterEdit.end());
@@ -293,56 +293,56 @@ TEST_CASE("a shortened looping section wraps into its new length", "[section-pla
 
 TEST_CASE("stop releases every sounding note", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
+    harness.run(blocksFor(0.5));
 
-    playback.player.requestStop();
+    harness.player.requestStop();
 
-    CHECK(playback.run(1) == offs(0, kC));
-    CHECK_FALSE(playback.player.playing());
+    CHECK(harness.run(1) == offs(0, kC));
+    CHECK_FALSE(harness.player.playing());
 }
 
 TEST_CASE("turning the loop on after an ended pass sounds the chord", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(oneChordSection());
-    playback.dawPpq = 0.0;
-    playback.run(blocksFor(2.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(oneChordSection());
+    harness.dawPpq = 0.0;
+    harness.run(blocksFor(2.5));
 
-    playback.loop = true;
+    harness.loop = true;
 
-    CHECK(playback.run(1) == ons(0, kC));
-    CHECK(playback.player.playing());
+    CHECK(harness.run(1) == ons(0, kC));
+    CHECK(harness.player.playing());
 }
 
 TEST_CASE("lengthening an ended pass strikes the new chord once", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(oneChordSection());
-    playback.dawPpq = 0.0;
-    playback.run(blocksFor(2.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(oneChordSection());
+    harness.dawPpq = 0.0;
+    harness.run(blocksFor(2.5));
 
     auto lengthened = oneChordSection();
     lengthened.chords.push_back({.startBeats = 4.0, .endBeats = 8.0, .notes = kG});
     lengthened.lengthBeats = 8.0;
-    playback.player.publish(lengthened);
+    harness.player.publish(lengthened);
 
-    CHECK(playback.run(1) == ons(0, kG));
+    CHECK(harness.run(1) == ons(0, kG));
 }
 
 TEST_CASE("the DAW stopping releases every sounding note", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.dawPpq = 0.0;
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.dawPpq = 0.0;
+    harness.run(blocksFor(0.5));
 
-    playback.dawPpq.reset();
+    harness.dawPpq.reset();
 
-    CHECK(playback.run(1) == offs(0, kC));
-    CHECK_FALSE(playback.player.playing());
+    CHECK(harness.run(1) == offs(0, kC));
+    CHECK_FALSE(harness.player.playing());
 }
 
 TEST_CASE("a loop shorter than the block repeats inside the block", "[section-player]")
@@ -352,12 +352,12 @@ TEST_CASE("a loop shorter than the block repeats inside the block", "[section-pl
         .chords = {{.startBeats = 0.0, .endBeats = kBlockBeats * kTinyBlockFraction, .notes = kC}},
         .lengthBeats = kBlockBeats * kTinyBlockFraction};
 
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(tiny);
-    playback.player.requestPlay();
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(tiny);
+    harness.player.requestPlay();
 
-    const auto events = playback.run(1);
+    const auto events = harness.run(1);
 
     const auto passStart = [](const std::int32_t pass) { return std::lround(pass * kTinyBlockFraction * kBlockSize); };
     CHECK(events == concat({ons(0, kC), offs(passStart(1), kC), ons(passStart(1), kC), offs(passStart(2), kC),
@@ -370,19 +370,19 @@ TEST_CASE("turning the loop off right after a wrap finishes the pass", "[section
     const std::int64_t chordChangeSample = kTwoSeconds + kOneSecond - samplesIn(loopedBlocks);
     const std::int64_t passEndSample = chordChangeSample + kOneSecond;
 
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
-    auto events = playback.run(loopedBlocks);
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
+    auto events = harness.run(loopedBlocks);
 
-    playback.loop = false;
-    const auto afterLoopOff = playback.run(blocksFor(2.5));
+    harness.loop = false;
+    const auto afterLoopOff = harness.run(blocksFor(2.5));
 
     CHECK(afterLoopOff == concat({offs(chordChangeSample, kC), ons(chordChangeSample, kG), offs(passEndSample, kG)}));
     events.insert(events.end(), afterLoopOff.begin(), afterLoopOff.end());
     CHECK(soundingAfter(events).none());
-    CHECK_FALSE(playback.player.playing());
+    CHECK_FALSE(harness.player.playing());
 }
 
 TEST_CASE("a chase just before the end still starts the next pass", "[section-player]")
@@ -396,42 +396,42 @@ TEST_CASE("a chase just before the end still starts the next pass", "[section-pl
         .lengthBeats = kSectionBeats};
     const std::int64_t wrapSample = std::lround(kBlockSize * kBlockFractionBeforeEnd);
 
-    Playback playback;
-    playback.loop = true;
-    playback.player.publish(endsOnSameChord);
-    playback.player.requestPlay();
-    playback.run(blocksFor(0.5));
+    SectionPlayerHarness harness;
+    harness.loop = true;
+    harness.player.publish(endsOnSameChord);
+    harness.player.requestPlay();
+    harness.run(blocksFor(0.5));
 
-    playback.dawPpq = kSectionBeats - kLastChordBeats;
+    harness.dawPpq = kSectionBeats - kLastChordBeats;
 
-    CHECK(playback.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
+    CHECK(harness.run(1) == concat({offs(wrapSample, kC), ons(wrapSample, kC)}));
 }
 
 TEST_CASE("the playing beat follows playback", "[section-player]")
 {
     constexpr double kBeatsPerSecond = kBpm / kSecondsPerMinute;
     const std::int32_t blocks = blocksFor(1.0);
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    playback.player.requestPlay();
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    harness.player.requestPlay();
 
-    playback.run(blocks);
+    harness.run(blocks);
 
-    REQUIRE(playback.player.playingBeat());
-    CHECK_THAT(*playback.player.playingBeat(),
+    REQUIRE(harness.player.playingBeat());
+    CHECK_THAT(*harness.player.playingBeat(),
                WithinAbs(static_cast<double>(samplesIn(blocks)) / kSampleRate * kBeatsPerSecond, kTolerance));
 }
 
 TEST_CASE("a stopped player has no playing beat", "[section-player]")
 {
-    Playback playback;
-    playback.player.publish(twoChordSection());
-    CHECK_FALSE(playback.player.playingBeat());
+    SectionPlayerHarness harness;
+    harness.player.publish(twoChordSection());
+    CHECK_FALSE(harness.player.playingBeat());
 
-    playback.player.requestPlay();
-    playback.run(1);
-    playback.player.requestStop();
-    playback.run(1);
+    harness.player.requestPlay();
+    harness.run(1);
+    harness.player.requestStop();
+    harness.run(1);
 
-    CHECK_FALSE(playback.player.playingBeat());
+    CHECK_FALSE(harness.player.playingBeat());
 }
