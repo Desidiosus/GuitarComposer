@@ -2,6 +2,7 @@
 #include "plugin/audio/AuditionPlayer.h"
 
 #include "engine/theory/time/Beats.h"
+#include "plugin/audio/Tempo.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -90,7 +91,6 @@ TEST_CASE("chords without length are left out of auditions", "[audition]")
 
 TEST_CASE("the player emits events at sample offsets inside each block", "[audition]")
 {
-    constexpr double kSecondsPerMinute = 60.0;
     constexpr std::int32_t kNoteOffSample = static_cast<std::int32_t>(kSampleRate * kSecondsPerMinute / kBpm);
 
     AuditionPlayer player;
