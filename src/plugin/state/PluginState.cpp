@@ -2,7 +2,7 @@
 #include "plugin/state/PluginState.h"
 
 #include "engine/math/FloatCompare.h"
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 #include "plugin/chords/SectionSelection.h"
 #include "plugin/state/SessionState.h"
 #include "plugin/state/StateValues.h"

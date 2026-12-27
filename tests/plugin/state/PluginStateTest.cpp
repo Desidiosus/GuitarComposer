@@ -3,7 +3,7 @@
 
 #include "SessionTestData.h"
 #include "StateTestData.h"
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/state/InstrumentState.h"
 

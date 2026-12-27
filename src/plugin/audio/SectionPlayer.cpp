@@ -67,7 +67,7 @@ void SectionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamp
                             const bool loop)
 {
     const TransportCommands commands{.play = playRequested_.exchange(false), .stop = stopRequested_.exchange(false)};
-    const bool edited = timeline_.takeNew() != nullptr;
+    const bool edited = timeline_.acceptNew() != nullptr;
 
     const auto* timeline = timeline_.current();
     const double lengthBeats = timeline == nullptr ? 0.0 : timeline->lengthBeats;

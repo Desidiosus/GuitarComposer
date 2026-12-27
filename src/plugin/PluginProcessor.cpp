@@ -3,8 +3,8 @@
 
 #include "engine/session/Recording.h"
 #include "plugin/EmbeddedData.h"
-#include "plugin/audio/InternalTransport.h"
 #include "plugin/audio/SectionTimeline.h"
+#include "plugin/audio/TransportText.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/PluginState.h"
 #include "plugin/ui/MainEditor.h"
@@ -104,7 +104,7 @@ std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurre
     return notes;
 }
 
-void GuitarComposerProcessor::checkSongMeter()
+void GuitarComposerProcessor::applySongMeterChange()
 {
     if (const auto signature = playback_.timeSignature(); signature != reportedSignature_)
     {
@@ -300,7 +300,7 @@ void GuitarComposerProcessor::changePlaybackSettings(const std::function<void(Pl
             playback_.setSettings(playbackSettings_);
             return playbackSettings_ != previousSettings;
         });
-    checkSongMeter();
+    applySongMeterChange();
 }
 
 void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)

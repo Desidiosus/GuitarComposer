@@ -134,7 +134,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
     void changeProject(const std::function<bool(Project&)>& change);
     void collectPlayedNotes();
-    void checkSongMeter();
+    void applySongMeterChange();
     void changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change);
     void publishCurrentSection();
     juce::AudioProcessorEditor* createEditor() override;
@@ -160,7 +160,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
                                            {
                                                playback_.collectGarbage();
                                                collectPlayedNotes();
-                                               checkSongMeter();
+                                               applySongMeterChange();
                                            }};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)

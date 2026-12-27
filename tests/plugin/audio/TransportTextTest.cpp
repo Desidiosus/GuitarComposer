@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -23,7 +23,7 @@ void checkTempo(const std::optional<double> parsed, const double expected)
 
 } // namespace
 
-TEST_CASE("a typed tempo reads with or without the BPM unit", "[internal-transport]")
+TEST_CASE("a typed tempo reads with or without the BPM unit", "[transport-text]")
 {
     checkTempo(parseTempo("120"), 120.0);
     checkTempo(parseTempo("92.5"), 92.5);
@@ -31,13 +31,13 @@ TEST_CASE("a typed tempo reads with or without the BPM unit", "[internal-transpo
     checkTempo(parseTempo("140BPM"), 140.0);
 }
 
-TEST_CASE("a typed tempo keeps two decimals like the field shows", "[internal-transport]")
+TEST_CASE("a typed tempo keeps two decimals like the field shows", "[transport-text]")
 {
     checkTempo(parseTempo("92.556"), 92.56);
     checkTempo(parseTempo("120.004"), kDefaultInternalBpm);
 }
 
-TEST_CASE("a typed tempo takes a comma as the decimal point", "[internal-transport]")
+TEST_CASE("a typed tempo takes a comma as the decimal point", "[transport-text]")
 {
     checkTempo(parseTempo("92,5"), 92.5);
     checkTempo(parseTempo("92,5 BPM"), 92.5);
@@ -45,7 +45,7 @@ TEST_CASE("a typed tempo takes a comma as the decimal point", "[internal-transpo
     CHECK_FALSE(parseTempo("92,5.0"));
 }
 
-TEST_CASE("a tempo outside 20 to 300 BPM is rejected", "[internal-transport]")
+TEST_CASE("a tempo outside 20 to 300 BPM is rejected", "[transport-text]")
 {
     CHECK_FALSE(parseTempo("19.9"));
     CHECK_FALSE(parseTempo("300.1"));
@@ -55,7 +55,7 @@ TEST_CASE("a tempo outside 20 to 300 BPM is rejected", "[internal-transport]")
     checkTempo(parseTempo("300"), kMaxInternalBpm);
 }
 
-TEST_CASE("a tempo with junk in it is rejected", "[internal-transport]")
+TEST_CASE("a tempo with junk in it is rejected", "[transport-text]")
 {
     CHECK_FALSE(parseTempo(""));
     CHECK_FALSE(parseTempo("fast"));
@@ -65,7 +65,7 @@ TEST_CASE("a tempo with junk in it is rejected", "[internal-transport]")
     CHECK_FALSE(parseTempo("inf"));
 }
 
-TEST_CASE("tempo text rounds to two decimals and drops trailing zeros", "[internal-transport]")
+TEST_CASE("tempo text rounds to two decimals and drops trailing zeros", "[transport-text]")
 {
     CHECK(tempoText(120.0) == "120");
     CHECK(tempoText(92.5) == "92.5");
@@ -73,13 +73,13 @@ TEST_CASE("tempo text rounds to two decimals and drops trailing zeros", "[intern
     CHECK(tempoText(87.126) == "87.13");
 }
 
-TEST_CASE("a typed time signature reads with spaces around the slash", "[internal-transport]")
+TEST_CASE("a typed time signature reads with spaces around the slash", "[transport-text]")
 {
     CHECK(parseTimeSignature("7/8") == kSevenEight);
     CHECK(parseTimeSignature(" 7 / 8 ") == kSevenEight);
 }
 
-TEST_CASE("a time signature the meter can't use is rejected", "[internal-transport]")
+TEST_CASE("a time signature the meter can't use is rejected", "[transport-text]")
 {
     for (const auto* typed : {"7/9", "0/4", "33/4", "4/64", "4", "4/", "/4", "4/4/4", "three/4", ""})
     {
@@ -88,7 +88,7 @@ TEST_CASE("a time signature the meter can't use is rejected", "[internal-transpo
     }
 }
 
-TEST_CASE("signature text is top over bottom", "[internal-transport]")
+TEST_CASE("signature text is top over bottom", "[transport-text]")
 {
     CHECK(signatureText({.numerator = 6, .denominator = 8}) == "6/8");
 }

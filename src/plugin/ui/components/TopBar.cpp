@@ -3,7 +3,7 @@
 
 #include "BinaryData.h"
 #include "plugin/Utf8Text.h"
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 

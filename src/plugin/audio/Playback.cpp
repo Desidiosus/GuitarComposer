@@ -107,7 +107,7 @@ HostTransport Playback::followedTransport(const HostPosition& position) const
 
 double Playback::hostBpm() const
 {
-    return playbackBpm(lastHostBpm_.load());
+    return bpmOrFallback(lastHostBpm_.load());
 }
 
 void Playback::silenceAll(juce::MidiBuffer& output)

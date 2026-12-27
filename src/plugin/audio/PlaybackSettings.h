@@ -3,7 +3,7 @@
 
 #include "engine/math/FloatCompare.h"
 #include "engine/theory/time/Meter.h"
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 
 namespace guitarcomposer::plugin
 {

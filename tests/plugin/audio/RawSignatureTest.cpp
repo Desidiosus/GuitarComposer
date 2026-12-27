@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/audio/HostMeter.h"
+#include "plugin/audio/RawSignature.h"
 
 #include <catch2/catch_test_macros.hpp>
 

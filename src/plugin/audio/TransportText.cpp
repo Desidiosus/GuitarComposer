@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/audio/InternalTransport.h"
+#include "plugin/audio/TransportText.h"
 
 #include "engine/text/Number.h"
 #include "engine/text/Search.h"

@@ -69,8 +69,8 @@ target_sources(GuitarComposer PRIVATE
     midi/MidiImport.cpp
     audio/PreviewSynth.cpp
     audio/AuditionPlayer.cpp
-    audio/HostMeter.cpp
-    audio/InternalTransport.cpp
+    audio/RawSignature.cpp
+    audio/TransportText.cpp
     audio/NoteMerge.cpp
     audio/Playback.cpp
     audio/SectionPlayer.cpp

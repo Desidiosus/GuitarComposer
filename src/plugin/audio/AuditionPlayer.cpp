@@ -64,9 +64,9 @@ void AuditionPlayer::prepare(const double newSampleRate)
 
 void AuditionPlayer::process(juce::MidiBuffer& output, const std::int32_t numSamples, const double bpm)
 {
-    if (const auto* taken = published_.takeNew())
+    if (const auto* accepted = published_.acceptNew())
     {
-        lastEnded_.store(taken->id - 1);
+        lastEnded_.store(accepted->id - 1);
         start(output, bpm);
     }
     if (stopRequested_.exchange(false))
