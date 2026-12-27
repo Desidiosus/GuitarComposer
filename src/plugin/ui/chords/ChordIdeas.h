@@ -30,12 +30,14 @@ class ChordIdeas
         std::function<void()> onEdit;
         std::function<void()> onScaleNameClick;
         std::function<void(bool open)> onPopupOpenChange;
+        std::function<void()> onHoveredChordChange;
     };
 
     ChordIdeas(GuitarComposerProcessor& processor, Callbacks callbacks);
 
     [[nodiscard]] ScaleBar& scaleBar();
     [[nodiscard]] NextChordPopup& popup();
+    [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
 
     void setState(const ChordsViewState& state, const progression::ChordSlot* selected);
     void setSelectedSlot(const progression::ChordSlot* slot);
@@ -62,6 +64,7 @@ class ChordIdeas
     std::optional<theory::Scale> scale_;
     theory::DisplayOptions display_;
     std::optional<progression::ChordSlot> selected_;
+    std::optional<progression::Chord> hoveredChord_;
     AuditionHandle scaleRun_;
 };
 

@@ -27,6 +27,11 @@ NextChordPopup& ChordIdeas::popup()
     return popup_;
 }
 
+std::optional<progression::Chord> ChordIdeas::hoveredChord() const
+{
+    return hoveredChord_;
+}
+
 void ChordIdeas::setState(const ChordsViewState& state, const progression::ChordSlot* selected)
 {
     scale_ = state.scale;
@@ -90,7 +95,13 @@ ChordCards::Callbacks ChordIdeas::cardCallbacks()
 {
     return {.onClick = [this](const ScaleChip& chip) { playChip(chip); },
             .chordOf = [this](const ScaleChip& chip) { return chipChord(chip); },
-            .onDragStart = [this] { callbacks_.onEditStart(); }};
+            .onDragStart = [this] { callbacks_.onEditStart(); },
+            .onHoveredChordChange =
+                [this](std::optional<progression::Chord> chord)
+            {
+                hoveredChord_ = std::move(chord);
+                callbacks_.onHoveredChordChange();
+            }};
 }
 
 NextChordPopup::Model ChordIdeas::popupModel() const

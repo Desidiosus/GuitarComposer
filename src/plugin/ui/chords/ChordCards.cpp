@@ -81,6 +81,10 @@ class ChordCards::Card final : public Component
         name_ = textOf(chip().name);
         setHint(*this, {.label = name_, .text = kCardHint});
         shapeNumeral();
+        if (isMouseOver() && !isCurrentlyBlockedByAnotherModalComponent())
+        {
+            reportHoveredChord();
+        }
     }
 
     void lookAndFeelChanged() override { shapeNumeral(); }
@@ -89,6 +93,10 @@ class ChordCards::Card final : public Component
     void parentHierarchyChanged() override { shapeNumeral(); }
 
     void paint(juce::Graphics& g) override { paintChordChip(g, *this, getLocalBounds(), face(), isMouseOver()); }
+
+    void mouseEnter(const juce::MouseEvent&) override { reportHoveredChord(); }
+
+    void mouseExit(const juce::MouseEvent&) override { cards_.callbacks_.onHoveredChordChange(std::nullopt); }
 
     void mouseDown(const juce::MouseEvent&) override
     {
@@ -120,6 +128,8 @@ class ChordCards::Card final : public Component
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
 
     [[nodiscard]] ChipFace face() const { return {.fit = chip().fit, .name = name_, .numeral = numeral_}; }
+
+    void reportHoveredChord() const { cards_.callbacks_.onHoveredChordChange(cards_.callbacks_.chordOf(chip())); }
 
     void shapeNumeral()
     {

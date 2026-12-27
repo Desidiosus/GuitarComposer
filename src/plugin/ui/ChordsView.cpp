@@ -400,7 +400,8 @@ ChordIdeas::Callbacks ChordsView::chordIdeasCallbacks()
     return {.onEditStart = [this] { editor_.finishTyping(); },
             .onEdit = [this] { refresh(); },
             .onScaleNameClick = [this] { scaleChoices_.panel().scrollToCurrentScale(); },
-            .onPopupOpenChange = [this](const bool open) { editor_.setIdeasOpen(open); }};
+            .onPopupOpenChange = [this](const bool open) { editor_.setIdeasOpen(open); },
+            .onHoveredChordChange = [this] { updateFretboard(); }};
 }
 
 MidiImporter::Callbacks ChordsView::importerCallbacks()
@@ -878,7 +879,9 @@ std::optional<FretboardChord> ChordsView::selectedChord(const ChordsViewState& s
 
 std::optional<progression::Chord> ChordsView::hoveredChord() const
 {
-    return recordingEditor_.hoveredChord().or_else([this] { return editor_.hoveredChord(); });
+    return recordingEditor_.hoveredChord()
+        .or_else([this] { return editor_.hoveredChord(); })
+        .or_else([this] { return chordIdeas_.hoveredChord(); });
 }
 
 std::optional<FretboardChord> ChordsView::fretboardChord(const ChordsViewState& state) const

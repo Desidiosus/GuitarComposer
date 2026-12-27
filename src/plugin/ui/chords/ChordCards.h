@@ -12,6 +12,7 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -43,6 +44,7 @@ class ChordCards final : public juce::Component
         std::function<void(const ScaleChip& chip)> onClick;
         std::function<progression::Chord(const ScaleChip& chip)> chordOf;
         std::function<void()> onDragStart;
+        std::function<void(std::optional<progression::Chord> chord)> onHoveredChordChange;
     };
 
     /// \p columns works as in layoutChipRow().
