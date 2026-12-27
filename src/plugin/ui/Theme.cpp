@@ -225,16 +225,16 @@ void showButtonMenu(juce::Button& button, juce::PopupMenu menu, std::function<vo
     button.setToggleState(true, juce::dontSendNotification);
     menu.showMenuAsync(
         juce::PopupMenu::Options().withTargetComponent(&button),
-        [safe = juce::Component::SafePointer(&button), onChoose = std::move(onChoose)](const std::int32_t item)
+        [safe = juce::Component::SafePointer(&button), choose = std::move(onChoose)](const std::int32_t item)
         {
             if (safe == nullptr)
             {
                 return;
             }
             safe->setToggleState(false, juce::dontSendNotification);
-            if (onChoose)
+            if (choose)
             {
-                onChoose(item);
+                choose(item);
             }
         });
 }

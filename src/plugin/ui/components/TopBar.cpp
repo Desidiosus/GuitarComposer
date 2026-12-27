@@ -71,11 +71,11 @@ TypedField::Callbacks fieldCallbacks(std::optional<Value> (*parse)(std::string_v
     return {.problem = [parse, problem](const juce::String& text)
             { return parse(text.toStdString()) ? std::nullopt : std::optional(problem); },
             .onCommit =
-                [parse, onChange = std::move(onChange)](const juce::String& text)
+                [parse, change = std::move(onChange)](const juce::String& text)
             {
                 if (const auto value = parse(text.toStdString()))
                 {
-                    onChange(*value);
+                    change(*value);
                 }
             }};
 }

@@ -41,11 +41,11 @@ void showPanelMenu(HeaderMenuButton& button, const WorkAreaPanel current, std::f
         menu.addItem(menuIdOf(panel), label, true, panel == current);
     }
     showButtonMenu(button, std::move(menu),
-                   [onChoose = std::move(onChoose)](const std::int32_t id)
+                   [choose = std::move(onChoose)](const std::int32_t id)
                    {
-                       if (id != 0 && onChoose)
+                       if (id != 0 && choose)
                        {
-                           onChoose(static_cast<WorkAreaPanel>(id - 1));
+                           choose(static_cast<WorkAreaPanel>(id - 1));
                        }
                    });
 }
@@ -57,7 +57,7 @@ void setUpPanelMenuButton(HeaderMenuButton& button, const WorkAreaPanel current,
 {
     button.setButtonText(labelOf(current));
     setHint(button, {.label = labelOf(current), .text = kPanelMenuHint});
-    button.onClick = [&button, current, onChoose = std::move(onChoose)] { showPanelMenu(button, current, onChoose); };
+    button.onClick = [&button, current, choose = std::move(onChoose)] { showPanelMenu(button, current, choose); };
 }
 
 } // namespace guitarcomposer::plugin

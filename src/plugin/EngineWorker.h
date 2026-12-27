@@ -41,7 +41,7 @@ class EngineWorker
                       std::function<void(Result)> onResult)
     {
         submitStoppable<Result>(
-            request, owner, [job = std::move(job)](const std::function<bool()>&) { return job(); },
+            request, owner, [plainJob = std::move(job)](const std::function<bool()>&) { return plainJob(); },
             std::move(onResult));
     }
 
@@ -51,20 +51,20 @@ class EngineWorker
                          std::function<void(Result)> onResult)
     {
         pool_.addJob(
-            [isCurrent = request.next(), safe = juce::Component::SafePointer(&owner), job = std::move(job),
-             onResult = std::move(onResult)]() mutable
+            [isCurrent = request.next(), safeOwner = juce::Component::SafePointer(&owner),
+             stoppableJob = std::move(job), deliver = std::move(onResult)]() mutable
             {
                 if (!isCurrent())
                 {
                     return;
                 }
-                auto result = std::make_shared<Result>(job(isCurrent));
+                auto result = std::make_shared<Result>(stoppableJob(isCurrent));
                 juce::MessageManager::callAsync(
-                    [result, isCurrent, safe = std::move(safe), onResult = std::move(onResult)]
+                    [result, isCurrent, safe = std::move(safeOwner), deliverResult = std::move(deliver)]
                     {
                         if (safe != nullptr && isCurrent())
                         {
-                            onResult(std::move(*result));
+                            deliverResult(std::move(*result));
                         }
                     });
             });

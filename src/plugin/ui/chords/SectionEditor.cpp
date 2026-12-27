@@ -75,11 +75,11 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
 
     ideas_.setClickingTogglesState(true);
     disableClickFocus(ideas_);
-    ideas_.onClick = [this, onIdeasToggle = std::move(onIdeasToggle)]
+    ideas_.onClick = [this, onToggle = std::move(onIdeasToggle)]
     {
-        if (onIdeasToggle)
+        if (onToggle)
         {
-            onIdeasToggle(ideas_.getToggleState());
+            onToggle(ideas_.getToggleState());
         }
     };
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
