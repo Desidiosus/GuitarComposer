@@ -54,7 +54,10 @@ struct NoteEdge
     std::int32_t note = 0;
     bool on = false;
 
-    bool operator==(const NoteEdge&) const = default;
+    bool operator==(const NoteEdge& other) const
+    {
+        return math::almostEqual(beat, other.beat) && note == other.note && on == other.on;
+    }
 };
 
 /// Note-offs at ends in (\p from, \p to], note-ons at starts in [\p from, \p to), in beat order with offs first.
