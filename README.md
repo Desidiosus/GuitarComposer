@@ -33,10 +33,12 @@ next. The [changelog](CHANGELOG.md) lists what's new.
 
 ## Building
 
-GuitarComposer is developed on Linux. You need:
+GuitarComposer is developed on Linux. It also builds on macOS, where only the VST3 plugin has been
+tried in a DAW (Studio Pro 8 on Apple Silicon). It needs macOS 26 or newer, because older versions lack
+`std::from_chars` for `double`. You need:
 
 - CMake 3.28 or newer
-- A C++23 compiler, such as GCC 14 or newer
+- A C++23 compiler, such as GCC 14 or newer, or a recent Apple Clang (tested with version 21)
 - Ninja (optional, but the commands below use it)
 - Git, which CMake uses to fetch JUCE and the other dependencies
 
@@ -46,6 +48,13 @@ On Debian or Ubuntu, the plugin also needs these development packages:
 sudo apt-get install ninja-build g++-14 libasound2-dev libjack-jackd2-dev \
   libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
   libxi-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev
+```
+
+On macOS, install Apple's command line tools and the build tools from [Homebrew](https://brew.sh):
+
+```sh
+xcode-select --install
+brew install cmake ninja
 ```
 
 Configure, build and run the tests:
@@ -60,7 +69,7 @@ Pass `-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14` when the default co
 
 The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
 plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap` unless `GUITARCOMPOSER_COPY_PLUGINS` is
-`OFF`.
+`OFF`. On macOS they are copied into the `VST3`, `LV2` and `CLAP` folders in `~/Library/Audio/Plug-Ins`.
 
 Four options turn parts of the build off or on:
 
@@ -69,7 +78,7 @@ Four options turn parts of the build off or on:
 | `GUITARCOMPOSER_BUILD_PLUGIN` | `ON` | Builds the standalone app and the plugins. With `OFF`, only the engine is built and JUCE is not fetched. |
 | `GUITARCOMPOSER_BUILD_TESTS` | `ON` | Builds the test suites. |
 | `GUITARCOMPOSER_BUILD_LAB` | `OFF` | Adds the developer lab to the plugin as a Lab tab. |
-| `GUITARCOMPOSER_COPY_PLUGINS` | `ON` | Copies the plugins into `~/.vst3`, `~/.lv2` and `~/.clap` after each build. |
+| `GUITARCOMPOSER_COPY_PLUGINS` | `ON` | Copies the plugins into your plugin folders after each build. |
 
 An engine-only build is much faster when you are working on the theory code:
 
