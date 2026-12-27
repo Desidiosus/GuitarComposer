@@ -42,10 +42,4 @@ std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> n
 bool areSameChords(std::span<const RecordedChord> before, std::span<const RecordedChord> after,
                    std::span<const std::size_t> indices);
 
-/// Cuts the notes that sound during the chords at \p indices and leaves silence there.
-/// \p chords must hold every chord detected in \p notes, in order.
-std::vector<analysis::NoteEvent> withoutChords(std::span<const analysis::NoteEvent> notes,
-                                               std::span<const RecordedChord> chords,
-                                               std::span<const std::size_t> indices);
-
 } // namespace guitarcomposer::plugin

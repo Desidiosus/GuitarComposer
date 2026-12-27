@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <functional>
 #include <optional>
-#include <string_view>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -55,8 +54,8 @@ class RecordingEditor
     [[nodiscard]] RecordPanel::Callbacks panelCallbacks();
     [[nodiscard]] progression::Chord chordToPlayAt(std::size_t chordIndex) const;
     void toggleRecording();
+    void clearRecording();
     void play(std::size_t chordIndex) const;
-    void edit(std::string_view stepName, const std::function<void(std::vector<analysis::NoteEvent>&)>& change);
 
     GuitarComposerProcessor& processor_;
     Callbacks callbacks_;

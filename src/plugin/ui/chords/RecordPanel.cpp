@@ -28,21 +28,18 @@ constexpr auto kEmptyText = "Press record and play. Your chords and notes show u
 constexpr auto kNotDraggableHint = "Click to play and select it. Ctrl+click or Shift+click to select more.";
 constexpr auto kChordHint = "Click to play and select it. Drag it onto the chords to add it. "
                             "Ctrl+click or Shift+click to select more.";
-constexpr auto kMenuHint = "Right-click to delete it or detect the scale.";
-constexpr auto kMenuHintWhileRecording = "Right-click to detect the scale.";
+constexpr auto kMenuHint = "Right-click to detect the scale.";
 constexpr auto kDraggedChordHint = "Drop it to add it here. Drop it on a chord to replace that chord.";
 constexpr auto kDraggedChordsHint = "Drop them to add them here, one bar each.";
 constexpr auto kSingleNotesLeftOutHint = "Single notes are left out.";
 constexpr auto kDraggedSingleNotesHint = "Single notes can't be added to a section.";
 constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. Ctrl+click to add or remove one.";
 constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
-constexpr auto kMultipleMenuHint = "Right-click them to detect the scale, or press Delete to delete them.";
-constexpr auto kMultipleMenuHintWhileRecording = "Right-click them to detect the scale.";
+constexpr auto kMultipleSelectedMenuHint = "Right-click them to detect the scale.";
 constexpr auto kPlayAsGuitarChordsLabel = "Play as guitar chords";
 constexpr auto kPlayAsGuitarChordsHint =
     "Fills three-note chords out to full guitar chords. Turn it off to hear them the way you played them.";
 constexpr std::int32_t kDetectScaleItem = 1;
-constexpr std::int32_t kDeleteItem = 2;
 
 } // namespace
 
@@ -79,8 +76,6 @@ class RecordPanel::ChipList final : public Component
             showHint();
         }
     }
-
-    void setDeleteEnabled(const bool enabled) { deleteEnabled_ = enabled; }
 
     void clearSelection()
     {
@@ -217,11 +212,6 @@ class RecordPanel::ChipList final : public Component
 
     bool keyPressed(const juce::KeyPress& key) override
     {
-        if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
-        {
-            deleteSelected();
-            return true;
-        }
         if (key == juce::KeyPress::escapeKey && rectangleDrag_)
         {
             cancelRectangleDrag();
@@ -436,15 +426,13 @@ class RecordPanel::ChipList final : public Component
         {
             const auto* const text =
                 draggableAmong(selection_.indices()).empty() ? kNotDraggableMultipleHint : kMultipleSelectedHint;
-            const auto* const menuHint = deleteEnabled_ ? kMultipleMenuHint : kMultipleMenuHintWhileRecording;
-            setHint(*this,
-                    {.label = selectedCountLabel(selection_.size()), .text = juce::String(text) + " " + menuHint});
+            setHint(*this, {.label = selectedCountLabel(selection_.size()),
+                            .text = juce::String(text) + " " + kMultipleSelectedMenuHint});
         }
         else
         {
             const auto* const text = isSingleNote(chords_[*hovered_]) ? kNotDraggableHint : kChordHint;
-            const auto* const menuHint = deleteEnabled_ ? kMenuHint : kMenuHintWhileRecording;
-            setHint(*this, {.label = names_[*hovered_], .text = juce::String(text) + " " + menuHint});
+            setHint(*this, {.label = names_[*hovered_], .text = juce::String(text) + " " + kMenuHint});
         }
     }
 
@@ -468,21 +456,12 @@ class RecordPanel::ChipList final : public Component
     {
         auto menu = themedMenu(*this);
         menu.addItem(kDetectScaleItem, "Detect scale");
-        menu.addItem(kDeleteItem, "Delete", deleteEnabled_);
         menu.showMenuAsync(juce::PopupMenu::Options(),
                            [safe = SafePointer(this)](const std::int32_t item)
                            {
-                               if (safe == nullptr)
-                               {
-                                   return;
-                               }
-                               if (item == kDetectScaleItem)
+                               if (safe != nullptr && item == kDetectScaleItem)
                                {
                                    safe->detectScale();
-                               }
-                               else if (item == kDeleteItem)
-                               {
-                                   safe->deleteSelected();
                                }
                            });
     }
@@ -495,23 +474,11 @@ class RecordPanel::ChipList final : public Component
         }
     }
 
-    void deleteSelected()
-    {
-        if (!deleteEnabled_ || selection_.empty() || !panel_.callbacks_.onDelete)
-        {
-            return;
-        }
-        const auto selected = selection_.indices();
-        selection_.clear();
-        panel_.callbacks_.onDelete(selected);
-    }
-
     RecordPanel& panel_;
     std::vector<RecordedChord> chords_;
     std::vector<juce::String> names_;
     std::vector<ShapedNumeral> numerals_;
     ChordSelection selection_;
-    bool deleteEnabled_ = true;
     std::optional<std::size_t> hovered_;
     std::optional<std::size_t> pressed_;
     std::optional<std::size_t> chordToSelectOnRelease_;
@@ -561,7 +528,6 @@ void RecordPanel::setModel(Model model)
     record_.setToggleState(model.recording, juce::dontSendNotification);
     playAsGuitarChordsSwitch_.setValue(model.playAsGuitarChords);
     clear_.setEnabled(!model.chords.empty() && !model.recording);
-    list_->setDeleteEnabled(!model.recording);
     list_->setChords(std::move(model.chords));
     if (hasNewChords && model.recording && !list_->isSelectingWithRectangle())
     {

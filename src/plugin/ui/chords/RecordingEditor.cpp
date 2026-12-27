@@ -14,8 +14,6 @@ namespace
 {
 
 constexpr std::string_view kClearRecordingStep = "Clear recording";
-constexpr std::string_view kDeleteRecordedChordStep = "Delete recorded chord";
-constexpr std::string_view kDeleteRecordedChordsStep = "Delete recorded chords";
 
 } // namespace
 
@@ -70,8 +68,7 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
                 processor_.userSettings().update([playAsGuitarChords](UserSettings& settings)
                                                  { settings.playAsGuitarChords = playAsGuitarChords; });
             },
-            .onClearClick = [this]
-            { edit(kClearRecordingStep, [](std::vector<analysis::NoteEvent>& notes) { notes.clear(); }); },
+            .onClearClick = [this] { clearRecording(); },
             .onPlay = [this](const std::size_t chordIndex) { play(chordIndex); },
             .onSelect = callbacks_.onSelect,
             .onHoveredChordChange = callbacks_.onHoveredChordChange,
@@ -80,13 +77,6 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
             {
                 return chordForSection(chords_[chordIndex], modelInput_->playAsGuitarChords, embeddedCatalogue(),
                                        processor_.guitarSetup());
-            },
-            .onDelete =
-                [this](const std::vector<std::size_t>& chordIndices)
-            {
-                const auto stepName = chordIndices.size() == 1 ? kDeleteRecordedChordStep : kDeleteRecordedChordsStep;
-                edit(stepName, [&](std::vector<analysis::NoteEvent>& notes)
-                     { notes = withoutChords(notes, chords_, chordIndices); });
             },
             .onDetectScale =
                 [this](const std::vector<std::size_t>& chordIndices)
@@ -117,20 +107,19 @@ void RecordingEditor::toggleRecording()
     callbacks_.onChange();
 }
 
+void RecordingEditor::clearRecording()
+{
+    callbacks_.onEditStart();
+    processor_.editSession(kClearRecordingStep, [](session::Session& session) { session.recordedNotes.clear(); });
+    callbacks_.onChange();
+}
+
 void RecordingEditor::play(const std::size_t chordIndex) const
 {
     if (chordIndex < chords_.size())
     {
         processor_.playback().audition(MidiClip{.name = {}, .chords = {chordToPlayAt(chordIndex).midiNotes}});
     }
-}
-
-void RecordingEditor::edit(const std::string_view stepName,
-                           const std::function<void(std::vector<analysis::NoteEvent>&)>& change)
-{
-    callbacks_.onEditStart();
-    processor_.editSession(stepName, [&change](session::Session& session) { change(session.recordedNotes); });
-    callbacks_.onChange();
 }
 
 } // namespace guitarcomposer::plugin
