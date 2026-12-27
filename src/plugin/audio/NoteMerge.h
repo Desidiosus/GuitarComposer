@@ -29,7 +29,7 @@ class NoteMerge
     /// Events at the same sample go in NoteSource order, so the track's all-notes-off comes before a note-on.
     void merge(const juce::MidiBuffer& input, const juce::MidiBuffer& section, const juce::MidiBuffer& audition,
                juce::MidiBuffer& output);
-    /// Call before merge() in the same block, so notes that start later in the block are still tracked.
+    /// Call this before the block's events are merged, so notes that start later in the block are still tracked.
     void panic(juce::MidiBuffer& output);
 
   private:
