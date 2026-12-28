@@ -250,6 +250,18 @@ TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[c
     CHECK(section == dragStart);
 }
 
+TEST_CASE("a drag changes the lengths and leaves the section's chords alone", "[chord-placement]")
+{
+    const auto dragStart = fourChords();
+    auto section = dragStart;
+    section.slots.front() = slot("Bm", section.slots.front().lengthBeats);
+
+    resizeFromDragStart(section, dragStart,
+                        [](Section& resized) { resizeSlots(resized, kFirstChord, 0, kHalfBar, 1.0, kCommonTime); });
+
+    CHECK(section.slots.front() == slot("Bm", kHalfBar));
+}
+
 TEST_CASE("a chord moved out of a repeat without endings leaves no rest", "[chord-placement]")
 {
     auto section = repeatedHalfBars();

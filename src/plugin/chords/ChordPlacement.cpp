@@ -78,9 +78,12 @@ std::optional<std::size_t> moveOrCopyDragged(session::Section& section, const st
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,
                          const std::function<void(session::Section&)>& resize)
 {
-    // Each step starts from the section as it was when the drag began. In a section past the max length,
+    // Each step starts from the lengths the slots had when the drag began. In a section past the max length,
     // a chord made shorter in an earlier step couldn't be made longer again.
-    section = dragStart;
+    for (auto&& [slot, slotAtDragStart] : std::views::zip(section.slots, dragStart.slots))
+    {
+        slot.lengthBeats = slotAtDragStart.lengthBeats;
+    }
     resize(section);
 }
 
