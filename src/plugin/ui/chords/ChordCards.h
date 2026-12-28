@@ -4,6 +4,7 @@
 #include "engine/progression/Chord.h"
 #include "plugin/chords/ScaleChips.h"
 #include "plugin/chords/ScaleFit.h"
+#include "plugin/ui/Metrics.h"
 #include "plugin/ui/chords/ChordDrag.h"
 #include "plugin/ui/components/NumeralPaint.h"
 
@@ -24,6 +25,8 @@ struct ChipFace
     ScaleFit fit = ScaleFit::Inside;
     const juce::String& name;
     const ShapedNumeral& numeral;
+    std::int32_t sidePadding = Metrics::kScaleChipSidePadding;
+    std::int32_t topPadding = Metrics::kScaleChipTopPadding;
 };
 
 void paintChordChip(juce::Graphics& g, const juce::Component& component, juce::Rectangle<std::int32_t> area,
@@ -36,6 +39,16 @@ void startChipDrag(juce::Component& source, std::vector<DraggedChord> chords, st
                    std::size_t grabbedChipIndex, juce::Rectangle<std::int32_t> grabbedChipArea,
                    juce::Point<std::int32_t> mouseDownPosition);
 
+struct ChordCardsOptions
+{
+    std::int32_t chipHeight = Metrics::kScaleChipHeight;
+    std::int32_t gap = Metrics::kScaleChipGap;
+    std::int32_t sidePadding = Metrics::kScaleChipSidePadding;
+    std::int32_t topPadding = Metrics::kScaleChipTopPadding;
+    const char* hint = "Click to play. Drag onto the chords to add it.";
+    bool wrapsChips = false;
+};
+
 class ChordCards final : public juce::Component
 {
   public:
@@ -47,19 +60,22 @@ class ChordCards final : public juce::Component
         std::function<void(std::optional<progression::Chord> chord)> onHoveredChordChange;
     };
 
-    /// \p columns works as in layoutChipRow().
-    ChordCards(Callbacks callbacks, std::size_t columns);
+    ChordCards(Callbacks callbacks, std::size_t columns, ChordCardsOptions options = {});
     ~ChordCards() override;
 
     void setChips(std::vector<ScaleChip> chips);
+    [[nodiscard]] std::int32_t preferredHeight() const;
 
     void resized() override;
 
   private:
     class Card;
 
+    [[nodiscard]] std::size_t chipsPerRow() const;
+
     Callbacks callbacks_;
     std::size_t columns_;
+    ChordCardsOptions options_;
     std::vector<ScaleChip> chips_;
     std::vector<std::unique_ptr<Card>> cards_;
 };

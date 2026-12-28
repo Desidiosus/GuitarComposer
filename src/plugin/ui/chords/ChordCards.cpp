@@ -13,7 +13,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -22,7 +21,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kCardHint = "Click to play. Drag onto the chords to add it.";
 constexpr std::int32_t kDragThreshold = 4;
 constexpr auto kDragImageMargin = static_cast<std::int32_t>(Metrics::kDragBorderWidth);
 
@@ -79,7 +77,7 @@ class ChordCards::Card final : public Component
     void showChip()
     {
         name_ = textOf(chip().name);
-        setHint(*this, {.label = name_, .text = kCardHint});
+        setHint(*this, {.label = name_, .text = cards_.options_.hint});
         shapeNumeral();
         if (isMouseOver() && !isCurrentlyBlockedByAnotherModalComponent())
         {
@@ -127,7 +125,14 @@ class ChordCards::Card final : public Component
   private:
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
 
-    [[nodiscard]] ChipFace face() const { return {.fit = chip().fit, .name = name_, .numeral = numeral_}; }
+    [[nodiscard]] ChipFace face() const
+    {
+        return {.fit = chip().fit,
+                .name = name_,
+                .numeral = numeral_,
+                .sidePadding = cards_.options_.sidePadding,
+                .topPadding = cards_.options_.topPadding};
+    }
 
     void reportHoveredChord() const { cards_.callbacks_.onHoveredChordChange(cards_.callbacks_.chordOf(chip())); }
 
@@ -158,8 +163,7 @@ void paintChordChip(juce::Graphics& g, const juce::Component& component, const j
         strokeInside(g, area.toFloat(), Metrics::kControlRadius, Metrics::kOutlineWidth);
     }
 
-    auto text = area.reduced(scaledToFont(component, Metrics::kScaleChipSidePadding),
-                             scaledToFont(component, Metrics::kScaleChipTopPadding));
+    auto text = area.reduced(scaledToFont(component, face.sidePadding), scaledToFont(component, face.topPadding));
     const auto nameArea = text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNameHeight));
     text.removeFromTop(scaledToFont(component, Metrics::kScaleChipNumeralGap));
     const auto numeralArea = text.withHeight(scaledToFont(component, Metrics::kScaleChipNumeralHeight)).toFloat();
@@ -195,8 +199,8 @@ void startChipDrag(juce::Component& source, std::vector<DraggedChord> chords, co
     source.beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
 }
 
-ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns)
-    : callbacks_(std::move(callbacks)), columns_(columns)
+ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns, const ChordCardsOptions options)
+    : callbacks_(std::move(callbacks)), columns_(columns), options_(options)
 {
     setInterceptsMouseClicks(false, true);
 }
@@ -228,14 +232,28 @@ void ChordCards::setChips(std::vector<ScaleChip> chips)
     resized();
 }
 
+std::size_t ChordCards::chipsPerRow() const
+{
+    return options_.wrapsChips ? columns_ : std::max(columns_, chips_.size());
+}
+
+std::int32_t ChordCards::preferredHeight() const
+{
+    const auto rows = static_cast<std::int32_t>((chips_.size() + chipsPerRow() - 1) / chipsPerRow());
+    const auto gap = scaledToFont(*this, options_.gap);
+    return std::max(0, rows * (scaledToFont(*this, options_.chipHeight) + gap) - gap);
+}
+
 void ChordCards::resized()
 {
-    const auto area = getLocalBounds();
-    const auto spans =
-        layoutChipRow(chips_.size(), columns_, area.getWidth(), scaledToFont(*this, Metrics::kScaleChipGap));
-    for (const auto& [card, span] : std::views::zip(cards_, spans))
+    const auto gap = scaledToFont(*this, options_.gap);
+    const auto chipHeight = scaledToFont(*this, options_.chipHeight);
+    const auto spans = layoutChipRow(chipsPerRow(), columns_, getWidth(), gap);
+    for (std::size_t index = 0; index < chips_.size(); ++index)
     {
-        card->setBounds(area.withX(span.left).withWidth(span.width));
+        const auto [left, width] = spans[index % chipsPerRow()];
+        const auto row = static_cast<std::int32_t>(index / chipsPerRow());
+        cards_[index]->setBounds(left, row * (chipHeight + gap), width, chipHeight);
     }
 }
 
