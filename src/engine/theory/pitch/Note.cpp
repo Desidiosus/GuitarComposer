@@ -202,4 +202,28 @@ std::string formatNote(const Note note, const Accidentals accidentals)
            formatAlteration(note.alteration(), accidentals);
 }
 
+std::string withAsciiAccidentals(const std::string_view text)
+{
+    std::string result;
+    for (std::size_t i = 0; i < text.size();)
+    {
+        const auto remaining = text.substr(i);
+        if (remaining.starts_with(kUnicodeSharp))
+        {
+            result += kAsciiSharp;
+            i += kUnicodeSharp.size();
+        }
+        else if (remaining.starts_with(kUnicodeFlat))
+        {
+            result += kAsciiFlat;
+            i += kUnicodeFlat.size();
+        }
+        else
+        {
+            result += text[i++];
+        }
+    }
+    return result;
+}
+
 } // namespace guitarcomposer::theory

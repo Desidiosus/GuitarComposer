@@ -636,6 +636,20 @@ TEST_CASE("text search ignores case", "[chord-library]")
     CHECK(std::ranges::all_of(cards, canMoveToAnyRoot));
 }
 
+TEST_CASE("text search reads typed accidentals as sharp and flat signs", "[chord-library]")
+{
+    auto context = libraryContext();
+    context.options.accidentals = theory::Accidentals::Unicode;
+    const auto entries = standardEntries(context);
+    const auto shapesFor = [&](const std::string& search)
+    { return shapesOf(cardsFor(LibraryFilter{.search = search}, context, entries)); };
+
+    REQUIRE_FALSE(shapesFor("maj7♯11").empty());
+    CHECK(shapesFor("maj7#11") == shapesFor("maj7♯11"));
+    REQUIRE_FALSE(shapesFor("m7♭5").empty());
+    CHECK(shapesFor("m7b5") == shapesFor("m7♭5"));
+}
+
 TEST_CASE("a shape that cannot be moved below the highest fret is dropped", "[chord-library]")
 {
     auto context = libraryContext();

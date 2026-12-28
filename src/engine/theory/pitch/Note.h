@@ -105,5 +105,6 @@ std::expected<PitchClassSet, ParseError> parseNoteSet(std::string_view text);
 
 std::string formatAlteration(std::int32_t alteration, Accidentals accidentals);
 std::string formatNote(Note note, Accidentals accidentals = Accidentals::Ascii);
+std::string withAsciiAccidentals(std::string_view text);
 
 } // namespace guitarcomposer::theory

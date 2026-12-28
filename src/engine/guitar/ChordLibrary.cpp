@@ -10,6 +10,7 @@
 #include "engine/theory/chords/Naming.h"
 #include "engine/theory/pitch/Arithmetic.h"
 #include "engine/theory/pitch/Interval.h"
+#include "engine/theory/pitch/Note.h"
 
 #include <algorithm>
 #include <array>
@@ -301,6 +302,11 @@ std::optional<theory::Chord> chordInSearch(const std::string_view search)
         symbol.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(symbol.front())));
     }
     return theory::parsePlayableChord(symbol);
+}
+
+bool nameContains(const std::string_view name, const std::string_view search)
+{
+    return text::containsIgnoringCase(theory::withAsciiAccidentals(name), theory::withAsciiAccidentals(search));
 }
 
 bool passesShowFilter(const LibraryEntry& entry, const ShowFilter show)
@@ -643,7 +649,7 @@ std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const Library
                                         const LibraryContext& context)
 {
     if (const auto nameText = searched ? std::string_view{} : text::trimmed(filter.search);
-        !passesShowFilter(entry, filter.show) || !text::containsIgnoringCase(entry.name, nameText))
+        !passesShowFilter(entry, filter.show) || !nameContains(entry.name, nameText))
     {
         return std::nullopt;
     }
