@@ -606,6 +606,12 @@ void ChordRow::mouseExit(const juce::MouseEvent&)
 
 void ChordRow::mouseDown(const juce::MouseEvent& event)
 {
+    // On a touch screen, another finger can press the row during a resize.
+    if (isResizing())
+    {
+        finishDrag(resetDrag());
+        return;
+    }
     field_.commitQuietly();
     grabKeyboardFocus();
     const auto hover = hoverAt(event.position);
