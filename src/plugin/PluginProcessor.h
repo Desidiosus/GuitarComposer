@@ -74,18 +74,17 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::String formatName() const;
 
-    /// Saved with the project, so the current section survives closing the window. Switching tabs is not an undo step.
+    /// Saved with the project, so the current section survives closing the window.
     session::SectionId currentSectionId() const;
     void setCurrentSection(session::SectionId id);
-    /// Saved with the project. Switching chord types is not an undo step.
+    /// Saved with the project.
     ScaleChordType scaleChordType() const;
     void setScaleChordType(ScaleChordType chordType);
     /// ScaleRankingSource::sections can name deleted sections.
-    /// The sections are saved with the project. The recorded chords aren't. Changing the ranking is not an undo step.
+    /// The sections are saved with the project. The recorded chords aren't.
     ScaleRankingSource scaleRankingSource() const;
     void setScaleRankingSections(const std::vector<session::SectionId>& sections);
     void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
-    /// Changing a playback setting is not an undo step.
     PlaybackSettings playbackSettings() const;
     void setPreviewSoundEnabled(bool enabled);
     void setLoopSection(bool loop);
