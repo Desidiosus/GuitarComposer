@@ -27,7 +27,7 @@ FretRangeChoice::FretRangeChoice()
         keepMinimumSize();
         showFrets();
     };
-    range_.onDragEnd = [this] { edited(); };
+    range_.onDragEnd = [this] { report(); };
     addAndMakeVisible(range_);
     setUpField(lowField_, [this](const std::int32_t fret)
                { range_.setMinValue(std::clamp(fret, 0, highestLowFret()), juce::dontSendNotification); });
@@ -38,22 +38,22 @@ FretRangeChoice::FretRangeChoice()
     showFrets();
 }
 
-void FretRangeChoice::setUpField(NumberField& field, std::function<void(std::int32_t)> commitFret)
+void FretRangeChoice::setUpField(NumberField& field, std::function<void(std::int32_t)> setThumbFret)
 {
-    field.onNumberChange = [this, commitFret = std::move(commitFret)](const std::int32_t fret)
-    { commitTyped(fret, commitFret); };
+    field.onNumberChange = [this, setThumbFret = std::move(setThumbFret)](const std::int32_t fret)
+    { commitTyped(fret, setThumbFret); };
     addAndMakeVisible(field);
 }
 
-void FretRangeChoice::commitTyped(const std::int32_t fret, const std::function<void(std::int32_t)>& commitFret)
+void FretRangeChoice::commitTyped(const std::int32_t fret, const std::function<void(std::int32_t)>& setThumbFret)
 {
     const std::int32_t low = lowFret();
     const std::int32_t high = highFret();
-    commitFret(fret);
+    setThumbFret(fret);
     showFrets();
     if (low != lowFret() || high != highFret())
     {
-        edited();
+        report();
     }
 }
 
@@ -111,7 +111,7 @@ bool FretRangeChoice::isWholeRange() const
     return lowFret() == 0 && highFret() == guitar::kFretLimit;
 }
 
-void FretRangeChoice::edited() const
+void FretRangeChoice::report() const
 {
     if (onChange)
     {

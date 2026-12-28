@@ -28,11 +28,11 @@ class FretRangeChoice final : public SettingControl
     void lookAndFeelChanged() override { resized(); }
 
   private:
-    void setUpField(NumberField& field, std::function<void(std::int32_t)> commitFret);
-    void commitTyped(std::int32_t fret, const std::function<void(std::int32_t)>& commitFret);
+    void setUpField(NumberField& field, std::function<void(std::int32_t)> setThumbFret);
+    void commitTyped(std::int32_t fret, const std::function<void(std::int32_t)>& setThumbFret);
     void keepMinimumSize();
     void showFrets();
-    void edited() const;
+    void report() const;
     [[nodiscard]] std::int32_t lowFret() const;
     [[nodiscard]] std::int32_t highFret() const;
     [[nodiscard]] std::int32_t highestLowFret() const;
