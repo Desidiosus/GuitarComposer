@@ -216,6 +216,7 @@ TEST_CASE("notes without length are left out", "[midifile]")
     const auto contents = read(
         {track({at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 0.0), at(juce::MidiMessage::noteOff(1, 60), 0.0),
                 at(juce::MidiMessage::noteOn(1, 64, juce::uint8{90}), 1.0), at(juce::MidiMessage::noteOff(1, 64), 2.0),
+                at(juce::MidiMessage::noteOn(1, 72, juce::uint8{90}), 2.0), at(juce::MidiMessage::noteOff(1, 72), 2.0),
                 at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 3.0), at(juce::MidiMessage::noteOff(1, 60), 4.0),
                 at(juce::MidiMessage::noteOn(1, 67, juce::uint8{90}), 4.0)})});
 
@@ -223,6 +224,17 @@ TEST_CASE("notes without length are left out", "[midifile]")
     CHECK(contents->tracks[0].events ==
           std::vector<analysis::NoteEvent>{{.startBeats = 1.0, .durationBeats = 1.0, .note = 64, .velocity = 90},
                                            {.startBeats = 3.0, .durationBeats = 1.0, .note = 60, .velocity = 90}});
+}
+
+TEST_CASE("a note is kept when an extra note-off comes right before it", "[midifile]")
+{
+    const auto contents = read(
+        {track({at(juce::MidiMessage::noteOff(1, 60), 1.0), at(juce::MidiMessage::noteOn(1, 60, juce::uint8{90}), 1.0),
+                at(juce::MidiMessage::noteOff(1, 60), 2.0)})});
+
+    REQUIRE(contents.has_value());
+    CHECK(contents->tracks[0].events ==
+          std::vector<analysis::NoteEvent>{{.startBeats = 1.0, .durationBeats = 1.0, .note = 60, .velocity = 90}});
 }
 
 TEST_CASE("a later time signature at the same time replaces an earlier one", "[midifile]")

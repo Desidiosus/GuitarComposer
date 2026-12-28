@@ -22,6 +22,8 @@ struct HeldNote
 {
     double tick = 0.0;
     std::int32_t velocity = 0;
+    // A note that starts at an unmatched note-off has no length unless it gets a note-off of its own.
+    bool startsAtUnmatchedOff = false;
 };
 
 struct Key
@@ -40,13 +42,14 @@ class NotePairing
         auto& key = keyAt(message);
         const double tick = message.getTimeStamp();
         const bool wasHeld = key.held.has_value();
-        if (wasHeld)
+        if (wasHeld && (message.isNoteOff() || !key.held->startsAtUnmatchedOff))
         {
             finish(message.getNoteNumber(), *key.held, tick);
         }
-        key.held = message.isNoteOn() && !endedAt(key, tick)
-                       ? std::optional(HeldNote{.tick = tick, .velocity = message.getVelocity()})
-                       : std::nullopt;
+        key.held = message.isNoteOn() ? std::optional(HeldNote{.tick = tick,
+                                                               .velocity = message.getVelocity(),
+                                                               .startsAtUnmatchedOff = hasUnmatchedOffAt(key, tick)})
+                                      : std::nullopt;
         key.unmatchedOffTick = message.isNoteOff() && !wasHeld ? std::optional(tick) : std::nullopt;
     }
 
@@ -56,7 +59,8 @@ class NotePairing
         {
             for (std::int32_t note = 0; note < theory::kMidiNoteCount; ++note)
             {
-                if (const auto& start = keys_[channelNoteIndex(channel, note)].held)
+                if (const auto& start = keys_[channelNoteIndex(channel, note)].held;
+                    start && !start->startsAtUnmatchedOff)
                 {
                     finish(note, *start, lastTick);
                 }
@@ -72,7 +76,7 @@ class NotePairing
         return keys_[channelNoteIndex(message.getChannel(), message.getNoteNumber())];
     }
 
-    static bool endedAt(const Key& key, const double tick)
+    static bool hasUnmatchedOffAt(const Key& key, const double tick)
     {
         return key.unmatchedOffTick && juce::exactlyEqual(*key.unmatchedOffTick, tick);
     }
