@@ -191,6 +191,7 @@ void ChordRow::setModel(ChordRowModel model, const std::optional<progression::Sl
     }
     relayout();
     refreshHover();
+    showHint();
 }
 
 void ChordRow::finishTyping()
