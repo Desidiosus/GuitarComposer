@@ -25,6 +25,7 @@ constexpr std::int32_t kVersionBeforeUserSettings = 2;
 constexpr std::uint64_t kSavedSectionId = 1234;
 constexpr double kTolerance = 1e-9;
 constexpr double kTypedBpm = 92.5;
+constexpr double kBeatPastLongestSection = 10000.0;
 constexpr guitarcomposer::theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
 
 void checkDefaultTransport(const PluginState& state)
@@ -32,6 +33,11 @@ void checkDefaultTransport(const PluginState& state)
     CHECK(state.playbackSettings.followHost);
     CHECK_THAT(state.playbackSettings.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
     CHECK(state.playbackSettings.internalSignature == guitarcomposer::theory::TimeSignature{});
+}
+
+juce::XmlElement& savedRecordingIn(const juce::XmlElement& saved)
+{
+    return *saved.getChildByName(ids::session::kSession)->getChildByName(ids::session::kRecording);
 }
 
 } // namespace
@@ -243,14 +249,34 @@ TEST_CASE("an invalid internal tempo or time signature loads as the default", "[
     checkDefaultTransport(testdata::restoredFrom(junk));
 }
 
-TEST_CASE("recorded notes round-trip with their timing and velocity", "[state]")
+TEST_CASE("a recording round-trips with its notes and time signatures", "[state]")
 {
     PluginState state;
-    state.recordedNotes = {
-        {.startBeats = 0.0, .durationBeats = 1.5, .note = 60, .velocity = guitarcomposer::theory::kHighestMidiVelocity},
-        {.startBeats = 0.25, .durationBeats = 0.75, .note = 64, .velocity = 40}};
+    state.recording = {
+        .notes = {{.startBeats = 0.0,
+                   .durationBeats = 1.5,
+                   .note = 60,
+                   .velocity = guitarcomposer::theory::kHighestMidiVelocity},
+                  {.startBeats = kBeatPastLongestSection, .durationBeats = 0.75, .note = 64, .velocity = 40}},
+        .meter = {.changes = {{.startBeats = 0.0, .numerator = 3},
+                              {.startBeats = kBeatPastLongestSection, .numerator = 6, .denominator = 8}}}};
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).recordedNotes == state.recordedNotes);
+    CHECK(testdata::restoredFrom(*stateXml(state)).recording == state.recording);
+}
+
+TEST_CASE("a recording saved without time signatures is in 4/4", "[state]")
+{
+    PluginState state;
+    state.recording = {.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60}},
+                       .meter = {.changes = {{.numerator = 3}}}};
+    const auto saved = stateXml(state);
+    auto& recordingXml = savedRecordingIn(*saved);
+    recordingXml.removeChildElement(recordingXml.getChildByName(ids::session::kMeter), true);
+
+    const auto restored = testdata::restoredFrom(*saved).recording;
+
+    CHECK(restored.notes == state.recording.notes);
+    CHECK(guitarcomposer::theory::signatureAt(restored.meter, 0.0) == guitarcomposer::theory::TimeSignature{});
 }
 
 TEST_CASE("a saved note with a value out of range is dropped", "[state]")
@@ -263,13 +289,10 @@ TEST_CASE("a saved note with a value out of range is dropped", "[state]")
                                                                                     {ids::session::kLength, "0"},
                                                                                     {ids::session::kLength, "-1"}}));
     PluginState state;
-    state.recordedNotes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
-                           {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
+    state.recording.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
+                             {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
     const auto saved = stateXml(state);
-    saved->getChildByName(ids::session::kSession)
-        ->getChildByName(ids::session::kRecording)
-        ->getFirstChildElement()
-        ->setAttribute(attribute, value);
+    savedRecordingIn(*saved).getChildByName(ids::session::kRecordedNote)->setAttribute(attribute, value);
 
-    CHECK(testdata::restoredFrom(*saved).recordedNotes == std::vector{state.recordedNotes[1]});
+    CHECK(testdata::restoredFrom(*saved).recording.notes == std::vector{state.recording.notes[1]});
 }

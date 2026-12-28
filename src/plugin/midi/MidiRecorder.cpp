@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/MidiRecorder.h"
 
+#include "plugin/audio/RawSignature.h"
 #include "plugin/audio/Tempo.h"
 #include "plugin/midi/ChannelMessage.h"
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <ranges>
 #include <tuple>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -36,16 +38,17 @@ void MidiRecorder::prepare(const double sampleRate)
     sampleRate_ = sampleRate;
 }
 
-void MidiRecorder::process(const juce::MidiBuffer& midi, const std::int32_t numSamples, const double bpm)
+void MidiRecorder::process(const juce::MidiBuffer& midi, const std::int32_t numSamples, const HostTransport& transport)
 {
     const double clock = clockBeats_.load();
-    const double beatsPerSample = bpm / (kSecondsPerMinute * sampleRate_);
+    const double beatsPerSample = transport.bpm / (kSecondsPerMinute * sampleRate_);
     if (recording_.load())
     {
         for (const auto event : midi | std::views::filter(isChannelMessage))
         {
-            if (const auto change = changeOf(event.getMessage(), clock + event.samplePosition * beatsPerSample))
+            if (auto change = changeOf(event.getMessage(), clock + event.samplePosition * beatsPerSample))
             {
+                change->signature = transport.signature;
                 push(*change);
             }
         }
@@ -106,7 +109,7 @@ void MidiRecorder::start()
     recording_.store(true);
 }
 
-std::vector<analysis::NoteEvent> MidiRecorder::stop()
+session::Recording MidiRecorder::stop()
 {
     if (!isRecording())
     {
@@ -122,7 +125,7 @@ std::vector<analysis::NoteEvent> MidiRecorder::stop()
 void MidiRecorder::clearCurrentTake()
 {
     discardQueuedChanges();
-    take_.clear();
+    take_ = {};
     held_.fill(std::nullopt);
 }
 
@@ -143,6 +146,7 @@ void MidiRecorder::apply(const NoteChange& change)
     switch (change.kind)
     {
     case NoteChange::Kind::Press:
+        followSignature(change);
         release(change.channel, change.note, change.beats);
         heldAt(change.channel, change.note) =
             analysis::NoteEvent{.startBeats = change.beats, .note = change.note, .velocity = change.velocity};
@@ -159,6 +163,17 @@ void MidiRecorder::apply(const NoteChange& change)
     }
 }
 
+void MidiRecorder::followSignature(const NoteChange& press)
+{
+    auto& meter = take_.meter;
+    if (meter.changes.empty() || rawOf(meter.changes.back()) != rawOf(press.signature))
+    {
+        auto signature = press.signature;
+        signature.startBeats = press.beats;
+        theory::changeSignature(meter, signature);
+    }
+}
+
 std::optional<analysis::NoteEvent>& MidiRecorder::heldAt(const std::int32_t channel, const std::int32_t note)
 {
     return held_[channelNoteIndex(channel, note)];
@@ -171,7 +186,7 @@ void MidiRecorder::release(const std::int32_t channel, const std::int32_t note, 
     {
         return;
     }
-    addEndedNote(take_, *held, beats);
+    addEndedNote(take_.notes, *held, beats);
     held.reset();
 }
 
@@ -191,19 +206,19 @@ void MidiRecorder::releaseAll(const double beats)
     }
 }
 
-std::vector<analysis::NoteEvent> MidiRecorder::currentTake() const
+session::Recording MidiRecorder::currentTake() const
 {
-    auto notes = take_;
+    auto take = take_;
     const double now = clockBeats_.load();
     for (const auto& held : held_)
     {
         if (held)
         {
-            addEndedNote(notes, *held, now);
+            addEndedNote(take.notes, *held, now);
         }
     }
-    sortByStart(notes);
-    return notes;
+    sortByStart(take.notes);
+    return take;
 }
 
 } // namespace guitarcomposer::plugin

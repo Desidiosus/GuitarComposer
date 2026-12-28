@@ -145,11 +145,7 @@ theory::Meter meterOf(const juce::MidiFile& file, const double ticksPerBeat)
             continue;
         }
         const double start = juce::roundToInt(holder->message.getTimeStamp()) / ticksPerBeat;
-        if (!meter.changes.empty() && juce::exactlyEqual(meter.changes.back().startBeats, start))
-        {
-            meter.changes.pop_back();
-        }
-        meter.changes.push_back({.startBeats = start, .numerator = numerator, .denominator = denominator});
+        theory::changeSignature(meter, {.startBeats = start, .numerator = numerator, .denominator = denominator});
     }
     return meter;
 }

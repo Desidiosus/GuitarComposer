@@ -3,32 +3,38 @@
 
 #include <algorithm>
 #include <ranges>
+#include <vector>
 
 namespace guitarcomposer::session
 {
 namespace
 {
 
-double recordingEnd(const std::span<const analysis::NoteEvent> recording)
+double recordingEnd(const std::vector<analysis::NoteEvent>& notes)
 {
-    return recording.empty() ? 0.0 : std::ranges::max(recording | std::views::transform(analysis::endBeats));
+    return notes.empty() ? 0.0 : std::ranges::max(notes | std::views::transform(analysis::endBeats));
 }
 
 } // namespace
 
-void appendTake(std::vector<analysis::NoteEvent>& recording, const std::span<const analysis::NoteEvent> take,
-                const theory::Meter& songMeter)
+void appendTake(Recording& recording, const Recording& take)
 {
-    if (take.empty())
+    if (take.notes.empty())
     {
         return;
     }
-    const double shift = theory::nextBarLine(songMeter, recordingEnd(recording)) - take.front().startBeats;
-    recording.reserve(recording.size() + take.size());
-    for (auto note : take)
+    const double shift =
+        theory::nextBarLine(recording.meter, recordingEnd(recording.notes)) - take.meter.changes.front().startBeats;
+    for (auto signature : take.meter.changes)
+    {
+        signature.startBeats += shift;
+        theory::changeSignature(recording.meter, signature);
+    }
+    recording.notes.reserve(recording.notes.size() + take.notes.size());
+    for (auto note : take.notes)
     {
         note.startBeats += shift;
-        recording.push_back(note);
+        recording.notes.push_back(note);
     }
 }
 

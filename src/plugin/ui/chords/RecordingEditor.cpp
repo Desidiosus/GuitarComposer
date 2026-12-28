@@ -28,22 +28,21 @@ std::optional<progression::Chord> RecordingEditor::hoveredChord() const
 
 void RecordingEditor::setState(const ChordsViewState& state)
 {
-    ModelInput modelInput{.notes = processor_.recordedNotesWithCurrentTake(),
-                          .songMeter = state.songMeter,
+    ModelInput modelInput{.recording = processor_.recordingWithCurrentTake(),
                           .scale = state.scale,
                           .chordNames = state.chordNames,
-                          .recording = processor_.isRecording(),
+                          .isRecording = processor_.isRecording(),
                           .playAsGuitarChords = state.playAsGuitarChords};
     if (modelInput == modelInput_)
     {
         return;
     }
     const auto hoveredBefore = hoveredChord();
-    chords_ = recordedChords(modelInput.notes, modelInput.songMeter, modelInput.scale, embeddedCatalogue(),
+    chords_ = recordedChords(modelInput.recording, modelInput.scale, embeddedCatalogue(),
                              displayOptionsOf(modelInput.chordNames));
     modelInput_ = std::move(modelInput);
     panel_.setModel({.chords = chords_,
-                     .recording = modelInput_->recording,
+                     .isRecording = modelInput_->isRecording,
                      .playAsGuitarChords = modelInput_->playAsGuitarChords});
     if (hoveredChord() != hoveredBefore)
     {

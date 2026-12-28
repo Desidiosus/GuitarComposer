@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
 #include "engine/guitar/instrument/TuningCatalogue.h"
+#include "engine/session/Recording.h"
 #include "engine/session/Session.h"
 #include "engine/theory/Catalogue.h"
 #include "plugin/audio/PlaybackSettings.h"
@@ -40,7 +40,7 @@ struct PluginState
     SongInstrument instrument;
     PlaybackSettings playbackSettings;
     session::Session session;
-    std::vector<analysis::NoteEvent> recordedNotes;
+    session::Recording recording;
     session::SectionId currentSectionId{};
     ScaleChordType scaleChordType = kDefaultScaleChordType;
     std::vector<session::SectionId> scaleRankingSections;

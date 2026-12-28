@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/audio/Playback.h"
 
+#include "plugin/audio/RawSignature.h"
 #include "plugin/audio/Tempo.h"
 
 #include <algorithm>
@@ -259,10 +260,10 @@ TEST_CASE("panic ends the notes held in the current take", "[playback]")
     harness.playback.panic();
     harness.processOneSecond();
 
-    const auto take = harness.playback.stopRecording();
+    const auto notes = harness.playback.stopRecording().notes;
 
-    REQUIRE(take.size() == 1);
-    CHECK(take.front().durationBeats <= beatsIn(2.0 * kBlockSeconds, kFallbackBpm) + kTolerance);
+    REQUIRE(notes.size() == 1);
+    CHECK(notes.front().durationBeats <= beatsIn(2.0 * kBlockSeconds, kFallbackBpm) + kTolerance);
 }
 
 TEST_CASE("a note played in the block of a panic keeps its length in the take", "[playback]")
@@ -273,10 +274,10 @@ TEST_CASE("a note played in the block of a panic keeps its length in the take", 
     harness.processBlockWithNoteOn();
     harness.processOneSecond();
 
-    const auto take = harness.playback.stopRecording();
+    const auto notes = harness.playback.stopRecording().notes;
 
-    REQUIRE(take.size() == 1);
-    CHECK_THAT(take.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
+    REQUIRE(notes.size() == 1);
+    CHECK_THAT(notes.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
 }
 
 TEST_CASE("notes from the track and the section and an audition all play", "[playback]")
@@ -312,7 +313,22 @@ TEST_CASE("a note after a SysEx message plays and is held and recorded", "[playb
 
     CHECK(output.startOf(kInputNote));
     CHECK(harness.playback.heldInputNotes()[kInputNote]);
-    CHECK(harness.playback.stopRecording().size() == 1);
+    CHECK(harness.playback.stopRecording().notes.size() == 1);
+}
+
+TEST_CASE("a take keeps the time signature it was played in", "[playback]")
+{
+    const bool followHost = GENERATE(true, false);
+    PlaybackHarness harness({.followHost = followHost, .internalSignature = kSevenEight});
+    harness.playHead.position->setTimeSignature(kHostSixEight);
+    harness.playback.startRecording();
+    harness.processBlockWithNoteOn();
+    harness.processBlockWithNoteOff();
+
+    const auto signatures = harness.playback.stopRecording().meter.changes;
+
+    REQUIRE(signatures.size() == 1);
+    CHECK(rawOf(signatures.front()) == rawOf(followHost ? kSixEight : kSevenEight));
 }
 
 TEST_CASE("the preview plays the input", "[playback]")
@@ -436,10 +452,10 @@ TEST_CASE("with Follow host off a take counts beats at the internal tempo", "[pl
     harness.processBlockWithNoteOn();
     harness.processOneSecond();
 
-    const auto take = harness.playback.stopRecording();
+    const auto notes = harness.playback.stopRecording().notes;
 
-    REQUIRE(take.size() == 1);
-    CHECK_THAT(take.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
+    REQUIRE(notes.size() == 1);
+    CHECK_THAT(notes.front().durationBeats, WithinAbs(beatsIn(1.0 + kBlockSeconds, kSlowInternalBpm), kTolerance));
 }
 
 TEST_CASE("a changed tempo setting applies without waiting for a block", "[playback]")

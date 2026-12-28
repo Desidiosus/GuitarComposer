@@ -114,6 +114,13 @@ TimeSignature signatureAt(const Meter& meter, const double beat)
     return changes.empty() ? TimeSignature{} : changes.back();
 }
 
+void changeSignature(Meter& meter, const TimeSignature& signature)
+{
+    std::erase_if(meter.changes,
+                  [&signature](const TimeSignature& change) { return change.startBeats >= signature.startBeats; });
+    meter.changes.push_back(signature);
+}
+
 double barLengthInBeats(const TimeSignature& signature)
 {
     return beatLength(signature) * signature.numerator;

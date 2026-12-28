@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
 #include "engine/progression/Chord.h"
+#include "engine/session/Recording.h"
 #include "engine/theory/scales/Scale.h"
-#include "engine/theory/time/Meter.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/chords/RecordedChords.h"
 #include "plugin/ui/chords/ChordsViewState.h"
@@ -40,11 +39,10 @@ class RecordingEditor
   private:
     struct ModelInput
     {
-        std::vector<analysis::NoteEvent> notes;
-        theory::Meter songMeter;
+        session::Recording recording;
         std::optional<theory::Scale> scale;
         ChordNameSettings chordNames;
-        bool recording = false;
+        bool isRecording = false;
         bool playAsGuitarChords = true;
 
         bool operator==(const ModelInput&) const = default;

@@ -216,7 +216,13 @@ std::optional<theory::Meter> restoreMeter(const juce::ValueTree& saved)
         }
         meter.changes.push_back({.startBeats = *start, .numerator = *numerator, .denominator = *denominator});
     }
-    return session::isValidSectionMeter(meter) ? std::optional(meter) : std::nullopt;
+    return theory::isValid(meter) ? std::optional(meter) : std::nullopt;
+}
+
+std::optional<theory::Meter> restoreSectionMeter(const juce::ValueTree& saved)
+{
+    const auto meter = restoreMeter(saved);
+    return meter && session::isValidSectionMeter(*meter) ? meter : std::nullopt;
 }
 
 juce::ValueTree repeatTree(const progression::Repeat& repeat)
@@ -319,7 +325,7 @@ session::Section restoreSection(const juce::ValueTree& saved, const theory::Cata
         .name = session::sectionNameFrom(saved.getProperty(sessionIds::kName).toString().toStdString()),
         .role = findChoice(saved.getProperty(sessionIds::kRole), kRoleNames),
         .moods = restoreMoods(saved)};
-    section.meter = restoreChild(saved, sessionIds::kMeter, restoreMeter);
+    section.meter = restoreChild(saved, sessionIds::kMeter, restoreSectionMeter);
     if (auto repeat = restoreChild(saved, sessionIds::kRepeat, restoreRepeat);
         repeat && keepsItsChords(*repeat, restored))
     {
@@ -423,10 +429,11 @@ session::Session restoreSession(const juce::ValueTree& saved, const theory::Cata
     return session;
 }
 
-juce::ValueTree recordingTree(const std::vector<analysis::NoteEvent>& notes)
+juce::ValueTree recordingTree(const session::Recording& recording)
 {
     juce::ValueTree tree(sessionIds::kRecording);
-    for (const auto& note : notes)
+    tree.appendChild(meterTree(recording.meter), nullptr);
+    for (const auto& note : recording.notes)
     {
         tree.appendChild(juce::ValueTree(sessionIds::kRecordedNote,
                                          {{.name = sessionIds::kStart, .value = doubleText(note.startBeats)},
@@ -438,17 +445,18 @@ juce::ValueTree recordingTree(const std::vector<analysis::NoteEvent>& notes)
     return tree;
 }
 
-std::vector<analysis::NoteEvent> restoreRecording(const juce::ValueTree& saved)
+session::Recording restoreRecording(const juce::ValueTree& saved)
 {
-    std::vector<analysis::NoteEvent> notes;
+    session::Recording recording;
+    recording.meter = restoreChild(saved, sessionIds::kMeter, restoreMeter).value_or(theory::Meter{});
     for (const auto& savedNote : childrenOfType(saved, sessionIds::kRecordedNote))
     {
         if (const auto note = restoreRecordedNote(savedNote))
         {
-            notes.push_back(*note);
+            recording.notes.push_back(*note);
         }
     }
-    return notes;
+    return recording;
 }
 
 } // namespace guitarcomposer::plugin

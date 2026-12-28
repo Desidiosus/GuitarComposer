@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
+#include "engine/session/Recording.h"
 #include "engine/session/Session.h"
 #include "engine/theory/Catalogue.h"
 
 #include <juce_data_structures/juce_data_structures.h>
 #include <optional>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -53,7 +52,7 @@ juce::String sectionIdText(session::SectionId id);
 std::optional<session::SectionId> sectionIdFrom(const juce::var& value);
 juce::ValueTree sessionTree(const session::Session& session);
 session::Session restoreSession(const juce::ValueTree& saved, const theory::Catalogue& catalogue);
-juce::ValueTree recordingTree(const std::vector<analysis::NoteEvent>& notes);
-std::vector<analysis::NoteEvent> restoreRecording(const juce::ValueTree& saved);
+juce::ValueTree recordingTree(const session::Recording& recording);
+session::Recording restoreRecording(const juce::ValueTree& saved);
 
 } // namespace guitarcomposer::plugin

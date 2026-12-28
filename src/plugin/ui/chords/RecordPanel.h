@@ -25,7 +25,7 @@ class RecordPanel final : public juce::Component
     struct Model
     {
         std::vector<RecordedChord> chords;
-        bool recording = false;
+        bool isRecording = false;
         bool playAsGuitarChords = true;
     };
 

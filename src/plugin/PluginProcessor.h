@@ -65,7 +65,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void stopRecording();
     void clearRecording();
     bool isRecording() const { return playback_.isRecording(); }
-    std::vector<analysis::NoteEvent> recordedNotesWithCurrentTake() const;
+    session::Recording recordingWithCurrentTake() const;
 
 #if GUITARCOMPOSER_LAB
     void readLabSettings(const std::function<void(const juce::ValueTree&)>& read) const;
@@ -147,7 +147,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     mutable juce::CriticalSection stateLock_;
     SongInstrument instrument_;
     Project project_;
-    std::vector<analysis::NoteEvent> recordedNotes_;
+    session::Recording recording_;
     PlaybackSettings playbackSettings_;
     ScaleChordType scaleChordType_{};
     ScaleRankingSource scaleRankingSource_;

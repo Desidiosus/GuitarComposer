@@ -528,11 +528,11 @@ RecordPanel::~RecordPanel() = default;
 void RecordPanel::setModel(Model model)
 {
     const bool hasNewChords = model.chords.size() > list_->chordCount();
-    record_.setToggleState(model.recording, juce::dontSendNotification);
+    record_.setToggleState(model.isRecording, juce::dontSendNotification);
     playAsGuitarChordsSwitch_.setValue(model.playAsGuitarChords);
     clear_.setEnabled(!model.chords.empty());
     list_->setChords(std::move(model.chords));
-    if (hasNewChords && model.recording && !list_->isSelectingWithRectangle())
+    if (hasNewChords && model.isRecording && !list_->isSelectingWithRectangle())
     {
         scrollToLastRow();
     }

@@ -77,8 +77,8 @@ void GuitarComposerProcessor::stopRecording()
         [this]
         {
             const auto take = playback_.stopRecording();
-            session::appendTake(recordedNotes_, take, songMeter());
-            return !take.empty();
+            session::appendTake(recording_, take);
+            return !take.notes.empty();
         });
     notifyListeners();
 }
@@ -89,7 +89,7 @@ void GuitarComposerProcessor::clearRecording()
         [this]
         {
             playback_.clearCurrentTake();
-            recordedNotes_.clear();
+            recording_ = {};
             return true;
         });
     notifyListeners();
@@ -114,12 +114,12 @@ void GuitarComposerProcessor::collectPlayedNotes()
     }
 }
 
-std::vector<analysis::NoteEvent> GuitarComposerProcessor::recordedNotesWithCurrentTake() const
+session::Recording GuitarComposerProcessor::recordingWithCurrentTake() const
 {
     const juce::ScopedLock lock(stateLock_);
-    auto notes = recordedNotes_;
-    session::appendTake(notes, playback_.currentTake(), songMeter());
-    return notes;
+    auto recording = recording_;
+    session::appendTake(recording, playback_.currentTake());
+    return recording;
 }
 
 void GuitarComposerProcessor::applySongMeterChange()
@@ -445,7 +445,7 @@ PluginState GuitarComposerProcessor::currentState() const
     PluginState state;
     state.instrument = instrument_;
     state.session = project_.sessionWithoutPendingEdit();
-    state.recordedNotes = recordedNotesWithCurrentTake();
+    state.recording = recordingWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;
     state.scaleRankingSections = scaleRankingSource_.sections;
@@ -460,7 +460,7 @@ void GuitarComposerProcessor::applyState(PluginState state)
         playback_.stopRecording();
         instrument_ = std::move(state.instrument);
         project_.reset(std::move(state.session), state.currentSectionId);
-        recordedNotes_ = std::move(state.recordedNotes);
+        recording_ = std::move(state.recording);
         scaleChordType_ = state.scaleChordType;
         scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
         playbackSettings_ = state.playbackSettings;

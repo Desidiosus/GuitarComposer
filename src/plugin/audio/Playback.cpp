@@ -64,7 +64,7 @@ void Playback::processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& m
     storeHostTempoAndSignature(position);
     const auto transport = followedTransport(position);
     heldNotes_.track(inputMidi_);
-    recorder_.process(inputMidi_, audio.getNumSamples(), transport.bpm);
+    recorder_.process(inputMidi_, audio.getNumSamples(), transport);
     sectionPlayer_.process(sectionMidi_, audio.getNumSamples(), transport, loopSection_.load());
     auditionPlayer_.process(auditionMidi_, audio.getNumSamples(), transport.bpm);
     noteMerge_.merge(inputMidi_, sectionMidi_, auditionMidi_, midi);
@@ -89,13 +89,9 @@ void Playback::storeHostTempoAndSignature(const HostPosition& position)
 
 HostTransport Playback::followedTransport(const HostPosition& position) const
 {
-    if (!followHost_.load())
+    if (!followHost_.load() || !position)
     {
-        return {.bpm = internalBpm_.load()};
-    }
-    if (!position)
-    {
-        return {.bpm = hostBpm()};
+        return {.bpm = tempo(), .signature = timeSignature()};
     }
     return {.playing = position->getIsPlaying(),
             .ppq = toStd(position->getPpqPosition()),
@@ -219,7 +215,7 @@ void Playback::startRecording()
     recorder_.start();
 }
 
-std::vector<analysis::NoteEvent> Playback::stopRecording()
+session::Recording Playback::stopRecording()
 {
     return recorder_.stop();
 }
@@ -239,7 +235,7 @@ bool Playback::collectPlayedNotes()
     return recorder_.collectPlayedNotes();
 }
 
-std::vector<analysis::NoteEvent> Playback::currentTake() const
+session::Recording Playback::currentTake() const
 {
     return recorder_.currentTake();
 }

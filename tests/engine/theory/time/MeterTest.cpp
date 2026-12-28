@@ -34,6 +34,16 @@ TEST_CASE("bars keep counting across a time signature change", "[meter]")
     CHECK(barPosition(meter, 11.0) == BarPosition{.bar = 4, .beatInBar = 1.0});
 }
 
+TEST_CASE("a changed time signature replaces the ones from there on", "[meter]")
+{
+    const TimeSignature threeFour{.startBeats = 4.0, .numerator = 3};
+    Meter meter{.changes = {{.startBeats = 0.0}, {.startBeats = 4.0, .numerator = 5}, {.startBeats = 9.0}}};
+
+    changeSignature(meter, threeFour);
+
+    CHECK(meter == Meter{.changes = {{.startBeats = 0.0}, threeFour}});
+}
+
 TEST_CASE("a time signature change in mid-bar starts a new bar", "[meter]")
 {
     const Meter meter{.changes = {{.startBeats = 6.0, .numerator = 3, .denominator = 4}}};

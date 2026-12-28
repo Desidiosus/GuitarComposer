@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "engine/progression/Chord.h"
+#include "engine/session/Recording.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
-#include "engine/theory/time/Meter.h"
 #include "plugin/chords/ChordText.h"
 
 #include <cstddef>
@@ -33,7 +32,7 @@ progression::Chord chordToPlay(const RecordedChord& recordedChord, bool playAsGu
 progression::Chord chordForSection(const RecordedChord& recordedChord, bool playAsGuitarChords,
                                    const theory::Catalogue& catalogue, const guitar::VoicingSetup& setup);
 
-std::vector<RecordedChord> recordedChords(std::span<const analysis::NoteEvent> notes, const theory::Meter& songMeter,
+std::vector<RecordedChord> recordedChords(const session::Recording& recording,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
                                           const theory::DisplayOptions& options);
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/analysis/NoteEvent.h"
+#include "engine/session/Recording.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/audio/AuditionPlayer.h"
@@ -20,7 +20,6 @@
 #include <atomic>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <optional>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -60,14 +59,14 @@ class Playback
 
     void startRecording();
     /// Notes still held end with the take.
-    std::vector<analysis::NoteEvent> stopRecording();
+    session::Recording stopRecording();
     void clearCurrentTake();
     [[nodiscard]] bool isRecording() const;
     /// Call this regularly while recording, because a full queue drops notes.
     /// Returns whether there was anything to collect.
     bool collectPlayedNotes();
     /// Held notes last until now.
-    [[nodiscard]] std::vector<analysis::NoteEvent> currentTake() const;
+    [[nodiscard]] session::Recording currentTake() const;
 
   private:
     using HostPosition = juce::Optional<juce::AudioPlayHead::PositionInfo>;
