@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
@@ -667,6 +668,20 @@ TEST_CASE("a ringing bar played four times gives one chord per bar", "[chord-gro
         CHECK(group.lengthBeats == 4.0);
         CHECK(group.notes == std::vector{54, 55, 58, 64, 66});
     }
+}
+
+TEST_CASE("chords stay on the bar lines after a bar where a note ends early", "[chord-grouping]")
+{
+    const double firstBarStart = GENERATE(0.0, 0.01);
+    auto events = ringingArpeggio(firstBarStart, {54, 66, 55, 64, 58, 55, 64, 54, 54, 66, 55, 64,
+                                                  58, 55, 64, 54, 54, 66, 55, 64, 58, 55, 64, 54});
+    events[2].durationBeats = 1.0;
+
+    const auto groups = groupNotes(events, {});
+
+    REQUIRE(groups.size() == 4);
+    CHECK(groups[2].startBeats == firstBarStart + 4.0);
+    CHECK(groups[3].startBeats == firstBarStart + 8.0);
 }
 
 TEST_CASE("a ringing arpeggio doubled on two tracks is one chord", "[chord-grouping]")

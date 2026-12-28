@@ -156,6 +156,7 @@ struct Onset
 {
     double time = 0.0;
     double barStart = 0.0;
+    bool isFirstInBar = true;
     std::vector<SoundingNote> struckNotes;
     std::vector<SoundingNote> ringingNotes;
 
@@ -192,8 +193,10 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
         const auto isRinging = [&](const SoundingNote& note)
         { return ringsWithAny(note, struckNotes) || isStruckAgainWithinMaxGap(note, laterNotes); };
         auto ringing = held | std::views::filter(isRinging);
+        const double barStart = snapped(theory::barStartAt(meter, time).beats);
         onsets.push_back({.time = time,
-                          .barStart = snapped(theory::barStartAt(meter, time).beats),
+                          .barStart = barStart,
+                          .isFirstInBar = onsets.empty() || onsets.back().barStart != barStart,
                           .struckNotes = struckNotes | std::ranges::to<std::vector>(),
                           .ringingNotes = ringing | std::ranges::to<std::vector>()});
         std::ranges::copy(struckNotes, std::back_inserter(held));
@@ -406,14 +409,17 @@ struct Partition
 {
     std::size_t firstChordOnsetCount = 0;
     std::size_t chordCount = 0;
+    std::size_t firstInBarChordCount = 0;
     std::size_t sumOfSquaredOnsetCounts = 0;
 };
 
 // The sum of squares is smallest when the chords share the onsets evenly.
 bool isBetter(const Partition& partition, const Partition& other)
 {
-    return std::tie(partition.chordCount, partition.sumOfSquaredOnsetCounts, other.firstChordOnsetCount) <
-           std::tie(other.chordCount, other.sumOfSquaredOnsetCounts, partition.firstChordOnsetCount);
+    return std::tie(partition.chordCount, other.firstInBarChordCount, partition.sumOfSquaredOnsetCounts,
+                    other.firstChordOnsetCount) < std::tie(other.chordCount, partition.firstInBarChordCount,
+                                                           other.sumOfSquaredOnsetCounts,
+                                                           partition.firstChordOnsetCount);
 }
 
 std::vector<std::size_t> chordOnsetCounts(const std::span<const Onset> onsets)
@@ -443,6 +449,8 @@ std::vector<Partition> bestPartitions(const std::span<const Onset> onsets)
             const auto& remaining = best[firstOnsetIndex + count];
             return Partition{.firstChordOnsetCount = count,
                              .chordCount = remaining.chordCount + 1,
+                             .firstInBarChordCount =
+                                 remaining.firstInBarChordCount + (onsets[firstOnsetIndex].isFirstInBar ? 1 : 0),
                              .sumOfSquaredOnsetCounts = remaining.sumOfSquaredOnsetCounts + count * count};
         };
         const auto counts = chordOnsetCounts(onsets.subspan(firstOnsetIndex));
