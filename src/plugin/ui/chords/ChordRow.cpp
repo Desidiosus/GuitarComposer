@@ -1160,7 +1160,7 @@ std::optional<ChordRow::Playhead> ChordRow::playhead() const
     {
         return std::nullopt;
     }
-    const float x = xAt(layout_, *playheadBeats_);
+    const float x = xAt(drawnLayout(), *playheadBeats_);
     const float top = rulerArea().getY();
     return Playhead{.line = {leftInside(*this, x, kPlayheadWidth), top, kPlayheadWidth, laneArea().getBottom() - top},
                     .head = {leftInside(*this, x, kPlayheadHeadWidth), top, kPlayheadHeadWidth, kPlayheadHeadHeight}};
