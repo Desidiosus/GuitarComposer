@@ -104,9 +104,28 @@ std::optional<RowDrop> ChordRow::hoveredGapDrop() const
     return hover_.hit.kind == RowHitKind::Gap ? hover_.insertDrop : std::nullopt;
 }
 
+std::optional<RowDrop> ChordRow::rejectedInsertDrop() const
+{
+    if (drag_.rejected)
+    {
+        return drag_.insertUnderPointer;
+    }
+    return incoming_.preview ? std::nullopt : incoming_.drop;
+}
+
+std::optional<RowDrop> ChordRow::openedGapDrop() const
+{
+    return hoveredGapDrop().or_else([this] { return rejectedInsertDrop(); });
+}
+
+std::optional<RowDrop> ChordRow::insertButtonDrop() const
+{
+    return hover_.insertDrop.or_else([this] { return rejectedInsertDrop(); });
+}
+
 float ChordRow::signOffsetX(const RowSign& sign) const
 {
-    const auto drop = hoveredGapDrop();
+    const auto drop = openedGapDrop();
     if (!drop || drop->index != sign.slotIndex)
     {
         return 0.0f;

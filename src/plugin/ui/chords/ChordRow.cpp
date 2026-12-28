@@ -340,7 +340,7 @@ juce::Rectangle<float> ChordRow::blockBounds(const std::size_t slot) const
 
 juce::Rectangle<float> ChordRow::openedForInsert(juce::Rectangle<float> area, const std::size_t index) const
 {
-    const auto drop = hoveredGapDrop();
+    const auto drop = openedGapDrop();
     if (!drop)
     {
         return area;

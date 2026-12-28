@@ -603,7 +603,7 @@ void ChordRow::drawEndingBrackets(juce::Graphics& g) const
         paletteOf(*this).text.withMultipliedAlpha(brackets->heldSignRemovesEndings ? kRemovedBracketAlpha : 1.0f));
     g.setFont(smallBoldFont(*this));
     auto first = drawnBracketIn(bracketArea(brackets->first), BracketEnd::Closed);
-    if (const auto& insertDrop = hover_.insertDrop; insertDrop && insertDrop->index == brackets->firstEndingStartSlot)
+    if (const auto insertDrop = insertButtonDrop(); insertDrop && insertDrop->index == brackets->firstEndingStartSlot)
     {
         first = withStartNextToInsertButton(first, insertButtonBoundsAt(insertLine(*insertDrop).centre),
                                             insertDrop->segmentSource);
@@ -787,19 +787,8 @@ bool ChordRow::isIncomingDropRejected(const std::size_t index) const
 
 std::optional<juce::Rectangle<float>> ChordRow::insertButtonBounds() const
 {
-    if (const auto& insertDrop = hover_.insertDrop)
-    {
-        return insertButtonBoundsAt(insertLine(*insertDrop).centre);
-    }
-    if (drag_.rejected)
-    {
-        return insertButtonBoundsAt(insertLine(*drag_.insertUnderPointer).centre);
-    }
-    if (incoming_.drop && !incoming_.preview)
-    {
-        return insertButtonBoundsAt(insertLine(*incoming_.drop).centre);
-    }
-    return std::nullopt;
+    return insertButtonDrop().transform([this](const RowDrop& drop)
+                                        { return insertButtonBoundsAt(insertLine(drop).centre); });
 }
 
 void ChordRow::drawInsertButton(juce::Graphics& g) const

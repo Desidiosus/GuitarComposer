@@ -268,6 +268,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::string_view hoverAction() const;
     [[nodiscard]] std::optional<Hint> signHintForHover() const;
     [[nodiscard]] std::optional<RowDrop> hoveredGapDrop() const;
+    [[nodiscard]] std::optional<RowDrop> rejectedInsertDrop() const;
+    [[nodiscard]] std::optional<RowDrop> openedGapDrop() const;
+    [[nodiscard]] std::optional<RowDrop> insertButtonDrop() const;
     [[nodiscard]] float signOffsetX(const RowSign& sign) const;
     [[nodiscard]] InsertLineSizes insertLineSizes() const;
     [[nodiscard]] InsertLine insertLine(RowDrop drop) const;
