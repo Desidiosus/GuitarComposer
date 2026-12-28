@@ -575,6 +575,11 @@ const session::Section& ChordsView::currentSectionIn(const session::Session& ses
 
 void ChordsView::openSection(const session::SectionId id)
 {
+    // On a touch screen, another finger can press a tab during a resize.
+    if (pendingEdit_ && pendingEdit_->isPending())
+    {
+        return;
+    }
     editor_.finishTyping();
     if (id != processor_.currentSectionId())
     {
