@@ -345,7 +345,8 @@ ChordEditor::Callbacks ChordsView::chordEditorCallbacks()
                 setWorkAreaVisible(!open);
                 chordIdeas_.scaleBar().setVisible(!open);
                 editor_.setEditingChord(open);
-            }};
+            },
+            .variantCards = chordIdeas_.cardCallbacks()};
 }
 
 void ChordsView::openChordEditor(const std::size_t slot)

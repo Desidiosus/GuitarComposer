@@ -39,7 +39,8 @@ EditChordPanel::Callbacks ChordEditor::panelCallbacks()
                 callbacks_.onEdit();
             },
             .onCancel = [this] { cancelPendingEdit(); },
-            .onClose = [this] { close(); }};
+            .onClose = [this] { close(); },
+            .variantCards = callbacks_.variantCards};
 }
 
 void ChordEditor::open()
@@ -111,7 +112,8 @@ std::optional<EditedChord> ChordEditor::editedChord(const ChordsViewState& state
                                    .profile = listProfile,
                                    .options = display},
                        .hasPendingEdit = processor_.hasPendingSessionEdit(),
-                       .mirrored = state.leftHanded};
+                       .mirrored = state.leftHanded,
+                       .scale = state.scale};
 }
 
 void ChordEditor::applyPendingShape(const progression::Chord& chord)

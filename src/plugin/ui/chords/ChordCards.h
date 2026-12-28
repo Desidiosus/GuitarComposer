@@ -49,6 +49,14 @@ struct ChordCardsOptions
     bool wrapsChips = false;
 };
 
+struct ChipMarks
+{
+    std::optional<std::size_t> ringedChip{};
+    std::vector<std::size_t> chipsWithoutShape{};
+
+    bool operator==(const ChipMarks&) const = default;
+};
+
 class ChordCards final : public juce::Component
 {
   public:
@@ -63,7 +71,7 @@ class ChordCards final : public juce::Component
     ChordCards(Callbacks callbacks, std::size_t columns, ChordCardsOptions options = {});
     ~ChordCards() override;
 
-    void setChips(std::vector<ScaleChip> chips);
+    void setChips(std::vector<ScaleChip> chips, ChipMarks marks = {});
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void resized() override;
@@ -77,6 +85,7 @@ class ChordCards final : public juce::Component
     std::size_t columns_;
     ChordCardsOptions options_;
     std::vector<ScaleChip> chips_;
+    ChipMarks marks_;
     std::vector<std::unique_ptr<Card>> cards_;
 };
 

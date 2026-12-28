@@ -3,6 +3,7 @@
 
 #include "engine/guitar/ChordShapes.h"
 #include "engine/theory/chords/Naming.h"
+#include "plugin/chords/ChordVariants.h"
 #include "plugin/chords/SteppedIndex.h"
 #include "plugin/guitar/CommonShapeLists.h"
 #include "plugin/ui/Depth.h"
@@ -28,15 +29,24 @@ constexpr auto kTitle = "Edit chord";
 constexpr auto kCloseLabel = "Close";
 constexpr auto kCancelLabel = "Cancel";
 constexpr auto kKeepLabel = "Keep";
-constexpr auto kNoShapesText = "No shapes fit this chord on this tuning.";
-constexpr auto kStepHint = "Step through the shapes to try them.";
+constexpr auto kVariantsHeading = "Chord types";
+constexpr auto kNoShapesText =
+    "No shapes fit this chord on this tuning. Drag another chord type onto it to replace it.";
+constexpr auto kPanelHint = "Step through the shapes to try them. Drag a chord type onto a chord to use it.";
 constexpr auto kCountHint = "Click to see all the shapes.";
 constexpr auto kPreviousHint = "Try the previous shape.";
 constexpr auto kNextHint = "Try the next shape.";
 constexpr auto kCloseHint = "Stop editing the chord.";
 constexpr auto kCancelHint = "Go back to the shape the chord had.";
 constexpr auto kKeepHint = "Keep the shape you are trying.";
-constexpr std::int32_t kNoShapesMaxLines = 3;
+constexpr std::int32_t kNoShapesMaxLines = 5;
+constexpr std::size_t kVariantColumns = 7;
+constexpr ChordCardsOptions kVariantsOptions{.chipHeight = Metrics::kVariantChipHeight,
+                                             .gap = Metrics::kVariantChipGap,
+                                             .sidePadding = Metrics::kVariantChipSidePadding,
+                                             .topPadding = Metrics::kVariantChipTopPadding,
+                                             .hint = "Click it to hear it. Drag it onto a chord to use it.",
+                                             .wrapsChips = true};
 
 std::vector<guitar::ChordShape> listShapes(const ShapeListRequest& request, const guitar::CommonShapeList& common)
 {
@@ -56,6 +66,7 @@ EditChordPanel::EditChordPanel(Callbacks callbacks)
           {.text = {.label = kTitle, .text = kCountHint},
            .previous = {.label = kTitle, .text = kPreviousHint},
            .next = {.label = kTitle, .text = kNextHint}}),
+      variants_(callbacks_.variantCards, kVariantColumns, kVariantsOptions),
       shapesPopup_({.onPick = [this](const guitar::Shape& shape) { applyPendingShape(shape); }}, kTitle)
 {
     close_.onClick = [this] { callbacks_.onClose(); };
@@ -70,6 +81,10 @@ EditChordPanel::EditChordPanel(Callbacks callbacks)
         disableClickFocus(*control);
         addChildComponent(*control);
     }
+    variantsViewport_.setViewedComponent(&variants_, false);
+    variantsViewport_.setScrollBarsShown(true, false);
+    disableClickFocus(variantsViewport_);
+    addAndMakeVisible(variantsViewport_);
 }
 
 EditChordPanel::~EditChordPanel()
@@ -88,6 +103,7 @@ void EditChordPanel::setChord(EditedChord chord)
     {
         requestShapes(*request);
     }
+    updateVariants();
     updateDisplay();
 }
 
@@ -202,6 +218,25 @@ ShapesPopup::Model EditChordPanel::shapesPopupModel() const
         .mirrored = chord_->mirrored};
 }
 
+void EditChordPanel::updateVariants()
+{
+    const auto& context = chord_->context;
+    auto chips = chordVariants(chord_->name, chord_->scale, *context.catalogue, context.options);
+    ChipMarks marks;
+    for (std::size_t index = 0; index < chips.size(); ++index)
+    {
+        if (chips[index].chord == chord_->name.withoutBass())
+        {
+            marks.ringedChip = index;
+        }
+        if (!callbacks_.variantCards.chordOf(chips[index]).shape)
+        {
+            marks.chipsWithoutShape.push_back(index);
+        }
+    }
+    variants_.setChips(std::move(chips), std::move(marks));
+}
+
 void EditChordPanel::updateDisplay()
 {
     displayedShapeIndex_ = hasShapes() ? shapes_.list()->indexOf(chord_->shape) : std::nullopt;
@@ -216,7 +251,7 @@ void EditChordPanel::updateDisplay()
                                  : juce::String());
     if (chord_)
     {
-        setHint(*this, {.label = textOf(chord_->nameText), .text = kStepHint});
+        setHint(*this, {.label = textOf(chord_->nameText), .text = kPanelHint});
     }
     if (!hasShapes())
     {
@@ -242,12 +277,30 @@ juce::Rectangle<std::int32_t> EditChordPanel::contentArea() const
         .withTrimmedTop(headerArea().getHeight() + gap)
         .withTrimmedBottom(gap)
         .withTrimmedLeft(scaledToFont(*this, Metrics::kShapeColumnInset))
-        .withWidth(scaledToFont(*this, Metrics::kShapeDiagramWidth));
+        .withTrimmedRight(Metrics::kGutter);
+}
+
+juce::Rectangle<std::int32_t> EditChordPanel::shapeArea() const
+{
+    return contentArea().withWidth(scaledToFont(*this, Metrics::kShapeDiagramWidth));
+}
+
+juce::Rectangle<std::int32_t> EditChordPanel::variantsArea() const
+{
+    return contentArea().withLeft(shapeArea().getRight() + scaledToFont(*this, Metrics::kShapeColumnGap));
+}
+
+juce::Rectangle<std::int32_t> EditChordPanel::variantsHeadingArea() const
+{
+    return variantsArea()
+        .withTrimmedLeft(static_cast<std::int32_t>(Metrics::kOutlineWidth) +
+                         scaledToFont(*this, Metrics::kVariantsInset))
+        .withHeight(scaledToFont(*this, Metrics::kVariantsHeadingHeight));
 }
 
 juce::Rectangle<std::int32_t> EditChordPanel::nameArea() const
 {
-    const auto area = contentArea().withHeight(nameHeight());
+    const auto area = shapeArea().withHeight(nameHeight());
     const auto centre = gridCentreX();
     return area.reduced(std::abs(centre - area.getCentreX()), 0).withCentre({centre, area.getCentreY()});
 }
@@ -279,7 +332,7 @@ std::int32_t EditChordPanel::stepperBarHeight() const
 
 juce::Rectangle<float> EditChordPanel::diagramArea() const
 {
-    const auto available = contentArea().withTrimmedTop(nameHeight()).withTrimmedBottom(stepperBarHeight()).toFloat();
+    const auto available = shapeArea().withTrimmedTop(nameHeight()).withTrimmedBottom(stepperBarHeight()).toFloat();
     const auto strings = chord_ ? chord_->context.profile.tuning.stringCount() : 0;
     const auto height = displayedShape_
                             ? chordDiagramHeight(*this, available.getWidth(), displayedShape_->shape, true)
@@ -303,10 +356,28 @@ void EditChordPanel::resized()
     placeRight(keep_);
     placeRight(cancel_);
     stepper_.setBounds(stepperBarArea().reduced(scaledToFont(*this, Metrics::kStepperBarPadding)));
+    layOutVariants();
+}
+
+void EditChordPanel::layOutVariants()
+{
+    const auto headingArea = variantsHeadingArea();
+    const auto variantsGridArea = headingArea.withTop(headingArea.getBottom() + scaledToFont(*this, Metrics::kGap))
+                                      .withBottom(variantsArea().getBottom());
+    setScrollAreaBounds(variantsViewport_, variantsGridArea);
+    const auto columns = static_cast<std::int32_t>(kVariantColumns);
+    const auto maxWidth = columns * scaledToFont(*this, Metrics::kVariantChipMaxWidth) +
+                          (columns - 1) * scaledToFont(*this, Metrics::kVariantChipGap);
+    const auto height = variants_.preferredHeight();
+    const bool needsScrollBar = height > variantsViewport_.getHeight();
+    const auto visibleWidth =
+        variantsViewport_.getWidth() - (needsScrollBar ? variantsViewport_.getScrollBarThickness() : 0);
+    variants_.setSize(std::min({variantsGridArea.getWidth(), maxWidth, visibleWidth}), height);
 }
 
 void EditChordPanel::lookAndFeelChanged()
 {
+    variantsViewport_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).secondaryText);
     resized();
 }
 
@@ -320,6 +391,9 @@ void EditChordPanel::paint(juce::Graphics& g)
     {
         return;
     }
+    g.setColour(palette.outline);
+    g.fillRect(variantsArea().withWidth(static_cast<std::int32_t>(Metrics::kOutlineWidth)));
+    drawTitle(g, *this, kVariantsHeading, variantsHeadingArea());
     g.setColour(palette.text);
     g.setFont(scaledFont(*this, Metrics::kEditedChordNameFontSize, FontWeight::Bold));
     g.drawText(textOf(chord_->nameText), nameArea(), juce::Justification::centred, true);

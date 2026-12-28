@@ -233,6 +233,14 @@ struct Metrics
     static constexpr float kEditedChordNameFontSize = 17.0f;
     static constexpr std::int32_t kShapeStepperWidth = 138;
     static constexpr std::int32_t kStepperBarPadding = 4;
+    static constexpr std::int32_t kShapeColumnGap = 24;
+    static constexpr std::int32_t kVariantsInset = 32;
+    static constexpr std::int32_t kVariantsHeadingHeight = 28;
+    static constexpr std::int32_t kVariantChipHeight = 56;
+    static constexpr std::int32_t kVariantChipMaxWidth = 160;
+    static constexpr std::int32_t kVariantChipGap = 12;
+    static constexpr std::int32_t kVariantChipSidePadding = 12;
+    static constexpr std::int32_t kVariantChipTopPadding = 8;
     static constexpr float kShapesPopupWindowFraction = 0.86f;
     static constexpr std::int32_t kShapesPopupMaxWidth = 1088;
     static constexpr std::int32_t kShapesPopupHeaderHeight = 30;

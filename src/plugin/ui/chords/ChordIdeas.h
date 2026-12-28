@@ -38,6 +38,7 @@ class ChordIdeas
     [[nodiscard]] ScaleBar& scaleBar();
     [[nodiscard]] NextChordPopup& popup();
     [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
+    [[nodiscard]] ChordCards::Callbacks cardCallbacks();
 
     void setState(const ChordsViewState& state, const progression::ChordSlot* selected);
     void setSelectedSlot(const progression::ChordSlot* slot);
@@ -48,7 +49,6 @@ class ChordIdeas
     [[nodiscard]] ScaleBar::Callbacks scaleBarCallbacks();
     [[nodiscard]] ScaleBar::Model scaleBarModel(const ChordsViewState& state) const;
     [[nodiscard]] NextChordPopup::Callbacks popupCallbacks();
-    [[nodiscard]] ChordCards::Callbacks cardCallbacks();
     [[nodiscard]] NextChordPopup::Model popupModel() const;
     void refreshPopup();
     [[nodiscard]] progression::Chord chipChord(const ScaleChip& chip) const;

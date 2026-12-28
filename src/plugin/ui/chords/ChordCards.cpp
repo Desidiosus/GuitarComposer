@@ -21,6 +21,7 @@ namespace guitarcomposer::plugin
 namespace
 {
 
+constexpr auto kNoShapeHint = "has no shape on this tuning.";
 constexpr std::int32_t kDragThreshold = 4;
 constexpr auto kDragImageMargin = static_cast<std::int32_t>(Metrics::kDragBorderWidth);
 
@@ -77,7 +78,7 @@ class ChordCards::Card final : public Component
     void showChip()
     {
         name_ = textOf(chip().name);
-        setHint(*this, {.label = name_, .text = cards_.options_.hint});
+        setHint(*this, {.label = name_, .text = hasShape() ? cards_.options_.hint : kNoShapeHint});
         shapeNumeral();
         if (isMouseOver() && !isCurrentlyBlockedByAnotherModalComponent())
         {
@@ -90,7 +91,24 @@ class ChordCards::Card final : public Component
     // The font size comes from the look-and-feel, which a card only has once it is in the window.
     void parentHierarchyChanged() override { shapeNumeral(); }
 
-    void paint(juce::Graphics& g) override { paintChordChip(g, *this, getLocalBounds(), face(), isMouseOver()); }
+    void paint(juce::Graphics& g) override
+    {
+        if (hasShape())
+        {
+            paintChordChip(g, *this, getLocalBounds(), face(), isMouseOver());
+        }
+        else
+        {
+            g.beginTransparencyLayer(Metrics::kDisabledAlpha);
+            paintChordChip(g, *this, getLocalBounds(), face(), false);
+            g.endTransparencyLayer();
+        }
+        if (cards_.marks_.ringedChip == index_)
+        {
+            paintSelectionRing(g, paletteOf(*this), getLocalBounds().toFloat(), Metrics::kControlRadius,
+                               pixelGridOf(g, *this));
+        }
+    }
 
     void mouseEnter(const juce::MouseEvent&) override { reportHoveredChord(); }
 
@@ -98,7 +116,7 @@ class ChordCards::Card final : public Component
 
     void mouseDown(const juce::MouseEvent&) override
     {
-        if (cards_.callbacks_.onClick)
+        if (hasShape() && cards_.callbacks_.onClick)
         {
             cards_.callbacks_.onClick(chip());
         }
@@ -106,7 +124,7 @@ class ChordCards::Card final : public Component
 
     void mouseDrag(const juce::MouseEvent& event) override
     {
-        if (!canStartChipDrag(*this, event))
+        if (!hasShape() || !canStartChipDrag(*this, event))
         {
             return;
         }
@@ -125,6 +143,8 @@ class ChordCards::Card final : public Component
   private:
     [[nodiscard]] const ScaleChip& chip() const { return cards_.chips_[index_]; }
 
+    [[nodiscard]] bool hasShape() const { return !std::ranges::contains(cards_.marks_.chipsWithoutShape, index_); }
+
     [[nodiscard]] ChipFace face() const
     {
         return {.fit = chip().fit,
@@ -134,7 +154,11 @@ class ChordCards::Card final : public Component
                 .topPadding = cards_.options_.topPadding};
     }
 
-    void reportHoveredChord() const { cards_.callbacks_.onHoveredChordChange(cards_.callbacks_.chordOf(chip())); }
+    void reportHoveredChord() const
+    {
+        cards_.callbacks_.onHoveredChordChange(hasShape() ? std::optional(cards_.callbacks_.chordOf(chip()))
+                                                          : std::nullopt);
+    }
 
     void shapeNumeral()
     {
@@ -208,13 +232,14 @@ ChordCards::ChordCards(Callbacks callbacks, const std::size_t columns, const Cho
 ChordCards::~ChordCards() = default;
 
 // Spare cards are hidden and kept, since one of them may be mid-drag.
-void ChordCards::setChips(std::vector<ScaleChip> chips)
+void ChordCards::setChips(std::vector<ScaleChip> chips, ChipMarks marks)
 {
-    if (chips == chips_)
+    if (chips == chips_ && marks == marks_)
     {
         return;
     }
     chips_ = std::move(chips);
+    marks_ = std::move(marks);
     while (cards_.size() < chips_.size())
     {
         cards_.push_back(std::make_unique<Card>(*this, cards_.size()));

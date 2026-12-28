@@ -5,8 +5,10 @@
 #include "engine/guitar/shapes/Shape.h"
 #include "engine/progression/Chord.h"
 #include "engine/theory/chords/Chord.h"
+#include "engine/theory/scales/Scale.h"
 #include "plugin/EngineWorker.h"
 #include "plugin/chords/ShapeList.h"
+#include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/chords/ShapesPopup.h"
 #include "plugin/ui/components/StepperField.h"
 #include "plugin/ui/components/WordButton.h"
@@ -31,6 +33,7 @@ struct EditedChord
     guitar::LibraryContext context;
     bool hasPendingEdit = false;
     bool mirrored = false;
+    std::optional<theory::Scale> scale;
 
     bool operator==(const EditedChord&) const = default;
 };
@@ -44,6 +47,7 @@ class EditChordPanel final : public juce::Component
         std::function<void()> onKeep;
         std::function<void()> onCancel;
         std::function<void()> onClose;
+        ChordCards::Callbacks variantCards;
     };
 
     explicit EditChordPanel(Callbacks callbacks);
@@ -73,9 +77,14 @@ class EditChordPanel final : public juce::Component
     void openShapesPopup();
     [[nodiscard]] std::vector<std::int32_t> rootStringsOf(const guitar::Shape& shape) const;
     [[nodiscard]] ShapesPopup::Model shapesPopupModel() const;
+    void updateVariants();
     void updateDisplay();
+    void layOutVariants();
     [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> contentArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> shapeArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> variantsArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> variantsHeadingArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> nameArea() const;
     [[nodiscard]] juce::Rectangle<float> diagramArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> stepperBarArea() const;
@@ -92,6 +101,8 @@ class EditChordPanel final : public juce::Component
     WordButton cancel_;
     WordButton keep_;
     StepperField stepper_;
+    ChordCards variants_;
+    juce::Viewport variantsViewport_;
     ShapesPopup shapesPopup_;
     LatestRequest latestListRequest_;
     EngineWorker worker_;

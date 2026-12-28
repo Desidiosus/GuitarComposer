@@ -24,6 +24,7 @@ class ChordEditor
         std::function<void()> onEdit;
         std::function<void(std::size_t slot)> onAudition;
         std::function<void(bool open)> onOpenChange;
+        ChordCards::Callbacks variantCards;
     };
 
     ChordEditor(GuitarComposerProcessor& processor, Callbacks callbacks);
