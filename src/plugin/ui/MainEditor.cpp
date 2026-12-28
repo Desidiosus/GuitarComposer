@@ -259,11 +259,11 @@ void MainEditor::layoutContent()
     auto area = getLocalBounds();
     if (statusBar_.isVisible())
     {
-        statusBar_.setBounds(area.removeFromBottom(Metrics::kStatusBarHeight));
+        statusBar_.setBounds(area.removeFromBottom(scaledToFont(*this, Metrics::kStatusBarHeight)));
     }
     settingsPopup_.setBounds(area);
     area.removeFromTop(Metrics::kGap);
-    topBar_.setBounds(area.removeFromTop(Metrics::kTopBarHeight).reduced(Metrics::kGutter, 0));
+    topBar_.setBounds(area.removeFromTop(scaledToFont(*this, Metrics::kTopBarHeight)).reduced(Metrics::kGutter, 0));
     area.removeFromTop(Metrics::kGap);
     for (const auto& view : views_)
     {

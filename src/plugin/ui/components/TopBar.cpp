@@ -54,13 +54,14 @@ void placeControl(juce::Rectangle<std::int32_t>& area, juce::Component& control,
 {
     const auto removeFromEdge = [&](const std::int32_t length)
     { return edge == Edge::Left ? area.removeFromLeft(length) : area.removeFromRight(length); };
-    control.setBounds(removeFromEdge(width).withSizeKeepingCentre(width, Metrics::kControlHeight));
+    control.setBounds(
+        removeFromEdge(width).withSizeKeepingCentre(width, scaledToFont(control, Metrics::kControlHeight)));
     removeFromEdge(gapAfter);
 }
 
 void placeIconButton(juce::Rectangle<std::int32_t>& area, juce::Component& button, const Edge edge = Edge::Left)
 {
-    placeControl(area, button, Metrics::kTopBarButtonWidth, Metrics::kGap, edge);
+    placeControl(area, button, scaledToFont(button, Metrics::kTopBarButtonWidth), Metrics::kGap, edge);
 }
 
 template <typename Value, typename OnChange>
@@ -232,8 +233,9 @@ void TopBar::resized()
     placeControl(area, tempoUnit_, unitWidth, Metrics::kGap / 2, Edge::Right);
     placeControl(area, tempo_, fieldWidth, Metrics::kGap, Edge::Right);
     placeIconButton(area, followHost_, Edge::Right);
-    constexpr std::int32_t kHistoryLength = kHistoryButtonCount * (Metrics::kTopBarButtonWidth + Metrics::kGap);
-    tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - kHistoryLength)));
+    const std::int32_t historyLength =
+        kHistoryButtonCount * (scaledToFont(*this, Metrics::kTopBarButtonWidth) + Metrics::kGap);
+    tabs_.setBounds(area.removeFromLeft(std::max(0, area.getWidth() - historyLength)));
     area.setLeft(tabsRight() + Metrics::kGap);
     placeIconButton(area, undo_);
     placeIconButton(area, redo_);
