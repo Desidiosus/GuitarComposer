@@ -7,6 +7,7 @@
 #include "engine/theory/time/Meter.h"
 
 #include <algorithm>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <cmath>
@@ -672,16 +673,67 @@ TEST_CASE("a ringing bar played four times gives one chord per bar", "[chord-gro
 
 TEST_CASE("chords stay on the bar lines after a bar where a note ends early", "[chord-grouping]")
 {
-    const double firstBarStart = GENERATE(0.0, 0.01);
-    auto events = ringingArpeggio(firstBarStart, {54, 66, 55, 64, 58, 55, 64, 54, 54, 66, 55, 64,
-                                                  58, 55, 64, 54, 54, 66, 55, 64, 58, 55, 64, 54});
+    const double firstNoteStart = GENERATE(0.0, 0.01);
+    auto events = ringingArpeggio(firstNoteStart, {54, 66, 55, 64, 58, 55, 64, 54, 54, 66, 55, 64,
+                                                   58, 55, 64, 54, 54, 66, 55, 64, 58, 55, 64, 54});
     events[2].durationBeats = 1.0;
 
     const auto groups = groupNotes(events, {});
 
     REQUIRE(groups.size() == 4);
-    CHECK(groups[2].startBeats == firstBarStart + 4.0);
-    CHECK(groups[3].startBeats == firstBarStart + 8.0);
+    CHECK(groups[2].startBeats == firstNoteStart + 4.0);
+    CHECK(groups[3].startBeats == firstNoteStart + 8.0);
+}
+
+TEST_CASE("a slightly early first note belongs to the bar it leads into", "[chord-grouping]")
+{
+    const double earlyStart = GENERATE(3.98, 3.9, 3.88);
+    auto arpeggios = joined({singleNotes(0.0, 0.5, {48, 52, 55, 60, 55, 52, 55, 60}),
+                             singleNotes(4.0, 0.5, {43, 50, 55, 59, 55, 50, 55, 59})});
+    arpeggios[8].startBeats = earlyStart;
+    auto ringingArpeggios =
+        joined({ringingArpeggio(0.0, kArpeggioWithRepeatedNotes), ringingArpeggio(4.0, kArpeggioWithRepeatedNotes)});
+    ringingArpeggios[8].startBeats = earlyStart;
+    ringingArpeggios[8].durationBeats += 4.0 - earlyStart;
+
+    CHECK(detectedNames(arpeggios) == std::vector<std::string>{"C", "G"});
+    const auto groups = groupNotes(ringingArpeggios, {});
+    REQUIRE(groups.size() == 2);
+    CHECK(groups.back().startBeats == earlyStart);
+}
+
+TEST_CASE("an arpeggio that repeats its slightly early first note is one chord", "[chord-grouping]")
+{
+    constexpr double kEarlyOffset = 0.1;
+    auto arpeggio = ringingArpeggio(4.0, {54, 55, 54, 58, 64, 66});
+    arpeggio.front().startBeats -= kEarlyOffset;
+    arpeggio.front().durationBeats += kEarlyOffset;
+
+    CHECK(groupNotes(joined({{note(3.5, 4.5, 42)}, arpeggio}), {}).size() == 1);
+}
+
+TEST_CASE("bars of fast evenly timed notes give one chord per bar", "[chord-grouping]")
+{
+    const std::int32_t notesPerBar = GENERATE(24, 32);
+    const double noteLength = 4.0 / notesPerBar;
+    constexpr std::array kCMajor{48, 52, 55};
+    constexpr std::array kGMajor{43, 47, 50};
+    std::vector<NoteEvent> events;
+    for (std::int32_t index = 0; index < 2 * notesPerBar; ++index)
+    {
+        const auto& triad = index < notesPerBar ? kCMajor : kGMajor;
+        events.push_back(note(index * noteLength, noteLength, triad[index % triad.size()]));
+    }
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "G"});
+}
+
+TEST_CASE("the last sixteenth note of a bar stays in the chord of that bar", "[chord-grouping]")
+{
+    const auto events =
+        joined({singleNotes(0.0, 1.0, {48, 52, 55}), {note(3.75, 0.25, 67)}, singleNotes(4.0, 1.0, {45, 48, 52, 57})});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "Am"});
 }
 
 TEST_CASE("a ringing arpeggio doubled on two tracks is one chord", "[chord-grouping]")

@@ -91,6 +91,24 @@ TEST_CASE("an imported arpeggio ends at the bar line of the file meter", "[midii
     CHECK(math::almostEqual(slots[1].lengthBeats, 1.0));
 }
 
+TEST_CASE("an imported chord with a slightly early first note starts on the bar line", "[midiimport]")
+{
+    MidiTrack track;
+    double start = 0.0;
+    for (const std::int32_t note : {48, 52, 55, 60, 43, 50, 55, 59})
+    {
+        addBlock(track, start, 1.0, {note});
+        start += 1.0;
+    }
+    track.events[4].startBeats -= 0.02;
+
+    const auto slots = slotsOf({.tracks = {track}, .meter = {}});
+
+    REQUIRE(slots.size() == 2);
+    CHECK(math::almostEqual(slots[0].lengthBeats, 4.0));
+    CHECK(math::almostEqual(slots[1].lengthBeats, 4.0));
+}
+
 TEST_CASE("imported chords keep their snapped timing", "[midiimport]")
 {
     const auto slots = slotsOf({.tracks = {cThenG()}, .meter = {}});

@@ -10,13 +10,6 @@
 
 namespace guitarcomposer::plugin
 {
-namespace
-{
-
-// A player can play the first note of a bar slightly early.
-constexpr double kMaxEarlyStartBeats = 0.2;
-
-} // namespace
 
 bool isSingleNote(const RecordedChord& chord)
 {
@@ -45,17 +38,12 @@ std::vector<RecordedChord> recordedChords(const std::span<const analysis::NoteEv
                                           const theory::Meter& songMeter, const std::optional<theory::Scale>& scale,
                                           const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    auto delayedNotes = notes | std::ranges::to<std::vector>();
-    for (auto& note : delayedNotes)
-    {
-        note.startBeats += kMaxEarlyStartBeats;
-    }
     std::vector<RecordedChord> chords;
-    for (const auto& detected : analysis::detectChords(delayedNotes, songMeter, catalogue, options).chords)
+    for (const auto& detected : analysis::detectChords(notes, songMeter, catalogue, options).chords)
     {
         const progression::Chord chord{.midiNotes = detected.notes, .name = detected.name.chord};
         chords.push_back(
-            {.startBeats = detected.startBeats - kMaxEarlyStartBeats,
+            {.startBeats = detected.startBeats,
              .chord = chord,
              .text = slotText({.chord = chord, .lengthBeats = detected.lengthBeats}, scale, catalogue, options)});
     }

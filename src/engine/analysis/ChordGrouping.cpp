@@ -45,6 +45,10 @@ constexpr double kMaxStrumGapBeats = 0.08;
 // A keyboard key must be released before it can be struck again.
 constexpr double kMaxGapBeforeSameNoteBeats = kMaxStrumGapBeats;
 
+// A player can play the first note of a bar slightly early.
+// Shorter than a 32nd note, so the last 32nd note of a bar stays in its bar.
+constexpr double kMaxEarlyStartBeats = 0.12;
+
 constexpr std::int32_t kTriadPitchClassCount = 3;
 
 // Two notes struck together are often part of a fingerpicked arpeggio.
@@ -193,7 +197,7 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
         const auto isRinging = [&](const SoundingNote& note)
         { return ringsWithAny(note, struckNotes) || isStruckAgainWithinMaxGap(note, laterNotes); };
         auto ringing = held | std::views::filter(isRinging);
-        const double barStart = snapped(theory::barStartAt(meter, time).beats);
+        const double barStart = snapped(theory::barStartAt(meter, time + kMaxEarlyStartBeats).beats);
         onsets.push_back({.time = time,
                           .barStart = barStart,
                           .isFirstInBar = onsets.empty() || onsets.back().barStart != barStart,
@@ -270,7 +274,7 @@ class ChordCandidate
         std::erase_if(notesRequiredToRing_,
                       [&](const SoundingNote& note)
                       {
-                          const bool noteStartsInSameBar = note.start >= onset.barStart;
+                          const bool noteStartsInSameBar = snapped(note.start + kMaxEarlyStartBeats) >= onset.barStart;
                           return (chordStartsInSameBar || noteStartsInSameBar) &&
                                  isStruckAgainWithinMaxGap(note, onset.struckNotes);
                       });
