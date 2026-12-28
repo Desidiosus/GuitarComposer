@@ -529,10 +529,6 @@ void ChordsView::showPlayback()
 
 void ChordsView::resizeDragged(const std::function<void(session::Section&)>& resize)
 {
-    if (!sectionBeforeResize_)
-    {
-        return;
-    }
     changeSectionInPendingEdit([&](session::Section& section)
                                { resizeFromDragStart(section, *sectionBeforeResize_, resize); });
 }
