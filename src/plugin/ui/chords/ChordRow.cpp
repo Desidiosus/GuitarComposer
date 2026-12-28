@@ -1074,6 +1074,10 @@ void ChordRow::typeNext(const std::size_t index)
 
 bool ChordRow::keyPressed(const juce::KeyPress& key)
 {
+    if (isResizing())
+    {
+        return true;
+    }
     if (key == juce::KeyPress::escapeKey)
     {
         if (drag_.rectangleDrag)
