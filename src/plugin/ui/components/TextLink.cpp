@@ -12,13 +12,15 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kUnderlineGap = 1.0f;
 constexpr float kUnderlineThickness = 1.0f;
 
-void drawUnderline(const juce::Graphics& g, const juce::Font& font, const juce::Rectangle<float> textArea)
+// The font's descent ends a little below its lowest letters, so an underline there doesn't touch them.
+void drawUnderline(const juce::Graphics& g, const juce::Font& font, const juce::Rectangle<float> textArea,
+                   const PixelGrid& pixels)
 {
-    g.fillRect(textArea.getX(), textArea.getCentreY() + font.getDescent() + kUnderlineGap, textArea.getWidth(),
-               kUnderlineThickness);
+    const float baseline = textArea.getCentreY() + (font.getAscent() - font.getDescent()) / 2.0f;
+    g.fillRect(textArea.getX(), pixels.y(baseline) + pixels.size(font.getDescent()), textArea.getWidth(),
+               pixels.size(kUnderlineThickness));
 }
 
 } // namespace
@@ -48,7 +50,7 @@ void TextLink::paint(juce::Graphics& g)
     if (onClick_ && isMouseOver())
     {
         const juce::Rectangle textArea{fittedTextWidth(font, text, area), area.getHeight()};
-        drawUnderline(g, font, justification.appliedToRectangle(textArea, area));
+        drawUnderline(g, font, justification.appliedToRectangle(textArea, area), pixelGridOf(g, *this));
     }
 }
 

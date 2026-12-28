@@ -31,6 +31,8 @@ constexpr auto kNextTypeHint = "Show the next chord type.";
 
 constexpr std::int32_t kItemGap = 10;
 constexpr std::int32_t kPlayGap = 4;
+// Extra height above and below the scale name, so its hover underline fits below the letters
+constexpr std::int32_t kNameUnderlineSpace = 2;
 
 juce::String chordTypeText(const ScaleChordType chordType)
 {
@@ -235,7 +237,9 @@ void ScaleBar::resized()
 {
     const auto nameArea = textAreas().name;
     const auto name = nameLook();
-    name_.setBounds(nameArea.withWidth(fittedTextWidth(name.font, name.text, nameArea)).getSmallestIntegerContainer());
+    name_.setBounds(nameArea.withWidth(fittedTextWidth(name.font, name.text, nameArea))
+                        .expanded(0.0f, scaledLength(*this, kNameUnderlineSpace))
+                        .getSmallestIntegerContainer());
     // The chord type field stays visible without chips, so the user can choose another type.
     const bool hasScale = model_.scaleName.has_value();
     chordType_.setVisible(hasScale);
