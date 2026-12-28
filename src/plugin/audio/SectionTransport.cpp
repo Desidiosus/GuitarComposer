@@ -22,17 +22,22 @@ double barLineAtOrBefore(const double ppq, const theory::TimeSignature& signatur
     return theory::lastGridLineUpTo(ppq + kJumpToleranceBeats, barBeats);
 }
 
+double currentBarLine(const HostTransport& host, const double ppq)
+{
+    if (host.barStartPpq && *host.barStartPpq <= ppq + kJumpToleranceBeats)
+    {
+        return *host.barStartPpq;
+    }
+    return barLineAtOrBefore(ppq, host.signature);
+}
+
 double anchorCandidate(const HostTransport& host, const double ppq)
 {
     if (host.loopStartPpq && std::abs(ppq - *host.loopStartPpq) <= kJumpToleranceBeats)
     {
         return *host.loopStartPpq;
     }
-    if (host.barStartPpq && *host.barStartPpq <= ppq + kJumpToleranceBeats)
-    {
-        return *host.barStartPpq;
-    }
-    return barLineAtOrBefore(ppq, host.signature);
+    return currentBarLine(host, ppq);
 }
 
 // Hosts can start just before the bar line. An anchor after the start would put the first range below beat 0.
@@ -42,6 +47,19 @@ double startAnchor(const HostTransport& host, const double ppq)
 }
 
 } // namespace
+
+std::optional<double> beatsFromBarLine(const HostTransport& host, const double beatsIntoBlock)
+{
+    if (!host.playing || !host.ppq)
+    {
+        return std::nullopt;
+    }
+    const double beatsAtBlockStart = std::max(*host.ppq - currentBarLine(host, *host.ppq), 0.0);
+    const double beats = beatsAtBlockStart + beatsIntoBlock;
+    // The next bar can start inside the audio block.
+    const double lastBarLine = theory::lastGridLineUpTo(beats, theory::barLengthInBeats(host.signature));
+    return std::max(beats - lastBarLine, 0.0);
+}
 
 TransportStep SectionTransport::advance(const HostTransport& host, const TransportCommands commands,
                                         const double blockSeconds, const double lengthBeats, const bool loop)

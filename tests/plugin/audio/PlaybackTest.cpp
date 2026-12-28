@@ -331,6 +331,22 @@ TEST_CASE("a take keeps the time signature it was played in", "[playback]")
     CHECK(rawOf(signatures.front()) == rawOf(followHost ? kSixEight : kSevenEight));
 }
 
+TEST_CASE("a take follows the host's bars only with Follow host on", "[playback]")
+{
+    const bool followHost = GENERATE(true, false);
+    PlaybackHarness harness({.followHost = followHost});
+    harness.startHost(kBarStartPpq + 1.0);
+    harness.playback.startRecording();
+    harness.processBlockWithNoteOn();
+    harness.processBlockWithNoteOff();
+
+    const auto take = harness.playback.stopRecording();
+
+    REQUIRE(take.notes.size() == 1);
+    CHECK_THAT(take.notes.front().startBeats - take.meter.changes.front().startBeats,
+               WithinAbs(followHost ? 1.0 : 0.0, kTolerance));
+}
+
 TEST_CASE("the preview plays the input", "[playback]")
 {
     PlaybackHarness harness;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/midi/MidiRecorder.h"
 
+#include "engine/theory/time/Beats.h"
 #include "plugin/audio/RawSignature.h"
 #include "plugin/audio/Tempo.h"
 #include "plugin/midi/ChannelMessage.h"
@@ -9,12 +10,16 @@
 #include <cstddef>
 #include <ranges>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace guitarcomposer::plugin
 {
 namespace
 {
+
+// Covers a tempo or time signature that changes inside an audio block.
+constexpr double kBarLineToleranceBeats = 0.25;
 
 void sortByStart(std::vector<analysis::NoteEvent>& notes)
 {
@@ -42,13 +47,21 @@ void MidiRecorder::process(const juce::MidiBuffer& midi, const std::int32_t numS
 {
     const double clock = clockBeats_.load();
     const double beatsPerSample = transport.bpm / (kSecondsPerMinute * sampleRate_);
+    hostStoppedSinceLastPress_ = hostStoppedSinceLastPress_ || (hostWasPlaying_ && !transport.playing);
+    hostWasPlaying_ = transport.playing;
     if (recording_.load())
     {
         for (const auto event : midi | std::views::filter(isChannelMessage))
         {
-            if (auto change = changeOf(event.getMessage(), clock + event.samplePosition * beatsPerSample))
+            const double beatsIntoBlock = event.samplePosition * beatsPerSample;
+            if (auto change = changeOf(event.getMessage(), clock + beatsIntoBlock))
             {
-                change->signature = transport.signature;
+                if (change->kind == NoteChange::Kind::Press)
+                {
+                    change->signature = transport.signature;
+                    change->beatsFromBarLine = beatsFromBarLine(transport, beatsIntoBlock);
+                    change->isFirstAfterHostStop = std::exchange(hostStoppedSinceLastPress_, false);
+                }
                 push(*change);
             }
         }
@@ -60,19 +73,21 @@ void MidiRecorder::endHeldNotes()
 {
     if (recording_.load())
     {
-        push({.beats = clockBeats_.load(), .kind = NoteChange::Kind::ReleaseAll});
+        push({.clockBeats = clockBeats_.load(), .kind = NoteChange::Kind::ReleaseAll});
     }
 }
 
-std::optional<MidiRecorder::NoteChange> MidiRecorder::changeOf(const juce::MidiMessage& message, const double beats)
+std::optional<MidiRecorder::NoteChange> MidiRecorder::changeOf(const juce::MidiMessage& message,
+                                                               const double clockBeats)
 {
     if (message.isAllNotesOff() || message.isAllSoundOff())
     {
-        return NoteChange{.beats = beats, .kind = NoteChange::Kind::ReleaseChannel, .channel = message.getChannel()};
+        return NoteChange{
+            .clockBeats = clockBeats, .kind = NoteChange::Kind::ReleaseChannel, .channel = message.getChannel()};
     }
     if (message.isNoteOn())
     {
-        return NoteChange{.beats = beats,
+        return NoteChange{.clockBeats = clockBeats,
                           .kind = NoteChange::Kind::Press,
                           .channel = message.getChannel(),
                           .note = message.getNoteNumber(),
@@ -80,7 +95,7 @@ std::optional<MidiRecorder::NoteChange> MidiRecorder::changeOf(const juce::MidiM
     }
     if (message.isNoteOff())
     {
-        return NoteChange{.beats = beats,
+        return NoteChange{.clockBeats = clockBeats,
                           .kind = NoteChange::Kind::Release,
                           .channel = message.getChannel(),
                           .note = message.getNoteNumber()};
@@ -127,6 +142,7 @@ void MidiRecorder::clearCurrentTake()
     discardQueuedChanges();
     take_ = {};
     held_.fill(std::nullopt);
+    lastPressBeats_.reset();
 }
 
 bool MidiRecorder::collectPlayedNotes()
@@ -143,35 +159,70 @@ std::int32_t MidiRecorder::applyQueuedChanges()
 
 void MidiRecorder::apply(const NoteChange& change)
 {
+    if (change.kind == NoteChange::Kind::Press)
+    {
+        followBarLines(change);
+    }
+    const double beats = takeBeatsAt(change.clockBeats);
     switch (change.kind)
     {
     case NoteChange::Kind::Press:
-        followSignature(change);
-        release(change.channel, change.note, change.beats);
+        release(change.channel, change.note, beats);
         heldAt(change.channel, change.note) =
-            analysis::NoteEvent{.startBeats = change.beats, .note = change.note, .velocity = change.velocity};
+            analysis::NoteEvent{.startBeats = beats, .note = change.note, .velocity = change.velocity};
         break;
     case NoteChange::Kind::Release:
-        release(change.channel, change.note, change.beats);
+        release(change.channel, change.note, beats);
         break;
     case NoteChange::Kind::ReleaseChannel:
-        releaseChannel(change.channel, change.beats);
+        releaseChannel(change.channel, beats);
         break;
     case NoteChange::Kind::ReleaseAll:
-        releaseAll(change.beats);
+        releaseAll(beats);
         break;
     }
 }
 
-void MidiRecorder::followSignature(const NoteChange& press)
+void MidiRecorder::followBarLines(const NoteChange& press)
 {
-    auto& meter = take_.meter;
-    if (meter.changes.empty() || rawOf(meter.changes.back()) != rawOf(press.signature))
+    const auto& signatures = take_.meter.changes;
+    if (signatures.empty() || press.isFirstAfterHostStop || rawOf(signatures.back()) != rawOf(press.signature))
     {
-        auto signature = press.signature;
-        signature.startBeats = press.beats;
-        theory::changeSignature(meter, signature);
+        startSignature(press);
     }
+    else if (press.beatsFromBarLine)
+    {
+        followHostPosition(press.clockBeats, *press.beatsFromBarLine);
+    }
+    lastPressBeats_ = takeBeatsAt(press.clockBeats);
+}
+
+void MidiRecorder::startSignature(const NoteChange& press)
+{
+    const double beats = takeBeatsAt(press.clockBeats);
+    const double beatsFromBarLine = press.beatsFromBarLine.value_or(0.0);
+    auto signature = press.signature;
+    signature.startBeats = beats - beatsFromBarLine;
+    if (lastPressBeats_ && signature.startBeats < *lastPressBeats_ - kBarLineToleranceBeats)
+    {
+        signature.startBeats = beats;
+        clockOffsetBeats_ += beatsFromBarLine;
+    }
+    theory::changeSignature(take_.meter, signature);
+}
+
+void MidiRecorder::followHostPosition(const double clockBeats, const double beatsFromBarLine)
+{
+    const auto& signature = take_.meter.changes.back();
+    const double beatsToHostPosition = signature.startBeats + beatsFromBarLine - takeBeatsAt(clockBeats);
+    const double wholeBarBeats =
+        theory::lastGridLineUpTo(beatsToHostPosition + kBarLineToleranceBeats, theory::barLengthInBeats(signature));
+    clockOffsetBeats_ += beatsToHostPosition - wholeBarBeats;
+}
+
+double MidiRecorder::takeBeatsAt(const double clockBeats) const
+{
+    return clockBeats + clockOffsetBeats_;
 }
 
 std::optional<analysis::NoteEvent>& MidiRecorder::heldAt(const std::int32_t channel, const std::int32_t note)
@@ -209,7 +260,7 @@ void MidiRecorder::releaseAll(const double beats)
 session::Recording MidiRecorder::currentTake() const
 {
     auto take = take_;
-    const double now = clockBeats_.load();
+    const double now = takeBeatsAt(clockBeats_.load());
     for (const auto& held : held_)
     {
         if (held)

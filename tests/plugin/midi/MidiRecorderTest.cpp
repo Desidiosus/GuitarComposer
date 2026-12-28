@@ -9,11 +9,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <cstdint>
+#include <ranges>
 #include <string>
 #include <vector>
 
 using namespace guitarcomposer::plugin;
 using guitarcomposer::analysis::NoteEvent;
+using guitarcomposer::session::Recording;
+using guitarcomposer::theory::BarPosition;
 using guitarcomposer::theory::TimeSignature;
 
 namespace
@@ -46,16 +49,21 @@ class RecorderHarness
     void playBeat(const std::vector<TimedMidiEvent>& played = {}, const double bpm = kBpm)
     {
         const double samplesPerBeat = kSecondsPerMinute * kSampleRate / bpm;
+        host.bpm = bpm;
         juce::MidiBuffer buffer;
         for (const auto& [beat, message] : played)
         {
             buffer.addEvent(message, juce::roundToInt(beat * samplesPerBeat));
         }
-        recorder.process(buffer, juce::roundToInt(samplesPerBeat), {.bpm = bpm, .signature = signature});
+        recorder.process(buffer, juce::roundToInt(samplesPerBeat), host);
+        if (host.playing)
+        {
+            *host.ppq += 1.0;
+        }
     }
 
     MidiRecorder recorder;
-    TimeSignature signature{};
+    HostTransport host;
 };
 
 NoteEvent note(const double start, const double duration, const std::int32_t midiNote,
@@ -74,16 +82,34 @@ std::vector<std::string> chordNamesOf(const std::vector<NoteEvent>& notes)
     return names;
 }
 
+Recording recordingOf(const Recording& take)
+{
+    Recording recording;
+    appendTake(recording, take);
+    return recording;
+}
+
+std::vector<BarPosition> barPositionsOf(const Recording& take)
+{
+    const auto recording = recordingOf(take);
+    std::vector<BarPosition> positions;
+    for (const auto& recorded : recording.notes)
+    {
+        positions.push_back(barPosition(recording.meter, recorded.startBeats));
+    }
+    return positions;
+}
+
 } // namespace
 
-TEST_CASE("a recorded note keeps its start length and velocity", "[midi-recorder]")
+TEST_CASE("a recorded note keeps its length and velocity", "[midi-recorder]")
 {
     RecorderHarness harness;
     harness.recorder.start();
     harness.playBeat({{.beat = 0.5, .message = press(60, kSoftVelocity)}});
     harness.playBeat({{.beat = 0.25, .message = release(60)}});
 
-    CHECK(harness.recorder.stop().notes == std::vector{note(0.5, 0.75, 60, kSoftVelocity)});
+    CHECK(recordingOf(harness.recorder.stop()).notes == std::vector{note(0.0, 0.75, 60, kSoftVelocity)});
 }
 
 TEST_CASE("a note held through a tempo change counts beats at both tempos", "[midi-recorder]")
@@ -94,7 +120,7 @@ TEST_CASE("a note held through a tempo change counts beats at both tempos", "[mi
     harness.playBeat({{.beat = 0.5, .message = press(60)}}, kSlowBpm);
     harness.playBeat({{.beat = 0.25, .message = release(60)}}, kBpm);
 
-    CHECK(harness.recorder.stop().notes == std::vector{note(0.5, 0.75, 60)});
+    CHECK(recordingOf(harness.recorder.stop()).notes == std::vector{note(0.0, 0.75, 60)});
 }
 
 TEST_CASE("pressing a held note again ends the first and keeps both", "[midi-recorder]")
@@ -135,10 +161,10 @@ TEST_CASE("notes played before start or after stop are not recorded", "[midi-rec
     harness.playBeat({{.beat = 0.0, .message = press(48)}, {.beat = 0.5, .message = release(48)}});
     harness.recorder.start();
     harness.playBeat({{.beat = 0.0, .message = press(60)}, {.beat = 0.5, .message = release(60)}});
-    const auto take = harness.recorder.stop().notes;
+    const auto take = harness.recorder.stop();
     harness.playBeat({{.beat = 0.0, .message = press(72)}, {.beat = 0.5, .message = release(72)}});
 
-    CHECK(take == std::vector{note(1.0, 0.5, 60)});
+    CHECK(recordingOf(take).notes == std::vector{note(0.0, 0.5, 60)});
 }
 
 TEST_CASE("a note still held when recording stops ends there", "[midi-recorder]")
@@ -161,7 +187,7 @@ TEST_CASE("a second take has only its own notes", "[midi-recorder]")
     harness.recorder.start();
     harness.playBeat({{.beat = 0.0, .message = press(67)}});
 
-    CHECK(harness.recorder.stop().notes == std::vector{note(2.0, 1.0, 67)});
+    CHECK(recordingOf(harness.recorder.stop()).notes == std::vector{note(0.0, 1.0, 67)});
 }
 
 TEST_CASE("starting again while recording keeps the notes already played", "[midi-recorder]")
@@ -199,7 +225,7 @@ TEST_CASE("clearing the current take keeps only the notes pressed afterwards", "
                       {.beat = 0.25, .message = release(55)},
                       {.beat = 0.5, .message = release(60)}});
 
-    CHECK(harness.recorder.stop().notes == std::vector{note(2.0, 0.5, 60)});
+    CHECK(recordingOf(harness.recorder.stop()).notes == std::vector{note(0.0, 0.5, 60)});
 }
 
 TEST_CASE("the same note on two channels keeps both lengths", "[midi-recorder]")
@@ -267,13 +293,13 @@ TEST_CASE("recorded chords and single notes come out in the order played", "[mid
 TEST_CASE("a take starts a bar at its first note", "[midi-recorder]")
 {
     RecorderHarness harness;
-    harness.signature = kThreeFour;
+    harness.host.signature = kThreeFour;
     harness.recorder.start();
     harness.playBeat();
     harness.playBeat({{.beat = 0.5, .message = press(60)}});
 
-    CHECK(harness.recorder.stop().meter.changes ==
-          std::vector{TimeSignature{.startBeats = 1.5, .numerator = kThreeFour.numerator}});
+    CHECK(recordingOf(harness.recorder.stop()) ==
+          Recording{.notes = {note(0.0, 0.5, 60)}, .meter = {.changes = {kThreeFour}}});
 }
 
 TEST_CASE("a new time signature starts a bar at the next note", "[midi-recorder]")
@@ -281,11 +307,11 @@ TEST_CASE("a new time signature starts a bar at the next note", "[midi-recorder]
     RecorderHarness harness;
     harness.recorder.start();
     harness.playBeat({{.beat = 0.0, .message = press(60)}});
-    harness.signature = kThreeFour;
+    harness.host.signature = kThreeFour;
     harness.playBeat();
     harness.playBeat({{.beat = 0.5, .message = press(64)}});
 
-    CHECK(harness.recorder.stop().meter.changes ==
+    CHECK(recordingOf(harness.recorder.stop()).meter.changes ==
           std::vector{TimeSignature{}, TimeSignature{.startBeats = 2.5, .numerator = kThreeFour.numerator}});
 }
 
@@ -297,5 +323,219 @@ TEST_CASE("clearing the current take starts a new bar at the next note", "[midi-
     harness.recorder.clearCurrentTake();
     harness.playBeat({{.beat = 0.5, .message = press(64)}});
 
-    CHECK(harness.recorder.stop().meter.changes == std::vector{TimeSignature{.startBeats = 1.5}});
+    CHECK(recordingOf(harness.recorder.stop()) ==
+          Recording{.notes = {note(0.0, 0.5, 64)}, .meter = {.changes = {TimeSignature{}}}});
+}
+
+TEST_CASE("a take that starts mid-bar keeps its place in the host's bar", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 6.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.5, .message = press(60)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 3.5}});
+}
+
+TEST_CASE("a take uses the bar line the host reports", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 6.0, .barStartPpq = 5.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 2.0}});
+}
+
+TEST_CASE("a take that starts on a bar line inside an audio block has no empty bar", "[midi-recorder]")
+{
+    const auto signature = GENERATE(TimeSignature{}, kThreeFour);
+    const double roundingErrorBeats = GENERATE(0.0, 1e-12);
+    RecorderHarness harness;
+    harness.host = {
+        .playing = true, .ppq = barLengthInBeats(signature) - 0.5 - roundingErrorBeats, .signature = signature};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.5, .message = press(60)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}});
+}
+
+TEST_CASE("a take starts a bar when the host starts just before its bar line", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 3.995, .barStartPpq = 4.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}});
+}
+
+TEST_CASE("a take follows the host's bars when the host jumps back", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 2.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.ppq = 1.0;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 3.0}, BarPosition{.bar = 2, .beatInBar = 2.0}});
+}
+
+TEST_CASE("a take follows the host's bars when the host jumps ahead", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 0.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.ppq = 10.0;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}, BarPosition{.bar = 1, .beatInBar = 3.0}});
+}
+
+TEST_CASE("starting the host during a take moves the next note to the host's beat", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host = {.playing = true, .ppq = 8.0};
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}, BarPosition{.bar = 2, .beatInBar = 1.0}});
+}
+
+TEST_CASE("the first note after the host stops starts a new bar", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 1.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.playing = false;
+    harness.playBeat();
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+    harness.playBeat({{.beat = 0.0, .message = press(67)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 2.0},
+                                                                 BarPosition{.bar = 2, .beatInBar = 1.0},
+                                                                 BarPosition{.bar = 2, .beatInBar = 2.0}});
+}
+
+TEST_CASE("releasing a note after the host stops leaves the new bar to the next note", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 1.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.playing = false;
+    harness.playBeat({{.beat = 0.0, .message = release(60)}});
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 2.0}, BarPosition{.bar = 2, .beatInBar = 1.0}});
+}
+
+TEST_CASE("the host stopping starts a new bar even if no notes came while it played", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host = {.playing = true, .ppq = 0.0};
+    harness.playBeat();
+    harness.host.playing = false;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}, BarPosition{.bar = 2, .beatInBar = 1.0}});
+}
+
+TEST_CASE("a note stays in its bar when the host is slightly behind the tempo", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 0.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.ppq = 0.95;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) ==
+          std::vector{BarPosition{.bar = 1, .beatInBar = 1.0}, BarPosition{.bar = 1, .beatInBar = 1.95}});
+}
+
+TEST_CASE("a new time signature starts at the host's bar line", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 3.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.5, .message = press(60)}});
+    harness.host.signature = kThreeFour;
+    harness.host.barStartPpq = 4.0;
+    harness.playBeat({{.beat = 0.5, .message = press(64)}});
+    harness.playBeat();
+    harness.playBeat();
+    harness.playBeat({{.beat = 0.0, .message = press(67)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 4.5},
+                                                                 BarPosition{.bar = 2, .beatInBar = 1.5},
+                                                                 BarPosition{.bar = 3, .beatInBar = 1.0}});
+}
+
+TEST_CASE("a strum on the bar line of a new time signature stays in one bar", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 3.25};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(48)}, {.beat = 0.875, .message = press(60)}});
+    harness.host.signature = kThreeFour;
+    harness.host.barStartPpq = 4.0;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 4.25},
+                                                                 BarPosition{.bar = 2, .beatInBar = 1.125},
+                                                                 BarPosition{.bar = 2, .beatInBar = 1.25}});
+}
+
+TEST_CASE("a jump to another time signature leaves the earlier notes in their bar", "[midi-recorder]")
+{
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = 0.0};
+    harness.recorder.start();
+    harness.playBeat({{.beat = 0.0, .message = press(60)}});
+    harness.host.ppq = 10.0;
+    harness.playBeat({{.beat = 0.0, .message = press(64)}});
+    harness.host = {.playing = true, .ppq = 22.0, .barStartPpq = 20.0, .signature = kThreeFour};
+    harness.playBeat({{.beat = 0.0, .message = press(67)}});
+
+    CHECK(barPositionsOf(harness.recorder.stop()) == std::vector{BarPosition{.bar = 1, .beatInBar = 1.0},
+                                                                 BarPosition{.bar = 1, .beatInBar = 3.0},
+                                                                 BarPosition{.bar = 2, .beatInBar = 3.0}});
+}
+
+TEST_CASE("an arpeggio that starts mid-bar gives the same chords as in a MIDI file", "[midi-recorder]")
+{
+    constexpr double kNoteBeats = 0.5;
+    std::vector<NoteEvent> fileNotes;
+    double start = 2.0;
+    for (const auto midiNote : {48, 52, 55, 60, 53, 57, 60, 65, 53, 57, 60, 65, 55, 59, 62, 67, 55, 59, 62, 67})
+    {
+        fileNotes.push_back(note(start, kNoteBeats, midiNote));
+        start += kNoteBeats;
+    }
+    RecorderHarness harness;
+    harness.host = {.playing = true, .ppq = fileNotes.front().startBeats};
+    harness.recorder.start();
+    for (const auto& pair : fileNotes | std::views::chunk(2))
+    {
+        harness.playBeat({{.beat = 0.0, .message = juce::MidiMessage::allNotesOff(kChannel)},
+                          {.beat = 0.0, .message = press(pair[0].note)},
+                          {.beat = kNoteBeats, .message = juce::MidiMessage::allNotesOff(kChannel)},
+                          {.beat = kNoteBeats, .message = press(pair[1].note)}});
+    }
+    const auto recording = recordingOf(harness.recorder.stop());
+
+    CHECK(chordNamesOf(recording.notes) == std::vector<std::string>{"C", "F", "G"});
+    CHECK(chordNamesOf(recording.notes) == chordNamesOf(fileNotes));
 }

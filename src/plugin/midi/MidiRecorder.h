@@ -19,7 +19,7 @@ namespace guitarcomposer::plugin
 
 /// Only the audio thread may hand in MIDI or end all held notes.
 /// Calls that change or read the take must not overlap.
-/// A take's first note doesn't start at beat 0, because the clock keeps counting between takes.
+/// A take can start at any beat, because the clock keeps counting between takes.
 class MidiRecorder
 {
   public:
@@ -28,7 +28,7 @@ class MidiRecorder
     void endHeldNotes();
 
     void start();
-    /// Returns the finished take. Notes still held end with it.
+    /// Notes still held end with the take.
     session::Recording stop();
     void clearCurrentTake();
     [[nodiscard]] bool isRecording() const { return recording_.load(); }
@@ -49,22 +49,27 @@ class MidiRecorder
             ReleaseAll
         };
 
-        double beats = 0.0;
+        double clockBeats = 0.0;
         Kind kind = Kind::Press;
         std::int32_t channel = 1;
         std::int32_t note = 0;
         std::int32_t velocity = 0;
         theory::TimeSignature signature{};
+        std::optional<double> beatsFromBarLine{};
+        bool isFirstAfterHostStop = false;
     };
 
     static constexpr std::int32_t kQueueSize = 4096;
 
-    static std::optional<NoteChange> changeOf(const juce::MidiMessage& message, double beats);
+    static std::optional<NoteChange> changeOf(const juce::MidiMessage& message, double clockBeats);
     void push(const NoteChange& change);
     void discardQueuedChanges();
     std::int32_t applyQueuedChanges();
     void apply(const NoteChange& change);
-    void followSignature(const NoteChange& press);
+    void followBarLines(const NoteChange& press);
+    void startSignature(const NoteChange& press);
+    void followHostPosition(double clockBeats, double beatsFromBarLine);
+    [[nodiscard]] double takeBeatsAt(double clockBeats) const;
     std::optional<analysis::NoteEvent>& heldAt(std::int32_t channel, std::int32_t note);
     void release(std::int32_t channel, std::int32_t note, double beats);
     void releaseChannel(std::int32_t channel, double beats);
@@ -75,9 +80,13 @@ class MidiRecorder
     std::atomic<bool> recording_{false};
     std::atomic<double> clockBeats_{0.0};
     double sampleRate_ = 44100.0;
+    bool hostWasPlaying_ = false;
+    bool hostStoppedSinceLastPress_ = false;
 
     std::array<std::optional<analysis::NoteEvent>, kChannelNoteCount> held_{};
     session::Recording take_;
+    double clockOffsetBeats_ = 0.0;
+    std::optional<double> lastPressBeats_;
 };
 
 } // namespace guitarcomposer::plugin

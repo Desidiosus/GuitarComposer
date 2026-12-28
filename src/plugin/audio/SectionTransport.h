@@ -23,6 +23,8 @@ struct HostTransport
     theory::TimeSignature signature{};
 };
 
+std::optional<double> beatsFromBarLine(const HostTransport& host, double beatsIntoBlock);
+
 struct TransportCommands
 {
     bool play = false;
