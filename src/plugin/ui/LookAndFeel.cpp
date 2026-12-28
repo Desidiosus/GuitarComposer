@@ -123,9 +123,9 @@ void ThemedLookAndFeel::setTheme(const ColourTheme theme)
     setColour(juce::ScrollBar::thumbColourId, current_->focus);
 }
 
-std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider&)
+std::int32_t ThemedLookAndFeel::getSliderThumbRadius(juce::Slider& slider)
 {
-    return Metrics::kRangeThumbRadius + Metrics::kFocusRingOutset;
+    return scaledToFont(slider, Metrics::kRangeThumbRadius) + Metrics::kFocusRingOutset;
 }
 
 void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x, const std::int32_t y,
@@ -133,20 +133,21 @@ void ThemedLookAndFeel::drawLinearSlider(juce::Graphics& g, const std::int32_t x
                                          const float minSliderPos, const float maxSliderPos,
                                          const juce::Slider::SliderStyle, juce::Slider& slider)
 {
-    const auto track = juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-                                       static_cast<float>(height))
-                           .withSizeKeepingCentre(static_cast<float>(width), Metrics::kRangeTrackHeight);
+    const auto track =
+        juce::Rectangle(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+                        static_cast<float>(height))
+            .withSizeKeepingCentre(static_cast<float>(width), scaledLength(slider, Metrics::kRangeTrackHeight));
     paintSunkenTrack(g, *current_, track, current_->sunken);
     g.setColour(current_->choiceOn);
     g.fillRoundedRectangle(track.withLeft(minSliderPos).withRight(maxSliderPos), track.getHeight() / 2);
-    constexpr float kThumbSize = 2.0f * Metrics::kRangeThumbRadius;
+    const float thumbSize = 2 * scaledLength(slider, Metrics::kRangeThumbRadius);
     for (const float position : {minSliderPos, maxSliderPos})
     {
-        const auto thumb = juce::Rectangle(kThumbSize, kThumbSize).withCentre({position, track.getCentreY()});
+        const auto thumb = juce::Rectangle(thumbSize, thumbSize).withCentre({position, track.getCentreY()});
         paintRaisedKnob(g, *current_, thumb, current_->text);
         if (slider.hasKeyboardFocus(false))
         {
-            drawFocusRingAround(g, *current_, thumb, kThumbSize / 2);
+            drawFocusRingAround(g, *current_, thumb, thumbSize / 2);
         }
     }
 }
