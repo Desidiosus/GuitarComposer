@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <ranges>
 #include <string>
@@ -527,12 +528,12 @@ TEST_CASE("an arpeggio that starts mid-bar gives the same chords as in a MIDI fi
     RecorderHarness harness;
     harness.host = {.playing = true, .ppq = fileNotes.front().startBeats};
     harness.recorder.start();
-    for (const auto& pair : fileNotes | std::views::chunk(2))
+    for (std::size_t index = 0; index + 1 < fileNotes.size(); index += 2)
     {
         harness.playBeat({{.beat = 0.0, .message = juce::MidiMessage::allNotesOff(kChannel)},
-                          {.beat = 0.0, .message = press(pair[0].note)},
+                          {.beat = 0.0, .message = press(fileNotes[index].note)},
                           {.beat = kNoteBeats, .message = juce::MidiMessage::allNotesOff(kChannel)},
-                          {.beat = kNoteBeats, .message = press(pair[1].note)}});
+                          {.beat = kNoteBeats, .message = press(fileNotes[index + 1].note)}});
     }
     const auto recording = recordingOf(harness.recorder.stop());
 
