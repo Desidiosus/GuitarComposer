@@ -93,6 +93,7 @@ target_sources(GuitarComposer PRIVATE
     chords/RepeatHint.cpp
     chords/ChordPlacement.cpp
     chords/ScaleChips.cpp
+    chords/ChordVariants.cpp
     chords/Suggestions.cpp
     chords/ScaleChordType.cpp
     chords/ScaleFit.cpp

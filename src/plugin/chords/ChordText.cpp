@@ -8,10 +8,10 @@
 #include "engine/theory/Constants.h"
 #include "engine/theory/chords/ChordParser.h"
 #include "engine/theory/chords/Naming.h"
-#include "engine/theory/harmony/Diatonic.h"
 #include "engine/theory/harmony/Roman.h"
 #include "engine/theory/pitch/PitchClassSet.h"
 #include "engine/theory/time/Beats.h"
+#include "plugin/chords/ScaleChips.h"
 
 #include <algorithm>
 #include <array>
@@ -79,11 +79,6 @@ ScaleFit scaleFitOfSlot(const progression::ChordSlot& slot, const std::optional<
         return ScaleFit::Inside;
     }
     return scaleFitOf(theory::PitchClassSet::of(slot.chord->midiNotes), *scale);
-}
-
-std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue)
-{
-    return scale ? std::optional(theory::parentScaleOf(*scale, catalogue)) : std::nullopt;
 }
 
 } // namespace

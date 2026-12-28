@@ -38,6 +38,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         chords/RepeatHintTest.cpp
         chords/ChordPlacementTest.cpp
         chords/ScaleChipsTest.cpp
+        chords/ChordVariantsTest.cpp
         chords/SuggestionsTest.cpp
         chords/ScaleChordTypeTest.cpp
         chords/ChordRowLayoutTest.cpp
@@ -83,6 +84,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/RepeatHint.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordPlacement.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleChips.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordVariants.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/Suggestions.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleChordType.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleFit.cpp

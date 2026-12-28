@@ -9,6 +9,7 @@
 #include "plugin/chords/ScaleChordType.h"
 #include "plugin/chords/ScaleFit.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,9 @@ struct ScaleChip
 
     bool operator==(const ScaleChip&) const = default;
 };
+
+std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& scale,
+                                          const theory::Catalogue& catalogue);
 
 /// \p chordScale is parentScaleOf() of \p scale.
 ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const theory::Scale& chordScale,

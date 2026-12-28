@@ -69,6 +69,11 @@ std::vector<theory::Chord> chordsOfType(const theory::Scale& chordScale, const S
 
 } // namespace
 
+std::optional<theory::Scale> chordScaleIn(const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue)
+{
+    return scale ? std::optional(theory::parentScaleOf(*scale, catalogue)) : std::nullopt;
+}
+
 ScaleChip chipOf(const theory::Chord& chord, const theory::Scale& scale, const theory::Scale& chordScale,
                  const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
