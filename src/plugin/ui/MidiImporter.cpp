@@ -59,11 +59,11 @@ void MidiImporter::askForTrack(MidiFileContents contents, TrackImport import)
     trackMenu_.setItems(trackEntries(contents));
     trackMenu_.setValue(busiestTrack(contents));
     trackQuestion_.show(popupAnchor_, {.message = kWhichTrack, .action = kImportAction, .choice = &trackMenu_},
-                        [this, contents = std::move(contents), import = std::move(import)]
+                        [this, midi = std::move(contents), importTrack = std::move(import)]
                         {
                             if (const auto choice = trackMenu_.selectedValue())
                             {
-                                import(contents, *choice);
+                                importTrack(midi, *choice);
                             }
                         });
 }

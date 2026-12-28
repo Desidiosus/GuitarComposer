@@ -136,7 +136,7 @@ void ChordLibraryView::requestGeneratedEntries()
     }
     searchWorker_.submitLatest<std::vector<guitar::LibraryEntry>>(
         generatedRequest_, *this,
-        [chord = *chord, context = context_] { return guitar::generatedEntries(chord, context); },
+        [searched = *chord, context = context_] { return guitar::generatedEntries(searched, context); },
         [this](std::vector<guitar::LibraryEntry> entries)
         {
             generated_ = std::move(entries);

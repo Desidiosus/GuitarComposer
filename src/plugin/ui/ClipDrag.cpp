@@ -26,8 +26,7 @@ void dragClipOut(const MidiClip& clip, const double bpm, juce::Component& source
             onEvent(ClipDragEvent::Finished);
         }
     };
-    if (!juce::DragAndDropContainer::performExternalDragDropOfFiles({percentEncodedFileUri(file)}, false, &source,
-                                                                    finished))
+    if (!juce::DragAndDropContainer::performExternalDragDropOfFiles({externalDragName(file)}, false, &source, finished))
     {
         onEvent(ClipDragEvent::NotStarted);
     }

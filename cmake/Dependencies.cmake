@@ -30,12 +30,14 @@ if(GUITARCOMPOSER_BUILD_PLUGIN)
                 ${PROJECT_SOURCE_DIR}/patches/juce-9.0.7-lv2-time-port.patch
         UPDATE_DISCONNECTED TRUE)
 
-    # No tagged release supports JUCE 9, so this pins a commit on main.
+    # No tagged release supports JUCE 9, so this pins a commit on main. SYSTEM keeps -Werror from
+    # failing on warnings in its headers.
     FetchContent_Declare(clap_juce_extensions
         GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
         GIT_TAG 3837f4a6ed2ab0ba46aba69ae5b7041c7c64ce74
         GIT_SUBMODULES_RECURSE TRUE
-        EXCLUDE_FROM_ALL)
+        EXCLUDE_FROM_ALL
+        SYSTEM)
 
     FetchContent_MakeAvailable(juce clap_juce_extensions)
 endif()

@@ -42,8 +42,8 @@ void FretRangeChoice::setUpField(NumberField& field, std::function<void(std::int
 {
     field.onWheelStep = [this, &field, setThumbFret](const std::int32_t change)
     { changeFret(field.number() + change, setThumbFret); };
-    field.onNumberChange = [this, setThumbFret = std::move(setThumbFret)](const std::int32_t fret)
-    { changeFret(fret, setThumbFret); };
+    field.onNumberChange = [this, setFret = std::move(setThumbFret)](const std::int32_t fret)
+    { changeFret(fret, setFret); };
     addAndMakeVisible(field);
 }
 

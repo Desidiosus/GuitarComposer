@@ -71,6 +71,15 @@ juce::String percentEncodedFileUri(const juce::File& file)
     return "file://" + segments.joinIntoString("/");
 }
 
+juce::String externalDragName(const juce::File& file)
+{
+#if JUCE_LINUX || JUCE_BSD
+    return percentEncodedFileUri(file);
+#else
+    return file.getFullPathName();
+#endif
+}
+
 juce::File withMidiExtension(const juce::File& file)
 {
     return file.hasFileExtension(kMidiExtensions) ? file : file.withFileExtension("mid");

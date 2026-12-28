@@ -13,7 +13,7 @@ env:
     libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev
     libxrender-dev libglu1-mesa-dev mesa-common-dev
 
-# Both jobs run on the oldest supported Ubuntu with its compiler. The release
+# The Linux jobs run on the oldest supported Ubuntu with its compiler. The release
 # binaries need a glibc and libstdc++ at least as new as the ones they were built with.
 jobs:
   linux:
@@ -43,6 +43,21 @@ jobs:
 
       - name: Lint
         run: run-clang-tidy-19 -p build -quiet -extra-arg=-w $(git ls-files 'src/*.cpp' 'tests/*.cpp')
+
+  # Older macOS versions lack std::from_chars for double.
+  macos:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGUITARCOMPOSER_COPY_PLUGINS=OFF
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
 
   release:
     if: startsWith(github.ref, 'refs/tags/')

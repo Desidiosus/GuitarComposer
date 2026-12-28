@@ -65,8 +65,7 @@ ChordGroupMenu::GroupList::GroupList(const theory::ChordGroupSet groups, const C
         const auto& [group, name, examples] = kGroupTexts[index];
         auto& row = rows_[index];
         row.setButtonText(name);
-        row.onClick = [this, group = group]
-        { choose(groups_.contains(group) ? groups_.without(group) : groups_.with(group)); };
+        row.onClick = [this, group] { choose(groups_.contains(group) ? groups_.without(group) : groups_.with(group)); };
         row.setMouseClickGrabsKeyboardFocus(false);
         setHint(row, {.label = name, .text = juce::String("Chords like ") + examples + "."});
         addAndMakeVisible(row);
