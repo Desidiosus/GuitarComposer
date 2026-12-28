@@ -37,7 +37,7 @@ class SectionEditor final : public juce::Component
                   std::function<void(GridStep)> onGridChange, std::function<void(bool open)> onIdeasToggle,
                   std::function<void(std::vector<std::size_t> selected)> onRepeatClick);
 
-    void setModel(SectionTabsModel tabs, ChordRowModel row, std::optional<progression::SlotRange> droppedSlots);
+    void setModel(SectionTabsModel tabs, ChordRowModel row, std::optional<progression::SlotRange> slotsToSelect);
     void setPlaybackState(bool playing, bool loop);
     void setPlayhead(std::optional<double> writtenBeats);
     void setIdeasOpen(bool open);

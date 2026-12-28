@@ -30,6 +30,7 @@ class ChordEditor
 
     [[nodiscard]] EditChordPanel& panel();
 
+    [[nodiscard]] bool isOpen() const { return open_; }
     void open();
     void close();
     /// Closes the editor when \p slot has no chord.

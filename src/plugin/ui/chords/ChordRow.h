@@ -71,16 +71,14 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<bool(RowDrop drop)> onAddRest;
         std::function<void(std::vector<std::size_t> slots)> onDelete;
         std::function<void(std::vector<std::size_t> slots)> onCut;
-        std::function<progression::SlotRange(std::optional<std::size_t> lastSelected,
-                                             std::vector<progression::ChordSlot> slots)>
-            onPaste;
+        std::function<void(std::optional<std::size_t> lastSelected, std::vector<progression::ChordSlot> slots)> onPaste;
         std::function<void(std::vector<std::size_t> slots, LengthChange change)> onLengthsChange;
         ChordField::ProblemCheck onCommit;
         ChordField::ProblemCheck checked;
-        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> onMove;
-        std::function<std::optional<std::size_t>(std::size_t from, RowDrop drop)> onCopy;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onMoveMultiple;
-        std::function<std::optional<std::size_t>(std::vector<std::size_t> from, RowDrop drop)> onCopyMultiple;
+        std::function<void(std::size_t from, RowDrop drop)> onMove;
+        std::function<void(std::size_t from, RowDrop drop)> onCopy;
+        std::function<void(std::vector<std::size_t> from, RowDrop drop)> onMoveMultiple;
+        std::function<void(std::vector<std::size_t> from, RowDrop drop)> onCopyMultiple;
         std::function<void(std::size_t resizedSlotCount)> onResizeStart;
         std::function<void(std::vector<std::size_t> resizedSlots, std::size_t pressedSlot, double endBeats,
                            double gridStepBeats)>
@@ -105,8 +103,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     explicit ChordRow(Callbacks callbacks);
     ~ChordRow() override;
 
-    /// \p droppedSlots become the selection.
-    void setModel(ChordRowModel model, std::optional<progression::SlotRange> droppedSlots);
+    void setModel(ChordRowModel model, std::optional<progression::SlotRange> slotsToSelect);
     void setVisibleWidth(std::int32_t width);
     void finishTyping();
     bool openRepeatCount();

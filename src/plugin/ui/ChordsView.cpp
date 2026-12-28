@@ -170,12 +170,17 @@ auto ChordsView::editSectionWithId(const std::string_view stepName, const sessio
                                   });
 }
 
+template <typename Change>
+auto ChordsView::editSectionWithoutRefresh(const std::string_view stepName, Change&& change) const
+{
+    return editSectionWithId(stepName, processor_.currentSectionId(),
+                             [&change](session::Session& session, const std::size_t index)
+                             { return change(session.sections[index]); });
+}
+
 template <typename Change> auto ChordsView::editSection(const std::string_view stepName, Change&& change)
 {
-    const auto changeCurrent = [&change](session::Session& session, const std::size_t index)
-    { return change(session.sections[index]); };
-    return invokeThen([&] { return editSectionWithId(stepName, processor_.currentSectionId(), changeCurrent); },
-                      [this] { refresh(); });
+    return invokeThen([&] { return editSectionWithoutRefresh(stepName, change); }, [this] { refresh(); });
 }
 
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
@@ -242,11 +247,11 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onPaste =
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
-            const auto pasted =
-                editSection(kPasteChordsStep, [this, lastSelected, &slots](session::Section& section)
-                            { return progression::pasteSlots(section, lastSelected, slots, state_->songMeter); });
+            const auto pasted = editSectionWithoutRefresh(
+                kPasteChordsStep, [&](session::Section& section)
+                { return progression::pasteSlots(section, lastSelected, slots, state_->songMeter); });
+            refresh(slotsToSelectAfterAdding(pasted, DropKind::Insert));
             reportLeftOut(slots.size() - pasted.count);
-            return pasted;
         },
         .onLengthsChange =
             [this](const std::vector<std::size_t>& slots, const LengthChange change)
@@ -259,13 +264,13 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return problemWith(index, typed, opened); },
         .onMove = [this](const std::size_t from, const RowDrop drop)
-        { return dropDraggedSlots(kMoveChordStep, std::array{from}, drop, false); },
+        { dropDraggedSlots(kMoveChordStep, std::array{from}, drop, false); },
         .onCopy = [this](const std::size_t from, const RowDrop drop)
-        { return dropDraggedSlots(kCopyChordStep, std::array{from}, drop, true); },
+        { dropDraggedSlots(kCopyChordStep, std::array{from}, drop, true); },
         .onMoveMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDraggedSlots(kMoveChordsStep, from, drop, false); },
+        { dropDraggedSlots(kMoveChordsStep, from, drop, false); },
         .onCopyMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { return dropDraggedSlots(kCopyChordsStep, from, drop, true); },
+        { dropDraggedSlots(kCopyChordsStep, from, drop, true); },
         .onResizeStart =
             [this](const std::size_t resizedSlotCount)
         {
@@ -425,13 +430,16 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
             .onChordsImport =
                 [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
             {
-                const auto imported =
-                    editSection(kImportMidiStep,
-                                [&](session::Section& section)
-                                {
-                                    return progression::insertSlots(section, drop.index, slots, state_->songMeter,
-                                                                    drop.segmentSource);
-                                });
+                const auto imported = editSectionWithoutRefresh(kImportMidiStep,
+                                                                [&](session::Section& section)
+                                                                {
+                                                                    return progression::insertSlots(
+                                                                        section, drop.index, slots, state_->songMeter,
+                                                                        drop.segmentSource);
+                                                                });
+                refresh(chordEditor_.isOpen()
+                            ? slotsToSelectAfterAdding({.first = drop.index, .count = imported}, drop.kind)
+                            : std::nullopt);
                 reportLeftOut(leftOut + slots.size() - imported);
             }};
 }
@@ -556,6 +564,8 @@ void ChordsView::addAndOpen(const std::string_view stepName,
                             const std::function<std::optional<std::size_t>(session::Session&)>& add)
 {
     editor_.finishTyping();
+    // An edit runs twice while another is pending, which would give the new section two ids.
+    chordEditor_.close();
     const auto added =
         processor_.editSession(stepName,
                                [&add](session::Session& session) -> std::optional<session::SectionId>
@@ -814,8 +824,11 @@ std::optional<theory::Scale> ChordsView::songScaleOf(const session::Session& ses
 
 void ChordsView::select(const std::optional<std::size_t> slot)
 {
-    selectedSlot_ = slot;
-    chordEditor_.cancelPendingEdit();
+    if (slot != selectedSlot_)
+    {
+        selectedSlot_ = slot;
+        chordEditor_.cancelPendingEdit();
+    }
     if (state_)
     {
         updateChordEditor();
@@ -929,8 +942,13 @@ void ChordsView::updateFretboard()
     }
 }
 
-void ChordsView::refresh(const std::optional<progression::SlotRange> droppedSlots)
+void ChordsView::refresh(const std::optional<progression::SlotRange> slotsToSelect)
 {
+    if (slotsToSelect)
+    {
+        // Set before the chord row selects the slots, or that would cancel the pending edit.
+        selectedSlot_ = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
+    }
     refreshedAtChange_ = processor_.changeCount();
     showPlayback();
     auto state = readViewState();
@@ -938,7 +956,7 @@ void ChordsView::refresh(const std::optional<progression::SlotRange> droppedSlot
     dismissImportOnSessionChange(state);
     keepSectionChoices(state);
     recordingEditor_.setState(state);
-    if (state == state_)
+    if (state == state_ && !slotsToSelect)
     {
         updateChordEditor();
         return;
@@ -947,7 +965,7 @@ void ChordsView::refresh(const std::optional<progression::SlotRange> droppedSlot
     editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selectedSections),
                      chordRowModel(state_->scale, currentSectionIn(*state_->session), state_->songMeter,
                                    state_->chordNames, state_->chordRow.grid),
-                     droppedSlots);
+                     slotsToSelect);
     chordIdeas_.setState(*state_, selectedSlot(*state_));
     scaleChoices_.setState(*state_);
     updateFretboard();
@@ -990,27 +1008,51 @@ void ChordsView::reportLeftOut(const std::size_t leftOut)
     }
 }
 
-std::optional<std::size_t> ChordsView::dropDraggedSlots(const std::string_view stepName,
-                                                        const std::span<const std::size_t> dragged, const RowDrop drop,
-                                                        const bool copying)
+void ChordsView::dropDraggedSlots(const std::string_view stepName, const std::span<const std::size_t> dragged,
+                                  const RowDrop drop, const bool copying)
 {
-    const auto first = editSectionWithId(
-        stepName, processor_.currentSectionId(), [&](session::Session& session, const std::size_t index)
-        { return moveOrCopyDragged(session.sections[index], dragged, drop, copying, state_->songMeter); });
-    refresh(first ? std::optional(progression::SlotRange{.first = *first, .count = dragged.size()}) : std::nullopt);
-    return first;
+    const auto first =
+        editSectionWithoutRefresh(stepName, [&](session::Section& section)
+                                  { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
+    if (!first)
+    {
+        refresh();
+        return;
+    }
+    const progression::SlotRange dropped{.first = *first, .count = dragged.size()};
+    refresh(copying ? slotsToSelectAfterAdding(dropped, drop.kind) : dropped);
+}
+
+std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterAdding(const progression::SlotRange added,
+                                                                           const DropKind kind) const
+{
+    if (added.count == 0)
+    {
+        return std::nullopt;
+    }
+    if (!chordEditor_.isOpen())
+    {
+        return added;
+    }
+    const auto editedSlot = *selectedSlot_;
+    return progression::SlotRange{
+        .first = kind == DropKind::Insert ? indexAfterDrop(editedSlot, {}, added.first, added.count) : editedSlot,
+        .count = 1};
 }
 
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
                                                                     const std::span<const DraggedChord> chords)
 {
-    const auto dropped = editSection(dropStepName(drop, chords.size()), [&](session::Section& section)
-                                     { return dropChords(section, drop, chordsOf(chords), state_->songMeter); });
+    const auto dropped =
+        editSectionWithoutRefresh(dropStepName(drop, chords.size()), [&](session::Section& section)
+                                  { return dropChords(section, drop, chordsOf(chords), state_->songMeter); });
     if (!dropped)
     {
+        refresh();
         showProblem(kSectionFullMessage);
         return std::nullopt;
     }
+    refresh(slotsToSelectAfterAdding(*dropped, drop.kind));
     if (const auto leftOutChordCount = chords.size() - dropped->count; leftOutChordCount > 0)
     {
         showProblem(leftOutChordsMessage(leftOutChordCount));

@@ -96,7 +96,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     template <typename Change> auto editSession(std::string_view stepName, Change&& change);
     void beginSessionTransaction(std::string_view stepName);
     void endSessionTransaction();
-    /// Saved with the project only once it is kept. A regular edit, undo or redo cancels it.
+    /// Saved with the project only once it is kept.
     void applyPendingSessionEdit(std::string_view stepName, const std::function<void(session::Session&)>& change);
     void keepPendingSessionEdit();
     void cancelPendingSessionEdit();

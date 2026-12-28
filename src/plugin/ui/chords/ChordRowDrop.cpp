@@ -217,9 +217,9 @@ void ChordRow::itemDropped(const SourceDetails& details)
     endIncomingDrag();
     if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)))
     {
-        selectAndScrollTo(*dropped);
+        scrollBlockIntoView(dropped->first);
     }
-    // The keys should act on the dropped chords.
+    // The next key press is meant for the chord row.
     grabKeyboardFocus();
 }
 

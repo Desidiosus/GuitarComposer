@@ -243,7 +243,6 @@ void GuitarComposerProcessor::editSessionWith(const std::string_view stepName,
 
 void GuitarComposerProcessor::beginSessionTransaction(const std::string_view stepName)
 {
-    cancelPendingSessionEdit();
     const juce::ScopedLock lock(stateLock_);
     project_.beginTransaction(stepName);
 }

@@ -275,11 +275,7 @@ void ChordRow::pasteCopied()
 {
     const auto indices = selection_.indices();
     const auto lastSelected = indices.empty() ? std::nullopt : std::optional(indices.back());
-    const auto [first, count] = callbacks_.onPaste(lastSelected, copied_);
-    if (count > 0)
-    {
-        selectRange(first, count);
-    }
+    callbacks_.onPaste(lastSelected, copied_);
 }
 
 void ChordRow::deleteSelected()

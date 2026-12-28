@@ -19,15 +19,30 @@ std::shared_ptr<const Session> History::shared() const
     return session_;
 }
 
-bool History::changeSession(const std::function<void(Session&)>& change)
+bool History::changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change)
 {
-    auto changed = std::make_shared<Session>(*session_);
+    auto changed = std::make_shared<Session>(*session);
     change(*changed);
-    if (*changed == *session_)
+    if (*changed == *session)
     {
         return false;
     }
-    session_ = std::move(changed);
+    session = std::move(changed);
+    return true;
+}
+
+bool History::changeSessionWithStep(std::shared_ptr<const Session>& session, const std::string_view stepName,
+                                    const std::function<void(Session&)>& change)
+{
+    auto before = session;
+    if (!changeSession(session, change))
+    {
+        return false;
+    }
+    if (!transaction_)
+    {
+        push({.name = std::string(stepName), .session = std::move(before)});
+    }
     return true;
 }
 
@@ -37,25 +52,34 @@ bool History::edit(const std::string_view stepName, const std::function<void(Ses
     {
         return false;
     }
-    const bool cancelled = cancelPendingEdit();
-    auto before = session_;
-    if (!changeSession(change))
+    if (!beforePendingEdit_)
     {
-        return cancelled;
+        return changeSessionWithStep(session_, stepName, change);
     }
-    if (!transaction_)
+    const bool changed = changeSessionWithStep(beforePendingEdit_->session, stepName, change);
+    const bool pendingSessionChanged = changeSession(session_, change);
+    endPendingEditIfUnchanged();
+    return changed || pendingSessionChanged;
+}
+
+void History::endPendingEditIfUnchanged()
+{
+    if (*session_ == *beforePendingEdit_->session)
     {
-        push({.name = std::string(stepName), .session = std::move(before)});
+        cancelPendingEdit();
     }
-    return true;
+}
+
+const std::shared_ptr<const Session>& History::sharedWithoutPendingEdit() const
+{
+    return beforePendingEdit_ ? beforePendingEdit_->session : session_;
 }
 
 void History::beginTransaction(const std::string_view stepName)
 {
-    cancelPendingEdit();
     if (!inTransaction())
     {
-        transaction_ = Step{.name = std::string(stepName), .session = session_};
+        transaction_ = Step{.name = std::string(stepName), .session = sharedWithoutPendingEdit()};
     }
 }
 
@@ -80,7 +104,7 @@ bool History::applyPendingEdit(const std::string_view stepName, const std::funct
         return false;
     }
     auto before = session_;
-    if (!changeSession(change))
+    if (!changeSession(session_, change))
     {
         return false;
     }
@@ -88,10 +112,7 @@ bool History::applyPendingEdit(const std::string_view stepName, const std::funct
     {
         beforePendingEdit_ = Step{.name = std::string(stepName), .session = std::move(before)};
     }
-    else if (*session_ == *beforePendingEdit_->session)
-    {
-        cancelPendingEdit();
-    }
+    endPendingEditIfUnchanged();
     return true;
 }
 
@@ -117,16 +138,12 @@ bool History::cancelPendingEdit()
 
 const Session& History::sessionWithoutPendingEdit() const
 {
-    return beforePendingEdit_ ? *beforePendingEdit_->session : *session_;
+    return *sharedWithoutPendingEdit();
 }
 
 std::shared_ptr<const Session> History::committedSession() const
 {
-    if (beforePendingEdit_)
-    {
-        return beforePendingEdit_->session;
-    }
-    return transaction_ ? transaction_->session : session_;
+    return transaction_ ? transaction_->session : sharedWithoutPendingEdit();
 }
 
 std::optional<StepChange> History::undo()
@@ -165,7 +182,7 @@ void History::reset(Session session)
 
 bool History::pushIfChanged(Step before)
 {
-    if (*before.session == *session_)
+    if (*before.session == sessionWithoutPendingEdit())
     {
         return false;
     }
@@ -185,11 +202,15 @@ void History::push(Step step)
 
 std::optional<StepChange> History::moveStep(std::deque<Step>& from, std::deque<Step>& to)
 {
+    if (inTransaction())
+    {
+        return std::nullopt;
+    }
     if (cancelPendingEdit())
     {
         return StepChange{};
     }
-    if (inTransaction() || from.empty())
+    if (from.empty())
     {
         return std::nullopt;
     }

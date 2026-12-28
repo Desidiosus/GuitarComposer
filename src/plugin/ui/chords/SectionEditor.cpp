@@ -105,7 +105,7 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
 }
 
 void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row,
-                             const std::optional<progression::SlotRange> droppedSlots)
+                             const std::optional<progression::SlotRange> slotsToSelect)
 {
     role_.setValue(row.section.role);
     const juce::String moodText(text::joined(row.section.moods, ", "));
@@ -122,7 +122,7 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row,
     const bool playable = session::hasChords(row.section);
     drag_.setCanDrag(playable);
     playback_.setCanPlay(playable);
-    row_.setModel(std::move(row), droppedSlots);
+    row_.setModel(std::move(row), slotsToSelect);
     showRepeat();
     resized();
     if (otherSection)

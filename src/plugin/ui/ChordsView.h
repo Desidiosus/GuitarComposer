@@ -64,7 +64,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
-    void refresh(std::optional<progression::SlotRange> droppedSlots = std::nullopt);
+    void refresh(std::optional<progression::SlotRange> slotsToSelect = std::nullopt);
     void keepSectionChoices(ChordsViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
@@ -88,6 +88,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void openSection(session::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
+    template <typename Change> auto editSectionWithoutRefresh(std::string_view stepName, Change&& change) const;
     template <typename Change> auto editSection(std::string_view stepName, Change&& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void addSection();
@@ -116,8 +117,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
-    std::optional<std::size_t> dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged,
-                                                RowDrop drop, bool copying);
+    void dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged, RowDrop drop, bool copying);
+    [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterAdding(progression::SlotRange added,
+                                                                                 DropKind kind) const;
     std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
     void reportLeftOut(std::size_t leftOut);
     void reportSectionPastMaxLength();

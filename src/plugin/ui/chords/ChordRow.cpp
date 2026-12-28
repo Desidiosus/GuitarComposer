@@ -150,7 +150,7 @@ ChordRow::~ChordRow()
     repeatCount_.closePopup();
 }
 
-void ChordRow::setModel(ChordRowModel model, const std::optional<progression::SlotRange> droppedSlots)
+void ChordRow::setModel(ChordRowModel model, const std::optional<progression::SlotRange> slotsToSelect)
 {
     const bool labelsChanged =
         !std::ranges::equal(model.slotTexts, model_.slotTexts, {}, &SlotText::label, &SlotText::label);
@@ -176,9 +176,9 @@ void ChordRow::setModel(ChordRowModel model, const std::optional<progression::Sl
         field_.close();
         select(std::nullopt);
     }
-    if (droppedSlots)
+    if (slotsToSelect)
     {
-        selectRange(droppedSlots->first, droppedSlots->count);
+        selectRange(slotsToSelect->first, slotsToSelect->count);
     }
     clampSelectionToSlots();
     if (labelsChanged)
@@ -518,11 +518,6 @@ void ChordRow::select(const std::size_t slot, const SelectMode mode)
 
 void ChordRow::selectRange(const std::size_t first, const std::size_t count)
 {
-    if (editingChord_)
-    {
-        select(first);
-        return;
-    }
     changeSelection([first, count](ChordSelection& selection) { selection.selectRange(first, count); });
 }
 
@@ -1016,19 +1011,13 @@ void ChordRow::finishMove(const Drag& finished)
         return;
     }
     const auto& moveOrCopy = finished.copying ? callbacks_.onCopy : callbacks_.onMove;
-    if (const auto dropped = moveOrCopy(finished.slot, *finished.drop))
-    {
-        select(*dropped);
-    }
+    moveOrCopy(finished.slot, *finished.drop);
 }
 
 void ChordRow::finishMultipleMove(const Drag& finished)
 {
     const auto& moveOrCopy = finished.copying ? callbacks_.onCopyMultiple : callbacks_.onMoveMultiple;
-    if (const auto first = moveOrCopy(finished.dragged, *finished.drop))
-    {
-        selectRange(*first, finished.dragged.size());
-    }
+    moveOrCopy(finished.dragged, *finished.drop);
 }
 
 void ChordRow::clampSelectionToSlots()
