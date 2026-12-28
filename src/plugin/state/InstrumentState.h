@@ -46,6 +46,11 @@ inline std::string capoName(const std::int32_t capo)
     return capo == 0 ? "No capo" : "Capo " + std::to_string(capo);
 }
 
+inline std::string tuningAndCapoText(const guitar::Tuning& tuning, const std::int32_t capo)
+{
+    return capo == 0 ? tuning.name : tuning.name + ", capo " + std::to_string(capo);
+}
+
 juce::ValueTree instrumentTree(const SongInstrument& instrument);
 SongInstrument restoreInstrument(const juce::ValueTree& saved, const guitar::TuningCatalogue& tunings);
 

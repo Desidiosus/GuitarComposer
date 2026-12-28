@@ -68,6 +68,7 @@ void ChordLibraryView::refresh()
     {
         context_ = context;
         filters_.setDisplayOptions(context_.options);
+        filters_.setTuningAndCapo(context_.profile.tuning, context_.profile.capo);
         rebuildEntries();
         searched_.reset();
         requestGeneratedEntries();

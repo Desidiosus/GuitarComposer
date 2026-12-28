@@ -152,3 +152,9 @@ TEST_CASE("a saved custom ukulele tuning loads as standard tuning", "[state][ins
     CHECK(restoredInstrument({{ids::kTuningId, guitar::kCustomTuningId}, {ids::kCustomTuning, "G4 C4 E4 A4"}}) ==
           SongInstrument{});
 }
+
+TEST_CASE("the text for a tuning has the capo only when there is one", "[instrument]")
+{
+    CHECK(tuningAndCapoText(guitar::standardTuning(), 0) == "Standard");
+    CHECK(tuningAndCapoText(guitar::standardTuning(), 2) == "Standard, capo 2");
+}

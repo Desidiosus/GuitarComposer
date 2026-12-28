@@ -3,6 +3,7 @@
 
 #include "engine/theory/Constants.h"
 #include "plugin/guitar/FretboardNotes.h"
+#include "plugin/state/InstrumentState.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Text.h"
@@ -82,6 +83,12 @@ void LibraryFilters::setDisplayOptions(const theory::DisplayOptions& options)
     followSearchedChord();
 }
 
+void LibraryFilters::setTuningAndCapo(const guitar::Tuning& tuning, const std::int32_t capo)
+{
+    tuningAndCapo_ = textOf(tuningAndCapoText(tuning, capo));
+    repaint(tuningAndCapoArea_);
+}
+
 void LibraryFilters::setCounts(const guitar::KnownCounts counts)
 {
     if (counts != counts_)
@@ -142,13 +149,19 @@ void LibraryFilters::resized()
     search_.setBounds(area.removeFromTop(controlHeight));
 
     labels_.clear();
-    const auto placeUnderLabel = [&](const juce::String& label, Component& control)
+    const auto placeLabel = [&](const juce::String& label)
     {
         area.removeFromTop(filterGap);
         labels_.emplace_back(label, area.removeFromTop(labelHeight));
         area.removeFromTop(labelGap);
+    };
+    const auto placeUnderLabel = [&](const juce::String& label, Component& control)
+    {
+        placeLabel(label);
         control.setBounds(area.removeFromTop(controlHeight));
     };
+    placeLabel("Tuning");
+    tuningAndCapoArea_ = area.removeFromTop(labelHeight);
     placeUnderLabel("Show", show_);
     placeUnderLabel("Root", root_);
     placeUnderLabel("Chord type", chordType_);
@@ -168,6 +181,9 @@ void LibraryFilters::paint(juce::Graphics& g)
     {
         g.drawText(label, area, juce::Justification::centredLeft);
     }
+    g.setColour(palette.text);
+    g.drawText(tuningAndCapo_, tuningAndCapoArea_, juce::Justification::centredLeft);
+    g.setColour(palette.secondaryText);
     g.drawFittedText(knownText(), countArea_, juce::Justification::topLeft, kCountLines, 1.0f);
 }
 
