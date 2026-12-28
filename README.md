@@ -92,27 +92,8 @@ and plugins are covered by the AGPLv3. The engine in `src/engine` does not use J
 
 `data/guitar/shapes.json` and `tests/fixtures/chords-db-guitar.json` are converted from
 [chords-db](https://github.com/tabsy-gr/chords-db) at commit
-`7a480f4d8019a2f8a98ea4ed3a070f6403e83e4c`, which is available under the MIT License:
-
-```
-Copyright (c) 2016 David Rubert and the tombatossals/chords-db contributors
-Copyright (c) 2026 Tabsy contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction,
-including without limitation the rights to use, copy, modify, merge, publish, distribute,
-sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or
-substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
-NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
-DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
-OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
+`7a480f4d8019a2f8a98ea4ed3a070f6403e83e4c`, which is available under the MIT License; see
+`data/guitar/chords-db-LICENSE.txt`.
 
 Only the shapes in standard tuning are used. Each one keeps its frets, fingers and barres, and its
 chord quality is matched to one in `data/theory/chords.json`.
