@@ -7,6 +7,7 @@
 #include "engine/theory/pitch/PitchClassSet.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <compare>
 #include <cstddef>
@@ -53,6 +54,9 @@ constexpr std::int32_t kTriadPitchClassCount = 3;
 
 // Two notes struck together are often part of a fingerpicked arpeggio.
 constexpr std::size_t kMinStrummedNoteCount = 3;
+
+// A bass line often has three notes that would make a sus chord, such as C, G and D.
+constexpr std::size_t kMinSusChordNoteCount = 4;
 
 double snapped(const double time)
 {
@@ -112,6 +116,17 @@ bool isTriadOrSeventh(const theory::PitchClassSet pitchClasses)
 {
     static const auto kTriadsAndSevenths = triadAndSeventhPitchClasses();
     return std::ranges::contains(kTriadsAndSevenths, pitchClasses);
+}
+
+// A sus2 chord has the same notes as a sus4 chord on its fifth.
+bool isSusChord(const theory::PitchClassSet pitchClasses)
+{
+    static const std::array kSusChordsOnC{
+        theory::pitchClassMask(std::array{theory::kPerfectUnison, theory::kPerfectFourth, theory::kPerfectFifth}),
+        theory::pitchClassMask(
+            std::array{theory::kPerfectUnison, theory::kPerfectFourth, theory::kPerfectFifth, theory::kMinorSeventh})};
+    return std::ranges::any_of(std::views::iota(0, theory::kSemitonesPerOctave), [pitchClasses](const std::int32_t root)
+                               { return std::ranges::contains(kSusChordsOnC, pitchClasses.transposed(-root)); });
 }
 
 bool isTriad(const theory::PitchClassSet pitchClasses)
@@ -251,9 +266,11 @@ class ChordCandidate
         return true;
     }
 
-    [[nodiscard]] bool formsTriadOrSeventh() const
+    [[nodiscard]] bool formsChord() const
     {
-        return isTriadOrSeventh(pitchClasses_) || (isBassSounding_ && isMajorOrMinorTriad(pitchClassesWithoutBass()));
+        return isTriadOrSeventh(pitchClasses_) ||
+               (noteNumbers_.size() >= kMinSusChordNoteCount && isSusChord(pitchClasses_)) ||
+               (isBassSounding_ && isMajorOrMinorTriad(pitchClassesWithoutBass()));
     }
 
     [[nodiscard]] bool ringsTogether() const { return ringsTogether_ && noteNumbers_.size() > 1; }
@@ -434,7 +451,7 @@ std::vector<std::size_t> chordOnsetCounts(const std::span<const Onset> onsets)
     {
         const std::size_t count = index + 1;
         if (candidate.ringsTogether() ||
-            (candidate.formsTriadOrSeventh() && !changesTriad(onsets.first(count), candidate.isBassSounding())))
+            (candidate.formsChord() && !changesTriad(onsets.first(count), candidate.isBassSounding())))
         {
             counts.push_back(count);
         }

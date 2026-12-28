@@ -1214,6 +1214,34 @@ TEST_CASE("a staccato arpeggio is one chord", "[chord-grouping]")
     CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 1.625, "C"}});
 }
 
+TEST_CASE("notes one after another that make a sus chord give it", "[chord-grouping]")
+{
+    CHECK(detectedSummary(singleNotes(0.0, 0.5, {45, 52, 57, 62, 64, 62, 57, 52})) ==
+          std::vector<Grouped>{{0.0, 4.0, "Asus4"}});
+    CHECK(detectedSummary(singleNotes(0.0, 0.5, {45, 52, 57, 59, 64, 59, 57, 52})) ==
+          std::vector<Grouped>{{0.0, 4.0, "Asus2"}});
+    CHECK(detectedSummary(singleNotes(0.0, 0.5, {45, 52, 55, 62, 64, 62, 55, 52})) ==
+          std::vector<Grouped>{{0.0, 4.0, "A7sus4"}});
+}
+
+TEST_CASE("notes one after another over a held bass that make a sus chord give it", "[chord-grouping]")
+{
+    const auto events = joined({{note(0.0, 4.0, 45)}, singleNotes(0.5, 0.5, {52, 57, 62, 64, 62, 57, 52})});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "Asus4"}});
+}
+
+TEST_CASE("a sus arpeggio that resolves within a bar gives two chords", "[chord-grouping]")
+{
+    CHECK(detectedSummary(singleNotes(0.0, 0.5, {50, 57, 62, 67, 50, 57, 62, 66})) ==
+          std::vector<Grouped>{{0.0, 2.0, "Dsus4"}, {2.0, 2.0, "D"}});
+}
+
+TEST_CASE("three different notes that make a sus chord stay single notes", "[chord-grouping]")
+{
+    CHECK(detectedNames(singleNotes(0.0, 1.0, {36, 43, 38, 43})) == std::vector<std::string>{"C", "G", "D", "G"});
+}
+
 TEST_CASE("notes one after another that make a seventh chord give it", "[chord-grouping]")
 {
     const auto events = singleNotes(0.0, 1.0, {48, 52, 55, 59});
