@@ -33,6 +33,7 @@ class NumberStepper final : public SettingControl, juce::Timer
     void resized() override;
     void parentHierarchyChanged() override { resized(); }
     void lookAndFeelChanged() override { resized(); }
+    void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
     void timerCallback() override;
 
   private:

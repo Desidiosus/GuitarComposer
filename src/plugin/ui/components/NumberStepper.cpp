@@ -30,6 +30,7 @@ NumberStepper::NumberStepper(const std::int32_t minimum, const std::int32_t maxi
         setClampedValue(typed);
         report();
     };
+    field_.onWheelStep = [this](const std::int32_t change) { step(change); };
     addAndMakeVisible(field_);
     for (auto [button, change] : {std::pair{&decrease_, -1}, std::pair{&increase_, 1}})
     {
@@ -75,6 +76,11 @@ void NumberStepper::step(const std::int32_t change)
         return;
     }
     startTimer(kStepReportDelayMs);
+}
+
+void NumberStepper::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+{
+    field_.mouseWheelMove(event, wheel);
 }
 
 void NumberStepper::timerCallback()

@@ -29,7 +29,7 @@ class FretRangeChoice final : public SettingControl
 
   private:
     void setUpField(NumberField& field, std::function<void(std::int32_t)> setThumbFret);
-    void commitTyped(std::int32_t fret, const std::function<void(std::int32_t)>& setThumbFret);
+    void changeFret(std::int32_t fret, const std::function<void(std::int32_t)>& setThumbFret);
     void keepMinimumSize();
     void showFrets();
     void report() const;

@@ -4,8 +4,27 @@
 #include "plugin/ui/FieldLook.h"
 #include "plugin/ui/Theme.h"
 
+#include <cmath>
+
 namespace guitarcomposer::plugin
 {
+
+namespace
+{
+
+float distanceOf(const juce::MouseWheelDetails& wheel)
+{
+#if JUCE_MAC
+    const bool isNotch = !wheel.isSmooth && wheel.deltaY != 0.0f;
+    if (isNotch)
+    {
+        return std::copysign(kNotchDistance, wheel.deltaY);
+    }
+#endif
+    return wheel.deltaY;
+}
+
+} // namespace
 
 NumberField::NumberField(const std::int32_t largestNumber) : maxDigits_(juce::String(largestNumber).length())
 {
@@ -55,6 +74,16 @@ void NumberField::lookAndFeelChanged()
 void NumberField::parentHierarchyChanged()
 {
     setFont(textFont(*this));
+}
+
+void NumberField::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+{
+    const std::int32_t change = wheelAccumulator_.addDistance(distanceOf(wheel));
+    if (change != 0 && onWheelStep)
+    {
+        hideEditor(false);
+        onWheelStep(change);
+    }
 }
 
 void NumberField::editorShown(juce::TextEditor* textEditor)

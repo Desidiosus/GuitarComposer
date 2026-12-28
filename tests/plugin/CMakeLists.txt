@@ -27,6 +27,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ui/components/DiagramLayoutTest.cpp
         ui/components/SegmentLayoutTest.cpp
         ui/components/PopupPlacementTest.cpp
+        ui/components/WheelAccumulatorTest.cpp
         ui/PixelGridTest.cpp
         ui/ChordsViewLayoutTest.cpp
         settings/UserSettingsTest.cpp
