@@ -2,7 +2,6 @@
 #include "plugin/ui/chords/EditChordPanel.h"
 
 #include "engine/guitar/ChordShapes.h"
-#include "engine/theory/chords/Naming.h"
 #include "plugin/chords/ChordVariants.h"
 #include "plugin/chords/SteppedIndex.h"
 #include "plugin/guitar/CommonShapeLists.h"
@@ -196,8 +195,6 @@ void EditChordPanel::openShapesPopup()
 ShapesPopup::Model EditChordPanel::shapesPopupModel() const
 {
     const auto& context = chord_->context;
-    const auto chordNameText = [&context](const theory::Chord& chord)
-    { return theory::describeChord(chord, *context.catalogue, context.options).text; };
     std::vector<guitar::LibraryCard> cards;
     cards.reserve(shapes_.list()->shapes.size());
     for (const auto& listed : shapes_.list()->shapes)
@@ -206,13 +203,14 @@ ShapesPopup::Model EditChordPanel::shapesPopupModel() const
         cards.push_back({.shape = listed.shape,
                          .fingering = listed.fingering,
                          .category = guitar::ShapeCategory::Generated,
-                         .name = inversion ? chordNameText(*inversion) : std::string(),
+                         .name = inversion ? guitar::chordNameText(*inversion, context) : std::string(),
+                         .nameUnderCapo = {},
                          .rootStrings = rootStringsOf(listed.shape),
                          .moved = false,
                          .known = false});
     }
     return {
-        .title = textOf(chordNameText(chord_->name.withoutInversion())) + " shapes",
+        .title = textOf(guitar::chordNameText(chord_->name.withoutInversion(), context)) + " shapes",
         .cards = std::move(cards),
         .marks = {.ringedCard = displayedShapeIndex_, .outlinedCard = shapes_.list()->indexOf(shapes_.originalShape())},
         .mirrored = chord_->mirrored};

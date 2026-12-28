@@ -83,7 +83,18 @@ LibraryEntry unnamedEntry(const Shape& shape, const ShapeId& id, const ShapeCate
             .difficulty = difficulty,
             .chord = std::nullopt,
             .quality = nullptr,
-            .name = {}};
+            .name = {},
+            .nameUnderCapo = {}};
+}
+
+std::string nameUnderCapo(const theory::Chord& sounding, const LibraryContext& context)
+{
+    if (context.profile.capo == 0)
+    {
+        return {};
+    }
+    const auto underCapo = sounding.transposed(theory::intervalForSemitones(-context.profile.capo));
+    return chordNameText(theory::spelledChord(underCapo, {}), context);
 }
 
 LibraryEntry commonEntry(const CommonShape& common, const Tuning& listTuning, const LibraryContext& context)
@@ -93,6 +104,7 @@ LibraryEntry commonEntry(const CommonShape& common, const Tuning& listTuning, co
     auto named =
         theory::describeChord(commonShapeChord(common, listTuning, context.profile.tuning, context.profile.capo),
                               *context.catalogue, context.options);
+    entry.nameUnderCapo = nameUnderCapo(named.chord, context);
     entry.chord = std::move(named.chord);
     entry.quality = named.quality;
     entry.name = std::move(named.text);
@@ -152,8 +164,13 @@ void nameFromNotes(LibraryEntry& entry, const LibraryContext& context)
     }
     entry.chord = named->chord;
     entry.quality = named->quality;
-    const auto shapeName = entry.category == ShapeCategory::Movable ? movableName(entry, context) : std::nullopt;
-    entry.name = shapeName.value_or(named->text);
+    if (entry.category == ShapeCategory::Movable)
+    {
+        entry.name = movableName(entry, context).value_or(named->text);
+        return;
+    }
+    entry.name = named->text;
+    entry.nameUnderCapo = nameUnderCapo(named->chord, context);
 }
 
 bool hasTooFewStringsToMove(const ShapeId& id, const Shape& shape)
@@ -441,6 +458,7 @@ LibraryCard cardAsListed(const LibraryEntry& entry)
             .fingering = entry.fingering,
             .category = entry.category,
             .name = entry.name,
+            .nameUnderCapo = entry.nameUnderCapo,
             .rootStrings = {},
             .moved = false,
             .known = false};
@@ -454,36 +472,39 @@ LibraryCard movedCard(const LibraryEntry& entry, const std::int32_t distance)
     return card;
 }
 
-struct NamedChord
+void nameCard(LibraryCard& card, const theory::Chord& chord, const LibraryContext& context)
+{
+    card.name = chordNameText(chord, context);
+    card.nameUnderCapo = nameUnderCapo(chord, context);
+}
+
+struct ChordWithTones
 {
     theory::Chord chord;
-    std::string name;
     theory::ChordTones chordTones;
 };
 
-std::optional<NamedChord> namedSearch(const std::string_view search, const LibraryContext& context)
+std::optional<ChordWithTones> searchedChordWithTones(const std::string_view search, const LibraryContext& context)
 {
     return searchedChord(search).transform(
         [&](theory::Chord searched)
         {
-            auto name = theory::describeChord(searched, *context.catalogue, context.options).text;
             auto tones = theory::chordTones(searched, context.catalogue);
-            return NamedChord{.chord = std::move(searched), .name = std::move(name), .chordTones = std::move(tones)};
+            return ChordWithTones{.chord = std::move(searched), .chordTones = std::move(tones)};
         });
 }
 
-std::string nameAsSearched(const Shape& shape, const NamedChord& searched, const LibraryContext& context)
+theory::Chord withBassOfShape(const theory::Chord& chord, const Shape& shape, const LibraryContext& context)
 {
     const auto bassPitchClass = shape.bassPitchClass(context.profile);
-    if (!bassPitchClass || *bassPitchClass == searched.chord.bassPitchClass())
+    if (!bassPitchClass || *bassPitchClass == chord.bassPitchClass())
     {
-        return searched.name;
+        return chord;
     }
-    const auto chord = theory::withBassPitchClass(searched.chord, *bassPitchClass);
-    return theory::describeChord(chord, *context.catalogue, context.options).text;
+    return theory::withBassPitchClass(chord, *bassPitchClass);
 }
 
-std::optional<LibraryCard> cardForChord(const LibraryEntry& entry, const NamedChord& searched,
+std::optional<LibraryCard> cardForChord(const LibraryEntry& entry, const ChordWithTones& searched,
                                         const NeckPosition position, const LibraryContext& context)
 {
     return moveForEntry(entry, searched.chordTones, position, context)
@@ -491,15 +512,9 @@ std::optional<LibraryCard> cardForChord(const LibraryEntry& entry, const NamedCh
             [&](const std::int32_t distance)
             {
                 auto card = entry.category == ShapeCategory::Movable ? movedCard(entry, distance) : cardAsListed(entry);
-                card.name = nameAsSearched(card.shape, searched, context);
+                nameCard(card, withBassOfShape(searched.chord, card.shape, context), context);
                 return card;
             });
-}
-
-std::string movedShapeName(const LibraryEntry& entry, const std::int32_t distance, const LibraryContext& context)
-{
-    const auto moved = theory::spelledChord(entry.chord->transposed(theory::intervalForSemitones(distance)), {});
-    return theory::describeChord(moved, *context.catalogue, context.options).text;
 }
 
 bool inChordGroups(const LibraryEntry& entry, const theory::ChordGroupSet groups)
@@ -529,7 +544,8 @@ std::optional<LibraryCard> cardForRootAndGroups(const LibraryEntry& entry, const
                 [&](const std::int32_t distance)
                 {
                     auto card = movedCard(entry, distance);
-                    card.name = movedShapeName(entry, distance, context);
+                    const auto moved = entry.chord->transposed(theory::intervalForSemitones(distance));
+                    nameCard(card, theory::spelledChord(moved, {}), context);
                     return card;
                 });
     }
@@ -554,7 +570,7 @@ struct ListedCard
 };
 
 std::optional<CardChord> cardChord(const LibraryEntry& entry, const LibraryFilter& filter,
-                                   const std::optional<NamedChord>& searched)
+                                   const std::optional<ChordWithTones>& searched)
 {
     if (searched)
     {
@@ -623,7 +639,7 @@ std::optional<VariationGroup> variationGroup(const ListedCard& listed)
 }
 
 std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const LibraryFilter& filter,
-                                        const std::optional<NamedChord>& searched, const KnownShapes& known,
+                                        const std::optional<ChordWithTones>& searched, const KnownShapes& known,
                                         const LibraryContext& context)
 {
     if (const auto nameText = searched ? std::string_view{} : text::trimmed(filter.search);
@@ -646,7 +662,7 @@ std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const Library
 }
 
 ListedCard listedCard(const LibraryEntry& entry, LibraryCard card, const LibraryFilter& filter,
-                      const std::optional<NamedChord>& searched, const LibraryContext& context)
+                      const std::optional<ChordWithTones>& searched, const LibraryContext& context)
 {
     auto chord = cardChord(entry, filter, searched);
     if (chord)
@@ -687,6 +703,11 @@ void sortMovedInListOrder(std::vector<ListedCard>& cards)
 }
 
 } // namespace
+
+std::string chordNameText(const theory::Chord& chord, const LibraryContext& context)
+{
+    return theory::describeChord(chord, *context.catalogue, context.options).text;
+}
 
 bool canMoveToAnyRoot(const LibraryCard& card)
 {
@@ -820,7 +841,8 @@ std::vector<LibraryEntry> generatedEntries(const theory::Chord& chord, const Lib
                            .difficulty = ranked.difficulty,
                            .chord = named.chord,
                            .quality = named.quality,
-                           .name = named.text});
+                           .name = named.text,
+                           .nameUnderCapo = {}});
     }
     std::ranges::sort(entries, {}, easiestFirst);
     return entries;
@@ -830,7 +852,7 @@ std::vector<LibraryCard> libraryCards(const std::span<const LibraryEntry> listed
                                       const std::span<const LibraryEntry> generated, const LibraryFilter& filter,
                                       const KnownShapes& known, const LibraryContext& context)
 {
-    const auto searched = namedSearch(filter.search, context);
+    const auto searched = searchedChordWithTones(filter.search, context);
     std::set<Shape> seenShapes;
     VariationGroups groups;
     std::vector<ListedCard> listedCards;

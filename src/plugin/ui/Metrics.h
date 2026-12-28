@@ -145,6 +145,7 @@ struct Metrics
     static constexpr std::int32_t kLibraryCardGap = 8;
     static constexpr std::int32_t kLibraryCardPadding = 3;
     static constexpr std::int32_t kLibraryCardNameInset = 5;
+    static constexpr std::int32_t kLibraryCardSoundingNameHeight = 11;
     static constexpr std::int32_t kLibraryCardDiagramGap = 2;
     static constexpr std::int32_t kLibraryCardBottomGap = 6;
     static constexpr float kDisabledAlpha = 0.4f;

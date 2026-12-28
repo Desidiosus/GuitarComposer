@@ -40,6 +40,8 @@ struct LibraryContext
     bool operator==(const LibraryContext&) const = default;
 };
 
+std::string chordNameText(const theory::Chord& chord, const LibraryContext& context);
+
 struct LibraryEntry
 {
     Shape shape;
@@ -49,6 +51,7 @@ struct LibraryEntry
     std::optional<theory::Chord> chord;
     const theory::ChordQuality* quality = nullptr;
     std::string name;
+    std::string nameUnderCapo;
 };
 
 /// \p shape has no open strings. Returns 'C', 'A', 'G', 'E' or 'D', or nothing when no family puts the root on
@@ -119,6 +122,8 @@ struct LibraryCard
     Fingering fingering;
     ShapeCategory category = ShapeCategory::Common;
     std::string name;
+    /// Empty without a capo, and for a shape that can move to any root.
+    std::string nameUnderCapo;
     std::vector<std::int32_t> rootStrings;
     /// A movable shape moved to a real fret.
     bool moved = false;

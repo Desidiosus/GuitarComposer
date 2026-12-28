@@ -77,6 +77,8 @@ class CardGridView final : public juce::Component
     void paintNoMatch(juce::Graphics& g) const;
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;
+    void paintName(juce::Graphics& g, const guitar::LibraryCard& card, juce::Rectangle<std::int32_t> area,
+                   juce::Rectangle<std::int32_t> star) const;
     void paintCardBorder(juce::Graphics& g, std::size_t card, juce::Rectangle<float> frame,
                          const PixelGrid& pixels) const;
 

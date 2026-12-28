@@ -184,6 +184,20 @@ bool hasCardWith(const std::vector<LibraryCard>& cards, const Shape& shape)
     return std::ranges::contains(cards, shape, &LibraryCard::shape);
 }
 
+const LibraryCard& cardWith(const std::vector<LibraryCard>& cards, const Shape& shape)
+{
+    const auto found = std::ranges::find(cards, shape, &LibraryCard::shape);
+    REQUIRE(found != cards.end());
+    return *found;
+}
+
+LibraryContext contextWithCapoTwo()
+{
+    auto context = libraryContext();
+    context.profile.capo = kCapoTwo;
+    return context;
+}
+
 bool hasCardNamed(const std::vector<LibraryCard>& cards, const std::string& name)
 {
     return std::ranges::contains(cards, name, &LibraryCard::name);
@@ -440,10 +454,83 @@ TEST_CASE("shapes stay below the highest fret above the capo", "[chord-library]"
 
 TEST_CASE("capo 2 names open e as f sharp", "[chord-library]")
 {
-    auto context = libraryContext();
-    context.profile.capo = kCapoTwo;
+    CHECK(standardEntries(contextWithCapoTwo()).front().name == "F#");
+}
 
-    CHECK(standardEntries(context).front().name == "F#");
+TEST_CASE("cards name their chord under the capo", "[chord-library]")
+{
+    const auto context = contextWithCapoTwo();
+    const auto cards = cardsFor({}, context, standardEntries(context));
+
+    const auto& openE = cardWith(cards, kOpenEShape);
+    CHECK(openE.name == "F#");
+    CHECK(openE.nameUnderCapo == "E");
+    const auto& slashC = cardWith(cards, kSlashCShape);
+    CHECK(slashC.name == "Bm/D");
+    CHECK(slashC.nameUnderCapo == "Am/C");
+    const auto& openAm7 = cardWith(cards, kOpenAm7Shape);
+    CHECK(openAm7.name == "Bm7");
+    CHECK(openAm7.nameUnderCapo == "Am7");
+}
+
+TEST_CASE("cards without a capo have no name under it", "[chord-library]")
+{
+    CHECK(std::ranges::all_of(cardsFor({}), &std::string::empty, &LibraryCard::nameUnderCapo));
+    CHECK(std::ranges::all_of(cardsFor(LibraryFilter{.search = "Bm9"}), &std::string::empty,
+                              &LibraryCard::nameUnderCapo));
+}
+
+TEST_CASE("a name under the capo is the name of the shape without a capo", "[chord-library]")
+{
+    const auto& entries = defaultEntries();
+    for (const auto& entry : standardEntries(contextWithCapoTwo()))
+    {
+        if (entry.nameUnderCapo.empty())
+        {
+            continue;
+        }
+        INFO(entry.name);
+        CHECK(entry.nameUnderCapo == onlyEntryWithId(entries, entry.shape).name);
+    }
+}
+
+TEST_CASE("shapes for any root have no name under the capo", "[chord-library]")
+{
+    const auto context = contextWithCapoTwo();
+    const auto cards = cardsFor(LibraryFilter{.show = ShowFilter::Movable}, context, standardEntries(context));
+
+    CHECK(hasCardNamed(cards, "E-shape major"));
+    CHECK(std::ranges::all_of(cards | std::views::filter(canMoveToAnyRoot), &std::string::empty,
+                              &LibraryCard::nameUnderCapo));
+}
+
+TEST_CASE("a chord search goes by the sounding chord", "[chord-library]")
+{
+    const auto context = contextWithCapoTwo();
+    const auto cards = cardsFor(LibraryFilter{.search = "F#"}, context, standardEntries(context));
+
+    CHECK(cardWith(cards, kOpenEShape).nameUnderCapo == "E");
+    REQUIRE(std::ranges::any_of(cards, &LibraryCard::moved));
+    for (const auto& card : cards)
+    {
+        INFO(card.name);
+        CHECK(namesSearchedChord(card.name, "F#"));
+        CHECK(namesSearchedChord(card.nameUnderCapo, "E"));
+    }
+}
+
+TEST_CASE("the root filter goes by the sounding chord", "[chord-library]")
+{
+    const auto context = contextWithCapoTwo();
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = kPitchClassB}, context, standardEntries(context));
+
+    REQUIRE(std::ranges::any_of(cards, &LibraryCard::moved));
+    for (const auto& card : cards)
+    {
+        INFO(card.name);
+        CHECK(namesRoot(card.name, "B"));
+        CHECK(namesRoot(card.nameUnderCapo, "A"));
+    }
 }
 
 TEST_CASE("known counts split open and movable shapes", "[chord-library]")

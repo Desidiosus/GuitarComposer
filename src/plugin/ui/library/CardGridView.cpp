@@ -2,6 +2,7 @@
 #include "plugin/ui/library/CardGridView.h"
 
 #include "BinaryData.h"
+#include "plugin/Utf8Text.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/ChordDiagram.h"
@@ -58,6 +59,22 @@ std::int32_t diagramHeightFor(const juce::Component& component, const std::int32
     return static_cast<std::int32_t>(std::ceil(height));
 }
 
+std::int32_t soundingNameHeight(const juce::Component& component, const guitar::LibraryCard& card)
+{
+    return card.nameUnderCapo.empty() ? 0 : scaledToFont(component, Metrics::kLibraryCardSoundingNameHeight);
+}
+
+juce::String soundingNameInBrackets(const guitar::LibraryCard& card)
+{
+    return "(" + textOf(card.name) + ")";
+}
+
+juce::String hintNameOf(const guitar::LibraryCard& card)
+{
+    return card.nameUnderCapo.empty() ? textOf(card.name)
+                                      : textOf(card.nameUnderCapo) + " " + soundingNameInBrackets(card);
+}
+
 GridRect starOf(const juce::Component& component, const GridRect& cardBounds)
 {
     return starBounds(cardBounds, scaledToFont(component, Metrics::kSmallButtonSize), kCardInset);
@@ -68,7 +85,7 @@ juce::Rectangle<std::int32_t> cardDiagramArea(const juce::Component& component, 
 {
     const auto star = rectangleOf(starOf(component, cardBounds));
     const auto inside = rectangleOf(cardBounds).reduced(kCardInset, 0);
-    return inside.withTop(star.getBottom() + Metrics::kLibraryCardDiagramGap)
+    return inside.withTop(star.getBottom() + soundingNameHeight(component, card) + Metrics::kLibraryCardDiagramGap)
         .withHeight(diagramHeightFor(component, inside.getWidth(), card));
 }
 
@@ -243,17 +260,36 @@ void CardGridView::paintCard(juce::Graphics& g, const GridItem& item) const
                         {.highlighted = onStar, .pressed = onStar && pressedStar_ == *item.card});
     }
 
-    const auto header = bounds.reduced(kCardInset).withHeight(star.getHeight()).withRight(star.getX());
-    g.setColour(palette.text);
-    g.setFont(boldFont(*this));
-    g.drawFittedText(card.name, header.withTrimmedLeft(Metrics::kLibraryCardNameInset),
-                     juce::Justification::centredLeft, 1, kNarrowestName);
+    paintName(g, card, bounds.reduced(kCardInset).withTrimmedLeft(Metrics::kLibraryCardNameInset), star);
 
     auto style = diagramStyle(palette, fill);
     style.mirrored = mirrored_;
     style.positionVisible = isPositionVisible(card);
     style.rootStrings = card.rootStrings;
     drawChordDiagram(g, *this, cardDiagramArea(*this, item.bounds, card).toFloat(), card.shape, card.fingering, style);
+}
+
+void CardGridView::paintName(juce::Graphics& g, const guitar::LibraryCard& card,
+                             const juce::Rectangle<std::int32_t> area, const juce::Rectangle<std::int32_t> star) const
+{
+    const auto& palette = paletteOf(*this);
+    const auto header = area.withHeight(star.getHeight()).withRight(star.getX());
+    g.setColour(palette.text);
+    g.setFont(boldFont(*this));
+    const bool hasNameUnderCapo = !card.nameUnderCapo.empty();
+    g.drawFittedText(textOf(hasNameUnderCapo ? card.nameUnderCapo : card.name), header,
+                     juce::Justification::centredLeft, 1, kNarrowestName);
+    if (!hasNameUnderCapo)
+    {
+        return;
+    }
+    const auto font = smallFont(*this);
+    const auto lineBottom = header.getBottom() + soundingNameHeight(*this, card);
+    const auto lineHeight = juce::roundToInt(std::ceil(font.getHeight()));
+    g.setColour(palette.secondaryText);
+    g.setFont(font);
+    g.drawFittedText(soundingNameInBrackets(card), area.withTop(lineBottom - lineHeight).withHeight(lineHeight),
+                     juce::Justification::centredLeft, 1, kNarrowestName);
 }
 
 void CardGridView::paintCardBorder(juce::Graphics& g, const std::size_t card, const juce::Rectangle<float> frame,
@@ -327,8 +363,7 @@ void CardGridView::setHintFor(const std::optional<Target>& target)
     }
     else
     {
-        setHint(*this,
-                {.label = card.name.empty() ? clickHint_.label : juce::String(card.name), .text = clickHint_.text});
+        setHint(*this, {.label = card.name.empty() ? clickHint_.label : hintNameOf(card), .text = clickHint_.text});
     }
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
 }
