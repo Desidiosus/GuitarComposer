@@ -14,11 +14,15 @@ support is planned. You can download it from the
 
 - **Chords:** Type chord names or drag them in from the current scale. You can move, resize and copy
   them, and repeat part of a section with a different ending on the last pass.
+- **Recording:** Play a MIDI keyboard or guitar, and see your chords as you play. Drag the ones you like
+  into a section, or use them to find the scale.
 - **Scales:** GuitarComposer finds the scales that fit your chords. Pick one to see its chords, and how
   each chord in your song fits it.
 - **Ideas:** If you're stuck, ask for chords that could come next.
 - **Fretboard:** Select a chord to see where to play it, and Ctrl+click a string to change its notes.
   You can set the tuning and the capo.
+- **Chord shapes:** Edit a chord to try its other shapes one by one or see them all at once, or to swap
+  it for another chord type.
 - **Chord library:** Browse chord shapes and star the ones you can play. Your chords use those shapes
   first.
 - **DAW:** Play your chords in time with the DAW, or drag a section into it as a MIDI clip. You can also

@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.3.0
+
+You can now record what you play and build sections from the chords, and try different shapes for a chord.
+
+### Recording
+
+- Record what you play on a MIDI keyboard or guitar, or what the DAW sends to the track. Open Record from the menu in the Scales panel's header.
+- Chords, strums and arpeggios are listed as chords while you play, and other notes as single notes.
+- While the DAW plays, the recording follows its bar lines.
+- Click a recorded chord to hear it, and drag one or several into a section.
+- Play as guitar chords fills three-note chords out to full guitar shapes. Turn it off to hear and use the notes you played.
+- Select recorded chords and right-click them to detect the scale.
+- The recording is saved with the project. Clear removes it, also while you record, and can't be undone.
+
+### Chord shapes
+
+- Choose Edit chord from a chord's right-click menu to step through up to 24 shapes for it, or see them all at once. The section plays the shape you are trying, and nothing changes until you press Keep.
+- Edit chord also lists other chord types on the same root that fit the scale or have one note outside it. Click one to hear it, or drag it onto a chord to replace it.
+- Point at a chord in the section, the scale bar or Ideas to see its shape on the fretboard.
+
+### Chord library
+
+- The library shows the tuning and capo its shapes use.
+- With a capo, each card has the name of the shape you play first and the chord that sounds in brackets, such as E (F♯).
+
+### MIDI import
+
+- A chord that one hand can play keeps the notes it has in the file. Other chords get a full guitar shape close to where they were played.
+- Notes played one after another in a bar come in as one chord when they make a triad, a sus chord or a 7th chord.
+- Chords that overlap slightly, or start slightly before a bar line, are no longer mixed up with the chords next to them.
+
+### Editing
+
+- Drag a rectangle to select chords in a section or a recording.
+- Change the number of times a repeat plays, and the fret numbers in the guitar settings, with the mouse wheel.
+
+### Fixes
+
+- The top bar, the status bar and the fret range slider follow the font size.
+- Searching the chord library for names with # or b, such as maj7#11, finds them.
+- The playhead stays on the bar lines while you drag a chord during playback.
+- When a chord can't be dropped, the chords around the red line move apart as they do for other drops.
+- The status bar updates when the chord under the mouse changes, for example after an undo.
+
 ## 0.2.0
 
 Sections can now repeat, with a different ending on the last pass, and you can edit several chords at once.
