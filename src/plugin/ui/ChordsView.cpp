@@ -17,7 +17,6 @@
 #include "plugin/ui/ChordsViewLayout.h"
 #include "plugin/ui/Theme.h"
 
-#include <array>
 #include <format>
 #include <optional>
 #include <string_view>
@@ -95,6 +94,16 @@ FretboardChord fretboardChordOf(const progression::Chord& chord, const guitar::P
 std::string_view deleteStepName(const std::size_t slotCount)
 {
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
+}
+
+std::string_view moveStepName(const std::size_t slotCount)
+{
+    return slotCount == 1 ? kMoveChordStep : kMoveChordsStep;
+}
+
+std::string_view copyStepName(const std::size_t slotCount)
+{
+    return slotCount == 1 ? kCopyChordStep : kCopyChordsStep;
 }
 
 std::string_view resizeStepName(const std::size_t resizedSlotCount)
@@ -263,14 +272,10 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         { return commitTypedChord(index, typed, opened); },
         .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return problemWith(index, typed, opened); },
-        .onMove = [this](const std::size_t from, const RowDrop drop)
-        { dropDraggedSlots(kMoveChordStep, std::array{from}, drop, false); },
-        .onCopy = [this](const std::size_t from, const RowDrop drop)
-        { dropDraggedSlots(kCopyChordStep, std::array{from}, drop, true); },
-        .onMoveMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { dropDraggedSlots(kMoveChordsStep, from, drop, false); },
-        .onCopyMultiple = [this](const std::vector<std::size_t>& from, const RowDrop drop)
-        { dropDraggedSlots(kCopyChordsStep, from, drop, true); },
+        .onMove = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
+        { dropDraggedSlots(moveStepName(dragged.size()), dragged, drop, false); },
+        .onCopy = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
+        { dropDraggedSlots(copyStepName(dragged.size()), dragged, drop, true); },
         .onResizeStart =
             [this](const std::size_t resizedSlotCount)
         {

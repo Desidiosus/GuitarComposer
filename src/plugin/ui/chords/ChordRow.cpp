@@ -1001,23 +1001,11 @@ void ChordRow::finishDrag(const Drag& finished)
 
 void ChordRow::finishMove(const Drag& finished)
 {
-    if (!finished.drop)
+    if (finished.drop)
     {
-        return;
+        const auto& moveOrCopy = finished.copying ? callbacks_.onCopy : callbacks_.onMove;
+        moveOrCopy(finished.dragged, *finished.drop);
     }
-    if (finished.isMultiple())
-    {
-        finishMultipleMove(finished);
-        return;
-    }
-    const auto& moveOrCopy = finished.copying ? callbacks_.onCopy : callbacks_.onMove;
-    moveOrCopy(finished.slot, *finished.drop);
-}
-
-void ChordRow::finishMultipleMove(const Drag& finished)
-{
-    const auto& moveOrCopy = finished.copying ? callbacks_.onCopyMultiple : callbacks_.onMoveMultiple;
-    moveOrCopy(finished.dragged, *finished.drop);
 }
 
 void ChordRow::clampSelectionToSlots()

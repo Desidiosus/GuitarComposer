@@ -75,10 +75,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::vector<std::size_t> slots, LengthChange change)> onLengthsChange;
         ChordField::ProblemCheck onCommit;
         ChordField::ProblemCheck checked;
-        std::function<void(std::size_t from, RowDrop drop)> onMove;
-        std::function<void(std::size_t from, RowDrop drop)> onCopy;
-        std::function<void(std::vector<std::size_t> from, RowDrop drop)> onMoveMultiple;
-        std::function<void(std::vector<std::size_t> from, RowDrop drop)> onCopyMultiple;
+        std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
+        std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onCopy;
         std::function<void(std::size_t resizedSlotCount)> onResizeStart;
         std::function<void(std::vector<std::size_t> resizedSlots, std::size_t pressedSlot, double endBeats,
                            double gridStepBeats)>
@@ -327,7 +325,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void startMove(const juce::MouseEvent& event);
     void finishDrag(const Drag& finished);
     void finishMove(const Drag& finished);
-    void finishMultipleMove(const Drag& finished);
     void dragResize(float x);
     void dragMove(const juce::MouseEvent& event);
     [[nodiscard]] std::optional<RowDrop> dropAt(float x, bool copying) const;
