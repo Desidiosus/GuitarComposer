@@ -56,7 +56,6 @@ MainEditor::~MainEditor()
     rememberSize(sizeTracker_.pending());
     processor_.removeChangeListener(this);
     processor_.userSettings().removeListener(*this);
-    processor_.endSessionTransaction();
     setLookAndFeel(nullptr);
 }
 

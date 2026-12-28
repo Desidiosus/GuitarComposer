@@ -36,21 +36,22 @@ TEST_CASE("a word outside the list is not added", "[moods]")
     CHECK(isMoodWord("mysterious"));
 }
 
-TEST_CASE("a mood session of three picks is one undo step", "[moods]")
+TEST_CASE("three moods picked in one go are one undo step", "[moods]")
 {
     constexpr std::string_view kChangeMood = "Change mood";
     History history;
-    const auto pick = [&history, kChangeMood](const std::string_view word)
+    history.startPendingEdit(kChangeMood, PendingEditKind::KeptAtEnd);
+    const auto pick = [&history](const std::string_view word)
     {
-        history.edit(kChangeMood, [word](Session& session)
-                     { session.sections.front().moods = toggledMoods(session.sections.front().moods, word); });
+        history.changePendingEdit(
+            PendingEditKind::KeptAtEnd, [word](Session& session)
+            { session.sections.front().moods = toggledMoods(session.sections.front().moods, word); });
     };
 
-    history.beginTransaction(kChangeMood);
     pick("calm");
     pick("hopeful");
     pick("warm");
-    history.endTransaction();
+    history.endPendingEdit(PendingEditKind::KeptAtEnd);
 
     CHECK(history.session().sections.front().moods == Moods{"calm", "hopeful", "warm"});
     CHECK(history.stepNames().undo == std::string(kChangeMood));

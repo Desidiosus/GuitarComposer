@@ -30,6 +30,12 @@ struct StepChange
     std::optional<ChangedSection> section;
 };
 
+enum class PendingEditKind
+{
+    KeptAtEnd,
+    CancelledAtEnd
+};
+
 class History
 {
   public:
@@ -38,18 +44,18 @@ class History
     [[nodiscard]] const Session& session() const;
     /// Each edit makes a new session, so an unchanged pointer means an unchanged session.
     [[nodiscard]] std::shared_ptr<const Session> shared() const;
-    /// Runs \p change twice during a pending edit, so both runs must do the same.
+    /// Runs \p change twice while a PendingEditKind::CancelledAtEnd edit is pending, so both runs must do the same.
     bool edit(std::string_view stepName, const std::function<void(Session&)>& change);
-    void beginTransaction(std::string_view stepName);
-    bool endTransaction();
-    [[nodiscard]] bool inTransaction() const;
-    /// An edit made while it is pending becomes an undo step without it. Undo and redo only cancel it.
-    bool applyPendingEdit(std::string_view stepName, const std::function<void(Session&)>& change);
-    bool keepPendingEdit();
-    bool cancelPendingEdit();
-    [[nodiscard]] bool hasPendingEdit() const { return beforePendingEdit_.has_value(); }
-    [[nodiscard]] const Session& sessionWithoutPendingEdit() const;
-    /// Leaves out a transaction or pending edit until it ends.
+    /// One edit of each kind can be pending at a time. A new one ends the old one.
+    void startPendingEdit(std::string_view stepName, PendingEditKind kind);
+    /// Can run \p change twice, so both runs must do the same.
+    bool changePendingEdit(PendingEditKind kind, const std::function<void(Session&)>& change);
+    bool endPendingEdit(PendingEditKind kind);
+    bool keepEditInsteadOfCancelling();
+    [[nodiscard]] bool hasPendingEdit(PendingEditKind kind) const;
+    /// Leaves out only a PendingEditKind::CancelledAtEnd edit.
+    [[nodiscard]] const Session& sessionToSave() const;
+    /// Leaves out every pending edit.
     [[nodiscard]] std::shared_ptr<const Session> committedSession() const;
     std::optional<StepChange> undo();
     std::optional<StepChange> redo();
@@ -64,10 +70,6 @@ class History
     };
 
     static bool changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change);
-    bool changeSessionWithStep(std::shared_ptr<const Session>& session, std::string_view stepName,
-                               const std::function<void(Session&)>& change);
-    void endPendingEditIfUnchanged();
-    [[nodiscard]] const std::shared_ptr<const Session>& sharedWithoutPendingEdit() const;
     bool pushIfChanged(Step before);
     void push(Step step);
     std::optional<StepChange> moveStep(std::deque<Step>& from, std::deque<Step>& to);
@@ -75,9 +77,8 @@ class History
     std::shared_ptr<const Session> session_;
     std::deque<Step> undo_;
     std::deque<Step> redo_;
-    std::optional<Step> transaction_;
-    std::optional<Step> beforePendingEdit_;
-    bool transactionCancelled_ = false;
+    std::optional<Step> stepBeforeEditToKeep_;
+    std::optional<Step> stepWithEditToCancel_;
 };
 
 } // namespace guitarcomposer::session

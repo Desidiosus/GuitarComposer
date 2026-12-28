@@ -92,15 +92,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setInternalTempo(double bpm);
     void setInternalSignature(const theory::TimeSignature& signature);
     std::shared_ptr<const session::Session> session() const;
-    /// Returns the result of \p change, or a default value when a project load cancelled the transaction first.
     template <typename Change> auto editSession(std::string_view stepName, Change&& change);
-    void beginSessionTransaction(std::string_view stepName);
-    void endSessionTransaction();
-    /// Saved with the project only once it is kept.
-    void applyPendingSessionEdit(std::string_view stepName, const std::function<void(session::Session&)>& change);
-    void keepPendingSessionEdit();
-    void cancelPendingSessionEdit();
-    bool hasPendingSessionEdit() const;
     void undo();
     void redo();
     session::StepNames stepNames() const;
@@ -122,6 +114,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
+    friend class PendingSectionEdit;
+
     [[nodiscard]] PluginState currentState() const;
     void applyState(PluginState state);
     void setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);

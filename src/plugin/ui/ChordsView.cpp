@@ -120,11 +120,6 @@ std::string_view dropStepName(const RowDrop drop, const std::size_t chordCount)
     return drop.kind == DropKind::Replace ? kPickChordStep : kAddChordStep;
 }
 
-std::string_view repeatStepFor(const session::Section& section)
-{
-    return section.repeat ? kRemoveRepeatStep : kRepeatStep;
-}
-
 std::string_view lengthChangeStepName(const LengthChange change)
 {
     return change == LengthChange::Halve ? kHalveChordLengthsStep : kDoubleChordLengthsStep;
@@ -192,6 +187,22 @@ template <typename Change> auto ChordsView::editSection(const std::string_view s
     return invokeThen([&] { return editSectionWithoutRefresh(stepName, change); }, [this] { refresh(); });
 }
 
+void ChordsView::startPendingEdit(const std::string_view stepName)
+{
+    pendingEdit_.emplace(processor_, stepName, session::PendingEditKind::KeptAtEnd);
+}
+
+void ChordsView::changeSectionInPendingEdit(const std::function<void(session::Section&)>& change)
+{
+    // On a touch screen, a popup can open during a resize. Whichever ends first ends the edit.
+    if (!pendingEdit_)
+    {
+        return;
+    }
+    pendingEdit_->change(change);
+    refresh();
+}
+
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
     : processor_(processor),
       fretboard_(embeddedTunings(),
@@ -226,7 +237,6 @@ ChordsView::~ChordsView()
 {
     processor_.removeChangeListener(this);
     processor_.stopRecording();
-    processor_.cancelPendingSessionEdit();
 }
 
 ChordRow::Callbacks ChordsView::chordRowCallbacks()
@@ -279,9 +289,9 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onResizeStart =
             [this](const std::size_t resizedSlotCount)
         {
-            processor_.beginSessionTransaction(resizeStepName(resizedSlotCount));
+            startPendingEdit(resizeStepName(resizedSlotCount));
             refresh();
-            resizedFrom_ = currentSectionIn(*state_->session);
+            sectionBeforeResize_ = currentSectionIn(*state_->session);
         },
         .onResize =
             [this](const std::vector<std::size_t>& resizedSlots, const std::size_t pressedSlot, const double endBeats,
@@ -301,8 +311,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onResizeEnd =
             [this]
         {
-            processor_.endSessionTransaction();
-            resizedFrom_.reset();
+            pendingEdit_.reset();
+            sectionBeforeResize_.reset();
         },
         .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
         .onSelectionChange =
@@ -321,14 +331,22 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onChordsDrop = [this](const RowDrop drop, const std::span<const DraggedChord> chords)
         { return dropDraggedChords(drop, chords); },
         .onFileDrop = [this](const juce::File& file, const RowDrop drop) { importer_.importIntoRow(file, drop); },
-        .repeatCount = {.onOpen = [this] { processor_.beginSessionTransaction(kChangeRepeatCountStep); },
+        .repeatCount = {.onOpen =
+                            [this]
+                        {
+                            // Adding a repeat opens this popup too, and its count is part of the same step.
+                            if (!pendingEdit_)
+                            {
+                                startPendingEdit(kChangeRepeatCountStep);
+                            }
+                        },
                         .onPassCountChange =
                             [this](const std::int32_t passCount)
                         {
-                            editSection(kChangeRepeatCountStep, [passCount](session::Section& section)
-                                        { progression::setPassCount(section, passCount); });
+                            changeSectionInPendingEdit([passCount](session::Section& section)
+                                                       { progression::setPassCount(section, passCount); });
                         },
-                        .onClose = [this] { processor_.endSessionTransaction(); }},
+                        .onClose = [this] { pendingEdit_.reset(); }},
         .onSignMove = [this](const SignPosition target)
         { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); },
         .onEditChordRequest = [this](const std::size_t slot) { openChordEditor(slot); }};
@@ -511,26 +529,28 @@ void ChordsView::showPlayback()
 
 void ChordsView::resizeDragged(const std::function<void(session::Section&)>& resize)
 {
-    if (!resizedFrom_)
+    if (!sectionBeforeResize_)
     {
         return;
     }
-    editSection(kResizeChordStep,
-                [&](session::Section& section) { resizeFromDragStart(section, *resizedFrom_, resize); });
+    changeSectionInPendingEdit([&](session::Section& section)
+                               { resizeFromDragStart(section, *sectionBeforeResize_, resize); });
 }
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 {
-    const bool adding = !currentSectionIn(*state_->session).repeat;
-    if (adding)
+    const auto toggleRepeat = [&](session::Section& section)
+    { progression::toggleRepeat(section, state_->songMeter, selected); };
+    if (currentSectionIn(*state_->session).repeat)
     {
-        processor_.beginSessionTransaction(kRepeatStep);
+        editSection(kRemoveRepeatStep, toggleRepeat);
+        return;
     }
-    editSection(repeatStepFor(currentSectionIn(*state_->session)),
-                [&](session::Section& section) { progression::toggleRepeat(section, state_->songMeter, selected); });
-    if (adding && !editor_.openRepeatCount())
+    startPendingEdit(kRepeatStep);
+    changeSectionInPendingEdit(toggleRepeat);
+    if (!editor_.openRepeatCount())
     {
-        processor_.endSessionTransaction();
+        pendingEdit_.reset();
     }
 }
 
@@ -538,15 +558,14 @@ RoleAndMoodCallbacks ChordsView::labelCallbacks()
 {
     return {.onRoleChange = [this](const std::optional<session::SectionRole> role)
             { editSection(kChangeRoleStep, [role](session::Section& section) { section.role = role; }); },
-            .mood = {.onToggle =
+            .mood = {.onOpen = [this] { startPendingEdit(kChangeMoodStep); },
+                     .onToggle =
                          [this](const std::string& word)
                      {
-                         // Starts with the first toggle, because opening the popup changes nothing.
-                         processor_.beginSessionTransaction(kChangeMoodStep);
-                         editSection(kChangeMoodStep, [&word](session::Section& section)
-                                     { section.moods = session::toggledMoods(section.moods, word); });
+                         changeSectionInPendingEdit([&word](session::Section& section)
+                                                    { section.moods = session::toggledMoods(section.moods, word); });
                      },
-                     .onClose = [this] { processor_.endSessionTransaction(); }}};
+                     .onClose = [this] { pendingEdit_.reset(); }}};
 }
 
 const session::Section& ChordsView::currentSectionIn(const session::Session& session) const
@@ -570,7 +589,7 @@ void ChordsView::addAndOpen(const std::string_view stepName,
                             const std::function<std::optional<std::size_t>(session::Session&)>& add)
 {
     editor_.finishTyping();
-    // An edit runs twice while another is pending, which would give the new section two ids.
+    // An edit runs twice while a shape is tried, which would give the new section two ids.
     chordEditor_.close();
     const auto added =
         processor_.editSession(stepName,
@@ -857,9 +876,9 @@ void ChordsView::editNotesAt(const FretClick& click)
         chord =
             progression::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard, embeddedCatalogue());
     };
-    if (processor_.hasPendingSessionEdit())
+    if (chordEditor_.hasPendingEdit())
     {
-        chordEditor_.applyPendingEdit(editNotes);
+        chordEditor_.changeChordInPendingEdit(editNotes);
     }
     else
     {

@@ -4,6 +4,7 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/progression/Chord.h"
 #include "engine/progression/ChordSlot.h"
+#include "plugin/PendingSectionEdit.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/EditChordPanel.h"
@@ -37,7 +38,8 @@ class ChordEditor
     /// Closes the editor when \p slot has no chord.
     void setState(const ChordsViewState& state, std::optional<std::size_t> slotIndex,
                   const progression::ChordSlot* slot);
-    void applyPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change);
+    [[nodiscard]] bool hasPendingEdit() const;
+    void changeChordInPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change);
     void cancelPendingEdit();
 
   private:
@@ -53,6 +55,7 @@ class ChordEditor
     std::size_t slotIndex_ = 0;
     std::optional<progression::Chord> originalChord_;
     guitar::Profile fretboardProfile_;
+    std::optional<PendingSectionEdit> pendingEdit_;
 };
 
 } // namespace guitarcomposer::plugin

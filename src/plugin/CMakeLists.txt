@@ -109,6 +109,7 @@ target_sources(GuitarComposer PRIVATE
     chords/RecordedChords.cpp
     chords/ShapeList.cpp
     EmbeddedData.cpp
+    PendingSectionEdit.cpp
     PluginProcessor.cpp
     ui/LookAndFeel.cpp
     ui/Palette.cpp

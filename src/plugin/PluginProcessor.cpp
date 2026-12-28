@@ -164,7 +164,7 @@ void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 
 void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
 {
-    cancelPendingSessionEdit();
+    changeProject([](Project& project) { return project.endPendingEdit(session::PendingEditKind::CancelledAtEnd); });
     changeSavedState(
         [&]
         {
@@ -223,7 +223,7 @@ void GuitarComposerProcessor::changeProject(const std::function<bool(Project&)>&
         const auto committedAfter = project_.committedSession();
         committedChanged = committedAfter != committedBefore && *committedAfter != *committedBefore;
     }
-    // Drags and pending edits can change the session many times, so the host only hears about the result.
+    // Pending edits can change the session many times, so the host only hears about the result.
     if (committedChanged)
     {
         markProjectChanged();
@@ -239,39 +239,6 @@ void GuitarComposerProcessor::editSessionWith(const std::string_view stepName,
                                               const std::function<void(session::Session&)>& change)
 {
     changeProject([stepName, &change](Project& project) { return project.edit(stepName, change); });
-}
-
-void GuitarComposerProcessor::beginSessionTransaction(const std::string_view stepName)
-{
-    const juce::ScopedLock lock(stateLock_);
-    project_.beginTransaction(stepName);
-}
-
-void GuitarComposerProcessor::endSessionTransaction()
-{
-    changeProject([](Project& project) { return project.endTransaction(); });
-}
-
-void GuitarComposerProcessor::applyPendingSessionEdit(const std::string_view stepName,
-                                                      const std::function<void(session::Session&)>& change)
-{
-    changeProject([stepName, &change](Project& project) { return project.applyPendingEdit(stepName, change); });
-}
-
-void GuitarComposerProcessor::keepPendingSessionEdit()
-{
-    changeProject([](Project& project) { return project.keepPendingEdit(); });
-}
-
-void GuitarComposerProcessor::cancelPendingSessionEdit()
-{
-    changeProject([](Project& project) { return project.cancelPendingEdit(); });
-}
-
-bool GuitarComposerProcessor::hasPendingSessionEdit() const
-{
-    const juce::ScopedLock lock(stateLock_);
-    return project_.hasPendingEdit();
 }
 
 void GuitarComposerProcessor::undo()
@@ -444,7 +411,7 @@ PluginState GuitarComposerProcessor::currentState() const
     const juce::ScopedLock lock(stateLock_);
     PluginState state;
     state.instrument = instrument_;
-    state.session = project_.sessionWithoutPendingEdit();
+    state.session = project_.sessionToSave();
     state.recording = recordingWithCurrentTake();
     state.currentSectionId = project_.currentSectionId();
     state.scaleChordType = scaleChordType_;

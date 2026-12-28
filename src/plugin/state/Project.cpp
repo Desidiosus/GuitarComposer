@@ -56,7 +56,7 @@ bool Project::open(const session::SectionId id)
     {
         return false;
     }
-    history_.cancelPendingEdit();
+    history_.endPendingEdit(session::PendingEditKind::CancelledAtEnd);
     current_ = id;
     return true;
 }
@@ -73,6 +73,13 @@ bool Project::edit(const std::string_view stepName, const std::function<void(ses
         current_ = leftOfRemoved(history_.session(), currentIndex);
     }
     return true;
+}
+
+bool Project::changePendingEdit(const session::PendingEditKind kind,
+                                const std::function<void(session::Section&)>& change)
+{
+    return history_.changePendingEdit(kind, [this, &change](session::Session& session)
+                                      { change(session.sections[*session::indexOf(session, current_)]); });
 }
 
 bool Project::undo()

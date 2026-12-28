@@ -12,6 +12,8 @@ namespace
 {
 
 using guitarcomposer::session::newSectionId;
+using guitarcomposer::session::PendingEditKind;
+using guitarcomposer::session::Section;
 using guitarcomposer::session::SectionId;
 using guitarcomposer::session::Session;
 using testdata::key;
@@ -159,14 +161,28 @@ TEST_CASE("opening an unknown section keeps the current one", "[project-session]
     CHECK(project.currentSectionId() == open);
 }
 
-TEST_CASE("opening another section cancels the pending edit", "[project-session]")
+TEST_CASE("opening another section cancels a tried shape", "[project-session]")
 {
     auto project = projectWithSections(2);
     const auto before = project.session();
-    project.applyPendingEdit(kStep, [](Session& session) { session.sections[0].name = "Pending"; });
+    project.startPendingEdit(kStep, PendingEditKind::CancelledAtEnd);
+    project.changePendingEdit(PendingEditKind::CancelledAtEnd, [](Section& section) { section.name = "Pending"; });
 
     REQUIRE(project.open(idAt(project, 1)));
 
-    CHECK_FALSE(project.hasPendingEdit());
+    CHECK_FALSE(project.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(project.session() == before);
+}
+
+TEST_CASE("a pending edit changes only the current section", "[project-session]")
+{
+    auto project = projectWithSections(2);
+    const auto firstSection = project.session().sections[0];
+    project.open(idAt(project, 1));
+
+    project.startPendingEdit(kStep, PendingEditKind::KeptAtEnd);
+    project.changePendingEdit(PendingEditKind::KeptAtEnd, [](Section& section) { section.name = "Pending"; });
+
+    CHECK(project.session().sections[0] == firstSection);
+    CHECK(project.session().sections[1].name == "Pending");
 }

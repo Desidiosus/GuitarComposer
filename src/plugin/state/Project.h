@@ -22,23 +22,23 @@ class Project
     [[nodiscard]] std::shared_ptr<const session::Session> shared() const { return history_.shared(); }
     [[nodiscard]] session::SectionId currentSectionId() const { return current_; }
     [[nodiscard]] const session::Section& currentSection() const;
-    /// Returns whether the current section changed. Leaving a section cancels a pending edit.
+    /// Returns whether the current section changed. Leaving a section ends a pending
+    /// session::PendingEditKind::CancelledAtEnd edit.
     bool open(session::SectionId id);
 
     bool edit(std::string_view stepName, const std::function<void(session::Session&)>& change);
-    void beginTransaction(const std::string_view stepName) { history_.beginTransaction(stepName); }
-    bool endTransaction() { return history_.endTransaction(); }
-    bool applyPendingEdit(const std::string_view stepName, const std::function<void(session::Session&)>& change)
+    void startPendingEdit(const std::string_view stepName, const session::PendingEditKind kind)
     {
-        return history_.applyPendingEdit(stepName, change);
+        history_.startPendingEdit(stepName, kind);
     }
-    bool keepPendingEdit() { return history_.keepPendingEdit(); }
-    bool cancelPendingEdit() { return history_.cancelPendingEdit(); }
-    [[nodiscard]] bool hasPendingEdit() const { return history_.hasPendingEdit(); }
-    [[nodiscard]] const session::Session& sessionWithoutPendingEdit() const
+    bool changePendingEdit(session::PendingEditKind kind, const std::function<void(session::Section&)>& change);
+    bool endPendingEdit(const session::PendingEditKind kind) { return history_.endPendingEdit(kind); }
+    bool keepEditInsteadOfCancelling() { return history_.keepEditInsteadOfCancelling(); }
+    [[nodiscard]] bool hasPendingEdit(const session::PendingEditKind kind) const
     {
-        return history_.sessionWithoutPendingEdit();
+        return history_.hasPendingEdit(kind);
     }
+    [[nodiscard]] const session::Session& sessionToSave() const { return history_.sessionToSave(); }
     [[nodiscard]] std::shared_ptr<const session::Session> committedSession() const
     {
         return history_.committedSession();

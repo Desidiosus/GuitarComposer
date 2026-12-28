@@ -4,6 +4,7 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
+#include "plugin/PendingSectionEdit.h"
 #include "plugin/PluginProcessor.h"
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordText.h"
@@ -90,6 +91,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
     template <typename Change> auto editSectionWithoutRefresh(std::string_view stepName, Change&& change) const;
     template <typename Change> auto editSection(std::string_view stepName, Change&& change);
+    void startPendingEdit(std::string_view stepName);
+    void changeSectionInPendingEdit(const std::function<void(session::Section&)>& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void addSection();
     void renameSection(session::SectionId id, const std::string& name);
@@ -126,6 +129,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void showProblem(const juce::String& message);
 
     GuitarComposerProcessor& processor_;
+    // Outlives the components below, because closing their popups ends it.
+    std::optional<PendingSectionEdit> pendingEdit_;
     FretboardView fretboard_;
     ChordIdeas chordIdeas_;
     SectionEditor editor_;
@@ -154,7 +159,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     // View state, outside undo and not saved.
     std::vector<session::SectionId> selectedSections_;
     std::optional<ScrollTarget> lastScrollTarget_;
-    std::optional<session::Section> resizedFrom_;
+    std::optional<session::Section> sectionBeforeResize_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;
 };

@@ -35,7 +35,7 @@ EditChordPanel::Callbacks ChordEditor::panelCallbacks()
             .onKeep =
                 [this]
             {
-                processor_.keepPendingSessionEdit();
+                pendingEdit_->keep();
                 callbacks_.onEdit();
             },
             .onCancel = [this] { cancelPendingEdit(); },
@@ -56,7 +56,7 @@ void ChordEditor::close()
     {
         return;
     }
-    processor_.cancelPendingSessionEdit();
+    pendingEdit_.reset();
     panel_.setVisible(false);
     panel_.clearChord();
     callbacks_.onOpenChange(false);
@@ -111,7 +111,7 @@ std::optional<EditedChord> ChordEditor::editedChord(const ChordsViewState& state
                                    .library = &embeddedData().shapes,
                                    .profile = listProfile,
                                    .options = display},
-                       .hasPendingEdit = processor_.hasPendingSessionEdit(),
+                       .hasPendingEdit = hasPendingEdit(),
                        .mirrored = state.leftHanded,
                        .scale = state.scale};
 }
@@ -119,7 +119,7 @@ std::optional<EditedChord> ChordEditor::editedChord(const ChordsViewState& state
 void ChordEditor::applyPendingShape(const progression::Chord& chord)
 {
     callbacks_.onEditStart();
-    applyPendingEdit(
+    changeChordInPendingEdit(
         [&chord](std::optional<progression::Chord>& current)
         {
             if (current)
@@ -130,32 +130,39 @@ void ChordEditor::applyPendingShape(const progression::Chord& chord)
     callbacks_.onAudition(slotIndex_);
 }
 
-void ChordEditor::applyPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change)
+bool ChordEditor::hasPendingEdit() const
 {
-    const auto id = processor_.currentSectionId();
-    processor_.applyPendingSessionEdit(kChangeShapeStep,
-                                       [&](session::Session& session)
-                                       {
-                                           const auto section = session::indexOf(session, id);
-                                           if (!section || slotIndex_ >= session.sections[*section].slots.size())
-                                           {
-                                               return;
-                                           }
-                                           auto& chord = session.sections[*section].slots[slotIndex_].chord;
-                                           change(chord);
-                                           if (chord && originalChord_)
-                                           {
-                                               chord = originalIfSameShape(*chord, *originalChord_, fretboardProfile_);
-                                           }
-                                       });
+    return pendingEdit_ && pendingEdit_->isPending();
+}
+
+void ChordEditor::changeChordInPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change)
+{
+    if (!hasPendingEdit())
+    {
+        pendingEdit_.emplace(processor_, kChangeShapeStep, session::PendingEditKind::CancelledAtEnd);
+    }
+    pendingEdit_->change(
+        [&](session::Section& section)
+        {
+            if (slotIndex_ >= section.slots.size())
+            {
+                return;
+            }
+            auto& chord = section.slots[slotIndex_].chord;
+            change(chord);
+            if (chord && originalChord_)
+            {
+                chord = originalIfSameShape(*chord, *originalChord_, fretboardProfile_);
+            }
+        });
     callbacks_.onEdit();
 }
 
 void ChordEditor::cancelPendingEdit()
 {
-    if (processor_.hasPendingSessionEdit())
+    if (hasPendingEdit())
     {
-        processor_.cancelPendingSessionEdit();
+        pendingEdit_.reset();
         callbacks_.onEdit();
     }
 }
