@@ -38,6 +38,9 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+      - name: Collect the licence texts
+        run: packaging/collect-licences.sh build "$RUNNER_TEMP/licences"
+
       - name: Lint
         run: run-clang-tidy-19 -p build -quiet -extra-arg=-w $(git ls-files 'src/*.cpp' 'tests/*.cpp')
 
@@ -91,7 +94,7 @@ jobs:
           artefacts=build/src/plugin/GuitarComposer_artefacts/Release
           name="GuitarComposer-${GITHUB_REF_NAME#v}-linux-x86_64"
           package="dist/$name"
-          mkdir -p "$package/licences"
+          mkdir -p "$package"
 
           cp -r "$artefacts/CLAP/GuitarComposer.clap" "$artefacts/VST3/GuitarComposer.vst3" \
             "$artefacts/LV2/GuitarComposer.lv2" "$artefacts/Standalone/GuitarComposer" "$package/"
@@ -99,8 +102,7 @@ jobs:
             "$package"/GuitarComposer.vst3/Contents/x86_64-linux/*.so "$package"/GuitarComposer.lv2/*.so
 
           cp LICENSE packaging/linux/README.md packaging/linux/install.sh "$package/"
-          cp data/fonts/OFL.txt "$package/licences/M-PLUS-1p-OFL.txt"
-          cp data/icons/LICENSE "$package/licences/Material-Symbols-LICENSE.txt"
+          packaging/collect-licences.sh build "$package/licences"
 
           tar -C dist -czf "dist/$name.tar.gz" "$name"
           echo "archive=dist/$name.tar.gz" >> "$GITHUB_OUTPUT"

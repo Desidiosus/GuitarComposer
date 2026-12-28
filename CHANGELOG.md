@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The download includes the licence texts of all third-party code, fonts and icons.
+
 ## [0.3.0] - 2026-12-28
 
 You can now record what you play and build sections from the chords, and try different shapes for a chord.
