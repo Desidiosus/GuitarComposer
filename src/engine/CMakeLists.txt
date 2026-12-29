@@ -23,6 +23,8 @@ add_library(guitarcomposer_engine STATIC
         theory/scales/ScaleFinder.cpp
         theory/time/Meter.cpp
         analysis/ChordGrouping.cpp
+        analysis/MelodyFilter.cpp
+        analysis/SoundingNotes.cpp
         progression/Repeat.cpp
         session/Section.cpp
         progression/ChordSlot.cpp

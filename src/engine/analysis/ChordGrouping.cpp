@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/analysis/ChordGrouping.h"
 
+#include "engine/analysis/MelodyFilter.h"
+#include "engine/analysis/SoundingNotes.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/chords/TriadsAndSevenths.h"
 #include "engine/theory/pitch/Interval.h"
@@ -9,7 +11,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -26,25 +27,6 @@ namespace guitarcomposer::analysis
 namespace
 {
 
-struct SoundingNote
-{
-    double start = 0.0;
-    std::int32_t note = 0;
-    double end = 0.0;
-
-    [[nodiscard]] double length() const { return end - start; }
-
-    auto operator<=>(const SoundingNote&) const = default;
-};
-
-constexpr double kTimeGridPerBeat = 1e6;
-
-// Slightly over half, so notes that each overlap half of the next stay single notes.
-constexpr double kMinRingingOverlapFraction = 0.51;
-
-// Shorter than a 32nd note triplet, the fastest notes likely to be played one by one.
-constexpr double kMaxStrumGapBeats = 0.08;
-
 // A keyboard key must be released before it can be struck again.
 constexpr double kMaxGapBeforeSameNoteBeats = kMaxStrumGapBeats;
 
@@ -52,37 +34,19 @@ constexpr double kMaxGapBeforeSameNoteBeats = kMaxStrumGapBeats;
 // Shorter than a 32nd note, so the last 32nd note of a bar stays in its bar.
 constexpr double kMaxEarlyStartBeats = 0.12;
 
-constexpr std::int32_t kTriadPitchClassCount = 3;
-
 // Shorter than the difference between an eighth note and an eighth note triplet.
 constexpr double kMaxRhythmDifferenceBeats = 0.12;
 
 constexpr std::int32_t kUnitsPerCompoundBeat = 3;
 constexpr std::int32_t kMinCompoundDenominator = 8;
 
-// Two notes struck together are often part of a fingerpicked arpeggio.
-constexpr std::size_t kMinStrummedNoteCount = 3;
-
 // A bass line often has three notes that would make a sus chord, such as C, G and D.
 constexpr std::size_t kMinSusChordNoteCount = 4;
-
-// A player can release a chord after the next one starts.
-constexpr double kMaxLateReleaseBeats = 0.2;
-
-// A player can release some notes of a chord early.
-constexpr std::size_t kMinSoundingChordNoteCount = 2;
-
-constexpr double kMaxMelodyNoteLengthRatio = 2.0 / 3.0;
 
 constexpr std::int32_t kMaxStepSemitones = 2;
 
 // Fewer chord notes would turn melodies and scale runs into chords.
 constexpr std::size_t kMinChordOnsetsPerPassingTone = 3;
-
-double snapped(const double time)
-{
-    return std::round(time * kTimeGridPerBeat) / kTimeGridPerBeat;
-}
 
 bool isSounding(const NoteEvent& event)
 {
@@ -102,21 +66,6 @@ std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
                  std::ranges::to<std::vector>();
     std::ranges::sort(notes);
     return notes;
-}
-
-bool startTogether(const SoundingNote& first, const SoundingNote& second)
-{
-    return second.start - first.start <= kMaxStrumGapBeats;
-}
-
-bool startAtSameTime(const SoundingNote& first, const SoundingNote& second)
-{
-    return first.start == second.start;
-}
-
-theory::PitchClassSet pitchClassesOf(const std::span<const SoundingNote> notes)
-{
-    return theory::PitchClassSet::of(notes | std::views::transform(&SoundingNote::note));
 }
 
 std::vector<theory::PitchClassSet> triadAndSeventhPitchClasses()
@@ -162,23 +111,6 @@ bool isMajorOrMinorTriad(const theory::PitchClassSet pitchClasses)
     return isTriad(pitchClasses) && !(pitchClasses & fifthsAbove).empty();
 }
 
-// Two tracks can play the same notes.
-std::set<std::int32_t> noteNumbersOf(const std::span<const SoundingNote> notes)
-{
-    return notes | std::views::transform(&SoundingNote::note) | std::ranges::to<std::set>();
-}
-
-bool allSoundAt(const std::span<const SoundingNote> notes, const double time)
-{
-    return std::ranges::all_of(notes, [time](const SoundingNote& note) { return note.end > time; });
-}
-
-bool ringTogether(const SoundingNote& first, const SoundingNote& second)
-{
-    const double overlap = std::min(first.end, second.end) - std::max(first.start, second.start);
-    return overlap > kMinRingingOverlapFraction * std::min(first.length(), second.length());
-}
-
 bool ringsWithAny(const SoundingNote& note, const std::span<const SoundingNote> others)
 {
     return std::ranges::any_of(others, [&note](const SoundingNote& other) { return ringTogether(note, other); });
@@ -190,16 +122,6 @@ bool isStruckAgainWithinMaxGap(const SoundingNote& note, const std::span<const S
     { return snapped(later.start - note.end) <= kMaxGapBeforeSameNoteBeats; };
     return std::ranges::contains(laterNotes | std::views::take_while(startsWithinMaxGap), note.note,
                                  &SoundingNote::note);
-}
-
-bool isStrum(const std::span<const SoundingNote> struckNotes)
-{
-    return noteNumbersOf(struckNotes).size() >= kMinStrummedNoteCount;
-}
-
-bool isSingleNote(const std::span<const SoundingNote> struckNotes)
-{
-    return noteNumbersOf(struckNotes).size() == 1;
 }
 
 struct Onset
@@ -214,104 +136,6 @@ struct Onset
     bool startsNewTriad = false;
     std::size_t riffOnsetCount = 0;
 };
-
-std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const SoundingNote> notes)
-{
-    std::vector<std::span<const SoundingNote>> onsets;
-    for (const auto struckNotes : notes | std::views::chunk_by(&startTogether))
-    {
-        if (allSoundAt(struckNotes, struckNotes.back().start))
-        {
-            onsets.emplace_back(struckNotes);
-        }
-        else
-        {
-            std::ranges::copy(struckNotes | std::views::chunk_by(&startAtSameTime), std::back_inserter(onsets));
-        }
-    }
-    return onsets;
-}
-
-std::vector<SoundingNote> notesBelow(const std::span<const SoundingNote> notes, const std::int32_t noteNumber)
-{
-    return notes | std::views::filter([noteNumber](const SoundingNote& note) { return note.note < noteNumber; }) |
-           std::ranges::to<std::vector>();
-}
-
-bool isStillSounding(const SoundingNote& chordNote, const SoundingNote& laterNote)
-{
-    return snapped(chordNote.end - laterNote.start) > kMaxLateReleaseBeats || ringTogether(chordNote, laterNote);
-}
-
-std::vector<SoundingNote> stillSoundingChord(const std::vector<SoundingNote>& chordNotes, const SoundingNote& laterNote)
-{
-    const auto soundingChordNotes = chordNotes |
-                                    std::views::filter([&laterNote](const SoundingNote& chordNote)
-                                                       { return isStillSounding(chordNote, laterNote); }) |
-                                    std::ranges::to<std::vector>();
-    if (noteNumbersOf(soundingChordNotes).size() < kMinSoundingChordNoteCount)
-    {
-        return {};
-    }
-    return isStrum(soundingChordNotes) ? soundingChordNotes : chordNotes;
-}
-
-std::pair<std::int32_t, double> noteNumberAndLength(const SoundingNote& note)
-{
-    return {note.note, note.length()};
-}
-
-bool isAboveAll(const SoundingNote& note, const std::span<const SoundingNote> chordNotes)
-{
-    return std::ranges::all_of(chordNotes,
-                               [&note](const SoundingNote& chordNote) { return chordNote.note < note.note; });
-}
-
-bool isShortNoteOverChord(const std::span<const SoundingNote> chordNotes, const SoundingNote& note)
-{
-    return isStrum(chordNotes) && isAboveAll(note, chordNotes) &&
-           std::ranges::all_of(chordNotes, [&note](const SoundingNote& chordNote)
-                               { return note.length() < kMaxMelodyNoteLengthRatio * chordNote.length(); });
-}
-
-// The third of a chord is often its top note, as in an open D.
-bool isMelodyStruckWithChord(const std::span<const SoundingNote> notesBelowHighest, const SoundingNote& highest)
-{
-    return isShortNoteOverChord(notesBelowHighest, highest) &&
-           pitchClassesOf(notesBelowHighest).size() >= kTriadPitchClassCount;
-}
-
-bool isMelodyOverHeldChord(const std::span<const SoundingNote> chordNotes,
-                           const std::span<const SoundingNote> notesBelowHighest, const SoundingNote& highest)
-{
-    return isShortNoteOverChord(chordNotes, highest) &&
-           std::ranges::none_of(notesBelowHighest,
-                                [chordNotes](const SoundingNote& note) { return isAboveAll(note, chordNotes); });
-}
-
-std::vector<SoundingNote> withoutMelody(const std::span<const SoundingNote> notes)
-{
-    std::vector<SoundingNote> remaining;
-    std::vector<SoundingNote> chordNotes;
-    for (const auto struckNotes : notesByOnset(notes))
-    {
-        const auto& highest = std::ranges::max(struckNotes, {}, &noteNumberAndLength);
-        const auto notesBelowHighest = notesBelow(struckNotes, highest.note);
-        chordNotes = stillSoundingChord(chordNotes, highest);
-        const bool chordIsStruck = isStrum(struckNotes);
-        const bool highestIsMelody = chordIsStruck ? isMelodyStruckWithChord(notesBelowHighest, highest)
-                                                   : isMelodyOverHeldChord(chordNotes, notesBelowHighest, highest);
-        if (chordIsStruck)
-        {
-            chordNotes = isShortNoteOverChord(notesBelowHighest, highest)
-                             ? notesBelowHighest
-                             : struckNotes | std::ranges::to<std::vector>();
-        }
-        std::ranges::copy(highestIsMelody ? std::span<const SoundingNote>(notesBelowHighest) : struckNotes,
-                          std::back_inserter(remaining));
-    }
-    return remaining;
-}
 
 bool isStepFromAny(const SoundingNote& note, const std::span<const SoundingNote> others)
 {
