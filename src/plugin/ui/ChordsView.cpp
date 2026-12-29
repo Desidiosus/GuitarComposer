@@ -286,7 +286,6 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         {
             startPendingEdit(resizeStepName(resizedSlotCount));
             refresh();
-            sectionBeforeResize_ = currentSectionIn(*state_->session);
         },
         .onResize =
             [this](const std::vector<std::size_t>& resizedSlots, const std::size_t pressedSlot, const double endBeats,
@@ -303,12 +302,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             resizeDragged([slot, startBeats, gridStepBeats](session::Section& section)
                           { progression::moveSlotStart(section, slot, startBeats, gridStepBeats); });
         },
-        .onResizeEnd =
-            [this]
-        {
-            pendingEdit_.reset();
-            sectionBeforeResize_.reset();
-        },
+        .onResizeEnd = [this] { pendingEdit_.reset(); },
         .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
         .onSelectionChange =
             [this]
@@ -524,8 +518,9 @@ void ChordsView::showPlayback()
 
 void ChordsView::resizeDragged(const std::function<void(session::Section&)>& resize)
 {
+    const auto sectionBeforeResize = currentSectionIn(*processor_.committedSession());
     changeSectionInPendingEdit([&](session::Section& section)
-                               { resizeFromDragStart(section, *sectionBeforeResize_, resize); });
+                               { resizeFromDragStart(section, sectionBeforeResize, resize); });
 }
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)

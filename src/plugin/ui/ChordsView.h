@@ -160,7 +160,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     // View state, outside undo and not saved.
     std::vector<session::SectionId> selectedSections_;
     std::optional<ScrollTarget> lastScrollTarget_;
-    std::optional<session::Section> sectionBeforeResize_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;
 };
