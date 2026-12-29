@@ -95,7 +95,7 @@ class ChordCards::Card final : public Component
     {
         if (hasShape())
         {
-            paintChordChip(g, *this, getLocalBounds(), face(), isMouseOver());
+            paintChordChip(g, *this, getLocalBounds(), face(), hovered_);
         }
         else
         {
@@ -110,9 +110,17 @@ class ChordCards::Card final : public Component
         }
     }
 
-    void mouseEnter(const juce::MouseEvent&) override { reportHoveredChord(); }
+    void mouseEnter(const juce::MouseEvent&) override
+    {
+        hovered_ = true;
+        reportHoveredChord();
+    }
 
-    void mouseExit(const juce::MouseEvent&) override { cards_.callbacks_.onHoveredChordChange(std::nullopt); }
+    void mouseExit(const juce::MouseEvent&) override
+    {
+        hovered_ = false;
+        cards_.callbacks_.onHoveredChordChange(std::nullopt);
+    }
 
     void mouseDown(const juce::MouseEvent&) override
     {
@@ -173,6 +181,7 @@ class ChordCards::Card final : public Component
     std::size_t index_;
     juce::String name_;
     ShapedNumeral numeral_;
+    bool hovered_ = false;
 };
 
 void paintChordChip(juce::Graphics& g, const juce::Component& component, const juce::Rectangle<std::int32_t> area,
