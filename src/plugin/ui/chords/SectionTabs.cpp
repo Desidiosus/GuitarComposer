@@ -307,11 +307,6 @@ std::int32_t SectionTabs::spaceAboveTabs() const
     return juce::roundToInt(roleLineAreaHeight());
 }
 
-void SectionTabs::lookAndFeelChanged()
-{
-    relayout();
-}
-
 void SectionTabs::resized()
 {
     relayout();

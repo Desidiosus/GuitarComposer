@@ -23,8 +23,6 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
 
     void paint(juce::Graphics& g) override;
     void resized() override;
-    void lookAndFeelChanged() override;
-    void parentHierarchyChanged() override { lookAndFeelChanged(); }
     void visibilityChanged() override;
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 

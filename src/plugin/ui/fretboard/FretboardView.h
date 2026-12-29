@@ -33,7 +33,6 @@ class FretboardView final : public juce::Component
 
     void paint(juce::Graphics& g) override;
     void resized() override;
-    void lookAndFeelChanged() override;
 
   private:
     void setTuningItems(const guitar::TuningCatalogue& tunings);

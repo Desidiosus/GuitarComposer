@@ -167,7 +167,6 @@ void SettingsPopup::paint(juce::Graphics& g)
 void SettingsPopup::lookAndFeelChanged()
 {
     title_.setFont(titleFont(*this));
-    resized();
 }
 
 void SettingsPopup::resized()

@@ -1094,11 +1094,6 @@ std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDro
     return dropped;
 }
 
-void ChordsView::lookAndFeelChanged()
-{
-    resized();
-}
-
 void ChordsView::visibilityChanged()
 {
     if (!isVisible())

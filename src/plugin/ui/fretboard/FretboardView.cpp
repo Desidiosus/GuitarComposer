@@ -119,11 +119,6 @@ void FretboardView::paint(juce::Graphics& g)
     paintSidePanel(g, paletteOf(*this), sidePanelArea().toFloat());
 }
 
-void FretboardView::lookAndFeelChanged()
-{
-    resized();
-}
-
 void FretboardView::resized()
 {
     viewport_.setScrollBarThickness(scrollBarThickness());

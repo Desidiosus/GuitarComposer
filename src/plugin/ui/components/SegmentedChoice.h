@@ -30,7 +30,6 @@ class SegmentedChoice : public SingleChoice<SettingControl>
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
-    void lookAndFeelChanged() override { resized(); }
     void paint(juce::Graphics& g) override;
 
   protected:

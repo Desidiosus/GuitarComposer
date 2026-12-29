@@ -313,7 +313,6 @@ void SectionEditor::lookAndFeelChanged()
     {
         updateToolbarLabelLook(*label);
     }
-    resized();
 }
 
 void SectionEditor::resized()

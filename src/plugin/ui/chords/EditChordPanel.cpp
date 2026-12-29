@@ -376,7 +376,6 @@ void EditChordPanel::layOutVariants()
 void EditChordPanel::lookAndFeelChanged()
 {
     variantsViewport_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).secondaryText);
-    resized();
 }
 
 void EditChordPanel::paint(juce::Graphics& g)

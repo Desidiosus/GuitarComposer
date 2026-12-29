@@ -65,7 +65,6 @@ class SectionTabs final : public juce::Component, public juce::FileDragAndDropTa
     [[nodiscard]] std::int32_t spaceAboveTabs() const;
 
     void resized() override;
-    void lookAndFeelChanged() override;
 
     bool isInterestedInFileDrag(const juce::StringArray& files) override;
     void fileDragEnter(const juce::StringArray& files, std::int32_t x, std::int32_t y) override;

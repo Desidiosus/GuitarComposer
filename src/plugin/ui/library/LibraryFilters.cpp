@@ -129,16 +129,6 @@ void LibraryFilters::notify() const
     onChange_(filter_);
 }
 
-void LibraryFilters::lookAndFeelChanged()
-{
-    resized();
-}
-
-void LibraryFilters::parentHierarchyChanged()
-{
-    lookAndFeelChanged();
-}
-
 void LibraryFilters::resized()
 {
     const auto controlHeight = scaledToFont(*this, Metrics::kControlHeight);

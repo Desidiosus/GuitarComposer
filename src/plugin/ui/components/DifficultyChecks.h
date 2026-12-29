@@ -25,7 +25,6 @@ class DifficultyChecks final : public SettingControl
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     [[nodiscard]] juce::Rectangle<std::int32_t> boundsAround(juce::Rectangle<std::int32_t> shape) const override;
     void resized() override;
-    void lookAndFeelChanged() override { resized(); }
 
   private:
     void toggle(guitar::Difficulty level);

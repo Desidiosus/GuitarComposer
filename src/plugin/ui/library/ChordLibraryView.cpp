@@ -180,11 +180,6 @@ void ChordLibraryView::paint(juce::Graphics& g)
     paintSurfaceShadow(g, paletteOf(*this), filters_.getBounds().toFloat());
 }
 
-void ChordLibraryView::lookAndFeelChanged()
-{
-    resized();
-}
-
 void ChordLibraryView::resized()
 {
     auto area = viewContent(*this);

@@ -245,8 +245,6 @@ void TopBar::lookAndFeelChanged()
 {
     tempoUnit_.setFont(textFont(*this));
     tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
-    tabs_.resized();
-    resized();
 }
 
 } // namespace guitarcomposer::plugin

@@ -603,7 +603,6 @@ void RecordPanel::resized()
 void RecordPanel::lookAndFeelChanged()
 {
     viewport_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).secondaryText);
-    resized();
 }
 
 void RecordPanel::parentHierarchyChanged()

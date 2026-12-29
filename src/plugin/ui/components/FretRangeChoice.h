@@ -25,7 +25,6 @@ class FretRangeChoice final : public SettingControl
 
     [[nodiscard]] juce::Point<std::int32_t> preferredSize() const override;
     void resized() override;
-    void lookAndFeelChanged() override { resized(); }
 
   private:
     void setUpField(NumberField& field, std::function<void(std::int32_t)> setThumbFret);

@@ -49,7 +49,6 @@ void SettingRow::lookAndFeelChanged()
 {
     label_.setFont(textFont(*this));
     label_.setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
-    resized();
 }
 
 void SettingRow::parentHierarchyChanged()

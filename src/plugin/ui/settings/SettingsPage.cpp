@@ -80,7 +80,6 @@ void SettingsPage::lookAndFeelChanged()
         heading->setColour(juce::Label::textColourId, palette.text);
         heading->setBorderSize(textInset);
     }
-    resized();
 }
 
 void SettingsPage::resized()
