@@ -4,8 +4,9 @@ GuitarComposer is an open-source songwriting tool for guitarists. You write a so
 section, and it shows you which scales fit them, which chords could come next and how to play them on
 the guitar.
 
-It runs on 64-bit Linux as a standalone app and as a CLAP, VST3 or LV2 plugin. macOS and Windows
-support is planned. You can download it from the
+It runs as a standalone app and as a CLAP or VST3 plugin on 64-bit Linux, and on Macs with Apple Silicon
+and macOS 26 or newer. On Linux, it also runs as an LV2 plugin. Windows support is planned. You can
+download it from the
 [releases page](https://github.com/Desidiosus/GuitarComposer/releases).
 
 ![The Chords view with a verse in C major, its repeat and the fretboard](.github/screenshot.png)
