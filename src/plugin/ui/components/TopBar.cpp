@@ -6,6 +6,7 @@
 #include "plugin/audio/TransportText.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
+#include "plugin/ui/components/ToolbarLabel.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -243,8 +244,7 @@ void TopBar::resized()
 
 void TopBar::lookAndFeelChanged()
 {
-    tempoUnit_.setFont(textFont(*this));
-    tempoUnit_.setColour(juce::Label::textColourId, paletteOf(*this).secondaryText);
+    updateToolbarLabelLook(tempoUnit_);
 }
 
 } // namespace guitarcomposer::plugin
