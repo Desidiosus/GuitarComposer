@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/fretboard/FretboardView.h"
 
-#include "BinaryData.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/guitar/FretboardNotes.h"
 #include "plugin/ui/Depth.h"
@@ -21,8 +20,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr auto kSettingsLabel = "Fretboard settings";
-
 juce::String tuningName(const guitar::Tuning& tuning)
 {
     return tuning.id == guitar::kCustomTuningId ? juce::String("Custom") : textOf(tuning.name);
@@ -37,8 +34,6 @@ juce::String groupName(const guitar::TuningCategory category)
 } // namespace
 
 FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks callbacks)
-    : settingsButton_(kSettingsLabel, iconPath(BinaryData::settings_svg, BinaryData::settings_svgSize),
-                      kIconButtonStyle)
 {
     setTuningItems(tunings);
     setHint(tuning_, {.label = "Tuning", .text = "Changes the guitar's tuning for this project."});
@@ -50,27 +45,15 @@ FretboardView::FretboardView(const guitar::TuningCatalogue& tunings, Callbacks c
 
     viewport_.setViewedComponent(&board_, false);
     viewport_.setScrollBarsShown(false, true);
-    disableClickFocus(settingsButton_, TabStop::Keep);
     settingsButton_.onClick = [this] { openSettings(); };
-    setHint(settingsButton_, {.label = kSettingsLabel, .text = "Change the tuning and the capo."});
     addAndMakeVisible(settingsButton_);
     addAndMakeVisible(viewport_);
 }
 
-FretboardView::~FretboardView()
-{
-    if (settingsPopup_ != nullptr)
-    {
-        settingsPopup_->close();
-    }
-}
-
 void FretboardView::openSettings()
 {
-    settingsPopup_ =
-        &FieldPopup::open(std::make_unique<TuningAndCapo>(tuning_, capo_, *this), *this, PopupEdge::Left, Metrics::kGap,
-                          [this] { settingsButton_.setToggleState(false, juce::dontSendNotification); });
-    settingsButton_.setToggleState(true, juce::dontSendNotification);
+    settingsButton_.openPopup(std::make_unique<TuningAndCapo>(tuning_, capo_, *this), *this, PopupEdge::Left,
+                              Metrics::kGap);
 }
 
 void FretboardView::setTuningItems(const guitar::TuningCatalogue& tunings)

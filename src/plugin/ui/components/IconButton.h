@@ -32,7 +32,7 @@ void paintIconButton(juce::Graphics& g, const juce::Component& component, juce::
                      const juce::Path& icon, const IconButtonStyle& style, const ButtonState& state);
 
 /// The toggle state marks an open popup. A toggle displays its state with an icon.
-class IconButton final : public juce::Button
+class IconButton : public juce::Button
 {
   public:
     IconButton(const juce::String& name, juce::Path icon, const IconButtonStyle& style);
