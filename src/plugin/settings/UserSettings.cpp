@@ -34,6 +34,8 @@ constexpr Names<FretboardColour, kFretboardColourCount> kFretboardColours{{{Fret
                                                                            {FretboardColour::Blue, "blue"},
                                                                            {FretboardColour::Violet, "violet"},
                                                                            {FretboardColour::Rose, "rose"}}};
+constexpr Names<analysis::DetectionMode, 2> kDetectionModes{
+    {{analysis::DetectionMode::Simple, "simple"}, {analysis::DetectionMode::Complex, "complex"}}};
 constexpr Names<GridStep, 3> kGridSteps{
     {{GridStep::Quarter, "1/4"}, {GridStep::Eighth, "1/8"}, {GridStep::Sixteenth, "1/16"}}};
 
@@ -264,7 +266,8 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
                               {"leftHanded", settings.leftHanded},
                               {"fretboard", fretboardJson(settings.fretboard)},
                               {"chordRow", chordRowJson(settings.chordRow)},
-                              {"playAsGuitarChords", settings.playAsGuitarChords},
+                              {"detectionMode", nameOf(kDetectionModes, settings.recording.detectionMode)},
+                              {"playAsGuitarChords", settings.recording.playAsGuitarChords},
                               {"hand", handJson(settings.hand)},
                               {"window", windowJson(settings.window)},
                               {"knownShapes", known}};
@@ -296,7 +299,10 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     settings.leftHanded = boolean(document, "leftHanded").value_or(settings.leftHanded);
     settings.fretboard = fretboardFrom(memberOrNull(document, "fretboard"));
     settings.chordRow = chordRowFrom(memberOrNull(document, "chordRow"));
-    settings.playAsGuitarChords = boolean(document, "playAsGuitarChords").value_or(settings.playAsGuitarChords);
+    settings.recording.detectionMode =
+        choice(document, "detectionMode", kDetectionModes).value_or(settings.recording.detectionMode);
+    settings.recording.playAsGuitarChords =
+        boolean(document, "playAsGuitarChords").value_or(settings.recording.playAsGuitarChords);
     settings.hand = handFrom(memberOrNull(document, "hand"));
     settings.window = windowFrom(memberOrNull(document, "window"));
     settings.knownShapes = knownShapesFrom(document);

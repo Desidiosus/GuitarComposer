@@ -2,11 +2,12 @@
 #pragma once
 
 #include "plugin/chords/RecordedChords.h"
+#include "plugin/settings/SharedUserSettings.h"
 #include "plugin/ui/chords/WorkAreaPanel.h"
 #include "plugin/ui/components/HeaderMenuButton.h"
 #include "plugin/ui/components/IconButton.h"
 #include "plugin/ui/components/RecordButton.h"
-#include "plugin/ui/components/Switch.h"
+#include "plugin/ui/components/SettingsButton.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,14 +27,12 @@ class RecordPanel final : public juce::Component
     {
         std::vector<RecordedChord> chords;
         bool isRecording = false;
-        bool playAsGuitarChords = true;
     };
 
     struct Callbacks
     {
         std::function<void(WorkAreaPanel panel)> onPanelChange;
         std::function<void()> onRecordClick;
-        std::function<void(bool playAsGuitarChords)> onPlayAsGuitarChordsChange;
         std::function<void()> onClearClick;
         std::function<void(std::size_t chordIndex)> onPlay;
         std::function<void()> onSelect;
@@ -42,7 +41,7 @@ class RecordPanel final : public juce::Component
         std::function<void(const std::vector<std::size_t>& chordIndices)> onDetectScale;
     };
 
-    explicit RecordPanel(Callbacks callbacks);
+    RecordPanel(SharedUserSettings& userSettings, Callbacks callbacks);
     ~RecordPanel() override;
 
     void setModel(Model model);
@@ -58,13 +57,14 @@ class RecordPanel final : public juce::Component
   private:
     class ChipList;
 
+    void openSettings();
     void scrollToLastRow();
 
+    SharedUserSettings& userSettings_;
     Callbacks callbacks_;
     HeaderMenuButton panelMenuButton_;
     RecordButton record_;
-    juce::Label playAsGuitarChordsLabel_;
-    Switch playAsGuitarChordsSwitch_;
+    SettingsButton settingsButton_{"Recording settings", "Change how chords are detected and played."};
     IconButton clear_;
     juce::Viewport viewport_;
     std::unique_ptr<ChipList> list_;

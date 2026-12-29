@@ -11,10 +11,10 @@
 #include "plugin/ui/chords/ChordCards.h"
 #include "plugin/ui/chords/ChordColours.h"
 #include "plugin/ui/chords/ChordRowHint.h"
+#include "plugin/ui/chords/RecordingSettingsRows.h"
 #include "plugin/ui/chords/RectangleDrag.h"
 #include "plugin/ui/chords/SelectModifiers.h"
 #include "plugin/ui/components/NumeralPaint.h"
-#include "plugin/ui/components/ToolbarLabel.h"
 
 #include <algorithm>
 #include <ranges>
@@ -37,9 +37,6 @@ constexpr auto kDraggedSingleNotesHint = "Single notes can't be added to a secti
 constexpr auto kMultipleSelectedHint = "Drag them onto the chords to add them. Ctrl+click to add or remove one.";
 constexpr auto kNotDraggableMultipleHint = "Ctrl+click to add or remove one.";
 constexpr auto kMultipleSelectedMenuHint = "Right-click them to detect the scale.";
-constexpr auto kPlayAsGuitarChordsLabel = "Play as guitar chords";
-constexpr auto kPlayAsGuitarChordsHint =
-    "Fills three-note chords out to full guitar chords. Turn it off to hear them the way you played them.";
 constexpr std::int32_t kDetectScaleItem = 1;
 
 } // namespace
@@ -488,8 +485,8 @@ class RecordPanel::ChipList final : public Component
     std::vector<juce::Rectangle<std::int32_t>> chipAreas_;
 };
 
-RecordPanel::RecordPanel(Callbacks callbacks)
-    : callbacks_(std::move(callbacks)), playAsGuitarChordsLabel_(kPlayAsGuitarChordsLabel, kPlayAsGuitarChordsLabel),
+RecordPanel::RecordPanel(SharedUserSettings& userSettings, Callbacks callbacks)
+    : userSettings_(userSettings), callbacks_(std::move(callbacks)),
       clear_("Clear", iconPath(BinaryData::delete_svg, BinaryData::delete_svgSize), kIconButtonStyle),
       list_(std::make_unique<ChipList>(*this))
 {
@@ -502,14 +499,8 @@ RecordPanel::RecordPanel(Callbacks callbacks)
     record_.onClick = callbacks_.onRecordClick;
     addAndMakeVisible(record_);
 
-    setUpToolbarLabel(playAsGuitarChordsLabel_);
-    const Hint playAsGuitarChordsHint{.label = kPlayAsGuitarChordsLabel, .text = kPlayAsGuitarChordsHint};
-    setHint(playAsGuitarChordsLabel_, playAsGuitarChordsHint);
-    setHint(playAsGuitarChordsSwitch_, playAsGuitarChordsHint);
-    playAsGuitarChordsSwitch_.onChange = callbacks_.onPlayAsGuitarChordsChange;
-    disableClickFocus(playAsGuitarChordsSwitch_, TabStop::Keep);
-    addAndMakeVisible(playAsGuitarChordsLabel_);
-    addAndMakeVisible(playAsGuitarChordsSwitch_);
+    settingsButton_.onClick = [this] { openSettings(); };
+    addAndMakeVisible(settingsButton_);
 
     setHint(clear_, {.label = "Clear", .text = "Remove everything recorded. This can't be undone."});
     clear_.onClick = callbacks_.onClearClick;
@@ -529,7 +520,6 @@ void RecordPanel::setModel(Model model)
 {
     const bool hasNewChords = model.chords.size() > list_->chordCount();
     record_.setToggleState(model.isRecording, juce::dontSendNotification);
-    playAsGuitarChordsSwitch_.setValue(model.playAsGuitarChords);
     clear_.setEnabled(!model.chords.empty());
     list_->setChords(std::move(model.chords));
     if (hasNewChords && model.isRecording && !list_->isSelectingWithRectangle())
@@ -537,6 +527,13 @@ void RecordPanel::setModel(Model model)
         scrollToLastRow();
     }
     repaint();
+}
+
+void RecordPanel::openSettings()
+{
+    const auto gapBelowButton = header_.getBottom() - settingsButton_.getBottom() + Metrics::kGap;
+    settingsButton_.openPopup(std::make_unique<RecordingSettingsRows>(userSettings_), settingsButton_, PopupEdge::Right,
+                              gapBelowButton);
 }
 
 void RecordPanel::scrollToLastRow()
@@ -593,15 +590,10 @@ void RecordPanel::resized()
     panelMenuButton_.setBounds(bar.removeFromLeft(panelMenuButton_.preferredWidth()));
     bar.removeFromLeft(scaledToFont(*this, Metrics::kHeaderMenuButtonGap));
     record_.setBounds(bar.removeFromLeft(scaledToFont(*this, Metrics::kRecordButtonSize)));
-    const auto clearButtonSize = scaledToFont(*this, Metrics::kControlHeight);
-    clear_.setBounds(bar.removeFromRight(clearButtonSize).withSizeKeepingCentre(clearButtonSize, clearButtonSize));
-    bar.removeFromRight(scaledToFont(*this, Metrics::kToolbarGap));
-    const auto [switchWidth, switchHeight] = playAsGuitarChordsSwitch_.preferredSize();
-    playAsGuitarChordsSwitch_.setBounds(playAsGuitarChordsSwitch_.boundsAround(
-        bar.removeFromRight(switchWidth).withSizeKeepingCentre(switchWidth, switchHeight)));
-    bar.removeFromRight(scaledToFont(*this, Metrics::kSwitchLabelGap));
-    playAsGuitarChordsLabel_.setBounds(
-        bar.removeFromRight(textWidth(playAsGuitarChordsLabel_.getFont(), kPlayAsGuitarChordsLabel)));
+    const auto buttonSize = scaledToFont(*this, Metrics::kControlHeight);
+    clear_.setBounds(bar.removeFromRight(buttonSize).withSizeKeepingCentre(buttonSize, buttonSize));
+    bar.removeFromRight(Metrics::kGap);
+    settingsButton_.setBounds(bar.removeFromRight(buttonSize).withSizeKeepingCentre(buttonSize, buttonSize));
 
     area.reduce(Metrics::kGutter, 0);
     setScrollAreaBounds(viewport_, area);
@@ -611,7 +603,6 @@ void RecordPanel::resized()
 void RecordPanel::lookAndFeelChanged()
 {
     viewport_.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, paletteOf(*this).secondaryText);
-    updateToolbarLabelLook(playAsGuitarChordsLabel_);
     resized();
 }
 

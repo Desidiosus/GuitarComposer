@@ -180,6 +180,7 @@ target_sources(GuitarComposer PRIVATE
     ui/chords/RectangleDrag.cpp
     ui/chords/RecordPanel.cpp
     ui/chords/RecordingEditor.cpp
+    ui/chords/RecordingSettingsRows.cpp
     ui/chords/WorkAreaPanel.cpp
     ui/chords/ScaleChoices.cpp
     ui/AuditionHandle.cpp

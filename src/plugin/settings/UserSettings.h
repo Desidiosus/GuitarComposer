@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/analysis/DetectionMode.h"
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/theory/DisplayOptions.h"
@@ -86,6 +87,14 @@ struct ChordRowSettings
     bool operator==(const ChordRowSettings&) const = default;
 };
 
+struct RecordingSettings
+{
+    analysis::DetectionMode detectionMode = analysis::DetectionMode::Simple;
+    bool playAsGuitarChords = true;
+
+    bool operator==(const RecordingSettings&) const = default;
+};
+
 enum class ColourTheme : std::uint8_t
 {
     Dark,
@@ -111,7 +120,7 @@ struct UserSettings
     bool leftHanded = false;
     FretboardSettings fretboard;
     ChordRowSettings chordRow;
-    bool playAsGuitarChords = true;
+    RecordingSettings recording;
     HandSettings hand;
     WindowSettings window;
     guitar::KnownShapes knownShapes;

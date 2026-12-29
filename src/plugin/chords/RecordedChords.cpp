@@ -34,14 +34,13 @@ progression::Chord chordForSection(const RecordedChord& recordedChord, const boo
                               : progression::chordFromPlayed(*chord.name, chord.midiNotes, catalogue, setup);
 }
 
-std::vector<RecordedChord> recordedChords(const session::Recording& recording,
+std::vector<RecordedChord> recordedChords(const session::Recording& recording, const analysis::DetectionMode mode,
                                           const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
                                           const theory::DisplayOptions& options)
 {
     std::vector<RecordedChord> chords;
     for (const auto& detected :
-         analysis::detectChords(recording.notes, recording.meter, analysis::DetectionMode::Complex, catalogue, options)
-             .chords)
+         analysis::detectChords(recording.notes, recording.meter, mode, catalogue, options).chords)
     {
         const progression::Chord chord{.midiNotes = detected.notes, .name = detected.name.chord};
         chords.push_back(

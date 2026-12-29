@@ -826,7 +826,7 @@ ChordsViewState ChordsView::readViewState() const
                                    .leftHanded = stored.leftHanded,
                                    .chordNames = stored.chordNames,
                                    .chordRow = stored.chordRow,
-                                   .playAsGuitarChords = stored.playAsGuitarChords,
+                                   .recordingSettings = stored.recording,
                                    .profile = {},
                                    .session = {},
                                    .scale = {},

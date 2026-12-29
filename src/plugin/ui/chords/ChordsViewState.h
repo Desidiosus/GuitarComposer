@@ -23,7 +23,7 @@ struct ChordsViewState
     bool leftHanded = false;
     ChordNameSettings chordNames;
     ChordRowSettings chordRow;
-    bool playAsGuitarChords = true;
+    RecordingSettings recordingSettings;
     guitar::Profile profile;
     std::shared_ptr<const session::Session> session;
     std::optional<theory::Scale> scale;

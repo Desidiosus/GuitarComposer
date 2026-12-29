@@ -16,6 +16,7 @@
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
 using namespace testdata;
+using analysis::DetectionMode;
 using analysis::NoteEvent;
 
 namespace
@@ -36,10 +37,18 @@ std::vector<NoteEvent> playedNotes(const std::initializer_list<std::vector<std::
     return notes;
 }
 
-std::vector<std::string> chordLabelsOf(const std::vector<NoteEvent>& notes)
+std::vector<RecordedChord> recordedChordsOf(const std::vector<NoteEvent>& notes,
+                                            const DetectionMode mode = DetectionMode::Simple,
+                                            const std::optional<theory::Scale>& scale = std::nullopt)
+{
+    return recordedChords({.notes = notes}, mode, scale, shippedCatalogue(), {});
+}
+
+std::vector<std::string> chordLabelsOf(const std::vector<NoteEvent>& notes,
+                                       const DetectionMode mode = DetectionMode::Simple)
 {
     std::vector<std::string> labels;
-    for (const auto& recorded : recordedChords({.notes = notes}, std::nullopt, shippedCatalogue(), {}))
+    for (const auto& recorded : recordedChordsOf(notes, mode))
     {
         labels.push_back(recorded.text.label);
     }
@@ -48,7 +57,7 @@ std::vector<std::string> chordLabelsOf(const std::vector<NoteEvent>& notes)
 
 RecordedChord onlyChordOf(const std::vector<std::int32_t>& notes)
 {
-    const auto chords = recordedChords({.notes = playedNotes({notes})}, std::nullopt, shippedCatalogue(), {});
+    const auto chords = recordedChordsOf(playedNotes({notes}));
     REQUIRE(chords.size() == 1);
     return chords.front();
 }
@@ -63,17 +72,23 @@ TEST_CASE("recorded chords and single notes keep the order played", "[recorded-c
 
 TEST_CASE("recorded chords take their numerals from the song scale", "[recorded-chords]")
 {
-    const auto chords =
-        recordedChords({.notes = playedNotes({{57, 60, 64}})}, testdata::cMajor(), shippedCatalogue(), {});
+    const auto chords = recordedChordsOf(playedNotes({{57, 60, 64}}), DetectionMode::Simple, testdata::cMajor());
 
     REQUIRE(chords.size() == 1);
     CHECK(chords.front().text.numeral.text() == "vi");
 }
 
+TEST_CASE("only complex detection makes a chord of a recorded arpeggio", "[recorded-chords]")
+{
+    const auto arpeggio = playedNotes({{57}, {60}, {64}, {69}});
+
+    CHECK(chordLabelsOf(arpeggio, DetectionMode::Simple).size() == 4);
+    CHECK(chordLabelsOf(arpeggio, DetectionMode::Complex) == std::vector<std::string>{"Am"});
+}
+
 TEST_CASE("a note and its octave are single notes but a fifth is a chord", "[recorded-chords]")
 {
-    const auto chords = recordedChords({.notes = playedNotes({{64}, {52, 64}, {52, 59}, {57, 60, 64}})}, std::nullopt,
-                                       shippedCatalogue(), {});
+    const auto chords = recordedChordsOf(playedNotes({{64}, {52, 64}, {52, 59}, {57, 60, 64}}));
     REQUIRE(chords.size() == 4);
     CHECK(isSingleNote(chords[0]));
     CHECK(isSingleNote(chords[1]));
@@ -122,10 +137,8 @@ TEST_CASE("a recorded single note stays as played with guitar chords on", "[reco
 
 TEST_CASE("chords are the same only at indices where they start at the same time", "[recorded-chords]")
 {
-    const auto before = recordedChords({.notes = playedNotes({{57, 60, 64}, {64}, {53, 57, 60}})}, std::nullopt,
-                                       shippedCatalogue(), {});
-    const auto after =
-        recordedChords({.notes = playedNotes({{57, 60, 64}, {}, {53, 57, 60}})}, std::nullopt, shippedCatalogue(), {});
+    const auto before = recordedChordsOf(playedNotes({{57, 60, 64}, {64}, {53, 57, 60}}));
+    const auto after = recordedChordsOf(playedNotes({{57, 60, 64}, {}, {53, 57, 60}}));
 
     CHECK(areSameChords(before, after, std::vector<std::size_t>{0}));
     CHECK_FALSE(areSameChords(before, after, std::vector<std::size_t>{1}));
@@ -134,8 +147,8 @@ TEST_CASE("chords are the same only at indices where they start at the same time
 
 TEST_CASE("a recorded chord that gains a note is still the same chord", "[recorded-chords]")
 {
-    const auto before = recordedChords({.notes = playedNotes({{57, 60, 64}})}, std::nullopt, shippedCatalogue(), {});
-    const auto after = recordedChords({.notes = playedNotes({{57, 60, 64, 67}})}, std::nullopt, shippedCatalogue(), {});
+    const auto before = recordedChordsOf(playedNotes({{57, 60, 64}}));
+    const auto after = recordedChordsOf(playedNotes({{57, 60, 64, 67}}));
 
     CHECK(areSameChords(before, after, std::vector<std::size_t>{0}));
 }

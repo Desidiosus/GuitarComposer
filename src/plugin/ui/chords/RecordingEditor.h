@@ -43,7 +43,7 @@ class RecordingEditor
         std::optional<theory::Scale> scale;
         ChordNameSettings chordNames;
         bool isRecording = false;
-        bool playAsGuitarChords = true;
+        RecordingSettings settings;
 
         bool operator==(const ModelInput&) const = default;
     };

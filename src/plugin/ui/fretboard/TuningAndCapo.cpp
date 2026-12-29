@@ -16,8 +16,6 @@ constexpr auto kCapoLabel = "Capo";
 constexpr std::int32_t kLabelWidth = 46;
 constexpr std::int32_t kFieldWidth = 190;
 constexpr std::int32_t kRowCount = 2;
-// The popup around this content already keeps its own inset.
-constexpr std::int32_t kPadding = Metrics::kGutter - Metrics::kPopupInset;
 
 std::int32_t labelWidth(const juce::Component& component)
 {
@@ -35,12 +33,15 @@ TuningAndCapo::TuningAndCapo(Component& tuning, Component& capo, const Component
     addAndMakeVisible(capo_);
     const auto width = fieldLeft_ + scaledToFont(owner, kFieldWidth);
     const auto height = kRowCount * rowHeight_ + (kRowCount - 1) * Metrics::kGap;
-    setSize(width + 2 * kPadding, height + 2 * kPadding);
+    setSize(width + 2 * Metrics::kPopupContentPadding, height + 2 * Metrics::kPopupContentPadding);
 }
 
 juce::Rectangle<std::int32_t> TuningAndCapo::rowArea(const std::int32_t row) const
 {
-    return getLocalBounds().reduced(kPadding).withHeight(rowHeight_).translated(0, row * (rowHeight_ + Metrics::kGap));
+    return getLocalBounds()
+        .reduced(Metrics::kPopupContentPadding)
+        .withHeight(rowHeight_)
+        .translated(0, row * (rowHeight_ + Metrics::kGap));
 }
 
 void TuningAndCapo::resized()

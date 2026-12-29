@@ -83,7 +83,6 @@ struct Metrics
     static constexpr std::int32_t kSwitchWidth = 34;
     static constexpr std::int32_t kSwitchHeight = 18;
     static constexpr float kSwitchKnobSize = 14.0f;
-    static constexpr std::int32_t kSwitchLabelGap = 8;
     static constexpr std::int32_t kFocusRingGap = 2;
     static constexpr std::int32_t kFocusRingOutset = kFocusRingGap + static_cast<std::int32_t>(kOutlineWidth);
     static constexpr std::int32_t kNumberFieldWidth = 36;
@@ -102,6 +101,7 @@ struct Metrics
     static constexpr std::int32_t kSettingsHeadingBottomInset = 2;
     static constexpr std::int32_t kFieldPopupGap = 4;
     static constexpr std::int32_t kPopupInset = 5;
+    static constexpr std::int32_t kPopupContentPadding = kGutter - kPopupInset;
     static constexpr std::int32_t kPopupButtonGap = 5;
     static constexpr std::int32_t kPopupWindowMargin = 10;
     static constexpr std::int32_t kSidePanelWidth = 44;
