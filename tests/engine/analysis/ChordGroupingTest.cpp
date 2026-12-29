@@ -1991,6 +1991,137 @@ TEST_CASE("a ringing arpeggio with a triad on each beat is one chord", "[chord-g
     CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "Cmaj7"}});
 }
 
+TEST_CASE("a repeated bar of leaping single notes gives one chord per bar", "[chord-grouping]")
+{
+    const auto riffAt = [](const double start) { return singleNotes(start, 0.5, kArpeggioWithRepeatedNotes); };
+    const auto riff = riffAt(0.0);
+
+    const auto repeated = grouped(joined({riff, riffAt(4.0), riffAt(8.0)}));
+    REQUIRE(repeated.size() == 3);
+    CHECK(repeated[1].startBeats == 4.0);
+    CHECK(repeated[1].lengthBeats == 4.0);
+    CHECK(repeated[1].notes == std::vector<std::int32_t>{54, 55, 58, 64, 66});
+
+    CHECK(grouped(riff).size() > 1);
+    CHECK(grouped(joined({riff, riffAt(8.0)})).size() > 2);
+}
+
+TEST_CASE("a repeated bar with uneven playing gives one chord per bar", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 0.9, 40),  note(1.03, 0.9, 43), note(1.98, 0.9, 40), note(3.02, 0.9, 45),
+                             note(4.04, 0.9, 40), note(4.97, 0.9, 43), note(6.05, 0.9, 40), note(6.96, 0.9, 45)};
+
+    CHECK(grouped(events).size() == 2);
+}
+
+TEST_CASE("bars with the same notes in another rhythm stay single notes", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 0.9, 40), note(1.0, 0.9, 43), note(2.0, 0.9, 40), note(3.0, 0.9, 45),
+                             note(4.0, 0.4, 40), note(4.5, 0.9, 43), note(5.5, 0.9, 40), note(6.5, 0.9, 45)};
+
+    CHECK(grouped(events).size() == events.size());
+}
+
+TEST_CASE("bars with eighth notes and triplets on the same notes stay single notes", "[chord-grouping]")
+{
+    const auto bar = [](const double barStart, const double firstNoteLength)
+    {
+        return std::vector{note(barStart, firstNoteLength, 40), note(barStart + firstNoteLength, 0.4, 43),
+                           note(barStart + 1.0, 0.9, 40), note(barStart + 2.0, 1.9, 45)};
+    };
+    const auto events = joined({bar(0.0, 0.5), bar(4.0, 1.0 / 3.0)});
+
+    CHECK(grouped(events).size() == events.size());
+}
+
+TEST_CASE("bars with the same notes in another order stay single notes", "[chord-grouping]")
+{
+    const auto events = singleNotes(0.0, 1.0, {40, 43, 40, 45, 40, 45, 40, 43});
+
+    CHECK(grouped(events).size() == events.size());
+}
+
+TEST_CASE("a repeated bar with two notes struck together is not one chord", "[chord-grouping]")
+{
+    const auto bar = [](const double start)
+    { return joined({block(start, 1.0, {40, 47}), singleNotes(start + 1.0, 1.0, {43, 40, 45})}); };
+
+    CHECK(detectedNames(joined({bar(0.0), bar(4.0)})) ==
+          std::vector<std::string>{"E5", "G", "E", "A", "E5", "G", "E", "A"});
+}
+
+TEST_CASE("a repeated bar that mostly moves by step stays single notes", "[chord-grouping]")
+{
+    const auto events = singleNotes(0.0, 1.0, {60, 62, 64, 62, 60, 62, 64, 62});
+
+    CHECK(grouped(events).size() == events.size());
+}
+
+TEST_CASE("a repeated bar with as many steps as leaps stays single notes", "[chord-grouping]")
+{
+    const auto bar = [](const double barStart) { return singleNotes(barStart, 1.0, {60, 62, 67}); };
+
+    CHECK(detectedNames(joined({bar(0.0), bar(4.0)})) == std::vector<std::string>{"C", "D", "G", "C", "D", "G"});
+}
+
+TEST_CASE("a repeated bar on one note and its octave stays single notes", "[chord-grouping]")
+{
+    const auto events = singleNotes(0.0, 1.0, {36, 48, 36, 48, 36, 48, 36, 48});
+
+    CHECK(grouped(events).size() == events.size());
+}
+
+TEST_CASE("a repeated bar with a chord change keeps both chords", "[chord-grouping]")
+{
+    const auto events = singleNotes(0.0, 0.5, {48, 52, 55, 60, 57, 60, 64, 69, 48, 52, 55, 60, 57, 60, 64, 69});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "Am", "C", "Am"});
+}
+
+TEST_CASE("a repeated bar keeps its chords when a neighbouring bar is a single note", "[chord-grouping]")
+{
+    const auto bar = [](const double start) { return singleNotes(start, 0.5, {48, 52, 55, 60, 57, 60, 64, 69}); };
+
+    CHECK(detectedNames(joined({{note(0.0, 4.0, 50)}, bar(4.0), bar(8.0)})) ==
+          std::vector<std::string>{"D", "C", "Am", "C", "Am"});
+    CHECK(detectedNames(joined({bar(0.0), bar(4.0), {note(8.0, 4.0, 50)}})) ==
+          std::vector<std::string>{"C", "Am", "C", "Am", "D"});
+}
+
+TEST_CASE("a repeated bar with a chord change and single notes keeps both chords", "[chord-grouping]")
+{
+    const auto barEndingInSingleNote = [](const double start)
+    { return joined({singleNotes(start, 0.25, {48, 52, 55, 60, 57, 60, 64, 69}), {note(start + 3.0, 1.0, 50)}}); };
+    const auto barWithSingleNoteAfterEachChord = [](const double start)
+    {
+        return joined({singleNotes(start, 0.25, {48, 52, 55, 60}),
+                       {note(start + 1.0, 1.0, 50)},
+                       singleNotes(start + 2.0, 0.25, {57, 60, 64, 69}),
+                       {note(start + 3.0, 1.0, 62)}});
+    };
+
+    CHECK(detectedNames(joined({barEndingInSingleNote(0.0), barEndingInSingleNote(4.0)})) ==
+          std::vector<std::string>{"C", "Am", "D", "C", "Am", "D"});
+    CHECK(detectedNames(joined({barWithSingleNoteAfterEachChord(0.0), barWithSingleNoteAfterEachChord(4.0)})) ==
+          std::vector<std::string>{"C", "D", "Am", "D", "C", "D", "Am", "D"});
+}
+
+TEST_CASE("a repeated bar with a chord change and uneven playing keeps both chords", "[chord-grouping]")
+{
+    const auto bar = [](const double start, const double earlyBeats)
+    {
+        return joined(
+            {singleNotes(start, 0.25, {48, 52, 55}),
+             {note(start + 0.75, 0.25 - earlyBeats, 60), note(start + 1.0 - earlyBeats, 0.25 + earlyBeats, 57)},
+             singleNotes(start + 1.25, 0.25, {60, 64, 69}),
+             {note(start + 3.0, 1.0, 50)}});
+    };
+    const std::vector<std::string> expectedNames{"C", "Am", "D", "C", "Am", "D"};
+
+    CHECK(detectedNames(joined({bar(0.0, 0.13), bar(4.0, 0.05)})) == expectedNames);
+    CHECK(detectedNames(joined({bar(0.0, 0.05), bar(4.0, 0.13)})) == expectedNames);
+}
+
 TEST_CASE("an arpeggio chord keeps every note that was played", "[chord-grouping]")
 {
     const auto events = singleNotes(0.0, 0.5, {48, 55, 64, 60, 55});

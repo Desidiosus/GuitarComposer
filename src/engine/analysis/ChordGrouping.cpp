@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <iterator>
 #include <optional>
 #include <ranges>
@@ -52,6 +53,9 @@ constexpr double kMaxGapBeforeSameNoteBeats = kMaxStrumGapBeats;
 constexpr double kMaxEarlyStartBeats = 0.12;
 
 constexpr std::int32_t kTriadPitchClassCount = 3;
+
+// Shorter than the difference between an eighth note and an eighth note triplet.
+constexpr double kMaxRhythmDifferenceBeats = 0.12;
 
 constexpr std::int32_t kUnitsPerCompoundBeat = 3;
 constexpr std::int32_t kMinCompoundDenominator = 8;
@@ -208,6 +212,7 @@ struct Onset
     std::vector<SoundingNote> ringingNotes;
     bool canBePassingTone = false;
     bool startsNewTriad = false;
+    std::size_t riffOnsetCount = 0;
 };
 
 std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const SoundingNote> notes)
@@ -764,6 +769,10 @@ std::vector<ChordOption> chordOptionsWithPassingTones(const std::span<const Onse
 std::vector<ChordOption> chordOptions(const std::span<const Onset> onsets)
 {
     auto options = chordOptionsWithPassingTones(firstBarOf(onsets));
+    if (const std::size_t riffOnsetCount = onsets.front().riffOnsetCount; riffOnsetCount > 0)
+    {
+        options.push_back({.onsetCount = riffOnsetCount});
+    }
     for (const std::size_t count : chordOnsetCounts(onsets))
     {
         options.push_back({.onsetCount = count});
@@ -835,6 +844,71 @@ std::vector<NoteGroup> noteGroupsOf(const std::span<const Onset> onsets)
     return groups;
 }
 
+bool haveSameNotesAndRhythm(const std::span<const Onset> bar, const std::span<const Onset> otherBar)
+{
+    return std::ranges::equal(bar, otherBar,
+                              [](const Onset& first, const Onset& second)
+                              {
+                                  const double firstOffset = first.time - first.barStart;
+                                  const double secondOffset = second.time - second.barStart;
+                                  return noteNumbersOf(first.struckNotes) == noteNumbersOf(second.struckNotes) &&
+                                         std::abs(firstOffset - secondOffset) <= kMaxRhythmDifferenceBeats;
+                              });
+}
+
+bool mostlyMovesByLeap(const std::span<const Onset> bar)
+{
+    const auto isLeap = [](const auto& neighbours)
+    {
+        const auto& [from, to] = neighbours;
+        return std::abs(to.struckNotes.front().note - from.struckNotes.front().note) > kMaxStepSemitones;
+    };
+    const auto moves = std::views::zip(bar, bar.subspan(1));
+    return 2 * std::ranges::count_if(moves, isLeap) > std::ranges::ssize(moves);
+}
+
+bool hasSingleNoteGroups(const std::span<const Onset> bar, const std::span<const NoteGroup> groupsWithoutRiffs)
+{
+    const std::ranges::subrange barGroups(
+        std::ranges::lower_bound(groupsWithoutRiffs, bar.front().time, {}, &NoteGroup::startBeats),
+        std::ranges::upper_bound(groupsWithoutRiffs, bar.back().time, {}, &NoteGroup::startBeats));
+    return std::ranges::any_of(barGroups, [](const NoteGroup& group)
+                               { return theory::PitchClassSet::of(group.notes).size() == 1; });
+}
+
+bool hasDifferentTriadsOnBeats(const std::span<const Onset> bar)
+{
+    const auto triads = bar | std::views::chunk_by(&areInSameBeat) | std::views::transform(&struckPitchClassesOf) |
+                        std::views::filter(&isTriad) | std::ranges::to<std::vector>();
+    return std::ranges::adjacent_find(triads, std::not_equal_to{}) != triads.end();
+}
+
+bool canBeRiff(const std::span<const Onset> bar, const std::span<const NoteGroup> groupsWithoutRiffs)
+{
+    return std::ranges::all_of(bar, [](const Onset& onset) { return isSingleNote(onset.struckNotes); }) &&
+           struckPitchClassesOf(bar).size() > 1 && mostlyMovesByLeap(bar) &&
+           hasSingleNoteGroups(bar, groupsWithoutRiffs);
+}
+
+std::vector<std::span<Onset>> riffBars(const std::span<Onset> onsets, const theory::Meter& meter,
+                                       const std::span<const NoteGroup> groupsWithoutRiffs)
+{
+    const auto bars = onsets | std::views::chunk_by(&areInSameBar) | std::ranges::to<std::vector>();
+    std::vector<std::span<Onset>> riffs;
+    for (const auto& [bar, nextBar] : std::views::zip(bars, bars | std::views::drop(1)))
+    {
+        const bool areNeighbours = theory::barStartAt(meter, bar.front().barStart).bar + 1 ==
+                                   theory::barStartAt(meter, nextBar.front().barStart).bar;
+        if (areNeighbours && haveSameNotesAndRhythm(bar, nextBar) && !hasDifferentTriadsOnBeats(bar) &&
+            !hasDifferentTriadsOnBeats(nextBar) && canBeRiff(bar, groupsWithoutRiffs))
+        {
+            riffs.push_back(bar);
+            riffs.push_back(nextBar);
+        }
+    }
+    return riffs;
+}
+
 theory::ChordName nameOf(const NoteGroup& group, const theory::Catalogue& catalogue,
                          const theory::SpellingContext& context, const theory::DisplayOptions& options)
 {
@@ -858,7 +932,18 @@ theory::ScaleInput scaleInputOf(const std::span<const NoteEvent> events, const s
 
 std::vector<NoteGroup> groupNotes(const std::span<const NoteEvent> events, const theory::Meter& meter)
 {
-    return noteGroupsOf(onsetsOf(withoutMelody(soundingNotes(events)), meter));
+    auto onsets = onsetsOf(withoutMelody(soundingNotes(events)), meter);
+    auto groupsWithoutRiffs = noteGroupsOf(onsets);
+    const auto riffs = riffBars(onsets, meter, groupsWithoutRiffs);
+    if (riffs.empty())
+    {
+        return groupsWithoutRiffs;
+    }
+    for (const auto riff : riffs)
+    {
+        riff.front().riffOnsetCount = riff.size();
+    }
+    return noteGroupsOf(onsets);
 }
 
 Detection detectChords(const std::span<const NoteEvent> events, const theory::Meter& meter,
