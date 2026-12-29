@@ -1473,6 +1473,209 @@ TEST_CASE("a block chord between single notes keeps them apart", "[chord-groupin
     CHECK(detectedNames(events) == std::vector<std::string>{"C", "E", "G", "D", "G"});
 }
 
+TEST_CASE("a melody over held chords is left out of them", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {48, 52, 55}), block(4.0, 4.0, {45, 52, 57, 60}),
+                                singleNotes(0.0, 1.0, {76, 74, 72, 74, 72, 71, 69, 71})});
+    const auto chords = grouped(events);
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "C"}, {4.0, 4.0, "Am"}});
+    CHECK(chords.front().notes == std::vector<std::int32_t>{48, 52, 55});
+}
+
+TEST_CASE("a melody over chords struck on every beat is left out of them", "[chord-grouping]")
+{
+    const auto events =
+        joined({block(0.0, 0.9, {48, 52, 55, 60}), block(1.0, 0.9, {48, 52, 55, 60}), strum(2.0, 0.9, {45, 52, 57, 60}),
+                strum(3.0, 0.9, {45, 52, 57, 60}), singleNotes(0.0, 0.5, {76, 77, 79, 77, 76, 74, 72, 74})});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "C", "Am", "Am"});
+}
+
+TEST_CASE("a short top note struck with a power chord stays in the chord", "[chord-grouping]")
+{
+    const auto d5 = block(0.0, 4.0, {50, 57, 62});
+    const auto c5 = block(0.0, 4.0, {48, 55, 60});
+
+    CHECK(detectedSummary(joined({d5, {note(0.0, 1.0, 66), note(1.0, 1.0, 67), note(2.0, 2.0, 66)}})) ==
+          std::vector<Grouped>{{0.0, 4.0, "D"}});
+    CHECK(detectedSummary(joined({d5, singleNotes(0.0, 2.0, {67, 66})})) == std::vector<Grouped>{{0.0, 4.0, "Dsus4"}});
+    CHECK(detectedSummary(joined({c5, singleNotes(0.0, 1.0, {76, 74, 72, 79})})) ==
+          std::vector<Grouped>{{0.0, 4.0, "C"}});
+    CHECK(detectedSummary(joined({c5, singleNotes(1.0, 1.0, {76, 74, 72})})) == std::vector<Grouped>{{0.0, 4.0, "C5"}});
+}
+
+TEST_CASE("a short top note struck with a third and an octave stays in the chord", "[chord-grouping]")
+{
+    CHECK(detectedNames(joined({block(0.0, 4.0, {48, 52, 60}), {note(0.0, 1.0, 67)}})) ==
+          std::vector<std::string>{"C"});
+}
+
+TEST_CASE("a short top note struck with octaves stays in the chord", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {36, 48, 60}), singleNotes(0.0, 1.0, {64, 62, 67, 64})});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "Cno5"}});
+}
+
+TEST_CASE("a legato melody over a power chord leaves only its first note in the chord", "[chord-grouping]")
+{
+    const auto d5 = block(0.0, 4.0, {50, 57, 62});
+    const auto c5 = block(0.0, 4.0, {48, 55, 60});
+    const auto legato = [](std::vector<NoteEvent> melody)
+    {
+        for (auto& melodyNote : melody)
+        {
+            melodyNote.durationBeats += 0.25;
+        }
+        return melody;
+    };
+
+    CHECK(detectedSummary(joined({c5, legato(singleNotes(0.0, 1.0, {76, 74, 72, 74}))})) ==
+          std::vector<Grouped>{{0.0, 4.0, "C"}});
+    CHECK(detectedSummary(joined({c5, legato(singleNotes(0.0, 1.0, {72, 74, 76, 79}))})) ==
+          std::vector<Grouped>{{0.0, 4.0, "C5"}});
+    CHECK(detectedSummary(joined({d5, legato(singleNotes(0.0, 1.0, {66, 67, 66, 67}))})) ==
+          std::vector<Grouped>{{0.0, 4.0, "D"}});
+}
+
+TEST_CASE("a melody that doubles the top note of a chord leaves the note in it", "[chord-grouping]")
+{
+    const auto am7 = block(0.0, 4.0, {45, 48, 52, 55});
+    const auto cmaj7 = block(0.0, 4.0, {48, 52, 55, 59});
+    const auto cMajor = block(0.0, 4.0, {48, 52, 55});
+
+    CHECK(detectedNames(joined({am7, {note(0.0, 1.0, 55)}})) == std::vector<std::string>{"Am7"});
+    CHECK(detectedNames(joined({cmaj7, singleNotes(0.0, 1.0, {59, 60, 62, 60})})) == std::vector<std::string>{"Cmaj7"});
+    CHECK(detectedNames(joined({cMajor, {note(0.0, 3.0, 57), note(0.0, 1.0, 57)}})) == std::vector<std::string>{"C6"});
+}
+
+TEST_CASE("a melody over a chord with notes released early is left out of it", "[chord-grouping]")
+{
+    const auto melody = singleNotes(0.0, 0.5, {76, 74, 72, 74, 72, 71, 69, 71});
+    const std::vector<Grouped> onlyC{{0.0, 4.0, "C"}};
+
+    for (const std::size_t releasedIndex : {0, 1, 2})
+    {
+        CAPTURE(releasedIndex);
+        auto chord = block(0.0, 4.0, {48, 52, 55});
+        chord[releasedIndex].durationBeats = 3.6;
+        CHECK(detectedSummary(joined({chord, melody})) == onlyC);
+    }
+    CHECK(detectedSummary(joined({block(0.0, 4.0, {48, 52}), block(0.0, 3.6, {55, 60}), melody})) == onlyC);
+    CHECK(detectedSummary(
+              joined({block(0.0, 4.0, {48, 55, 60}), {note(0.0, 1.2, 52)}, singleNotes(0.0, 1.0, {76, 74, 72, 71})})) ==
+          onlyC);
+}
+
+TEST_CASE("a new top note over two held chord notes changes the chord", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {48, 52}), singleNotes(0.0, 2.0, {55, 57})});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "Am/C"});
+}
+
+TEST_CASE("an arpeggio over one held chord note is a new chord", "[chord-grouping]")
+{
+    const auto events =
+        joined({{note(0.0, 8.0, 48)}, block(0.0, 4.0, {52, 55}), singleNotes(4.0, 1.0, {57, 60, 64, 69})});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "Am/C"});
+}
+
+TEST_CASE("a legato melody over a held chord is left out of it", "[chord-grouping]")
+{
+    const std::vector melody{note(0.0, 1.1, 76), note(1.0, 1.1, 74), note(2.0, 1.1, 71), note(3.0, 1.0, 69)};
+
+    CHECK(detectedSummary(joined({block(0.0, 4.0, {48, 52, 55}), melody})) == std::vector<Grouped>{{0.0, 4.0, "C"}});
+}
+
+TEST_CASE("a melody over a held chord with its own bass is left out of it", "[chord-grouping]")
+{
+    const auto chord = block(1.0, 3.0, {52, 55, 60});
+    const auto melody = singleNotes(2.0, 0.5, {74, 76, 77, 76});
+
+    CHECK(detectedSummary(joined({{note(0.0, 4.0, 36)}, chord, melody})) == std::vector<Grouped>{{0.0, 4.0, "C"}});
+}
+
+TEST_CASE("a melody over a moving bass is left out of the chords", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {52, 55, 60}), singleNotes(0.0, 2.0, {36, 33}),
+                                singleNotes(0.0, 0.5, {67, 69, 71, 72, 74, 72, 71, 69})});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 2.0, "Am7"}});
+}
+
+TEST_CASE("a short bass note below a held chord joins it", "[chord-grouping]")
+{
+    CHECK(detectedNames(joined({block(0.0, 4.0, {52, 55, 60}), {note(1.0, 1.0, 45)}})) ==
+          std::vector<std::string>{"Am7"});
+}
+
+TEST_CASE("a melody note held into the next chord splits neither chord", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 2.0, {48, 52, 55}), block(2.0, 2.0, {53, 57, 60}), {note(1.5, 1.0, 72)}});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 2.0, "F"}});
+}
+
+TEST_CASE("a melody note held into a power chord splits neither chord", "[chord-grouping]")
+{
+    const double firstChordLength = GENERATE(2.0, 2.05);
+    const auto events =
+        joined({block(0.0, firstChordLength, {48, 52, 55}), block(2.0, 2.0, {57, 64}), {note(1.75, 0.75, 72)}});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 2.0, "A5"}});
+}
+
+TEST_CASE("a chord released slightly late leaves the next chord complete", "[chord-grouping]")
+{
+    for (const double lateRelease : {0.02, 0.1, 0.2})
+    {
+        CAPTURE(lateRelease);
+        const auto chord = block(0.0, 4.0 + lateRelease, {48, 52, 55});
+        const std::vector ringingNotes{note(4.0, 4.0, 57), note(4.5, 3.5, 60), note(5.0, 3.0, 64)};
+
+        CHECK(detectedSummary(joined({chord, block(4.0, 1.0, {57, 64})})) ==
+              std::vector<Grouped>{{0.0, 4.0, "C"}, {4.0, 1.0, "A5"}});
+        CHECK(detectedSummary(joined({chord, singleNotes(4.0, 1.0, {57, 60, 64, 69})})) ==
+              std::vector<Grouped>{{0.0, 4.0, "C"}, {4.0, 4.0, "Am"}});
+        CHECK(detectedSummary(joined({chord, ringingNotes})) ==
+              std::vector<Grouped>{{0.0, 4.0, "C"}, {4.0, 4.0, "Am"}});
+    }
+}
+
+TEST_CASE("a fast melody over short strums is left out of them", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 0.9, {48, 52, 55, 60}), block(1.0, 0.9, {48, 52, 55, 60}),
+                                singleNotes(0.0, 0.25, {76, 77, 79, 77, 76, 74, 72, 74})});
+
+    CHECK(detectedNames(events) == std::vector<std::string>{"C", "C"});
+}
+
+TEST_CASE("a note held over most of a chord joins it", "[chord-grouping]")
+{
+    const auto chord = block(0.0, 4.0, {48, 52, 55});
+
+    CHECK(detectedNames(joined({chord, {note(1.0, 3.0, 57)}})) == std::vector<std::string>{"C6"});
+    CHECK(detectedNames(joined({chord, {note(0.0, 4.0, 62)}})) == std::vector<std::string>{"Cadd9"});
+}
+
+TEST_CASE("two notes struck together over a chord join it", "[chord-grouping]")
+{
+    const auto chords = grouped(joined({block(0.0, 4.0, {48, 52, 55}), block(2.0, 1.0, {76, 79})}));
+
+    REQUIRE(chords.size() == 1);
+    CHECK(chords.front().notes == std::vector<std::int32_t>{48, 52, 55, 76, 79});
+}
+
+TEST_CASE("a melody note is left out when another chord is struck above the held one", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {48, 52, 55}), block(2.0, 2.0, {60, 64, 67}), {note(1.5, 1.5, 74)}});
+
+    CHECK(detectedSummary(events) == std::vector<Grouped>{{0.0, 4.0, "C"}});
+}
+
 TEST_CASE("an arpeggio chord keeps every note that was played", "[chord-grouping]")
 {
     const auto events = singleNotes(0.0, 0.5, {48, 55, 64, 60, 55});
