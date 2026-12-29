@@ -113,6 +113,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setPlayhead(std::optional<double> writtenBeats);
     void setPlaying(bool playing);
     [[nodiscard]] std::vector<std::size_t> selectedSlots() const { return selection_.indices(); }
+    [[nodiscard]] bool isResizing() const;
     [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
     [[nodiscard]] std::optional<juce::Rectangle<std::int32_t>> selectionRectangle() const;
     [[nodiscard]] const ChordRowModel& model() const { return model_; }
@@ -279,7 +280,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void refreshHover();
     void setHover(const Hover& hover);
     void showHint();
-    [[nodiscard]] bool isResizing() const;
     void updateCursor();
     void select(std::optional<std::size_t> slot);
     void select(std::size_t slot, SelectMode mode);

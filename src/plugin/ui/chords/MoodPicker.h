@@ -28,6 +28,7 @@ class MoodPicker final : public juce::Button
     ~MoodPicker() override;
 
     void setMoods(std::vector<std::string> moods);
+    void openPopup();
     void closePopup();
     /// An open popup gets the same hint.
     void setFieldHint(const Hint& hint);
@@ -39,7 +40,6 @@ class MoodPicker final : public juce::Button
   private:
     class MoodList;
 
-    void openList();
     [[nodiscard]] std::vector<juce::String> displayedWords() const;
     [[nodiscard]] float pencilSide() const;
 

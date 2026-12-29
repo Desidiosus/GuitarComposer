@@ -84,8 +84,22 @@ SectionEditor::SectionEditor(SectionTabs::Callbacks tabs, ChordRow::Callbacks ro
     };
     setHint(ideas_, {.label = kNextChordIdeasLabel, .text = "Show ideas for the chord after the selected one."});
 
+    // On a touch screen, another finger can press these buttons during a resize.
+    mood_.onClick = [this]
+    {
+        if (!row_.isResizing())
+        {
+            mood_.openPopup();
+        }
+    };
+    repeat_.onClick = [this]
+    {
+        if (!row_.isResizing())
+        {
+            pressRepeat();
+        }
+    };
     disableClickFocus(repeat_);
-    repeat_.onClick = [this] { pressRepeat(); };
     showRepeat();
 
     viewport_.setViewedComponent(&row_, false);

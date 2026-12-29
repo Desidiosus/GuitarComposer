@@ -101,7 +101,6 @@ class MoodPicker::MoodList final : public Component
 MoodPicker::MoodPicker(Callbacks callbacks) : Button(kName), callbacks_(std::move(callbacks))
 {
     setMouseClickGrabsKeyboardFocus(false);
-    onClick = [this] { openList(); };
 }
 
 MoodPicker::~MoodPicker()
@@ -193,7 +192,7 @@ void MoodPicker::paintButton(juce::Graphics& g, const bool isMouseOver, const bo
     }
 }
 
-void MoodPicker::openList()
+void MoodPicker::openPopup()
 {
     if (popup_ != nullptr)
     {

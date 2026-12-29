@@ -194,11 +194,6 @@ void ChordsView::startPendingEdit(const std::string_view stepName)
 
 void ChordsView::changeSectionInPendingEdit(const std::function<void(session::Section&)>& change)
 {
-    // On a touch screen, a popup can open during a resize. Whichever ends first ends the edit.
-    if (!pendingEdit_)
-    {
-        return;
-    }
     pendingEdit_->change(change);
     refresh();
 }
