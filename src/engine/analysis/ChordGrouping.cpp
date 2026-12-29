@@ -53,6 +53,9 @@ constexpr double kMaxEarlyStartBeats = 0.12;
 
 constexpr std::int32_t kTriadPitchClassCount = 3;
 
+constexpr std::int32_t kUnitsPerCompoundBeat = 3;
+constexpr std::int32_t kMinCompoundDenominator = 8;
+
 // Two notes struck together are often part of a fingerpicked arpeggio.
 constexpr std::size_t kMinStrummedNoteCount = 3;
 
@@ -199,10 +202,12 @@ struct Onset
 {
     double time = 0.0;
     double barStart = 0.0;
+    std::int32_t beatIndex = 0;
     bool isFirstInBar = true;
     std::vector<SoundingNote> struckNotes;
     std::vector<SoundingNote> ringingNotes;
     bool canBePassingTone = false;
+    bool startsNewTriad = false;
 };
 
 std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const SoundingNote> notes)
@@ -330,6 +335,79 @@ bool areInSameBar(const Onset& first, const Onset& second)
     return first.barStart == second.barStart;
 }
 
+std::int32_t beatIndexAt(const theory::Meter& meter, const double time)
+{
+    const auto signature = theory::signatureAt(meter, time);
+    const bool isCompound =
+        signature.denominator >= kMinCompoundDenominator && signature.numerator % kUnitsPerCompoundBeat == 0;
+    const auto unitInBar = static_cast<std::int32_t>(theory::barPosition(meter, time).beatInBar - 1.0);
+    return isCompound ? unitInBar / kUnitsPerCompoundBeat : unitInBar;
+}
+
+bool areInSameBeat(const Onset& first, const Onset& second)
+{
+    return areInSameBar(first, second) && first.beatIndex == second.beatIndex;
+}
+
+theory::PitchClassSet struckPitchClassesOf(const std::span<const Onset> onsets)
+{
+    return pitchClassesOf(onsets | std::views::transform(&Onset::struckNotes) | std::views::join |
+                          std::ranges::to<std::vector>());
+}
+
+bool areDifferentTriads(const theory::PitchClassSet first, const theory::PitchClassSet second)
+{
+    return first != second && isTriad(first) && isTriad(second);
+}
+
+std::int32_t lowestStruckNote(const Onset& onset)
+{
+    return std::ranges::min(onset.struckNotes | std::views::transform(&SoundingNote::note));
+}
+
+std::int32_t highestStruckNote(const Onset& onset)
+{
+    return std::ranges::max(onset.struckNotes | std::views::transform(&SoundingNote::note));
+}
+
+bool beginsOnLowestNote(const std::span<const Onset> onsets)
+{
+    return lowestStruckNote(onsets.front()) == std::ranges::min(onsets | std::views::transform(&lowestStruckNote));
+}
+
+// An arpeggio that goes up and back down turns around on a note above the ones before it.
+bool continuesDownFromTop(const std::span<const Onset> earlierOnsets, const std::span<const Onset> onsets)
+{
+    return !earlierOnsets.empty() && beginsOnLowestNote(earlierOnsets) && !beginsOnLowestNote(onsets) &&
+           lowestStruckNote(onsets.front()) >
+               std::ranges::max(earlierOnsets | std::views::transform(&highestStruckNote));
+}
+
+void markNewTriadsOnBeats(const std::span<Onset> onsets)
+{
+    std::span<const Onset> previousBeat;
+    theory::PitchClassSet arpeggioPitchClasses;
+    for (const auto beat : onsets | std::views::chunk_by(&areInSameBeat))
+    {
+        auto& firstOnset = beat.front();
+        const auto pitchClasses = struckPitchClassesOf(beat);
+        const auto previousPitchClasses = struckPitchClassesOf(previousBeat);
+        // A lick before the arpeggios can have the notes of a later triad.
+        if (firstOnset.isFirstInBar || !isTriadOrSeventh(previousPitchClasses))
+        {
+            arpeggioPitchClasses = {};
+        }
+        // A held bass note can ring under both triads.
+        const bool previousTriadEnded = noteNumbersOf(firstOnset.ringingNotes).size() <= 1;
+        const bool continuesArpeggio =
+            continuesDownFromTop(previousBeat, beat) || pitchClasses.isSubsetOf(arpeggioPitchClasses);
+        firstOnset.startsNewTriad =
+            previousTriadEnded && !continuesArpeggio && areDifferentTriads(previousPitchClasses, pitchClasses);
+        arpeggioPitchClasses = continuesArpeggio ? arpeggioPitchClasses | pitchClasses : pitchClasses;
+        previousBeat = beat;
+    }
+}
+
 std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const theory::Meter& meter)
 {
     std::vector<Onset> onsets;
@@ -345,12 +423,14 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
         const double barStart = snapped(theory::barStartAt(meter, time + kMaxEarlyStartBeats).beats);
         onsets.push_back({.time = time,
                           .barStart = barStart,
+                          .beatIndex = beatIndexAt(meter, time + kMaxEarlyStartBeats),
                           .isFirstInBar = onsets.empty() || onsets.back().barStart != barStart,
                           .struckNotes = struckNotes | std::ranges::to<std::vector>(),
                           .ringingNotes = ringing | std::ranges::to<std::vector>()});
         std::ranges::copy(struckNotes, std::back_inserter(held));
     }
     markPossiblePassingTones(onsets);
+    markNewTriadsOnBeats(onsets);
     return onsets;
 }
 
@@ -490,9 +570,9 @@ class ChordCandidate
     // A bass line can move under a held high note.
     [[nodiscard]] bool ringsBelowHighestStruckNote(const Onset& onset) const
     {
-        const std::int32_t highest = std::ranges::max(onset.struckNotes | std::views::transform(&SoundingNote::note));
+        const std::int32_t highestNote = highestStruckNote(onset);
         return std::ranges::any_of(onset.ringingNotes, [&](const SoundingNote& ringing)
-                                   { return ringing.note != firstBassNote_ && ringing.note < highest; });
+                                   { return ringing.note != firstBassNote_ && ringing.note < highestNote; });
     }
 
     [[nodiscard]] bool completesTriadWithoutBass(const Onset& onset) const
@@ -542,19 +622,15 @@ theory::PitchClassSet pitchClassesOf(const std::span<const Onset> onsets)
     return pitchClasses;
 }
 
-bool areDifferentTriads(const std::span<const Onset> first, const std::span<const Onset> second)
-{
-    const auto firstPitchClasses = pitchClassesOf(first);
-    const auto secondPitchClasses = pitchClassesOf(second);
-    return firstPitchClasses != secondPitchClasses && isTriad(firstPitchClasses) && isTriad(secondPitchClasses);
-}
-
 bool changesTriad(const std::span<const Onset> onsets, const bool isBassSounding)
 {
-    const std::size_t half = onsets.size() / 2;
-    const bool changesHalfway = onsets.size() % 2 == 0 && areDifferentTriads(onsets.first(half), onsets.subspan(half));
+    const auto firstHalf = onsets.first(onsets.size() / 2);
+    const auto secondHalf = onsets.subspan(firstHalf.size());
+    const bool changesHalfway = firstHalf.size() == secondHalf.size() && !continuesDownFromTop(firstHalf, secondHalf) &&
+                                areDifferentTriads(pitchClassesOf(firstHalf), pitchClassesOf(secondHalf));
     // After an arpeggio's bass fades, the notes still ringing can make another triad.
-    return changesHalfway || (isBassSounding && areDifferentTriads(onsets.first(onsets.size() - 1), onsets.last(1)));
+    return changesHalfway || (isBassSounding && areDifferentTriads(pitchClassesOf(onsets.first(onsets.size() - 1)),
+                                                                   pitchClassesOf(onsets.last(1))));
 }
 
 // A chord can start on any note.
@@ -699,6 +775,7 @@ std::vector<ChordOption> chordOptions(const std::span<const Onset> onsets)
 std::vector<Partition> bestPartitions(const std::span<const Onset> onsets)
 {
     std::vector<Partition> best(onsets.size() + 1);
+    std::size_t nextTriadIndex = onsets.size();
     for (std::size_t firstOnsetIndex = onsets.size(); firstOnsetIndex-- > 0;)
     {
         const auto partitionWith = [&](const ChordOption& chord)
@@ -711,8 +788,12 @@ std::vector<Partition> bestPartitions(const std::span<const Onset> onsets)
                                  remaining.firstInBarChordCount + (onsets[firstOnsetIndex].isFirstInBar ? 1 : 0),
                              .sumOfSquaredOnsetCounts = remaining.sumOfSquaredOnsetCounts + count * count};
         };
-        const auto options = chordOptions(onsets.subspan(firstOnsetIndex));
+        const auto options = chordOptions(onsets.subspan(firstOnsetIndex, nextTriadIndex - firstOnsetIndex));
         best[firstOnsetIndex] = std::ranges::min(options | std::views::transform(partitionWith), &isBetter);
+        if (onsets[firstOnsetIndex].startsNewTriad)
+        {
+            nextTriadIndex = firstOnsetIndex;
+        }
     }
     return best;
 }
