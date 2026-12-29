@@ -28,6 +28,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ui/components/SegmentLayoutTest.cpp
         ui/components/PopupPlacementTest.cpp
         ui/components/WheelAccumulatorTest.cpp
+        ui/ComponentLayoutTest.cpp
         ui/PixelGridTest.cpp
         ui/ChordsViewLayoutTest.cpp
         settings/UserSettingsTest.cpp
@@ -118,6 +119,7 @@ target_link_libraries(guitarcomposer_plugin_tests PRIVATE
         guitarcomposer_engine
         juce::juce_audio_basics
         juce::juce_data_structures
+        juce::juce_gui_basics
         nlohmann_json::nlohmann_json
         juce::juce_recommended_config_flags
         Catch2::Catch2WithMain)

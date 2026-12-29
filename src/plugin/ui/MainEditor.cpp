@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MainEditor.h"
 
+#include "plugin/ui/ComponentLayout.h"
+
 #include <cstdint>
 
 namespace guitarcomposer::plugin
@@ -281,6 +283,7 @@ void MainEditor::userSettingsChanged()
     {
         lookAndFeel_.setLook(settings);
         sendLookAndFeelChange();
+        layOutWithChildren(*this);
         repaint();
     }
     applied_ = settings;
