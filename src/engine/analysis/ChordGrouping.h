@@ -38,7 +38,7 @@ struct Detection
     std::vector<theory::ScaleMatch> scales;
 };
 
-std::vector<NoteGroup> groupNotes(std::span<const NoteEvent> events, const theory::Meter& meter);
+std::vector<NoteGroup> groupNotesForComplexDetection(std::span<const NoteEvent> events, const theory::Meter& meter);
 
 Detection detectChords(std::span<const NoteEvent> events, const theory::Meter& meter, DetectionMode mode,
                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options);

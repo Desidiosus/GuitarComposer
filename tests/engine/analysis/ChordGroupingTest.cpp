@@ -447,7 +447,7 @@ TEST_CASE("an arpeggio that lets its notes ring grows into one chord", "[chord-g
 {
     const std::vector events{note(0.0, 4.0, 48), note(1.0, 3.0, 52), note(2.0, 2.0, 55)};
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 1);
     CHECK(groups.front().notes == std::vector{48, 52, 55});
@@ -484,7 +484,7 @@ TEST_CASE("an octave of a held note joins its chord", "[chord-grouping]")
 {
     const std::vector events{note(0.0, 4.0, 48), note(0.0, 4.0, 52), note(0.0, 1.0, 55), note(2.0, 2.0, 60)};
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 1);
     CHECK(groups.front().notes == std::vector{48, 52, 55, 60});
@@ -569,25 +569,25 @@ TEST_CASE("a ringing arpeggio that strikes notes again is one chord", "[chord-gr
 {
     const auto events = ringingArpeggio(0.0, kArpeggioWithRepeatedNotes);
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 1);
     CHECK(groups.front().lengthBeats == 4.0);
     CHECK(groups.front().notes == std::vector{54, 55, 58, 64, 66});
-    CHECK(groupNotes(ringingArpeggio(0.0, {52, 64, 55, 56, 55, 64, 52, 64}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {52, 64, 55, 56, 55, 64, 52, 64}), {}).size() == 1);
 }
 
 TEST_CASE("a ringing arpeggio that strikes a note again before a new one is one chord", "[chord-grouping]")
 {
-    CHECK(groupNotes(ringingArpeggio(0.0, {54, 55, 54, 58, 64, 66}), {}).size() == 1);
-    CHECK(groupNotes(ringingArpeggio(0.0, {54, 55, 64, 55, 58, 55, 66}), {}).size() == 1);
-    CHECK(groupNotes(ringingArpeggio(0.0, {54, 64, 55, 56, 55, 56, 66}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {54, 55, 54, 58, 64, 66}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {54, 55, 64, 55, 58, 55, 66}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {54, 64, 55, 56, 55, 56, 66}), {}).size() == 1);
 }
 
 TEST_CASE("a ringing arpeggio that starts with a repeated note is one chord", "[chord-grouping]")
 {
-    CHECK(groupNotes(ringingArpeggio(0.0, {54, 54, 55, 58, 64, 55, 54, 66}), {}).size() == 1);
-    CHECK(groupNotes(ringingArpeggio(0.0, {54, 54, 54, 55, 64}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {54, 54, 55, 58, 64, 55, 54, 66}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, {54, 54, 54, 55, 64}), {}).size() == 1);
 }
 
 TEST_CASE("a note struck several times on its own gives single notes", "[chord-grouping]")
@@ -631,7 +631,8 @@ TEST_CASE("a ringing arpeggio over a bass note from the previous bar is one chor
 {
     const std::vector pickupBass{note(3.5, 4.5, 42)};
 
-    const auto groups = groupNotes(joined({pickupBass, ringingArpeggio(4.0, kArpeggioWithRepeatedNotes)}), {});
+    const auto groups =
+        groupNotesForComplexDetection(joined({pickupBass, ringingArpeggio(4.0, kArpeggioWithRepeatedNotes)}), {});
 
     REQUIRE(groups.size() == 1);
     CHECK(groups.front().startBeats == 3.5);
@@ -642,7 +643,7 @@ TEST_CASE("arpeggios that ring over the bar line give one chord per bar", "[chor
 {
     const auto events = ringingArpeggio(0.0, {50, 57, 62, 64, 62, 57, 62, 57, 50, 57, 62, 67, 62, 57, 62, 57});
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 2);
     CHECK(groups.front().lengthBeats == 4.0);
@@ -661,12 +662,12 @@ TEST_CASE("a ringing arpeggio that repeats a note along with a new one is one ch
 {
     const auto events = joined({ringingArpeggio(0.0, {54, 55, 64, 55, 66}), {note(1.5, 2.5, 58)}});
 
-    CHECK(groupNotes(events, {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(events, {}).size() == 1);
 }
 
 TEST_CASE("a ringing bar played four times gives one chord per bar", "[chord-grouping]")
 {
-    const auto groups = groupNotes(
+    const auto groups = groupNotesForComplexDetection(
         joined({ringingArpeggio(0.0, kArpeggioWithRepeatedNotes), ringingArpeggio(4.0, kArpeggioWithRepeatedNotes),
                 ringingArpeggio(8.0, kArpeggioWithRepeatedNotes), ringingArpeggio(12.0, kArpeggioWithRepeatedNotes)}),
         {});
@@ -686,7 +687,7 @@ TEST_CASE("chords stay on the bar lines after a bar where a note ends early", "[
                                                    58, 55, 64, 54, 54, 66, 55, 64, 58, 55, 64, 54});
     events[2].durationBeats = 1.0;
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 4);
     CHECK(groups[2].startBeats == firstNoteStart + 4.0);
@@ -705,7 +706,7 @@ TEST_CASE("a slightly early first note belongs to the bar it leads into", "[chor
     ringingArpeggios[8].durationBeats += 4.0 - earlyStart;
 
     CHECK(detectedNames(arpeggios) == std::vector<std::string>{"C", "G"});
-    const auto groups = groupNotes(ringingArpeggios, {});
+    const auto groups = groupNotesForComplexDetection(ringingArpeggios, {});
     REQUIRE(groups.size() == 2);
     CHECK(groups.back().startBeats == earlyStart);
 }
@@ -717,7 +718,7 @@ TEST_CASE("an arpeggio that repeats its slightly early first note is one chord",
     arpeggio.front().startBeats -= kEarlyOffset;
     arpeggio.front().durationBeats += kEarlyOffset;
 
-    CHECK(groupNotes(joined({{note(3.5, 4.5, 42)}, arpeggio}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(joined({{note(3.5, 4.5, 42)}, arpeggio}), {}).size() == 1);
 }
 
 TEST_CASE("bars of fast evenly timed notes give one chord per bar", "[chord-grouping]")
@@ -748,7 +749,7 @@ TEST_CASE("a ringing arpeggio doubled on two tracks is one chord", "[chord-group
 {
     const auto events = ringingArpeggio(0.0, kArpeggioWithRepeatedNotes);
 
-    CHECK(groupNotes(joined({events, events}), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(joined({events, events}), {}).size() == 1);
 }
 
 TEST_CASE("a ringing arpeggio splits if the gap before a repeated note is too long", "[chord-grouping]")
@@ -756,15 +757,15 @@ TEST_CASE("a ringing arpeggio splits if the gap before a repeated note is too lo
     constexpr double kLongestGap = 0.08;
     constexpr double kTooLongGap = 0.1;
 
-    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kLongestGap), {}).size() == 1);
-    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kTooLongGap), {}).size() > 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kLongestGap), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, kTooLongGap), {}).size() > 1);
 }
 
 TEST_CASE("a short note struck again and left ringing starts a new chord", "[chord-grouping]")
 {
     const std::vector events{note(0.0, 0.4, 56), note(0.5, 1.5, 56), note(1.0, 1.0, 66)};
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 2);
     CHECK(groups.front().notes == std::vector{56});
@@ -776,7 +777,7 @@ TEST_CASE("a note struck again as the bass note ends stays a single note", "[cho
 {
     const std::vector events{note(0.0, 1.0, 41), note(0.5, 0.5, 52), note(1.0, 1.5, 52)};
 
-    const auto groups = groupNotes(events, {});
+    const auto groups = groupNotesForComplexDetection(events, {});
 
     REQUIRE(groups.size() == 2);
     CHECK(groups.front().notes == std::vector{41, 52});
@@ -788,7 +789,7 @@ TEST_CASE("a ringing arpeggio with notes that overlap their next strike is one c
 {
     constexpr double kOverlap = 0.1;
 
-    CHECK(groupNotes(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, -kOverlap), {}).size() == 1);
+    CHECK(groupNotesForComplexDetection(ringingArpeggio(0.0, kArpeggioWithRepeatedNotes, -kOverlap), {}).size() == 1);
 }
 
 TEST_CASE("a chord change between arpeggios that strike notes again gives two chords", "[chord-grouping]")

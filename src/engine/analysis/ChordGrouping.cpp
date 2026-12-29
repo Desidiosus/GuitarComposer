@@ -776,7 +776,8 @@ theory::ScaleInput scaleInputOf(const std::span<const NoteEvent> events, const s
 
 } // namespace
 
-std::vector<NoteGroup> groupNotes(const std::span<const NoteEvent> events, const theory::Meter& meter)
+std::vector<NoteGroup> groupNotesForComplexDetection(const std::span<const NoteEvent> events,
+                                                     const theory::Meter& meter)
 {
     auto onsets = onsetsOf(withoutMelody(soundingNotes(events)), meter);
     auto groupsWithoutRiffs = noteGroupsOf(onsets);
@@ -795,7 +796,8 @@ std::vector<NoteGroup> groupNotes(const std::span<const NoteEvent> events, const
 Detection detectChords(const std::span<const NoteEvent> events, const theory::Meter& meter, const DetectionMode mode,
                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto groups = mode == DetectionMode::Simple ? groupsOfNotesPlayedTogether(events) : groupNotes(events, meter);
+    const auto groups = mode == DetectionMode::Simple ? groupsOfNotesPlayedTogether(events)
+                                                      : groupNotesForComplexDetection(events, meter);
     auto scales = theory::findScales({.input = scaleInputOf(events, groups, catalogue, options)}, catalogue);
     const theory::SpellingContext key{.key = scales.empty() ? std::nullopt : std::optional(scales.front().scale)};
     Detection detection{.chords = {}, .scales = std::move(scales)};
