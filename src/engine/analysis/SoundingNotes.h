@@ -28,7 +28,7 @@ inline constexpr double kMaxStrumGapBeats = 0.08;
 
 inline constexpr std::int32_t kTriadPitchClassCount = 3;
 
-double snapped(double time);
+double roundedBeats(double beats);
 theory::PitchClassSet pitchClassesOf(std::span<const SoundingNote> notes);
 std::set<std::int32_t> noteNumbersOf(std::span<const SoundingNote> notes);
 bool ringTogether(const SoundingNote& first, const SoundingNote& second);

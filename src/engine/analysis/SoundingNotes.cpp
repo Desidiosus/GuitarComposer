@@ -37,9 +37,9 @@ bool allSoundAt(const std::span<const SoundingNote> notes, const double time)
 
 } // namespace
 
-double snapped(const double time)
+double roundedBeats(const double beats)
 {
-    return std::round(time * kTimeGridPerBeat) / kTimeGridPerBeat;
+    return std::round(beats * kTimeGridPerBeat) / kTimeGridPerBeat;
 }
 
 theory::PitchClassSet pitchClassesOf(const std::span<const SoundingNote> notes)

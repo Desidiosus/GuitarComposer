@@ -51,7 +51,7 @@ constexpr std::size_t kMinChordOnsetsPerPassingTone = 3;
 bool isSounding(const NoteEvent& event)
 {
     return event.note >= theory::kLowestMidiNote && event.note <= theory::kHighestMidiNote &&
-           snapped(endBeats(event)) > snapped(event.startBeats);
+           roundedBeats(endBeats(event)) > roundedBeats(event.startBeats);
 }
 
 std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
@@ -60,8 +60,9 @@ std::vector<SoundingNote> soundingNotes(const std::span<const NoteEvent> events)
                  std::views::transform(
                      [](const NoteEvent& event)
                      {
-                         return SoundingNote{
-                             .start = snapped(event.startBeats), .note = event.note, .end = snapped(endBeats(event))};
+                         return SoundingNote{.start = roundedBeats(event.startBeats),
+                                             .note = event.note,
+                                             .end = roundedBeats(endBeats(event))};
                      }) |
                  std::ranges::to<std::vector>();
     std::ranges::sort(notes);
@@ -119,7 +120,7 @@ bool ringsWithAny(const SoundingNote& note, const std::span<const SoundingNote> 
 bool isStruckAgainWithinMaxGap(const SoundingNote& note, const std::span<const SoundingNote> laterNotes)
 {
     const auto startsWithinMaxGap = [&note](const SoundingNote& later)
-    { return snapped(later.start - note.end) <= kMaxGapBeforeSameNoteBeats; };
+    { return roundedBeats(later.start - note.end) <= kMaxGapBeforeSameNoteBeats; };
     return std::ranges::contains(laterNotes | std::views::take_while(startsWithinMaxGap), note.note,
                                  &SoundingNote::note);
 }
@@ -249,7 +250,7 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
         const auto isRinging = [&](const SoundingNote& note)
         { return ringsWithAny(note, struckNotes) || isStruckAgainWithinMaxGap(note, laterNotes); };
         auto ringing = held | std::views::filter(isRinging);
-        const double barStart = snapped(theory::barStartAt(meter, time + kMaxEarlyStartBeats).beats);
+        const double barStart = roundedBeats(theory::barStartAt(meter, time + kMaxEarlyStartBeats).beats);
         onsets.push_back({.time = time,
                           .barStart = barStart,
                           .beatIndex = beatIndexAt(meter, time + kMaxEarlyStartBeats),
@@ -331,7 +332,8 @@ class ChordCandidate
         std::erase_if(notesRequiredToRing_,
                       [&](const SoundingNote& note)
                       {
-                          const bool noteStartsInSameBar = snapped(note.start + kMaxEarlyStartBeats) >= onset.barStart;
+                          const bool noteStartsInSameBar =
+                              roundedBeats(note.start + kMaxEarlyStartBeats) >= onset.barStart;
                           return (chordStartsInSameBar || noteStartsInSameBar) &&
                                  isStruckAgainWithinMaxGap(note, onset.struckNotes);
                       });

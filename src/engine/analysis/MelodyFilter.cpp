@@ -29,7 +29,7 @@ std::vector<SoundingNote> notesBelow(const std::span<const SoundingNote> notes, 
 
 bool isStillSounding(const SoundingNote& chordNote, const SoundingNote& laterNote)
 {
-    return snapped(chordNote.end - laterNote.start) > kMaxLateReleaseBeats || ringTogether(chordNote, laterNote);
+    return roundedBeats(chordNote.end - laterNote.start) > kMaxLateReleaseBeats || ringTogether(chordNote, laterNote);
 }
 
 std::vector<SoundingNote> stillSoundingChord(const std::vector<SoundingNote>& chordNotes, const SoundingNote& laterNote)
