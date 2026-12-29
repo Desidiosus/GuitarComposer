@@ -207,7 +207,7 @@ TEST_CASE("another edit first keeps the resize as its own step", "[history]")
     CHECK(history.stepNames().undo == "Resize chord");
 }
 
-TEST_CASE("picking moods during a resize keeps the resize as its own step", "[history]")
+TEST_CASE("starting another kept edit keeps the resize as its own step", "[history]")
 {
     History history;
     startResizeEdit(history, withChord("Em"));
