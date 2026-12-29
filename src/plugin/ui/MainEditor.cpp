@@ -284,7 +284,6 @@ void MainEditor::userSettingsChanged()
         lookAndFeel_.setLook(settings);
         sendLookAndFeelChange();
         layOutWithChildren(*this);
-        repaint();
     }
     applied_ = settings;
     statusBar_.setVisible(settings.statusBar);
