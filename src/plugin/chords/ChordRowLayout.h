@@ -189,6 +189,8 @@ float xAtIndex(const ChordRowLayout& layout, std::size_t index);
 bool signReplacesLineAt(const ChordRowLayout& layout, float x);
 bool endingBracketStartsAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
+/// Returns the view's new left edge.
+float scrolledToPlayhead(const ChordRowLayout& layout, double playheadBeats, float viewWidth);
 /// Left of a repeat sign's centre, the insert goes before the sign.
 std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const session::Section& section, float x, float hitDistance);
 std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);

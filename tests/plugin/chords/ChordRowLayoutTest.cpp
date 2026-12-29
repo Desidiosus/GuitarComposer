@@ -34,6 +34,7 @@ constexpr float kLineWidth = 2.0f;
 constexpr float kGap = 5.0f;
 constexpr float kInset = 2.0f;
 constexpr float kTolerance = 0.001f;
+constexpr float kViewWidth = 300.0f;
 constexpr std::size_t kLongSection = 16;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
@@ -1137,6 +1138,20 @@ TEST_CASE("the playhead skips over a repeat sign's area", "[chord-row-layout]")
 
     CHECK_THAT(xAt(layout, kCommonTimeBarBeats), WithinAbs(kBarWidth + kSignWidth, kTolerance));
     CHECK_THAT(xAt(layout, 2 * kCommonTimeBarBeats), WithinAbs(2 * kBarWidth + kSignWidth, kTolerance));
+}
+
+TEST_CASE("scrolling to the playhead puts the playing chord at the left", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(oneBarChords(kLongSection));
+    constexpr double kMiddleOfThirdBar = 2.5 * kCommonTimeBarBeats;
+    CHECK_THAT(scrolledToPlayhead(layout, kMiddleOfThirdBar, kViewWidth), WithinAbs(layout.blocks[2].left, kTolerance));
+}
+
+TEST_CASE("a playhead far into a wide chord goes to the left edge", "[chord-row-layout]")
+{
+    const auto layout = layoutOf({.slots = {slot("C", 4 * kCommonTimeBarBeats)}});
+    constexpr double kLastBar = 3 * kCommonTimeBarBeats;
+    CHECK_THAT(scrolledToPlayhead(layout, kLastBar, kViewWidth), WithinAbs(xAt(layout, kLastBar), kTolerance));
 }
 
 TEST_CASE("a repeat sign's area takes no beats", "[chord-row-layout]")

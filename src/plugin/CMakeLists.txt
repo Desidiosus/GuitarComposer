@@ -98,6 +98,7 @@ target_sources(GuitarComposer PRIVATE
     chords/ScaleChordType.cpp
     chords/ScaleFit.cpp
     chords/ChordRowLayout.cpp
+    chords/PlayheadFollower.cpp
     chords/ChordBlockFit.cpp
     chords/TabRowLayout.cpp
     chords/ChipRowLayout.cpp

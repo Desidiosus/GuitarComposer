@@ -9,6 +9,7 @@
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordSelection.h"
 #include "plugin/chords/ChordText.h"
+#include "plugin/chords/PlayheadFollower.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/PixelGrid.h"
@@ -121,6 +122,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] std::int32_t preferredHeight() const;
 
     void paint(juce::Graphics& g) override;
+    void resized() override;
     void mouseMove(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
     void mouseDown(const juce::MouseEvent& event) override;
@@ -302,6 +304,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void addAndSelectRest(RowDrop drop);
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
+    [[nodiscard]] bool isDraggingOrTyping();
+    void followPlayhead();
     void showBlockMenu();
     void addCommandGroup(juce::PopupMenu& menu, std::span<const ChordRowCommand> commands) const;
     [[nodiscard]] const char* commandLabel(ChordRowCommand command) const;
@@ -399,6 +403,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     Drag drag_;
     IncomingChords incoming_;
     std::optional<double> playheadBeats_;
+    PlayheadFollower playheadFollower_;
     bool playing_ = false;
     bool editingChord_ = false;
 };

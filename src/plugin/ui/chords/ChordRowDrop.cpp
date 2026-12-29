@@ -234,7 +234,7 @@ void ChordRow::itemDropped(const SourceDetails& details)
 {
     const auto drop = incomingDropAt(static_cast<float>(details.localPosition.x));
     endIncomingDrag();
-    if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)))
+    if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)); dropped && !playing_)
     {
         scrollBlockIntoView(dropped->first);
     }

@@ -44,6 +44,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         chords/SuggestionsTest.cpp
         chords/ScaleChordTypeTest.cpp
         chords/ChordRowLayoutTest.cpp
+        chords/PlayheadFollowerTest.cpp
         chords/ChordBlockFitTest.cpp
         chords/TabRowLayoutTest.cpp
         chords/ChipRowLayoutTest.cpp
@@ -91,6 +92,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleChordType.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleFit.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordRowLayout.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/PlayheadFollower.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordBlockFit.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/TabRowLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChipRowLayout.cpp

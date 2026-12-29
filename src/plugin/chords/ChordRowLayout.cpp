@@ -501,6 +501,20 @@ std::optional<std::size_t> blockAt(const ChordRowLayout& layout, const float x)
     return static_cast<std::size_t>(found - layout.blocks.begin());
 }
 
+float scrolledToPlayhead(const ChordRowLayout& layout, const double playheadBeats, const float viewWidth)
+{
+    const float playheadX = xAt(layout, playheadBeats);
+    if (const auto playingSlot = blockAt(layout, playheadX))
+    {
+        const float blockLeft = layout.blocks[*playingSlot].left;
+        if (playheadX < blockLeft + viewWidth)
+        {
+            return blockLeft;
+        }
+    }
+    return playheadX;
+}
+
 namespace
 {
 

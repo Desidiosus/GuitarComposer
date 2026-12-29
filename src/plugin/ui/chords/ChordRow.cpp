@@ -52,6 +52,17 @@ float leftInside(const juce::Component& component, const float centreX, const fl
     return leftInsideRow(centreX - width / 2, width, static_cast<float>(component.getWidth()));
 }
 
+RowSpan viewSpan(const juce::Viewport& viewport)
+{
+    return {.left = static_cast<float>(viewport.getViewPositionX()),
+            .width = static_cast<float>(viewport.getViewWidth())};
+}
+
+void setViewLeft(juce::Viewport& viewport, const float left)
+{
+    viewport.setViewPosition(static_cast<std::int32_t>(std::floor(left)), viewport.getViewPositionY());
+}
+
 RowDrop insertAt(const std::size_t index)
 {
     return {.kind = DropKind::Insert, .index = index};
@@ -175,6 +186,7 @@ void ChordRow::setModel(ChordRowModel model, const std::optional<progression::Sl
     {
         field_.close();
         select(std::nullopt);
+        playheadFollower_ = {};
     }
     if (slotsToSelect)
     {
@@ -585,10 +597,39 @@ void ChordRow::scrollIntoView(const juce::Rectangle<float> area) const
         return;
     }
     const auto roundedArea = area.getSmallestIntegerContainer().toFloat();
-    const auto view = viewport->getViewArea();
-    const auto left = scrolledIntoView(static_cast<float>(view.getX()), static_cast<float>(view.getWidth()),
-                                       {.left = roundedArea.getX(), .right = roundedArea.getRight()});
-    viewport->setViewPosition(juce::roundToInt(left), view.getY());
+    const auto view = viewSpan(*viewport);
+    setViewLeft(*viewport,
+                scrolledIntoView(view.left, view.width, {.left = roundedArea.getX(), .right = roundedArea.getRight()}));
+}
+
+bool ChordRow::isDraggingOrTyping()
+{
+    return drag_.kind != DragKind::None || hover_.incomingDrag != IncomingDrag::None || isDragAndDropActiveIn(*this) ||
+           field_.index();
+}
+
+void ChordRow::followPlayhead()
+{
+    if (!playheadBeats_)
+    {
+        playheadFollower_ = {};
+        return;
+    }
+    if (isDraggingOrTyping())
+    {
+        playheadFollower_.pause();
+        return;
+    }
+    if (auto* viewport = findParentComponentOfClass<juce::Viewport>())
+    {
+        setViewLeft(*viewport, playheadFollower_.update(drawnLayout(), *playheadBeats_, viewSpan(*viewport)));
+    }
+}
+
+// When the row gets shorter, the view can move without the user scrolling.
+void ChordRow::resized()
+{
+    playheadFollower_.pause();
 }
 
 void ChordRow::mouseMove(const juce::MouseEvent& event)
@@ -1162,6 +1203,7 @@ void ChordRow::setPlayhead(const std::optional<double> writtenBeats)
     repaintPlayhead();
     playheadBeats_ = writtenBeats;
     repaintPlayhead();
+    followPlayhead();
 }
 
 void ChordRow::setPlaying(const bool playing)
