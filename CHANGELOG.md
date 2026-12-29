@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - Press Escape while dragging a chord's edge to put the chord back to its old length.
 
+### Changed
+
+- In recordings and MIDI import, a melody played above a strummed or held chord is left out of the chord.
+- In recordings and MIDI import, passing tones in an arpeggio are left out of its chord. C E G A G E comes in as C, not C6.
+- In recordings and MIDI import, arpeggios that change chord on every beat come in as one chord per beat.
+- In recordings and MIDI import, a bar of single notes that is repeated right away comes in as one chord per bar.
+
 ### Fixed
 
 - On macOS, a section can be dragged into the DAW as a MIDI clip.
