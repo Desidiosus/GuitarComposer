@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
+#include <string_view>
 
 using namespace guitarcomposer::plugin;
 
@@ -45,6 +46,18 @@ void deleteSectionAt(Project& project, const std::size_t index)
 void renameSectionAt(Project& project, const std::size_t index)
 {
     project.edit(kStep, [index](Session& session) { session.sections[index].name = "Renamed"; });
+}
+
+void setOnlyChord(Section& section, const std::string_view symbol)
+{
+    section.slots = {testdata::slot(symbol, testdata::kCommonTimeBarBeats)};
+}
+
+void startTriedShapeEdit(Project& project, const std::string_view symbol)
+{
+    project.startPendingEdit("Change chord shape", PendingEditKind::CancelledAtEnd);
+    project.changePendingEdit(PendingEditKind::CancelledAtEnd,
+                              [symbol](Section& section) { setOnlyChord(section, symbol); });
 }
 
 } // namespace
@@ -165,9 +178,9 @@ TEST_CASE("opening an unknown section keeps the current one", "[project-session]
 TEST_CASE("opening another section cancels a tried shape", "[project-session]")
 {
     auto project = projectWithSections(2);
+    project.edit(kStep, [](Session& session) { setOnlyChord(session.sections[0], "Em"); });
     const auto before = project.session();
-    project.startPendingEdit(kStep, PendingEditKind::CancelledAtEnd);
-    project.changePendingEdit(PendingEditKind::CancelledAtEnd, [](Section& section) { section.name = "Pending"; });
+    startTriedShapeEdit(project, "C");
 
     REQUIRE(project.open(idAt(project, 1)));
 
@@ -178,13 +191,10 @@ TEST_CASE("opening another section cancels a tried shape", "[project-session]")
 TEST_CASE("undo in another section cancels a tried shape", "[project-session]")
 {
     auto project = projectWithSections(2);
-    project.edit(kStep, [](Session& session)
-                 { session.sections[0].slots = {testdata::slot("Em", testdata::kCommonTimeBarBeats)}; });
+    project.edit(kStep, [](Session& session) { setOnlyChord(session.sections[0], "Em"); });
     renameSectionAt(project, 1);
     const auto before = project.session();
-    project.startPendingEdit("Change chord shape", PendingEditKind::CancelledAtEnd);
-    project.changePendingEdit(PendingEditKind::CancelledAtEnd, [](Section& section)
-                              { section.slots = {testdata::slot("C", testdata::kCommonTimeBarBeats)}; });
+    startTriedShapeEdit(project, "C");
 
     REQUIRE(project.undo());
 

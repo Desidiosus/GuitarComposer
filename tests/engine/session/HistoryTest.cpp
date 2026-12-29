@@ -330,17 +330,17 @@ TEST_CASE("an undo of a key change reports no section", "[history]")
 
 TEST_CASE("a kept shape becomes one step however many shapes were tried", "[history]")
 {
-    History history;
+    History history(sessionWith("Em"));
 
-    startTriedShapeEdit(history, withChord("Em"));
-    history.changePendingEdit(PendingEditKind::CancelledAtEnd, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
+    history.changePendingEdit(PendingEditKind::CancelledAtEnd, withFirstChord("G"));
 
     CHECK(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.keepEditInsteadOfCancelling());
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.stepNames().undo == "Change chord shape");
     REQUIRE(history.undo());
-    CHECK(history.session() == Session{});
+    CHECK(history.session() == sessionWith("Em"));
 }
 
 TEST_CASE("trying the original shape again ends the pending edit", "[history]")
@@ -349,9 +349,9 @@ TEST_CASE("trying the original shape again ends the pending edit", "[history]")
     history.edit("Insert chord", withChord("Em"));
     history.edit("Insert chord", withChord("G"));
     history.undo();
-    startTriedShapeEdit(history, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
-    CHECK(history.changePendingEdit(PendingEditKind::CancelledAtEnd, removeLastChord));
+    CHECK(history.changePendingEdit(PendingEditKind::CancelledAtEnd, withFirstChord("Em")));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("Em"));
@@ -364,7 +364,7 @@ TEST_CASE("cancelling a tried shape brings back the session from before it", "[h
     History history;
     history.edit("Insert chord", withChord("Em"));
 
-    startTriedShapeEdit(history, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
     CHECK(history.endPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
@@ -571,8 +571,8 @@ TEST_CASE("trying the current shape leaves no pending edit", "[history]")
 
 TEST_CASE("an edit that changes nothing leaves a tried shape as it was", "[history]")
 {
-    History history;
-    startTriedShapeEdit(history, withChord("C"));
+    History history(sessionWith("Em"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
     CHECK_FALSE(history.edit("Insert chord", [](Session&) {}));
 
@@ -621,8 +621,8 @@ TEST_CASE("a resize is one step without the tried shape", "[history]")
 
 TEST_CASE("an unchanged resize with a tried shape adds no step", "[history]")
 {
-    History history;
-    startTriedShapeEdit(history, withChord("C"));
+    History history(sessionWith("Em"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
     history.startPendingEdit("Resize chord", PendingEditKind::KeptAtEnd);
 
@@ -646,14 +646,14 @@ TEST_CASE("the session to save has the resize but not the tried shape", "[histor
 
 TEST_CASE("the committed session changes only when a tried shape is kept", "[history]")
 {
-    History history;
+    History history(sessionWith("Em"));
 
-    startTriedShapeEdit(history, withChord("C"));
-    CHECK(*history.committedSession() == Session{});
+    startTriedShapeEdit(history, withFirstChord("C"));
+    CHECK(*history.committedSession() == sessionWith("Em"));
     history.endPendingEdit(PendingEditKind::CancelledAtEnd);
-    CHECK(*history.committedSession() == Session{});
+    CHECK(*history.committedSession() == sessionWith("Em"));
 
-    startTriedShapeEdit(history, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
     history.keepEditInsteadOfCancelling();
     CHECK(*history.committedSession() == sessionWith("C"));
 }
@@ -671,8 +671,8 @@ TEST_CASE("the committed session changes when a resize ends", "[history]")
 
 TEST_CASE("resetting the session drops a tried shape", "[history]")
 {
-    History history;
-    startTriedShapeEdit(history, withChord("C"));
+    History history(sessionWith("Em"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
     history.reset(sessionWith("G"));
 
