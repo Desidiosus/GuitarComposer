@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/state/Project.h"
 
+#include "SessionTestData.h"
 #include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -171,6 +172,25 @@ TEST_CASE("opening another section cancels a tried shape", "[project-session]")
     REQUIRE(project.open(idAt(project, 1)));
 
     CHECK_FALSE(project.hasPendingEdit(PendingEditKind::CancelledAtEnd));
+    CHECK(project.session() == before);
+}
+
+TEST_CASE("undo in another section cancels a tried shape", "[project-session]")
+{
+    auto project = projectWithSections(2);
+    project.edit(kStep, [](Session& session)
+                 { session.sections[0].slots = {testdata::slot("Em", testdata::kCommonTimeBarBeats)}; });
+    renameSectionAt(project, 1);
+    const auto before = project.session();
+    project.startPendingEdit("Change chord shape", PendingEditKind::CancelledAtEnd);
+    project.changePendingEdit(PendingEditKind::CancelledAtEnd, [](Section& section)
+                              { section.slots = {testdata::slot("C", testdata::kCommonTimeBarBeats)}; });
+
+    REQUIRE(project.undo());
+
+    CHECK(project.currentSectionId() == idAt(project, 1));
+    CHECK_FALSE(project.hasPendingEdit(PendingEditKind::CancelledAtEnd));
+    REQUIRE(project.redo());
     CHECK(project.session() == before);
 }
 

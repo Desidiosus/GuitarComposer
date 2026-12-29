@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <optional>
 #include <string_view>
 
 using namespace guitarcomposer;
@@ -29,6 +30,20 @@ void removeLastChord(Session& session)
 std::function<void(Session&)> withFirstChord(const std::string_view symbol)
 {
     return [symbol](Session& session) { session.sections.front().slots.front() = slot(symbol, kCommonTimeBarBeats); };
+}
+
+std::function<void(Session&)> withLastChord(const std::string_view symbol)
+{
+    return [symbol](Session& session) { session.sections.front().slots.back() = slot(symbol, kCommonTimeBarBeats); };
+}
+
+std::function<void(Session&)> withChordAtStart(const std::string_view symbol)
+{
+    return [symbol](Session& session)
+    {
+        auto& slots = session.sections.front().slots;
+        slots.insert(slots.begin(), slot(symbol, kCommonTimeBarBeats));
+    };
 }
 
 Session sessionWith(const std::initializer_list<std::string_view> symbols)
@@ -430,33 +445,119 @@ TEST_CASE("an edit that makes the same change as a tried shape adds a step", "[h
     CHECK(history.session() == sessionWith("Em"));
 }
 
-TEST_CASE("undo and redo only cancel a tried shape", "[history]")
+TEST_CASE("undo and redo keep a tried shape when its chord stays the same", "[history]")
 {
     History history;
     history.edit("Insert chord", withChord("Em"));
     history.edit("Insert chord", withChord("G"));
-    history.undo();
-    startTriedShapeEdit(history, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
-    CHECK(history.undo());
-    CHECK(history.session() == sessionWith("Em"));
-    startTriedShapeEdit(history, withChord("C"));
-    CHECK(history.redo());
-    CHECK(history.session() == sessionWith("Em"));
-    CHECK(history.stepNames().redo == "Insert chord");
+    REQUIRE(history.undo());
+    CHECK(history.session() == sessionWith("C"));
+    CHECK(history.sessionToSave() == sessionWith("Em"));
+    REQUIRE(history.redo());
+    CHECK(history.session() == sessionWith({"C", "G"}));
+    CHECK(history.sessionToSave() == sessionWith({"Em", "G"}));
 }
 
-TEST_CASE("undo is named after a tried shape while it is pending", "[history]")
+TEST_CASE("undo and redo are named after real steps while a shape is tried", "[history]")
 {
     History history;
     history.edit("Insert chord", withChord("Em"));
-    history.edit("Insert chord", withChord("G"));
+    history.edit("Add chord", withChord("G"));
     history.undo();
 
-    startTriedShapeEdit(history, withChord("C"));
+    startTriedShapeEdit(history, withFirstChord("C"));
 
-    CHECK(history.stepNames().undo == "Change chord shape");
-    CHECK_FALSE(history.stepNames().redo.has_value());
+    CHECK(history.stepNames() == StepNames{.undo = "Insert chord", .redo = "Add chord"});
+}
+
+TEST_CASE("undo with no steps keeps a tried shape", "[history]")
+{
+    History history(sessionWith("Em"));
+    startTriedShapeEdit(history, withFirstChord("C"));
+
+    CHECK_FALSE(history.undo());
+
+    CHECK(history.session() == sessionWith("C"));
+}
+
+TEST_CASE("a tried shape follows its chord when undo and redo move it", "[history]")
+{
+    History history(sessionWith("Em"));
+    history.edit("Insert chord", withChordAtStart("G"));
+    startTriedShapeEdit(history, withLastChord("C"));
+
+    REQUIRE(history.undo());
+    CHECK(history.session() == sessionWith("C"));
+    REQUIRE(history.redo());
+    CHECK(history.session() == sessionWith({"G", "C"}));
+}
+
+TEST_CASE("undo keeps a tried shape in the second section", "[history]")
+{
+    History history(withSectionIds({.sections = {oneBarChords(1), fourChords()}}));
+    history.edit("Delete chord", [](Session& session) { session.sections.back().slots.pop_back(); });
+    startTriedShapeEdit(history, [](Session& session)
+                        { session.sections.back().slots.front() = slot("Am", kCommonTimeBarBeats); });
+
+    REQUIRE(history.undo());
+
+    CHECK(history.session().sections.front() == oneBarChords(1));
+    CHECK(history.session().sections.back().slots.front() == slot("Am", kCommonTimeBarBeats));
+    CHECK(history.sessionToSave().sections.back() == fourChords());
+}
+
+TEST_CASE("undoing the insert of a tried shape's chord cancels the shape", "[history]")
+{
+    History history(sessionWith("G"));
+    history.edit("Insert chord", withChord("Em"));
+    startTriedShapeEdit(history, withLastChord("C"));
+
+    REQUIRE(history.undo());
+
+    CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
+    CHECK(history.session() == sessionWith("G"));
+    REQUIRE(history.redo());
+    CHECK(history.session() == sessionWith({"G", "Em"}));
+}
+
+TEST_CASE("undoing a change to the chord of a tried shape cancels the shape", "[history]")
+{
+    History history(sessionWith("Em"));
+    history.edit("Replace chord", withFirstChord("G"));
+    startTriedShapeEdit(history, withFirstChord("C"));
+
+    REQUIRE(history.undo());
+
+    CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
+    CHECK(history.session() == sessionWith("Em"));
+}
+
+TEST_CASE("undoing a resize of the chord keeps its tried shape", "[history]")
+{
+    History history(sessionWith("Em"));
+    history.edit("Resize chord", [](Session& session) { session.sections.front().slots.front().lengthBeats = 1.0; });
+    startTriedShapeEdit(history,
+                        [](Session& session) { session.sections.front().slots.front().chord = chordNamed("C"); });
+
+    REQUIRE(history.undo());
+
+    CHECK(history.session() == sessionWith("C"));
+}
+
+TEST_CASE("a tried shape kept after an undo is the last step", "[history]")
+{
+    History history(sessionWith("Em"));
+    history.edit("Insert chord", withChord("G"));
+    startTriedShapeEdit(history, withFirstChord("C"));
+    history.undo();
+
+    CHECK(history.keepEditInsteadOfCancelling());
+
+    CHECK(history.stepNames() == StepNames{.undo = "Change chord shape", .redo = std::nullopt});
+    REQUIRE(history.undo());
+    CHECK(history.session() == sessionWith("Em"));
 }
 
 TEST_CASE("trying the current shape leaves no pending edit", "[history]")

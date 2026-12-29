@@ -1,11 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/session/History.h"
 
+#include <cstddef>
 #include <memory>
+#include <ranges>
 #include <utility>
 
 namespace guitarcomposer::session
 {
+
+namespace
+{
+
+Section withTriedChords(const Section& original, const Section& sectionWithTriedChords, const Section& changed)
+{
+    auto result = changed;
+    for (const auto& [index, slot, triedSlot] :
+         std::views::zip(std::views::iota(std::size_t{0}), original.slots, sectionWithTriedChords.slots))
+    {
+        if (triedSlot.chord == slot.chord)
+        {
+            continue;
+        }
+        if (const auto changedSlot = slotAfterChange(original, changed, index))
+        {
+            result.slots[*changedSlot].chord = triedSlot.chord;
+        }
+    }
+    return result;
+}
+
+Session withTriedChords(const Session& original, const Session& sessionWithTriedChords, const Session& changed)
+{
+    auto result = changed;
+    for (const auto& [section, triedSection] : std::views::zip(original.sections, sessionWithTriedChords.sections))
+    {
+        if (const auto index = indexOf(changed, section.id))
+        {
+            result.sections[*index] = withTriedChords(section, triedSection, changed.sections[*index]);
+        }
+    }
+    return result;
+}
+
+} // namespace
 
 History::History(Session session) : session_(std::make_shared<const Session>(std::move(session))) {}
 
@@ -58,11 +96,16 @@ bool History::changePendingEdit(const PendingEditKind kind, const std::function<
         return sessionToSaveChanged;
     }
     const bool sessionWithEditToCancelChanged = changeSession(stepWithEditToCancel_->session, change);
+    endEditToCancelIfUnchanged();
+    return sessionToSaveChanged || sessionWithEditToCancelChanged;
+}
+
+void History::endEditToCancelIfUnchanged()
+{
     if (*stepWithEditToCancel_->session == *session_)
     {
         stepWithEditToCancel_.reset();
     }
-    return sessionToSaveChanged || sessionWithEditToCancelChanged;
 }
 
 bool History::endPendingEdit(const PendingEditKind kind)
@@ -118,10 +161,6 @@ std::optional<StepChange> History::redo()
 
 StepNames History::stepNames() const
 {
-    if (stepWithEditToCancel_)
-    {
-        return {.undo = stepWithEditToCancel_->name, .redo = std::nullopt};
-    }
     const auto lastName = [](const std::deque<Step>& steps)
     { return steps.empty() ? std::nullopt : std::optional(steps.back().name); };
     return {.undo = lastName(undo_), .redo = lastName(redo_)};
@@ -158,21 +197,19 @@ void History::push(Step step)
 
 std::optional<StepChange> History::moveStep(std::deque<Step>& from, std::deque<Step>& to)
 {
-    if (stepBeforeEditToKeep_)
-    {
-        return std::nullopt;
-    }
-    if (endPendingEdit(PendingEditKind::CancelledAtEnd))
-    {
-        return StepChange{};
-    }
-    if (from.empty())
+    if (stepBeforeEditToKeep_ || from.empty())
     {
         return std::nullopt;
     }
     auto step = std::move(from.back());
     from.pop_back();
     std::swap(session_, step.session);
+    if (stepWithEditToCancel_)
+    {
+        stepWithEditToCancel_->session =
+            std::make_shared<const Session>(withTriedChords(*step.session, *stepWithEditToCancel_->session, *session_));
+        endEditToCancelIfUnchanged();
+    }
     StepChange change{.section = changedSection(*step.session, *session_)};
     to.push_back(std::move(step));
     return change;

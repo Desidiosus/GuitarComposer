@@ -98,7 +98,7 @@ bool Project::openAfterUndoOrRedo(const std::optional<session::StepChange>& chan
     {
         return false;
     }
-    current_ = currentAfterHistory(history_.session(), current_, change->section);
+    open(currentAfterHistory(history_.session(), current_, change->section));
     return true;
 }
 

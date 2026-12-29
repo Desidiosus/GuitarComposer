@@ -49,6 +49,8 @@ class History
     /// One edit of each kind can be pending at a time. A new one ends the old one.
     void startPendingEdit(std::string_view stepName, PendingEditKind kind);
     /// Can run \p change twice, so both runs must do the same.
+    /// A PendingEditKind::CancelledAtEnd edit should only change chords in existing slots.
+    /// Undo and redo lose its other changes.
     bool changePendingEdit(PendingEditKind kind, const std::function<void(Session&)>& change);
     bool endPendingEdit(PendingEditKind kind);
     bool keepEditInsteadOfCancelling();
@@ -70,6 +72,7 @@ class History
     };
 
     static bool changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change);
+    void endEditToCancelIfUnchanged();
     bool pushIfChanged(Step before);
     void push(Step step);
     std::optional<StepChange> moveStep(std::deque<Step>& from, std::deque<Step>& to);
