@@ -103,6 +103,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void askToDelete(session::SectionId id);
     void deleteSection(session::SectionId id);
     void undoOrRedo(const std::function<void()>& step);
+    [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
     [[nodiscard]] CheckedEntry checkEntry(const session::Session& session, std::size_t index, const std::string& typed,
                                           const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);

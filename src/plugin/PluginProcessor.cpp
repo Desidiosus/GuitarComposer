@@ -212,6 +212,12 @@ std::shared_ptr<const session::Session> GuitarComposerProcessor::session() const
     return project_.shared();
 }
 
+std::shared_ptr<const session::Session> GuitarComposerProcessor::committedSession() const
+{
+    const juce::ScopedLock lock(stateLock_);
+    return project_.committedSession();
+}
+
 void GuitarComposerProcessor::changeProject(const std::function<bool(Project&)>& change)
 {
     bool changed = false;

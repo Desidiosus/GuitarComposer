@@ -774,8 +774,19 @@ void ChordsView::undoOrRedo(const std::function<void()>& step)
         return;
     }
     editor_.finishTyping();
+    const auto before = currentSectionIn(*processor_.committedSession());
     step();
-    refresh();
+    refresh(slotsToSelectAfterChange(before));
+}
+
+std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterChange(const session::Section& before) const
+{
+    if (!selectedSlot_ || processor_.currentSectionId() != before.id)
+    {
+        return std::nullopt;
+    }
+    return session::slotAfterChange(before, currentSectionIn(*processor_.committedSession()), *selectedSlot_)
+        .transform([](const std::size_t slot) { return progression::SlotRange{.first = slot, .count = 1}; });
 }
 
 void ChordsView::changeListenerCallback(juce::ChangeBroadcaster*)

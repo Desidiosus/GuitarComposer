@@ -77,6 +77,11 @@ auto contentsOf(const Section& section)
     return std::tie(name, role, moods, meter, slots, repeat);
 }
 
+std::size_t equalChordCountAtStart(const auto& chords, const auto& otherChords)
+{
+    return static_cast<std::size_t>(std::ranges::mismatch(chords, otherChords).in1 - chords.begin());
+}
+
 } // namespace
 
 bool Section::operator==(const Section& other) const
@@ -103,6 +108,34 @@ bool hasChords(const Section& section)
 bool hasEndings(const Section& section)
 {
     return section.repeat && section.repeat->hasEndings();
+}
+
+std::optional<std::size_t> slotAfterChange(const Section& before, const Section& after, const std::size_t slot)
+{
+    if (slot >= before.slots.size())
+    {
+        return std::nullopt;
+    }
+    const auto chordsBefore = before.slots | std::views::transform(&progression::ChordSlot::chord);
+    const auto chordsAfter = after.slots | std::views::transform(&progression::ChordSlot::chord);
+    const auto equalAtStart = equalChordCountAtStart(chordsBefore, chordsAfter);
+    if (slot < equalAtStart)
+    {
+        return slot;
+    }
+    const auto equalAtEnd = equalChordCountAtStart(chordsBefore | std::views::drop(equalAtStart) | std::views::reverse,
+                                                   chordsAfter | std::views::drop(equalAtStart) | std::views::reverse);
+    const auto slotsToEnd = before.slots.size() - slot;
+    if (slotsToEnd <= equalAtEnd)
+    {
+        return after.slots.size() - slotsToEnd;
+    }
+    const auto& chord = chordsBefore[slot];
+    if (std::ranges::count(chordsBefore, chord) != 1 || std::ranges::count(chordsAfter, chord) != 1)
+    {
+        return std::nullopt;
+    }
+    return static_cast<std::size_t>(std::ranges::find(chordsAfter, chord) - chordsAfter.begin());
 }
 
 bool isIncluded(const Section& section, const std::span<const SectionId> sections)

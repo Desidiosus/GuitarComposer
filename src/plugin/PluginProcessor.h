@@ -92,6 +92,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void setInternalTempo(double bpm);
     void setInternalSignature(const theory::TimeSignature& signature);
     std::shared_ptr<const session::Session> session() const;
+    /// Leaves out every pending edit.
+    std::shared_ptr<const session::Session> committedSession() const;
     template <typename Change> auto editSession(std::string_view stepName, Change&& change);
     void undo();
     void redo();

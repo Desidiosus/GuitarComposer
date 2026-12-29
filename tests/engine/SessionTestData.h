@@ -9,6 +9,7 @@
 #include <catch2/catch_tostring.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -60,6 +61,16 @@ inline guitarcomposer::session::Section fourChords()
 inline guitarcomposer::session::Section oneBarChords(const std::size_t count)
 {
     return {.slots = std::vector(count, slot("Em", kCommonTimeBarBeats))};
+}
+
+inline guitarcomposer::session::Section oneBarChords(const std::initializer_list<std::string_view> symbols)
+{
+    guitarcomposer::session::Section section;
+    for (const auto symbol : symbols)
+    {
+        section.slots.push_back(slot(symbol, kCommonTimeBarBeats));
+    }
+    return section;
 }
 
 inline guitarcomposer::session::Section fullSection()

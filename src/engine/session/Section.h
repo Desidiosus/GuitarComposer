@@ -70,6 +70,8 @@ void clearSection(Section& section);
 [[nodiscard]] bool isCleared(const Section& section);
 [[nodiscard]] bool hasChords(const Section& section);
 [[nodiscard]] bool hasEndings(const Section& section);
+/// Equal chords can't always be told apart, so the result can be another equal chord or empty.
+[[nodiscard]] std::optional<std::size_t> slotAfterChange(const Section& before, const Section& after, std::size_t slot);
 /// Empty \p sections means every section.
 [[nodiscard]] bool isIncluded(const Section& section, std::span<const SectionId> sections);
 [[nodiscard]] std::string sectionNameFrom(std::string_view name);
