@@ -40,7 +40,7 @@ enum class SignKind : std::uint8_t
 struct SignPosition
 {
     SignKind kind = SignKind::RepeatStart;
-    std::size_t slotIndex = 0;
+    std::size_t index = 0;
 
     bool operator==(const SignPosition&) const = default;
 };
@@ -51,7 +51,7 @@ struct RowSign
     SignKind kind = SignKind::RepeatStart;
     double beats = 0.0;
     RowSpan area;
-    std::size_t slotIndex = 0;
+    std::size_t index = 0;
 };
 
 struct RepeatSigns
@@ -66,7 +66,7 @@ struct EndingBrackets
 {
     RowSpan first;
     std::optional<RowSpan> last;
-    std::size_t firstEndingStartSlot = 0;
+    std::size_t firstEndingStartIndex = 0;
     bool heldSignRemovesEndings = false;
 };
 
@@ -191,7 +191,7 @@ bool endingBracketStartsAt(const ChordRowLayout& layout, float x);
 std::optional<std::size_t> blockAt(const ChordRowLayout& layout, float x);
 /// Left of a repeat sign's centre, the insert goes before the sign.
 std::optional<RowDrop> gapAt(const ChordRowLayout& layout, const session::Section& section, float x, float hitDistance);
-std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t slotIndex);
+std::optional<RowSign> signAt(const ChordRowLayout& layout, std::size_t index);
 /// The count ends at most \p maxRightOffset past the end sign's area, so a wide count grows to the left.
 std::optional<RowSpan> repeatCountSpan(const ChordRowLayout& layout, float countWidth, float maxRightOffset);
 /// A drop on a sign's area goes outside the repeat.

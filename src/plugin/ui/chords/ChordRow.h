@@ -170,7 +170,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct Drag
     {
         DragKind kind = DragKind::None;
-        std::size_t slot = 0;
+        std::size_t pressedSlot = 0;
         float mouseDownX = 0.0f;
         double pressedEdgeBeats = 0.0;
         std::vector<std::size_t> dragged{};
@@ -299,7 +299,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void stepSelectionToNextChord(bool towardsEnd);
-    void selectAddedRest(RowDrop drop);
+    void addAndSelectRest(RowDrop drop);
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
     void showBlockMenu();
@@ -337,7 +337,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void autoScrollAt(juce::Point<float> position) const;
     Drag resetDrag();
     void cancelDrag();
-    void pressSign(std::size_t slotIndex, float mouseDownX);
+    void pressSign(std::size_t index, float mouseDownX);
     void startSignDrag(const juce::MouseEvent& event);
     void dragSign(const juce::MouseEvent& event);
     void finishSignDrag(const SignDrag& finished) const;

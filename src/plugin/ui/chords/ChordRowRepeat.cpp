@@ -11,9 +11,9 @@
 namespace guitarcomposer::plugin
 {
 
-void ChordRow::pressSign(const std::size_t slotIndex, const float mouseDownX)
+void ChordRow::pressSign(const std::size_t index, const float mouseDownX)
 {
-    const auto sign = *signAt(layout_, slotIndex);
+    const auto sign = *signAt(layout_, index);
     drag_ = {.kind = DragKind::SignPressed,
              .mouseDownX = mouseDownX,
              .sign = SignDrag{.from = sign, .target = positionOf(sign)}};
@@ -47,7 +47,7 @@ void ChordRow::dragSign(const juce::MouseEvent& event)
 
 void ChordRow::finishSignDrag(const SignDrag& finished) const
 {
-    if (finished.target.slotIndex != finished.from.slotIndex)
+    if (finished.target.index != finished.from.index)
     {
         callbacks_.onSignMove(finished.target);
     }

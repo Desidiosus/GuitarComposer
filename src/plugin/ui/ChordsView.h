@@ -69,7 +69,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void keepSectionChoices(ChordsViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
-    [[nodiscard]] RoleAndMoodCallbacks labelCallbacks();
+    [[nodiscard]] RoleAndMoodCallbacks roleAndMoodCallbacks();
     [[nodiscard]] SectionDragButton::Callbacks sectionDragCallbacks() const;
     [[nodiscard]] PlaybackButtons::Callbacks playbackCallbacks() const;
     [[nodiscard]] ChordIdeas::Callbacks chordIdeasCallbacks();

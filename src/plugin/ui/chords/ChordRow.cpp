@@ -550,7 +550,7 @@ void ChordRow::selectAndAudition(const std::size_t slot)
     }
 }
 
-void ChordRow::selectAddedRest(const RowDrop drop)
+void ChordRow::addAndSelectRest(const RowDrop drop)
 {
     if (callbacks_.onAddRest(drop))
     {
@@ -641,7 +641,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHitKind::Gap:
         if (const auto& drop = hover.insertDrop)
         {
-            selectAddedRest(*drop);
+            addAndSelectRest(*drop);
         }
         return;
     case RowHitKind::StartEdge:
@@ -695,7 +695,8 @@ void ChordRow::pressBlock(const std::size_t slot, const float mouseDownX)
     {
         selectAndAudition(slot);
     }
-    drag_ = {.kind = DragKind::Pressed, .slot = slot, .mouseDownX = mouseDownX, .dragged = draggedSlotsFor(slot)};
+    drag_ = {
+        .kind = DragKind::Pressed, .pressedSlot = slot, .mouseDownX = mouseDownX, .dragged = draggedSlotsFor(slot)};
     beginDragAutoRepeat(Metrics::kAutoScrollMilliseconds);
 }
 
@@ -703,7 +704,7 @@ void ChordRow::pressEdge(const RowHit& edge, const float mouseDownX)
 {
     const bool isStartEdge = edge.kind == RowHitKind::StartEdge;
     drag_ = {.kind = isStartEdge ? DragKind::ResizeStartEdge : DragKind::ResizeEndEdge,
-             .slot = edge.index,
+             .pressedSlot = edge.index,
              .mouseDownX = mouseDownX,
              .pressedEdgeBeats = model_.section.startBeatsOf(isStartEdge ? edge.index : edge.index + 1),
              .dragged = isStartEdge ? std::vector{edge.index} : draggedSlotsFor(edge.index)};
@@ -766,7 +767,7 @@ void ChordRow::finishRectangleDrag(const RectangleDrag& finished)
     const auto [kind, index] = hoverAt(finished.start.toFloat()).hit;
     if (kind == RowHitKind::AddBlockButton)
     {
-        selectAddedRest(insertAt(index));
+        addAndSelectRest(insertAt(index));
     }
 }
 
@@ -812,7 +813,7 @@ void ChordRow::dragResize(const float x)
 {
     const double beats = drag_.pressedEdgeBeats + (x - drag_.mouseDownX) / layout_.beatWidth;
     const auto step = static_cast<std::int64_t>(theory::roundSteps(beats, gridStepBeats()));
-    if (step == drag_.snappedStep || drag_.slot >= model_.section.slots.size())
+    if (step == drag_.snappedStep || drag_.pressedSlot >= model_.section.slots.size())
     {
         return;
     }
@@ -823,11 +824,11 @@ void ChordRow::dragResize(const float x)
     drag_.snappedStep = step;
     if (drag_.kind == DragKind::ResizeStartEdge)
     {
-        callbacks_.onStartEdgeMove(drag_.slot, beats, gridStepBeats());
+        callbacks_.onStartEdgeMove(drag_.pressedSlot, beats, gridStepBeats());
     }
     else
     {
-        callbacks_.onResize(drag_.dragged, drag_.slot, beats, gridStepBeats());
+        callbacks_.onResize(drag_.dragged, drag_.pressedSlot, beats, gridStepBeats());
     }
 }
 
@@ -873,7 +874,7 @@ std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
     {
         return insertDropAt(layout_, x);
     }
-    return draggedSlotDropAt(layout_, model_.section, drag_.slot, x, copying);
+    return draggedSlotDropAt(layout_, model_.section, drag_.pressedSlot, x, copying);
 }
 
 void ChordRow::updateDrop(const float x, const bool copying)
@@ -993,7 +994,7 @@ void ChordRow::finishDrag(const Drag& finished)
     case DragKind::Pressed:
         if (finished.isMultiple())
         {
-            selectAndAudition(finished.slot);
+            selectAndAudition(finished.pressedSlot);
         }
         return;
     case DragKind::Move:

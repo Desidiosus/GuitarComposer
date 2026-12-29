@@ -336,7 +336,7 @@ void ChordRow::drawPlayhead(juce::Graphics& g) const
 
 void ChordRow::drawMove(juce::Graphics& g) const
 {
-    if (drag_.kind != DragKind::Move || drag_.slot >= layout_.blocks.size())
+    if (drag_.kind != DragKind::Move || drag_.pressedSlot >= layout_.blocks.size())
     {
         return;
     }
@@ -361,7 +361,7 @@ void ChordRow::drawDragged(juce::Graphics& g) const
 {
     const juce::Graphics::ScopedSaveState saved(g);
     liftDragged(g, pixelGridOf(g, *this), drag_.dragOffsetX);
-    const auto spans = draggedSpans(layout_, drag_.dragged, drag_.slot);
+    const auto spans = draggedSpans(layout_, drag_.dragged, drag_.pressedSlot);
     for (std::size_t position = 0; position < spans.size(); ++position)
     {
         drawBlock(g, drag_.dragged[position], spanBounds(spans[position]), BlockLook::Dragged);
@@ -397,13 +397,14 @@ bool ChordRow::isDragSource(const std::size_t slot) const
 
 void ChordRow::drawResizeLabel(juce::Graphics& g) const
 {
-    if (!isResizing() || drag_.slot >= layout_.blocks.size())
+    if (!isResizing() || drag_.pressedSlot >= layout_.blocks.size())
     {
         return;
     }
     const auto& section = model_.section;
-    const auto text = textOf(lengthLabel(section.slots[drag_.slot].lengthBeats,
-                                         progression::barLengthInBeatsAt(section, drag_.slot, model_.songMeter)));
+    const auto text =
+        textOf(lengthLabel(section.slots[drag_.pressedSlot].lengthBeats,
+                           progression::barLengthInBeatsAt(section, drag_.pressedSlot, model_.songMeter)));
 
     const auto& palette = paletteOf(*this);
     const auto pixels = pixelGridOf(g, *this);
@@ -411,7 +412,7 @@ void ChordRow::drawResizeLabel(juce::Graphics& g) const
     const auto width =
         static_cast<float>(textWidth(font, text)) + 2 * scaledLength(*this, Metrics::kLengthLabelPadding);
     const auto height = scaledLength(*this, Metrics::kLengthLabelHeight);
-    const auto block = spanBounds(layout_.blocks[drag_.slot]);
+    const auto block = spanBounds(layout_.blocks[drag_.pressedSlot]);
     const auto dragged = drag_.kind == DragKind::ResizeStartEdge ? RowEdge::Start : RowEdge::End;
     const auto left = lengthLabelLeft({.left = block.getX(), .width = block.getWidth()}, dragged, width,
                                       static_cast<float>(getWidth()));
@@ -488,7 +489,7 @@ void ChordRow::drawRepeatSigns(juce::Graphics& g) const
     {
         const bool leftBehind = signDrag && sign.kind == signDrag->from.kind;
         const auto area = signBounds(sign).translated(signOffsetX(sign), 0.0f);
-        const RowHit hit{.kind = RowHitKind::Sign, .index = sign.slotIndex};
+        const RowHit hit{.kind = RowHitKind::Sign, .index = sign.index};
         drawButtonTile(g, palette, area, {.enabled = !playing_, .highlighted = hover_.hit == hit});
         g.setColour(leftBehind ? fadedOnLane(palette, palette.text) : palette.text);
         drawSign(g, pixels, sign.kind, area, sizes);
@@ -603,7 +604,7 @@ void ChordRow::drawEndingBrackets(juce::Graphics& g) const
         paletteOf(*this).text.withMultipliedAlpha(brackets->heldSignRemovesEndings ? kRemovedBracketAlpha : 1.0f));
     g.setFont(smallBoldFont(*this));
     auto first = drawnBracketIn(bracketArea(brackets->first), BracketEnd::Closed);
-    if (const auto insertDrop = insertButtonDrop(); insertDrop && insertDrop->index == brackets->firstEndingStartSlot)
+    if (const auto insertDrop = insertButtonDrop(); insertDrop && insertDrop->index == brackets->firstEndingStartIndex)
     {
         first = withStartNextToInsertButton(first, insertButtonBoundsAt(insertLine(*insertDrop).centre),
                                             insertDrop->segmentSource);

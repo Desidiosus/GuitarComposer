@@ -752,7 +752,7 @@ TEST_CASE("the end sign stands after the first ending", "[chord-row-layout]")
     const auto layout = layoutOf(withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1}));
 
     REQUIRE(layout.repeatSigns);
-    CHECK(positionOf(layout.repeatSigns->end) == SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 3});
+    CHECK(positionOf(layout.repeatSigns->end) == SignPosition{.kind = SignKind::RepeatEnd, .index = 3});
 }
 
 TEST_CASE("the first bracket covers the first ending up to the end sign", "[chord-row-layout]")
@@ -1421,7 +1421,7 @@ TEST_CASE("a body's only chord dropped on its own right edge has no drop", "[cho
 TEST_CASE("the brackets follow an end sign held further right", "[chord-row-layout]")
 {
     const auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 4});
 
     REQUIRE(layout.endingBrackets);
     checkSpan(layout.endingBrackets->first, kSignWidth + 2 * kBarWidth, 2 * kBarWidth + kSignWidth);
@@ -1431,7 +1431,7 @@ TEST_CASE("the brackets follow an end sign held further right", "[chord-row-layo
 TEST_CASE("the brackets follow an end sign held inside the first ending", "[chord-row-layout]")
 {
     const auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 1, .firstEndingSlotCount = 3});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 2});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 2});
 
     REQUIRE(layout.endingBrackets);
     checkSpan(layout.endingBrackets->first, kSignWidth + kBarWidth, kBarWidth);
@@ -1441,7 +1441,7 @@ TEST_CASE("the brackets follow an end sign held inside the first ending", "[chor
 TEST_CASE("the brackets stay when the held end sign would remove the endings", "[chord-row-layout]")
 {
     const auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 2});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 2});
 
     REQUIRE(layout.endingBrackets);
     checkSpan(layout.endingBrackets->first, 2 * kSignWidth + 2 * kBarWidth, kBarWidth);
@@ -1451,8 +1451,8 @@ TEST_CASE("the brackets stay when the held end sign would remove the endings", "
 TEST_CASE("only a held end sign that removes the endings marks the brackets removed", "[chord-row-layout]")
 {
     const auto section = withRepeat(oneBarChords(kLongSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto ontoTheStart = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 2});
-    const auto furtherRight = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+    const auto ontoTheStart = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 2});
+    const auto furtherRight = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 4});
 
     CHECK(ontoTheStart.endingBrackets->heldSignRemovesEndings);
     CHECK_FALSE(furtherRight.endingBrackets->heldSignRemovesEndings);
@@ -1462,7 +1462,7 @@ TEST_CASE("the brackets stay while the start sign is held elsewhere", "[chord-ro
 {
     const auto section =
         withRepeat(oneBarChords(kLongSection), {.startSlot = 1, .bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .slotIndex = 0});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .index = 0});
 
     REQUIRE(layout.endingBrackets);
     checkSpan(layout.endingBrackets->first, 2 * kSignWidth + 3 * kBarWidth, kBarWidth);
@@ -1473,12 +1473,12 @@ TEST_CASE("the brackets stay while the start sign is held elsewhere", "[chord-ro
 TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 4});
 
     REQUIRE(layout.repeatSigns);
-    CHECK(layout.repeatSigns->end.slotIndex == 3);
+    CHECK(layout.repeatSigns->end.index == 3);
     REQUIRE(layout.heldSign);
-    CHECK(layout.heldSign->slotIndex == 4);
+    CHECK(layout.heldSign->index == 4);
     checkSpan(layout.blocks[3], 3 * kBarWidth + 2 * kSignWidth, kBarWidth);
     CHECK_THAT(layout.heldSign->area.left, WithinAbs(4 * kBarWidth + 2 * kSignWidth, kTolerance));
     CHECK_THAT(layout.sectionEnd, WithinAbs(4 * kBarWidth + 3 * kSignWidth, kTolerance));
@@ -1487,7 +1487,7 @@ TEST_CASE("a moved sign opens its area and keeps its old one", "[chord-row-layou
 TEST_CASE("a start sign held at an earlier bar keeps the bars at their beats", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .slotIndex = 0});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .index = 0});
     const float firstBarMiddle = layout.blocks[0].left + kBarWidth / 2;
 
     CHECK_THAT(beatsAt(layout, firstBarMiddle), WithinAbs(kCommonTimeBarBeats / 2, kTolerance));
@@ -1496,7 +1496,7 @@ TEST_CASE("a start sign held at an earlier bar keeps the bars at their beats", "
 TEST_CASE("a sign held over its own place leaves the layout as it is", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .slotIndex = 1});
+    const auto layout = signMoveLayout(section, {.kind = SignKind::RepeatStart, .index = 1});
 
     CHECK_FALSE(layout.heldSign);
     CHECK_THAT(layout.sectionEnd, WithinAbs(layoutOf(middleBarsRepeated()).sectionEnd, kTolerance));

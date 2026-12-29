@@ -208,7 +208,7 @@ ChordsView::ChordsView(GuitarComposerProcessor& processor)
                   .onNoteEdit = [this](const FretClick& click) { editNotesAt(click); }}),
       chordIdeas_(processor, chordIdeasCallbacks()),
       editor_(
-          tabCallbacks(), chordRowCallbacks(), labelCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
+          tabCallbacks(), chordRowCallbacks(), roleAndMoodCallbacks(), sectionDragCallbacks(), playbackCallbacks(),
           [this](const GridStep grid)
           { processor_.userSettings().update([grid](UserSettings& settings) { settings.chordRow.grid = grid; }); },
           [this](const bool open) { chordIdeas_.setPopupOpen(open); },
@@ -547,7 +547,7 @@ void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
     }
 }
 
-RoleAndMoodCallbacks ChordsView::labelCallbacks()
+RoleAndMoodCallbacks ChordsView::roleAndMoodCallbacks()
 {
     return {.onRoleChange = [this](const std::optional<session::SectionRole> role)
             { editSection(kChangeRoleStep, [role](session::Section& section) { section.role = role; }); },

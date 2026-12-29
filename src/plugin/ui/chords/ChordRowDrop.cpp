@@ -126,7 +126,7 @@ std::optional<RowDrop> ChordRow::insertButtonDrop() const
 float ChordRow::signOffsetX(const RowSign& sign) const
 {
     const auto drop = openedGapDrop();
-    if (!drop || drop->index != sign.slotIndex)
+    if (!drop || drop->index != sign.index)
     {
         return 0.0f;
     }
@@ -157,7 +157,7 @@ std::optional<Hint> ChordRow::signHint() const
     const auto label = *kind == SignKind::RepeatStart ? kRepeatStartLabel : kRepeatEndLabel;
     if (const auto* signDrag = currentSignDrag(); signDrag && *kind == SignKind::RepeatEnd)
     {
-        if (const auto text = heldEndSignHint(model_.section, model_.songMeter, signDrag->target.slotIndex))
+        if (const auto text = heldEndSignHint(model_.section, model_.songMeter, signDrag->target.index))
         {
             return Hint{.label = label, .text = textOf(*text)};
         }

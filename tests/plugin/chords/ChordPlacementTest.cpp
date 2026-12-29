@@ -428,8 +428,8 @@ TEST_CASE("a dropped repeat sign moves its side of the repeat", "[chord-placemen
     Section startMoved = original;
     Section endMoved = original;
 
-    moveSign(startMoved, {.kind = SignKind::RepeatStart, .slotIndex = 0});
-    moveSign(endMoved, {.kind = SignKind::RepeatEnd, .slotIndex = 4});
+    moveSign(startMoved, {.kind = SignKind::RepeatStart, .index = 0});
+    moveSign(endMoved, {.kind = SignKind::RepeatEnd, .index = 4});
 
     CHECK(startMoved.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
     CHECK(endMoved.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
@@ -443,9 +443,9 @@ TEST_CASE("a held repeat sign snaps to the nearest bar line", "[chord-placement]
     const auto& start = layout.repeatSigns->start;
 
     CHECK(nearestSignPosition(layout, section, kCommonTime, start, kNearEdge) ==
-          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 0});
+          SignPosition{.kind = SignKind::RepeatStart, .index = 0});
     CHECK(nearestSignPosition(layout, section, kCommonTime, start, xAt(layout, 2.2 * kCommonTimeBarBeats)) ==
-          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 2});
+          SignPosition{.kind = SignKind::RepeatStart, .index = 2});
 }
 
 TEST_CASE("a sign off the bar lines can stay where it is", "[chord-placement]")
@@ -465,7 +465,7 @@ TEST_CASE("a held start sign stops a bar before the end sign", "[chord-placement
     const auto layout = layoutOf(section);
 
     CHECK(nearestSignPosition(layout, section, kCommonTime, layout.repeatSigns->start, layout.sectionEnd) ==
-          SignPosition{.kind = SignKind::RepeatStart, .slotIndex = 2});
+          SignPosition{.kind = SignKind::RepeatStart, .index = 2});
 }
 
 TEST_CASE("a held sign skips a bar line a chord crosses", "[chord-placement]")
@@ -477,7 +477,7 @@ TEST_CASE("a held sign skips a bar line a chord crosses", "[chord-placement]")
     const auto& end = layout.repeatSigns->end;
 
     CHECK(nearestSignPosition(layout, section, kCommonTime, end, xAt(layout, 1.8 * kCommonTimeBarBeats)) ==
-          SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 1});
+          SignPosition{.kind = SignKind::RepeatEnd, .index = 1});
     CHECK(nearestSignPosition(layout, section, kCommonTime, end, xAt(layout, 2.2 * kCommonTimeBarBeats)) ==
-          SignPosition{.kind = SignKind::RepeatEnd, .slotIndex = 2});
+          SignPosition{.kind = SignKind::RepeatEnd, .index = 2});
 }
