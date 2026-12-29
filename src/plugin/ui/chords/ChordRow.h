@@ -83,6 +83,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
             onResize;
         std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> onStartEdgeMove;
         std::function<void()> onResizeEnd;
+        std::function<void()> onResizeCancel;
         std::function<void(std::optional<std::size_t> slot)> onSelect;
         std::function<void()> onSelectionChange;
         std::function<void()> onHoveredChordChange;
@@ -293,6 +294,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void resizeRectangle(const juce::MouseEvent& event);
     [[nodiscard]] std::vector<juce::Rectangle<std::int32_t>> blockAreas() const;
     void cancelRectangleDrag();
+    void cancelResize();
     void finishRectangleDrag(const RectangleDrag& finished);
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);

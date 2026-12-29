@@ -303,6 +303,13 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                           { progression::moveSlotStart(section, slot, startBeats, gridStepBeats); });
         },
         .onResizeEnd = [this] { pendingEdit_.reset(); },
+        .onResizeCancel =
+            [this]
+        {
+            // Each resize starts from the lengths before the drag, so an empty one puts them back.
+            resizeDragged([](session::Section&) {});
+            pendingEdit_.reset();
+        },
         .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
         .onSelectionChange =
             [this]

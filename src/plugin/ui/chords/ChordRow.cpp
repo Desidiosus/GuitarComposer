@@ -747,6 +747,16 @@ void ChordRow::cancelRectangleDrag()
     changeSelection([&](ChordSelection& selection) { selection = selectionBefore; });
 }
 
+void ChordRow::cancelResize()
+{
+    const bool resizeStarted = drag_.snappedStep.has_value();
+    cancelDrag();
+    if (resizeStarted)
+    {
+        callbacks_.onResizeCancel();
+    }
+}
+
 void ChordRow::finishRectangleDrag(const RectangleDrag& finished)
 {
     if (finished.rectangle)
@@ -1082,6 +1092,10 @@ bool ChordRow::keyPressed(const juce::KeyPress& key)
 {
     if (isResizing())
     {
+        if (key == juce::KeyPress::escapeKey)
+        {
+            cancelResize();
+        }
         return true;
     }
     if (key == juce::KeyPress::escapeKey)

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Press Escape while dragging a chord's edge to put the chord back to its old length.
+
 ### Fixed
 
 - On macOS, a section can be dragged into the DAW as a MIDI clip.
