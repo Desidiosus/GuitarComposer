@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ namespace
 {
 
 constexpr std::initializer_list<std::int32_t> kArpeggioWithRepeatedNotes{54, 66, 55, 64, 58, 55, 64, 54};
+constexpr double kSlowStrumStep = 0.07;
 
 struct Grouped
 {
@@ -111,29 +113,37 @@ std::vector<NoteEvent> joined(const std::initializer_list<std::vector<NoteEvent>
     return events;
 }
 
-std::vector<DetectedChord> grouped(const std::vector<NoteEvent>& events, const theory::Meter& meter = {})
+std::vector<DetectedChord> grouped(const std::vector<NoteEvent>& events, const theory::Meter& meter = {},
+                                   const DetectionMode mode = DetectionMode::Complex)
 {
-    return detectChords(events, meter, shippedCatalogue(), {}).chords;
+    return detectChords(events, meter, mode, shippedCatalogue(), {}).chords;
 }
 
-std::vector<Grouped> detectedSummary(const std::vector<NoteEvent>& events, const theory::Meter& meter = {})
+std::vector<Grouped> detectedSummary(const std::vector<NoteEvent>& events, const theory::Meter& meter = {},
+                                     const DetectionMode mode = DetectionMode::Complex)
 {
     std::vector<Grouped> chords;
-    for (const auto& [startBeats, lengthBeats, name, notes] : grouped(events, meter))
+    for (const auto& [startBeats, lengthBeats, name, notes] : grouped(events, meter, mode))
     {
         chords.push_back({.startBeats = startBeats, .lengthBeats = lengthBeats, .name = name.text});
     }
     return chords;
 }
 
-std::vector<std::string> detectedNames(const std::vector<NoteEvent>& events)
+std::vector<std::string> detectedNames(const std::vector<NoteEvent>& events,
+                                       const DetectionMode mode = DetectionMode::Complex)
 {
     std::vector<std::string> names;
-    for (const auto& chord : grouped(events))
+    for (const auto& chord : grouped(events, {}, mode))
     {
         names.push_back(chord.name.text);
     }
     return names;
+}
+
+std::vector<Grouped> simpleDetectionSummary(const std::vector<NoteEvent>& events)
+{
+    return detectedSummary(events, {}, DetectionMode::Simple);
 }
 
 } // namespace
@@ -163,7 +173,6 @@ TEST_CASE("strums over a held bass give one chord each", "[chord-grouping]")
 
 TEST_CASE("slow strums over a held bass give one chord each", "[chord-grouping]")
 {
-    constexpr double kSlowStrumStep = 0.07;
     const auto events = joined({{note(0.0, 4.0, 36)},
                                 strum(0.0, 2.0, {52, 55, 60}, kSlowStrumStep),
                                 strum(2.0, 2.0, {64, 69, 72}, kSlowStrumStep)});
@@ -2203,7 +2212,7 @@ TEST_CASE("a file's notes and grouped chords detect its key", "[chord-grouping]"
     const auto events = joined({block(0.0, 2.0, {57, 60, 64}), block(2.0, 2.0, {53, 57, 60}),
                                 block(4.0, 2.0, {48, 52, 55}), block(6.0, 2.0, {55, 59, 62})});
 
-    const auto scales = detectChords(events, {}, shippedCatalogue(), {}).scales;
+    const auto scales = detectChords(events, {}, DetectionMode::Complex, shippedCatalogue(), {}).scales;
 
     REQUIRE_FALSE(scales.empty());
     CHECK(theory::formatKey(scales.front().scale) == "A Minor");
@@ -2213,7 +2222,7 @@ TEST_CASE("notes skipped by grouping leave the scale search alone", "[chord-grou
 {
     const auto events = joined({block(0.0, 2.0, {48, 52, 55}), {note(2.0, 0.0, 61), note(2.0, 1e-7, 66)}});
 
-    const auto scales = detectChords(events, {}, shippedCatalogue(), {}).scales;
+    const auto scales = detectChords(events, {}, DetectionMode::Complex, shippedCatalogue(), {}).scales;
 
     REQUIRE_FALSE(scales.empty());
     CHECK((scales.front().matchedNotes | scales.front().otherNotes) == theory::PitchClassSet::of({0, 4, 7}));
@@ -2235,4 +2244,103 @@ TEST_CASE("detected chords keep the notes that were played", "[chord-grouping]")
     REQUIRE(chords.size() == 2);
     CHECK(chords[0].notes == std::vector<std::int32_t>{48, 52, 55, 60});
     CHECK(chords[1].notes == std::vector<std::int32_t>{43, 59, 62, 67});
+}
+
+TEST_CASE("simple detection gives one chord for each strum or block chord", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 2.0, {48, 52, 55}), strum(2.0, 2.0, {41, 48, 53, 57, 60, 65})});
+
+    CHECK(simpleDetectionSummary(events) == std::vector<Grouped>{{0.0, 2.0, "C"}, {2.0, 2.0, "F"}});
+}
+
+TEST_CASE("simple detection makes one chord of a slow strum", "[chord-grouping]")
+{
+    const auto events = strum(0.0, 2.0, {40, 47, 52, 55, 59, 64}, kSlowStrumStep);
+
+    CHECK(simpleDetectionSummary(events) == std::vector<Grouped>{{0.0, 2.0, "Em"}});
+}
+
+TEST_CASE("simple detection keeps a strum whole when strings end early", "[chord-grouping]")
+{
+    const auto strumWithLengths = [](const std::vector<double>& lengths)
+    {
+        auto events = strum(0.0, 2.0, {40, 47, 52, 55, 59, 64});
+        for (auto&& [event, length] : std::views::zip(events, lengths))
+        {
+            event.durationBeats = length;
+        }
+        return events;
+    };
+    const std::vector<std::string> names{"Em"};
+
+    CHECK(detectedNames(strumWithLengths({0.12, 2.0, 2.0, 2.0, 2.0, 2.0}), DetectionMode::Simple) == names);
+    CHECK(detectedNames(strumWithLengths({2.0, 2.0, 0.025, 2.0, 2.0, 2.0}), DetectionMode::Simple) == names);
+    CHECK(detectedNames(strumWithLengths({0.14, 0.14, 0.14, 0.14, 0.14, 0.14}), DetectionMode::Simple) == names);
+}
+
+TEST_CASE("simple detection keeps fast overlapping notes as single notes", "[chord-grouping]")
+{
+    auto notes = singleNotes(0.0, 0.125, {60, 62, 64, 65});
+    for (auto& event : notes)
+    {
+        event.durationBeats += 0.05;
+    }
+
+    CHECK(simpleDetectionSummary(notes).size() == 4);
+}
+
+TEST_CASE("simple detection keeps a strum whole when two strings have the same pitch", "[chord-grouping]")
+{
+    const std::vector events{note(0.0, 2.0, 47), note(0.03, 2.0, 54), note(0.06, 0.03, 59), note(0.09, 2.0, 59),
+                             note(0.12, 2.0, 64)};
+
+    CHECK(detectedNames(events, DetectionMode::Simple) == std::vector<std::string>{"Bsus4"});
+}
+
+TEST_CASE("simple detection makes a chord of two notes played together", "[chord-grouping]")
+{
+    CHECK(simpleDetectionSummary(block(0.0, 1.0, {40, 47})) == std::vector<Grouped>{{0.0, 1.0, "E5"}});
+}
+
+TEST_CASE("simple detection keeps arpeggio notes as single notes", "[chord-grouping]")
+{
+    const std::vector<Grouped> expectedSingleNotes{{0.0, 0.5, "C"}, {0.5, 0.5, "E"}, {1.0, 0.5, "G"}};
+    const std::vector ringing{note(0.0, 1.5, 48), note(0.5, 1.0, 52), note(1.0, 0.5, 55)};
+
+    CHECK(simpleDetectionSummary(singleNotes(0.0, 0.5, {48, 52, 55})) == expectedSingleNotes);
+    CHECK(simpleDetectionSummary(ringing) == expectedSingleNotes);
+}
+
+TEST_CASE("simple detection keeps notes over a held chord as single notes", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {48, 52, 55}), singleNotes(1.0, 1.0, {69, 71})});
+
+    CHECK(simpleDetectionSummary(events) == std::vector<Grouped>{{0.0, 1.0, "C"}, {1.0, 1.0, "A"}, {2.0, 1.0, "B"}});
+}
+
+TEST_CASE("simple detection adds a short high note to the chord played with it", "[chord-grouping]")
+{
+    const auto events = joined({block(0.0, 4.0, {48, 52, 55}), {note(0.0, 1.0, 74)}});
+
+    CHECK(simpleDetectionSummary(events) == std::vector<Grouped>{{0.0, 4.0, "Cadd9"}});
+}
+
+TEST_CASE("simple detection keeps a repeated riff as single notes", "[chord-grouping]")
+{
+    const auto riff = singleNotes(0.0, 0.5, kArpeggioWithRepeatedNotes);
+    const auto repeat = singleNotes(4.0, 0.5, kArpeggioWithRepeatedNotes);
+
+    CHECK(simpleDetectionSummary(joined({riff, repeat})).size() == 2 * kArpeggioWithRepeatedNotes.size());
+}
+
+TEST_CASE("simple detection gives the same chords anywhere in the bar", "[chord-grouping]")
+{
+    const auto eventsAt = [](const double start)
+    {
+        return joined({block(start, 1.0, {48, 52, 55}), singleNotes(start + 1.0, 0.25, {45, 48, 52, 57}),
+                       strum(start + 2.0, 1.0, {43, 47, 50})});
+    };
+    const std::vector<std::string> names{"C", "A", "C", "E", "A", "G"};
+    CHECK(detectedNames(eventsAt(0.0), DetectionMode::Simple) == names);
+    CHECK(detectedNames(eventsAt(2.7), DetectionMode::Simple) == names);
 }

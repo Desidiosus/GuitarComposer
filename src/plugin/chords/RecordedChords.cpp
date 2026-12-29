@@ -39,7 +39,9 @@ std::vector<RecordedChord> recordedChords(const session::Recording& recording,
                                           const theory::DisplayOptions& options)
 {
     std::vector<RecordedChord> chords;
-    for (const auto& detected : analysis::detectChords(recording.notes, recording.meter, catalogue, options).chords)
+    for (const auto& detected :
+         analysis::detectChords(recording.notes, recording.meter, analysis::DetectionMode::Complex, catalogue, options)
+             .chords)
     {
         const progression::Chord chord{.midiNotes = detected.notes, .name = detected.name.chord};
         chords.push_back(

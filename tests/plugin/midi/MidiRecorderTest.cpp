@@ -15,6 +15,7 @@
 #include <vector>
 
 using namespace guitarcomposer::plugin;
+using guitarcomposer::analysis::DetectionMode;
 using guitarcomposer::analysis::NoteEvent;
 using guitarcomposer::session::Recording;
 using guitarcomposer::theory::BarPosition;
@@ -76,7 +77,7 @@ NoteEvent note(const double start, const double duration, const std::int32_t mid
 std::vector<std::string> chordNamesOf(const std::vector<NoteEvent>& notes)
 {
     std::vector<std::string> names;
-    for (const auto& chord : detectChords(notes, {}, testdata::shippedCatalogue(), {}).chords)
+    for (const auto& chord : detectChords(notes, {}, DetectionMode::Complex, testdata::shippedCatalogue(), {}).chords)
     {
         names.push_back(chord.name.text);
     }

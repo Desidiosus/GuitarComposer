@@ -69,10 +69,15 @@ bool isSingleNote(const std::span<const SoundingNote> struckNotes)
     return noteNumbersOf(struckNotes).size() == 1;
 }
 
+std::vector<std::span<const SoundingNote>> notesPlayedTogether(const std::span<const SoundingNote> notes)
+{
+    return notes | std::views::chunk_by(&startTogether) | std::ranges::to<std::vector<std::span<const SoundingNote>>>();
+}
+
 std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const SoundingNote> notes)
 {
     std::vector<std::span<const SoundingNote>> onsets;
-    for (const auto struckNotes : notes | std::views::chunk_by(&startTogether))
+    for (const auto struckNotes : notesPlayedTogether(notes))
     {
         if (allSoundAt(struckNotes, struckNotes.back().start))
         {

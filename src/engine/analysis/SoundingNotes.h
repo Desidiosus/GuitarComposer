@@ -36,5 +36,7 @@ bool isStrum(std::span<const SoundingNote> struckNotes);
 bool isSingleNote(std::span<const SoundingNote> struckNotes);
 /// \p notes must be in start order.
 std::vector<std::span<const SoundingNote>> notesByOnset(std::span<const SoundingNote> notes);
+/// \p notes must be in start order.
+std::vector<std::span<const SoundingNote>> notesPlayedTogether(std::span<const SoundingNote> notes);
 
 } // namespace guitarcomposer::analysis

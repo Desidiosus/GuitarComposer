@@ -186,7 +186,8 @@ DetectTab::Analysis DetectTab::analyse(const Request& request, const theory::Cat
 {
     const auto& contents = *request.contents;
     const auto events = chosenEvents(contents, request.track);
-    auto [chords, scales] = analysis::detectChords(events, contents.meter, catalogue, request.options);
+    auto [chords, scales] =
+        analysis::detectChords(events, contents.meter, analysis::DetectionMode::Complex, catalogue, request.options);
 
     auto [notes, unvoiced] =
         guitar::voiceChords(chords | std::views::transform(&analysis::DetectedChord::name) |

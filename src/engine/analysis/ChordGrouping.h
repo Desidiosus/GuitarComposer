@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/analysis/DetectionMode.h"
 #include "engine/analysis/NoteEvent.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
@@ -39,7 +40,7 @@ struct Detection
 
 std::vector<NoteGroup> groupNotes(std::span<const NoteEvent> events, const theory::Meter& meter);
 
-Detection detectChords(std::span<const NoteEvent> events, const theory::Meter& meter,
+Detection detectChords(std::span<const NoteEvent> events, const theory::Meter& meter, DetectionMode mode,
                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options);
 
 } // namespace guitarcomposer::analysis

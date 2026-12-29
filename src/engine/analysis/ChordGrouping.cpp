@@ -633,6 +633,14 @@ std::vector<Partition> bestPartitions(const std::span<const Onset> onsets)
     return best;
 }
 
+NoteGroup noteGroupOf(const double start, const std::span<const SoundingNote> notes)
+{
+    const double end = std::ranges::max(notes | std::views::transform(&SoundingNote::end));
+    return {.startBeats = start,
+            .lengthBeats = end - start,
+            .notes = noteNumbersOf(notes) | std::ranges::to<std::vector>()};
+}
+
 NoteGroup noteGroupOf(const std::span<const Onset> onsets)
 {
     auto notes = onsets.front().ringingNotes;
@@ -640,11 +648,15 @@ NoteGroup noteGroupOf(const std::span<const Onset> onsets)
     {
         std::ranges::copy(onset.struckNotes, std::back_inserter(notes));
     }
-    const double start = onsets.front().time;
-    const double end = std::ranges::max(notes | std::views::transform(&SoundingNote::end));
-    return {.startBeats = start,
-            .lengthBeats = end - start,
-            .notes = noteNumbersOf(notes) | std::ranges::to<std::vector>()};
+    return noteGroupOf(onsets.front().time, notes);
+}
+
+void endBeforeNextGroup(const std::span<NoteGroup> groups)
+{
+    for (auto&& [group, nextGroup] : std::views::zip(groups, groups | std::views::drop(1)))
+    {
+        group.lengthBeats = std::min(group.lengthBeats, nextGroup.startBeats - group.startBeats);
+    }
 }
 
 std::vector<NoteGroup> noteGroupsOf(const std::span<const Onset> onsets)
@@ -662,11 +674,19 @@ std::vector<NoteGroup> noteGroupsOf(const std::span<const Onset> onsets)
             group.notes = noteGroupOf(withoutPassingTones(chordOnsets)).notes;
         }
         onsetIndex += onsetCount;
-        if (onsetIndex < onsets.size())
-        {
-            group.lengthBeats = std::min(group.lengthBeats, onsets[onsetIndex].time - group.startBeats);
-        }
     }
+    endBeforeNextGroup(groups);
+    return groups;
+}
+
+std::vector<NoteGroup> groupsOfNotesPlayedTogether(const std::span<const NoteEvent> events)
+{
+    const auto notes = soundingNotes(events);
+    auto groups = notesPlayedTogether(notes) |
+                  std::views::transform([](const std::span<const SoundingNote> struckNotes)
+                                        { return noteGroupOf(struckNotes.front().start, struckNotes); }) |
+                  std::ranges::to<std::vector>();
+    endBeforeNextGroup(groups);
     return groups;
 }
 
@@ -772,10 +792,10 @@ std::vector<NoteGroup> groupNotes(const std::span<const NoteEvent> events, const
     return noteGroupsOf(onsets);
 }
 
-Detection detectChords(const std::span<const NoteEvent> events, const theory::Meter& meter,
+Detection detectChords(const std::span<const NoteEvent> events, const theory::Meter& meter, const DetectionMode mode,
                        const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto groups = groupNotes(events, meter);
+    const auto groups = mode == DetectionMode::Simple ? groupsOfNotesPlayedTogether(events) : groupNotes(events, meter);
     auto scales = theory::findScales({.input = scaleInputOf(events, groups, catalogue, options)}, catalogue);
     const theory::SpellingContext key{.key = scales.empty() ? std::nullopt : std::optional(scales.front().scale)};
     Detection detection{.chords = {}, .scales = std::move(scales)};
