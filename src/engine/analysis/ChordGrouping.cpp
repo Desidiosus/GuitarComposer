@@ -12,6 +12,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <iterator>
 #include <optional>
 #include <ranges>
@@ -65,6 +66,11 @@ constexpr double kMaxLateReleaseBeats = 0.2;
 constexpr std::size_t kMinSoundingChordNoteCount = 2;
 
 constexpr double kMaxMelodyNoteLengthRatio = 2.0 / 3.0;
+
+constexpr std::int32_t kMaxStepSemitones = 2;
+
+// Fewer chord notes would turn melodies and scale runs into chords.
+constexpr std::size_t kMinChordOnsetsPerPassingTone = 3;
 
 double snapped(const double time)
 {
@@ -196,6 +202,7 @@ struct Onset
     bool isFirstInBar = true;
     std::vector<SoundingNote> struckNotes;
     std::vector<SoundingNote> ringingNotes;
+    bool canBePassingTone = false;
 };
 
 std::vector<std::span<const SoundingNote>> notesByOnset(const std::span<const SoundingNote> notes)
@@ -296,6 +303,33 @@ std::vector<SoundingNote> withoutMelody(const std::span<const SoundingNote> note
     return remaining;
 }
 
+bool isStepFromAny(const SoundingNote& note, const std::span<const SoundingNote> others)
+{
+    return std::ranges::any_of(others,
+                               [&note](const SoundingNote& other)
+                               {
+                                   const std::int32_t semitones = std::abs(other.note - note.note);
+                                   return semitones > 0 && semitones <= kMaxStepSemitones;
+                               });
+}
+
+void markPossiblePassingTones(const std::span<Onset> onsets)
+{
+    for (std::size_t index = 1; index + 1 < onsets.size(); ++index)
+    {
+        auto& onset = onsets[index];
+        const auto& struckNote = onset.struckNotes.front();
+        onset.canBePassingTone = isSingleNote(onset.struckNotes) &&
+                                 isStepFromAny(struckNote, onsets[index - 1].struckNotes) &&
+                                 isStepFromAny(struckNote, onsets[index + 1].struckNotes);
+    }
+}
+
+bool areInSameBar(const Onset& first, const Onset& second)
+{
+    return first.barStart == second.barStart;
+}
+
 std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const theory::Meter& meter)
 {
     std::vector<Onset> onsets;
@@ -316,6 +350,7 @@ std::vector<Onset> onsetsOf(const std::span<const SoundingNote> notes, const the
                           .ringingNotes = ringing | std::ranges::to<std::vector>()});
         std::ranges::copy(struckNotes, std::back_inserter(held));
     }
+    markPossiblePassingTones(onsets);
     return onsets;
 }
 
@@ -502,7 +537,7 @@ theory::PitchClassSet pitchClassesOf(const std::span<const Onset> onsets)
     theory::PitchClassSet pitchClasses;
     for (const auto& onset : onsets)
     {
-        pitchClasses = pitchClasses | pitchClassesOf(soundingNotesAt(onset));
+        pitchClasses = pitchClasses | pitchClassesOf(onset.ringingNotes) | pitchClassesOf(onset.struckNotes);
     }
     return pitchClasses;
 }
@@ -522,21 +557,71 @@ bool changesTriad(const std::span<const Onset> onsets, const bool isBassSounding
     return changesHalfway || (isBassSounding && areDifferentTriads(onsets.first(onsets.size() - 1), onsets.last(1)));
 }
 
+// A chord can start on any note.
+theory::PitchClassSet chordPitchClassesOf(const std::span<const Onset> onsets)
+{
+    auto pitchClasses = pitchClassesOf(onsets.first(1));
+    for (const auto& onset : onsets | std::views::filter([](const Onset& onset) { return !onset.canBePassingTone; }))
+    {
+        pitchClasses = pitchClasses | pitchClassesOf(std::span(&onset, 1));
+    }
+    return pitchClasses;
+}
+
+bool isChordOnset(const Onset& onset, const theory::PitchClassSet chordPitchClasses)
+{
+    return pitchClassesOf(onset.struckNotes).isSubsetOf(chordPitchClasses);
+}
+
+std::vector<Onset> withoutPassingTones(const std::span<const Onset> onsets)
+{
+    const auto chordPitchClasses = chordPitchClassesOf(onsets);
+    return onsets |
+           std::views::filter([chordPitchClasses](const Onset& onset)
+                              { return isChordOnset(onset, chordPitchClasses); }) |
+           std::ranges::to<std::vector>();
+}
+
+bool formsOneChord(const ChordCandidate& candidate, const std::span<const Onset> onsets)
+{
+    return candidate.formsChord() && !changesTriad(onsets, candidate.isBassSounding());
+}
+
+std::optional<ChordCandidate> chordCandidateOf(const std::span<const Onset> onsets)
+{
+    std::optional candidate(ChordCandidate(onsets.front()));
+    for (const auto& onset : onsets.subspan(1))
+    {
+        if (!candidate->tryAdd(onset))
+        {
+            return std::nullopt;
+        }
+    }
+    return candidate;
+}
+
+struct ChordOption
+{
+    std::size_t onsetCount = 0;
+    bool hasPassingTones = false;
+};
+
 struct Partition
 {
-    std::size_t firstChordOnsetCount = 0;
+    ChordOption firstChord;
     std::size_t chordCount = 0;
     std::size_t firstInBarChordCount = 0;
     std::size_t sumOfSquaredOnsetCounts = 0;
 };
 
 // The sum of squares is smallest when the chords share the onsets evenly.
+// A C arpeggio with a passing A is C, not C6.
 bool isBetter(const Partition& partition, const Partition& other)
 {
     return std::tie(partition.chordCount, other.firstInBarChordCount, partition.sumOfSquaredOnsetCounts,
-                    other.firstChordOnsetCount) < std::tie(other.chordCount, partition.firstInBarChordCount,
-                                                           other.sumOfSquaredOnsetCounts,
-                                                           partition.firstChordOnsetCount);
+                    other.firstChord.onsetCount, other.firstChord.hasPassingTones) <
+           std::tie(other.chordCount, partition.firstInBarChordCount, other.sumOfSquaredOnsetCounts,
+                    partition.firstChord.onsetCount, partition.firstChord.hasPassingTones);
 }
 
 std::vector<std::size_t> chordOnsetCounts(const std::span<const Onset> onsets)
@@ -546,13 +631,68 @@ std::vector<std::size_t> chordOnsetCounts(const std::span<const Onset> onsets)
     for (std::size_t index = 1; index < onsets.size() && candidate.tryAdd(onsets[index]); ++index)
     {
         const std::size_t count = index + 1;
-        if (candidate.ringsTogether() ||
-            (candidate.formsChord() && !changesTriad(onsets.first(count), candidate.isBassSounding())))
+        if (candidate.ringsTogether() || formsOneChord(candidate, onsets.first(count)))
         {
             counts.push_back(count);
         }
     }
     return counts;
+}
+
+std::span<const Onset> firstBarOf(const std::span<const Onset> onsets)
+{
+    const auto barEnd =
+        std::ranges::find_if_not(onsets, [&onsets](const Onset& onset) { return areInSameBar(onsets.front(), onset); });
+    return {onsets.begin(), barEnd};
+}
+
+// Building the chord for every count is slow in long bars.
+std::vector<ChordOption> chordOptionsWithPassingTones(const std::span<const Onset> onsets)
+{
+    std::vector<ChordOption> options;
+    if (std::ranges::none_of(onsets, &Onset::canBePassingTone))
+    {
+        return options;
+    }
+    theory::PitchClassSet chordPitchClasses;
+    std::vector<Onset> chordOnsets;
+    std::optional<ChordCandidate> candidate;
+    for (std::size_t count = 1; count <= onsets.size(); ++count)
+    {
+        const auto& lastOnset = onsets[count - 1];
+        if (const auto pitchClasses = chordPitchClassesOf(onsets.first(count)); pitchClasses != chordPitchClasses)
+        {
+            chordPitchClasses = pitchClasses;
+            chordOnsets = withoutPassingTones(onsets.first(count));
+            candidate = chordCandidateOf(chordOnsets);
+        }
+        else if (isChordOnset(lastOnset, chordPitchClasses))
+        {
+            chordOnsets.push_back(lastOnset);
+            if (candidate && !candidate->tryAdd(lastOnset))
+            {
+                candidate.reset();
+            }
+        }
+        const std::size_t passingToneCount = count - chordOnsets.size();
+        if (candidate && passingToneCount > 0 &&
+            chordOnsets.size() >= kMinChordOnsetsPerPassingTone * passingToneCount &&
+            formsOneChord(*candidate, chordOnsets))
+        {
+            options.push_back({.onsetCount = count, .hasPassingTones = true});
+        }
+    }
+    return options;
+}
+
+std::vector<ChordOption> chordOptions(const std::span<const Onset> onsets)
+{
+    auto options = chordOptionsWithPassingTones(firstBarOf(onsets));
+    for (const std::size_t count : chordOnsetCounts(onsets))
+    {
+        options.push_back({.onsetCount = count});
+    }
+    return options;
 }
 
 // A longer chord can use up notes the next one needs.
@@ -561,17 +701,18 @@ std::vector<Partition> bestPartitions(const std::span<const Onset> onsets)
     std::vector<Partition> best(onsets.size() + 1);
     for (std::size_t firstOnsetIndex = onsets.size(); firstOnsetIndex-- > 0;)
     {
-        const auto partitionWith = [&](const std::size_t count)
+        const auto partitionWith = [&](const ChordOption& chord)
         {
+            const std::size_t count = chord.onsetCount;
             const auto& remaining = best[firstOnsetIndex + count];
-            return Partition{.firstChordOnsetCount = count,
+            return Partition{.firstChord = chord,
                              .chordCount = remaining.chordCount + 1,
                              .firstInBarChordCount =
                                  remaining.firstInBarChordCount + (onsets[firstOnsetIndex].isFirstInBar ? 1 : 0),
                              .sumOfSquaredOnsetCounts = remaining.sumOfSquaredOnsetCounts + count * count};
         };
-        const auto counts = chordOnsetCounts(onsets.subspan(firstOnsetIndex));
-        best[firstOnsetIndex] = std::ranges::min(counts | std::views::transform(partitionWith), &isBetter);
+        const auto options = chordOptions(onsets.subspan(firstOnsetIndex));
+        best[firstOnsetIndex] = std::ranges::min(options | std::views::transform(partitionWith), &isBetter);
     }
     return best;
 }
@@ -597,9 +738,14 @@ std::vector<NoteGroup> noteGroupsOf(const std::span<const Onset> onsets)
     std::size_t onsetIndex = 0;
     while (onsetIndex < onsets.size())
     {
-        const std::size_t count = best[onsetIndex].firstChordOnsetCount;
-        auto& group = groups.emplace_back(noteGroupOf(onsets.subspan(onsetIndex, count)));
-        onsetIndex += count;
+        const auto [onsetCount, hasPassingTones] = best[onsetIndex].firstChord;
+        const auto chordOnsets = onsets.subspan(onsetIndex, onsetCount);
+        auto& group = groups.emplace_back(noteGroupOf(chordOnsets));
+        if (hasPassingTones)
+        {
+            group.notes = noteGroupOf(withoutPassingTones(chordOnsets)).notes;
+        }
+        onsetIndex += onsetCount;
         if (onsetIndex < onsets.size())
         {
             group.lengthBeats = std::min(group.lengthBeats, onsets[onsetIndex].time - group.startBeats);
