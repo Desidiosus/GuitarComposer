@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Fixed
 
 - On macOS, a section can be dragged into the DAW as a MIDI clip.
+- Undo and redo no longer cancel the chord shape you are trying in Edit chord, unless they change or remove that chord or open another section.
+- The same chord stays selected after undo and redo, also when chords before it are added, removed or moved.
 
 ## [0.3.0] - 2026-12-28
 
