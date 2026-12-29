@@ -9,13 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 ### Added
 
 - Press Escape while dragging a chord's edge to put the chord back to its old length.
+- Choose how a recording's chords are detected: open Recording settings from the gear in the Record panel's header. Simple makes chords only from notes played together. Complex also finds chords in arpeggios, melodies and riffs.
 
 ### Changed
 
-- In recordings and MIDI import, a melody played above a strummed or held chord is left out of the chord.
-- In recordings and MIDI import, passing tones in an arpeggio are left out of its chord. C E G A G E comes in as C, not C6.
-- In recordings and MIDI import, arpeggios that change chord on every beat come in as one chord per beat.
-- In recordings and MIDI import, a bar of single notes that is repeated right away comes in as one chord per bar.
+- Recordings use Simple detection unless you choose Complex, so the notes of an arpeggio are now listed as single notes.
+- Play as guitar chords is now in Recording settings.
+- In MIDI import and Complex detection, a melody played above a strummed or held chord is left out of the chord.
+- In MIDI import and Complex detection, passing tones in an arpeggio are left out of its chord. C E G A G E comes in as C, not C6.
+- In MIDI import and Complex detection, arpeggios that change chord on every beat come in as one chord per beat.
+- In MIDI import and Complex detection, a bar of single notes that is repeated right away comes in as one chord per bar.
 
 ### Fixed
 
