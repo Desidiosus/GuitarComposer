@@ -155,3 +155,52 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME" "${{ steps.package.outputs.archive }}"
           --verify-tag --notes-file "$RUNNER_TEMP/release-notes.md" --title "GuitarComposer ${GITHUB_REF_NAME#v}"
+
+  # Linux downloads are published first, so a macOS failure doesn't hold them back.
+  release-macos:
+    needs: release
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DGUITARCOMPOSER_BUILD_LAB=OFF -DGUITARCOMPOSER_COPY_PLUGINS=OFF
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        id: package
+        run: |
+          artefacts=build/src/plugin/GuitarComposer_artefacts/Release
+          name="GuitarComposer-${GITHUB_REF_NAME#v}-macos-arm64"
+          package="dist/$name"
+          mkdir -p "$package"
+
+          cp -R "$artefacts/CLAP/GuitarComposer.clap" "$artefacts/VST3/GuitarComposer.vst3" \
+            "$artefacts/Standalone/GuitarComposer.app" "$package/"
+          strip -x "$package"/GuitarComposer.{app,clap,vst3}/Contents/MacOS/GuitarComposer
+
+          # The build leaves the bundles without a valid signature, and macOS calls those damaged.
+          for bundle in "$package"/GuitarComposer.{app,clap,vst3}; do
+            codesign --force --sign - "$bundle"
+            codesign --verify --strict "$bundle"
+          done
+
+          cp LICENSE packaging/macos/README.md packaging/macos/install.sh "$package/"
+          packaging/collect-licences.sh build "$package/licences"
+
+          ditto -c -k --norsrc --keepParent "$package" "dist/$name.zip"
+          echo "archive=dist/$name.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "${{ steps.package.outputs.archive }}"
