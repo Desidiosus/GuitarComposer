@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 - On macOS, a section can be dragged into the DAW as a MIDI clip.
 - Undo and redo no longer cancel the chord shape you are trying in Edit chord, unless they change or remove that chord or open another section.
+- Choosing the tuning or capo that is already set no longer cancels the chord shape you are trying in Edit chord.
 - The same chord stays selected after undo and redo, also when chords before it are added, removed or moved.
 - A chord dragged from the scale bar no longer leaves a half-highlighted card behind.
 - A section that is too long to fit in the view scrolls to follow the playhead while it plays. When you scroll away from the playhead, the view stays there until the playhead is back in view. The view doesn't follow while you drag something or type a chord name. Afterwards it goes back to the playhead, unless you had scrolled away before.
