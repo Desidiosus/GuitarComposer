@@ -71,47 +71,6 @@ TEST_CASE("moving a chord to its own place changes nothing", "[slots]")
     CHECK(section == original);
 }
 
-TEST_CASE("a copied chord keeps its length and leaves the original", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("G", 2.0)}};
-
-    CHECK(copySlot(section, 1, 0, kCommonTime));
-
-    CHECK(section.slots ==
-          std::vector{slot("C", 2.0), slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("G", 2.0)});
-}
-
-TEST_CASE("a chord can be copied after the last one", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2.0)}};
-
-    CHECK(copySlot(section, 0, 2, kCommonTime));
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("Em", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a copy into a full section changes nothing", "[slots]")
-{
-    const auto original = oneBarChords(kBarsInFullSection);
-    Section section = original;
-
-    CHECK_FALSE(copySlot(section, 0, 1, kCommonTime));
-
-    CHECK(section == original);
-}
-
-TEST_CASE("a copy inside a repeat body makes the body longer", "[slots]")
-{
-    Section section{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
-    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = 2};
-
-    copySlot(section, 2, 1, kCommonTime);
-
-    CHECK(section.repeat->bodySlotCount == 3);
-}
-
 TEST_CASE("resizing snaps the chord's end to the grid", "[slots]")
 {
     Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
@@ -627,42 +586,6 @@ TEST_CASE("chords across a repeat's start dropped at their start stay before it"
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
-}
-
-TEST_CASE("copying chords leaves the originals", "[slots]")
-{
-    auto section = fourChords();
-
-    CHECK(copySlots(section, std::vector<std::size_t>{0, 1}, kSectionEnd, kCommonTime) == kSectionEnd);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                       slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats),
-                                       slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("copying more chords than fit changes nothing", "[slots]")
-{
-    auto section = fullSection();
-    section.slots.pop_back();
-    const auto original = section;
-
-    CHECK(copySlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot, kCommonTime) == std::nullopt);
-
-    CHECK(section == original);
-}
-
-TEST_CASE("chords copied to a repeat's end sign join the segment they are given", "[slots]")
-{
-    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
-    const std::vector<std::size_t> copied{0, 3};
-    auto inside = withRepeat(fourChords(), repeat);
-    auto after = inside;
-
-    CHECK(copySlots(inside, copied, repeat.bodyEnd(), kCommonTime, SegmentSource::PreviousSlot) == repeat.bodyEnd());
-    CHECK(copySlots(after, copied, repeat.bodyEnd(), kCommonTime, SegmentSource::NextSlot) == repeat.bodyEnd());
-
-    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
-    CHECK(after.repeat == repeat);
 }
 
 TEST_CASE("a section of 64 one-bar chords is full", "[slots]")

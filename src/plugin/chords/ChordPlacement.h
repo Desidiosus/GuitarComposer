@@ -22,8 +22,6 @@ std::optional<progression::SlotRange> dropChords(session::Section& section, RowD
 /// Returns the slot the chord ends up in.
 std::optional<std::size_t> moveToDrop(session::Section& section, std::size_t from, RowDrop drop,
                                       const theory::Meter& songMeter);
-std::optional<std::size_t> copyToDrop(session::Section& section, std::size_t from, RowDrop drop,
-                                      const theory::Meter& songMeter);
 /// \p dragged is sorted ascending. Several dragged slots are always inserted, whatever the kind of \p drop.
 /// Returns where the first dropped slot ends up.
 std::optional<std::size_t> moveOrCopyDragged(session::Section& section, std::span<const std::size_t> dragged,

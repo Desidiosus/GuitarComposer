@@ -168,7 +168,7 @@ TEST_CASE("a copy onto a chord lands in its slot", "[chord-placement]")
 {
     auto section = fourChords();
 
-    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 2}, kCommonTime) == 2);
+    CHECK(moveOrCopyDragged(section, kFirstChord, {.kind = DropKind::Replace, .index = 2}, kCopying, kCommonTime) == 2);
     CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
                                        slot("Em", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
 }
@@ -179,9 +179,10 @@ TEST_CASE("a full section refuses a copy at an edge but not onto a chord", "[cho
     section.slots[0] = slot("Em", kCommonTimeBarBeats);
     const auto original = section;
 
-    CHECK_FALSE(copyToDrop(section, 0, {.kind = DropKind::Insert, .index = 1}, kCommonTime).has_value());
+    CHECK_FALSE(moveOrCopyDragged(section, kFirstChord, {.kind = DropKind::Insert, .index = 1}, kCopying, kCommonTime)
+                    .has_value());
     CHECK(section == original);
-    CHECK(copyToDrop(section, 0, {.kind = DropKind::Replace, .index = 1}, kCommonTime) == 1);
+    CHECK(moveOrCopyDragged(section, kFirstChord, {.kind = DropKind::Replace, .index = 1}, kCopying, kCommonTime) == 1);
     CHECK(section.slots[1].chord == chordNamed("Em"));
 }
 

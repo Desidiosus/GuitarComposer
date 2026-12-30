@@ -30,8 +30,8 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& e
     {
         return std::nullopt;
     }
-    if (!detail::insertSlotUnchecked(section, edit.index, {.chord = edit.chord, .lengthBeats = lengthBeats},
-                                     edit.segmentSource))
+    const std::array bar{ChordSlot{.chord = edit.chord, .lengthBeats = lengthBeats}};
+    if (!detail::insertSlotsUnchecked(section, {.index = edit.index, .segmentSource = edit.segmentSource}, bar))
     {
         return std::nullopt;
     }
@@ -89,6 +89,16 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlot
         }
     }
     return SlotChanges{};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlots& edit, const theory::Meter&)
+{
+    const auto copied = slotsAt(section, edit.indices);
+    if (!detail::insertSlotsUnchecked(section, edit.target, copied))
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{.insertedSlots = {.first = edit.target.index, .count = copied.size()}};
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlotOnto& edit, const theory::Meter&)

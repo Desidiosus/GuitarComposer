@@ -66,8 +66,14 @@ struct MultiplySlotLengths
     double minSlotBeats = 0.0;
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlotOnto,
-                                 CopySlotOnto, SetPassCount>;
+struct CopySlots
+{
+    std::vector<std::size_t> indices{};
+    InsertPoint target{};
+};
+
+using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, CopySlots,
+                                 MoveSlotOnto, CopySlotOnto, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

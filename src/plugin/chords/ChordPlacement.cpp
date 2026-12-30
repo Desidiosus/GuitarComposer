@@ -70,32 +70,28 @@ std::optional<std::size_t> moveToDrop(session::Section& section, const std::size
                                                                                            : std::nullopt;
 }
 
-std::optional<std::size_t> copyToDrop(session::Section& section, const std::size_t from, const RowDrop drop,
-                                      const theory::Meter& songMeter)
-{
-    if (drop.kind == DropKind::Replace)
-    {
-        return insertedSlotAfter(section, progression::CopySlotOnto{.index = from, .replacedIndex = drop.index},
-                                 songMeter);
-    }
-    return progression::copySlot(section, from, drop.index, songMeter, drop.segmentSource) ? std::optional(drop.index)
-                                                                                           : std::nullopt;
-}
-
 std::optional<std::size_t> moveOrCopyDragged(session::Section& section, const std::span<const std::size_t> dragged,
                                              const RowDrop drop, const bool copying, const theory::Meter& songMeter)
 {
-    if (dragged.empty())
+    const bool replacing = dragged.size() == 1 && drop.kind == DropKind::Replace;
+    if (copying && replacing)
     {
-        return std::nullopt;
+        return insertedSlotAfter(
+            section, progression::CopySlotOnto{.index = dragged.front(), .replacedIndex = drop.index}, songMeter);
+    }
+    if (copying)
+    {
+        return insertedSlotAfter(
+            section,
+            progression::CopySlots{.indices = {dragged.begin(), dragged.end()},
+                                   .target = {.index = drop.index, .segmentSource = drop.segmentSource}},
+            songMeter);
     }
     if (dragged.size() > 1)
     {
-        const auto moveOrCopy = copying ? progression::copySlots : progression::moveSlots;
-        return moveOrCopy(section, dragged, drop.index, songMeter, drop.segmentSource);
+        return progression::moveSlots(section, dragged, drop.index, songMeter, drop.segmentSource);
     }
-    const auto moveOrCopy = copying ? copyToDrop : moveToDrop;
-    return moveOrCopy(section, dragged.front(), drop, songMeter);
+    return dragged.empty() ? std::nullopt : moveToDrop(section, dragged.front(), drop, songMeter);
 }
 
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,

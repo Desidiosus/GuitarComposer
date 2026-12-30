@@ -68,14 +68,8 @@ std::vector<std::size_t> slotsErasedByMove(const session::Section& section, std:
 /// A move that leaves a rest behind makes the section longer.
 bool canInsertSlotsFrom(const session::Section& section, std::span<const std::size_t> from, bool copying,
                         const theory::Meter& songMeter);
-/// Returns where the first copy ends up.
-std::optional<std::size_t> copySlots(session::Section& section, std::span<const std::size_t> from, std::size_t to,
-                                     const theory::Meter& songMeter,
-                                     SegmentSource segmentSource = SegmentSource::NextSlot);
 
 bool moveSlot(session::Section& section, std::size_t from, std::size_t to, const theory::Meter& songMeter,
-              SegmentSource segmentSource = SegmentSource::NextSlot);
-bool copySlot(session::Section& section, std::size_t from, std::size_t to, const theory::Meter& songMeter,
               SegmentSource segmentSource = SegmentSource::NextSlot);
 /// \p indices must contain \p draggedIndex.
 /// \p endBeats is where the end of the slot at \p draggedIndex is dragged to, before the other slots change.

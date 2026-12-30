@@ -33,6 +33,41 @@ SlotRange droppedSlots(const Section& section, const SectionEdit& edit)
 
 } // namespace
 
+TEST_CASE("a copied chord keeps its length and leaves the original", "[slot-drop]")
+{
+    const Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar)}};
+
+    CHECK(editedSection(section, CopySlots{.indices = {1}}).slots ==
+          std::vector{slot("C", kHalfBar), slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar)});
+}
+
+TEST_CASE("copied chords go in side by side", "[slot-drop]")
+{
+    const CopySlots edit{.indices = {0, 2}, .target = {.index = 4}};
+
+    CHECK(editedSection(fourChords(), edit).slots == oneBarChords({"Em", "C", "G", "D", "Em", "G"}).slots);
+    CHECK(droppedSlots(fourChords(), edit) == SlotRange{.first = 4, .count = 2});
+}
+
+TEST_CASE("copying more chords than fit is rejected", "[slot-drop]")
+{
+    const auto section = oneBarChords(kBarsInFullSection - 1);
+
+    CHECK(isFull(editedSection(section, CopySlots{.indices = {0}, .target = {.index = 1}}), kCommonTime));
+    checkRejected(section, CopySlots{.indices = {0, 1}, .target = {.index = 1}});
+}
+
+TEST_CASE("chords copied to a repeat's end sign join the segment they are given", "[slot-drop]")
+{
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
+    const auto section = withRepeat(fourChords(), repeat);
+    CopySlots edit{.indices = {0, 3}, .target = {.index = 3, .segmentSource = SegmentSource::PreviousSlot}};
+
+    CHECK(editedSection(section, edit).repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
+    edit.target.segmentSource = SegmentSource::NextSlot;
+    CHECK(editedSection(section, edit).repeat == repeat);
+}
+
 TEST_CASE("a chord moved onto a later one replaces it and closes its old slot", "[slot-drop]")
 {
     const auto edited = editedSection(unevenChords(), MoveSlotOnto{.index = 0, .replacedIndex = 2});

@@ -12,7 +12,7 @@
 namespace guitarcomposer::progression::detail
 {
 
-bool insertSlotUnchecked(session::Section& section, std::size_t index, ChordSlot slot, SegmentSource segmentSource);
+bool insertSlotsUnchecked(session::Section& section, InsertPoint target, std::span<const ChordSlot> slots);
 std::vector<std::size_t> indicesInRange(const session::Section& section, std::span<const std::size_t> indices);
 /// Returns the erased indices. The other slots of \p indices leave a rest behind.
 std::vector<std::size_t> removeSlots(session::Section& section, std::span<const std::size_t> indices);

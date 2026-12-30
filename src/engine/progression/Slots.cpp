@@ -71,9 +71,14 @@ std::size_t* slotCountOf(Repeat& repeat, const SectionSegment sectionSegment)
     std::unreachable();
 }
 
-bool insertSlotsUnchecked(session::Section& section, const std::size_t index, const std::span<const ChordSlot> slots,
-                          const SegmentSource segmentSource)
+} // namespace
+
+namespace detail
 {
+
+bool insertSlotsUnchecked(session::Section& section, const InsertPoint target, const std::span<const ChordSlot> slots)
+{
+    const auto [index, segmentSource] = target;
     if (index > section.slots.size())
     {
         return false;
@@ -87,17 +92,6 @@ bool insertSlotsUnchecked(session::Section& section, const std::size_t index, co
     }
     section.slots.insert(section.slots.begin() + static_cast<std::ptrdiff_t>(index), slots.begin(), slots.end());
     return true;
-}
-
-} // namespace
-
-namespace detail
-{
-
-bool insertSlotUnchecked(session::Section& section, const std::size_t index, ChordSlot slot,
-                         const SegmentSource segmentSource)
-{
-    return insertSlotsUnchecked(section, index, std::array{std::move(slot)}, segmentSource);
 }
 
 bool canLengthenBy(const session::Section& section, const double beats, const theory::Meter& songMeter)
@@ -239,7 +233,8 @@ std::size_t insertSlots(session::Section& section, const std::size_t index, cons
                         const theory::Meter& songMeter, const SegmentSource segmentSource)
 {
     const std::size_t count = slotCountWithin(slots, beatsLeft(section, songMeter));
-    return insertSlotsUnchecked(section, index, slots.first(count), segmentSource) ? count : 0;
+    const InsertPoint target{.index = index, .segmentSource = segmentSource};
+    return detail::insertSlotsUnchecked(section, target, slots.first(count)) ? count : 0;
 }
 
 namespace detail
@@ -370,7 +365,7 @@ std::optional<std::size_t> moveSlots(session::Section& section, const std::span<
     auto result = section;
     const auto erased = detail::removeSlots(result, moved);
     const auto point = insertPointAfterRemoving(section, result, erased, {.index = to, .segmentSource = segmentSource});
-    if (!insertSlotsUnchecked(result, point.index, slots, point.segmentSource) || result == section ||
+    if (!detail::insertSlotsUnchecked(result, point, slots) || result == section ||
         !detail::canLengthenBy(section, result.lengthBeats() - section.lengthBeats(), songMeter))
     {
         return std::nullopt;
@@ -391,19 +386,6 @@ bool canInsertSlotsFrom(const session::Section& section, const std::span<const s
     const double addedBeats = lengthOfInBeats(slotsAt(section, from));
     const double erasedBeats = copying ? 0.0 : lengthOfInBeats(slotsAt(section, slotsErasedByMove(section, from)));
     return detail::canLengthenBy(section, addedBeats - erasedBeats, songMeter);
-}
-
-std::optional<std::size_t> copySlots(session::Section& section, const std::span<const std::size_t> from,
-                                     const std::size_t to, const theory::Meter& songMeter,
-                                     const SegmentSource segmentSource)
-{
-    const auto slots = slotsAt(section, from);
-    if (slots.empty() || !detail::canLengthenBy(section, lengthOfInBeats(slots), songMeter) ||
-        !insertSlotsUnchecked(section, to, slots, segmentSource))
-    {
-        return std::nullopt;
-    }
-    return to;
 }
 
 bool moveSlot(session::Section& section, const std::size_t from, const std::size_t to, const theory::Meter& songMeter,
@@ -427,17 +409,8 @@ bool moveSlot(session::Section& section, const std::size_t from, const std::size
     {
         return false;
     }
-    return detail::insertSlotUnchecked(section, to, removeSlot(section, from), segmentSource);
-}
-
-bool copySlot(session::Section& section, const std::size_t from, const std::size_t to, const theory::Meter& songMeter,
-              const SegmentSource segmentSource)
-{
-    if (from >= section.slots.size() || !detail::canLengthenBy(section, section.slots[from].lengthBeats, songMeter))
-    {
-        return false;
-    }
-    return detail::insertSlotUnchecked(section, to, section.slots[from], segmentSource);
+    const std::array moved{removeSlot(section, from)};
+    return detail::insertSlotsUnchecked(section, {.index = to, .segmentSource = segmentSource}, moved);
 }
 
 void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,
