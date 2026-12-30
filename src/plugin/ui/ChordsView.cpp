@@ -275,12 +275,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             refresh(slotsToSelectAfterAdding(pasted, DropKind::Insert));
             reportLeftOut(slots.size() - pasted.count);
         },
-        .onLengthsChange =
-            [this](const std::vector<std::size_t>& slots, const LengthChange change)
-        {
-            editSection(lengthChangeStepName(change), [&slots, change](session::Section& section)
-                        { progression::multiplySlotLengths(section, slots, factorOf(change)); });
-        },
+        .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
+        { applySectionEdit(lengthChangeStepName(change), edit); },
         .onCommit = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return commitTypedChord(index, typed, opened); },
         .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)

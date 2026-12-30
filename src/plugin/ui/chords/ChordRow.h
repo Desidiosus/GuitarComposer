@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/progression/Chord.h"
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
@@ -61,8 +62,6 @@ enum class LengthChange : std::uint8_t
     Halve
 };
 
-double factorOf(LengthChange change);
-
 class ChordRow final : public juce::Component, public juce::DragAndDropTarget, public juce::FileDragAndDropTarget
 {
   public:
@@ -73,7 +72,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::vector<std::size_t> slots)> onDelete;
         std::function<void(std::vector<std::size_t> slots)> onCut;
         std::function<void(std::optional<std::size_t> lastSelected, std::vector<progression::ChordSlot> slots)> onPaste;
-        std::function<void(std::vector<std::size_t> slots, LengthChange change)> onLengthsChange;
+        std::function<void(LengthChange change, const progression::MultiplySlotLengths& edit)> onLengthsChange;
         ChordField::ProblemCheck onCommit;
         ChordField::ProblemCheck checked;
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
@@ -319,6 +318,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void cutSelected();
     void pasteCopied();
     void deleteSelected();
+    [[nodiscard]] progression::MultiplySlotLengths lengthChangeEdit(LengthChange change) const;
     [[nodiscard]] bool canChangeSelectedLengths(LengthChange change) const;
     void changeSelectedLengths(LengthChange change);
     void copySelectedNames() const;

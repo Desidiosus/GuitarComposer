@@ -41,7 +41,14 @@ struct CutSlots
     std::vector<std::size_t> indices{};
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots>;
+struct MultiplySlotLengths
+{
+    std::vector<std::size_t> indices{};
+    double factor = 1.0;
+    double minSlotBeats = 0.0;
+};
+
+using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths>;
 
 enum class EditOutcome : std::uint8_t
 {

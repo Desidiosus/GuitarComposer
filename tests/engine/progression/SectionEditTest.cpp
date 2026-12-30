@@ -19,6 +19,8 @@ namespace
 
 constexpr double kQuarterNote = 1.0;
 constexpr double kHalfBar = 2.0;
+constexpr double kDoubled = 2.0;
+constexpr double kHalved = 0.5;
 
 Section editedSection(const Section& section, const SectionEdit& edit, const theory::Meter& songMeter = kCommonTime)
 {
@@ -388,6 +390,60 @@ TEST_CASE("cutting a rest at the end of an ending changes nothing", "[section-ed
     checkUnchanged(section, CutSlots{{1}});
 }
 
+TEST_CASE("doubling chords doubles each length", "[section-edit]")
+{
+    const Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar)}};
+
+    const auto edited = editedSection(section, MultiplySlotLengths{.indices = {1, 2}, .factor = kDoubled});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("halving is rejected below the shortest length", "[section-edit]")
+{
+    const Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar)}};
+    MultiplySlotLengths halving{.indices = {0, 1}, .factor = kHalved, .minSlotBeats = kQuarterNote};
+
+    CHECK(editedSection(section, halving).slots == std::vector{slot("Em", kHalfBar), slot("C", kQuarterNote)});
+    halving.minSlotBeats = kHalfBar;
+    checkRejected(section, halving);
+}
+
+TEST_CASE("doubling a chord past 256 beats is rejected", "[section-edit]")
+{
+    const theory::Meter sixteenFour{.changes = {{.numerator = 16}}};
+    const Section section{.slots = {slot("Em", kMaxSlotBeats), slot("C", kCommonTimeBarBeats)}};
+
+    checkRejected(section, MultiplySlotLengths{.indices = {0}, .factor = kDoubled}, sixteenFour);
+    CHECK(editedSection(section, MultiplySlotLengths{.indices = {1}, .factor = kDoubled}, sixteenFour).slots.back() ==
+          slot("C", kTwoBars));
+}
+
+TEST_CASE("doubling chords past bar 64 is rejected", "[section-edit]")
+{
+    const auto section = sectionWithOneBarLeft();
+
+    CHECK(isFull(editedSection(section, MultiplySlotLengths{.indices = {0}, .factor = kDoubled}), kCommonTime));
+    checkRejected(section, MultiplySlotLengths{.indices = {0, 1}, .factor = kDoubled});
+}
+
+TEST_CASE("halving a chord before the repeat leaves the start sign inside a bar", "[section-edit]")
+{
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 1};
+    const auto section = withRepeat({.slots = {slot("Em", kHalfBar), slot("C", kCommonTimeBarBeats)}}, repeat);
+
+    const auto halved = editedSection(section, MultiplySlotLengths{.indices = {0}, .factor = kHalved});
+
+    CHECK(halved.slots == std::vector{slot("Em", kQuarterNote), slot("C", kCommonTimeBarBeats)});
+    CHECK(halved.repeat == repeat);
+}
+
+TEST_CASE("changing the lengths of no chords changes nothing", "[section-edit]")
+{
+    checkUnchanged(fourChords(), MultiplySlotLengths{.factor = kDoubled});
+}
+
 TEST_CASE("a section past bar 64 still takes edits that add no length", "[section-edit]")
 {
     const auto section = oneBarChords(kBarsInFullSection);
@@ -396,5 +452,7 @@ TEST_CASE("a section past bar 64 still takes edits that add no length", "[sectio
     CHECK(applyEdit(section, ReplaceChord{.index = 1, .chord = chordNamed("C")}, kTwoFour).outcome ==
           EditOutcome::Changed);
     CHECK(applyEdit(section, DeleteSlots{{0}}, kTwoFour).outcome == EditOutcome::Changed);
+    CHECK(applyEdit(section, MultiplySlotLengths{.indices = {0}, .factor = kHalved}, kTwoFour).outcome ==
+          EditOutcome::Changed);
     checkRejected(section, InsertBar{}, kTwoFour);
 }

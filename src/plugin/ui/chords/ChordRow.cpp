@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/chords/ChordRow.h"
 
-#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/theory/time/Beats.h"
 #include "plugin/ScrollRange.h"

@@ -55,9 +55,6 @@ SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> lastS
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
-bool canMultiplySlotLengths(const session::Section& section, std::span<const std::size_t> indices, double factor,
-                            double shortestBeats, const theory::Meter& songMeter);
-void multiplySlotLengths(session::Section& section, std::span<const std::size_t> indices, double factor);
 /// \p to is an index counted before the move. Returns where the first slot ends up.
 std::optional<std::size_t> moveSlots(session::Section& section, std::span<const std::size_t> from, std::size_t to,
                                      const theory::Meter& songMeter,

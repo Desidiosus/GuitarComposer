@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/SectionEdit.h"
 
+#include "engine/math/FloatCompare.h"
 #include "engine/progression/Slots.h"
 #include "engine/progression/SlotsDetail.h"
 
@@ -62,6 +63,21 @@ bool tryEdit(session::Section& section, const CutSlots& edit, const theory::Mete
     for (const auto index : cut)
     {
         section.slots[index].chord.reset();
+    }
+    return true;
+}
+
+bool tryEdit(session::Section& section, const MultiplySlotLengths& edit, const theory::Meter&)
+{
+    for (const auto index : detail::indicesInRange(section, edit.indices))
+    {
+        double& lengthBeats = section.slots[index].lengthBeats;
+        lengthBeats *= edit.factor;
+        if (!isValidSlotLength(lengthBeats) ||
+            (lengthBeats < edit.minSlotBeats && !math::almostEqual(lengthBeats, edit.minSlotBeats)))
+        {
+            return false;
+        }
     }
     return true;
 }

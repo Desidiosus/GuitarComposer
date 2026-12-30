@@ -107,11 +107,6 @@ std::optional<ChordRowCommand> keyCommand(const juce::KeyPress& key)
 
 } // namespace
 
-double factorOf(const LengthChange change)
-{
-    return change == LengthChange::Halve ? kHalveFactor : kDoubleFactor;
-}
-
 void ChordRow::showBlockMenu()
 {
     auto menu = themedMenu(*this);
@@ -286,16 +281,22 @@ void ChordRow::deleteSelected()
     select(first < model_.section.slots.size() ? std::optional(first) : std::nullopt);
 }
 
+progression::MultiplySlotLengths ChordRow::lengthChangeEdit(const LengthChange change) const
+{
+    return {.indices = selection_.indices(),
+            .factor = change == LengthChange::Halve ? kHalveFactor : kDoubleFactor,
+            .minSlotBeats = gridStepBeats()};
+}
+
 bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 {
-    return !selection_.empty() &&
-           progression::canMultiplySlotLengths(model_.section, selection_.indices(), factorOf(change), gridStepBeats(),
-                                               model_.songMeter);
+    return progression::applyEdit(model_.section, lengthChangeEdit(change), model_.songMeter).outcome ==
+           progression::EditOutcome::Changed;
 }
 
 void ChordRow::changeSelectedLengths(const LengthChange change)
 {
-    callbacks_.onLengthsChange(selection_.indices(), change);
+    callbacks_.onLengthsChange(change, lengthChangeEdit(change));
 }
 
 void ChordRow::copySelectedNames() const

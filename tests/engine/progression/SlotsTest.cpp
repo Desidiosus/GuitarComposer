@@ -548,8 +548,6 @@ TEST_CASE("slot lengths a rounding error apart are equal", "[slots]")
 namespace
 {
 
-constexpr double kDoubled = 2.0;
-constexpr double kHalved = 0.5;
 constexpr std::size_t kPastedCount = 2;
 constexpr std::size_t kBodySlots = 2;
 constexpr std::size_t kLastBodySlot = kBodySlots - 1;
@@ -628,33 +626,6 @@ TEST_CASE("pasting into a full section pastes only what fits", "[slots]")
     CHECK(result.count == 1);
     CHECK(section.slots[kSecondSlot] == pasted[0]);
     CHECK(isFull(section, kCommonTime));
-}
-
-TEST_CASE("doubling chords doubles each length", "[slots]")
-{
-    auto section = unevenChords();
-
-    multiplySlotLengths(section, std::vector<std::size_t>{1, 2}, kDoubled);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                       slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("halving is refused below the shortest length", "[slots]")
-{
-    const auto section = unevenChords();
-    const std::vector<std::size_t> indices{1};
-
-    CHECK_FALSE(canMultiplySlotLengths(section, indices, kHalved, kHalfBar * 2, kCommonTime));
-    CHECK(canMultiplySlotLengths(section, indices, kHalved, kHalfBar / 2, kCommonTime));
-}
-
-TEST_CASE("doubling is refused past the longest chord", "[slots]")
-{
-    const Section section{.slots = {slot("Em", kMaxSlotBeats), slot("C", kCommonTimeBarBeats)}};
-
-    CHECK_FALSE(canMultiplySlotLengths(section, std::vector<std::size_t>{0}, kDoubled, kHalfBar, kEightFour));
-    CHECK(canMultiplySlotLengths(section, std::vector<std::size_t>{1}, kDoubled, kHalfBar, kEightFour));
 }
 
 TEST_CASE("moving two chords to the end puts them side by side", "[slots]")
@@ -936,14 +907,6 @@ TEST_CASE("chords in a section past bar 64 can only get shorter", "[slots]")
     resizeSlots(section, indices, 1, 7.0, kQuarterNote, kTwoFour);
     CHECK(section.slots[0].lengthBeats == 3.0);
     CHECK(section.slots[1].lengthBeats == 3.0);
-}
-
-TEST_CASE("doubling chords past bar 64 is refused", "[slots]")
-{
-    const auto section = oneBarChords(kBarsInFullSection - 1);
-
-    CHECK(canMultiplySlotLengths(section, std::vector<std::size_t>{0}, kDoubled, kHalfBar, kCommonTime));
-    CHECK_FALSE(canMultiplySlotLengths(section, std::vector<std::size_t>{0, 1}, kDoubled, kHalfBar, kCommonTime));
 }
 
 TEST_CASE("a section past bar 64 after a time signature change keeps its chords", "[slots]")

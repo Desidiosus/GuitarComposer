@@ -371,28 +371,6 @@ SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t>
     return {.first = index, .count = insertSlots(section, index, slots, songMeter, segmentSource)};
 }
 
-bool canMultiplySlotLengths(const session::Section& section, const std::span<const std::size_t> indices,
-                            const double factor, const double shortestBeats, const theory::Meter& songMeter)
-{
-    const auto slots = slotsAt(section, indices);
-    const auto staysValid = [&](const ChordSlot& slot)
-    {
-        const double newLength = slot.lengthBeats * factor;
-        return isValidSlotLength(newLength) &&
-               (newLength > shortestBeats || math::almostEqual(newLength, shortestBeats));
-    };
-    const double addedBeats = lengthOfInBeats(slots) * (factor - 1.0);
-    return std::ranges::all_of(slots, staysValid) && detail::canLengthenBy(section, addedBeats, songMeter);
-}
-
-void multiplySlotLengths(session::Section& section, const std::span<const std::size_t> indices, const double factor)
-{
-    for (const auto index : detail::indicesInRange(section, indices))
-    {
-        section.slots[index].lengthBeats *= factor;
-    }
-}
-
 std::optional<std::size_t> moveSlots(session::Section& section, const std::span<const std::size_t> from,
                                      const std::size_t to, const theory::Meter& songMeter,
                                      const SegmentSource segmentSource)
