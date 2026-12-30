@@ -157,7 +157,7 @@ TEST_CASE("a resize becomes one step however many changes it holds", "[history]"
     startResizeEdit(history, withChord("Em"));
     history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("C"));
     history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("G"));
-    CHECK(history.endPendingEdit(PendingEditKind::KeptAtEnd));
+    history.endPendingEdit(PendingEditKind::KeptAtEnd);
 
     CHECK(history.stepNames().undo == "Resize chord");
     REQUIRE(history.undo());
@@ -172,7 +172,7 @@ TEST_CASE("a resize that ends unchanged adds no step", "[history]")
     startResizeEdit(history, withChord("Em"));
     history.changePendingEdit(PendingEditKind::KeptAtEnd, removeLastChord);
 
-    CHECK_FALSE(history.endPendingEdit(PendingEditKind::KeptAtEnd));
+    history.endPendingEdit(PendingEditKind::KeptAtEnd);
     CHECK_FALSE(history.stepNames().undo.has_value());
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::KeptAtEnd));
 }
@@ -200,7 +200,7 @@ TEST_CASE("another edit first keeps the resize as its own step", "[history]")
     history.edit("Insert chord", withChord("C"));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::KeptAtEnd));
-    CHECK_FALSE(history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("G")));
+    history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("G"));
     CHECK(history.session() == sessionWith({"Em", "C"}));
     REQUIRE(history.undo());
     CHECK(history.session() == sessionWith("Em"));
@@ -216,19 +216,6 @@ TEST_CASE("starting another kept edit keeps the resize as its own step", "[histo
 
     CHECK(history.hasPendingEdit(PendingEditKind::KeptAtEnd));
     CHECK(history.stepNames().undo == "Resize chord");
-}
-
-TEST_CASE("edits report whether listeners should refresh", "[history]")
-{
-    History history;
-
-    CHECK(history.edit("Insert chord", withChord("Em")));
-    CHECK_FALSE(history.edit("Insert chord", [](Session&) {}));
-    history.startPendingEdit("Resize chord", PendingEditKind::KeptAtEnd);
-    CHECK_FALSE(history.changePendingEdit(PendingEditKind::KeptAtEnd, [](Session&) {}));
-    CHECK(history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("C")));
-    CHECK(history.endPendingEdit(PendingEditKind::KeptAtEnd));
-    CHECK_FALSE(history.endPendingEdit(PendingEditKind::KeptAtEnd));
 }
 
 TEST_CASE("a shared session keeps its contents after later edits", "[history]")
@@ -308,7 +295,7 @@ TEST_CASE("a kept shape becomes one step however many shapes were tried", "[hist
     history.changePendingEdit(PendingEditKind::CancelledAtEnd, withFirstChordReplacedBy("G"));
 
     CHECK(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
-    CHECK(history.keepEditInsteadOfCancelling());
+    history.keepEditInsteadOfCancelling();
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.stepNames().undo == "Change chord shape");
     REQUIRE(history.undo());
@@ -323,7 +310,7 @@ TEST_CASE("trying the original shape again ends the pending edit", "[history]")
     history.undo();
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.changePendingEdit(PendingEditKind::CancelledAtEnd, withFirstChordReplacedBy("Em")));
+    history.changePendingEdit(PendingEditKind::CancelledAtEnd, withFirstChordReplacedBy("Em"));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("Em"));
@@ -338,7 +325,7 @@ TEST_CASE("cancelling a tried shape brings back the session from before it", "[h
 
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.endPendingEdit(PendingEditKind::CancelledAtEnd));
+    history.endPendingEdit(PendingEditKind::CancelledAtEnd);
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("Em"));
     CHECK(history.stepNames().undo == "Insert chord");
@@ -350,7 +337,7 @@ TEST_CASE("another edit is its own step without the tried shape", "[history]")
     history.edit("Insert chord", withChord("Em"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.edit("Insert chord", withChord("G")));
+    history.edit("Insert chord", withChord("G"));
 
     CHECK(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith({"C", "G"}));
@@ -368,7 +355,7 @@ TEST_CASE("a tried shape kept after another edit is the last step", "[history]")
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
     history.edit("Insert chord", withChord("G"));
 
-    CHECK(history.keepEditInsteadOfCancelling());
+    history.keepEditInsteadOfCancelling();
 
     CHECK(history.stepNames().undo == "Change chord shape");
     REQUIRE(history.undo());
@@ -382,7 +369,7 @@ TEST_CASE("an edit that replaces a tried shape ends the pending edit", "[history
     history.edit("Insert chord", withChord("Em"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.edit("Replace chord", withFirstChordReplacedBy("G")));
+    history.edit("Replace chord", withFirstChordReplacedBy("G"));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("G"));
@@ -395,7 +382,7 @@ TEST_CASE("an edit that puts back the original shape ends the pending edit", "[h
     history.edit("Insert chord", withChord("Em"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.edit("Replace chord", withFirstChordReplacedBy("Em")));
+    history.edit("Replace chord", withFirstChordReplacedBy("Em"));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("Em"));
@@ -408,7 +395,7 @@ TEST_CASE("an edit that makes the same change as a tried shape adds a step", "[h
     history.edit("Insert chord", withChord("Em"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.edit("Replace chord", withFirstChordReplacedBy("C")));
+    history.edit("Replace chord", withFirstChordReplacedBy("C"));
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("C"));
@@ -525,7 +512,7 @@ TEST_CASE("a tried shape kept after an undo is the last step", "[history]")
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
     history.undo();
 
-    CHECK(history.keepEditInsteadOfCancelling());
+    history.keepEditInsteadOfCancelling();
 
     CHECK(history.stepNames() == StepNames{.undo = "Change chord shape", .redo = std::nullopt});
     REQUIRE(history.undo());
@@ -546,7 +533,7 @@ TEST_CASE("an edit that changes nothing leaves a tried shape as it was", "[histo
     History history(sessionWith("Em"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK_FALSE(history.edit("Insert chord", [](Session&) {}));
+    history.edit("Insert chord", [](Session&) {});
 
     CHECK(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
     CHECK(history.session() == sessionWith("C"));
@@ -561,7 +548,7 @@ TEST_CASE("a tried shape kept during a resize comes after the resize", "[history
     startResizeEdit(history, withChord("G"));
     startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
 
-    CHECK(history.keepEditInsteadOfCancelling());
+    history.keepEditInsteadOfCancelling();
 
     CHECK_FALSE(history.hasPendingEdit(PendingEditKind::KeptAtEnd));
     CHECK(history.session() == sessionWith({"C", "G"}));
@@ -598,7 +585,7 @@ TEST_CASE("an unchanged resize with a tried shape adds no step", "[history]")
 
     history.startPendingEdit("Resize chord", PendingEditKind::KeptAtEnd);
 
-    CHECK_FALSE(history.endPendingEdit(PendingEditKind::KeptAtEnd));
+    history.endPendingEdit(PendingEditKind::KeptAtEnd);
     history.endPendingEdit(PendingEditKind::CancelledAtEnd);
     CHECK_FALSE(history.stepNames().undo.has_value());
 }

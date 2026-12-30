@@ -57,24 +57,21 @@ std::shared_ptr<const Session> History::shared() const
     return stepWithEditToCancel_ ? stepWithEditToCancel_->session : session_;
 }
 
-bool History::changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change)
+void History::changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change)
 {
     auto changed = std::make_shared<Session>(*session);
     change(*changed);
-    if (*changed == *session)
+    if (*changed != *session)
     {
-        return false;
+        session = std::move(changed);
     }
-    session = std::move(changed);
-    return true;
 }
 
-bool History::edit(const std::string_view stepName, const std::function<void(Session&)>& change)
+void History::edit(const std::string_view stepName, const std::function<void(Session&)>& change)
 {
     startPendingEdit(stepName, PendingEditKind::KeptAtEnd);
-    const bool changed = changePendingEdit(PendingEditKind::KeptAtEnd, change);
+    changePendingEdit(PendingEditKind::KeptAtEnd, change);
     endPendingEdit(PendingEditKind::KeptAtEnd);
-    return changed;
 }
 
 void History::startPendingEdit(const std::string_view stepName, const PendingEditKind kind)
@@ -84,20 +81,21 @@ void History::startPendingEdit(const std::string_view stepName, const PendingEdi
     started = Step{.name = std::string(stepName), .session = session_};
 }
 
-bool History::changePendingEdit(const PendingEditKind kind, const std::function<void(Session&)>& change)
+void History::changePendingEdit(const PendingEditKind kind, const std::function<void(Session&)>& change)
 {
     if (!hasPendingEdit(kind))
     {
-        return false;
+        return;
     }
-    const bool sessionToSaveChanged = kind == PendingEditKind::KeptAtEnd && changeSession(session_, change);
-    if (!stepWithEditToCancel_)
+    if (kind == PendingEditKind::KeptAtEnd)
     {
-        return sessionToSaveChanged;
+        changeSession(session_, change);
     }
-    const bool sessionWithEditToCancelChanged = changeSession(stepWithEditToCancel_->session, change);
-    endEditToCancelIfUnchanged();
-    return sessionToSaveChanged || sessionWithEditToCancelChanged;
+    if (stepWithEditToCancel_)
+    {
+        changeSession(stepWithEditToCancel_->session, change);
+        endEditToCancelIfUnchanged();
+    }
 }
 
 void History::endEditToCancelIfUnchanged()
@@ -108,30 +106,30 @@ void History::endEditToCancelIfUnchanged()
     }
 }
 
-bool History::endPendingEdit(const PendingEditKind kind)
+void History::endPendingEdit(const PendingEditKind kind)
 {
     if (!hasPendingEdit(kind))
     {
-        return false;
+        return;
     }
     if (kind == PendingEditKind::KeptAtEnd)
     {
-        return pushIfChanged(*std::exchange(stepBeforeEditToKeep_, std::nullopt));
+        pushIfChanged(*std::exchange(stepBeforeEditToKeep_, std::nullopt));
+        return;
     }
     stepWithEditToCancel_.reset();
-    return true;
 }
 
-bool History::keepEditInsteadOfCancelling()
+void History::keepEditInsteadOfCancelling()
 {
     if (!stepWithEditToCancel_)
     {
-        return false;
+        return;
     }
     endPendingEdit(PendingEditKind::KeptAtEnd);
     auto step = *std::exchange(stepWithEditToCancel_, std::nullopt);
     std::swap(session_, step.session);
-    return pushIfChanged(std::move(step));
+    pushIfChanged(std::move(step));
 }
 
 bool History::hasPendingEdit(const PendingEditKind kind) const
@@ -166,14 +164,12 @@ StepNames History::stepNames() const
     return {.undo = lastName(undo_), .redo = lastName(redo_)};
 }
 
-bool History::pushIfChanged(Step before)
+void History::pushIfChanged(Step before)
 {
-    if (*before.session == *session_)
+    if (*before.session != *session_)
     {
-        return false;
+        push(std::move(before));
     }
-    push(std::move(before));
-    return true;
 }
 
 void History::push(Step step)

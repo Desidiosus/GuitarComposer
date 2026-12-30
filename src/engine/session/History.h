@@ -45,15 +45,15 @@ class History
     /// Each edit makes a new session, so an unchanged pointer means an unchanged session.
     [[nodiscard]] std::shared_ptr<const Session> shared() const;
     /// Runs \p change twice while a PendingEditKind::CancelledAtEnd edit is pending, so both runs must do the same.
-    bool edit(std::string_view stepName, const std::function<void(Session&)>& change);
+    void edit(std::string_view stepName, const std::function<void(Session&)>& change);
     /// One edit of each kind can be pending at a time. A new one ends the old one.
     void startPendingEdit(std::string_view stepName, PendingEditKind kind);
     /// Can run \p change twice, so both runs must do the same.
     /// A PendingEditKind::CancelledAtEnd edit should only change chords in existing slots.
     /// Undo and redo lose its other changes.
-    bool changePendingEdit(PendingEditKind kind, const std::function<void(Session&)>& change);
-    bool endPendingEdit(PendingEditKind kind);
-    bool keepEditInsteadOfCancelling();
+    void changePendingEdit(PendingEditKind kind, const std::function<void(Session&)>& change);
+    void endPendingEdit(PendingEditKind kind);
+    void keepEditInsteadOfCancelling();
     [[nodiscard]] bool hasPendingEdit(PendingEditKind kind) const;
     /// Leaves out only a PendingEditKind::CancelledAtEnd edit.
     [[nodiscard]] const Session& sessionToSave() const;
@@ -70,9 +70,9 @@ class History
         std::shared_ptr<const Session> session;
     };
 
-    static bool changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change);
+    static void changeSession(std::shared_ptr<const Session>& session, const std::function<void(Session&)>& change);
     void endEditToCancelIfUnchanged();
-    bool pushIfChanged(Step before);
+    void pushIfChanged(Step before);
     void push(Step step);
     std::optional<StepChange> moveStep(std::deque<Step>& from, std::deque<Step>& to);
 
