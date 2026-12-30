@@ -48,7 +48,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         chords/ChordBlockFitTest.cpp
         chords/TabRowLayoutTest.cpp
         chords/ChipRowLayoutTest.cpp
-        state/ProjectTest.cpp
+        state/ProjectStoreTest.cpp
         chords/SectionSelectionTest.cpp
         chords/ScaleRankingTest.cpp
         chords/ScaleTextTest.cpp
@@ -96,7 +96,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordBlockFit.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/TabRowLayout.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChipRowLayout.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/state/Project.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/ProjectStore.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/SectionSelection.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleRanking.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleText.cpp

@@ -8,35 +8,29 @@ namespace guitarcomposer::plugin
 
 PendingSectionEdit::PendingSectionEdit(GuitarComposerProcessor& processor, const std::string_view stepName,
                                        const session::PendingEditKind kind)
-    : processor_(processor), kind_(kind)
+    : store_(processor.store_), kind_(kind)
 {
-    processor_.changeProject(
-        [&](Project& project)
-        {
-            project.startPendingEdit(stepName, kind);
-            return false;
-        });
+    store_.startPendingEdit(stepName, kind);
 }
 
 PendingSectionEdit::~PendingSectionEdit()
 {
-    processor_.changeProject([this](Project& project) { return project.endPendingEdit(kind_); });
+    store_.endPendingEdit(kind_);
 }
 
 bool PendingSectionEdit::isPending() const
 {
-    const juce::ScopedLock lock(processor_.stateLock_);
-    return processor_.project_.hasPendingEdit(kind_);
+    return store_.read([this](const ProjectState& project) { return project.history.hasPendingEdit(kind_); });
 }
 
 void PendingSectionEdit::change(const std::function<void(session::Section&)>& change)
 {
-    processor_.changeProject([this, &change](Project& project) { return project.changePendingEdit(kind_, change); });
+    store_.changePendingEdit(kind_, change);
 }
 
 void PendingSectionEdit::keep()
 {
-    processor_.changeProject([](Project& project) { return project.keepEditInsteadOfCancelling(); });
+    store_.keepEditInsteadOfCancelling();
 }
 
 } // namespace guitarcomposer::plugin

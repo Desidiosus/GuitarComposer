@@ -218,33 +218,6 @@ TEST_CASE("starting another kept edit keeps the resize as its own step", "[histo
     CHECK(history.stepNames().undo == "Resize chord");
 }
 
-TEST_CASE("resetting the session clears both undo and redo", "[history]")
-{
-    History history;
-    history.edit("Insert chord", withChord("Em"));
-    history.edit("Insert chord", withChord("C"));
-    history.undo();
-
-    history.reset(sessionWith("G"));
-
-    CHECK(history.session() == sessionWith("G"));
-    CHECK_FALSE(history.stepNames().undo.has_value());
-    CHECK_FALSE(history.stepNames().redo.has_value());
-}
-
-TEST_CASE("a load during a drag drops the rest of the drag", "[history]")
-{
-    History history;
-    startResizeEdit(history, withChord("Em"));
-
-    history.reset(sessionWith("G"));
-    CHECK_FALSE(history.changePendingEdit(PendingEditKind::KeptAtEnd, withChord("C")));
-    CHECK_FALSE(history.endPendingEdit(PendingEditKind::KeptAtEnd));
-
-    CHECK(history.session() == sessionWith("G"));
-    CHECK_FALSE(history.stepNames().undo.has_value());
-}
-
 TEST_CASE("edits report whether listeners should refresh", "[history]")
 {
     History history;
@@ -267,7 +240,6 @@ TEST_CASE("a shared session keeps its contents after later edits", "[history]")
     startResizeEdit(history, withChord("C"));
     history.endPendingEdit(PendingEditKind::KeptAtEnd);
     history.undo();
-    history.reset(sessionWith("G"));
 
     CHECK(*shared == sessionWith("Em"));
 }
@@ -667,16 +639,4 @@ TEST_CASE("the committed session changes when a resize ends", "[history]")
     history.endPendingEdit(PendingEditKind::KeptAtEnd);
 
     CHECK(*history.committedSession() == sessionWith("C"));
-}
-
-TEST_CASE("resetting the session drops a tried shape", "[history]")
-{
-    History history(sessionWith("Em"));
-    startTriedShapeEdit(history, withFirstChordReplacedBy("C"));
-
-    history.reset(sessionWith("G"));
-
-    CHECK_FALSE(history.hasPendingEdit(PendingEditKind::CancelledAtEnd));
-    CHECK_FALSE(history.keepEditInsteadOfCancelling());
-    CHECK(history.session() == sessionWith("G"));
 }

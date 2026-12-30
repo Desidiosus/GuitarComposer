@@ -107,7 +107,7 @@ target_sources(GuitarComposer PRIVATE
     chords/ChordBlockFit.cpp
     chords/TabRowLayout.cpp
     chords/ChipRowLayout.cpp
-    state/Project.cpp
+    state/ProjectStore.cpp
     chords/SectionSelection.cpp
     chords/ScaleRanking.cpp
     chords/ScaleText.cpp

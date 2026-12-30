@@ -9,8 +9,7 @@
 #include "plugin/chords/ScaleRanking.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/state/InstrumentState.h"
-#include "plugin/state/Project.h"
-#include "plugin/state/SavedProject.h"
+#include "plugin/state/ProjectStore.h"
 
 #include <atomic>
 #include <clap-juce-extensions/clap-juce-extensions.h>
@@ -18,9 +17,8 @@
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
-#include <optional>
 #include <string_view>
-#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -119,20 +117,14 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
   private:
     friend class PendingSectionEdit;
 
-    [[nodiscard]] SavedProject projectToSave() const;
-    void replaceProject(SavedProject savedProject);
-    void setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
-    /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
-    void changeSavedState(const std::function<bool()>& change);
+    [[nodiscard]] session::Recording withCurrentTake(session::Recording recording) const;
+    void changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
     void markProjectChanged();
     /// Every change message must go through this or notifyListenersNow(), or changeCount() misses it.
     void notifyListeners();
-    void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
-    void changeProject(const std::function<bool(Project&)>& change);
     void collectPlayedNotes();
     void applySongMeterChange();
-    void changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change);
-    void publishCurrentSection();
+    void updatePlayback();
     juce::AudioProcessorEditor* createEditor() override;
 
     Playback playback_;
@@ -141,11 +133,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     theory::TimeSignature reportedSignature_{};
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
-    mutable juce::CriticalSection stateLock_;
-    Project project_;
-    session::Recording recording_;
-    ProjectSettings projectSettings_;
-    std::optional<std::vector<progression::Chord>> scaleRankingRecordedChords_;
+    ProjectStore store_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif
@@ -163,17 +151,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
 template <typename Change> auto GuitarComposerProcessor::editSession(const std::string_view stepName, Change&& change)
 {
-    using Result = std::invoke_result_t<Change&, session::Session&>;
-    if constexpr (std::is_void_v<Result>)
-    {
-        editSessionWith(stepName, change);
-    }
-    else
-    {
-        Result result{};
-        editSessionWith(stepName, [&change, &result](session::Session& session) { result = change(session); });
-        return result;
-    }
+    return store_.editSession(stepName, std::forward<Change>(change));
 }
 
 } // namespace guitarcomposer::plugin

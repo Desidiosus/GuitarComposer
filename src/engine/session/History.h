@@ -62,7 +62,6 @@ class History
     std::optional<StepChange> undo();
     std::optional<StepChange> redo();
     [[nodiscard]] StepNames stepNames() const;
-    void reset(Session session);
 
   private:
     struct Step

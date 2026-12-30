@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "engine/progression/Chord.h"
+#include "engine/session/History.h"
+#include "engine/session/Recording.h"
+#include "engine/session/Session.h"
+#include "plugin/state/SavedProject.h"
+
+#include <functional>
+#include <juce_core/juce_core.h>
+#include <optional>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace guitarcomposer::plugin
+{
+
+struct ProjectState
+{
+    session::History history;
+    /// Always names a section in the session.
+    session::SectionId currentSectionId = history.session().sections.front().id;
+    session::Recording recording{};
+    ProjectSettings settings{};
+    /// Not saved with the project.
+    std::optional<std::vector<progression::Chord>> scaleRankingRecordedChords{};
+};
+
+[[nodiscard]] const session::Section& currentSectionIn(const ProjectState& project);
+[[nodiscard]] SavedProject projectToSave(const ProjectState& project);
+
+/// Readers and changes run under the store's lock.
+class ProjectStore
+{
+  public:
+    /// Called without the lock, on the thread that made the change.
+    struct Callbacks
+    {
+        std::function<void()> onUpdateNeeded;
+        std::function<void()> onSaveNeeded;
+    };
+
+    explicit ProjectStore(Callbacks callbacks);
+
+    template <typename Reader> auto read(const Reader& reader) const
+    {
+        const juce::ScopedLock lock(lock_);
+        return reader(std::as_const(project_));
+    }
+
+    void load(SavedProject saved);
+    /// Resets the whole project and clears the undo history.
+    void startNewSession();
+
+    /// Leaving a section ends a pending session::PendingEditKind::CancelledAtEnd edit.
+    void openSection(session::SectionId id);
+    /// Runs \p change twice while a session::PendingEditKind::CancelledAtEnd edit is pending, so both runs must do the
+    /// same.
+    template <typename Change> auto editSession(std::string_view stepName, Change&& change);
+    void startPendingEdit(std::string_view stepName, session::PendingEditKind kind);
+    /// Can run \p change twice, so both runs must do the same.
+    void changePendingEdit(session::PendingEditKind kind, const std::function<void(session::Section&)>& change);
+    void endPendingEdit(session::PendingEditKind kind);
+    void keepEditInsteadOfCancelling();
+    void undo();
+    void redo();
+
+    void changeRecording(const std::function<void(session::Recording&)>& change);
+    /// An invalid tempo or time signature leaves every setting unchanged.
+    /// Returns whether the settings changed.
+    bool changeSettings(const std::function<void(ProjectSettings&)>& change);
+    /// Stops ranking scales by recorded chords.
+    void setScaleRankingSections(std::vector<session::SectionId> sections);
+    void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
+
+  private:
+    bool changeProject(const std::function<void(ProjectState&)>& change);
+    void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
+
+    Callbacks callbacks_;
+    mutable juce::CriticalSection lock_;
+    ProjectState project_;
+};
+
+template <typename Change> auto ProjectStore::editSession(const std::string_view stepName, Change&& change)
+{
+    using Result = std::invoke_result_t<Change&, session::Session&>;
+    if constexpr (std::is_void_v<Result>)
+    {
+        editSessionWith(stepName, change);
+    }
+    else
+    {
+        Result result{};
+        editSessionWith(stepName, [&change, &result](session::Session& session) { result = change(session); });
+        return result;
+    }
+}
+
+} // namespace guitarcomposer::plugin

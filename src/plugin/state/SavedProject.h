@@ -42,6 +42,8 @@ struct ProjectSettings
     ScaleChordType scaleChordType = kDefaultScaleChordType;
     /// Empty means every section.
     std::vector<session::SectionId> scaleRankingSections;
+
+    bool operator==(const ProjectSettings&) const = default;
 };
 
 struct SavedProject

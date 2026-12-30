@@ -166,15 +166,6 @@ StepNames History::stepNames() const
     return {.undo = lastName(undo_), .redo = lastName(redo_)};
 }
 
-void History::reset(Session session)
-{
-    session_ = std::make_shared<const Session>(std::move(session));
-    undo_.clear();
-    redo_.clear();
-    stepBeforeEditToKeep_.reset();
-    stepWithEditToCancel_.reset();
-}
-
 bool History::pushIfChanged(Step before)
 {
     if (*before.session == *session_)
