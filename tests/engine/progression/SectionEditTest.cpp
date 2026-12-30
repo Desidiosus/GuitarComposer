@@ -444,6 +444,35 @@ TEST_CASE("changing the lengths of no chords changes nothing", "[section-edit]")
     checkUnchanged(fourChords(), MultiplySlotLengths{.factor = kDoubled});
 }
 
+TEST_CASE("changing the pass count keeps the endings", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 4, .firstEndingSlotCount = 1});
+
+    for (const auto passCount : {kMinPassCount, kMaxPassCount})
+    {
+        CHECK(editedSection(section, SetPassCount{passCount}).repeat ==
+              Repeat{.bodySlotCount = 2, .passCount = passCount, .firstEndingSlotCount = 1});
+    }
+}
+
+TEST_CASE("a pass count below two or above sixteen is rejected", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.passCount = 4});
+
+    checkRejected(section, SetPassCount{kMinPassCount - 1});
+    checkRejected(section, SetPassCount{kMaxPassCount + 1});
+}
+
+TEST_CASE("setting the pass count a repeat already has changes nothing", "[section-edit]")
+{
+    checkUnchanged(withRepeat(fourChords(), {.passCount = 4}), SetPassCount{4});
+}
+
+TEST_CASE("a pass count without a repeat is rejected", "[section-edit]")
+{
+    checkRejected(fourChords(), SetPassCount{kMaxPassCount});
+}
+
 TEST_CASE("a section past bar 64 still takes edits that add no length", "[section-edit]")
 {
     const auto section = oneBarChords(kBarsInFullSection);

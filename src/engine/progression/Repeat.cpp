@@ -123,14 +123,6 @@ void toggleRepeat(session::Section& section, const theory::Meter& songMeter,
     wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
 }
 
-void setPassCount(session::Section& section, const std::int32_t passCount)
-{
-    if (section.repeat && validPassCount(passCount))
-    {
-        section.repeat->passCount = passCount;
-    }
-}
-
 bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)
 {
     return newFirstEndingStart(section, songMeter, firstSelected).has_value();

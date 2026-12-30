@@ -2,6 +2,7 @@
 #include "engine/progression/SectionEdit.h"
 
 #include "engine/math/FloatCompare.h"
+#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "engine/progression/SlotsDetail.h"
 
@@ -80,6 +81,16 @@ bool tryEdit(session::Section& section, const MultiplySlotLengths& edit, const t
         }
     }
     return true;
+}
+
+bool tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
+{
+    if (!section.repeat)
+    {
+        return false;
+    }
+    section.repeat->passCount = edit.passCount;
+    return isValidRepeat(*section.repeat, section.slots.size());
 }
 
 } // namespace

@@ -28,7 +28,6 @@ SlotRange selectionRange(const session::Section& section, std::span<const std::s
 bool canChangeRepeat(const session::Section& section);
 /// \p selected holds slot indices sorted ascending. An empty selection repeats the whole section.
 void toggleRepeat(session::Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
-void setPassCount(session::Section& section, std::int32_t passCount);
 
 bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
 /// The first ending starts at the bar line at or before \p firstSelected and ends at the end sign.

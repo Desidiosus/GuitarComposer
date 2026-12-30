@@ -56,19 +56,6 @@ TEST_CASE("zero slots or a pass count out of range is not wrapped", "[repeat]")
     CHECK_FALSE(section.repeat.has_value());
 }
 
-TEST_CASE("changing the pass count keeps the endings", "[repeat]")
-{
-    const Repeat repeat{.bodySlotCount = 2, .passCount = 4, .firstEndingSlotCount = 1};
-    Section withMinPasses = withRepeat(fourChords(), repeat);
-    Section withMaxPasses = withRepeat(fourChords(), repeat);
-
-    setPassCount(withMinPasses, kMinPassCount);
-    setPassCount(withMaxPasses, kMaxPassCount);
-
-    CHECK(withMinPasses.repeat == Repeat{.bodySlotCount = 2, .passCount = kMinPassCount, .firstEndingSlotCount = 1});
-    CHECK(withMaxPasses.repeat == Repeat{.bodySlotCount = 2, .passCount = kMaxPassCount, .firstEndingSlotCount = 1});
-}
-
 TEST_CASE("the bars from a chord to the end sign become the first ending", "[repeat]")
 {
     Section section = withRepeat(fourChords(), {.bodySlotCount = 4, .passCount = 3});
@@ -130,17 +117,6 @@ TEST_CASE("removing the endings keeps the first ending's chords in the repeat", 
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
-}
-
-TEST_CASE("the pass count stays between two and sixteen", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.passCount = 4});
-    Section section = original;
-
-    setPassCount(section, kMinPassCount - 1);
-    setPassCount(section, kMaxPassCount + 1);
-
-    CHECK(section == original);
 }
 
 TEST_CASE("dragging the start sign moves chords in or out of the body", "[repeat]")

@@ -343,8 +343,12 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                         .onPassCountChange =
                             [this](const std::int32_t passCount)
                         {
-                            changeSectionInPendingEdit([passCount](session::Section& section)
-                                                       { progression::setPassCount(section, passCount); });
+                            changeSectionInPendingEdit(
+                                [this, passCount](session::Section& section)
+                                {
+                                    progression::applyEditInPlace(section, progression::SetPassCount{passCount},
+                                                                  state_->songMeter);
+                                });
                         },
                         .onClose = [this] { pendingEdit_.reset(); }},
         .onSignMove = [this](const SignPosition target)
