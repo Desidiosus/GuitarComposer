@@ -7,6 +7,8 @@
 #include "engine/progression/SlotsDetail.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <optional>
 #include <utility>
 
@@ -87,6 +89,36 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlot
         }
     }
     return SlotChanges{};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlotOnto& edit, const theory::Meter&)
+{
+    const auto [index, replacedIndex] = edit;
+    if (std::max(index, replacedIndex) >= section.slots.size())
+    {
+        return std::nullopt;
+    }
+    if (index == replacedIndex)
+    {
+        return SlotChanges{};
+    }
+    section.slots[replacedIndex].chord = section.slots[index].chord;
+    return SlotChanges{.erasedSlots = {replacedIndex}, .insertedSlots = {.first = replacedIndex, .count = 1}};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotOnto& edit, const theory::Meter& songMeter)
+{
+    const auto [index, replacedIndex] = edit;
+    auto changes = tryEdit(section, CopySlotOnto{.index = index, .replacedIndex = replacedIndex}, songMeter);
+    if (!changes || index == replacedIndex)
+    {
+        return changes;
+    }
+    const auto erased = detail::removeSlots(section, std::array{index});
+    changes->insertedSlots.first = indexAfterErasing(replacedIndex, erased);
+    changes->erasedSlots.insert(changes->erasedSlots.end(), erased.begin(), erased.end());
+    std::ranges::sort(changes->erasedSlots);
+    return changes;
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)

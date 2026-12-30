@@ -44,12 +44,27 @@ std::optional<progression::SlotRange> dropChords(session::Section& section, cons
     return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
 }
 
+namespace
+{
+
+std::optional<std::size_t> insertedSlotAfter(session::Section& section, const progression::SectionEdit& edit,
+                                             const theory::Meter& songMeter)
+{
+    auto result = progression::applyEdit(section, edit, songMeter);
+    section = std::move(result.section);
+    const auto [first, count] = result.changes.insertedSlots;
+    return count > 0 ? std::optional(first) : std::nullopt;
+}
+
+} // namespace
+
 std::optional<std::size_t> moveToDrop(session::Section& section, const std::size_t from, const RowDrop drop,
                                       const theory::Meter& songMeter)
 {
     if (drop.kind == DropKind::Replace)
     {
-        return progression::moveSlotOnto(section, from, drop.index);
+        return insertedSlotAfter(section, progression::MoveSlotOnto{.index = from, .replacedIndex = drop.index},
+                                 songMeter);
     }
     return progression::moveSlot(section, from, drop.index, songMeter, drop.segmentSource) ? std::optional(drop.index)
                                                                                            : std::nullopt;
@@ -58,10 +73,13 @@ std::optional<std::size_t> moveToDrop(session::Section& section, const std::size
 std::optional<std::size_t> copyToDrop(session::Section& section, const std::size_t from, const RowDrop drop,
                                       const theory::Meter& songMeter)
 {
-    const bool copied = drop.kind == DropKind::Replace
-                            ? progression::copySlotOnto(section, from, drop.index)
-                            : progression::copySlot(section, from, drop.index, songMeter, drop.segmentSource);
-    return copied ? std::optional(drop.index) : std::nullopt;
+    if (drop.kind == DropKind::Replace)
+    {
+        return insertedSlotAfter(section, progression::CopySlotOnto{.index = from, .replacedIndex = drop.index},
+                                 songMeter);
+    }
+    return progression::copySlot(section, from, drop.index, songMeter, drop.segmentSource) ? std::optional(drop.index)
+                                                                                           : std::nullopt;
 }
 
 std::optional<std::size_t> moveOrCopyDragged(session::Section& section, const std::span<const std::size_t> dragged,

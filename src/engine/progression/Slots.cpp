@@ -182,15 +182,6 @@ bool isIndexNextToMovedSlot(const session::Section& section, const std::size_t f
     return to == from || (to == from + 1 && removingLeavesRest(section, from));
 }
 
-std::size_t indexAfterRemoving(const session::Section& section, const std::size_t from, const std::size_t index)
-{
-    if (removingLeavesRest(section, from))
-    {
-        return index;
-    }
-    return indexAfterErasing(index, std::array{from});
-}
-
 double barLengthInBeatsAt(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
 {
     const auto meter = session::sectionMeter(section, songMeter);
@@ -447,27 +438,6 @@ bool copySlot(session::Section& section, const std::size_t from, const std::size
         return false;
     }
     return detail::insertSlotUnchecked(section, to, section.slots[from], segmentSource);
-}
-
-std::optional<std::size_t> moveSlotOnto(session::Section& section, const std::size_t from, const std::size_t replaced)
-{
-    if (!copySlotOnto(section, from, replaced))
-    {
-        return std::nullopt;
-    }
-    const auto replacedAfterRemoving = indexAfterRemoving(section, from, replaced);
-    removeSlot(section, from);
-    return replacedAfterRemoving;
-}
-
-bool copySlotOnto(session::Section& section, const std::size_t from, const std::size_t replaced)
-{
-    if (from == replaced || from >= section.slots.size() || replaced >= section.slots.size())
-    {
-        return false;
-    }
-    section.slots[replaced].chord = section.slots[from].chord;
-    return true;
 }
 
 void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,

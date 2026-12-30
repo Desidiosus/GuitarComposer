@@ -34,6 +34,18 @@ struct SetPassCount
     std::int32_t passCount = kMinPassCount;
 };
 
+struct MoveSlotOnto
+{
+    std::size_t index = 0;
+    std::size_t replacedIndex = 0;
+};
+
+struct CopySlotOnto
+{
+    std::size_t index = 0;
+    std::size_t replacedIndex = 0;
+};
+
 // The edits below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 
 struct DeleteSlots
@@ -54,7 +66,8 @@ struct MultiplySlotLengths
     double minSlotBeats = 0.0;
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, SetPassCount>;
+using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlotOnto,
+                                 CopySlotOnto, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

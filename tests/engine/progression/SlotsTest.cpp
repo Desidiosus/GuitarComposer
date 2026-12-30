@@ -29,12 +29,6 @@ constexpr double kHalfBar = 2.0;
 constexpr std::array<std::size_t, 1> kFirstChord{0};
 const theory::Meter kEightFour{.changes = {{.numerator = 8}}};
 
-Section unevenChords()
-{
-    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar),
-                      slot("D", kCommonTimeBarBeats)}};
-}
-
 Section fullWithChordInOnlyEndingSlot()
 {
     Section section{.slots = std::vector(kBarsInFullSection, noChord(kCommonTimeBarBeats))};
@@ -116,112 +110,6 @@ TEST_CASE("a copy inside a repeat body makes the body longer", "[slots]")
     copySlot(section, 2, 1, kCommonTime);
 
     CHECK(section.repeat->bodySlotCount == 3);
-}
-
-TEST_CASE("a chord moved onto a later one replaces it and closes its old slot", "[slots]")
-{
-    auto section = unevenChords();
-
-    CHECK(moveSlotOnto(section, 0, 2) == 1);
-
-    CHECK(section.slots == std::vector{slot("C", kHalfBar), slot("Em", kHalfBar), slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a chord moved onto an earlier one replaces it and closes its old slot", "[slots]")
-{
-    auto section = unevenChords();
-
-    CHECK(moveSlotOnto(section, 3, 1) == 1);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("D", kHalfBar), slot("G", kHalfBar)});
-}
-
-TEST_CASE("a chord moved onto a rest fills it", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), noChord(kHalfBar)}};
-
-    CHECK(moveSlotOnto(section, 0, 1) == 0);
-
-    CHECK(section.slots == std::vector{slot("Em", kHalfBar)});
-}
-
-TEST_CASE("a rest moved onto a chord replaces it with a rest", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), noChord(kHalfBar)}};
-
-    CHECK(moveSlotOnto(section, 1, 0) == 0);
-
-    CHECK(section.slots == std::vector{noChord(kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a rest moved onto a rest leaves one rest", "[slots]")
-{
-    Section section{.slots = {noChord(kCommonTimeBarBeats), noChord(kHalfBar)}};
-
-    CHECK(moveSlotOnto(section, 0, 1) == 0);
-
-    CHECK(section.slots == std::vector{noChord(kHalfBar)});
-}
-
-TEST_CASE("an ending's only chord moved onto another leaves a rest", "[slots]")
-{
-    const auto original = fullWithChordInOnlyEndingSlot();
-    auto section = original;
-
-    CHECK(moveSlotOnto(section, 1, 2) == 2);
-
-    CHECK(section.slots.size() == original.slots.size());
-    CHECK(section.slots[1] == noChord(kCommonTimeBarBeats));
-    CHECK(section.slots[2] == slot("Em", kCommonTimeBarBeats));
-    CHECK(section.repeat == original.repeat);
-}
-
-TEST_CASE("moving the only chord of a repeat onto another removes the repeat", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)}};
-    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = 2};
-
-    CHECK(moveSlotOnto(section, 0, 1) == 0);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats)});
-    CHECK_FALSE(section.repeat.has_value());
-}
-
-TEST_CASE("a chord copied onto another keeps the slot's length", "[slots]")
-{
-    auto section = unevenChords();
-
-    CHECK(copySlotOnto(section, 0, 1));
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("Em", kHalfBar), slot("G", kHalfBar),
-                                       slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a copy can replace a chord in a full section", "[slots]")
-{
-    auto section = fullSection();
-    section.slots[0] = slot("Em", kCommonTimeBarBeats);
-
-    CHECK(copySlotOnto(section, 0, 1));
-
-    CHECK(section.slots.size() == kQuarterNotesInFullSection);
-    CHECK(section.slots[1] == slot("Em", kQuarterNote));
-}
-
-TEST_CASE("a chord dropped on itself or past the end changes nothing", "[slots]")
-{
-    const auto original = unevenChords();
-    auto section = original;
-    const auto pastEnd = original.slots.size();
-
-    CHECK_FALSE(moveSlotOnto(section, 1, 1));
-    CHECK_FALSE(moveSlotOnto(section, pastEnd, 1));
-    CHECK_FALSE(moveSlotOnto(section, 1, pastEnd));
-    CHECK_FALSE(copySlotOnto(section, 1, 1));
-    CHECK_FALSE(copySlotOnto(section, pastEnd, 1));
-    CHECK_FALSE(copySlotOnto(section, 1, pastEnd));
-
-    CHECK(section == original);
 }
 
 TEST_CASE("resizing snaps the chord's end to the grid", "[slots]")

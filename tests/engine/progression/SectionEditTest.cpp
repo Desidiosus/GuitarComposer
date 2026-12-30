@@ -2,6 +2,7 @@
 #include "engine/progression/SectionEdit.h"
 
 #include "MidiPitches.h"
+#include "SectionEditHelpers.h"
 #include "SessionTestData.h"
 #include "engine/progression/Slots.h"
 
@@ -23,27 +24,6 @@ constexpr double kQuarterNote = 1.0;
 constexpr double kHalfBar = 2.0;
 constexpr double kDoubled = 2.0;
 constexpr double kHalved = 0.5;
-
-Section editedSection(const Section& section, const SectionEdit& edit, const theory::Meter& songMeter = kCommonTime)
-{
-    auto result = applyEdit(section, edit, songMeter);
-    REQUIRE(result.outcome == EditOutcome::Changed);
-    return result.section;
-}
-
-void checkRejected(const Section& section, const SectionEdit& edit, const theory::Meter& songMeter = kCommonTime)
-{
-    const auto result = applyEdit(section, edit, songMeter);
-    CHECK(result.outcome == EditOutcome::Rejected);
-    CHECK(result.section == section);
-}
-
-void checkUnchanged(const Section& section, const SectionEdit& edit)
-{
-    const auto result = applyEdit(section, edit, kCommonTime);
-    CHECK(result.outcome == EditOutcome::Unchanged);
-    CHECK(result.section == section);
-}
 
 std::vector<std::optional<std::size_t>> indicesAfterEdit(const Section& section, const SectionEdit& edit)
 {

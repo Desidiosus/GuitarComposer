@@ -58,6 +58,12 @@ inline guitarcomposer::session::Section fourChords()
                       slot("D", kCommonTimeBarBeats)}};
 }
 
+inline guitarcomposer::session::Section unevenChords()
+{
+    return {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats / 2),
+                      slot("G", kCommonTimeBarBeats / 2), slot("D", kCommonTimeBarBeats)}};
+}
+
 inline guitarcomposer::session::Section oneBarChords(const std::size_t count)
 {
     return {.slots = std::vector(count, slot("Em", kCommonTimeBarBeats))};
