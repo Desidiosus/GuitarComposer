@@ -6,7 +6,9 @@
 #include "engine/progression/Slots.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -41,6 +43,17 @@ void checkUnchanged(const Section& section, const SectionEdit& edit)
     const auto result = applyEdit(section, edit, kCommonTime);
     CHECK(result.outcome == EditOutcome::Unchanged);
     CHECK(result.section == section);
+}
+
+std::vector<std::optional<std::size_t>> indicesAfterEdit(const Section& section, const SectionEdit& edit)
+{
+    const auto changes = applyEdit(section, edit, kCommonTime).changes;
+    std::vector<std::optional<std::size_t>> indices;
+    for (std::size_t slot = 0; slot < section.slots.size(); ++slot)
+    {
+        indices.push_back(changes.indexAfterEdit(slot));
+    }
+    return indices;
 }
 
 Section sectionWithOneBarLeft()
@@ -388,6 +401,32 @@ TEST_CASE("cutting a rest at the end of an ending changes nothing", "[section-ed
                                     {.firstEndingSlotCount = 1});
 
     checkUnchanged(section, CutSlots{{1}});
+}
+
+TEST_CASE("an inserted bar moves the slots after it", "[section-edit]")
+{
+    CHECK(indicesAfterEdit(fourChords(), InsertBar{.index = 2}) == std::vector<std::optional<std::size_t>>{0, 1, 3, 4});
+}
+
+TEST_CASE("a chord replaced with the same chord still counts as replaced", "[section-edit]")
+{
+    const ReplaceChord edit{.index = 1, .chord = chordNamed("C")};
+
+    checkUnchanged(fourChords(), edit);
+    CHECK(applyEdit(fourChords(), edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 1, .count = 1});
+    CHECK(indicesAfterEdit(fourChords(), edit) == std::vector<std::optional<std::size_t>>{0, std::nullopt, 2, 3});
+}
+
+TEST_CASE("deleted slots have no index after the edit", "[section-edit]")
+{
+    CHECK(indicesAfterEdit(fourChords(), DeleteSlots{{0, 2}}) ==
+          std::vector<std::optional<std::size_t>>{std::nullopt, 0, std::nullopt, 1});
+}
+
+TEST_CASE("only the slots a cut removes from the end lose their index", "[section-edit]")
+{
+    CHECK(indicesAfterEdit(fourChords(), CutSlots{{0, 2, 3}}) ==
+          std::vector<std::optional<std::size_t>>{0, 1, std::nullopt, std::nullopt});
 }
 
 TEST_CASE("doubling chords doubles each length", "[section-edit]")

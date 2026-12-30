@@ -3,6 +3,7 @@
 
 #include "engine/progression/Chord.h"
 #include "engine/progression/ChordSlot.h"
+#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 
@@ -62,11 +63,23 @@ enum class EditOutcome : std::uint8_t
     Rejected
 };
 
+/// A replaced slot counts as erased, and the slot that takes its place counts as inserted.
+struct SlotChanges
+{
+    /// Sorted ascending and counted before the edit
+    std::vector<std::size_t> erasedSlots{};
+    /// Counted after the edit
+    SlotRange insertedSlots{};
+
+    [[nodiscard]] std::optional<std::size_t> indexAfterEdit(std::size_t slot) const;
+};
+
 struct EditResult
 {
     EditOutcome outcome = EditOutcome::Unchanged;
     /// The original section unless the outcome is EditOutcome::Changed.
     session::Section section{};
+    SlotChanges changes{};
 };
 
 /// \p songMeter counts from the section's start.

@@ -7,6 +7,7 @@
 #include "engine/progression/SlotsDetail.h"
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace guitarcomposer::progression
@@ -20,31 +21,34 @@ bool isRestOrPlayable(const std::optional<Chord>& chord)
     return !chord || hasPlayableNotes(*chord);
 }
 
-bool tryEdit(session::Section& section, const InsertBar& edit, const theory::Meter& songMeter)
+std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& edit, const theory::Meter& songMeter)
 {
     const double lengthBeats = std::min(barLengthInBeatsAt(section, edit.index, songMeter), kMaxSlotBeats);
     if (!isRestOrPlayable(edit.chord) || !isValidSlotLength(lengthBeats))
     {
-        return false;
+        return std::nullopt;
     }
-    return detail::insertSlotUnchecked(section, edit.index, {.chord = edit.chord, .lengthBeats = lengthBeats},
-                                       edit.segmentSource);
+    if (!detail::insertSlotUnchecked(section, edit.index, {.chord = edit.chord, .lengthBeats = lengthBeats},
+                                     edit.segmentSource))
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{.insertedSlots = {.first = edit.index, .count = 1}};
 }
 
-bool tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)
+std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)
 {
     if (edit.index >= section.slots.size() || !isRestOrPlayable(edit.chord))
     {
-        return false;
+        return std::nullopt;
     }
     section.slots[edit.index].chord = edit.chord;
-    return true;
+    return SlotChanges{.erasedSlots = {edit.index}, .insertedSlots = {.first = edit.index, .count = 1}};
 }
 
-bool tryEdit(session::Section& section, const DeleteSlots& edit, const theory::Meter&)
+std::optional<SlotChanges> tryEdit(session::Section& section, const DeleteSlots& edit, const theory::Meter&)
 {
-    detail::removeSlots(section, edit.indices);
-    return true;
+    return SlotChanges{.erasedSlots = detail::removeSlots(section, edit.indices)};
 }
 
 bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t index)
@@ -53,22 +57,24 @@ bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t in
     return last && (!section.repeat || index >= section.repeat->end());
 }
 
-bool tryEdit(session::Section& section, const CutSlots& edit, const theory::Meter&)
+std::optional<SlotChanges> tryEdit(session::Section& section, const CutSlots& edit, const theory::Meter&)
 {
+    SlotChanges changes;
     auto cut = detail::indicesInRange(section, edit.indices);
     while (!cut.empty() && isLastSlotAfterRepeat(section, cut.back()))
     {
         section.slots.pop_back();
+        changes.erasedSlots.insert(changes.erasedSlots.begin(), cut.back());
         cut.pop_back();
     }
     for (const auto index : cut)
     {
         section.slots[index].chord.reset();
     }
-    return true;
+    return changes;
 }
 
-bool tryEdit(session::Section& section, const MultiplySlotLengths& edit, const theory::Meter&)
+std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlotLengths& edit, const theory::Meter&)
 {
     for (const auto index : detail::indicesInRange(section, edit.indices))
     {
@@ -77,45 +83,58 @@ bool tryEdit(session::Section& section, const MultiplySlotLengths& edit, const t
         if (!isValidSlotLength(lengthBeats) ||
             (lengthBeats < edit.minSlotBeats && !math::almostEqual(lengthBeats, edit.minSlotBeats)))
         {
-            return false;
+            return std::nullopt;
         }
     }
-    return true;
+    return SlotChanges{};
 }
 
-bool tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
+std::optional<SlotChanges> tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
 {
     if (!section.repeat)
     {
-        return false;
+        return std::nullopt;
     }
     section.repeat->passCount = edit.passCount;
-    return isValidRepeat(*section.repeat, section.slots.size());
+    if (!isValidRepeat(*section.repeat, section.slots.size()))
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{};
 }
 
 } // namespace
 
+std::optional<std::size_t> SlotChanges::indexAfterEdit(const std::size_t slot) const
+{
+    if (std::ranges::binary_search(erasedSlots, slot))
+    {
+        return std::nullopt;
+    }
+    const std::size_t afterErasing = indexAfterErasing(slot, erasedSlots);
+    return afterErasing >= insertedSlots.first ? afterErasing + insertedSlots.count : afterErasing;
+}
+
 EditResult applyEdit(const session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter)
 {
     auto edited = section;
-    const bool allowed =
-        std::visit([&](const auto& sectionEdit) { return tryEdit(edited, sectionEdit, songMeter); }, edit);
-    if (!allowed || !detail::canLengthenBy(section, edited.lengthBeats() - section.lengthBeats(), songMeter))
+    auto changes = std::visit([&](const auto& sectionEdit) { return tryEdit(edited, sectionEdit, songMeter); }, edit);
+    if (!changes || !detail::canLengthenBy(section, edited.lengthBeats() - section.lengthBeats(), songMeter))
     {
         return {.outcome = EditOutcome::Rejected, .section = section};
     }
     if (edited == section)
     {
-        return {.outcome = EditOutcome::Unchanged, .section = section};
+        return {.outcome = EditOutcome::Unchanged, .section = section, .changes = std::move(*changes)};
     }
-    return {.outcome = EditOutcome::Changed, .section = std::move(edited)};
+    return {.outcome = EditOutcome::Changed, .section = std::move(edited), .changes = std::move(*changes)};
 }
 
 EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter)
 {
-    auto [outcome, edited] = applyEdit(section, edit, songMeter);
-    section = std::move(edited);
-    return outcome;
+    auto result = applyEdit(section, edit, songMeter);
+    section = std::move(result.section);
+    return result.outcome;
 }
 
 bool canInsertBar(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
