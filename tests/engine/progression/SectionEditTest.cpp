@@ -184,6 +184,44 @@ TEST_CASE("inserting or replacing at a missing slot is rejected", "[section-edit
     checkRejected(section, ReplaceChord{.index = slotCount, .chord = chordNamed("Am")});
 }
 
+TEST_CASE("inserted chords go in one bar each in the order given", "[section-edit]")
+{
+    const Section section{.slots = {slot("C", kTwoBars), slot("G", kCommonTimeBarBeats)}};
+    const InsertChords edit{.chords = {chordNamed("Am"), chordNamed("F")}, .target = {.index = 1}};
+
+    CHECK(editedSection(section, edit).slots == std::vector{slot("C", kTwoBars), slot("Am", kCommonTimeBarBeats),
+                                                            slot("F", kCommonTimeBarBeats),
+                                                            slot("G", kCommonTimeBarBeats)});
+    CHECK(applyEdit(section, edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 1, .count = 2});
+}
+
+TEST_CASE("chords inserted before the end sign all go inside the repeat", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const InsertChords edit{.chords = {chordNamed("Am"), chordNamed("F")},
+                            .target = {.index = 3, .segmentSource = SegmentSource::PreviousSlot}};
+
+    const auto edited = editedSection(section, edit);
+
+    CHECK(edited.slots == oneBarChords({"Em", "C", "G", "Am", "F", "D"}).slots);
+    CHECK(edited.repeat == Repeat{.startSlot = 1, .bodySlotCount = 4});
+}
+
+TEST_CASE("inserted chords that don't fit are left out from the end", "[section-edit]")
+{
+    const auto section = sectionWithOneBarLeft();
+    const InsertChords edit{.chords = {chordNamed("Am"), chordNamed("F")}};
+
+    CHECK(editedSection(section, edit).slots.front().chord == chordNamed("Am"));
+    CHECK(applyEdit(section, edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 0, .count = 1});
+    checkRejected(fullSection(), edit);
+}
+
+TEST_CASE("one chord with too many notes rejects all inserted chords", "[section-edit]")
+{
+    checkRejected(fourChords(), InsertChords{.chords = {chordNamed("Am"), chordWithTooManyNotes()}});
+}
+
 TEST_CASE("a replaced chord keeps its length", "[section-edit]")
 {
     const Section original{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kTwoBars)}};

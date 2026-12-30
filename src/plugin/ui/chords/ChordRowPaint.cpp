@@ -757,14 +757,15 @@ void ChordRow::drawAddBlockButton(juce::Graphics& g) const
     }
 }
 
-bool ChordRow::isIncomingDropRejected(const std::size_t index) const
+bool ChordRow::isIncomingDropRejected(const RowDrop drop) const
 {
     switch (hover_.incomingDrag)
     {
     case IncomingDrag::None:
         return false;
     case IncomingDrag::Chord:
-        return !progression::canInsertBar(model_.section, index, model_.songMeter);
+        return progression::applyEdit(model_.section, incomingDropEdit(drop), model_.songMeter).outcome ==
+               progression::EditOutcome::Rejected;
     case IncomingDrag::MidiFile:
         return progression::isFull(model_.section, model_.songMeter);
     }
@@ -785,7 +786,7 @@ void ChordRow::drawInsertButton(juce::Graphics& g) const
         return;
     }
     const auto x = insertLine(*insertDrop).centre;
-    if (isIncomingDropRejected(insertDrop->index))
+    if (isIncomingDropRejected(*insertDrop))
     {
         drawRejectedInsert(g, x);
         return;

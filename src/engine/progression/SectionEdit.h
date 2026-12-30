@@ -23,6 +23,13 @@ struct InsertBar
     SegmentSource segmentSource = SegmentSource::NextSlot;
 };
 
+/// Inserts one bar for each chord. The last chords are left out if they don't fit.
+struct InsertChords
+{
+    std::vector<Chord> chords{};
+    InsertPoint target{};
+};
+
 struct ReplaceChord
 {
     std::size_t index = 0;
@@ -79,8 +86,8 @@ struct CopySlots
     InsertPoint target{};
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlots,
-                                 CopySlots, MoveSlotOnto, CopySlotOnto, SetPassCount>;
+using SectionEdit = std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
+                                 MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

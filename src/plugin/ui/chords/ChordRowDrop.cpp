@@ -270,12 +270,14 @@ void ChordRow::updateIncomingPreview()
     incoming_.preview.reset();
     if (incoming_.drop)
     {
-        auto section = model_.section;
-        if (const auto dropped = dropChords(section, *incoming_.drop, chordsOf(incoming_.chords), model_.songMeter))
-        {
-            incoming_.preview = DropPreview{.layout = layoutOf(section), .changes = {.insertedSlots = *dropped}};
-        }
+        incoming_.preview =
+            previewOf(progression::applyEdit(model_.section, incomingDropEdit(*incoming_.drop), model_.songMeter));
     }
+}
+
+progression::SectionEdit ChordRow::incomingDropEdit(const RowDrop drop) const
+{
+    return chordDropEdit(chordsOf(incoming_.chords), drop);
 }
 
 bool ChordRow::isInterestedInFileDrag(const juce::StringArray& files)

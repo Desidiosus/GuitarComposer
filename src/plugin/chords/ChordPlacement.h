@@ -2,24 +2,20 @@
 #pragma once
 
 #include "engine/progression/SectionEdit.h"
-#include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ChordRowLayout.h"
 
 #include <cstddef>
 #include <functional>
-#include <optional>
 #include <span>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
 
-/// Several chords are inserted one bar each, whatever the kind of \p drop. The last ones are left out if they don't
-/// fit.
-std::optional<progression::SlotRange> dropChords(session::Section& section, RowDrop drop,
-                                                 std::span<const progression::Chord> chords,
-                                                 const theory::Meter& songMeter);
+/// Several chords are always inserted, whatever the kind of \p drop.
+progression::SectionEdit chordDropEdit(std::vector<progression::Chord> chords, RowDrop drop);
 /// Several dragged slots are always inserted, whatever the kind of \p drop.
 progression::SectionEdit slotDropEdit(std::span<const std::size_t> dragged, RowDrop drop, bool copying);
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,

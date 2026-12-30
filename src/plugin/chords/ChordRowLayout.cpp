@@ -565,6 +565,11 @@ RowDrop insertDropAt(const ChordRowLayout& layout, const float x)
     return {.kind = DropKind::Insert, .index = index, .segmentSource = segmentSourceAt(layout, index, x)};
 }
 
+progression::InsertPoint insertPointOf(const RowDrop drop)
+{
+    return {.index = drop.index, .segmentSource = drop.segmentSource};
+}
+
 InsertLine insertLineAt(const ChordRowLayout& layout, const RowDrop drop, const InsertLineSizes& sizes)
 {
     const auto [left, right] = edgesAroundInsert(layout, drop, sizes);
@@ -596,8 +601,7 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
         return drop;
     }
     const auto insertDrop = insertDropAt(layout, x);
-    const progression::MoveSlots move{.indices = {from},
-                                      .target = {.index = insertDrop.index, .segmentSource = insertDrop.segmentSource}};
+    const progression::MoveSlots move{.indices = {from}, .target = insertPointOf(insertDrop)};
     const auto result = progression::applyEdit(section, move, layout.meter);
     const bool staysInPlace =
         result.outcome == progression::EditOutcome::Unchanged && result.changes.insertedSlots.count == 0;

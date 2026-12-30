@@ -265,6 +265,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setIncomingChords(std::span<const DraggedChord> chords);
     void setIncomingDrop(RowDrop drop);
     void updateIncomingPreview();
+    [[nodiscard]] progression::SectionEdit incomingDropEdit(RowDrop drop) const;
     [[nodiscard]] std::optional<DropPreview> previewOf(const progression::EditResult& result) const;
     [[nodiscard]] const DropPreview* dropPreview() const;
     [[nodiscard]] std::optional<Hint> signDropHint() const;
@@ -379,7 +380,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawSectionEnd(juce::Graphics& g) const;
     void drawRepeatSigns(juce::Graphics& g) const;
     void drawAddBlockButton(juce::Graphics& g) const;
-    [[nodiscard]] bool isIncomingDropRejected(std::size_t index) const;
+    [[nodiscard]] bool isIncomingDropRejected(RowDrop drop) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> insertButtonBounds() const;
     void drawInsertButton(juce::Graphics& g) const;
     [[nodiscard]] juce::Rectangle<float> fillInsertButton(juce::Graphics& g, float x) const;

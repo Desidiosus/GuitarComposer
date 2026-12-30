@@ -39,6 +39,25 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& e
     return SlotChanges{.insertedSlots = {.first = edit.index, .count = 1}};
 }
 
+std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords& edit, const theory::Meter& songMeter)
+{
+    if (!std::ranges::all_of(edit.chords, hasPlayableNotes))
+    {
+        return std::nullopt;
+    }
+    SlotRange inserted{.first = edit.target.index};
+    for (const auto& chord : edit.chords)
+    {
+        const InsertBar bar{.index = inserted.end(), .chord = chord, .segmentSource = edit.target.segmentSource};
+        if (applyEditInPlace(section, bar, songMeter) == EditOutcome::Rejected)
+        {
+            break;
+        }
+        ++inserted.count;
+    }
+    return inserted.count > 0 ? std::optional(SlotChanges{.insertedSlots = inserted}) : std::nullopt;
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)
 {
     if (edit.index >= section.slots.size() || !isRestOrPlayable(edit.chord))

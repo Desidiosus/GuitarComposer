@@ -1082,18 +1082,17 @@ ChordsView::slotsToSelectAfterAdding(const progression::SlotChanges& changes) co
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
                                                                     const std::span<const DraggedChord> chords)
 {
-    const auto dropped =
-        editSectionWithoutRefresh(dropStepName(drop, chords.size()), [&](session::Section& section)
-                                  { return dropChords(section, drop, chordsOf(chords), state_->songMeter); });
-    if (!dropped)
+    const auto changes =
+        applySectionEditWithoutRefresh(dropStepName(drop, chords.size()), chordDropEdit(chordsOf(chords), drop));
+    const auto& dropped = changes.insertedSlots;
+    if (dropped.count == 0)
     {
         refresh();
         showProblem(kSectionFullMessage);
         return std::nullopt;
     }
-    const std::vector replaced(drop.kind == DropKind::Replace ? 1 : 0, drop.index);
-    refresh(slotsToSelectAfterAdding({.erasedSlots = replaced, .insertedSlots = *dropped}));
-    if (const auto leftOutChordCount = chords.size() - dropped->count; leftOutChordCount > 0)
+    refresh(slotsToSelectAfterAdding(changes));
+    if (const auto leftOutChordCount = chords.size() - dropped.count; leftOutChordCount > 0)
     {
         showProblem(leftOutChordsMessage(leftOutChordCount));
     }

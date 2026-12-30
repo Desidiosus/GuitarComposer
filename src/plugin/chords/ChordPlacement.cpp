@@ -2,7 +2,6 @@
 #include "plugin/chords/ChordPlacement.h"
 
 #include "engine/progression/Repeat.h"
-#include "engine/progression/Slots.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,34 +13,13 @@
 namespace guitarcomposer::plugin
 {
 
-std::optional<progression::SlotRange> dropChords(session::Section& section, const RowDrop drop,
-                                                 const std::span<const progression::Chord> chords,
-                                                 const theory::Meter& songMeter)
+progression::SectionEdit chordDropEdit(std::vector<progression::Chord> chords, const RowDrop drop)
 {
-    if (!std::ranges::all_of(chords, progression::hasPlayableNotes))
-    {
-        return std::nullopt;
-    }
     if (chords.size() == 1 && drop.kind == DropKind::Replace)
     {
-        const progression::ReplaceChord edit{.index = drop.index, .chord = chords.front()};
-        if (progression::applyEditInPlace(section, edit, songMeter) == progression::EditOutcome::Rejected)
-        {
-            return std::nullopt;
-        }
-        return progression::SlotRange{.first = drop.index, .count = 1};
+        return progression::ReplaceChord{.index = drop.index, .chord = std::move(chords.front())};
     }
-    progression::SlotRange dropped{.first = drop.index, .count = 0};
-    for (const auto& chord : chords)
-    {
-        const progression::InsertBar edit{.index = dropped.end(), .chord = chord, .segmentSource = drop.segmentSource};
-        if (progression::applyEditInPlace(section, edit, songMeter) == progression::EditOutcome::Rejected)
-        {
-            break;
-        }
-        ++dropped.count;
-    }
-    return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
+    return progression::InsertChords{.chords = std::move(chords), .target = insertPointOf(drop)};
 }
 
 progression::SectionEdit slotDropEdit(const std::span<const std::size_t> dragged, const RowDrop drop,
@@ -56,7 +34,7 @@ progression::SectionEdit slotDropEdit(const std::span<const std::size_t> dragged
         }
         return progression::MoveSlotOnto{.index = index, .replacedIndex = drop.index};
     }
-    const progression::InsertPoint target{.index = drop.index, .segmentSource = drop.segmentSource};
+    const auto target = insertPointOf(drop);
     std::vector indices(dragged.begin(), dragged.end());
     if (copying)
     {
