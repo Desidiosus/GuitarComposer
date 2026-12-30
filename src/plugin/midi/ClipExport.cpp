@@ -60,21 +60,10 @@ juce::String safeFileName(const juce::String& text)
     return result.isEmpty() ? juce::String("clip") : result;
 }
 
-juce::String percentEncodedFileUri(const juce::File& file)
-{
-    juce::StringArray segments;
-    segments.addTokens(file.getFullPathName(), "/", {});
-    for (auto& segment : segments)
-    {
-        segment = juce::URL::addEscapeChars(segment, false);
-    }
-    return "file://" + segments.joinIntoString("/");
-}
-
 juce::String externalDragName(const juce::File& file)
 {
 #if JUCE_LINUX || JUCE_BSD
-    return percentEncodedFileUri(file);
+    return juce::URL(file).toString(false);
 #else
     return file.getFullPathName();
 #endif

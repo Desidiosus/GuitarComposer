@@ -12,7 +12,6 @@ namespace guitarcomposer::plugin
 bool writeMidiFile(const juce::MidiFile& midi, const juce::File& destination);
 
 juce::String safeFileName(const juce::String& text);
-juce::String percentEncodedFileUri(const juce::File& file);
 /// What to pass to JUCE's external file drag: an encoded URI on Linux and BSD, a plain path elsewhere.
 juce::String externalDragName(const juce::File& file);
 juce::File withMidiExtension(const juce::File& file);
