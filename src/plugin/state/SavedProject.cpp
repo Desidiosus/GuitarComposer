@@ -75,6 +75,26 @@ std::vector<session::SectionId> restoreScaleRankingSections(const juce::var& sav
     return existingSections(ranking, session);
 }
 
+ProjectSettings restoreSettings(const juce::ValueTree& saved, const guitar::TuningCatalogue& tunings,
+                                const session::Session& session)
+{
+    ProjectSettings settings;
+    settings.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
+    if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
+    {
+        settings.playbackSettings.previewSound = previewSound;
+    }
+    settings.scaleChordType =
+        findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
+    settings.scaleRankingSections = restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), session);
+    if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
+    {
+        settings.playbackSettings.loopSection = loopSection;
+    }
+    restoreTransport(saved, settings.playbackSettings);
+    return settings;
+}
+
 } // namespace
 
 SavedProject newProject()
@@ -132,27 +152,14 @@ std::optional<SavedProject> restoreProject(const juce::XmlElement& xml, const gu
 
     const auto saved = juce::ValueTree::fromXml(xml);
     SavedProject project;
-    project.settings.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
     const auto savedSession = saved.getChildWithName(ids::session::kSession);
     project.session = restoreSession(savedSession, catalogue);
     project.recording = restoreRecording(savedSession.getChildWithName(ids::session::kRecording));
-    if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
-    {
-        project.settings.playbackSettings.previewSound = previewSound;
-    }
     if (const auto current = sectionIdFrom(saved.getProperty(ids::kCurrentSection)))
     {
         project.currentSectionId = *current;
     }
-    project.settings.scaleChordType =
-        findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
-    project.settings.scaleRankingSections =
-        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), project.session);
-    if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
-    {
-        project.settings.playbackSettings.loopSection = loopSection;
-    }
-    restoreTransport(saved, project.settings.playbackSettings);
+    project.settings = restoreSettings(saved, tunings, project.session);
     return project;
 }
 
