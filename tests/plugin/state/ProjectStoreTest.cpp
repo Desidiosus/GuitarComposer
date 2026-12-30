@@ -303,6 +303,37 @@ TEST_CASE("undo in another section cancels a tried shape", "[project-store]")
     CHECK(harness.session() == before);
 }
 
+TEST_CASE("a changed tuning or capo cancels a tried shape", "[project-store]")
+{
+    const auto changeInstrument = GENERATE(
+        as<std::function<void(SongInstrument&)>>{},
+        [](SongInstrument& instrument) { instrument = instrument.withTuning(customTuning()); },
+        [](SongInstrument& instrument) { instrument = instrument.withCapo(3); });
+    StoreHarness harness;
+    const auto before = harness.session();
+    startTriedShapeEdit(harness.store, "C");
+
+    harness.store.changeSettings([&changeInstrument](ProjectSettings& settings)
+                                 { changeInstrument(settings.instrument); });
+
+    CHECK_FALSE(harness.hasPendingShapeEdit());
+    CHECK(harness.session() == before);
+}
+
+TEST_CASE("choosing the tuning and capo already set keeps a tried shape", "[project-store]")
+{
+    StoreHarness harness;
+    startTriedShapeEdit(harness.store, "C");
+    const auto tried = harness.session();
+
+    harness.store.changeSettings(
+        [](ProjectSettings& settings)
+        { settings.instrument = settings.instrument.withTuning(settings.instrument.tuning()).withCapo(0); });
+
+    CHECK(harness.hasPendingShapeEdit());
+    CHECK(harness.session() == tried);
+}
+
 TEST_CASE("a pending edit changes only the current section", "[project-store]")
 {
     StoreHarness harness(2);

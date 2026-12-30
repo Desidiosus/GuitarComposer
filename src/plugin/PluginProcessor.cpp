@@ -157,9 +157,11 @@ void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 
 void GuitarComposerProcessor::changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
 {
-    store_.endPendingEdit(session::PendingEditKind::CancelledAtEnd);
-    store_.changeSettings([&change](ProjectSettings& settings) { settings.instrument = change(settings.instrument); });
-    notifyListenersNow();
+    if (store_.changeSettings([&change](ProjectSettings& settings)
+                              { settings.instrument = change(settings.instrument); }))
+    {
+        notifyListenersNow();
+    }
 }
 
 guitar::VoicingSetup GuitarComposerProcessor::guitarSetup() const

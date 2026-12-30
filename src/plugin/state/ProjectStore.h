@@ -69,6 +69,7 @@ class ProjectStore
     void redo();
 
     void changeRecording(const std::function<void(session::Recording&)>& change);
+    /// A changed tuning or capo ends a pending session::PendingEditKind::CancelledAtEnd edit.
     /// An invalid tempo or time signature leaves every setting unchanged.
     /// Returns whether the settings changed.
     bool changeSettings(const std::function<void(ProjectSettings&)>& change);

@@ -210,10 +210,15 @@ bool ProjectStore::changeSettings(const std::function<void(ProjectSettings&)>& c
         {
             auto settings = project.settings;
             change(settings);
-            if (isValid(settings.playbackSettings))
+            if (!isValid(settings.playbackSettings))
             {
-                project.settings = std::move(settings);
+                return;
             }
+            if (settings.instrument != project.settings.instrument)
+            {
+                project.history.endPendingEdit(session::PendingEditKind::CancelledAtEnd);
+            }
+            project.settings = std::move(settings);
         });
 }
 
