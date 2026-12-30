@@ -1411,6 +1411,17 @@ TEST_CASE("an ending's only chord moves just before it from left of its start", 
     CHECK_FALSE(draggedSlotDropAt(layout, section, 2, firstEndingStart + 1.0f, kMoving).has_value());
 }
 
+TEST_CASE("an ending's only chord held just before it in a full section has a drop", "[chord-row-layout]")
+{
+    const auto section = withRepeat(oneBarChords(kBarsInFullSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+    const float firstEndingStart = layout.blocks[2].left;
+
+    CHECK(draggedSlotDropAt(layout, section, 2, firstEndingStart - 1.0f, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot});
+    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, firstEndingStart + 1.0f, kMoving).has_value());
+}
+
 TEST_CASE("an ending's only chord dropped on its own right edge has no drop", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});

@@ -59,6 +59,11 @@ std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const 
 std::optional<std::size_t> moveSlots(session::Section& section, std::span<const std::size_t> from, std::size_t to,
                                      const theory::Meter& songMeter,
                                      SegmentSource segmentSource = SegmentSource::NextSlot);
+bool staysInSameSegment(const session::Section& section, std::span<const std::size_t> from, std::size_t to,
+                        SegmentSource segmentSource);
+/// \p to is an index counted before the move.
+bool dropLeavesSlotsInPlace(const session::Section& section, std::span<const std::size_t> from, std::size_t to,
+                            SegmentSource segmentSource);
 /// The result is sorted ascending. The other slots of \p from leave a rest behind.
 std::vector<std::size_t> slotsErasedByMove(const session::Section& section, std::span<const std::size_t> from);
 /// A move that leaves a rest behind makes the section longer.

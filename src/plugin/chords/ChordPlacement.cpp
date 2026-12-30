@@ -95,6 +95,11 @@ void resizeFromDragStart(session::Section& section, const session::Section& drag
 bool isDropRejected(const session::Section& section, const std::span<const std::size_t> dragged, const RowDrop drop,
                     const bool copying, const theory::Meter& songMeter)
 {
+    if (!copying && dragged.size() > 1 &&
+        progression::dropLeavesSlotsInPlace(section, dragged, drop.index, drop.segmentSource))
+    {
+        return false;
+    }
     return drop.kind == DropKind::Insert && !progression::canInsertSlotsFrom(section, dragged, copying, songMeter);
 }
 

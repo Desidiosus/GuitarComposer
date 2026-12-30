@@ -604,11 +604,14 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
         return drop;
     }
     const auto insertUnderPointer = insertDropAt(layout, x);
+    const std::array dragged{from};
     const auto point = progression::insertPointForMove(
-        section, std::array{from},
-        {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
+        section, dragged, {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
     const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
-    const bool staysInPlace = progression::isIndexNextToMovedSlot(section, from, target.index) &&
+    const bool rejected = !progression::staysInSameSegment(section, dragged, insertUnderPointer.index,
+                                                           insertUnderPointer.segmentSource) &&
+                          !progression::canInsertSlotsFrom(section, dragged, false, layout.meter);
+    const bool staysInPlace = !rejected && progression::isIndexNextToMovedSlot(section, from, target.index) &&
                               !changesSection(section, from, target, layout.meter);
     return staysInPlace ? std::nullopt : std::optional(target);
 }

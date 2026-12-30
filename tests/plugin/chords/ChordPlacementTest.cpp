@@ -234,6 +234,14 @@ TEST_CASE("several chords dropped back in their own place are not rejected", "[c
                                kMoving, kCommonTime));
 }
 
+TEST_CASE("an ending's chords held in place in a full section are not rejected", "[chord-placement]")
+{
+    const auto section = withRepeat(oneBarChords(kBarsInFullSection), {.firstEndingSlotCount = 2});
+
+    CHECK_FALSE(isDropRejected(section, std::vector<std::size_t>{1, 2}, {.kind = DropKind::Insert, .index = 2}, kMoving,
+                               kCommonTime));
+}
+
 TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[chord-placement]")
 {
     const auto dragStart = oneBarChords(kBarsInFullSection);

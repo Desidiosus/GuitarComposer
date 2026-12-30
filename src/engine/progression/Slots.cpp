@@ -276,9 +276,6 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
 
 } // namespace detail
 
-namespace
-{
-
 bool staysInSameSegment(const session::Section& section, const std::span<const std::size_t> from, const std::size_t to,
                         const SegmentSource segmentSource)
 {
@@ -299,8 +296,6 @@ bool dropLeavesSlotsInPlace(const session::Section& section, const std::span<con
     return contiguous && from.front() <= to && to <= from.back() &&
            staysInSameSegment(section, from, to, segmentSource);
 }
-
-} // namespace
 
 std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
 {
