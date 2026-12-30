@@ -39,6 +39,33 @@ bool tryEdit(session::Section& section, const ReplaceChord& edit, const theory::
     return true;
 }
 
+bool tryEdit(session::Section& section, const DeleteSlots& edit, const theory::Meter&)
+{
+    detail::removeSlots(section, edit.indices);
+    return true;
+}
+
+bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t index)
+{
+    const bool last = index + 1 == section.slots.size();
+    return last && (!section.repeat || index >= section.repeat->end());
+}
+
+bool tryEdit(session::Section& section, const CutSlots& edit, const theory::Meter&)
+{
+    auto cut = detail::indicesInRange(section, edit.indices);
+    while (!cut.empty() && isLastSlotAfterRepeat(section, cut.back()))
+    {
+        section.slots.pop_back();
+        cut.pop_back();
+    }
+    for (const auto index : cut)
+    {
+        section.slots[index].chord.reset();
+    }
+    return true;
+}
+
 } // namespace
 
 EditResult applyEdit(const session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter)

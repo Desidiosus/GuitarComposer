@@ -18,6 +18,7 @@ namespace
 {
 
 constexpr double kQuarterNote = 1.0;
+constexpr double kHalfBar = 2.0;
 
 Section editedSection(const Section& section, const SectionEdit& edit, const theory::Meter& songMeter = kCommonTime)
 {
@@ -214,6 +215,179 @@ TEST_CASE("replacing a chord with the same chord changes nothing", "[section-edi
     checkUnchanged(fourChords(), ReplaceChord{.index = 0, .chord = chordNamed("Em")});
 }
 
+TEST_CASE("deleting a chord closes the gap", "[section-edit]")
+{
+    const Section section{.slots = {slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", 2.0)}};
+
+    const auto edited = editedSection(section, DeleteSlots{{0}});
+
+    CHECK(edited.slots == std::vector{noChord(kCommonTimeBarBeats), slot("G", 2.0)});
+    CHECK(edited.startBeatsOf(1) == 4.0);
+}
+
+TEST_CASE("deleting a chord in the repeat shortens it", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
+
+    const auto edited = editedSection(section, DeleteSlots{{1}});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
+    CHECK(edited.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
+}
+
+TEST_CASE("deleting a chord before the repeat moves it up", "[section-edit]")
+{
+    const auto section = withRepeat(oneBarChords({"Em", "C", "G"}), {.startSlot = 1, .bodySlotCount = 1});
+
+    const auto edited = editedSection(section, DeleteSlots{{0}});
+
+    CHECK(edited.repeat == Repeat{.startSlot = 0, .bodySlotCount = 1});
+}
+
+TEST_CASE("deleting the only chord of a repeat without endings removes it", "[section-edit]")
+{
+    const auto section = withRepeat(oneBarChords({"C", "D"}), {});
+
+    const auto edited = editedSection(section, DeleteSlots{{0}});
+
+    CHECK(edited.slots == std::vector{slot("D", kCommonTimeBarBeats)});
+    CHECK_FALSE(edited.repeat.has_value());
+}
+
+TEST_CASE("deleting the only chord of an ending leaves a rest", "[section-edit]")
+{
+    const Repeat repeat{.firstEndingSlotCount = 1};
+    const Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", 2.0)}, .repeat = repeat};
+
+    const auto edited = editedSection(section, DeleteSlots{{1}});
+
+    CHECK(edited.slots == std::vector{slot("C", kCommonTimeBarBeats), noChord(2.0)});
+    CHECK(edited.repeat == repeat);
+}
+
+TEST_CASE("deleting the only chord of a body with endings leaves a rest", "[section-edit]")
+{
+    const Repeat repeat{.firstEndingSlotCount = 1};
+    const Section section{.slots = {slot("C", 2.0), slot("G", kCommonTimeBarBeats)}, .repeat = repeat};
+
+    const auto edited = editedSection(section, DeleteSlots{{0}});
+
+    CHECK(edited.slots == std::vector{noChord(2.0), slot("G", kCommonTimeBarBeats)});
+    CHECK(edited.repeat == repeat);
+}
+
+TEST_CASE("deleting the rest left in the first ending removes the endings", "[section-edit]")
+{
+    const Section section{
+        .slots = {slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
+        .repeat = Repeat{.firstEndingSlotCount = 1}};
+
+    const auto edited = editedSection(section, DeleteSlots{{1}});
+
+    CHECK(edited.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
+    CHECK(edited.repeat == Repeat{});
+}
+
+TEST_CASE("deleting the rest left in the body removes the repeat", "[section-edit]")
+{
+    const Section section{.slots = {noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
+                          .repeat = Repeat{.firstEndingSlotCount = 1}};
+
+    const auto edited = editedSection(section, DeleteSlots{{0}});
+
+    CHECK(edited.slots == std::vector{slot("D", kCommonTimeBarBeats)});
+    CHECK_FALSE(edited.repeat.has_value());
+}
+
+TEST_CASE("deleting several chords closes every gap", "[section-edit]")
+{
+    const auto section = fourChords();
+
+    const auto edited = editedSection(section, DeleteSlots{{0, 2}});
+
+    CHECK(edited.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("deleting an ending's only chord among several leaves a rest", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.firstEndingSlotCount = 1});
+
+    const auto edited = editedSection(section, DeleteSlots{{1, 2}});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
+    CHECK(edited.repeat->firstEndingSlotCount == 1);
+}
+
+TEST_CASE("cutting chords leaves rests of the same length", "[section-edit]")
+{
+    const Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar), slot("G", kHalfBar)}};
+
+    const auto edited = editedSection(section, CutSlots{{0, 1}});
+
+    CHECK(edited.slots == std::vector{noChord(kCommonTimeBarBeats), noChord(kHalfBar), slot("G", kHalfBar)});
+}
+
+TEST_CASE("cut chords at the end of the section are removed", "[section-edit]")
+{
+    const auto section = fourChords();
+
+    const auto edited = editedSection(section, CutSlots{{1, 3}});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("a cut keeps a rest that was already at the end", "[section-edit]")
+{
+    const Section section{
+        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)}};
+
+    const auto edited = editedSection(section, CutSlots{{1}});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
+}
+
+TEST_CASE("a cut keeps the bars before an ending chord that stays a rest", "[section-edit]")
+{
+    const auto section = withRepeat(oneBarChords({"Em", "C", "G"}), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+
+    const auto edited = editedSection(section, CutSlots{{1, 2}});
+
+    CHECK(edited.slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
+    CHECK(edited.repeat == section.repeat);
+}
+
+TEST_CASE("cutting the last bar of a repeat leaves the repeat", "[section-edit]")
+{
+    const Repeat oneBarRepeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 4};
+    const auto section = withRepeat(oneBarChords({"Em", "C"}), oneBarRepeat);
+
+    const auto edited = editedSection(section, CutSlots{{1}});
+
+    CHECK(edited.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
+    CHECK(edited.repeat == oneBarRepeat);
+}
+
+TEST_CASE("deleting or cutting missing slots changes nothing", "[section-edit]")
+{
+    const auto section = fourChords();
+
+    checkUnchanged(section, DeleteSlots{{section.slots.size()}});
+    checkUnchanged(section, CutSlots{{section.slots.size()}});
+}
+
+TEST_CASE("cutting a rest at the end of an ending changes nothing", "[section-edit]")
+{
+    const auto section = withRepeat({.slots = {slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)}},
+                                    {.firstEndingSlotCount = 1});
+
+    checkUnchanged(section, CutSlots{{1}});
+}
+
 TEST_CASE("a section past bar 64 still takes edits that add no length", "[section-edit]")
 {
     const auto section = oneBarChords(kBarsInFullSection);
@@ -221,5 +395,6 @@ TEST_CASE("a section past bar 64 still takes edits that add no length", "[sectio
 
     CHECK(applyEdit(section, ReplaceChord{.index = 1, .chord = chordNamed("C")}, kTwoFour).outcome ==
           EditOutcome::Changed);
+    CHECK(applyEdit(section, DeleteSlots{{0}}, kTwoFour).outcome == EditOutcome::Changed);
     checkRejected(section, InsertBar{}, kTwoFour);
 }

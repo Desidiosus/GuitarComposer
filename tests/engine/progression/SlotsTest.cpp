@@ -45,16 +45,6 @@ Section fullWithChordInOnlyEndingSlot()
 
 } // namespace
 
-TEST_CASE("deleting a chord closes the gap", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", 2.0)}};
-
-    deleteSlot(section, 0);
-
-    CHECK(section.slots == std::vector{noChord(kCommonTimeBarBeats), slot("G", 2.0)});
-    CHECK(section.startBeatsOf(1) == 4.0);
-}
-
 TEST_CASE("moving a chord later shifts the chords it passes back", "[slots]")
 {
     Section section{
@@ -385,7 +375,6 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
     Section section = original;
 
-    deleteSlot(section, 2);
     moveSlot(section, 2, 0, kCommonTime);
     moveSlot(section, 0, 2, kCommonTime);
     resizeSlots(section, std::vector<std::size_t>{2}, 2, kQuarterNote, kQuarterNote, kCommonTime);
@@ -393,83 +382,6 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     moveSlotStart(section, 2, kQuarterNote, kQuarterNote);
 
     CHECK(section == original);
-}
-
-TEST_CASE("deleting a chord in the repeat shortens it", "[slots]")
-{
-    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
-
-    deleteSlot(section, 1);
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
-}
-
-TEST_CASE("deleting a chord before the repeat moves it up", "[slots]")
-{
-    Section section{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-        .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
-
-    deleteSlot(section, 0);
-
-    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 1});
-}
-
-TEST_CASE("deleting the only chord of a repeat without endings removes it", "[slots]")
-{
-    Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)}, .repeat = Repeat{}};
-
-    deleteSlot(section, 0);
-
-    CHECK(section.slots == std::vector{slot("D", kCommonTimeBarBeats)});
-    CHECK_FALSE(section.repeat.has_value());
-}
-
-TEST_CASE("deleting the only chord of an ending leaves a rest", "[slots]")
-{
-    const Repeat repeat{.firstEndingSlotCount = 1};
-    Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", 2.0)}, .repeat = repeat};
-
-    deleteSlot(section, 1);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), noChord(2.0)});
-    CHECK(section.repeat == repeat);
-}
-
-TEST_CASE("deleting the only chord of a body with endings leaves a rest", "[slots]")
-{
-    const Repeat repeat{.firstEndingSlotCount = 1};
-    Section section{.slots = {slot("C", 2.0), slot("G", kCommonTimeBarBeats)}, .repeat = repeat};
-
-    deleteSlot(section, 0);
-
-    CHECK(section.slots == std::vector{noChord(2.0), slot("G", kCommonTimeBarBeats)});
-    CHECK(section.repeat == repeat);
-}
-
-TEST_CASE("deleting the rest left in the first ending removes the endings", "[slots]")
-{
-    Section section{
-        .slots = {slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
-        .repeat = Repeat{.firstEndingSlotCount = 1}};
-
-    deleteSlot(section, 1);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{});
-}
-
-TEST_CASE("deleting the rest left in the body removes the repeat", "[slots]")
-{
-    Section section{.slots = {noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
-                    .repeat = Repeat{.firstEndingSlotCount = 1}};
-
-    deleteSlot(section, 0);
-
-    CHECK(section.slots == std::vector{slot("D", kCommonTimeBarBeats)});
-    CHECK_FALSE(section.repeat.has_value());
 }
 
 TEST_CASE("moving a chord out of the repeat shortens it", "[slots]")
@@ -664,94 +576,6 @@ Section sectionWithTwoSlotFirstEnding()
 }
 
 } // namespace
-
-TEST_CASE("deleting several chords closes every gap", "[slots]")
-{
-    auto section = fourChords();
-
-    deleteSlots(section, std::vector<std::size_t>{0, 2});
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("deleting an ending's only chord among several leaves a rest", "[slots]")
-{
-    auto section = sectionWithOneSlotFirstEnding();
-
-    deleteSlots(section, std::vector<std::size_t>{1, 2});
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat->firstEndingSlotCount == 1);
-}
-
-TEST_CASE("cutting chords leaves rests of the same length", "[slots]")
-{
-    auto section = unevenChords();
-
-    cutSlots(section, std::vector<std::size_t>{0, 1});
-
-    CHECK(section.slots == std::vector{noChord(kCommonTimeBarBeats), noChord(kHalfBar), slot("G", kHalfBar),
-                                       slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("cut chords at the end of the section are removed", "[slots]")
-{
-    auto section = fourChords();
-
-    cutSlots(section, std::vector<std::size_t>{1, 3});
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a cut keeps a rest that was already at the end", "[slots]")
-{
-    Section section{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)}};
-
-    cutSlots(section, std::vector<std::size_t>{1});
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a cut keeps the bars before an ending chord that stays a rest", "[slots]")
-{
-    auto section = withRepeat(
-        {.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}},
-        {.startSlot = 0, .bodySlotCount = kBodySlots, .firstEndingSlotCount = 1});
-
-    cutSlots(section, std::vector<std::size_t>{1, 2});
-
-    CHECK(section.slots ==
-          std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
-    CHECK(section.repeat->bodySlotCount == kBodySlots);
-}
-
-TEST_CASE("cutting the last bar of a repeat leaves the repeat", "[slots]")
-{
-    const Repeat oneBarRepeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 4};
-    auto section =
-        withRepeat({.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)}}, oneBarRepeat);
-
-    cutSlots(section, std::vector<std::size_t>{1});
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
-    CHECK(section.repeat == oneBarRepeat);
-}
-
-TEST_CASE("cutting a rest at the end of an ending keeps the ending", "[slots]")
-{
-    auto section = withRepeat({.slots = {slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)}},
-                              {.startSlot = 0, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    const auto repeat = section.repeat;
-
-    cutSlots(section, std::vector<std::size_t>{1});
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats)});
-    CHECK(section.repeat == repeat);
-}
 
 TEST_CASE("pasting after a repeat body's last chord joins the body", "[slots]")
 {

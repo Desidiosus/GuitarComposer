@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <variant>
+#include <vector>
 
 namespace guitarcomposer::progression
 {
@@ -27,7 +28,20 @@ struct ReplaceChord
     std::optional<Chord> chord{};
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord>;
+// The edits below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
+
+struct DeleteSlots
+{
+    std::vector<std::size_t> indices{};
+};
+
+/// Leaves rests of the same lengths. Cut slots at the end of the section after the repeat are removed.
+struct CutSlots
+{
+    std::vector<std::size_t> indices{};
+};
+
+using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots>;
 
 enum class EditOutcome : std::uint8_t
 {

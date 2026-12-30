@@ -38,7 +38,6 @@ InsertPoint insertPointForMove(const session::Section& section, std::span<const 
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,
                         const theory::Meter& songMeter, SegmentSource segmentSource = SegmentSource::NextSlot);
-void deleteSlot(session::Section& section, std::size_t index);
 
 struct SlotRange
 {
@@ -56,9 +55,6 @@ SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> lastS
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
-void deleteSlots(session::Section& section, std::span<const std::size_t> indices);
-/// Leaves rests of the same lengths. Cut slots at the end of the section after the repeat are removed.
-void cutSlots(session::Section& section, std::span<const std::size_t> indices);
 bool canMultiplySlotLengths(const session::Section& section, std::span<const std::size_t> indices, double factor,
                             double shortestBeats, const theory::Meter& songMeter);
 void multiplySlotLengths(session::Section& section, std::span<const std::size_t> indices, double factor);

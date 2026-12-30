@@ -258,14 +258,13 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             [this](const std::vector<std::size_t>& slots)
         {
             chordEditor_.close();
-            editSection(deleteStepName(slots.size()),
-                        [&slots](session::Section& section) { progression::deleteSlots(section, slots); });
+            applySectionEdit(deleteStepName(slots.size()), progression::DeleteSlots{.indices = slots});
         },
         .onCut =
             [this](const std::vector<std::size_t>& slots)
         {
             chordEditor_.close();
-            editSection(kCutChordsStep, [&slots](session::Section& section) { progression::cutSlots(section, slots); });
+            applySectionEdit(kCutChordsStep, progression::CutSlots{.indices = slots});
         },
         .onPaste =
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
