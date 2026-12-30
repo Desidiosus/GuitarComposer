@@ -3,6 +3,7 @@
 
 #include "engine/math/FloatCompare.h"
 #include "engine/progression/Repeat.h"
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/theory/time/Beats.h"
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/RepeatHint.h"

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/progression/SectionEdit.h"
+
+#include "engine/progression/Slots.h"
+#include "engine/progression/SlotsDetail.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace guitarcomposer::progression
+{
+
+namespace
+{
+
+bool isRestOrPlayable(const std::optional<Chord>& chord)
+{
+    return !chord || hasPlayableNotes(*chord);
+}
+
+bool tryEdit(session::Section& section, const InsertBar& edit, const theory::Meter& songMeter)
+{
+    const double lengthBeats = std::min(barLengthInBeatsAt(section, edit.index, songMeter), kMaxSlotBeats);
+    if (!isRestOrPlayable(edit.chord) || !isValidSlotLength(lengthBeats))
+    {
+        return false;
+    }
+    return detail::insertSlotUnchecked(section, edit.index, {.chord = edit.chord, .lengthBeats = lengthBeats},
+                                       edit.segmentSource);
+}
+
+bool tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)
+{
+    if (edit.index >= section.slots.size() || !isRestOrPlayable(edit.chord))
+    {
+        return false;
+    }
+    section.slots[edit.index].chord = edit.chord;
+    return true;
+}
+
+} // namespace
+
+EditResult applyEdit(const session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter)
+{
+    auto edited = section;
+    const bool allowed =
+        std::visit([&](const auto& sectionEdit) { return tryEdit(edited, sectionEdit, songMeter); }, edit);
+    if (!allowed || !detail::canLengthenBy(section, edited.lengthBeats() - section.lengthBeats(), songMeter))
+    {
+        return {.outcome = EditOutcome::Rejected, .section = section};
+    }
+    if (edited == section)
+    {
+        return {.outcome = EditOutcome::Unchanged, .section = section};
+    }
+    return {.outcome = EditOutcome::Changed, .section = std::move(edited)};
+}
+
+EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter)
+{
+    auto [outcome, edited] = applyEdit(section, edit, songMeter);
+    section = std::move(edited);
+    return outcome;
+}
+
+bool canInsertBar(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
+{
+    return applyEdit(section, InsertBar{.index = index}, songMeter).outcome == EditOutcome::Changed;
+}
+
+} // namespace guitarcomposer::progression

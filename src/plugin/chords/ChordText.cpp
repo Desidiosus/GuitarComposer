@@ -2,7 +2,6 @@
 #include "plugin/chords/ChordText.h"
 
 #include "engine/progression/Chord.h"
-#include "engine/progression/Slots.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
 #include "engine/theory/Constants.h"
@@ -18,6 +17,7 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <utility>
 
 namespace guitarcomposer::plugin
 {
@@ -173,23 +173,14 @@ std::string typingProblemMessage(const std::string_view typed, const theory::Par
     return std::format("Can't read {}{} in this chord.", unread.substr(0, quotedBytes), ellipsis);
 }
 
-bool applyTyping(session::Section& section, const std::size_t index, const std::optional<progression::Chord>& chord,
-                 const theory::Meter& songMeter)
+progression::SectionEdit editFromTyping(const session::Section& section, const std::size_t index,
+                                        std::optional<progression::Chord> chord)
 {
-    if (chord && !progression::hasPlayableNotes(*chord))
+    if (index < section.slots.size())
     {
-        return false;
+        return progression::ReplaceChord{.index = index, .chord = std::move(chord)};
     }
-    if (progression::replaceChord(section, index, chord))
-    {
-        return true;
-    }
-    if (index > section.slots.size())
-    {
-        return false;
-    }
-    return chord ? progression::insertChord(section, index, *chord, songMeter)
-                 : progression::insertRest(section, index, songMeter);
+    return progression::InsertBar{.index = index, .chord = std::move(chord)};
 }
 
 std::string chordNamesText(const std::span<const SlotText> texts, const std::span<const std::size_t> indices)

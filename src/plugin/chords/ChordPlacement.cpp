@@ -2,6 +2,7 @@
 #include "plugin/chords/ChordPlacement.h"
 
 #include "engine/progression/Repeat.h"
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 
 #include <algorithm>
@@ -23,14 +24,18 @@ std::optional<progression::SlotRange> dropChords(session::Section& section, cons
     }
     if (chords.size() == 1 && drop.kind == DropKind::Replace)
     {
-        return progression::replaceChord(section, drop.index, chords.front())
-                   ? std::optional(progression::SlotRange{.first = drop.index, .count = 1})
-                   : std::nullopt;
+        const progression::ReplaceChord edit{.index = drop.index, .chord = chords.front()};
+        if (progression::applyEditInPlace(section, edit, songMeter) == progression::EditOutcome::Rejected)
+        {
+            return std::nullopt;
+        }
+        return progression::SlotRange{.first = drop.index, .count = 1};
     }
     progression::SlotRange dropped{.first = drop.index, .count = 0};
     for (const auto& chord : chords)
     {
-        if (!progression::insertChord(section, dropped.end(), chord, songMeter, drop.segmentSource))
+        const progression::InsertBar edit{.index = dropped.end(), .chord = chord, .segmentSource = drop.segmentSource};
+        if (progression::applyEditInPlace(section, edit, songMeter) == progression::EditOutcome::Rejected)
         {
             break;
         }

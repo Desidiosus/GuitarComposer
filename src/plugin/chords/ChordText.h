@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/SectionEdit.h"
 #include "engine/session/Section.h"
 #include "engine/theory/Catalogue.h"
 #include "engine/theory/DisplayOptions.h"
@@ -8,7 +9,6 @@
 #include "engine/theory/chords/Chord.h"
 #include "engine/theory/harmony/Roman.h"
 #include "engine/theory/scales/Scale.h"
-#include "engine/theory/time/Meter.h"
 #include "plugin/chords/ScaleFit.h"
 
 #include <cstddef>
@@ -72,8 +72,8 @@ TypingOutcome readTyping(std::string_view typed, std::string_view opened,
 std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
 std::optional<std::string> typingStartProblem(std::string_view typed);
 
-bool applyTyping(session::Section& section, std::size_t index, const std::optional<progression::Chord>& chord,
-                 const theory::Meter& songMeter);
+progression::SectionEdit editFromTyping(const session::Section& section, std::size_t index,
+                                        std::optional<progression::Chord> chord);
 
 std::string chordNamesText(std::span<const SlotText> texts, std::span<const std::size_t> indices);
 

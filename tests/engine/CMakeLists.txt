@@ -24,6 +24,7 @@ add_executable(guitarcomposer_engine_tests
         analysis/ChordGroupingTest.cpp
         progression/RepeatTest.cpp
         progression/SlotsTest.cpp
+        progression/SectionEditTest.cpp
         session/SectionTest.cpp
         session/SessionTest.cpp
         session/HistoryTest.cpp

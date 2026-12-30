@@ -29,6 +29,7 @@ add_library(guitarcomposer_engine STATIC
         session/Section.cpp
         progression/ChordSlot.cpp
         progression/Slots.cpp
+        progression/SectionEdit.cpp
         progression/Chord.cpp
         session/Session.cpp
         session/History.cpp

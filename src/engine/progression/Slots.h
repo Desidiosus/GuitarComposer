@@ -21,7 +21,6 @@ double maxLengthInBeats(const session::Section& section, const theory::Meter& so
 double beatsLeft(const session::Section& section, const theory::Meter& songMeter);
 bool isFull(const session::Section& section, const theory::Meter& songMeter);
 bool isPastMaxLength(const session::Section& section, const theory::Meter& songMeter);
-bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
 bool removingLeavesRest(const session::Section& section, std::size_t index);
@@ -36,10 +35,6 @@ std::size_t indexAfterErasing(std::size_t index, std::span<const std::size_t> er
 InsertPoint insertPointForMove(const session::Section& section, std::span<const std::size_t> movedSlots,
                                InsertPoint target);
 
-bool insertChord(session::Section& section, std::size_t index, Chord chord, const theory::Meter& songMeter,
-                 SegmentSource segmentSource = SegmentSource::NextSlot);
-bool insertRest(session::Section& section, std::size_t index, const theory::Meter& songMeter,
-                SegmentSource segmentSource = SegmentSource::NextSlot);
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,
                         const theory::Meter& songMeter, SegmentSource segmentSource = SegmentSource::NextSlot);
@@ -88,7 +83,6 @@ bool copySlot(session::Section& section, std::size_t from, std::size_t to, const
 /// Returns where \p replaced ends up.
 std::optional<std::size_t> moveSlotOnto(session::Section& section, std::size_t from, std::size_t replaced);
 bool copySlotOnto(session::Section& section, std::size_t from, std::size_t replaced);
-bool replaceChord(session::Section& section, std::size_t index, std::optional<Chord> chord);
 /// \p indices must contain \p draggedIndex.
 /// \p endBeats is where the end of the slot at \p draggedIndex is dragged to, before the other slots change.
 void resizeSlots(session::Section& section, std::span<const std::size_t> indices, std::size_t draggedIndex,

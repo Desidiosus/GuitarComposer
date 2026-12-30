@@ -8,7 +8,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <span>
@@ -45,45 +44,6 @@ Section fullWithChordInOnlyEndingSlot()
 }
 
 } // namespace
-
-TEST_CASE("a new chord lasts one bar of the song meter", "[slots]")
-{
-    Section section;
-
-    insertChord(section, 0, chordNamed("Em"), kCommonTime);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("a section's own meter sets the length of a new chord", "[slots]")
-{
-    Section section{.meter = theory::Meter{.changes = {{.startBeats = 0.0, .numerator = 6, .denominator = 8}}}};
-
-    insertChord(section, 0, chordNamed("Em"), kCommonTime);
-
-    CHECK(section.slots.front().lengthBeats == 3.0);
-}
-
-TEST_CASE("a new chord lasts one bar of the meter where it starts", "[slots]")
-{
-    const theory::Meter meter{.changes = {{.startBeats = 4.0, .numerator = 3, .denominator = 4}}};
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats)}};
-
-    insertChord(section, 1, chordNamed("C"), meter);
-
-    CHECK(section.slots.back() == slot("C", 3.0));
-}
-
-TEST_CASE("an inserted rest pushes later chords back by one bar", "[slots]")
-{
-    Section section{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", 2.0)}};
-
-    insertRest(section, 1, kCommonTime);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("G", 2.0)});
-    CHECK(section.startBeatsOf(2) == 8.0);
-    CHECK(section.lengthBeats() == 10.0);
-}
 
 TEST_CASE("deleting a chord closes the gap", "[slots]")
 {
@@ -425,8 +385,6 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
     Section section = original;
 
-    insertChord(section, 3, chordNamed("C"), kCommonTime);
-    insertRest(section, 3, kCommonTime);
     deleteSlot(section, 2);
     moveSlot(section, 2, 0, kCommonTime);
     moveSlot(section, 0, 2, kCommonTime);
@@ -512,51 +470,6 @@ TEST_CASE("deleting the rest left in the body removes the repeat", "[slots]")
 
     CHECK(section.slots == std::vector{slot("D", kCommonTimeBarBeats)});
     CHECK_FALSE(section.repeat.has_value());
-}
-
-TEST_CASE("a chord inserted at the start sign joins the segment it is given", "[slots]")
-{
-    const Section original{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-        .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
-    Section before = original;
-    Section inside = original;
-
-    insertChord(before, 1, chordNamed("Am"), kCommonTime, SegmentSource::PreviousSlot);
-    insertChord(inside, 1, chordNamed("Am"), kCommonTime, SegmentSource::NextSlot);
-
-    CHECK(before.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
-    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
-}
-
-TEST_CASE("a chord inserted at the end sign joins the segment it is given", "[slots]")
-{
-    const Section original{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-        .repeat = Repeat{.startSlot = 1, .bodySlotCount = 1}};
-    Section inside = original;
-    Section after = original;
-
-    insertChord(inside, 2, chordNamed("Am"), kCommonTime, SegmentSource::PreviousSlot);
-    insertChord(after, 2, chordNamed("Am"), kCommonTime, SegmentSource::NextSlot);
-
-    CHECK(inside.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2});
-    CHECK(after.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
-}
-
-TEST_CASE("a rest inserted after the first ending joins the segment it is given", "[slots]")
-{
-    const Section original{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
-        .repeat = Repeat{.firstEndingSlotCount = 1}};
-    Section first = original;
-    Section second = original;
-
-    insertRest(first, 2, kCommonTime, SegmentSource::PreviousSlot);
-    insertRest(second, 2, kCommonTime, SegmentSource::NextSlot);
-
-    CHECK(first.repeat == Repeat{.firstEndingSlotCount = 2});
-    CHECK(second.repeat == Repeat{.firstEndingSlotCount = 1});
 }
 
 TEST_CASE("moving a chord out of the repeat shortens it", "[slots]")
@@ -674,26 +587,6 @@ TEST_CASE("dropping a chord past the end sign moves it out of the body", "[slots
     CHECK(section.repeat == Repeat{.bodySlotCount = 1});
 }
 
-TEST_CASE("inserting into a full section changes nothing", "[slots]")
-{
-    auto section = oneBarChords(kBarsInFullSection);
-    const auto original = section;
-
-    CHECK(isFull(section, kCommonTime));
-    CHECK_FALSE(insertChord(section, 0, chordNamed("C"), kCommonTime));
-    CHECK_FALSE(insertRest(section, 0, kCommonTime));
-    CHECK(section == original);
-}
-
-TEST_CASE("an insert reports that it added a slot", "[slots]")
-{
-    Section section;
-
-    CHECK(insertChord(section, 0, chordNamed("Em"), kCommonTime));
-    CHECK(insertRest(section, 1, kCommonTime));
-    CHECK(section.slots.size() == 2);
-}
-
 TEST_CASE("a move that would leave a rest in a full section changes nothing", "[slots]")
 {
     auto section = fullWithChordInOnlyEndingSlot();
@@ -729,33 +622,6 @@ TEST_CASE("a chord at the length limit still ends on the grid", "[slots]")
     resizeSlots(section, kFirstChord, 0, kMaxSlotBeats + kThreeFourBar, kThreeFourBar, kCommonTime);
 
     CHECK(section.slots.front().lengthBeats == kEightyFiveBars);
-}
-
-TEST_CASE("a new chord is at most 256 beats long", "[slots]")
-{
-    constexpr std::int32_t kLongBarNumerator = 65;
-    const theory::Meter longBars{.changes = {{.numerator = kLongBarNumerator, .denominator = 1}}};
-    Section section;
-
-    CHECK(insertChord(section, 0, chordNamed("Em"), longBars));
-    CHECK(section.slots.front().lengthBeats == kMaxSlotBeats);
-}
-
-TEST_CASE("a new chord is not inserted for a bar without length", "[slots]")
-{
-    const theory::Meter emptyBars{.changes = {{.numerator = 0}}};
-    Section section;
-
-    CHECK_FALSE(insertRest(section, 0, emptyBars));
-    CHECK(section.slots.empty());
-}
-
-TEST_CASE("a chord without notes is not inserted", "[slots]")
-{
-    auto section = fourChords();
-
-    CHECK_FALSE(insertChord(section, 0, progression::Chord{}, kCommonTime));
-    CHECK(section == fourChords());
 }
 
 TEST_CASE("slot lengths a rounding error apart are equal", "[slots]")
@@ -1140,26 +1006,6 @@ TEST_CASE("bars count in each of the section's time signatures", "[slots]")
     CHECK(maxLengthInBeats(section, kCommonTime) == kFourFourBeats + kThreeFourBeats);
 }
 
-TEST_CASE("a repeat's bars count once", "[slots]")
-{
-    auto section = oneBarChords(kBarsInFullSection - 1);
-    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = kMaxPassCount};
-
-    CHECK(insertChord(section, section.slots.size(), chordNamed("C"), kCommonTime));
-    CHECK(isFull(section, kCommonTime));
-}
-
-TEST_CASE("a new chord that would cross bar 64 is refused", "[slots]")
-{
-    auto section = fullSection();
-    section.slots.pop_back();
-    const auto original = section;
-
-    CHECK_FALSE(canInsertBar(section, section.slots.size(), kCommonTime));
-    CHECK_FALSE(insertChord(section, section.slots.size(), chordNamed("C"), kCommonTime));
-    CHECK(section == original);
-}
-
 TEST_CASE("a resized chord ends at bar 64 at the latest", "[slots]")
 {
     auto section = oneBarChords(kBarsInFullSection - 1);
@@ -1284,7 +1130,6 @@ TEST_CASE("a section past bar 64 after a time signature change keeps its chords"
     CHECK_FALSE(isPastMaxLength(section, kCommonTime));
     CHECK(isPastMaxLength(section, kTwoFour));
     CHECK(isFull(section, kTwoFour));
-    CHECK_FALSE(insertRest(section, 0, kTwoFour));
     resizeSlots(section, kFirstChord, 0, kTwoBars, kQuarterNote, kTwoFour);
     CHECK(section == original);
     section.slots.front() = slot("C", kCommonTimeBarBeats);

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
 #include "plugin/PendingSectionEdit.h"
@@ -90,6 +91,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
     template <typename Change> auto editSectionWithoutRefresh(std::string_view stepName, Change&& change) const;
     template <typename Change> auto editSection(std::string_view stepName, Change&& change);
+    /// Returns whether the section changed.
+    bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit);
     void startPendingEdit(std::string_view stepName);
     void changeSectionInPendingEdit(const std::function<void(session::Section&)>& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);

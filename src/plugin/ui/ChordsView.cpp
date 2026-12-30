@@ -187,6 +187,16 @@ template <typename Change> auto ChordsView::editSection(const std::string_view s
     return invokeThen([&] { return editSectionWithoutRefresh(stepName, change); }, [this] { refresh(); });
 }
 
+bool ChordsView::applySectionEdit(const std::string_view stepName, const progression::SectionEdit& edit)
+{
+    return editSection(stepName,
+                       [this, &edit](session::Section& section)
+                       {
+                           return progression::applyEditInPlace(section, edit, state_->songMeter) ==
+                                  progression::EditOutcome::Changed;
+                       });
+}
+
 void ChordsView::startPendingEdit(const std::string_view stepName)
 {
     pendingEdit_.emplace(processor_, stepName, session::PendingEditKind::KeptAtEnd);
@@ -241,9 +251,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onAddRest =
             [this](const RowDrop drop)
         {
-            return editSection(
-                kAddRestStep, [this, drop](session::Section& section)
-                { return progression::insertRest(section, drop.index, state_->songMeter, drop.segmentSource); });
+            return applySectionEdit(kAddRestStep,
+                                    progression::InsertBar{.index = drop.index, .segmentSource = drop.segmentSource});
         },
         .onDelete =
             [this](const std::vector<std::size_t>& slots)
@@ -730,6 +739,7 @@ std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index,
                                                         const std::string& opened)
 {
     const auto session = processor_.session();
+    const auto& section = currentSectionIn(*session);
     const auto entry = checkEntry(*session, index, typed, opened);
     if (auto problem = problemIn(entry))
     {
@@ -737,14 +747,12 @@ std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index,
     }
     if (std::holds_alternative<TypedRest>(entry))
     {
-        const auto step = index < currentSectionIn(*session).slots.size() ? kTypeChordStep : kAddRestStep;
-        editSection(step, [this, index](session::Section& section)
-                    { applyTyping(section, index, std::nullopt, state_->songMeter); });
+        const auto step = index < section.slots.size() ? kTypeChordStep : kAddRestStep;
+        applySectionEdit(step, editFromTyping(section, index, std::nullopt));
     }
     else if (const auto* chord = std::get_if<progression::Chord>(&entry))
     {
-        editSection(kTypeChordStep, [this, index, chord](session::Section& section)
-                    { applyTyping(section, index, *chord, state_->songMeter); });
+        applySectionEdit(kTypeChordStep, editFromTyping(section, index, *chord));
     }
     return std::nullopt;
 }
