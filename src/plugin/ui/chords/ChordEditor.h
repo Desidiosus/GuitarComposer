@@ -39,7 +39,7 @@ class ChordEditor
     void setState(const ChordsViewState& state, std::optional<std::size_t> slotIndex,
                   const progression::ChordSlot* slot);
     [[nodiscard]] bool hasPendingEdit() const;
-    void changeChordInPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change);
+    void changeChordInPendingEdit(std::optional<progression::Chord> chord);
     void cancelPendingEdit();
 
   private:

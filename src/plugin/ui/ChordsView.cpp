@@ -882,31 +882,22 @@ void ChordsView::select(const std::optional<std::size_t> slot)
 void ChordsView::editNotesAt(const FretClick& click)
 {
     editor_.finishTyping();
-    if (!selectedSlot_ || !state_)
+    const auto session = processor_.session();
+    const auto& slots = currentSectionIn(*session).slots;
+    if (!selectedSlot_ || !state_ || *selectedSlot_ >= slots.size())
     {
         return;
     }
     const auto slot = *selectedSlot_;
-    const auto fretboard = fretboardProfile(*state_);
-    const auto editNotes = [&](std::optional<progression::Chord>& chord)
-    {
-        chord =
-            progression::editedAt(chord, {.string = click.string, .fret = click.fret}, fretboard, embeddedCatalogue());
-    };
+    auto chord = progression::editedAt(slots[slot].chord, {.string = click.string, .fret = click.fret},
+                                       fretboardProfile(*state_), embeddedCatalogue());
     if (chordEditor_.hasPendingEdit())
     {
-        chordEditor_.changeChordInPendingEdit(editNotes);
+        chordEditor_.changeChordInPendingEdit(std::move(chord));
     }
     else
     {
-        editSection(kChangeChordNotesStep,
-                    [&](session::Section& section)
-                    {
-                        if (slot < section.slots.size())
-                        {
-                            editNotes(section.slots[slot].chord);
-                        }
-                    });
+        applySectionEdit(kChangeChordNotesStep, progression::ReplaceChord{.index = slot, .chord = std::move(chord)});
     }
     audition(slot);
 }

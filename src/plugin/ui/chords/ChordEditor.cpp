@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/chords/ChordEditor.h"
 
+#include "engine/progression/SectionEdit.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/chords/ChordText.h"
 #include "plugin/chords/ShapeList.h"
@@ -119,14 +120,7 @@ std::optional<EditedChord> ChordEditor::editedChord(const ChordsViewState& state
 void ChordEditor::applyPendingShape(const progression::Chord& chord)
 {
     callbacks_.onEditStart();
-    changeChordInPendingEdit(
-        [&chord](std::optional<progression::Chord>& current)
-        {
-            if (current)
-            {
-                current = chord;
-            }
-        });
+    changeChordInPendingEdit(chord);
     callbacks_.onAudition(slotIndex_);
 }
 
@@ -135,26 +129,19 @@ bool ChordEditor::hasPendingEdit() const
     return pendingEdit_ && pendingEdit_->isPending();
 }
 
-void ChordEditor::changeChordInPendingEdit(const std::function<void(std::optional<progression::Chord>& chord)>& change)
+void ChordEditor::changeChordInPendingEdit(std::optional<progression::Chord> chord)
 {
     if (!hasPendingEdit())
     {
         pendingEdit_.emplace(processor_, kChangeShapeStep, session::PendingEditKind::CancelledAtEnd);
     }
-    pendingEdit_->change(
-        [&](session::Section& section)
-        {
-            if (slotIndex_ >= section.slots.size())
-            {
-                return;
-            }
-            auto& chord = section.slots[slotIndex_].chord;
-            change(chord);
-            if (chord && originalChord_)
-            {
-                chord = originalIfSameShape(*chord, *originalChord_, fretboardProfile_);
-            }
-        });
+    if (chord && originalChord_)
+    {
+        chord = originalIfSameShape(*chord, *originalChord_, fretboardProfile_);
+    }
+    const progression::ReplaceChord edit{.index = slotIndex_, .chord = std::move(chord)};
+    pendingEdit_->change([&](session::Section& section)
+                         { progression::applyEditInPlace(section, edit, processor_.songMeter()); });
     callbacks_.onEdit();
 }
 
