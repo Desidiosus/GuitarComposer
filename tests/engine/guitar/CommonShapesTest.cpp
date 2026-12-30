@@ -237,7 +237,7 @@ TEST_CASE("every generated shape plays the chord it is named for", "[common-shap
 {
     for (const auto& tuning : shippedTunings().supportedTunings())
     {
-        for (const auto [_, shapes] = generatedFor(tuning.id); const auto& [name, chord, shape] : shapes)
+        for (const auto& [name, chord, shape] : generatedFor(tuning.id).shapes)
         {
             INFO(tuning.id << " " << name << " " << formatShape(shape));
             CHECK(chordOf(name) == chord);

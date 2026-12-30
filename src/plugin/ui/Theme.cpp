@@ -186,7 +186,8 @@ void strokeDashed(const juce::Graphics& g, const juce::Path& path, const float l
 {
     constexpr std::array kDashLengths{5.0f, 4.0f};
     juce::Path dashed;
-    juce::PathStrokeType(lineWidth).createDashedStroke(dashed, path, kDashLengths.data(), kDashLengths.size());
+    juce::PathStrokeType(lineWidth).createDashedStroke(dashed, path, kDashLengths.data(),
+                                                       static_cast<std::int32_t>(kDashLengths.size()));
     g.fillPath(dashed);
 }
 
