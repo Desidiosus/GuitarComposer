@@ -13,6 +13,10 @@ option(GUITARCOMPOSER_BUILD_TESTS "Build the test suites" ON)
 option(GUITARCOMPOSER_BUILD_LAB "Build the developer lab into the plugin" OFF)
 option(GUITARCOMPOSER_COPY_PLUGINS "Copy the plugins into ~/.vst3, ~/.lv2 and ~/.clap after building" ON)
 
+if(MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/utf-8>)
+endif()
+
 include(cmake/BuildTools.cmake)
 include(cmake/Warnings.cmake)
 include(cmake/Dependencies.cmake)
