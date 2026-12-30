@@ -69,7 +69,8 @@ Pass `-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14` when the default co
 
 The plugin builds land in `build/src/plugin/GuitarComposer_artefacts/`, and the VST3, LV2 and CLAP
 plugins are also copied into `~/.vst3`, `~/.lv2` and `~/.clap` unless `GUITARCOMPOSER_COPY_PLUGINS` is
-`OFF`. On macOS they are copied into the `VST3`, `LV2` and `CLAP` folders in `~/Library/Audio/Plug-Ins`.
+`OFF`. On macOS they are copied into the `VST3` and `CLAP` folders in `~/Library/Audio/Plug-Ins`. LV2 is
+only built on Linux.
 
 Four options turn parts of the build off or on:
 

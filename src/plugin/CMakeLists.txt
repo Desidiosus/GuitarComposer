@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+set(plugin_formats Standalone VST3)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND plugin_formats LV2)
+endif()
+
 juce_add_plugin(GuitarComposer
     COMPANY_NAME "GuitarComposer"
     COMPANY_WEBSITE "https://github.com/Desidiosus/GuitarComposer"
     PRODUCT_NAME "GuitarComposer"
     PLUGIN_MANUFACTURER_CODE Gcmp
     PLUGIN_CODE Gcmp
-    FORMATS Standalone VST3 LV2
+    FORMATS ${plugin_formats}
     LV2URI "https://github.com/Desidiosus/GuitarComposer"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
