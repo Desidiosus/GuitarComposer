@@ -35,15 +35,21 @@ inline const juce::Identifier kInternalTimeSignature{"internalTimeSignature"};
 // Bump this whenever the stored layout changes, and migrate older documents in restoreProject().
 inline constexpr std::int32_t kCurrentFormatVersion = 4;
 
-struct SavedProject
+struct ProjectSettings
 {
     SongInstrument instrument;
     PlaybackSettings playbackSettings;
-    session::Session session;
-    session::Recording recording;
-    session::SectionId currentSectionId{};
     ScaleChordType scaleChordType = kDefaultScaleChordType;
+    /// Empty means every section.
     std::vector<session::SectionId> scaleRankingSections;
+};
+
+struct SavedProject
+{
+    session::Session session;
+    session::SectionId currentSectionId{};
+    session::Recording recording;
+    ProjectSettings settings;
 };
 
 SavedProject newProject();

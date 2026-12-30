@@ -18,6 +18,7 @@
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <type_traits>
 #include <vector>
@@ -141,12 +142,10 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
     mutable juce::CriticalSection stateLock_;
-    SongInstrument instrument_;
     Project project_;
     session::Recording recording_;
-    PlaybackSettings playbackSettings_;
-    ScaleChordType scaleChordType_{};
-    ScaleRankingSource scaleRankingSource_;
+    ProjectSettings projectSettings_;
+    std::optional<std::vector<progression::Chord>> scaleRankingRecordedChords_;
 #if GUITARCOMPOSER_LAB
     juce::ValueTree labSettings_;
 #endif

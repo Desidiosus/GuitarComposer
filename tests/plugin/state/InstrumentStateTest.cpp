@@ -33,7 +33,7 @@ SavedProject restoredWith(std::initializer_list<std::pair<juce::Identifier, juce
 
 SongInstrument restoredInstrument(const std::initializer_list<std::pair<juce::Identifier, juce::String>> values)
 {
-    return restoredWith(values).instrument;
+    return restoredWith(values).settings.instrument;
 }
 
 guitar::Profile songProfile(const SongInstrument& instrument)
@@ -46,8 +46,8 @@ guitar::Profile songProfile(const SongInstrument& instrument)
 TEST_CASE("a version 1 document gains the default instrument", "[state][instrument]")
 {
     const auto restored = restoredWith({}, 1);
-    CHECK(restored.instrument == SongInstrument{});
-    CHECK(songProfile(restored.instrument) == guitar::Profile{});
+    CHECK(restored.settings.instrument == SongInstrument{});
+    CHECK(songProfile(restored.settings.instrument) == guitar::Profile{});
 }
 
 TEST_CASE("the default instrument is a standard-tuned guitar", "[state][instrument]")

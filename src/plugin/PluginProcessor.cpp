@@ -149,7 +149,7 @@ void GuitarComposerProcessor::updateLabSettings(const std::function<void(juce::V
 guitar::Profile GuitarComposerProcessor::profileWith(const HandSettings& hand) const
 {
     const juce::ScopedLock lock(stateLock_);
-    return profileFrom(instrument_, hand);
+    return profileFrom(projectSettings_.instrument, hand);
 }
 
 void GuitarComposerProcessor::setTuning(const guitar::Tuning& tuning)
@@ -168,8 +168,8 @@ void GuitarComposerProcessor::setInstrument(const std::function<SongInstrument(c
     changeSavedState(
         [&]
         {
-            const auto old = std::exchange(instrument_, change(instrument_));
-            return old != instrument_;
+            const auto old = std::exchange(projectSettings_.instrument, change(projectSettings_.instrument));
+            return old != projectSettings_.instrument;
         });
     notifyListenersNow();
 }
@@ -277,7 +277,7 @@ void GuitarComposerProcessor::setCurrentSection(const session::SectionId id)
 PlaybackSettings GuitarComposerProcessor::playbackSettings() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return playbackSettings_;
+    return projectSettings_.playbackSettings;
 }
 
 void GuitarComposerProcessor::changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change)
@@ -285,10 +285,10 @@ void GuitarComposerProcessor::changePlaybackSettings(const std::function<void(Pl
     changeSavedState(
         [&]
         {
-            const auto previousSettings = playbackSettings_;
-            change(playbackSettings_);
-            playback_.setSettings(playbackSettings_);
-            return playbackSettings_ != previousSettings;
+            const auto previousSettings = projectSettings_.playbackSettings;
+            change(projectSettings_.playbackSettings);
+            playback_.setSettings(projectSettings_.playbackSettings);
+            return projectSettings_.playbackSettings != previousSettings;
         });
     applySongMeterChange();
 }
@@ -335,18 +335,18 @@ void GuitarComposerProcessor::publishCurrentSection()
 ScaleChordType GuitarComposerProcessor::scaleChordType() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return scaleChordType_;
+    return projectSettings_.scaleChordType;
 }
 
 void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
 {
-    changeSavedState([&] { return std::exchange(scaleChordType_, chordType) != chordType; });
+    changeSavedState([&] { return std::exchange(projectSettings_.scaleChordType, chordType) != chordType; });
 }
 
 ScaleRankingSource GuitarComposerProcessor::scaleRankingSource() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return scaleRankingSource_;
+    return {.sections = projectSettings_.scaleRankingSections, .recordedChords = scaleRankingRecordedChords_};
 }
 
 void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session::SectionId>& sections)
@@ -354,15 +354,15 @@ void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session:
     changeSavedState(
         [&]
         {
-            scaleRankingSource_.recordedChords.reset();
-            return std::exchange(scaleRankingSource_.sections, sections) != sections;
+            scaleRankingRecordedChords_.reset();
+            return std::exchange(projectSettings_.scaleRankingSections, sections) != sections;
         });
 }
 
 void GuitarComposerProcessor::setScaleRankingRecordedChords(std::vector<progression::Chord> chords)
 {
     const juce::ScopedLock lock(stateLock_);
-    scaleRankingSource_.recordedChords = std::move(chords);
+    scaleRankingRecordedChords_ = std::move(chords);
 }
 
 void GuitarComposerProcessor::changeSavedState(const std::function<bool()>& change)
@@ -415,13 +415,10 @@ void GuitarComposerProcessor::startNewSession()
 SavedProject GuitarComposerProcessor::projectToSave() const
 {
     const juce::ScopedLock lock(stateLock_);
-    return {.instrument = instrument_,
-            .playbackSettings = playbackSettings_,
-            .session = project_.sessionToSave(),
-            .recording = recordingWithCurrentTake(),
+    return {.session = project_.sessionToSave(),
             .currentSectionId = project_.currentSectionId(),
-            .scaleChordType = scaleChordType_,
-            .scaleRankingSections = scaleRankingSource_.sections};
+            .recording = recordingWithCurrentTake(),
+            .settings = projectSettings_};
 }
 
 void GuitarComposerProcessor::replaceProject(SavedProject savedProject)
@@ -429,14 +426,11 @@ void GuitarComposerProcessor::replaceProject(SavedProject savedProject)
     {
         const juce::ScopedLock lock(stateLock_);
         playback_.stopRecording();
-        instrument_ = std::move(savedProject.instrument);
         project_.reset(std::move(savedProject.session), savedProject.currentSectionId);
         recording_ = std::move(savedProject.recording);
-        scaleChordType_ = savedProject.scaleChordType;
-        scaleRankingSource_ = {.sections = std::move(savedProject.scaleRankingSections),
-                               .recordedChords = std::nullopt};
-        playbackSettings_ = savedProject.playbackSettings;
-        playback_.setSettings(playbackSettings_);
+        projectSettings_ = std::move(savedProject.settings);
+        scaleRankingRecordedChords_.reset();
+        playback_.setSettings(projectSettings_.playbackSettings);
     }
     publishCurrentSection();
     notifyListeners();

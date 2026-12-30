@@ -88,8 +88,8 @@ std::unique_ptr<juce::XmlElement> projectXml(const SavedProject& project)
 {
     juce::ValueTree tree(ids::kState,
                          {{.name = ids::kFormatVersion, .value = kCurrentFormatVersion},
-                          {.name = ids::kPreviewSound, .value = project.playbackSettings.previewSound}},
-                         {instrumentTree(project.instrument), sessionTree(project.session)});
+                          {.name = ids::kPreviewSound, .value = project.settings.playbackSettings.previewSound}},
+                         {instrumentTree(project.settings.instrument), sessionTree(project.session)});
     if (!project.recording.notes.empty())
     {
         tree.getChildWithName(ids::session::kSession).appendChild(recordingTree(project.recording), nullptr);
@@ -98,20 +98,21 @@ std::unique_ptr<juce::XmlElement> projectXml(const SavedProject& project)
     {
         tree.setProperty(ids::kCurrentSection, sectionIdText(project.currentSectionId), nullptr);
     }
-    if (project.scaleChordType != kDefaultScaleChordType)
+    if (project.settings.scaleChordType != kDefaultScaleChordType)
     {
-        writeChoice(tree, ids::kScaleChordType, kScaleChordTypeIds, project.scaleChordType);
+        writeChoice(tree, ids::kScaleChordType, kScaleChordTypeIds, project.settings.scaleChordType);
     }
-    if (!project.scaleRankingSections.empty())
+    if (!project.settings.scaleRankingSections.empty())
     {
         tree.setProperty(ids::kScaleRankingSections,
-                         spaceJoined(project.scaleRankingSections | std::views::transform(sectionIdText)), nullptr);
+                         spaceJoined(project.settings.scaleRankingSections | std::views::transform(sectionIdText)),
+                         nullptr);
     }
-    if (project.playbackSettings.loopSection)
+    if (project.settings.playbackSettings.loopSection)
     {
         tree.setProperty(ids::kLoopSection, true, nullptr);
     }
-    writeTransport(tree, project.playbackSettings);
+    writeTransport(tree, project.settings.playbackSettings);
     return tree.createXml();
 }
 
@@ -131,27 +132,27 @@ std::optional<SavedProject> restoreProject(const juce::XmlElement& xml, const gu
 
     const auto saved = juce::ValueTree::fromXml(xml);
     SavedProject project;
-    project.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
+    project.settings.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
     const auto savedSession = saved.getChildWithName(ids::session::kSession);
     project.session = restoreSession(savedSession, catalogue);
     project.recording = restoreRecording(savedSession.getChildWithName(ids::session::kRecording));
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
-        project.playbackSettings.previewSound = previewSound;
+        project.settings.playbackSettings.previewSound = previewSound;
     }
     if (const auto current = sectionIdFrom(saved.getProperty(ids::kCurrentSection)))
     {
         project.currentSectionId = *current;
     }
-    project.scaleChordType =
+    project.settings.scaleChordType =
         findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
-    project.scaleRankingSections =
+    project.settings.scaleRankingSections =
         restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), project.session);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
-        project.playbackSettings.loopSection = loopSection;
+        project.settings.playbackSettings.loopSection = loopSection;
     }
-    restoreTransport(saved, project.playbackSettings);
+    restoreTransport(saved, project.settings.playbackSettings);
     return project;
 }
 
