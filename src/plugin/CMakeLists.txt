@@ -78,7 +78,7 @@ target_sources(GuitarComposer PRIVATE
     audio/SectionTimeline.cpp
     audio/SectionTransport.cpp
     audio/SoundingNotes.cpp
-    state/PluginState.cpp
+    state/SavedProject.cpp
     state/SessionState.cpp
     state/InstrumentState.cpp
     settings/UserSettings.cpp

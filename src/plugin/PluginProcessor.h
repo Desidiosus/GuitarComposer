@@ -9,8 +9,8 @@
 #include "plugin/chords/ScaleRanking.h"
 #include "plugin/settings/SharedUserSettings.h"
 #include "plugin/state/InstrumentState.h"
-#include "plugin/state/PluginState.h"
 #include "plugin/state/Project.h"
+#include "plugin/state/SavedProject.h"
 
 #include <atomic>
 #include <clap-juce-extensions/clap-juce-extensions.h>
@@ -118,8 +118,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
   private:
     friend class PendingSectionEdit;
 
-    [[nodiscard]] PluginState currentState() const;
-    void applyState(PluginState state);
+    [[nodiscard]] SavedProject projectToSave() const;
+    void replaceProject(SavedProject savedProject);
     void setInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
     /// Runs \p change under the state lock. When it returns true, the host hears the project changed.
     void changeSavedState(const std::function<bool()>& change);

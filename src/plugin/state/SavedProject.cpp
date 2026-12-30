@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/state/PluginState.h"
+#include "plugin/state/SavedProject.h"
 
 #include "engine/math/FloatCompare.h"
 #include "plugin/audio/TransportText.h"
@@ -77,46 +77,46 @@ std::vector<session::SectionId> restoreScaleRankingSections(const juce::var& sav
 
 } // namespace
 
-PluginState newProjectState()
+SavedProject newProject()
 {
-    PluginState state;
-    state.session = session::newSession();
-    return state;
+    SavedProject project;
+    project.session = session::newSession();
+    return project;
 }
 
-std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state)
+std::unique_ptr<juce::XmlElement> projectXml(const SavedProject& project)
 {
     juce::ValueTree tree(ids::kState,
-                         {{.name = ids::kFormatVersion, .value = kCurrentStateVersion},
-                          {.name = ids::kPreviewSound, .value = state.playbackSettings.previewSound}},
-                         {instrumentTree(state.instrument), sessionTree(state.session)});
-    if (!state.recording.notes.empty())
+                         {{.name = ids::kFormatVersion, .value = kCurrentFormatVersion},
+                          {.name = ids::kPreviewSound, .value = project.playbackSettings.previewSound}},
+                         {instrumentTree(project.instrument), sessionTree(project.session)});
+    if (!project.recording.notes.empty())
     {
-        tree.getChildWithName(ids::session::kSession).appendChild(recordingTree(state.recording), nullptr);
+        tree.getChildWithName(ids::session::kSession).appendChild(recordingTree(project.recording), nullptr);
     }
-    if (state.currentSectionId != session::SectionId{})
+    if (project.currentSectionId != session::SectionId{})
     {
-        tree.setProperty(ids::kCurrentSection, sectionIdText(state.currentSectionId), nullptr);
+        tree.setProperty(ids::kCurrentSection, sectionIdText(project.currentSectionId), nullptr);
     }
-    if (state.scaleChordType != kDefaultScaleChordType)
+    if (project.scaleChordType != kDefaultScaleChordType)
     {
-        writeChoice(tree, ids::kScaleChordType, kScaleChordTypeIds, state.scaleChordType);
+        writeChoice(tree, ids::kScaleChordType, kScaleChordTypeIds, project.scaleChordType);
     }
-    if (!state.scaleRankingSections.empty())
+    if (!project.scaleRankingSections.empty())
     {
         tree.setProperty(ids::kScaleRankingSections,
-                         spaceJoined(state.scaleRankingSections | std::views::transform(sectionIdText)), nullptr);
+                         spaceJoined(project.scaleRankingSections | std::views::transform(sectionIdText)), nullptr);
     }
-    if (state.playbackSettings.loopSection)
+    if (project.playbackSettings.loopSection)
     {
         tree.setProperty(ids::kLoopSection, true, nullptr);
     }
-    writeTransport(tree, state.playbackSettings);
+    writeTransport(tree, project.playbackSettings);
     return tree.createXml();
 }
 
-std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
-                                        const theory::Catalogue& catalogue)
+std::optional<SavedProject> restoreProject(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
+                                           const theory::Catalogue& catalogue)
 {
     if (!xml.hasTagName(ids::kState.toString()))
     {
@@ -124,35 +124,35 @@ std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guita
     }
 
     if (const std::int32_t version = xml.getIntAttribute(ids::kFormatVersion.toString(), 0);
-        version < 1 || version > kCurrentStateVersion)
+        version < 1 || version > kCurrentFormatVersion)
     {
         return std::nullopt;
     }
 
     const auto saved = juce::ValueTree::fromXml(xml);
-    PluginState state;
-    state.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
+    SavedProject project;
+    project.instrument = restoreInstrument(saved.getChildWithName(ids::kInstrument), tunings);
     const auto savedSession = saved.getChildWithName(ids::session::kSession);
-    state.session = restoreSession(savedSession, catalogue);
-    state.recording = restoreRecording(savedSession.getChildWithName(ids::session::kRecording));
+    project.session = restoreSession(savedSession, catalogue);
+    project.recording = restoreRecording(savedSession.getChildWithName(ids::session::kRecording));
     if (const auto& previewSound = saved.getProperty(ids::kPreviewSound); isBoolean(previewSound))
     {
-        state.playbackSettings.previewSound = previewSound;
+        project.playbackSettings.previewSound = previewSound;
     }
     if (const auto current = sectionIdFrom(saved.getProperty(ids::kCurrentSection)))
     {
-        state.currentSectionId = *current;
+        project.currentSectionId = *current;
     }
-    state.scaleChordType =
+    project.scaleChordType =
         findChoice(saved.getProperty(ids::kScaleChordType), kScaleChordTypeIds).value_or(kDefaultScaleChordType);
-    state.scaleRankingSections =
-        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), state.session);
+    project.scaleRankingSections =
+        restoreScaleRankingSections(saved.getProperty(ids::kScaleRankingSections), project.session);
     if (const auto& loopSection = saved.getProperty(ids::kLoopSection); isBoolean(loopSection))
     {
-        state.playbackSettings.loopSection = loopSection;
+        project.playbackSettings.loopSection = loopSection;
     }
-    restoreTransport(saved, state.playbackSettings);
-    return state;
+    restoreTransport(saved, project.playbackSettings);
+    return project;
 }
 
 } // namespace guitarcomposer::plugin

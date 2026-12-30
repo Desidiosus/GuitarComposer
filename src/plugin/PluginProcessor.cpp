@@ -6,7 +6,7 @@
 #include "plugin/audio/SectionTimeline.h"
 #include "plugin/audio/TransportText.h"
 #include "plugin/state/InstrumentState.h"
-#include "plugin/state/PluginState.h"
+#include "plugin/state/SavedProject.h"
 #include "plugin/ui/MainEditor.h"
 
 #if GUITARCOMPOSER_LAB
@@ -36,7 +36,7 @@ GuitarComposerProcessor::GuitarComposerProcessor()
     labSettings_ = makeDefaultLabSettings();
 #endif
     userSettings_->addListener(*this);
-    applyState(newProjectState());
+    replaceProject(newProject());
     housekeepingTimer_.startTimer(kHousekeepingIntervalMs);
 }
 
@@ -385,7 +385,7 @@ void GuitarComposerProcessor::markProjectChanged()
 
 void GuitarComposerProcessor::getStateInformation(juce::MemoryBlock& destination)
 {
-    if (const auto xml = stateXml(currentState()); xml != nullptr)
+    if (const auto xml = projectXml(projectToSave()); xml != nullptr)
     {
         copyXmlToBinary(*xml, destination);
     }
@@ -399,44 +399,43 @@ void GuitarComposerProcessor::setStateInformation(const void* data, const std::i
         return;
     }
 
-    if (auto restored = restoreState(*xml, embeddedTunings(), embeddedCatalogue()))
+    if (auto restored = restoreProject(*xml, embeddedTunings(), embeddedCatalogue()))
     {
-        applyState(std::move(*restored));
+        replaceProject(std::move(*restored));
     }
 }
 
 void GuitarComposerProcessor::startNewSession()
 {
     playback_.stopSection();
-    applyState(newProjectState());
+    replaceProject(newProject());
     markProjectChanged();
 }
 
-PluginState GuitarComposerProcessor::currentState() const
+SavedProject GuitarComposerProcessor::projectToSave() const
 {
     const juce::ScopedLock lock(stateLock_);
-    PluginState state;
-    state.instrument = instrument_;
-    state.session = project_.sessionToSave();
-    state.recording = recordingWithCurrentTake();
-    state.currentSectionId = project_.currentSectionId();
-    state.scaleChordType = scaleChordType_;
-    state.scaleRankingSections = scaleRankingSource_.sections;
-    state.playbackSettings = playbackSettings_;
-    return state;
+    return {.instrument = instrument_,
+            .playbackSettings = playbackSettings_,
+            .session = project_.sessionToSave(),
+            .recording = recordingWithCurrentTake(),
+            .currentSectionId = project_.currentSectionId(),
+            .scaleChordType = scaleChordType_,
+            .scaleRankingSections = scaleRankingSource_.sections};
 }
 
-void GuitarComposerProcessor::applyState(PluginState state)
+void GuitarComposerProcessor::replaceProject(SavedProject savedProject)
 {
     {
         const juce::ScopedLock lock(stateLock_);
         playback_.stopRecording();
-        instrument_ = std::move(state.instrument);
-        project_.reset(std::move(state.session), state.currentSectionId);
-        recording_ = std::move(state.recording);
-        scaleChordType_ = state.scaleChordType;
-        scaleRankingSource_ = {.sections = std::move(state.scaleRankingSections), .recordedChords = std::nullopt};
-        playbackSettings_ = state.playbackSettings;
+        instrument_ = std::move(savedProject.instrument);
+        project_.reset(std::move(savedProject.session), savedProject.currentSectionId);
+        recording_ = std::move(savedProject.recording);
+        scaleChordType_ = savedProject.scaleChordType;
+        scaleRankingSource_ = {.sections = std::move(savedProject.scaleRankingSections),
+                               .recordedChords = std::nullopt};
+        playbackSettings_ = savedProject.playbackSettings;
         playback_.setSettings(playbackSettings_);
     }
     publishCurrentSection();

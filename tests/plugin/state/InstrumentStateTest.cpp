@@ -2,7 +2,7 @@
 #include "plugin/state/InstrumentState.h"
 
 #include "StateTestData.h"
-#include "plugin/state/PluginState.h"
+#include "plugin/state/SavedProject.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -16,10 +16,10 @@ using namespace guitarcomposer::plugin;
 namespace
 {
 
-PluginState restoredWith(std::initializer_list<std::pair<juce::Identifier, juce::String>> values,
-                         const std::int32_t version = kCurrentStateVersion)
+SavedProject restoredWith(std::initializer_list<std::pair<juce::Identifier, juce::String>> values,
+                          const std::int32_t version = kCurrentFormatVersion)
 {
-    auto saved = testdata::savedState(version);
+    auto saved = testdata::emptyProjectXml(version);
     if (values.size() > 0)
     {
         auto* instrument = saved.createNewChildElement("Instrument");
@@ -80,7 +80,7 @@ TEST_CASE("a lower highest fret clamps the capo without saving it", "[state][ins
     CHECK(songProfile(instrument).capo == 7);
 }
 
-TEST_CASE("restoring state replaces instrument values out of range", "[state][instrument]")
+TEST_CASE("restoring a project replaces instrument values out of range", "[state][instrument]")
 {
     const SongInstrument defaults;
     const std::initializer_list<std::pair<juce::Identifier, juce::String>> invalid{
@@ -98,7 +98,7 @@ TEST_CASE("restoring state replaces instrument values out of range", "[state][in
           defaults);
 }
 
-TEST_CASE("restoring state keeps valid instrument values", "[state][instrument]")
+TEST_CASE("restoring a project keeps valid instrument values", "[state][instrument]")
 {
     const auto instrument = restoredInstrument({{ids::kTuningId, "open-g"}, {ids::kCapo, juce::String(kHighestCapo)}});
     CHECK(instrument.tuning().id == "open-g");

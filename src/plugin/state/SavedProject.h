@@ -32,10 +32,10 @@ inline const juce::Identifier kInternalTempo{"internalTempo"};
 inline const juce::Identifier kInternalTimeSignature{"internalTimeSignature"};
 } // namespace ids
 
-// Bump this whenever the stored layout changes, and migrate older documents in restoreState().
-inline constexpr std::int32_t kCurrentStateVersion = 4;
+// Bump this whenever the stored layout changes, and migrate older documents in restoreProject().
+inline constexpr std::int32_t kCurrentFormatVersion = 4;
 
-struct PluginState
+struct SavedProject
 {
     SongInstrument instrument;
     PlaybackSettings playbackSettings;
@@ -46,9 +46,9 @@ struct PluginState
     std::vector<session::SectionId> scaleRankingSections;
 };
 
-PluginState newProjectState();
-std::unique_ptr<juce::XmlElement> stateXml(const PluginState& state);
-std::optional<PluginState> restoreState(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
-                                        const theory::Catalogue& catalogue);
+SavedProject newProject();
+std::unique_ptr<juce::XmlElement> projectXml(const SavedProject& project);
+std::optional<SavedProject> restoreProject(const juce::XmlElement& xml, const guitar::TuningCatalogue& tunings,
+                                           const theory::Catalogue& catalogue);
 
 } // namespace guitarcomposer::plugin

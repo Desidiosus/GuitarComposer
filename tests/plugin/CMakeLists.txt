@@ -18,7 +18,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         guitar/FretboardNotesTest.cpp
         midi/MidiClipTest.cpp
         midi/MidiFileImportTest.cpp
-        state/PluginStateTest.cpp
+        state/SavedProjectTest.cpp
         state/SessionStateTest.cpp
         state/StateValuesTest.cpp
         audio/PreviewSynthTest.cpp
@@ -75,7 +75,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiFileImport.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/SectionClip.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/midi/MidiImport.cpp
-        ${PROJECT_SOURCE_DIR}/src/plugin/state/PluginState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/state/SavedProject.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/SessionState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/state/InstrumentState.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/audio/PreviewSynth.cpp

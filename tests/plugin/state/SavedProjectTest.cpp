@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "plugin/state/PluginState.h"
+#include "plugin/state/SavedProject.h"
 
 #include "SessionTestData.h"
 #include "StateTestData.h"
@@ -28,11 +28,11 @@ constexpr double kTypedBpm = 92.5;
 constexpr double kBeatPastLongestSection = 10000.0;
 constexpr guitarcomposer::theory::TimeSignature kSevenEight{.startBeats = 0.0, .numerator = 7, .denominator = 8};
 
-void checkDefaultTransport(const PluginState& state)
+void checkDefaultTransport(const SavedProject& project)
 {
-    CHECK(state.playbackSettings.followHost);
-    CHECK_THAT(state.playbackSettings.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
-    CHECK(state.playbackSettings.internalSignature == guitarcomposer::theory::TimeSignature{});
+    CHECK(project.playbackSettings.followHost);
+    CHECK_THAT(project.playbackSettings.internalBpm, WithinAbs(kDefaultInternalBpm, kTolerance));
+    CHECK(project.playbackSettings.internalSignature == guitarcomposer::theory::TimeSignature{});
 }
 
 juce::XmlElement& savedRecordingIn(const juce::XmlElement& saved)
@@ -44,38 +44,38 @@ juce::XmlElement& savedRecordingIn(const juce::XmlElement& saved)
 
 TEST_CASE("a new project starts with one section that has an id", "[state]")
 {
-    const auto state = newProjectState();
+    const auto project = newProject();
 
-    REQUIRE(state.session.sections.size() == 1);
-    CHECK(state.session.sections.front().id != guitarcomposer::session::SectionId{});
+    REQUIRE(project.session.sections.size() == 1);
+    CHECK(project.session.sections.front().id != guitarcomposer::session::SectionId{});
 }
 
-TEST_CASE("the default state is versioned and never empty", "[state]")
+TEST_CASE("the default project is versioned and never empty", "[state]")
 {
-    const auto xml = stateXml({});
+    const auto xml = projectXml({});
     REQUIRE(xml != nullptr);
     CHECK(xml->hasTagName(ids::kState));
-    CHECK(xml->getIntAttribute(ids::kFormatVersion) == kCurrentStateVersion);
+    CHECK(xml->getIntAttribute(ids::kFormatVersion) == kCurrentFormatVersion);
     CHECK(xml->toString().isNotEmpty());
 }
 
-TEST_CASE("restoring state rejects foreign or newer documents", "[state]")
+TEST_CASE("restoring a project rejects foreign or newer documents", "[state]")
 {
     CHECK_FALSE(
-        restoreState(juce::XmlElement("SomethingElse"), testdata::shippedTunings(), testdata::shippedCatalogue())
+        restoreProject(juce::XmlElement("SomethingElse"), testdata::shippedTunings(), testdata::shippedCatalogue())
             .has_value());
 
-    CHECK_FALSE(restoreState(testdata::savedState(kCurrentStateVersion + 1), testdata::shippedTunings(),
-                             testdata::shippedCatalogue())
+    CHECK_FALSE(restoreProject(testdata::emptyProjectXml(kCurrentFormatVersion + 1), testdata::shippedTunings(),
+                               testdata::shippedCatalogue())
                     .has_value());
 
     const juce::XmlElement unversioned("GuitarComposerState");
-    CHECK_FALSE(restoreState(unversioned, testdata::shippedTunings(), testdata::shippedCatalogue()).has_value());
+    CHECK_FALSE(restoreProject(unversioned, testdata::shippedTunings(), testdata::shippedCatalogue()).has_value());
 }
 
-TEST_CASE("restoring state keeps values and fills in missing sections", "[state]")
+TEST_CASE("restoring a project keeps values and uses defaults for missing ones", "[state]")
 {
-    auto saved = testdata::savedState(kCurrentStateVersion);
+    auto saved = testdata::emptyProjectXml(kCurrentFormatVersion);
     saved.setAttribute("previewSound", 0);
 
     const auto restored = testdata::restoredFrom(saved);
@@ -84,9 +84,9 @@ TEST_CASE("restoring state keeps values and fills in missing sections", "[state]
     CHECK(restored.session == guitarcomposer::session::Session{});
 }
 
-TEST_CASE("restoring an older state keeps its song values", "[state]")
+TEST_CASE("restoring an older project keeps its song values", "[state]")
 {
-    auto saved = testdata::savedState(kVersionBeforeUserSettings);
+    auto saved = testdata::emptyProjectXml(kVersionBeforeUserSettings);
     saved.setAttribute("previewSound", "0");
     saved.createNewChildElement("Preferences")->setAttribute("symbolStyle", "jazz");
     saved.createNewChildElement("KnownShapes");
@@ -99,20 +99,20 @@ TEST_CASE("restoring an older state keeps its song values", "[state]")
     CHECK(restored.instrument.capo() == 3);
 }
 
-TEST_CASE("the session round-trips through the saved state", "[state]")
+TEST_CASE("the session round-trips through the saved project", "[state]")
 {
-    PluginState state;
-    state.session.sections.front().name = "Verse";
-    CHECK(testdata::restoredFrom(*stateXml(state)).session == state.session);
+    SavedProject project;
+    project.session.sections.front().name = "Verse";
+    CHECK(testdata::restoredFrom(*projectXml(project)).session == project.session);
 }
 
 TEST_CASE("the current section loads back as current", "[state]")
 {
-    PluginState state;
-    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.currentSectionId = state.session.sections[1].id;
+    SavedProject project;
+    project.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    project.currentSectionId = project.session.sections[1].id;
 
-    const auto restored = testdata::restoredFrom(*stateXml(state));
+    const auto restored = testdata::restoredFrom(*projectXml(project));
 
     CHECK(restored.currentSectionId == restored.session.sections[1].id);
 }
@@ -121,76 +121,77 @@ TEST_CASE("every scale chord type loads back", "[state]")
 {
     for (const auto chordType : kScaleChordTypes)
     {
-        PluginState state;
-        state.scaleChordType = chordType;
+        SavedProject project;
+        project.scaleChordType = chordType;
 
-        CHECK(testdata::restoredFrom(*stateXml(state)).scaleChordType == chordType);
+        CHECK(testdata::restoredFrom(*projectXml(project)).scaleChordType == chordType);
     }
 }
 
 TEST_CASE("triads is not saved as a scale chord type", "[state]")
 {
-    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("scaleChordType"));
+    CHECK_FALSE(projectXml(SavedProject{})->hasAttribute("scaleChordType"));
 }
 
 TEST_CASE("the scale ranking sections load back", "[state]")
 {
-    PluginState state;
-    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRankingSections = {state.session.sections[2].id, state.session.sections[0].id};
+    SavedProject project;
+    project.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    project.scaleRankingSections = {project.session.sections[2].id, project.session.sections[0].id};
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == state.scaleRankingSections);
+    CHECK(testdata::restoredFrom(*projectXml(project)).scaleRankingSections == project.scaleRankingSections);
 }
 
 TEST_CASE("a deleted section is left out of the loaded scale ranking", "[state]")
 {
-    PluginState state;
-    state.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
-    state.scaleRankingSections = {state.session.sections[0].id, state.session.sections[1].id};
-    const auto kept = state.session.sections[0].id;
-    state.session.sections.erase(state.session.sections.begin() + 1);
+    SavedProject project;
+    project.session = testdata::withSectionIds({.sections = {{.name = "A"}, {.name = "B"}, {.name = "C"}}});
+    project.scaleRankingSections = {project.session.sections[0].id, project.session.sections[1].id};
+    const auto kept = project.session.sections[0].id;
+    project.session.sections.erase(project.session.sections.begin() + 1);
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).scaleRankingSections == std::vector{kept});
+    CHECK(testdata::restoredFrom(*projectXml(project)).scaleRankingSections == std::vector{kept});
 }
 
-TEST_CASE("a state without a scale ranking ranks by every section", "[state]")
+TEST_CASE("a project without a scale ranking ranks by every section", "[state]")
 {
-    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleRankingSections.empty());
+    CHECK(testdata::restoredFrom(testdata::emptyProjectXml(kCurrentFormatVersion)).scaleRankingSections.empty());
 }
 
-TEST_CASE("the section loop round-trips through the saved state", "[state]")
+TEST_CASE("the section loop round-trips through the saved project", "[state]")
 {
-    PluginState state;
-    state.playbackSettings.loopSection = true;
+    SavedProject project;
+    project.playbackSettings.loopSection = true;
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).playbackSettings.loopSection);
+    CHECK(testdata::restoredFrom(*projectXml(project)).playbackSettings.loopSection);
 }
 
 TEST_CASE("a section that plays once saves no loop attribute", "[state]")
 {
-    CHECK_FALSE(stateXml(PluginState{})->hasAttribute("loopSection"));
+    CHECK_FALSE(projectXml(SavedProject{})->hasAttribute("loopSection"));
 }
 
 TEST_CASE("an unknown or missing scale chord type loads as triads", "[state]")
 {
-    auto unknown = testdata::savedState(kCurrentStateVersion);
+    auto unknown = testdata::emptyProjectXml(kCurrentFormatVersion);
     unknown.setAttribute("scaleChordType", "purple");
 
     CHECK(testdata::restoredFrom(unknown).scaleChordType == ScaleChordType::Triads);
-    CHECK(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)).scaleChordType == ScaleChordType::Triads);
+    CHECK(testdata::restoredFrom(testdata::emptyProjectXml(kCurrentFormatVersion)).scaleChordType ==
+          ScaleChordType::Triads);
 }
 
 TEST_CASE("saving keeps the stored XML layout", "[state]")
 {
-    PluginState state;
-    state.instrument =
+    SavedProject project;
+    project.instrument =
         SongInstrument{}.withTuning(guitarcomposer::guitar::parseTuning("C2 G2 D3 G3 B3 E4").value()).withCapo(3);
-    state.playbackSettings.previewSound = false;
-    state.session.sections.front().id = guitarcomposer::session::SectionId{kSavedSectionId};
-    state.currentSectionId = state.session.sections.front().id;
-    state.scaleChordType = ScaleChordType::SecondInversion;
-    state.scaleRankingSections = {state.currentSectionId};
-    CHECK(stateXml(state)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
+    project.playbackSettings.previewSound = false;
+    project.session.sections.front().id = guitarcomposer::session::SectionId{kSavedSectionId};
+    project.currentSectionId = project.session.sections.front().id;
+    project.scaleChordType = ScaleChordType::SecondInversion;
+    project.scaleRankingSections = {project.currentSectionId};
+    CHECK(projectXml(project)->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()) ==
           R"(<GuitarComposerState formatVersion="4" previewSound="0" currentSection="00000000000004d2")"
           R"( scaleChordType="second-inversion" scaleRankingSections="00000000000004d2">)"
           R"(<Instrument tuningId="custom" customTuning="C2 G2 D3 G3 B3 E4" capo="3"/>)"
@@ -199,12 +200,12 @@ TEST_CASE("saving keeps the stored XML layout", "[state]")
 
 TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[state]")
 {
-    PluginState state;
-    state.playbackSettings.followHost = false;
-    state.playbackSettings.internalBpm = kTypedBpm;
-    state.playbackSettings.internalSignature = kSevenEight;
+    SavedProject project;
+    project.playbackSettings.followHost = false;
+    project.playbackSettings.internalBpm = kTypedBpm;
+    project.playbackSettings.internalSignature = kSevenEight;
 
-    const auto restored = testdata::restoredFrom(*stateXml(state));
+    const auto restored = testdata::restoredFrom(*projectXml(project));
 
     CHECK_FALSE(restored.playbackSettings.followHost);
     CHECK_THAT(restored.playbackSettings.internalBpm, WithinAbs(kTypedBpm, kTolerance));
@@ -213,18 +214,18 @@ TEST_CASE("Follow host off and the internal tempo and meter survive a save", "[s
 
 TEST_CASE("a section past bar 64 in the song's time signature opens with every chord", "[state]")
 {
-    PluginState state;
-    state.playbackSettings.followHost = false;
-    state.playbackSettings.internalSignature = kSevenEight;
-    state.session.sections.front().slots.assign(testdata::kBarsInFullSection + 1,
-                                                testdata::slot("Em", testdata::kCommonTimeBarBeats));
+    SavedProject project;
+    project.playbackSettings.followHost = false;
+    project.playbackSettings.internalSignature = kSevenEight;
+    project.session.sections.front().slots.assign(testdata::kBarsInFullSection + 1,
+                                                  testdata::slot("Em", testdata::kCommonTimeBarBeats));
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).session == state.session);
+    CHECK(testdata::restoredFrom(*projectXml(project)).session == project.session);
 }
 
 TEST_CASE("default transport settings save no attributes", "[state]")
 {
-    const auto xml = stateXml(PluginState{});
+    const auto xml = projectXml(SavedProject{});
 
     CHECK_FALSE(xml->hasAttribute("followHost"));
     CHECK_FALSE(xml->hasAttribute("internalTempo"));
@@ -233,17 +234,17 @@ TEST_CASE("default transport settings save no attributes", "[state]")
 
 TEST_CASE("an older project follows the host at 120 BPM in 4/4", "[state]")
 {
-    checkDefaultTransport(testdata::restoredFrom(testdata::savedState(kCurrentStateVersion)));
+    checkDefaultTransport(testdata::restoredFrom(testdata::emptyProjectXml(kCurrentFormatVersion)));
 }
 
 TEST_CASE("an invalid internal tempo or time signature loads as the default", "[state]")
 {
-    auto outOfRange = testdata::savedState(kCurrentStateVersion);
+    auto outOfRange = testdata::emptyProjectXml(kCurrentFormatVersion);
     outOfRange.setAttribute("internalTempo", "500");
     outOfRange.setAttribute("internalTimeSignature", "7/9");
     checkDefaultTransport(testdata::restoredFrom(outOfRange));
 
-    auto junk = testdata::savedState(kCurrentStateVersion);
+    auto junk = testdata::emptyProjectXml(kCurrentFormatVersion);
     junk.setAttribute("internalTempo", "fast");
     junk.setAttribute("followHost", "maybe");
     checkDefaultTransport(testdata::restoredFrom(junk));
@@ -251,8 +252,8 @@ TEST_CASE("an invalid internal tempo or time signature loads as the default", "[
 
 TEST_CASE("a recording round-trips with its notes and time signatures", "[state]")
 {
-    PluginState state;
-    state.recording = {
+    SavedProject project;
+    project.recording = {
         .notes = {{.startBeats = 0.0,
                    .durationBeats = 1.5,
                    .note = 60,
@@ -261,21 +262,21 @@ TEST_CASE("a recording round-trips with its notes and time signatures", "[state]
         .meter = {.changes = {{.startBeats = 0.0, .numerator = 3},
                               {.startBeats = kBeatPastLongestSection, .numerator = 6, .denominator = 8}}}};
 
-    CHECK(testdata::restoredFrom(*stateXml(state)).recording == state.recording);
+    CHECK(testdata::restoredFrom(*projectXml(project)).recording == project.recording);
 }
 
 TEST_CASE("a recording saved without time signatures is in 4/4", "[state]")
 {
-    PluginState state;
-    state.recording = {.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60}},
-                       .meter = {.changes = {{.numerator = 3}}}};
-    const auto saved = stateXml(state);
+    SavedProject project;
+    project.recording = {.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60}},
+                         .meter = {.changes = {{.numerator = 3}}}};
+    const auto saved = projectXml(project);
     auto& recordingXml = savedRecordingIn(*saved);
     recordingXml.removeChildElement(recordingXml.getChildByName(ids::session::kMeter), true);
 
     const auto restored = testdata::restoredFrom(*saved).recording;
 
-    CHECK(restored.notes == state.recording.notes);
+    CHECK(restored.notes == project.recording.notes);
     CHECK(guitarcomposer::theory::signatureAt(restored.meter, 0.0) == guitarcomposer::theory::TimeSignature{});
 }
 
@@ -288,11 +289,11 @@ TEST_CASE("a saved note with a value out of range is dropped", "[state]")
                                                                                     {ids::session::kStart, "-1"},
                                                                                     {ids::session::kLength, "0"},
                                                                                     {ids::session::kLength, "-1"}}));
-    PluginState state;
-    state.recording.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
-                             {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
-    const auto saved = stateXml(state);
+    SavedProject project;
+    project.recording.notes = {{.startBeats = 0.0, .durationBeats = 1.0, .note = 60, .velocity = 90},
+                               {.startBeats = 1.0, .durationBeats = 1.0, .note = 62, .velocity = 90}};
+    const auto saved = projectXml(project);
     savedRecordingIn(*saved).getChildByName(ids::session::kRecordedNote)->setAttribute(attribute, value);
 
-    CHECK(testdata::restoredFrom(*saved).recording.notes == std::vector{state.recording.notes[1]});
+    CHECK(testdata::restoredFrom(*saved).recording.notes == std::vector{project.recording.notes[1]});
 }
