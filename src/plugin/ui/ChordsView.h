@@ -93,6 +93,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     template <typename Change> auto editSection(std::string_view stepName, Change&& change);
     /// Returns whether the section changed.
     bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit);
+    progression::SlotChanges applySectionEditWithoutRefresh(std::string_view stepName,
+                                                            const progression::SectionEdit& edit) const;
     void startPendingEdit(std::string_view stepName);
     void changeSectionInPendingEdit(const std::function<void(session::Section&)>& change);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
@@ -124,8 +126,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void updateFretboard();
     [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
     void dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged, RowDrop drop, bool copying);
-    [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterAdding(progression::SlotRange added,
-                                                                                 DropKind kind) const;
+    [[nodiscard]] std::optional<progression::SlotRange>
+    slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
     std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
     void reportLeftOut(std::size_t leftOut);
     void reportSectionPastMaxLength();

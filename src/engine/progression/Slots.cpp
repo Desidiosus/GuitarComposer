@@ -5,11 +5,9 @@
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <optional>
 #include <ranges>
 #include <span>
@@ -104,30 +102,18 @@ bool canLengthenBy(const session::Section& section, const double beats, const th
 namespace
 {
 
-double lengthOfInBeats(const std::span<const ChordSlot> slots)
-{
-    return std::ranges::fold_left(slots | std::views::transform(&ChordSlot::lengthBeats), 0.0, std::plus{});
-}
-
-ChordSlot eraseSlot(session::Section& section, const std::size_t index)
-{
-    ChordSlot erased = std::move(section.slots[index]);
-    section.slots.erase(section.slots.begin() + static_cast<std::ptrdiff_t>(index));
-    return erased;
-}
-
 bool hasOneSlot(const Repeat& repeat, const SectionSegment sectionSegment)
 {
     return (sectionSegment == SectionSegment::RepeatBody && repeat.bodySlotCount == 1) ||
            (sectionSegment == SectionSegment::FirstEnding && repeat.firstEndingSlotCount == 1);
 }
 
-ChordSlot removeSlot(session::Section& section, const std::size_t index)
+void removeSlot(session::Section& section, const std::size_t index)
 {
     if (removingLeavesRest(section, index))
     {
-        auto& [chord, lengthBeats] = section.slots[index];
-        return {.chord = std::exchange(chord, std::nullopt), .lengthBeats = lengthBeats};
+        section.slots[index].chord.reset();
+        return;
     }
     if (section.repeat)
     {
@@ -141,23 +127,7 @@ ChordSlot removeSlot(session::Section& section, const std::size_t index)
             section.repeat.reset();
         }
     }
-    return eraseSlot(section, index);
-}
-
-bool moveInPlaceIsNoOp(const session::Section& section, const std::size_t from, const std::size_t to,
-                       const SegmentSource segmentSource)
-{
-    if (!section.repeat)
-    {
-        return true;
-    }
-    const auto& repeat = *section.repeat;
-    const auto sectionSegment = segmentOf(repeat, from);
-    if (!hasOneSlot(repeat, sectionSegment))
-    {
-        return false;
-    }
-    return !removingLeavesRest(section, from) || segmentForInsert(repeat, to, segmentSource) == sectionSegment;
+    section.slots.erase(section.slots.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 } // namespace
@@ -169,11 +139,6 @@ bool removingLeavesRest(const session::Section& section, const std::size_t index
         return false;
     }
     return hasOneSlot(*section.repeat, segmentOf(*section.repeat, index));
-}
-
-bool isIndexNextToMovedSlot(const session::Section& section, const std::size_t from, const std::size_t to)
-{
-    return to == from || (to == from + 1 && removingLeavesRest(section, from));
 }
 
 double barLengthInBeatsAt(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)
@@ -262,34 +227,56 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
 
 } // namespace detail
 
-bool staysInSameSegment(const session::Section& section, const std::span<const std::size_t> from, const std::size_t to,
-                        const SegmentSource segmentSource)
+namespace
+{
+
+bool insertsBesideSlot(const std::size_t insertIndex, const std::size_t slot)
+{
+    return insertIndex == slot || insertIndex == slot + 1;
+}
+
+bool staysInSameSegment(const session::Section& section, const std::span<const std::size_t> moved,
+                        const InsertPoint target)
 {
     if (!section.repeat)
     {
         return true;
     }
     const auto& repeat = *section.repeat;
-    const auto insertSegment = segmentForInsert(repeat, to, segmentSource);
-    return std::ranges::all_of(from,
-                               [&](const std::size_t index) { return segmentOf(repeat, index) == insertSegment; });
+    const auto targetSegment = segmentForInsert(repeat, target.index, target.segmentSource);
+    return std::ranges::all_of(moved,
+                               [&](const std::size_t index) { return segmentOf(repeat, index) == targetSegment; });
 }
 
-bool dropLeavesSlotsInPlace(const session::Section& section, const std::span<const std::size_t> from,
-                            const std::size_t to, const SegmentSource segmentSource)
+bool removingEmptiesSegment(const session::Section& section, const std::size_t index)
 {
-    const bool contiguous = from.back() - from.front() + 1 == from.size();
-    return contiguous && from.front() <= to && to <= from.back() &&
-           staysInSameSegment(section, from, to, segmentSource);
+    return section.repeat && hasOneSlot(*section.repeat, segmentOf(*section.repeat, index)) &&
+           !removingLeavesRest(section, index);
 }
+
+} // namespace
+
+namespace detail
+{
 
 std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
 {
     return index - static_cast<std::size_t>(std::ranges::lower_bound(erased, index) - erased.begin());
 }
 
-namespace
+bool moveLeavesSlotsInPlace(const session::Section& section, const std::span<const std::size_t> moved,
+                            const InsertPoint target)
 {
+    if (moved.size() == 1)
+    {
+        const auto slot = moved.front();
+        return insertsBesideSlot(target.index, slot) &&
+               (staysInSameSegment(section, moved, target) || removingEmptiesSegment(section, slot));
+    }
+    const bool contiguous = moved.back() - moved.front() + 1 == moved.size();
+    return contiguous && moved.front() <= target.index && target.index <= moved.back() &&
+           staysInSameSegment(section, moved, target);
+}
 
 InsertPoint insertPointAfterRemoving(const session::Section& section, const session::Section& sectionWithoutMovedSlots,
                                      const std::span<const std::size_t> erased, const InsertPoint target)
@@ -314,15 +301,7 @@ InsertPoint insertPointAfterRemoving(const session::Section& section, const sess
     return point;
 }
 
-} // namespace
-
-InsertPoint insertPointForMove(const session::Section& section, const std::span<const std::size_t> movedSlots,
-                               const InsertPoint target)
-{
-    auto sectionWithoutMovedSlots = section;
-    const auto erased = detail::removeSlots(sectionWithoutMovedSlots, movedSlots);
-    return insertPointAfterRemoving(section, sectionWithoutMovedSlots, erased, target);
-}
+} // namespace detail
 
 std::vector<ChordSlot> slotsAt(const session::Section& section, const std::span<const std::size_t> indices)
 {
@@ -350,67 +329,6 @@ SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t>
 {
     const auto [index, segmentSource] = pastePoint(section, lastSelected);
     return {.first = index, .count = insertSlots(section, index, slots, songMeter, segmentSource)};
-}
-
-std::optional<std::size_t> moveSlots(session::Section& section, const std::span<const std::size_t> from,
-                                     const std::size_t to, const theory::Meter& songMeter,
-                                     const SegmentSource segmentSource)
-{
-    const auto moved = detail::indicesInRange(section, from);
-    if (moved.empty() || dropLeavesSlotsInPlace(section, moved, to, segmentSource))
-    {
-        return std::nullopt;
-    }
-    const auto slots = slotsAt(section, moved);
-    auto result = section;
-    const auto erased = detail::removeSlots(result, moved);
-    const auto point = insertPointAfterRemoving(section, result, erased, {.index = to, .segmentSource = segmentSource});
-    if (!detail::insertSlotsUnchecked(result, point, slots) || result == section ||
-        !detail::canLengthenBy(section, result.lengthBeats() - section.lengthBeats(), songMeter))
-    {
-        return std::nullopt;
-    }
-    section = std::move(result);
-    return point.index;
-}
-
-std::vector<std::size_t> slotsErasedByMove(const session::Section& section, const std::span<const std::size_t> from)
-{
-    auto result = section;
-    return detail::removeSlots(result, from);
-}
-
-bool canInsertSlotsFrom(const session::Section& section, const std::span<const std::size_t> from, const bool copying,
-                        const theory::Meter& songMeter)
-{
-    const double addedBeats = lengthOfInBeats(slotsAt(section, from));
-    const double erasedBeats = copying ? 0.0 : lengthOfInBeats(slotsAt(section, slotsErasedByMove(section, from)));
-    return detail::canLengthenBy(section, addedBeats - erasedBeats, songMeter);
-}
-
-bool moveSlot(session::Section& section, const std::size_t from, const std::size_t to, const theory::Meter& songMeter,
-              const SegmentSource segmentSource)
-{
-    if (from >= section.slots.size())
-    {
-        return false;
-    }
-    const bool leavesRest = removingLeavesRest(section, from);
-    if (leavesRest && !detail::canLengthenBy(section, section.slots[from].lengthBeats, songMeter))
-    {
-        return false;
-    }
-    if (const std::size_t slotCountAfterRemoving = section.slots.size() - (leavesRest ? 0 : 1);
-        to > slotCountAfterRemoving)
-    {
-        return false;
-    }
-    if (isIndexNextToMovedSlot(section, from, to) && moveInPlaceIsNoOp(section, from, to, segmentSource))
-    {
-        return false;
-    }
-    const std::array moved{removeSlot(section, from)};
-    return detail::insertSlotsUnchecked(section, {.index = to, .segmentSource = segmentSource}, moved);
 }
 
 void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,

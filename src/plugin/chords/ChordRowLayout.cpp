@@ -8,7 +8,6 @@
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -328,13 +327,6 @@ progression::SegmentSource segmentSourceAt(const ChordRowLayout& layout, const s
                                                                              : progression::SegmentSource::NextSlot;
 }
 
-bool changesSection(const session::Section& section, const std::size_t from, const RowDrop drop,
-                    const theory::Meter& songMeter)
-{
-    auto moved = section;
-    return progression::moveSlot(moved, from, drop.index, songMeter, drop.segmentSource) && moved != section;
-}
-
 bool eitherIsRest(const session::Section& section, const std::size_t first, const std::size_t second)
 {
     return progression::isRestAt(section, first) || progression::isRestAt(section, second);
@@ -603,24 +595,13 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
     {
         return drop;
     }
-    const auto insertUnderPointer = insertDropAt(layout, x);
-    const std::array dragged{from};
-    const auto point = progression::insertPointForMove(
-        section, dragged, {.index = insertUnderPointer.index, .segmentSource = insertUnderPointer.segmentSource});
-    const RowDrop target{.kind = DropKind::Insert, .index = point.index, .segmentSource = point.segmentSource};
-    const bool rejected = !progression::staysInSameSegment(section, dragged, insertUnderPointer.index,
-                                                           insertUnderPointer.segmentSource) &&
-                          !progression::canInsertSlotsFrom(section, dragged, false, layout.meter);
-    const bool staysInPlace = !rejected && progression::isIndexNextToMovedSlot(section, from, target.index) &&
-                              !changesSection(section, from, target, layout.meter);
-    return staysInPlace ? std::nullopt : std::optional(target);
-}
-
-std::size_t indexAfterDrop(const std::size_t index, const std::span<const std::size_t> erased,
-                           const std::size_t firstDropped, const std::size_t droppedCount)
-{
-    const std::size_t afterErasing = progression::indexAfterErasing(index, erased);
-    return afterErasing >= firstDropped ? afterErasing + droppedCount : afterErasing;
+    const auto insertDrop = insertDropAt(layout, x);
+    const progression::MoveSlots move{.indices = {from},
+                                      .target = {.index = insertDrop.index, .segmentSource = insertDrop.segmentSource}};
+    const auto result = progression::applyEdit(section, move, layout.meter);
+    const bool staysInPlace =
+        result.outcome == progression::EditOutcome::Unchanged && result.changes.insertedSlots.count == 0;
+    return staysInPlace ? std::nullopt : std::optional(insertDrop);
 }
 
 bool isEdge(const RowHitKind hit)

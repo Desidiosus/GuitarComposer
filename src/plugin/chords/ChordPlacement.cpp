@@ -2,7 +2,6 @@
 #include "plugin/chords/ChordPlacement.h"
 
 #include "engine/progression/Repeat.h"
-#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 
 #include <algorithm>
@@ -10,6 +9,7 @@
 #include <cstddef>
 #include <ranges>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -44,54 +44,25 @@ std::optional<progression::SlotRange> dropChords(session::Section& section, cons
     return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
 }
 
-namespace
+progression::SectionEdit slotDropEdit(const std::span<const std::size_t> dragged, const RowDrop drop,
+                                      const bool copying)
 {
-
-std::optional<std::size_t> insertedSlotAfter(session::Section& section, const progression::SectionEdit& edit,
-                                             const theory::Meter& songMeter)
-{
-    auto result = progression::applyEdit(section, edit, songMeter);
-    section = std::move(result.section);
-    const auto [first, count] = result.changes.insertedSlots;
-    return count > 0 ? std::optional(first) : std::nullopt;
-}
-
-} // namespace
-
-std::optional<std::size_t> moveToDrop(session::Section& section, const std::size_t from, const RowDrop drop,
-                                      const theory::Meter& songMeter)
-{
-    if (drop.kind == DropKind::Replace)
+    if (dragged.size() == 1 && drop.kind == DropKind::Replace)
     {
-        return insertedSlotAfter(section, progression::MoveSlotOnto{.index = from, .replacedIndex = drop.index},
-                                 songMeter);
+        const auto index = dragged.front();
+        if (copying)
+        {
+            return progression::CopySlotOnto{.index = index, .replacedIndex = drop.index};
+        }
+        return progression::MoveSlotOnto{.index = index, .replacedIndex = drop.index};
     }
-    return progression::moveSlot(section, from, drop.index, songMeter, drop.segmentSource) ? std::optional(drop.index)
-                                                                                           : std::nullopt;
-}
-
-std::optional<std::size_t> moveOrCopyDragged(session::Section& section, const std::span<const std::size_t> dragged,
-                                             const RowDrop drop, const bool copying, const theory::Meter& songMeter)
-{
-    const bool replacing = dragged.size() == 1 && drop.kind == DropKind::Replace;
-    if (copying && replacing)
-    {
-        return insertedSlotAfter(
-            section, progression::CopySlotOnto{.index = dragged.front(), .replacedIndex = drop.index}, songMeter);
-    }
+    const progression::InsertPoint target{.index = drop.index, .segmentSource = drop.segmentSource};
+    std::vector indices(dragged.begin(), dragged.end());
     if (copying)
     {
-        return insertedSlotAfter(
-            section,
-            progression::CopySlots{.indices = {dragged.begin(), dragged.end()},
-                                   .target = {.index = drop.index, .segmentSource = drop.segmentSource}},
-            songMeter);
+        return progression::CopySlots{.indices = std::move(indices), .target = target};
     }
-    if (dragged.size() > 1)
-    {
-        return progression::moveSlots(section, dragged, drop.index, songMeter, drop.segmentSource);
-    }
-    return dragged.empty() ? std::nullopt : moveToDrop(section, dragged.front(), drop, songMeter);
+    return progression::MoveSlots{.indices = std::move(indices), .target = target};
 }
 
 void resizeFromDragStart(session::Section& section, const session::Section& dragStart,
@@ -104,17 +75,6 @@ void resizeFromDragStart(session::Section& section, const session::Section& drag
         slot.lengthBeats = slotAtDragStart.lengthBeats;
     }
     resize(section);
-}
-
-bool isDropRejected(const session::Section& section, const std::span<const std::size_t> dragged, const RowDrop drop,
-                    const bool copying, const theory::Meter& songMeter)
-{
-    if (!copying && dragged.size() > 1 &&
-        progression::dropLeavesSlotsInPlace(section, dragged, drop.index, drop.segmentSource))
-    {
-        return false;
-    }
-    return drop.kind == DropKind::Insert && !progression::canInsertSlotsFrom(section, dragged, copying, songMeter);
 }
 
 namespace

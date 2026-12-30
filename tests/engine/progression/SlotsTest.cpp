@@ -29,47 +29,7 @@ constexpr double kHalfBar = 2.0;
 constexpr std::array<std::size_t, 1> kFirstChord{0};
 const theory::Meter kEightFour{.changes = {{.numerator = 8}}};
 
-Section fullWithChordInOnlyEndingSlot()
-{
-    Section section{.slots = std::vector(kBarsInFullSection, noChord(kCommonTimeBarBeats))};
-    section.slots[1] = slot("Em", kCommonTimeBarBeats);
-    section.repeat = Repeat{.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1};
-    return section;
-}
-
 } // namespace
-
-TEST_CASE("moving a chord later shifts the chords it passes back", "[slots]")
-{
-    Section section{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("G", 2.0), slot("D", kCommonTimeBarBeats)}};
-
-    moveSlot(section, 0, 2, kCommonTime);
-
-    CHECK(section.slots ==
-          std::vector{slot("C", 2.0), slot("G", 2.0), slot("Em", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("moving a chord earlier shifts the chords it passes forward", "[slots]")
-{
-    Section section{
-        .slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("G", 2.0), slot("D", kCommonTimeBarBeats)}};
-
-    moveSlot(section, 3, 0, kCommonTime);
-
-    CHECK(section.slots ==
-          std::vector{slot("D", kCommonTimeBarBeats), slot("Em", kCommonTimeBarBeats), slot("C", 2.0), slot("G", 2.0)});
-}
-
-TEST_CASE("moving a chord to its own place changes nothing", "[slots]")
-{
-    const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", 2.0)}};
-    Section section = original;
-
-    moveSlot(section, 1, 1, kCommonTime);
-
-    CHECK(section == original);
-}
 
 TEST_CASE("resizing snaps the chord's end to the grid", "[slots]")
 {
@@ -222,144 +182,11 @@ TEST_CASE("slot edits at a missing index change nothing", "[slots]")
     const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)}};
     Section section = original;
 
-    moveSlot(section, 2, 0, kCommonTime);
-    moveSlot(section, 0, 2, kCommonTime);
     resizeSlots(section, std::vector<std::size_t>{2}, 2, kQuarterNote, kQuarterNote, kCommonTime);
     resizeSlots(section, std::vector<std::size_t>{0, 2}, 2, kQuarterNote, kQuarterNote, kCommonTime);
     moveSlotStart(section, 2, kQuarterNote, kQuarterNote);
 
     CHECK(section == original);
-}
-
-TEST_CASE("moving a chord out of the repeat shortens it", "[slots]")
-{
-    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
-
-    moveSlot(section, 1, 3, kCommonTime);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                       slot("D", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1});
-}
-
-TEST_CASE("moving a chord into the repeat grows it", "[slots]")
-{
-    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
-
-    moveSlot(section, 0, 1, kCommonTime);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("Em", kCommonTimeBarBeats),
-                                       slot("G", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
-}
-
-TEST_CASE("moving the only chord of an ending leaves a rest", "[slots]")
-{
-    const Repeat repeat{.firstEndingSlotCount = 1};
-    Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", 2.0), slot("D", kCommonTimeBarBeats),
-                              slot("B7", kCommonTimeBarBeats)},
-                    .repeat = repeat};
-
-    CHECK(moveSlot(section, 1, 4, kCommonTime));
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), noChord(2.0), slot("D", kCommonTimeBarBeats),
-                                       slot("B7", kCommonTimeBarBeats), slot("G", 2.0)});
-    CHECK(section.repeat == repeat);
-}
-
-TEST_CASE("dropping a chord on its own place keeps the repeat", "[slots]")
-{
-    const Section loneBody{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-                           .repeat = Repeat{.firstEndingSlotCount = 1}};
-    const Section twoChordBody{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-                               .repeat = Repeat{.bodySlotCount = 2}};
-    Section first = loneBody;
-    Section second = twoChordBody;
-
-    moveSlot(first, 0, 0, kCommonTime);
-    moveSlot(second, 1, 1, kCommonTime, SegmentSource::PreviousSlot);
-
-    CHECK(first == loneBody);
-    CHECK(second == twoChordBody);
-}
-
-TEST_CASE("dropping the only slot of a body or ending on its own place keeps it", "[slots]")
-{
-    const Section loneBody{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-                           .repeat = Repeat{}};
-    const Section restEnding{
-        .slots = {slot("C", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)},
-        .repeat = Repeat{.firstEndingSlotCount = 1}};
-    Section body = loneBody;
-    Section rest = restEnding;
-
-    moveSlot(body, 0, 0, kCommonTime);
-    moveSlot(rest, 1, 1, kCommonTime, SegmentSource::PreviousSlot);
-
-    CHECK(body == loneBody);
-    CHECK(rest == restEnding);
-}
-
-TEST_CASE("the only chord of a body or ending dropped just before it leaves a rest", "[slots]")
-{
-    Section loneBody = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    Section loneEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-
-    CHECK(moveSlot(loneBody, 1, 1, kCommonTime, SegmentSource::PreviousSlot));
-    CHECK(moveSlot(loneEnding, 2, 2, kCommonTime, SegmentSource::PreviousSlot));
-
-    CHECK(loneBody.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                        noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                        slot("D", kCommonTimeBarBeats)});
-    CHECK(loneBody.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    CHECK(loneEnding.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                          slot("G", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats),
-                                          slot("D", kCommonTimeBarBeats)});
-    CHECK(loneEnding.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
-}
-
-TEST_CASE("an ending's only chord dropped right after itself stays put", "[slots]")
-{
-    const Section loneEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    Section section = loneEnding;
-
-    CHECK_FALSE(moveSlot(section, 2, 3, kCommonTime, SegmentSource::PreviousSlot));
-    CHECK(section == loneEnding);
-}
-
-TEST_CASE("a body's only chord dropped right after itself stays put", "[slots]")
-{
-    const Section loneBody = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    Section section = loneBody;
-
-    CHECK_FALSE(moveSlot(section, 1, 2, kCommonTime, SegmentSource::PreviousSlot));
-    CHECK(section == loneBody);
-}
-
-TEST_CASE("dropping a chord past the end sign moves it out of the body", "[slots]")
-{
-    Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)},
-                    .repeat = Repeat{.bodySlotCount = 2}};
-
-    moveSlot(section, 1, 1, kCommonTime, SegmentSource::NextSlot);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
-    CHECK(section.repeat == Repeat{.bodySlotCount = 1});
-}
-
-TEST_CASE("a move that would leave a rest in a full section changes nothing", "[slots]")
-{
-    auto section = fullWithChordInOnlyEndingSlot();
-    const auto original = section;
-
-    CHECK_FALSE(moveSlot(section, 1, 3, kCommonTime));
-    CHECK(section == original);
-}
-
-TEST_CASE("a move that closes its slot works in a full section", "[slots]")
-{
-    auto section = fullWithChordInOnlyEndingSlot();
-
-    CHECK(moveSlot(section, 2, 3, kCommonTime));
 }
 
 TEST_CASE("a resized chord is at most 256 beats long", "[slots]")
@@ -399,11 +226,9 @@ constexpr std::size_t kPastedCount = 2;
 constexpr std::size_t kBodySlots = 2;
 constexpr std::size_t kLastBodySlot = kBodySlots - 1;
 constexpr std::size_t kFirstEndingSlot = 1;
-constexpr std::size_t kRepeatEnd = 2;
 constexpr std::size_t kFirstSlot = 0;
 constexpr std::size_t kSecondSlot = 1;
 constexpr std::size_t kSectionEnd = 4;
-constexpr std::size_t kFirstDroppedAfterRemovingTwo = kSectionEnd - 2;
 
 std::vector<ChordSlot> twoChords()
 {
@@ -413,11 +238,6 @@ std::vector<ChordSlot> twoChords()
 Section sectionWithOneSlotFirstEnding()
 {
     return withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
-}
-
-Section sectionWithTwoSlotFirstEnding()
-{
-    return withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 2});
 }
 
 } // namespace
@@ -473,119 +293,6 @@ TEST_CASE("pasting into a full section pastes only what fits", "[slots]")
     CHECK(result.count == 1);
     CHECK(section.slots[kSecondSlot] == pasted[0]);
     CHECK(isFull(section, kCommonTime));
-}
-
-TEST_CASE("moving two chords to the end puts them side by side", "[slots]")
-{
-    auto section = fourChords();
-
-    CHECK(moveSlots(section, std::vector<std::size_t>{0, 2}, kSectionEnd, kCommonTime) ==
-          kFirstDroppedAfterRemovingTwo);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats),
-                                       slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("moving chords to the start keeps their order", "[slots]")
-{
-    auto section = fourChords();
-
-    CHECK(moveSlots(section, std::vector<std::size_t>{1, 3}, kFirstSlot, kCommonTime) == kFirstSlot);
-
-    CHECK(section.slots == std::vector{slot("C", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats),
-                                       slot("Em", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats)});
-}
-
-TEST_CASE("moving chords to where they already are changes nothing", "[slots]")
-{
-    const auto original = fourChords();
-    auto section = original;
-
-    CHECK(moveSlots(section, std::vector<std::size_t>{1, 2}, 2, kCommonTime) == std::nullopt);
-
-    CHECK(section == original);
-}
-
-TEST_CASE("moving ending chords to where they already are changes nothing", "[slots]")
-{
-    const auto original = sectionWithTwoSlotFirstEnding();
-    const std::vector<std::size_t> endingChords{1, 2};
-    auto droppedBefore = original;
-    auto droppedBetween = original;
-
-    CHECK(moveSlots(droppedBefore, endingChords, endingChords.front(), kCommonTime) == std::nullopt);
-    CHECK(moveSlots(droppedBetween, endingChords, endingChords.back(), kCommonTime) == std::nullopt);
-
-    CHECK(droppedBefore == original);
-    CHECK(droppedBetween == original);
-}
-
-TEST_CASE("the first ending's chords dropped right after the end sign leave a rest", "[slots]")
-{
-    auto section = sectionWithTwoSlotFirstEnding();
-    const std::vector<std::size_t> endingChords{1, 2};
-
-    CHECK(moveSlots(section, endingChords, endingChords.back() + 1, kCommonTime) == kRepeatEnd);
-
-    CHECK(section.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats),
-                                       slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                       slot("D", kCommonTimeBarBeats)});
-    CHECK(section.repeat == sectionWithOneSlotFirstEnding().repeat);
-}
-
-TEST_CASE("a chord right after the end sign dropped before it joins the first ending", "[slots]")
-{
-    auto section = sectionWithOneSlotFirstEnding();
-
-    CHECK(moveSlots(section, std::vector{kRepeatEnd}, kRepeatEnd, kCommonTime, SegmentSource::PreviousSlot) ==
-          kRepeatEnd);
-
-    CHECK(section.slots == fourChords().slots);
-    CHECK(section.repeat == sectionWithTwoSlotFirstEnding().repeat);
-}
-
-TEST_CASE("moving every chord of an ending leaves one rest in it", "[slots]")
-{
-    const Section section{.slots = {slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                    slot("D", kCommonTimeBarBeats), slot("Em", kCommonTimeBarBeats)},
-                          .repeat = Repeat{.firstEndingSlotCount = 2}};
-
-    CHECK(slotsErasedByMove(section, std::vector<std::size_t>{1, 2, 3}) == std::vector<std::size_t>{2, 3});
-}
-
-TEST_CASE("moving chords that leave rests in a full section changes nothing", "[slots]")
-{
-    const auto original = fullWithChordInOnlyEndingSlot();
-    auto section = original;
-    const std::vector<std::size_t> from{1};
-
-    CHECK_FALSE(canInsertSlotsFrom(section, from, false, kCommonTime));
-    CHECK(moveSlots(section, from, original.slots.size(), kCommonTime) == std::nullopt);
-    CHECK(section == original);
-}
-
-TEST_CASE("chords across a repeat's end dropped inside its sign grow the body", "[slots]")
-{
-    const Repeat repeat{.startSlot = 1, .bodySlotCount = 2};
-    auto section = withRepeat(fourChords(), repeat);
-
-    REQUIRE(
-        moveSlots(section, std::vector<std::size_t>{2, 3}, repeat.bodyEnd(), kCommonTime, SegmentSource::PreviousSlot)
-            .has_value());
-
-    CHECK(section.slots == fourChords().slots);
-    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
-}
-
-TEST_CASE("chords across a repeat's start dropped at their start stay before it", "[slots]")
-{
-    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2});
-
-    CHECK(moveSlots(section, std::vector<std::size_t>{0, 1}, kFirstSlot, kCommonTime, SegmentSource::NextSlot) ==
-          kFirstSlot);
-
-    CHECK(section.slots == fourChords().slots);
-    CHECK(section.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1});
 }
 
 TEST_CASE("a section of 64 one-bar chords is full", "[slots]")
@@ -730,10 +437,6 @@ TEST_CASE("a section past bar 64 after a time signature change keeps its chords"
     CHECK(isFull(section, kTwoFour));
     resizeSlots(section, kFirstChord, 0, kTwoBars, kQuarterNote, kTwoFour);
     CHECK(section == original);
-    section.slots.front() = slot("C", kCommonTimeBarBeats);
-    CHECK(moveSlot(section, 0, 2, kTwoFour));
-    CHECK(section.slots[2] == slot("C", kCommonTimeBarBeats));
-    CHECK(section.slots.size() == kBarsInFullSection);
 }
 
 TEST_CASE("only the slots that fit in the beats left are counted", "[slots]")

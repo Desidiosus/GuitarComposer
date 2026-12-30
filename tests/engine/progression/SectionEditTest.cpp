@@ -25,17 +25,6 @@ constexpr double kHalfBar = 2.0;
 constexpr double kDoubled = 2.0;
 constexpr double kHalved = 0.5;
 
-std::vector<std::optional<std::size_t>> indicesAfterEdit(const Section& section, const SectionEdit& edit)
-{
-    const auto changes = applyEdit(section, edit, kCommonTime).changes;
-    std::vector<std::optional<std::size_t>> indices;
-    for (std::size_t slot = 0; slot < section.slots.size(); ++slot)
-    {
-        indices.push_back(changes.indexAfterEdit(slot));
-    }
-    return indices;
-}
-
 Section sectionWithOneBarLeft()
 {
     return oneBarChords(kBarsInFullSection - 1);
@@ -385,7 +374,7 @@ TEST_CASE("cutting a rest at the end of an ending changes nothing", "[section-ed
 
 TEST_CASE("an inserted bar moves the slots after it", "[section-edit]")
 {
-    CHECK(indicesAfterEdit(fourChords(), InsertBar{.index = 2}) == std::vector<std::optional<std::size_t>>{0, 1, 3, 4});
+    CHECK(indicesAfterEdit(fourChords(), InsertBar{.index = 2}) == IndicesAfterEdit{0, 1, 3, 4});
 }
 
 TEST_CASE("a chord replaced with the same chord still counts as replaced", "[section-edit]")
@@ -394,19 +383,17 @@ TEST_CASE("a chord replaced with the same chord still counts as replaced", "[sec
 
     checkUnchanged(fourChords(), edit);
     CHECK(applyEdit(fourChords(), edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 1, .count = 1});
-    CHECK(indicesAfterEdit(fourChords(), edit) == std::vector<std::optional<std::size_t>>{0, std::nullopt, 2, 3});
+    CHECK(indicesAfterEdit(fourChords(), edit) == IndicesAfterEdit{0, std::nullopt, 2, 3});
 }
 
 TEST_CASE("deleted slots have no index after the edit", "[section-edit]")
 {
-    CHECK(indicesAfterEdit(fourChords(), DeleteSlots{{0, 2}}) ==
-          std::vector<std::optional<std::size_t>>{std::nullopt, 0, std::nullopt, 1});
+    CHECK(indicesAfterEdit(fourChords(), DeleteSlots{{0, 2}}) == IndicesAfterEdit{std::nullopt, 0, std::nullopt, 1});
 }
 
 TEST_CASE("only the slots a cut removes from the end lose their index", "[section-edit]")
 {
-    CHECK(indicesAfterEdit(fourChords(), CutSlots{{0, 2, 3}}) ==
-          std::vector<std::optional<std::size_t>>{0, 1, std::nullopt, std::nullopt});
+    CHECK(indicesAfterEdit(fourChords(), CutSlots{{0, 2, 3}}) == IndicesAfterEdit{0, 1, std::nullopt, std::nullopt});
 }
 
 TEST_CASE("doubling chords doubles each length", "[section-edit]")
@@ -494,13 +481,16 @@ TEST_CASE("a pass count without a repeat is rejected", "[section-edit]")
 
 TEST_CASE("a section past bar 64 still takes edits that add no length", "[section-edit]")
 {
-    const auto section = oneBarChords(kBarsInFullSection);
+    auto section = oneBarChords(kBarsInFullSection);
+    section.slots.front() = slot("G", kCommonTimeBarBeats);
     REQUIRE(isPastMaxLength(section, kTwoFour));
 
     CHECK(applyEdit(section, ReplaceChord{.index = 1, .chord = chordNamed("C")}, kTwoFour).outcome ==
           EditOutcome::Changed);
     CHECK(applyEdit(section, DeleteSlots{{0}}, kTwoFour).outcome == EditOutcome::Changed);
     CHECK(applyEdit(section, MultiplySlotLengths{.indices = {0}, .factor = kHalved}, kTwoFour).outcome ==
+          EditOutcome::Changed);
+    CHECK(applyEdit(section, MoveSlots{.indices = {0}, .target = {.index = 2}}, kTwoFour).outcome ==
           EditOutcome::Changed);
     checkRejected(section, InsertBar{}, kTwoFour);
 }

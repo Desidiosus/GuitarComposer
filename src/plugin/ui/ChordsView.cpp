@@ -197,6 +197,18 @@ bool ChordsView::applySectionEdit(const std::string_view stepName, const progres
                        });
 }
 
+progression::SlotChanges ChordsView::applySectionEditWithoutRefresh(const std::string_view stepName,
+                                                                    const progression::SectionEdit& edit) const
+{
+    return editSectionWithoutRefresh(stepName,
+                                     [&](session::Section& section)
+                                     {
+                                         auto result = progression::applyEdit(section, edit, state_->songMeter);
+                                         section = std::move(result.section);
+                                         return result.changes;
+                                     });
+}
+
 void ChordsView::startPendingEdit(const std::string_view stepName)
 {
     pendingEdit_.emplace(processor_, stepName, session::PendingEditKind::KeptAtEnd);
@@ -272,7 +284,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             const auto pasted = editSectionWithoutRefresh(
                 kPasteChordsStep, [&](session::Section& section)
                 { return progression::pasteSlots(section, lastSelected, slots, state_->songMeter); });
-            refresh(slotsToSelectAfterAdding(pasted, DropKind::Insert));
+            refresh(slotsToSelectAfterAdding({.insertedSlots = pasted}));
             reportLeftOut(slots.size() - pasted.count);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
@@ -466,7 +478,7 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
                                                                         drop.segmentSource);
                                                                 });
                 refresh(chordEditor_.isOpen()
-                            ? slotsToSelectAfterAdding({.first = drop.index, .count = imported}, drop.kind)
+                            ? slotsToSelectAfterAdding({.insertedSlots = {.first = drop.index, .count = imported}})
                             : std::nullopt);
                 reportLeftOut(leftOut + slots.size() - imported);
             }};
@@ -1043,21 +1055,19 @@ void ChordsView::reportLeftOut(const std::size_t leftOut)
 void ChordsView::dropDraggedSlots(const std::string_view stepName, const std::span<const std::size_t> dragged,
                                   const RowDrop drop, const bool copying)
 {
-    const auto first =
-        editSectionWithoutRefresh(stepName, [&](session::Section& section)
-                                  { return moveOrCopyDragged(section, dragged, drop, copying, state_->songMeter); });
-    if (!first)
+    const auto changes = applySectionEditWithoutRefresh(stepName, slotDropEdit(dragged, drop, copying));
+    if (changes.insertedSlots.count == 0)
     {
         refresh();
         return;
     }
-    const progression::SlotRange dropped{.first = *first, .count = dragged.size()};
-    refresh(copying ? slotsToSelectAfterAdding(dropped, drop.kind) : dropped);
+    refresh(copying ? slotsToSelectAfterAdding(changes) : changes.insertedSlots);
 }
 
-std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterAdding(const progression::SlotRange added,
-                                                                           const DropKind kind) const
+std::optional<progression::SlotRange>
+ChordsView::slotsToSelectAfterAdding(const progression::SlotChanges& changes) const
 {
+    const auto& added = changes.insertedSlots;
     if (added.count == 0)
     {
         return std::nullopt;
@@ -1066,10 +1076,7 @@ std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterAdding(const
     {
         return added;
     }
-    const auto editedSlot = *selectedSlot_;
-    return progression::SlotRange{
-        .first = kind == DropKind::Insert ? indexAfterDrop(editedSlot, {}, added.first, added.count) : editedSlot,
-        .count = 1};
+    return progression::SlotRange{.first = changes.indexAfterEdit(*selectedSlot_).value_or(added.first), .count = 1};
 }
 
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
@@ -1084,7 +1091,8 @@ std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDro
         showProblem(kSectionFullMessage);
         return std::nullopt;
     }
-    refresh(slotsToSelectAfterAdding(*dropped, drop.kind));
+    const std::vector replaced(drop.kind == DropKind::Replace ? 1 : 0, drop.index);
+    refresh(slotsToSelectAfterAdding({.erasedSlots = replaced, .insertedSlots = *dropped}));
     if (const auto leftOutChordCount = chords.size() - dropped->count; leftOutChordCount > 0)
     {
         showProblem(leftOutChordsMessage(leftOutChordCount));

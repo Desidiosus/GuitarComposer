@@ -159,7 +159,12 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct DropPreview
     {
         ChordRowLayout layout;
-        progression::SlotRange droppedSlots;
+        progression::SlotChanges changes;
+
+        [[nodiscard]] RowSpan droppedBlock(const std::size_t position) const
+        {
+            return layout.blocks[changes.insertedSlots.first + position];
+        }
     };
 
     struct SignDrag
@@ -175,11 +180,8 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         float mouseDownX = 0.0f;
         double pressedEdgeBeats = 0.0;
         std::vector<std::size_t> dragged{};
-        std::vector<std::size_t> erasedIfMoved{};
         float dragOffsetX = 0.0f;
         std::optional<RowDrop> drop{};
-        /// Counted before the dragged chords are removed
-        std::optional<RowDrop> insertUnderPointer{};
         bool copying = false;
         bool rejected = false;
         std::optional<std::int64_t> snappedStep{};
@@ -263,8 +265,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setIncomingChords(std::span<const DraggedChord> chords);
     void setIncomingDrop(RowDrop drop);
     void updateIncomingPreview();
-    [[nodiscard]] std::optional<DropPreview>
-    makeDropPreview(const std::function<std::optional<progression::SlotRange>(session::Section&)>& dropInto) const;
+    [[nodiscard]] std::optional<DropPreview> previewOf(const progression::EditResult& result) const;
     [[nodiscard]] const DropPreview* dropPreview() const;
     [[nodiscard]] std::optional<Hint> signDropHint() const;
     [[nodiscard]] std::optional<Hint> signDropHintForRowDrag() const;
@@ -330,7 +331,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     [[nodiscard]] ChordField::Geometry fieldGeometry(std::size_t index) const;
     void openField(std::size_t index);
     void typeNext(std::size_t index);
-    [[nodiscard]] std::span<const std::size_t> erasedByDrop() const;
     void startMove(const juce::MouseEvent& event);
     void finishDrag(const Drag& finished);
     void finishMove(const Drag& finished);
@@ -379,7 +379,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawSectionEnd(juce::Graphics& g) const;
     void drawRepeatSigns(juce::Graphics& g) const;
     void drawAddBlockButton(juce::Graphics& g) const;
-    [[nodiscard]] bool isMoveRejected() const;
     [[nodiscard]] bool isIncomingDropRejected(std::size_t index) const;
     [[nodiscard]] std::optional<juce::Rectangle<float>> insertButtonBounds() const;
     void drawInsertButton(juce::Graphics& g) const;

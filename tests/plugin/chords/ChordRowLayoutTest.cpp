@@ -424,41 +424,6 @@ TEST_CASE("the length label of a chord at the row's end stays inside the row", "
                WithinAbs(kVisible - kLabelWidth, kTolerance));
 }
 
-TEST_CASE("a chord moved later pulls the chords it passes forward", "[chord-row-layout]")
-{
-    const std::vector<std::size_t> removed{0};
-
-    CHECK(indexAfterDrop(1, removed, 2, 1) == 0);
-    CHECK(indexAfterDrop(2, removed, 2, 1) == 1);
-    CHECK(indexAfterDrop(3, removed, 2, 1) == 3);
-}
-
-TEST_CASE("a chord moved earlier pushes the chords it passes back", "[chord-row-layout]")
-{
-    const std::vector<std::size_t> removed{3};
-
-    CHECK(indexAfterDrop(0, removed, 1, 1) == 0);
-    CHECK(indexAfterDrop(1, removed, 1, 1) == 2);
-    CHECK(indexAfterDrop(2, removed, 1, 1) == 3);
-}
-
-TEST_CASE("a chord that leaves a rest pushes back everything after where it drops", "[chord-row-layout]")
-{
-    CHECK(indexAfterDrop(0, {}, 3, 1) == 0);
-    CHECK(indexAfterDrop(2, {}, 3, 1) == 2);
-    CHECK(indexAfterDrop(3, {}, 3, 1) == 4);
-}
-
-TEST_CASE("chords moved together close the gaps they leave", "[chord-row-layout]")
-{
-    const std::vector<std::size_t> removed{0, 2};
-    constexpr std::size_t kFirstDropped = 2;
-
-    CHECK(indexAfterDrop(1, removed, kFirstDropped, removed.size()) == 0);
-    CHECK(indexAfterDrop(3, removed, kFirstDropped, removed.size()) == 1);
-    CHECK(indexAfterDrop(4, removed, kFirstDropped, removed.size()) == 4);
-}
-
 TEST_CASE("a click past the last chord hits no block", "[chord-row-layout]")
 {
     const auto layout = layoutOf(fourChords());
@@ -571,9 +536,9 @@ TEST_CASE("a chord moved over the middle of another lands at its nearer edge", "
     const auto layout = layoutOf(section);
 
     CHECK(draggedSlotDropAt(layout, section, 0, kBarWidth * 2.4f, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 1});
-    CHECK(draggedSlotDropAt(layout, section, 0, kBarWidth * 2.6f, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 2});
+    CHECK(draggedSlotDropAt(layout, section, 0, kBarWidth * 2.6f, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 3});
     CHECK(draggedSlotDropAt(layout, section, 3, kBarWidth * 1.4f, kMoving) ==
           RowDrop{.kind = DropKind::Insert, .index = 1});
 }
@@ -586,13 +551,13 @@ TEST_CASE("a chord moved onto a rest replaces it", "[chord-row-layout]")
           RowDrop{.kind = DropKind::Replace, .index = 1});
 }
 
-TEST_CASE("a chord dragged to a later edge counts it as removed", "[chord-row-layout]")
+TEST_CASE("the drop index of a chord dragged to a later index counts its old slot", "[chord-row-layout]")
 {
     const auto section = fourChords();
     const auto layout = layoutOf(section);
 
     CHECK(draggedSlotDropAt(layout, section, 0, kBarWidth * 3, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2});
+          RowDrop{.kind = DropKind::Insert, .index = 3});
     CHECK(draggedSlotDropAt(layout, section, 0, kBarWidth * 3, kCopying) ==
           RowDrop{.kind = DropKind::Insert, .index = 3});
 }
@@ -606,6 +571,14 @@ TEST_CASE("a chord dropped on its own place has no drop", "[chord-row-layout]")
     {
         CHECK_FALSE(draggedSlotDropAt(layout, section, 1, kBarWidth * bars, kMoving).has_value());
     }
+}
+
+TEST_CASE("a chord moved past an identical one has a drop", "[chord-row-layout]")
+{
+    const auto section = oneBarChords({"Em", "Em", "C"});
+
+    CHECK(draggedSlotDropAt(layoutOf(section), section, 0, kBarWidth * 2, kMoving) ==
+          RowDrop{.kind = DropKind::Insert, .index = 2});
 }
 
 TEST_CASE("a copy on its own middle has no drop", "[chord-row-layout]")
@@ -638,12 +611,12 @@ TEST_CASE("a rest dragged to the middle of a chord replaces it", "[chord-row-lay
           RowDrop{.kind = DropKind::Replace, .index = 0});
 }
 
-TEST_CASE("a rest moved to a later edge counts it as removed", "[chord-row-layout]")
+TEST_CASE("the drop index of a rest dragged to a later index counts its old slot", "[chord-row-layout]")
 {
     const auto section = restBetweenChords();
 
     CHECK(draggedSlotDropAt(layoutOf(section), section, 1, kBarWidth * 3, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2});
+          RowDrop{.kind = DropKind::Insert, .index = 3});
 }
 
 TEST_CASE("an ending's only chord moved to a later edge leaves its slot behind", "[chord-row-layout]")
@@ -1385,7 +1358,7 @@ TEST_CASE("the last chord in a repeat moves just outside it from the sign", "[ch
     const float signLeft = layout.repeatSigns->end.area.left;
 
     CHECK(draggedSlotDropAt(layout, section, 2, signLeft + kSignWidth / 2, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::NextSlot});
+          RowDrop{.kind = DropKind::Insert, .index = 3, .segmentSource = SegmentSource::NextSlot});
     CHECK_FALSE(draggedSlotDropAt(layout, section, 2, layout.blocks[2].right() - kNearEdge, kMoving).has_value());
 }
 

@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace guitarcomposer::progression
@@ -91,6 +92,35 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlot
     return SlotChanges{};
 }
 
+bool movingSeveralSlotsChangedNothing(const session::Section& original, const session::Section& edited,
+                                      const std::span<const std::size_t> moved)
+{
+    return moved.size() > 1 && edited == original;
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& edit, const theory::Meter&)
+{
+    const auto moved = detail::indicesInRange(section, edit.indices);
+    if (edit.target.index > section.slots.size())
+    {
+        return std::nullopt;
+    }
+    if (moved.empty() || detail::moveLeavesSlotsInPlace(section, moved, edit.target))
+    {
+        return SlotChanges{};
+    }
+    const auto original = section;
+    auto erased = detail::removeSlots(section, moved);
+    const auto point = detail::insertPointAfterRemoving(original, section, erased, edit.target);
+    detail::insertSlotsUnchecked(section, point, slotsAt(original, moved));
+    if (movingSeveralSlotsChangedNothing(original, section, moved))
+    {
+        return SlotChanges{};
+    }
+    return SlotChanges{.erasedSlots = std::move(erased),
+                       .insertedSlots = {.first = point.index, .count = moved.size()}};
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlots& edit, const theory::Meter&)
 {
     const auto copied = slotsAt(section, edit.indices);
@@ -125,7 +155,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotOnto
         return changes;
     }
     const auto erased = detail::removeSlots(section, std::array{index});
-    changes->insertedSlots.first = indexAfterErasing(replacedIndex, erased);
+    changes->insertedSlots.first = detail::indexAfterErasing(replacedIndex, erased);
     changes->erasedSlots.insert(changes->erasedSlots.end(), erased.begin(), erased.end());
     std::ranges::sort(changes->erasedSlots);
     return changes;
@@ -153,7 +183,7 @@ std::optional<std::size_t> SlotChanges::indexAfterEdit(const std::size_t slot) c
     {
         return std::nullopt;
     }
-    const std::size_t afterErasing = indexAfterErasing(slot, erasedSlots);
+    const std::size_t afterErasing = detail::indexAfterErasing(slot, erasedSlots);
     return afterErasing >= insertedSlots.first ? afterErasing + insertedSlots.count : afterErasing;
 }
 

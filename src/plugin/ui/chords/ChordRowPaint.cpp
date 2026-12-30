@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
-#include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/RepeatHint.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Text.h"
@@ -346,15 +345,14 @@ void ChordRow::drawMove(juce::Graphics& g) const
         for (std::size_t position = 0; position < drag_.dragged.size(); ++position)
         {
             drawDropOutline(g, *this,
-                            drag_.preview
-                                ? spanBounds(drag_.preview->layout.blocks[drag_.preview->droppedSlots.first + position])
-                                : blockBounds(drag_.dragged[position]));
+                            drag_.preview ? spanBounds(drag_.preview->droppedBlock(position))
+                                          : blockBounds(drag_.dragged[position]));
         }
     }
     drawDragged(g);
     if (drag_.rejected)
     {
-        drawRejectedInsert(g, insertLine(*drag_.insertUnderPointer).centre);
+        drawRejectedInsert(g, insertLine(*drag_.drop).centre);
     }
 }
 
@@ -382,9 +380,9 @@ void ChordRow::drawIncomingChords(juce::Graphics& g) const
         return;
     }
     const auto& palette = paletteOf(*this);
-    for (std::size_t position = 0; position < preview->droppedSlots.count; ++position)
+    for (std::size_t position = 0; position < preview->changes.insertedSlots.count; ++position)
     {
-        const auto area = spanBounds(preview->layout.blocks[preview->droppedSlots.first + position]);
+        const auto area = spanBounds(preview->droppedBlock(position));
         const auto colours = fadedColours(palette, chordColours(palette, incoming_.chords[position].text.fit));
         drawBlockFace(g, area, BlockLook::Faded, colours, incoming_.texts[position], false);
         drawDropOutline(g, *this, area);
@@ -642,13 +640,8 @@ std::optional<juce::Rectangle<float>> ChordRow::drawnBlockBounds(const std::size
     {
         return blockBounds(slot);
     }
-    const auto erased = erasedByDrop();
-    if (std::ranges::binary_search(erased, slot))
-    {
-        return std::nullopt;
-    }
-    const auto& dropped = preview->droppedSlots;
-    return spanBounds(preview->layout.blocks[indexAfterDrop(slot, erased, dropped.first, dropped.count)]);
+    return preview->changes.indexAfterEdit(slot).transform([&](const std::size_t index)
+                                                           { return spanBounds(preview->layout.blocks[index]); });
 }
 
 void ChordRow::drawBlocks(juce::Graphics& g) const
@@ -762,15 +755,6 @@ void ChordRow::drawAddBlockButton(juce::Graphics& g) const
                         .hovered = hover_.hit.kind == RowHitKind::AddBlockButton,
                         .enabled = !editingChord_});
     }
-}
-
-bool ChordRow::isMoveRejected() const
-{
-    if (drag_.kind != DragKind::Move || !drag_.drop)
-    {
-        return false;
-    }
-    return isDropRejected(model_.section, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter);
 }
 
 bool ChordRow::isIncomingDropRejected(const std::size_t index) const

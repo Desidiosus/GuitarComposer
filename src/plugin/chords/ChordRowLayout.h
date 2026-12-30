@@ -203,10 +203,6 @@ InsertLine insertLineAt(const ChordRowLayout& layout, RowDrop drop, const Insert
 RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Section& section, float x);
 std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const session::Section& section,
                                          std::size_t from, float x, bool copying);
-/// \p erased is sorted ascending. \p firstDropped counts after the dragged slots are erased.
-/// \p index must not be in \p erased.
-std::size_t indexAfterDrop(std::size_t index, std::span<const std::size_t> erased, std::size_t firstDropped,
-                           std::size_t droppedCount);
 bool isEdge(RowHitKind hit);
 float leftInsideRow(float left, float width, float rowWidth);
 float lengthLabelLeft(const RowSpan& block, RowEdge dragged, float labelWidth, float rowWidth);

@@ -24,15 +24,6 @@ bool isPastMaxLength(const session::Section& section, const theory::Meter& songM
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
 bool removingLeavesRest(const session::Section& section, std::size_t index);
-/// \p to is counted after \p from is removed.
-bool isIndexNextToMovedSlot(const session::Section& section, std::size_t from, std::size_t to);
-/// \p erased is sorted ascending.
-std::size_t indexAfterErasing(std::size_t index, std::span<const std::size_t> erased);
-/// \p target is counted before \p movedSlots are removed. \p movedSlots is sorted ascending.
-/// The result is counted after \p movedSlots are removed.
-/// An insert there ends up in the same segment as \p target.
-InsertPoint insertPointForMove(const session::Section& section, std::span<const std::size_t> movedSlots,
-                               InsertPoint target);
 
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,
@@ -54,23 +45,6 @@ SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> lastS
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
-/// \p to is an index counted before the move. Returns where the first slot ends up.
-std::optional<std::size_t> moveSlots(session::Section& section, std::span<const std::size_t> from, std::size_t to,
-                                     const theory::Meter& songMeter,
-                                     SegmentSource segmentSource = SegmentSource::NextSlot);
-bool staysInSameSegment(const session::Section& section, std::span<const std::size_t> from, std::size_t to,
-                        SegmentSource segmentSource);
-/// \p to is an index counted before the move.
-bool dropLeavesSlotsInPlace(const session::Section& section, std::span<const std::size_t> from, std::size_t to,
-                            SegmentSource segmentSource);
-/// The result is sorted ascending. The other slots of \p from leave a rest behind.
-std::vector<std::size_t> slotsErasedByMove(const session::Section& section, std::span<const std::size_t> from);
-/// A move that leaves a rest behind makes the section longer.
-bool canInsertSlotsFrom(const session::Section& section, std::span<const std::size_t> from, bool copying,
-                        const theory::Meter& songMeter);
-
-bool moveSlot(session::Section& section, std::size_t from, std::size_t to, const theory::Meter& songMeter,
-              SegmentSource segmentSource = SegmentSource::NextSlot);
 /// \p indices must contain \p draggedIndex.
 /// \p endBeats is where the end of the slot at \p draggedIndex is dragged to, before the other slots change.
 void resizeSlots(session::Section& section, std::span<const std::size_t> indices, std::size_t draggedIndex,

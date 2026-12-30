@@ -876,19 +876,9 @@ void ChordRow::dragResize(const float x)
 void ChordRow::startMove(const juce::MouseEvent& event)
 {
     drag_.kind = DragKind::Move;
-    drag_.erasedIfMoved = progression::slotsErasedByMove(model_.section, drag_.dragged);
     setHover({});
     showHint();
     dragMove(event);
-}
-
-std::span<const std::size_t> ChordRow::erasedByDrop() const
-{
-    if (drag_.copying)
-    {
-        return {};
-    }
-    return drag_.erasedIfMoved;
 }
 
 void ChordRow::dragMove(const juce::MouseEvent& event)
@@ -921,12 +911,9 @@ std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
 void ChordRow::updateDrop(const float x, const bool copying)
 {
     const auto drop = dropAt(x, copying);
-    const auto insertUnderPointer =
-        drop && drop->kind == DropKind::Insert ? std::optional(insertDropAt(layout_, x)) : std::nullopt;
-    if (drop != drag_.drop || insertUnderPointer != drag_.insertUnderPointer || copying != drag_.copying)
+    if (drop != drag_.drop || copying != drag_.copying)
     {
         drag_.drop = drop;
-        drag_.insertUnderPointer = insertUnderPointer;
         drag_.copying = copying;
         updatePreview();
         layOutRepeatCount();
@@ -962,38 +949,32 @@ void ChordRow::cancelDrag()
 
 void ChordRow::updatePreview()
 {
-    drag_.rejected = isMoveRejected();
+    drag_.rejected = false;
     drag_.preview.reset();
     if (const auto* signDrag = currentSignDrag())
     {
         drag_.preview =
             DropPreview{.layout = layoutSignMove(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
                                                  static_cast<float>(visibleWidth_), signDrag->target),
-                        .droppedSlots = {}};
+                        .changes = {}};
         return;
     }
     if (drag_.kind == DragKind::Move && drag_.drop && !replacedSlot())
     {
-        drag_.preview = makeDropPreview(
-            [this](session::Section& section)
-            {
-                return moveOrCopyDragged(section, drag_.dragged, *drag_.drop, drag_.copying, model_.songMeter)
-                    .transform([this](const std::size_t first)
-                               { return progression::SlotRange{.first = first, .count = drag_.dragged.size()}; });
-            });
+        const auto result = progression::applyEdit(
+            model_.section, slotDropEdit(drag_.dragged, *drag_.drop, drag_.copying), model_.songMeter);
+        drag_.rejected = result.outcome == progression::EditOutcome::Rejected;
+        drag_.preview = previewOf(result);
     }
 }
 
-std::optional<ChordRow::DropPreview>
-ChordRow::makeDropPreview(const std::function<std::optional<progression::SlotRange>(session::Section&)>& dropInto) const
+std::optional<ChordRow::DropPreview> ChordRow::previewOf(const progression::EditResult& result) const
 {
-    auto section = model_.section;
-    const auto droppedSlots = dropInto(section);
-    if (!droppedSlots)
+    if (result.changes.insertedSlots.count == 0)
     {
         return std::nullopt;
     }
-    return DropPreview{.layout = layoutOf(section), .droppedSlots = *droppedSlots};
+    return DropPreview{.layout = layoutOf(result.section), .changes = result.changes};
 }
 
 const ChordRow::DropPreview* ChordRow::dropPreview() const

@@ -64,13 +64,13 @@ std::optional<Hint> ChordRow::signDropHint() const
 
 std::optional<Hint> ChordRow::signDropHintForRowDrag() const
 {
-    if (!drag_.insertUnderPointer)
+    if (!drag_.drop)
     {
         return std::nullopt;
     }
     const auto count = drag_.dragged.size();
     const auto action = dragAction(count, drag_.copying);
-    const auto text = repeatDropHint(model_.section, model_.slotTexts, *drag_.insertUnderPointer, action,
+    const auto text = repeatDropHint(model_.section, model_.slotTexts, *drag_.drop, action,
                                      drag_.copying ? std::span<const std::size_t>{} : drag_.dragged);
     return hintWith(chordsLabel(count), text);
 }
@@ -108,7 +108,7 @@ std::optional<RowDrop> ChordRow::rejectedInsertDrop() const
 {
     if (drag_.rejected)
     {
-        return drag_.insertUnderPointer;
+        return drag_.drop;
     }
     return incoming_.preview ? std::nullopt : incoming_.drop;
 }
@@ -270,9 +270,11 @@ void ChordRow::updateIncomingPreview()
     incoming_.preview.reset();
     if (incoming_.drop)
     {
-        incoming_.preview = makeDropPreview(
-            [this](session::Section& section)
-            { return dropChords(section, *incoming_.drop, chordsOf(incoming_.chords), model_.songMeter); });
+        auto section = model_.section;
+        if (const auto dropped = dropChords(section, *incoming_.drop, chordsOf(incoming_.chords), model_.songMeter))
+        {
+            incoming_.preview = DropPreview{.layout = layoutOf(section), .changes = {.insertedSlots = *dropped}};
+        }
     }
 }
 

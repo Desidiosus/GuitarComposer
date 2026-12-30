@@ -66,14 +66,21 @@ struct MultiplySlotLengths
     double minSlotBeats = 0.0;
 };
 
+struct MoveSlots
+{
+    std::vector<std::size_t> indices{};
+    /// InsertPoint::index is counted before the moved slots are removed.
+    InsertPoint target{};
+};
+
 struct CopySlots
 {
     std::vector<std::size_t> indices{};
     InsertPoint target{};
 };
 
-using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, CopySlots,
-                                 MoveSlotOnto, CopySlotOnto, SetPassCount>;
+using SectionEdit = std::variant<InsertBar, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlots,
+                                 CopySlots, MoveSlotOnto, CopySlotOnto, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {
