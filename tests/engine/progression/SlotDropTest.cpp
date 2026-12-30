@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SectionEditHelpers.h"
 #include "SessionTestData.h"
+#include "engine/progression/Repeat.h"
 #include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 
@@ -19,6 +20,7 @@ namespace
 
 constexpr double kQuarterNote = 1.0;
 constexpr double kHalfBar = 2.0;
+constexpr std::size_t kMaxSmallSectionSlots = 4;
 
 Section fullWithChordInOnlyEndingSlot()
 {
@@ -30,6 +32,117 @@ Section fullWithChordInOnlyEndingSlot()
 SlotRange droppedSlots(const Section& section, const SectionEdit& edit)
 {
     return applyEdit(section, edit, kCommonTime).changes.insertedSlots;
+}
+
+std::vector<std::optional<Repeat>> repeatsIn(const std::size_t slotCount)
+{
+    std::vector<std::optional<Repeat>> repeats{std::nullopt};
+    for (std::size_t start = 0; start < slotCount; ++start)
+    {
+        for (std::size_t bodyCount = 1; start + bodyCount <= slotCount; ++bodyCount)
+        {
+            for (std::size_t endingCount = 0; start + bodyCount + endingCount <= slotCount; ++endingCount)
+            {
+                repeats.push_back(
+                    Repeat{.startSlot = start, .bodySlotCount = bodyCount, .firstEndingSlotCount = endingCount});
+            }
+        }
+    }
+    return repeats;
+}
+
+Section filledToMaxLength(Section section)
+{
+    section.slots.front().lengthBeats += beatsLeft(section, kCommonTime);
+    return section;
+}
+
+std::vector<Section> smallSections()
+{
+    std::vector<Section> sections;
+    for (std::size_t slotCount = 1; slotCount <= kMaxSmallSectionSlots; ++slotCount)
+    {
+        const auto uneven = unevenChords();
+        const Section withoutRest{
+            .slots = {uneven.slots.begin(), uneven.slots.begin() + static_cast<std::ptrdiff_t>(slotCount)}};
+        auto withRest = withoutRest;
+        withRest.slots.back().chord.reset();
+        for (const auto& repeat : repeatsIn(slotCount))
+        {
+            for (auto section : {withoutRest, withRest})
+            {
+                section.repeat = repeat;
+                sections.push_back(section);
+                sections.push_back(filledToMaxLength(section));
+            }
+        }
+    }
+    return sections;
+}
+
+std::vector<std::vector<std::size_t>> slotCombinations(const std::size_t slotCount)
+{
+    std::vector<std::vector<std::size_t>> combinations;
+    for (std::size_t mask = 1; mask < std::size_t{1} << slotCount; ++mask)
+    {
+        auto& indices = combinations.emplace_back();
+        for (std::size_t slot = 0; slot < slotCount; ++slot)
+        {
+            if ((mask >> slot & 1) != 0)
+            {
+                indices.push_back(slot);
+            }
+        }
+    }
+    return combinations;
+}
+
+std::vector<InsertPoint> insertPointsIn(const Section& section)
+{
+    std::vector<InsertPoint> points;
+    for (std::size_t index = 0; index <= section.slots.size(); ++index)
+    {
+        points.push_back({.index = index, .segmentSource = SegmentSource::PreviousSlot});
+        points.push_back({.index = index, .segmentSource = SegmentSource::NextSlot});
+    }
+    return points;
+}
+
+std::vector<ChordSlot> withChordsRemoved(std::vector<ChordSlot> slots, const std::vector<std::size_t>& indices)
+{
+    for (const auto index : indices)
+    {
+        slots[index].chord.reset();
+    }
+    return slots;
+}
+
+void checkEverySlotIsKeptOrDropped(const Section& section, const SectionEdit& edit,
+                                   const std::vector<ChordSlot>& keptSlots, const std::vector<ChordSlot>& dropped)
+{
+    const auto [outcome, edited, changes] = applyEdit(section, edit, kCommonTime);
+    const auto& [erased, inserted] = changes;
+    if (inserted.count == 0)
+    {
+        CHECK(edited == section);
+        CHECK((outcome != EditOutcome::Rejected || isFull(section, kCommonTime)));
+        return;
+    }
+    std::vector<ChordSlot> expected(section.slots.size() - erased.size() + inserted.count);
+    for (std::size_t slot = 0; slot < section.slots.size(); ++slot)
+    {
+        if (const auto index = changes.indexAfterEdit(slot))
+        {
+            expected.at(*index) = keptSlots[slot];
+        }
+    }
+    for (std::size_t position = 0; position < inserted.count; ++position)
+    {
+        expected.at(inserted.first + position) = dropped.at(position);
+    }
+    CHECK(edited.slots == expected);
+    CHECK((!edited.repeat || isValidRepeat(*edited.repeat, edited.slots.size())));
+    CHECK_FALSE(isPastMaxLength(edited, kCommonTime));
 }
 
 void checkStaysInPlace(const Section& section, const MoveSlots& edit)
@@ -454,4 +567,45 @@ TEST_CASE("a drop from or onto a missing slot is rejected", "[slot-drop]")
     checkRejected(section, MoveSlotOnto{.index = 1, .replacedIndex = pastEnd});
     checkRejected(section, CopySlotOnto{.index = pastEnd, .replacedIndex = 1});
     checkRejected(section, CopySlotOnto{.index = 1, .replacedIndex = pastEnd});
+}
+
+TEST_CASE("after a drop every slot is a kept one or a dropped one or a rest", "[slot-drop]")
+{
+    for (const auto& section : smallSections())
+    {
+        for (const auto& dragged : slotCombinations(section.slots.size()))
+        {
+            const auto dropped = slotsAt(section, dragged);
+            const auto withRestsLeftBehind = withChordsRemoved(section.slots, dragged);
+            for (const auto& target : insertPointsIn(section))
+            {
+                checkEverySlotIsKeptOrDropped(section, MoveSlots{.indices = dragged, .target = target},
+                                              withRestsLeftBehind, dropped);
+                checkEverySlotIsKeptOrDropped(section, CopySlots{.indices = dragged, .target = target}, section.slots,
+                                              dropped);
+            }
+        }
+    }
+}
+
+TEST_CASE("after a drop on a chord every slot is kept or dropped or a rest", "[slot-drop]")
+{
+    for (const auto& section : smallSections())
+    {
+        const auto slotCount = section.slots.size();
+        for (std::size_t dragged = 0; dragged < slotCount; ++dragged)
+        {
+            for (std::size_t replaced = 0; replaced < slotCount; ++replaced)
+            {
+                const std::vector dropped{ChordSlot{.chord = section.slots[dragged].chord,
+                                                    .lengthBeats = section.slots[replaced].lengthBeats}};
+                const MoveSlotOnto move{.index = dragged, .replacedIndex = replaced};
+                const CopySlotOnto copy{.index = dragged, .replacedIndex = replaced};
+                CHECK(applyEdit(section, move, kCommonTime).outcome != EditOutcome::Rejected);
+                CHECK(applyEdit(section, copy, kCommonTime).outcome != EditOutcome::Rejected);
+                checkEverySlotIsKeptOrDropped(section, move, withChordsRemoved(section.slots, {dragged}), dropped);
+                checkEverySlotIsKeptOrDropped(section, copy, section.slots, dropped);
+            }
+        }
+    }
 }
