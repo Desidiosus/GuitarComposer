@@ -116,6 +116,7 @@ void MidiRecorder::discardQueuedChanges()
 
 void MidiRecorder::start()
 {
+    const juce::ScopedLock lock(takeLock_);
     if (isRecording())
     {
         return;
@@ -126,6 +127,7 @@ void MidiRecorder::start()
 
 session::Recording MidiRecorder::stop()
 {
+    const juce::ScopedLock lock(takeLock_);
     if (!isRecording())
     {
         return {};
@@ -139,6 +141,7 @@ session::Recording MidiRecorder::stop()
 
 void MidiRecorder::clearCurrentTake()
 {
+    const juce::ScopedLock lock(takeLock_);
     discardQueuedChanges();
     take_ = {};
     held_.fill(std::nullopt);
@@ -147,6 +150,7 @@ void MidiRecorder::clearCurrentTake()
 
 bool MidiRecorder::collectPlayedNotes()
 {
+    const juce::ScopedLock lock(takeLock_);
     return isRecording() && applyQueuedChanges() > 0;
 }
 
@@ -259,6 +263,7 @@ void MidiRecorder::releaseAll(const double beats)
 
 session::Recording MidiRecorder::currentTake() const
 {
+    const juce::ScopedLock lock(takeLock_);
     auto take = take_;
     const double now = takeBeatsAt(clockBeats_.load());
     for (const auto& held : held_)

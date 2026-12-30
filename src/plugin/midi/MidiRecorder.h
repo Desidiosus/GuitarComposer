@@ -18,7 +18,6 @@ namespace guitarcomposer::plugin
 {
 
 /// Only the audio thread may hand in MIDI or end all held notes.
-/// Calls that change or read the take must not overlap.
 /// A take can start at any beat, because the clock keeps counting between takes.
 class MidiRecorder
 {
@@ -87,6 +86,8 @@ class MidiRecorder
     session::Recording take_;
     double clockOffsetBeats_ = 0.0;
     std::optional<double> lastPressBeats_;
+    // The audio thread must never wait for this lock.
+    mutable juce::CriticalSection takeLock_;
 };
 
 } // namespace guitarcomposer::plugin

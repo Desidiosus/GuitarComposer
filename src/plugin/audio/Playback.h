@@ -25,8 +25,7 @@ namespace guitarcomposer::plugin
 {
 
 /// Only the audio thread may process blocks.
-/// Publishing sections, starting auditions, changing settings and using the current take each allow one caller at a
-/// time.
+/// Publishing sections, starting auditions and changing settings each allow one caller at a time.
 class Playback
 {
   public:
