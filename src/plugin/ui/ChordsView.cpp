@@ -289,11 +289,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
             const auto target = progression::pastePoint(currentSectionIn(*state_->session), lastSelected);
-            const auto changes = applySectionEditAndSelect(
-                kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target},
-                [this](const progression::SlotChanges& pasted) { return slotsToSelectAfterAdding(pasted); });
-            reportLeftOut(changes, leftOutMessage);
-            return insertedSlotsOf(changes);
+            return addSlotsAndSelect(kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target},
+                                     leftOutMessage);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },
@@ -1053,14 +1050,21 @@ ChordsView::slotsToSelectAfterAdding(const progression::SlotChanges& changes) co
     return progression::SlotRange{.first = changes.indexAfterEdit(*selectedSlot_).value_or(added.first), .count = 1};
 }
 
+std::optional<progression::SlotRange>
+ChordsView::addSlotsAndSelect(const std::string_view stepName, const progression::SectionEdit& edit,
+                              juce::String (*const leftOutMessageFor)(std::size_t leftOutCount))
+{
+    const auto changes = applySectionEditAndSelect(stepName, edit, [this](const progression::SlotChanges& added)
+                                                   { return slotsToSelectAfterAdding(added); });
+    reportLeftOut(changes, leftOutMessageFor);
+    return insertedSlotsOf(changes);
+}
+
 std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDrop drop,
                                                                     const std::span<const DraggedChord> chords)
 {
-    const auto changes = applySectionEditAndSelect(
-        dropStepName(drop, chords.size()), chordDropEdit(chordsOf(chords), drop),
-        [this](const progression::SlotChanges& added) { return slotsToSelectAfterAdding(added); });
-    reportLeftOut(changes, leftOutChordsMessage);
-    return insertedSlotsOf(changes);
+    return addSlotsAndSelect(dropStepName(drop, chords.size()), chordDropEdit(chordsOf(chords), drop),
+                             leftOutChordsMessage);
 }
 
 void ChordsView::visibilityChanged()

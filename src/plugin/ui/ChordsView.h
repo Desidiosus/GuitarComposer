@@ -134,6 +134,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged, RowDrop drop, bool copying);
     [[nodiscard]] std::optional<progression::SlotRange>
     slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
+    std::optional<progression::SlotRange>
+    addSlotsAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
+                      juce::String (*leftOutMessageFor)(std::size_t leftOutCount));
     std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
     void reportLeftOut(const progression::SlotChanges& changes,
                        juce::String (*leftOutMessageFor)(std::size_t leftOutCount));
