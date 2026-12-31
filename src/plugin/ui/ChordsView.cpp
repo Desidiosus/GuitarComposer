@@ -584,19 +584,8 @@ void ChordsView::addAndOpen(const std::string_view stepName,
                             const std::function<std::optional<std::size_t>(session::Session&)>& add)
 {
     editor_.finishTyping();
-    // An edit runs twice while a shape is tried, which would give the new section two ids.
+    processor_.store().addAndOpenSection(stepName, add);
     chordEditor_.close();
-    const auto added =
-        processor_.store().editSession(stepName,
-                                       [&add](session::Session& session) -> std::optional<session::SectionId>
-                                       {
-                                           const auto index = add(session);
-                                           return index ? std::optional(session.sections[*index].id) : std::nullopt;
-                                       });
-    if (added)
-    {
-        openSection(*added);
-    }
 }
 
 void ChordsView::addSection()

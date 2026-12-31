@@ -174,6 +174,45 @@ TEST_CASE("undo opens the section it changed", "[project-store]")
     CHECK(harness.currentSectionId() == harness.idAt(2));
 }
 
+TEST_CASE("adding a section opens it with one update and one save", "[project-store]")
+{
+    StoreHarness harness(2);
+
+    harness.store.addAndOpenSection(kStep, [](Session& session)
+                                    { return guitarcomposer::session::duplicateSection(session, 0); });
+
+    REQUIRE(harness.session().sections.size() == 3);
+    CHECK(harness.currentSectionId() == harness.idAt(1));
+    CHECK(harness.updateCount == 1);
+    CHECK(harness.saveCount == 1);
+}
+
+TEST_CASE("adding a section to a full session keeps the current one", "[project-store]")
+{
+    StoreHarness harness(guitarcomposer::session::kMaxSections);
+    const auto before = harness.currentSectionId();
+
+    harness.store.addAndOpenSection(kStep,
+                                    [](Session& session) { return guitarcomposer::session::addSection(session); });
+
+    CHECK(harness.session().sections.size() == guitarcomposer::session::kMaxSections);
+    CHECK(harness.currentSectionId() == before);
+    CHECK(harness.updateCount == 0);
+}
+
+TEST_CASE("adding a section cancels a tried shape", "[project-store]")
+{
+    StoreHarness harness;
+    startTriedShapeEdit(harness.store, "C");
+
+    harness.store.addAndOpenSection(kStep,
+                                    [](Session& session) { return guitarcomposer::session::addSection(session); });
+
+    CHECK_FALSE(harness.hasPendingShapeEdit());
+    CHECK(harness.session().sections[0].slots.empty());
+    CHECK(harness.currentSectionId() == harness.idAt(1));
+}
+
 TEST_CASE("undoing an added current section opens the previous one", "[project-store]")
 {
     StoreHarness harness(2);

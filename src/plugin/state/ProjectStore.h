@@ -7,6 +7,7 @@
 #include "engine/session/Session.h"
 #include "plugin/state/SavedProject.h"
 
+#include <cstddef>
 #include <functional>
 #include <juce_core/juce_core.h>
 #include <optional>
@@ -63,6 +64,10 @@ class ProjectStore
     /// Runs \p change twice while a session::PendingEditKind::CancelledAtEnd edit is pending, so both runs must do the
     /// same.
     template <typename Change> auto editSession(std::string_view stepName, Change&& change);
+    /// \p add returns the index of the added section.
+    /// Ends a pending session::PendingEditKind::CancelledAtEnd edit.
+    void addAndOpenSection(std::string_view stepName,
+                           const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void startPendingEdit(std::string_view stepName, session::PendingEditKind kind);
     /// Can run \p change twice, so both runs must do the same.
     void changePendingEdit(session::PendingEditKind kind, const std::function<void(session::Section&)>& change);

@@ -169,6 +169,23 @@ void ProjectStore::editSessionWith(const std::string_view stepName,
         });
 }
 
+void ProjectStore::addAndOpenSection(const std::string_view stepName,
+                                     const std::function<std::optional<std::size_t>(session::Session&)>& add)
+{
+    changeProject(
+        [stepName, &add](ProjectState& project)
+        {
+            // An edit runs twice while a shape is tried, which would give the new section two ids.
+            project.history.endPendingEdit(session::PendingEditKind::CancelledAtEnd);
+            std::optional<std::size_t> added;
+            project.history.edit(stepName, [&add, &added](session::Session& session) { added = add(session); });
+            if (added)
+            {
+                project.currentSectionId = project.history.session().sections[*added].id;
+            }
+        });
+}
+
 void ProjectStore::startPendingEdit(const std::string_view stepName, const session::PendingEditKind kind)
 {
     changeProject([stepName, kind](ProjectState& project) { project.history.startPendingEdit(stepName, kind); });
