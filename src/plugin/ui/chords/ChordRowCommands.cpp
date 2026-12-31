@@ -269,7 +269,10 @@ void ChordRow::pasteCopied()
 {
     const auto indices = selection_.indices();
     const auto lastSelected = indices.empty() ? std::nullopt : std::optional(indices.back());
-    callbacks_.onPaste(lastSelected, copied_);
+    if (const auto pasted = callbacks_.onPaste(lastSelected, copied_))
+    {
+        scrollAddedIntoView(*pasted);
+    }
 }
 
 void ChordRow::deleteSelected()

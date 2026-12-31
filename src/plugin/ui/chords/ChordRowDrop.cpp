@@ -234,9 +234,9 @@ void ChordRow::itemDropped(const SourceDetails& details)
 {
     const auto drop = incomingDropAt(static_cast<float>(details.localPosition.x));
     endIncomingDrag();
-    if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)); dropped && !playing_)
+    if (const auto dropped = callbacks_.onChordsDrop(drop, draggedChordsIn(details.description)))
     {
-        scrollBlockIntoView(dropped->first);
+        scrollAddedIntoView(*dropped);
     }
     // The next key press is meant for the chord row.
     grabKeyboardFocus();

@@ -106,6 +106,11 @@ std::string_view copyStepName(const std::size_t slotCount)
     return slotCount == 1 ? kCopyChordStep : kCopyChordsStep;
 }
 
+std::optional<progression::SlotRange> insertedSlotsOf(const progression::SlotChanges& changes)
+{
+    return changes.insertedSlots.count > 0 ? std::optional(changes.insertedSlots) : std::nullopt;
+}
+
 std::string_view resizeStepName(const std::size_t resizedSlotCount)
 {
     return resizedSlotCount == 1 ? kResizeChordStep : kResizeChordsStep;
@@ -292,6 +297,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                 kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target});
             refresh(slotsToSelectAfterAdding(changes));
             reportLeftOut(changes, leftOutMessage);
+            return insertedSlotsOf(changes);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },
@@ -1073,8 +1079,7 @@ std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDro
         applySectionEditWithoutRefresh(dropStepName(drop, chords.size()), chordDropEdit(chordsOf(chords), drop));
     refresh(slotsToSelectAfterAdding(changes));
     reportLeftOut(changes, leftOutChordsMessage);
-    const auto& dropped = changes.insertedSlots;
-    return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
+    return insertedSlotsOf(changes);
 }
 
 void ChordsView::visibilityChanged()

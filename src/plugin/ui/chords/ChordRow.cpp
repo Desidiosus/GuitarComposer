@@ -597,6 +597,14 @@ void ChordRow::scrollBlockIntoView(const std::size_t slot) const
     scrollIntoView(blockBounds(slot));
 }
 
+void ChordRow::scrollAddedIntoView(const progression::SlotRange added) const
+{
+    if (!playing_)
+    {
+        scrollIntoView(blockBounds(added.first).getUnion(blockBounds(added.end() - 1)));
+    }
+}
+
 void ChordRow::scrollIntoView(const juce::Rectangle<float> area) const
 {
     auto* viewport = findParentComponentOfClass<juce::Viewport>();

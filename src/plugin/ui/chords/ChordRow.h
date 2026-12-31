@@ -71,7 +71,9 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<bool(RowDrop drop)> onAddRest;
         std::function<void(std::vector<std::size_t> slots)> onDelete;
         std::function<void(std::vector<std::size_t> slots)> onCut;
-        std::function<void(std::optional<std::size_t> lastSelected, std::vector<progression::ChordSlot> slots)> onPaste;
+        std::function<std::optional<progression::SlotRange>(std::optional<std::size_t> lastSelected,
+                                                            std::vector<progression::ChordSlot> slots)>
+            onPaste;
         std::function<void(LengthChange change, const progression::MultiplySlotLengths& edit)> onLengthsChange;
         ChordField::ProblemCheck onCommit;
         ChordField::ProblemCheck checked;
@@ -304,6 +306,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void addAndSelectRest(RowDrop drop);
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
+    void scrollAddedIntoView(progression::SlotRange added) const;
     [[nodiscard]] bool isDraggingOrTyping();
     void followPlayhead();
     void showBlockMenu();
