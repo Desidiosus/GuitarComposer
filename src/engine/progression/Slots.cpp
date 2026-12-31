@@ -230,11 +230,6 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
 namespace
 {
 
-bool insertsBesideSlot(const std::size_t insertIndex, const std::size_t slot)
-{
-    return insertIndex == slot || insertIndex == slot + 1;
-}
-
 bool staysInSameSegment(const session::Section& section, const std::span<const std::size_t> moved,
                         const InsertPoint target)
 {
@@ -248,10 +243,17 @@ bool staysInSameSegment(const session::Section& section, const std::span<const s
                                [&](const std::size_t index) { return segmentOf(repeat, index) == targetSegment; });
 }
 
-bool removingEmptiesSegment(const session::Section& section, const std::size_t index)
+bool includesWholeBodyOrFirstEnding(const session::Section& section, const std::span<const std::size_t> moved)
 {
-    return section.repeat && hasOneSlot(*section.repeat, segmentOf(*section.repeat, index)) &&
-           !removingLeavesRest(section, index);
+    if (!section.repeat)
+    {
+        return false;
+    }
+    const auto& repeat = *section.repeat;
+    const auto includesSlots = [&](const std::size_t first, const std::size_t end)
+    { return std::ranges::includes(moved, std::views::iota(first, end)); };
+    return includesSlots(repeat.startSlot, repeat.bodyEnd()) ||
+           (repeat.hasEndings() && includesSlots(repeat.bodyEnd(), repeat.end()));
 }
 
 } // namespace
@@ -267,15 +269,10 @@ std::size_t indexAfterErasing(const std::size_t index, const std::span<const std
 bool moveLeavesSlotsInPlace(const session::Section& section, const std::span<const std::size_t> moved,
                             const InsertPoint target)
 {
-    if (moved.size() == 1)
-    {
-        const auto slot = moved.front();
-        return insertsBesideSlot(target.index, slot) &&
-               (staysInSameSegment(section, moved, target) || removingEmptiesSegment(section, slot));
-    }
     const bool contiguous = moved.back() - moved.front() + 1 == moved.size();
-    return contiguous && moved.front() <= target.index && target.index <= moved.back() &&
-           staysInSameSegment(section, moved, target);
+    const bool insertsWithinOrBeside = moved.front() <= target.index && target.index <= moved.back() + 1;
+    return contiguous && insertsWithinOrBeside &&
+           (staysInSameSegment(section, moved, target) || includesWholeBodyOrFirstEnding(section, moved));
 }
 
 InsertPoint insertPointAfterRemoving(const session::Section& section, const session::Section& sectionWithoutMovedSlots,

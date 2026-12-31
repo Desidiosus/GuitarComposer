@@ -93,6 +93,12 @@ inline guitarcomposer::session::Section withRepeat(guitarcomposer::session::Sect
     return section;
 }
 
+inline std::vector<guitarcomposer::session::Section>
+shortAndFullSectionsWith(const guitarcomposer::progression::Repeat& repeat)
+{
+    return {withRepeat(fourChords(), repeat), withRepeat(oneBarChords(kBarsInFullSection), repeat)};
+}
+
 } // namespace testdata
 
 template <> struct Catch::StringMaker<guitarcomposer::progression::ChordSlot>

@@ -10,7 +10,6 @@
 #include <array>
 #include <cstddef>
 #include <optional>
-#include <span>
 #include <utility>
 
 namespace guitarcomposer::progression
@@ -111,12 +110,6 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlot
     return SlotChanges{};
 }
 
-bool movingSeveralSlotsChangedNothing(const session::Section& original, const session::Section& edited,
-                                      const std::span<const std::size_t> moved)
-{
-    return moved.size() > 1 && edited == original;
-}
-
 std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& edit, const theory::Meter&)
 {
     const auto moved = detail::indicesInRange(section, edit.indices);
@@ -132,10 +125,6 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& e
     auto erased = detail::removeSlots(section, moved);
     const auto point = detail::insertPointAfterRemoving(original, section, erased, edit.target);
     detail::insertSlotsUnchecked(section, point, slotsAt(original, moved));
-    if (movingSeveralSlotsChangedNothing(original, section, moved))
-    {
-        return SlotChanges{};
-    }
     return SlotChanges{.erasedSlots = std::move(erased),
                        .insertedSlots = {.first = point.index, .count = moved.size()}};
 }

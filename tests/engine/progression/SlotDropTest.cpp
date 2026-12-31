@@ -151,6 +151,18 @@ void checkStaysInPlace(const Section& section, const MoveSlots& edit)
     CHECK(droppedSlots(section, edit).count == 0);
 }
 
+void checkDropsInPlaceChangeNothing(const Section& section, const std::vector<std::size_t>& moved)
+{
+    for (std::size_t index = moved.front(); index <= moved.back() + 1; ++index)
+    {
+        for (const auto segmentSource : {SegmentSource::PreviousSlot, SegmentSource::NextSlot})
+        {
+            checkStaysInPlace(section,
+                              MoveSlots{.indices = moved, .target = {.index = index, .segmentSource = segmentSource}});
+        }
+    }
+}
+
 } // namespace
 
 TEST_CASE("moving a chord shifts the chords it passes", "[slot-drop]")
@@ -208,9 +220,14 @@ TEST_CASE("a chord moved past an identical one is reported at its new index", "[
     CHECK(indicesAfterEdit(section, edit) == IndicesAfterEdit{std::nullopt, 0, 2});
 }
 
-TEST_CASE("several chords moved past identical ones stay where they were", "[slot-drop]")
+TEST_CASE("several chords moved past identical ones are reported at their new index", "[slot-drop]")
 {
-    checkStaysInPlace(oneBarChords({"Em", "Em", "Em", "C"}), MoveSlots{.indices = {0, 1}, .target = {.index = 3}});
+    const auto section = oneBarChords({"Em", "Em", "Em", "C"});
+    const MoveSlots edit{.indices = {0, 1}, .target = {.index = 3}};
+
+    checkUnchanged(section, edit);
+    CHECK(droppedSlots(section, edit) == SlotRange{.first = 1, .count = 2});
+    CHECK(indicesAfterEdit(section, edit) == IndicesAfterEdit{std::nullopt, std::nullopt, 0, 3});
 }
 
 TEST_CASE("chords dropped where they already are change nothing", "[slot-drop]")
@@ -221,13 +238,6 @@ TEST_CASE("chords dropped where they already are change nothing", "[slot-drop]")
     {
         checkStaysInPlace(fourChords(), MoveSlots{.indices = {1, 2}, .target = {.index = index}});
     }
-}
-
-TEST_CASE("chords dropped in their own place in a full section are not rejected", "[slot-drop]")
-{
-    const auto section = withRepeat(oneBarChords(kBarsInFullSection), {.firstEndingSlotCount = 2});
-
-    checkStaysInPlace(section, MoveSlots{.indices = {1, 2}, .target = {.index = 2}});
 }
 
 TEST_CASE("a drop past the end of the section is rejected", "[slot-drop]")
@@ -283,13 +293,56 @@ TEST_CASE("a chord moves before a repeat that starts the section", "[slot-drop]"
 
 TEST_CASE("a repeat's only slot dropped beside itself changes nothing", "[slot-drop]")
 {
+    checkDropsInPlaceChangeNothing(withRepeat(fourChords(), {.startSlot = 1}), {1});
+}
+
+TEST_CASE("all chords of a repeat dropped beside themselves change nothing", "[slot-drop]")
+{
+    checkDropsInPlaceChangeNothing(withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2}), {1, 2});
+}
+
+TEST_CASE("all chords of a body or ending dropped beside themselves change nothing", "[slot-drop]")
+{
+    const Repeat repeat{.bodySlotCount = 2, .firstEndingSlotCount = 2};
+
+    for (const auto& section : shortAndFullSectionsWith(repeat))
+    {
+        checkDropsInPlaceChangeNothing(section, {0, 1});
+        checkDropsInPlaceChangeNothing(section, {2, 3});
+    }
+}
+
+TEST_CASE("a whole repeat and the chords around it stay put when dropped in place", "[slot-drop]")
+{
     const auto section = withRepeat(fourChords(), {.startSlot = 1});
 
-    for (const auto segmentSource : {SegmentSource::PreviousSlot, SegmentSource::NextSlot})
-    {
-        checkStaysInPlace(section, MoveSlots{.indices = {1}, .target = {.index = 1, .segmentSource = segmentSource}});
-        checkStaysInPlace(section, MoveSlots{.indices = {1}, .target = {.index = 2, .segmentSource = segmentSource}});
-    }
+    checkDropsInPlaceChangeNothing(section, {0, 1});
+    checkDropsInPlaceChangeNothing(section, {1, 2});
+    checkDropsInPlaceChangeNothing(section, {0, 1, 2});
+}
+
+TEST_CASE("all chords of a repeat dropped further away remove the repeat", "[slot-drop]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2});
+
+    const auto edited = editedSection(section, MoveSlots{.indices = {0, 1}, .target = {.index = 3}});
+
+    CHECK(edited.slots == oneBarChords({"G", "Em", "C", "D"}).slots);
+    CHECK_FALSE(edited.repeat.has_value());
+}
+
+TEST_CASE("some chords of an ending move out across its start and end", "[slot-drop]")
+{
+    const auto section = withRepeat(oneBarChords({"Em", "C", "G", "D", "Am"}), {.firstEndingSlotCount = 3});
+
+    const auto movedBeforeEnding = editedSection(
+        section, MoveSlots{.indices = {1, 2}, .target = {.index = 1, .segmentSource = SegmentSource::PreviousSlot}});
+    const auto movedAfterSign = editedSection(section, MoveSlots{.indices = {2, 3}, .target = {.index = 4}});
+
+    CHECK(movedBeforeEnding.slots == section.slots);
+    CHECK(movedBeforeEnding.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
+    CHECK(movedAfterSign.slots == section.slots);
+    CHECK(movedAfterSign.repeat == Repeat{.firstEndingSlotCount = 1});
 }
 
 TEST_CASE("a rest alone in an ending stays put when dropped beside itself", "[slot-drop]")
@@ -314,53 +367,15 @@ TEST_CASE("moving the only chord of an ending leaves a rest", "[slot-drop]")
     CHECK(edited.repeat == repeat);
 }
 
-TEST_CASE("the only chord of a body or ending dropped just before it leaves a rest", "[slot-drop]")
+TEST_CASE("the only chord of a body or ending dropped beside itself changes nothing", "[slot-drop]")
 {
-    const auto withOneSlotBody =
-        withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    const auto withOneSlotEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const Repeat repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1};
 
-    const auto droppedBeforeBody =
-        editedSection(withOneSlotBody,
-                      MoveSlots{.indices = {1}, .target = {.index = 1, .segmentSource = SegmentSource::PreviousSlot}});
-    const auto droppedBeforeEnding =
-        editedSection(withOneSlotEnding,
-                      MoveSlots{.indices = {2}, .target = {.index = 2, .segmentSource = SegmentSource::PreviousSlot}});
-
-    CHECK(droppedBeforeBody.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                                 noChord(kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                                 slot("D", kCommonTimeBarBeats)});
-    CHECK(droppedBeforeBody.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    CHECK(droppedBeforeEnding.slots == std::vector{slot("Em", kCommonTimeBarBeats), slot("C", kCommonTimeBarBeats),
-                                                   slot("G", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats),
-                                                   slot("D", kCommonTimeBarBeats)});
-    CHECK(droppedBeforeEnding.repeat == Repeat{.bodySlotCount = 3, .firstEndingSlotCount = 1});
-}
-
-TEST_CASE("the only chord of a body or ending dropped after itself stays put", "[slot-drop]")
-{
-    const auto withOneSlotBody =
-        withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
-    const auto withOneSlotEnding = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-
-    checkStaysInPlace(withOneSlotBody,
-                      MoveSlots{.indices = {1}, .target = {.index = 2, .segmentSource = SegmentSource::PreviousSlot}});
-    checkStaysInPlace(withOneSlotEnding,
-                      MoveSlots{.indices = {2}, .target = {.index = 3, .segmentSource = SegmentSource::PreviousSlot}});
-}
-
-TEST_CASE("all chords of an ending dropped right after the end sign leave a rest", "[slot-drop]")
-{
-    const auto section = withRepeat(fourChords(), {.firstEndingSlotCount = 2});
-    const MoveSlots edit{.indices = {1, 2}, .target = {.index = 3}};
-
-    const auto edited = editedSection(section, edit);
-
-    CHECK(edited.slots == std::vector{slot("Em", kCommonTimeBarBeats), noChord(kCommonTimeBarBeats),
-                                      slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats),
-                                      slot("D", kCommonTimeBarBeats)});
-    CHECK(edited.repeat == Repeat{.firstEndingSlotCount = 1});
-    CHECK(droppedSlots(section, edit) == SlotRange{.first = 2, .count = 2});
+    for (const auto& section : shortAndFullSectionsWith(repeat))
+    {
+        checkDropsInPlaceChangeNothing(section, {1});
+        checkDropsInPlaceChangeNothing(section, {2});
+    }
 }
 
 TEST_CASE("a chord right after the end sign dropped before it joins the first ending", "[slot-drop]")

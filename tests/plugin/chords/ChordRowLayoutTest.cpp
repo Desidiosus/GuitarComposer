@@ -628,6 +628,14 @@ TEST_CASE("an ending's only chord moved to a later edge leaves its slot behind",
           RowDrop{.kind = DropKind::Insert, .index = 4});
 }
 
+TEST_CASE("a rejected move of an ending's only chord has a drop", "[chord-row-layout]")
+{
+    const auto section = withRepeat(oneBarChords(kBarsInFullSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const auto layout = layoutOf(section);
+
+    CHECK(draggedSlotDropAt(layout, section, 2, layout.blocks[5].left, kMoving) == insertAt(5));
+}
+
 TEST_CASE("a chord just before a repeat dropped at its own start has no drop", "[chord-row-layout]")
 {
     const auto atBarTwo = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
@@ -1373,48 +1381,32 @@ TEST_CASE("the first chord in a repeat moves just before it from the sign", "[ch
     CHECK_FALSE(draggedSlotDropAt(layout, section, 1, layout.blocks[1].left + kNearEdge, kMoving).has_value());
 }
 
-TEST_CASE("an ending's only chord moves just before it from left of its start", "[chord-row-layout]")
+TEST_CASE("an ending's only chord dropped beside itself has no drop", "[chord-row-layout]")
 {
-    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = layoutOf(section);
-    const float firstEndingStart = layout.blocks[2].left;
+    const Repeat repeat{.bodySlotCount = 2, .firstEndingSlotCount = 1};
 
-    CHECK(draggedSlotDropAt(layout, section, 2, firstEndingStart - 1.0f, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot});
-    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, firstEndingStart + 1.0f, kMoving).has_value());
+    for (const auto& section : shortAndFullSectionsWith(repeat))
+    {
+        const auto layout = layoutOf(section);
+        const auto& block = layout.blocks[2];
+        const auto& endSignArea = layout.repeatSigns->end.area;
+
+        for (const float x :
+             {block.left - 1.0f, block.left + 1.0f, block.right() - kNearEdge, endSignArea.left + kSignWidth * 3 / 4})
+        {
+            CHECK_FALSE(draggedSlotDropAt(layout, section, 2, x, kMoving).has_value());
+        }
+    }
 }
 
-TEST_CASE("an ending's only chord held just before it in a full section has a drop", "[chord-row-layout]")
-{
-    const auto section = withRepeat(oneBarChords(kBarsInFullSection), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = layoutOf(section);
-    const float firstEndingStart = layout.blocks[2].left;
-
-    CHECK(draggedSlotDropAt(layout, section, 2, firstEndingStart - 1.0f, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2, .segmentSource = SegmentSource::PreviousSlot});
-    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, firstEndingStart + 1.0f, kMoving).has_value());
-}
-
-TEST_CASE("an ending's only chord dropped on its own right edge has no drop", "[chord-row-layout]")
-{
-    const auto section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-    const auto layout = layoutOf(section);
-    const auto& endSignArea = layout.repeatSigns->end.area;
-
-    CHECK_FALSE(draggedSlotDropAt(layout, section, 2, layout.blocks[2].right() - kNearEdge, kMoving).has_value());
-    CHECK(draggedSlotDropAt(layout, section, 2, endSignArea.left + kSignWidth * 3 / 4, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 3});
-}
-
-TEST_CASE("a body's only chord dropped on its own right edge has no drop", "[chord-row-layout]")
+TEST_CASE("a body's only chord dropped beside the first ending's start has no drop", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
     const auto layout = layoutOf(section);
     const float firstEndingStart = layout.blocks[2].left;
 
     CHECK_FALSE(draggedSlotDropAt(layout, section, 1, firstEndingStart - kNearEdge, kMoving).has_value());
-    CHECK(draggedSlotDropAt(layout, section, 1, firstEndingStart + kNearEdge, kMoving) ==
-          RowDrop{.kind = DropKind::Insert, .index = 2});
+    CHECK_FALSE(draggedSlotDropAt(layout, section, 1, firstEndingStart + kNearEdge, kMoving).has_value());
 }
 
 TEST_CASE("the brackets follow an end sign held further right", "[chord-row-layout]")
