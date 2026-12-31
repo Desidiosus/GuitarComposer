@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ### Added
 
+- Releases have a download for Macs with Apple Silicon and macOS 26 or newer. macOS blocks it at first because it isn't notarized; the README in the download explains how to install it.
 - Press Escape while dragging a chord's edge to put the chord back to its old length.
 - Choose how a recording's chords are detected: open Recording settings from the gear in the Record panel's header. Simple makes chords only from notes played together. Complex also finds chords in arpeggios, melodies and riffs.
 
