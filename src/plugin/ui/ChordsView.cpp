@@ -309,29 +309,9 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             startPendingEdit(resizeStepName(resizedSlotCount));
             refresh();
         },
-        .onResize =
-            [this](const std::vector<std::size_t>& resizedSlots, const std::size_t pressedSlot, const double endBeats,
-                   const double gridStepBeats)
-        {
-            const auto& songMeter = state_->songMeter;
-            resizeDragged(
-                [&](session::Section& section)
-                { progression::resizeSlots(section, resizedSlots, pressedSlot, endBeats, gridStepBeats, songMeter); });
-        },
-        .onStartEdgeMove =
-            [this](const std::size_t slot, const double startBeats, const double gridStepBeats)
-        {
-            resizeDragged([slot, startBeats, gridStepBeats](session::Section& section)
-                          { progression::moveSlotStart(section, slot, startBeats, gridStepBeats); });
-        },
+        .onResize = [this](const progression::SectionEdit& edit) { resizeSlots(edit); },
         .onResizeEnd = [this] { pendingEdit_.reset(); },
-        .onResizeCancel =
-            [this]
-        {
-            // Each resize starts from the lengths before the drag, so an empty one puts them back.
-            resizeDragged([](session::Section&) {});
-            pendingEdit_.reset();
-        },
+        .onResizeCancel = [this] { cancelResize(); },
         .onSelect = [this](const std::optional<std::size_t> slot) { select(slot); },
         .onSelectionChange =
             [this]
@@ -363,7 +343,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                         .onClose = [this] { pendingEdit_.reset(); }},
         .onSignMove = [this](const SignPosition target)
         { applySectionEdit(kMoveRepeatSignStep, signMoveEdit(target)); },
-        .onEditChordRequest = [this](const std::size_t slot) { openChordEditor(slot); }};
+        .onEditChordRequest = [this](const std::size_t slot) { openChordEditor(slot); },
+    };
 }
 
 ChordEditor::Callbacks ChordsView::chordEditorCallbacks()
@@ -532,11 +513,24 @@ void ChordsView::showPlayback()
     editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), *beat));
 }
 
-void ChordsView::resizeDragged(const std::function<void(session::Section&)>& resize)
+session::Section ChordsView::sectionBeforePendingEdit() const
 {
-    const auto sectionBeforeResize = currentSectionIn(*processor_.committedSession());
+    return currentSectionIn(*processor_.committedSession());
+}
+
+void ChordsView::resizeSlots(const progression::SectionEdit& edit)
+{
+    const auto sectionBeforeResize = sectionBeforePendingEdit();
     changeSectionInPendingEdit([&](session::Section& section)
-                               { resizeFromDragStart(section, sectionBeforeResize, resize); });
+                               { applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
+}
+
+void ChordsView::cancelResize()
+{
+    const auto sectionBeforeResize = sectionBeforePendingEdit();
+    changeSectionInPendingEdit([&sectionBeforeResize](session::Section& section)
+                               { copySlotLengths(sectionBeforeResize, section); });
+    pendingEdit_.reset();
 }
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)

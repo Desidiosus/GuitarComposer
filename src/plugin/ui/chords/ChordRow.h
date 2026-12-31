@@ -78,10 +78,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onCopy;
         std::function<void(std::size_t resizedSlotCount)> onResizeStart;
-        std::function<void(std::vector<std::size_t> resizedSlots, std::size_t pressedSlot, double endBeats,
-                           double gridStepBeats)>
-            onResize;
-        std::function<void(std::size_t slot, double startBeats, double gridStepBeats)> onStartEdgeMove;
+        std::function<void(const progression::SectionEdit& edit)> onResize;
         std::function<void()> onResizeEnd;
         std::function<void()> onResizeCancel;
         std::function<void(std::optional<std::size_t> slot)> onSelect;

@@ -5,7 +5,6 @@
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -290,58 +289,6 @@ InsertPoint pastePoint(const session::Section& section, const std::optional<std:
         return {.index = section.slots.size()};
     }
     return {.index = *lastSelected + 1, .segmentSource = SegmentSource::PreviousSlot};
-}
-
-void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,
-                 const double endBeats, const double gridStepBeats, const theory::Meter& songMeter)
-{
-    const auto resized = detail::indicesInRange(section, indices);
-    if (resized.empty() || draggedIndex >= section.slots.size())
-    {
-        return;
-    }
-    if (!std::isfinite(endBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
-    {
-        return;
-    }
-    const auto [shortestSlotBeats, longestSlotBeats] = std::ranges::minmax(
-        resized | std::views::transform([&](const std::size_t index) { return section.slots[index].lengthBeats; }));
-    const double currentEnd = section.startBeatsOf(draggedIndex + 1);
-    const double maxAddedBeatsPerSlot =
-        std::min(kMaxSlotBeats - longestSlotBeats, beatsLeft(section, songMeter) / static_cast<double>(resized.size()));
-    const double earliestEnd =
-        std::min(theory::firstGridLineFrom(currentEnd + gridStepBeats - shortestSlotBeats, gridStepBeats), currentEnd);
-    const double latestEnd =
-        std::max(theory::lastGridLineUpTo(currentEnd + maxAddedBeatsPerSlot, gridStepBeats), currentEnd);
-    const double newEnd = std::clamp(theory::nearestGridLine(endBeats, gridStepBeats), earliestEnd, latestEnd);
-    for (const auto index : resized)
-    {
-        section.slots[index].lengthBeats += newEnd - currentEnd;
-    }
-}
-
-void moveSlotStart(session::Section& section, const std::size_t index, const double startBeats,
-                   const double gridStepBeats)
-{
-    if (index == 0 || index >= section.slots.size())
-    {
-        return;
-    }
-    if (!std::isfinite(startBeats) || !std::isfinite(gridStepBeats) || gridStepBeats <= 0.0)
-    {
-        return;
-    }
-    const double previousStart = section.startBeatsOf(index - 1);
-    const double currentStart = section.startBeatsOf(index);
-    const double endBeats = section.startBeatsOf(index + 1);
-    const double earliestStart = std::max(theory::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
-                                          theory::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
-    const double latestStart = std::min(theory::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
-                                        theory::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
-    const double newStart = std::clamp(theory::nearestGridLine(startBeats, gridStepBeats),
-                                       std::min(earliestStart, currentStart), std::max(latestStart, currentStart));
-    section.slots[index - 1].lengthBeats += newStart - currentStart;
-    section.slots[index].lengthBeats -= newStart - currentStart;
 }
 
 } // namespace guitarcomposer::progression

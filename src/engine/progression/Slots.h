@@ -41,10 +41,5 @@ InsertPoint pastePoint(const session::Section& section, std::optional<std::size_
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
-/// \p indices must contain \p draggedIndex.
-/// \p endBeats is where the end of the slot at \p draggedIndex is dragged to, before the other slots change.
-void resizeSlots(session::Section& section, std::span<const std::size_t> indices, std::size_t draggedIndex,
-                 double endBeats, double gridStepBeats, const theory::Meter& songMeter);
-void moveSlotStart(session::Section& section, std::size_t index, double startBeats, double gridStepBeats);
 
 } // namespace guitarcomposer::progression

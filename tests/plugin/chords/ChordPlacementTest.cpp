@@ -99,28 +99,28 @@ TEST_CASE("several dragged chords dropped on another replace nothing", "[chord-p
 
 TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[chord-placement]")
 {
-    const auto dragStart = oneBarChords(kBarsInFullSection);
-    auto section = dragStart;
+    const auto sectionBeforeResize = oneBarChords(kBarsInFullSection);
+    auto section = sectionBeforeResize;
     const auto dragTo = [&](const double endBeats)
     {
-        resizeFromDragStart(section, dragStart,
-                            [&](Section& resized) { resizeSlots(resized, kFirstChord, 0, endBeats, 1.0, kTwoFour); });
+        const ResizeSlots edit{.indices = {0}, .endBeats = endBeats, .gridStepBeats = 1.0};
+        applyResize(section, sectionBeforeResize, edit, kTwoFour);
     };
 
     dragTo(kHalfBar);
     CHECK(section.slots.front() == slot("Em", kHalfBar));
     dragTo(kCommonTimeBarBeats);
-    CHECK(section == dragStart);
+    CHECK(section == sectionBeforeResize);
 }
 
 TEST_CASE("a drag changes the lengths and leaves the section's chords alone", "[chord-placement]")
 {
-    const auto dragStart = fourChords();
-    auto section = dragStart;
+    const auto sectionBeforeResize = fourChords();
+    auto section = sectionBeforeResize;
     section.slots.front() = slot("Bm", section.slots.front().lengthBeats);
+    const ResizeSlots edit{.indices = {0}, .endBeats = kHalfBar, .gridStepBeats = 1.0};
 
-    resizeFromDragStart(section, dragStart,
-                        [](Section& resized) { resizeSlots(resized, kFirstChord, 0, kHalfBar, 1.0, kCommonTime); });
+    applyResize(section, sectionBeforeResize, edit, kCommonTime);
 
     CHECK(section.slots.front() == slot("Bm", kHalfBar));
 }

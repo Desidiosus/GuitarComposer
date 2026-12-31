@@ -867,11 +867,15 @@ void ChordRow::dragResize(const float x)
     drag_.snappedStep = step;
     if (drag_.kind == DragKind::ResizeStartEdge)
     {
-        callbacks_.onStartEdgeMove(drag_.pressedSlot, beats, gridStepBeats());
+        callbacks_.onResize(progression::MoveSlotStart{
+            .index = drag_.pressedSlot, .startBeats = beats, .gridStepBeats = gridStepBeats()});
     }
     else
     {
-        callbacks_.onResize(drag_.dragged, drag_.pressedSlot, beats, gridStepBeats());
+        callbacks_.onResize(progression::ResizeSlots{.indices = drag_.dragged,
+                                                     .draggedIndex = drag_.pressedSlot,
+                                                     .endBeats = beats,
+                                                     .gridStepBeats = gridStepBeats()});
     }
 }
 

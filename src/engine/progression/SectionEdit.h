@@ -74,6 +74,14 @@ struct SetPassCount
     std::int32_t passCount = kMinPassCount;
 };
 
+/// The slot's end stays in place. The previous slot gets longer or shorter to match.
+struct MoveSlotStart
+{
+    std::size_t index = 0;
+    double startBeats = 0.0;
+    double gridStepBeats = 0.0;
+};
+
 struct MoveSlotOnto
 {
     std::size_t index = 0;
@@ -113,6 +121,17 @@ struct MultiplySlotLengths
     double minSlotBeats = 0.0;
 };
 
+/// Every slot in ResizeSlots::indices gets longer or shorter by the same number of beats.
+struct ResizeSlots
+{
+    /// Must contain ResizeSlots::draggedIndex.
+    std::vector<std::size_t> indices{};
+    std::size_t draggedIndex = 0;
+    /// Where the dragged slot's end is dragged to, before the other slots change.
+    double endBeats = 0.0;
+    double gridStepBeats = 0.0;
+};
+
 struct MoveSlots
 {
     std::vector<std::size_t> indices{};
@@ -126,9 +145,10 @@ struct CopySlots
     InsertPoint target{};
 };
 
-using SectionEdit = std::variant<InsertBar, InsertChords, InsertSlots, ReplaceChord, DeleteSlots, CutSlots,
-                                 MultiplySlotLengths, MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat,
-                                 RemoveRepeat, AddEndings, RemoveEndings, MoveRepeatStart, MoveRepeatEnd, SetPassCount>;
+using SectionEdit =
+    std::variant<InsertBar, InsertChords, InsertSlots, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
+                 ResizeSlots, MoveSlotStart, MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat,
+                 AddEndings, RemoveEndings, MoveRepeatStart, MoveRepeatEnd, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

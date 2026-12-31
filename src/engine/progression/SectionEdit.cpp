@@ -9,8 +9,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <utility>
 
@@ -140,6 +142,57 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlot
             return std::nullopt;
         }
     }
+    return SlotChanges{};
+}
+
+bool canSnapToGrid(const double beats, const double gridStepBeats)
+{
+    return std::isfinite(beats) && std::isfinite(gridStepBeats) && gridStepBeats > 0.0;
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const ResizeSlots& edit, const theory::Meter& songMeter)
+{
+    const double gridStepBeats = edit.gridStepBeats;
+    const auto resized = detail::indicesInRange(section, edit.indices);
+    if (!std::ranges::binary_search(resized, edit.draggedIndex) || !canSnapToGrid(edit.endBeats, gridStepBeats))
+    {
+        return std::nullopt;
+    }
+    const auto [shortestSlotBeats, longestSlotBeats] = std::ranges::minmax(
+        resized | std::views::transform([&](const std::size_t index) { return section.slots[index].lengthBeats; }));
+    const double currentEnd = section.startBeatsOf(edit.draggedIndex + 1);
+    const double maxAddedBeatsPerSlot =
+        std::min(kMaxSlotBeats - longestSlotBeats, beatsLeft(section, songMeter) / static_cast<double>(resized.size()));
+    const double earliestEnd =
+        std::min(theory::firstGridLineFrom(currentEnd + gridStepBeats - shortestSlotBeats, gridStepBeats), currentEnd);
+    const double latestEnd =
+        std::max(theory::lastGridLineUpTo(currentEnd + maxAddedBeatsPerSlot, gridStepBeats), currentEnd);
+    const double newEnd = std::clamp(theory::nearestGridLine(edit.endBeats, gridStepBeats), earliestEnd, latestEnd);
+    for (const auto index : resized)
+    {
+        section.slots[index].lengthBeats += newEnd - currentEnd;
+    }
+    return SlotChanges{};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotStart& edit, const theory::Meter&)
+{
+    const auto [index, startBeats, gridStepBeats] = edit;
+    if (index == 0 || index >= section.slots.size() || !canSnapToGrid(startBeats, gridStepBeats))
+    {
+        return std::nullopt;
+    }
+    const double previousStart = section.startBeatsOf(index - 1);
+    const double currentStart = section.startBeatsOf(index);
+    const double endBeats = section.startBeatsOf(index + 1);
+    const double earliestStart = std::max(theory::firstGridLineFrom(previousStart + gridStepBeats, gridStepBeats),
+                                          theory::firstGridLineFrom(endBeats - kMaxSlotBeats, gridStepBeats));
+    const double latestStart = std::min(theory::lastGridLineUpTo(endBeats - gridStepBeats, gridStepBeats),
+                                        theory::lastGridLineUpTo(previousStart + kMaxSlotBeats, gridStepBeats));
+    const double newStart = std::clamp(theory::nearestGridLine(startBeats, gridStepBeats),
+                                       std::min(earliestStart, currentStart), std::max(latestStart, currentStart));
+    section.slots[index - 1].lengthBeats += newStart - currentStart;
+    section.slots[index].lengthBeats -= newStart - currentStart;
     return SlotChanges{};
 }
 

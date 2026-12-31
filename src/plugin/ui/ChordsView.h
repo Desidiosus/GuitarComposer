@@ -82,7 +82,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void openChordEditor(std::size_t slot);
     void updateChordEditor();
     void showPlayback();
-    void resizeDragged(const std::function<void(session::Section&)>& resize);
+    [[nodiscard]] session::Section sectionBeforePendingEdit() const;
+    void resizeSlots(const progression::SectionEdit& edit);
+    void cancelResize();
     void pressRepeat(const std::vector<std::size_t>& selected);
     void pressEndings(std::size_t firstSelected);
     [[nodiscard]] const session::Section& currentSectionIn(const session::Session& session) const;
