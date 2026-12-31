@@ -36,6 +36,10 @@ struct ReplaceChord
     std::optional<Chord> chord{};
 };
 
+struct RemoveRepeat
+{
+};
+
 struct SetPassCount
 {
     std::int32_t passCount = kMinPassCount;
@@ -51,6 +55,13 @@ struct CopySlotOnto
 {
     std::size_t index = 0;
     std::size_t replacedIndex = 0;
+};
+
+/// Repeats the whole bars around the slots.
+struct AddRepeat
+{
+    /// Sorted ascending. An empty list repeats the whole section.
+    std::vector<std::size_t> indices{};
 };
 
 // The edits below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
@@ -86,8 +97,9 @@ struct CopySlots
     InsertPoint target{};
 };
 
-using SectionEdit = std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
-                                 MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, SetPassCount>;
+using SectionEdit =
+    std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlots,
+                 CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

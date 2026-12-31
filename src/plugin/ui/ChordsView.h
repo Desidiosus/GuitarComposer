@@ -97,6 +97,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
                                                             const progression::SectionEdit& edit) const;
     void startPendingEdit(std::string_view stepName);
     void changeSectionInPendingEdit(const std::function<void(session::Section&)>& change);
+    void applySectionEditInPendingEdit(const progression::SectionEdit& edit);
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
     void addSection();
     void renameSection(session::SectionId id, const std::string& name);

@@ -54,21 +54,6 @@ bool isValidRepeat(const Repeat& repeat, const std::size_t slotCount)
     return validPassCount(repeat.passCount) && repeat.bodySlotCount >= 1 && repeat.end() <= slotCount;
 }
 
-void wrapInRepeat(session::Section& section, const std::size_t startSlot, const std::size_t slotCount,
-                  const std::int32_t passCount)
-{
-    if (section.repeat || slotCount == 0 || startSlot + slotCount > section.slots.size() || !validPassCount(passCount))
-    {
-        return;
-    }
-    section.repeat = Repeat{.startSlot = startSlot, .bodySlotCount = slotCount, .passCount = passCount};
-}
-
-void removeRepeat(session::Section& section)
-{
-    section.repeat.reset();
-}
-
 bool isBarLineAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
 {
     return theory::isOnBarLine(meter, section.startBeatsOf(index));
@@ -109,18 +94,6 @@ SlotRange selectionRange(const session::Section& section, const std::span<const 
 bool canChangeRepeat(const session::Section& section)
 {
     return section.repeat.has_value() || hasChords(section);
-}
-
-void toggleRepeat(session::Section& section, const theory::Meter& songMeter,
-                  const std::span<const std::size_t> selected)
-{
-    if (section.repeat)
-    {
-        removeRepeat(section);
-        return;
-    }
-    const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, selected));
-    wrapInRepeat(section, bars.first, bars.count, kMinPassCount);
 }
 
 bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)

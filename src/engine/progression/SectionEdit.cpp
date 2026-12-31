@@ -169,6 +169,23 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotOnto
     return changes;
 }
 
+std::optional<SlotChanges> tryEdit(session::Section& section, const AddRepeat& edit, const theory::Meter& songMeter)
+{
+    if (section.repeat || !hasChords(section))
+    {
+        return std::nullopt;
+    }
+    const auto bars = wholeBarsAround(section, songMeter, selectionRange(section, edit.indices));
+    section.repeat = Repeat{.startSlot = bars.first, .bodySlotCount = bars.count};
+    return isValidRepeat(*section.repeat, section.slots.size()) ? std::optional(SlotChanges{}) : std::nullopt;
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const RemoveRepeat&, const theory::Meter&)
+{
+    section.repeat.reset();
+    return SlotChanges{};
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
 {
     if (!section.repeat)

@@ -221,6 +221,12 @@ void ChordsView::changeSectionInPendingEdit(const std::function<void(session::Se
     refresh();
 }
 
+void ChordsView::applySectionEditInPendingEdit(const progression::SectionEdit& edit)
+{
+    changeSectionInPendingEdit([this, &edit](session::Section& section)
+                               { progression::applyEditInPlace(section, edit, state_->songMeter); });
+}
+
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
     : processor_(processor),
       fretboard_(embeddedTunings(),
@@ -353,16 +359,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                                 startPendingEdit(kChangeRepeatCountStep);
                             }
                         },
-                        .onPassCountChange =
-                            [this](const std::int32_t passCount)
-                        {
-                            changeSectionInPendingEdit(
-                                [this, passCount](session::Section& section)
-                                {
-                                    progression::applyEditInPlace(section, progression::SetPassCount{passCount},
-                                                                  state_->songMeter);
-                                });
-                        },
+                        .onPassCountChange = [this](const std::int32_t passCount)
+                        { applySectionEditInPendingEdit(progression::SetPassCount{passCount}); },
                         .onClose = [this] { pendingEdit_.reset(); }},
         .onSignMove = [this](const SignPosition target)
         { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); },
@@ -553,15 +551,13 @@ void ChordsView::resizeDragged(const std::function<void(session::Section&)>& res
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 {
-    const auto toggleRepeat = [&](session::Section& section)
-    { progression::toggleRepeat(section, state_->songMeter, selected); };
     if (currentSectionIn(*state_->session).repeat)
     {
-        editSection(kRemoveRepeatStep, toggleRepeat);
+        applySectionEdit(kRemoveRepeatStep, progression::RemoveRepeat{});
         return;
     }
     startPendingEdit(kRepeatStep);
-    changeSectionInPendingEdit(toggleRepeat);
+    applySectionEditInPendingEdit(progression::AddRepeat{.indices = selected});
     if (!editor_.openRepeatCount())
     {
         pendingEdit_.reset();

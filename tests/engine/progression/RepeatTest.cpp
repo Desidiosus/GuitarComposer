@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/Repeat.h"
 
+#include "SectionEditHelpers.h"
 #include "SessionTestData.h"
+#include "engine/progression/SectionEdit.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -24,37 +26,6 @@ Section halfBarsInSecondBar()
 }
 
 } // namespace
-
-TEST_CASE("wrapped chords become the body of a repeat", "[repeat]")
-{
-    Section section = fourChords();
-
-    wrapInRepeat(section, 1, 2, 4);
-
-    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 4});
-}
-
-TEST_CASE("a section holds only one repeat", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 4});
-    Section section = original;
-
-    wrapInRepeat(section, 0, 1, 2);
-
-    CHECK(section == original);
-}
-
-TEST_CASE("zero slots or a pass count out of range is not wrapped", "[repeat]")
-{
-    Section section = fourChords();
-
-    wrapInRepeat(section, 1, 0, 4);
-    wrapInRepeat(section, 2, 3, 4);
-    wrapInRepeat(section, 0, 1, kMinPassCount - 1);
-    wrapInRepeat(section, 0, 1, kMaxPassCount + 1);
-
-    CHECK_FALSE(section.repeat.has_value());
-}
 
 TEST_CASE("the bars from a chord to the end sign become the first ending", "[repeat]")
 {
@@ -315,9 +286,7 @@ TEST_CASE("a range on bar lines stays as it is", "[repeat]")
 
 TEST_CASE("repeated bars play twice", "[repeat]")
 {
-    Section section = halfBarsInSecondBar();
-
-    toggleRepeat(section, kCommonTime, std::vector<std::size_t>{1});
+    const auto section = editedSection(halfBarsInSecondBar(), AddRepeat{.indices = {1}});
 
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = kMinPassCount});
 }
@@ -325,9 +294,8 @@ TEST_CASE("repeated bars play twice", "[repeat]")
 TEST_CASE("a repeat that ends inside the last bar gets no rest", "[repeat]")
 {
     const Section original{.slots = {slot("Em", kCommonTimeBarBeats), slot("C", kHalfBar)}};
-    Section section = original;
 
-    toggleRepeat(section, kCommonTime, std::vector<std::size_t>{0, 1});
+    const auto section = editedSection(original, AddRepeat{.indices = {0, 1}});
 
     CHECK(section.slots == original.slots);
     CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 2, .passCount = kMinPassCount});
@@ -335,38 +303,24 @@ TEST_CASE("a repeat that ends inside the last bar gets no rest", "[repeat]")
 
 TEST_CASE("nothing selected repeats the whole section", "[repeat]")
 {
-    Section section = fourChords();
-
-    toggleRepeat(section, kCommonTime, {});
-
-    CHECK(section.repeat == Repeat{.startSlot = 0, .bodySlotCount = 4, .passCount = kMinPassCount});
+    CHECK(editedSection(fourChords(), AddRepeat{}).repeat ==
+          Repeat{.startSlot = 0, .bodySlotCount = 4, .passCount = kMinPassCount});
 }
 
-TEST_CASE("chords selected outside the repeat remove it", "[repeat]")
+TEST_CASE("a section holds only one repeat", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1});
-
-    toggleRepeat(section, kCommonTime, std::vector<std::size_t>{2, 3});
-
-    CHECK_FALSE(section.repeat.has_value());
+    checkRejected(withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2}), AddRepeat{.indices = {0}});
 }
 
-TEST_CASE("a selection inside the repeat removes it", "[repeat]")
+TEST_CASE("a section without chords gets no repeat", "[repeat]")
 {
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    Section section = original;
-
-    toggleRepeat(section, kCommonTime, std::vector<std::size_t>{1, 2});
-
-    CHECK(section.slots == original.slots);
-    CHECK_FALSE(section.repeat.has_value());
+    checkRejected({}, AddRepeat{});
+    checkRejected({.slots = {noChord(kCommonTimeBarBeats)}}, AddRepeat{});
 }
 
-TEST_CASE("no selection removes a repeat", "[repeat]")
+TEST_CASE("removing a repeat keeps its chords", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto repeated = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
 
-    toggleRepeat(section, kCommonTime, {});
-
-    CHECK_FALSE(section.repeat.has_value());
+    CHECK(editedSection(repeated, RemoveRepeat{}) == fourChords());
 }

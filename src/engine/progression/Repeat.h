@@ -15,8 +15,6 @@ namespace guitarcomposer::progression
 
 bool isValidRepeat(const Repeat& repeat, std::size_t slotCount);
 
-void wrapInRepeat(session::Section& section, std::size_t startSlot, std::size_t slotCount, std::int32_t passCount);
-void removeRepeat(session::Section& section);
 bool isBarLineAt(const session::Section& section, const theory::Meter& meter, std::size_t index);
 std::optional<std::int32_t> enclosingBarNumberAt(const session::Section& section, const theory::Meter& meter,
                                                  std::size_t index);
@@ -26,8 +24,6 @@ SlotRange wholeBarsAround(const session::Section& section, const theory::Meter& 
 /// \p selected holds slot indices sorted ascending. No selection stands for the whole section.
 SlotRange selectionRange(const session::Section& section, std::span<const std::size_t> selected);
 bool canChangeRepeat(const session::Section& section);
-/// \p selected holds slot indices sorted ascending. An empty selection repeats the whole section.
-void toggleRepeat(session::Section& section, const theory::Meter& songMeter, std::span<const std::size_t> selected);
 
 bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
 /// The first ending starts at the bar line at or before \p firstSelected and ends at the end sign.
