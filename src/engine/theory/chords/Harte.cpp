@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace guitarcomposer::theory::detail
+namespace guitarcomposer::theory::helpers
 {
 namespace
 {
@@ -184,4 +184,4 @@ std::expected<Chord, ParseError> parseHarte(const std::string_view text, const N
     return Chord(root.note, formula, *bass);
 }
 
-} // namespace guitarcomposer::theory::detail
+} // namespace guitarcomposer::theory::helpers

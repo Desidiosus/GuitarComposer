@@ -3,7 +3,7 @@
 
 #include "engine/theory/Constants.h"
 #include "engine/theory/Tokens.h"
-#include "engine/theory/chords/ChordParserDetail.h"
+#include "engine/theory/chords/ChordQualityParser.h"
 #include "engine/theory/chords/SymbolSuffix.h"
 #include "engine/theory/chords/TriadsAndSevenths.h"
 #include "engine/theory/harmony/Diatonic.h"
@@ -222,7 +222,7 @@ std::string qualitySymbol(const std::string_view text, const bool upperCase, con
     std::string base = takeNumeralMark(body);
     if (figure && figure->seventh && body.find('7') == std::string::npos)
     {
-        body = detail::isMajorMarker(body) ? body + "7" : "7" + body;
+        body = helpers::isMajorMarker(body) ? body + "7" : "7" + body;
     }
     if (base.empty() && !upperCase)
     {
@@ -324,7 +324,7 @@ std::optional<SecondarySplit> splitSecondary(const std::string_view token)
         return std::nullopt;
     }
     const auto text = token.substr(slash + 1);
-    const auto [alteration, length] = detail::parseAccidentals(text);
+    const auto [alteration, length] = helpers::parseAccidentals(text);
     const auto numeral = parseDegree(text.substr(length));
     if (!numeral)
     {
@@ -341,7 +341,7 @@ std::optional<SecondarySplit> splitSecondary(const std::string_view token)
 
 std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token, const Scale& key)
 {
-    const auto [alteration, length] = detail::parseAccidentals(token);
+    const auto [alteration, length] = helpers::parseAccidentals(token);
     std::size_t position = length;
     const auto numeral = parseDegree(token.substr(position));
     if (!numeral)
@@ -370,7 +370,7 @@ std::expected<Chord, ParseError> parsePlainNumeral(const std::string_view token,
     }
 
     const Note root = numeralRoot(key, numeral->degree, alteration);
-    const auto chord = detail::parseQuality(root, qualitySymbol(remaining, numeral->upperCase, figure));
+    const auto chord = helpers::parseQuality(root, qualitySymbol(remaining, numeral->upperCase, figure));
     if (!chord)
     {
         return parseFailure(position, token, "unknown chord quality \"" + std::string(remaining) + "\"");

@@ -133,7 +133,7 @@ std::string Interval::longName() const
 
 std::expected<Interval, ParseError> parseInterval(const std::string_view token)
 {
-    const auto [alteration, length] = detail::parseAccidentals(token);
+    const auto [alteration, length] = helpers::parseAccidentals(token);
     if (alteration < kMinAlteration || alteration > kMaxAlteration)
     {
         return parseFailure(0, token, "interval alteration out of range");

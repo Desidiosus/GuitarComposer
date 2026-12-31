@@ -7,11 +7,11 @@
 #include <expected>
 #include <string_view>
 
-namespace guitarcomposer::theory::detail
+namespace guitarcomposer::theory::helpers
 {
 
 std::expected<Chord, ParseError> parseQuality(Note root, std::string_view quality);
 
 bool isMajorMarker(std::string_view text);
 
-} // namespace guitarcomposer::theory::detail
+} // namespace guitarcomposer::theory::helpers

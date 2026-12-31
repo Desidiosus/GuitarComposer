@@ -81,7 +81,7 @@ bool hasDoubleAccidental(const Note note)
     return std::abs(note.alteration()) >= kDoubleSharp;
 }
 
-detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
+helpers::AccidentalPrefix helpers::parseAccidentals(const std::string_view text)
 {
     AccidentalPrefix result;
     while (result.length < text.size())
@@ -99,7 +99,7 @@ detail::AccidentalPrefix detail::parseAccidentals(const std::string_view text)
     return result;
 }
 
-std::optional<detail::NotePrefix> detail::parseNotePrefix(const std::string_view text)
+std::optional<helpers::NotePrefix> helpers::parseNotePrefix(const std::string_view text)
 {
     if (text.empty())
     {
@@ -117,8 +117,8 @@ std::optional<detail::NotePrefix> detail::parseNotePrefix(const std::string_view
                       .length = 1 + length};
 }
 
-std::expected<detail::NotePrefix, ParseError>
-detail::readNotePrefix(const std::string_view text, const std::size_t offset, const std::string_view expectedMessage)
+std::expected<helpers::NotePrefix, ParseError>
+helpers::readNotePrefix(const std::string_view text, const std::size_t offset, const std::string_view expectedMessage)
 {
     const auto prefix = parseNotePrefix(text);
     if (!prefix)
@@ -132,8 +132,8 @@ detail::readNotePrefix(const std::string_view text, const std::size_t offset, co
     return *prefix;
 }
 
-std::expected<Note, ParseError> detail::parseNoteOnly(const std::string_view text, const std::size_t offset,
-                                                      const NoteMessages& messages)
+std::expected<Note, ParseError> helpers::parseNoteOnly(const std::string_view text, const std::size_t offset,
+                                                       const NoteMessages& messages)
 {
     if (text.empty())
     {
@@ -156,10 +156,10 @@ std::expected<Note, ParseError> detail::parseNoteOnly(const std::string_view tex
 
 std::expected<Note, ParseError> parseNote(const std::string_view text)
 {
-    return detail::parseNoteOnly(text, 0,
-                                 {.missing = "missing note",
-                                  .unknownLetter = "expected a note letter A-G",
-                                  .trailing = "unexpected text after note"});
+    return helpers::parseNoteOnly(text, 0,
+                                  {.missing = "missing note",
+                                   .unknownLetter = "expected a note letter A-G",
+                                   .trailing = "unexpected text after note"});
 }
 
 std::expected<PitchClassSet, ParseError> parseNoteSet(const std::string_view text)

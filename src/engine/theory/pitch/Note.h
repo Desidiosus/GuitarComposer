@@ -67,7 +67,7 @@ class Note
 
 bool hasDoubleAccidental(Note note);
 
-namespace detail
+namespace helpers
 {
 
 struct AccidentalPrefix
@@ -97,7 +97,7 @@ struct NoteMessages
 
 std::expected<Note, ParseError> parseNoteOnly(std::string_view text, std::size_t offset, const NoteMessages& messages);
 
-} // namespace detail
+} // namespace helpers
 
 std::expected<Note, ParseError> parseNote(std::string_view text);
 /// Accepts space-separated note names

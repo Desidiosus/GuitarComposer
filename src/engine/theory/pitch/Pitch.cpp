@@ -72,7 +72,7 @@ std::int32_t Pitch::midi() const
 
 std::expected<Pitch, ParseError> parsePitch(const std::string_view text, const OctaveConvention convention)
 {
-    auto prefix = detail::readNotePrefix(text, 0, "expected a note letter A-G");
+    auto prefix = helpers::readNotePrefix(text, 0, "expected a note letter A-G");
     if (!prefix)
     {
         return std::unexpected(std::move(prefix.error()));

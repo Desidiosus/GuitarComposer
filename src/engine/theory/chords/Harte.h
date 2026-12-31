@@ -8,9 +8,9 @@
 #include <string>
 #include <string_view>
 
-namespace guitarcomposer::theory::detail
+namespace guitarcomposer::theory::helpers
 {
 
 std::expected<Chord, ParseError> parseHarte(std::string_view text, const NotePrefix& root);
 
-} // namespace guitarcomposer::theory::detail
+} // namespace guitarcomposer::theory::helpers

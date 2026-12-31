@@ -4,7 +4,7 @@
 #include "engine/text/Characters.h"
 #include "engine/theory/Constants.h"
 #include "engine/theory/Tokens.h"
-#include "engine/theory/chords/ChordParserDetail.h"
+#include "engine/theory/chords/ChordQualityParser.h"
 #include "engine/theory/chords/Harte.h"
 
 #include <algorithm>
@@ -346,7 +346,7 @@ class QualityParser
     std::expected<void, ParseError> parseAddition(const std::size_t start)
     {
         skipSpaces();
-        const auto [alteration, length] = detail::parseAccidentals(rest());
+        const auto [alteration, length] = helpers::parseAccidentals(rest());
         position_ += length;
         const auto number = readNumber();
         if (!number || !std::ranges::contains(kAddableNumbers, *number))
@@ -617,13 +617,13 @@ std::expected<std::vector<Interval>, ParseError> buildFormula(const QualitySpec&
 
 std::expected<Note, ParseError> parseSlashBass(const std::string_view text, const std::size_t position)
 {
-    return detail::parseNoteOnly(text.substr(position), position,
-                                 {.missing = "missing bass note",
-                                  .unknownLetter = "expected a bass note",
-                                  .trailing = "unexpected text after bass note"});
+    return helpers::parseNoteOnly(text.substr(position), position,
+                                  {.missing = "missing bass note",
+                                   .unknownLetter = "expected a bass note",
+                                   .trailing = "unexpected text after bass note"});
 }
 
-std::expected<Chord, ParseError> parseSymbol(std::string_view text, const detail::NotePrefix& root)
+std::expected<Chord, ParseError> parseSymbol(std::string_view text, const helpers::NotePrefix& root)
 {
     QualityParser quality(text, root.length);
     const auto spec = quality.parse();
@@ -653,12 +653,12 @@ std::expected<Chord, ParseError> parseSymbol(std::string_view text, const detail
 
 } // namespace
 
-std::expected<Chord, ParseError> detail::parseQuality(const Note root, const std::string_view quality)
+std::expected<Chord, ParseError> helpers::parseQuality(const Note root, const std::string_view quality)
 {
     return parseSymbol(quality, NotePrefix{.note = root, .length = 0});
 }
 
-bool detail::isMajorMarker(const std::string_view text)
+bool helpers::isMajorMarker(const std::string_view text)
 {
     return std::ranges::contains(kSymbolicMajorMarkers, text) || std::ranges::contains(kWordMajorMarkers, text) ||
            std::ranges::contains(kShortMajorMarkers, text) || text == kLetterMajorMarker;
@@ -676,7 +676,7 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
         return parseFailure(0, "", "missing chord root");
     }
 
-    auto root = detail::readNotePrefix(text, 0, "expected a chord root A-G");
+    auto root = helpers::readNotePrefix(text, 0, "expected a chord root A-G");
     if (!root)
     {
         return std::unexpected(std::move(root.error()));
@@ -684,7 +684,7 @@ std::expected<ParsedChord, ParseError> parseChord(const std::string_view text)
 
     if (root->length < text.size() && text[root->length] == ':')
     {
-        return detail::parseHarte(text, *root);
+        return helpers::parseHarte(text, *root);
     }
 
     return parseSymbol(text, *root);
