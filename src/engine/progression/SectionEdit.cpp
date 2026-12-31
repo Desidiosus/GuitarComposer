@@ -3,8 +3,8 @@
 
 #include "engine/math/FloatCompare.h"
 #include "engine/progression/Repeat.h"
+#include "engine/progression/SlotChangeHelpers.h"
 #include "engine/progression/Slots.h"
-#include "engine/progression/SlotsDetail.h"
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
@@ -42,7 +42,8 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& e
         return std::nullopt;
     }
     const std::array bar{ChordSlot{.chord = edit.chord, .lengthBeats = lengthBeats}};
-    if (!detail::insertSlotsUnchecked(section, {.index = edit.index, .segmentSource = edit.segmentSource}, bar))
+    if (!helpers::insertSlotsWithoutLengthCheck(section, {.index = edit.index, .segmentSource = edit.segmentSource},
+                                                bar))
     {
         return std::nullopt;
     }
@@ -68,7 +69,7 @@ std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double
 std::optional<SlotChanges> tryEdit(session::Section& section, const InsertSlots& edit, const theory::Meter& songMeter)
 {
     const std::size_t count = slotCountWithin(edit.slots, beatsLeft(section, songMeter));
-    if (count == 0 || !detail::insertSlotsUnchecked(section, edit.target, std::span(edit.slots).first(count)))
+    if (count == 0 || !helpers::insertSlotsWithoutLengthCheck(section, edit.target, std::span(edit.slots).first(count)))
     {
         return std::nullopt;
     }
@@ -110,7 +111,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const DeleteSlots& edit, const theory::Meter&)
 {
-    return SlotChanges{.erasedSlots = detail::removeSlots(section, edit.indices)};
+    return SlotChanges{.erasedSlots = helpers::removeSlots(section, edit.indices)};
 }
 
 bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t index)
@@ -122,7 +123,7 @@ bool isLastSlotAfterRepeat(const session::Section& section, const std::size_t in
 std::optional<SlotChanges> tryEdit(session::Section& section, const CutSlots& edit, const theory::Meter&)
 {
     SlotChanges changes;
-    auto cut = detail::indicesInRange(section, edit.indices);
+    auto cut = helpers::indicesInRange(section, edit.indices);
     while (!cut.empty() && isLastSlotAfterRepeat(section, cut.back()))
     {
         section.slots.pop_back();
@@ -138,7 +139,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const CutSlots& ed
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const MultiplySlotLengths& edit, const theory::Meter&)
 {
-    for (const auto index : detail::indicesInRange(section, edit.indices))
+    for (const auto index : helpers::indicesInRange(section, edit.indices))
     {
         double& lengthBeats = section.slots[index].lengthBeats;
         lengthBeats *= edit.factor;
@@ -159,7 +160,7 @@ bool canSnapToGrid(const double beats, const double gridStepBeats)
 std::optional<SlotChanges> tryEdit(session::Section& section, const ResizeSlots& edit, const theory::Meter& songMeter)
 {
     const double gridStepBeats = edit.gridStepBeats;
-    const auto resized = detail::indicesInRange(section, edit.indices);
+    const auto resized = helpers::indicesInRange(section, edit.indices);
     if (!std::ranges::binary_search(resized, edit.draggedIndex) || !canSnapToGrid(edit.endBeats, gridStepBeats))
     {
         return std::nullopt;
@@ -204,7 +205,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotStar
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& edit, const theory::Meter&)
 {
-    const auto moved = detail::indicesInRange(section, edit.indices);
+    const auto moved = helpers::indicesInRange(section, edit.indices);
     if (edit.target.index > section.slots.size())
     {
         return std::nullopt;
@@ -214,9 +215,9 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& e
         return SlotChanges{};
     }
     const auto original = section;
-    auto erased = detail::removeSlots(section, moved);
-    const auto point = detail::insertPointAfterRemoving(original, section, erased, edit.target);
-    detail::insertSlotsUnchecked(section, point, slotsAt(original, moved));
+    auto erased = helpers::removeSlots(section, moved);
+    const auto point = helpers::insertPointAfterRemoving(original, section, erased, edit.target);
+    helpers::insertSlotsWithoutLengthCheck(section, point, slotsAt(original, moved));
     return SlotChanges{.erasedSlots = std::move(erased),
                        .insertedSlots = {.first = point.index, .count = moved.size()}};
 }
@@ -224,7 +225,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& e
 std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlots& edit, const theory::Meter&)
 {
     const auto copied = slotsAt(section, edit.indices);
-    if (!detail::insertSlotsUnchecked(section, edit.target, copied))
+    if (!helpers::insertSlotsWithoutLengthCheck(section, edit.target, copied))
     {
         return std::nullopt;
     }
@@ -254,8 +255,8 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlotOnto
     {
         return changes;
     }
-    const auto erased = detail::removeSlots(section, std::array{index});
-    changes->insertedSlots.first = detail::indexAfterErasing(replacedIndex, erased);
+    const auto erased = helpers::removeSlots(section, std::array{index});
+    changes->insertedSlots.first = helpers::indexAfterErasing(replacedIndex, erased);
     changes->erasedSlots.insert(changes->erasedSlots.end(), erased.begin(), erased.end());
     std::ranges::sort(changes->erasedSlots);
     return changes;
@@ -383,7 +384,7 @@ std::optional<std::size_t> SlotChanges::indexAfterEdit(const std::size_t slot) c
     {
         return std::nullopt;
     }
-    const std::size_t afterErasing = detail::indexAfterErasing(slot, erasedSlots);
+    const std::size_t afterErasing = helpers::indexAfterErasing(slot, erasedSlots);
     return afterErasing >= insertedSlots.first ? afterErasing + insertedSlots.count : afterErasing;
 }
 
@@ -391,7 +392,7 @@ EditResult applyEdit(const session::Section& section, const SectionEdit& edit, c
 {
     auto edited = section;
     auto changes = std::visit([&](const auto& sectionEdit) { return tryEdit(edited, sectionEdit, songMeter); }, edit);
-    if (!changes || !detail::canLengthenBy(section, edited.lengthBeats() - section.lengthBeats(), songMeter))
+    if (!changes || !helpers::canLengthenBy(section, edited.lengthBeats() - section.lengthBeats(), songMeter))
     {
         return {.outcome = EditOutcome::Rejected, .section = section};
     }

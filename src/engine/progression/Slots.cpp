@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine/progression/Slots.h"
 
-#include "engine/progression/SlotsDetail.h"
+#include "engine/progression/SlotChangeHelpers.h"
 #include "engine/theory/time/Beats.h"
 
 #include <algorithm>
@@ -70,10 +70,11 @@ std::size_t* slotCountOf(Repeat& repeat, const SectionSegment sectionSegment)
 
 } // namespace
 
-namespace detail
+namespace helpers
 {
 
-bool insertSlotsUnchecked(session::Section& section, const InsertPoint target, const std::span<const ChordSlot> slots)
+bool insertSlotsWithoutLengthCheck(session::Section& section, const InsertPoint target,
+                                   const std::span<const ChordSlot> slots)
 {
     const auto [index, segmentSource] = target;
     if (index > section.slots.size())
@@ -96,7 +97,7 @@ bool canLengthenBy(const session::Section& section, const double beats, const th
     return beats < beatsLeft(section, songMeter) + theory::kBeatTolerance;
 }
 
-} // namespace detail
+} // namespace helpers
 
 namespace
 {
@@ -176,7 +177,7 @@ bool isRestAt(const session::Section& section, const std::size_t index)
     return index < section.slots.size() && !section.slots[index].chord;
 }
 
-namespace detail
+namespace helpers
 {
 
 std::vector<std::size_t> indicesInRange(const session::Section& section, const std::span<const std::size_t> indices)
@@ -199,7 +200,7 @@ std::vector<std::size_t> removeSlots(session::Section& section, const std::span<
     return erased;
 }
 
-} // namespace detail
+} // namespace helpers
 
 namespace
 {
@@ -241,7 +242,7 @@ bool moveLeavesSlotsInPlace(const session::Section& section, const std::span<con
            (staysInSameSegment(section, moved, target) || includesWholeBodyOrFirstEnding(section, moved));
 }
 
-namespace detail
+namespace helpers
 {
 
 std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
@@ -272,11 +273,11 @@ InsertPoint insertPointAfterRemoving(const session::Section& section, const sess
     return point;
 }
 
-} // namespace detail
+} // namespace helpers
 
 std::vector<ChordSlot> slotsAt(const session::Section& section, const std::span<const std::size_t> indices)
 {
-    return detail::indicesInRange(section, indices) |
+    return helpers::indicesInRange(section, indices) |
            std::views::transform([&](const std::size_t index) { return section.slots[index]; }) |
            std::ranges::to<std::vector>();
 }
