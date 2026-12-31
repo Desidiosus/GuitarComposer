@@ -216,15 +216,10 @@ void ChordsView::startPendingEdit(const std::string_view stepName)
     pendingEdit_.emplace(processor_, stepName, session::PendingEditKind::KeptAtEnd);
 }
 
-void ChordsView::changeSectionInPendingEdit(const std::function<void(session::Section&)>& change)
-{
-    pendingEdit_->change(change);
-}
-
 void ChordsView::applySectionEditInPendingEdit(const progression::SectionEdit& edit)
 {
-    changeSectionInPendingEdit([this, &edit](session::Section& section)
-                               { progression::applyEditInPlace(section, edit, state_->songMeter); });
+    pendingEdit_->change([this, &edit](session::Section& section)
+                         { progression::applyEditInPlace(section, edit, state_->songMeter); });
 }
 
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
@@ -512,15 +507,15 @@ session::Section ChordsView::sectionBeforePendingEdit() const
 void ChordsView::resizeSlots(const progression::SectionEdit& edit)
 {
     const auto sectionBeforeResize = sectionBeforePendingEdit();
-    changeSectionInPendingEdit([&](session::Section& section)
-                               { progression::applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
+    pendingEdit_->change([&](session::Section& section)
+                         { progression::applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
 }
 
 void ChordsView::cancelResize()
 {
     const auto sectionBeforeResize = sectionBeforePendingEdit();
-    changeSectionInPendingEdit([&sectionBeforeResize](session::Section& section)
-                               { progression::copySlotLengths(sectionBeforeResize, section); });
+    pendingEdit_->change([&sectionBeforeResize](session::Section& section)
+                         { progression::copySlotLengths(sectionBeforeResize, section); });
     pendingEdit_.reset();
 }
 
@@ -547,8 +542,8 @@ RoleAndMoodCallbacks ChordsView::roleAndMoodCallbacks()
                      .onToggle =
                          [this](const std::string& word)
                      {
-                         changeSectionInPendingEdit([&word](session::Section& section)
-                                                    { section.moods = session::toggledMoods(section.moods, word); });
+                         pendingEdit_->change([&word](session::Section& section)
+                                              { section.moods = session::toggledMoods(section.moods, word); });
                      },
                      .onClose = [this] { pendingEdit_.reset(); }}};
 }
