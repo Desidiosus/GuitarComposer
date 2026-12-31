@@ -15,7 +15,6 @@
 #include <functional>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -46,8 +45,7 @@ class ScaleChoices
     [[nodiscard]] std::string rankingLine() const;
     [[nodiscard]] AvailableDetectSources detectChoicesNow() const;
     void pick(const theory::Scale& scale);
-    void setSongScale(std::string_view stepName, const theory::Scale& scale) const;
-    void useDetectedScale(const theory::Scale& scale);
+    void useDetectedScale(const theory::Scale& scale, ScaleRankingSource rankingSource);
     void audition(const theory::Scale& scale);
 
     GuitarComposerProcessor& processor_;

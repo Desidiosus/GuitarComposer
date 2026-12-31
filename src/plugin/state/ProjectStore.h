@@ -5,6 +5,8 @@
 #include "engine/session/History.h"
 #include "engine/session/Recording.h"
 #include "engine/session/Session.h"
+#include "engine/theory/scales/Scale.h"
+#include "plugin/chords/ScaleRanking.h"
 #include "plugin/state/SavedProject.h"
 
 #include <cstddef>
@@ -80,9 +82,8 @@ class ProjectStore
     /// A changed tuning or capo ends a pending session::PendingEditKind::CancelledAtEnd edit.
     /// An invalid tempo or time signature leaves every setting unchanged.
     void changeSettings(const std::function<void(ProjectSettings&)>& change);
-    /// Stops ranking scales by recorded chords.
-    void setScaleRankingSections(std::vector<session::SectionId> sections);
-    void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
+    void changeScaleAndRankingSource(std::string_view stepName, const theory::Scale& scale,
+                                     ScaleRankingSource rankingSource);
 
   private:
     void changeProject(const std::function<void(ProjectState&)>& change);

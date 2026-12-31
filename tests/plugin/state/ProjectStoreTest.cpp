@@ -76,6 +76,10 @@ struct StoreHarness
         return store.read([](const ProjectState& project)
                           { return project.history.hasPendingEdit(PendingEditKind::CancelledAtEnd); });
     }
+    [[nodiscard]] bool hasScaleRankingRecordedChords() const
+    {
+        return store.read([](const ProjectState& project) { return project.scaleRankingRecordedChords.has_value(); });
+    }
     [[nodiscard]] SectionId idAt(const std::size_t index) const { return session().sections[index].id; }
 
     void deleteSectionAt(const std::size_t index)
@@ -552,35 +556,47 @@ TEST_CASE("only a changed recording asks for a save", "[project-store]")
     CHECK(harness.saveCount == 1);
 }
 
-TEST_CASE("choosing sections or loading a project ends ranking by recorded chords", "[project-store]")
+TEST_CASE("changing the scale and ranking source asks for one update and one save", "[project-store]")
+{
+    StoreHarness harness(2);
+    const auto scale = key(theory::Letter::G, theory::kNatural, "major");
+
+    harness.store.changeScaleAndRankingSource(
+        kStep, scale, {.sections = {harness.idAt(1)}, .recordedChords = std::vector{testdata::chordNamed("Em")}});
+
+    CHECK(harness.session().scale == scale);
+    CHECK(harness.settings().scaleRankingSections == std::vector{harness.idAt(1)});
+    CHECK(harness.hasScaleRankingRecordedChords());
+    CHECK(harness.updateCount == 1);
+    CHECK(harness.saveCount == 1);
+
+    harness.store.undo();
+
+    CHECK_FALSE(harness.session().scale);
+    CHECK_FALSE(harness.stepNames().undo);
+}
+
+TEST_CASE("ranking by sections or loading a project ends ranking by recorded chords", "[project-store]")
 {
     StoreHarness harness;
-    harness.store.setScaleRankingRecordedChords({testdata::chordNamed("Em")});
-    CHECK(harness.updateCount > 0);
+    const auto scale = key(theory::Letter::G, theory::kNatural, "major");
+    harness.store.changeScaleAndRankingSource(
+        kStep, scale, {.sections = {}, .recordedChords = std::vector{testdata::chordNamed("Em")}});
     harness.updateCount = 0;
+    harness.saveCount = 0;
 
-    SECTION("choosing the same sections")
+    SECTION("ranking by the same sections")
     {
-        harness.store.setScaleRankingSections({});
+        harness.store.changeScaleAndRankingSource(kStep, scale, {});
     }
     SECTION("loading")
     {
         harness.store.load(newProject());
     }
 
-    CHECK_FALSE(harness.store.read([](const ProjectState& project) { return project.scaleRankingRecordedChords; }));
-    CHECK(harness.updateCount > 0);
+    CHECK_FALSE(harness.hasScaleRankingRecordedChords());
+    CHECK(harness.updateCount == 1);
     CHECK(harness.saveCount == 0);
-}
-
-TEST_CASE("choosing other sections for the scale ranking asks for a save", "[project-store]")
-{
-    StoreHarness harness(2);
-
-    harness.store.setScaleRankingSections({harness.idAt(1)});
-
-    CHECK(harness.settings().scaleRankingSections == std::vector{harness.idAt(1)});
-    CHECK(harness.saveCount == 1);
 }
 
 TEST_CASE("loading back a saved project gives every saved value", "[project-store]")

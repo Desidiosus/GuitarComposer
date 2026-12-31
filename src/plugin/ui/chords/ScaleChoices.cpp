@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
 
 namespace guitarcomposer::plugin
@@ -88,8 +89,7 @@ void ScaleChoices::detectFromSections(const std::vector<session::SectionId>& sec
     {
         return;
     }
-    processor_.store().setScaleRankingSections(sections);
-    useDetectedScale(*scale);
+    useDetectedScale(*scale, {.sections = sections, .recordedChords = std::nullopt});
 }
 
 void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chords)
@@ -101,9 +101,8 @@ void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chor
         return;
     }
     callbacks_.onPanelChange(WorkAreaPanel::Scales);
-    processor_.store().setScaleRankingRecordedChords(std::move(chords));
     const bool isCurrentScale = state_->session->scale == *scale;
-    useDetectedScale(*scale);
+    useDetectedScale(*scale, {.sections = state_->scaleRankingSource.sections, .recordedChords = std::move(chords)});
     setStatusMessage(panel_, {.label = textOf(theory::formatKey(*scale, theory::Accidentals::Unicode)),
                               .text = isCurrentScale ? kDetectedCurrentScaleMessage : kDetectedScaleMessage});
 }
@@ -161,18 +160,18 @@ AvailableDetectSources ScaleChoices::detectChoicesNow() const
 void ScaleChoices::pick(const theory::Scale& scale)
 {
     callbacks_.onEditStart();
-    setSongScale(kChangeScaleStep, scale);
+    processor_.store().editSession(kChangeScaleStep, [&scale](session::Session& session) { session.scale = scale; });
 }
 
-void ScaleChoices::setSongScale(const std::string_view stepName, const theory::Scale& scale) const
+void ScaleChoices::useDetectedScale(const theory::Scale& scale, ScaleRankingSource rankingSource)
 {
-    processor_.store().editSession(stepName, [&scale](session::Session& session) { session.scale = scale; });
-}
-
-void ScaleChoices::useDetectedScale(const theory::Scale& scale)
-{
-    setSongScale(kDetectScaleStep, scale);
-    showRows();
+    // The list is ranked again even when nothing changes, because a picked scale may have kept it still.
+    rankingChords_.reset();
+    processor_.store().changeScaleAndRankingSource(kDetectScaleStep, scale, std::move(rankingSource));
+    if (!rankingChords_)
+    {
+        showRows();
+    }
 }
 
 void ScaleChoices::audition(const theory::Scale& scale)

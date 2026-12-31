@@ -247,19 +247,16 @@ void ProjectStore::changeSettings(const std::function<void(ProjectSettings&)>& c
         });
 }
 
-void ProjectStore::setScaleRankingSections(std::vector<session::SectionId> sections)
+void ProjectStore::changeScaleAndRankingSource(const std::string_view stepName, const theory::Scale& scale,
+                                               ScaleRankingSource rankingSource)
 {
     changeProject(
-        [&sections](ProjectState& project)
+        [&](ProjectState& project)
         {
-            project.settings.scaleRankingSections = std::move(sections);
-            project.scaleRankingRecordedChords.reset();
+            project.history.edit(stepName, [&scale](session::Session& session) { session.scale = scale; });
+            project.settings.scaleRankingSections = std::move(rankingSource.sections);
+            project.scaleRankingRecordedChords = std::move(rankingSource.recordedChords);
         });
-}
-
-void ProjectStore::setScaleRankingRecordedChords(std::vector<progression::Chord> chords)
-{
-    changeProject([&chords](ProjectState& project) { project.scaleRankingRecordedChords = std::move(chords); });
 }
 
 } // namespace guitarcomposer::plugin
