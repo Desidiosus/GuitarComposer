@@ -271,7 +271,7 @@ std::vector<BarError> barErrorsOf(const ChordRowLayout& layout, const session::S
 }
 
 ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory::Meter& songMeter,
-                                  const double gridStepBeats, const RowWidths widths, const float visibleWidth,
+                                  const double gridStepBeats, const RowWidths widths, const float minWidth,
                                   const std::optional<RowSign>& heldSign)
 {
     ChordRowLayout layout;
@@ -295,7 +295,7 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
         layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
     }
     const float contentEnd = layout.addBlockButton ? layout.addBlockButton->right() : layout.sectionEnd;
-    layout.width = std::max(visibleWidth, contentEnd + barAtEnd);
+    layout.width = std::max(minWidth, contentEnd + barAtEnd);
     layout.meter = session::sectionMeter(section, songMeter);
     layout.gridStepBeats = gridStepBeats;
     if (layout.repeatSigns)
@@ -405,19 +405,19 @@ bool endingBracketStartsAt(const ChordRowLayout& layout, const float x)
 }
 
 ChordRowLayout layoutChordRow(const session::Section& section, const theory::Meter& songMeter,
-                              const double gridStepBeats, const RowWidths widths, const float visibleWidth)
+                              const double gridStepBeats, const RowWidths widths, const float minWidth)
 {
-    return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, std::nullopt);
+    return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, minWidth, std::nullopt);
 }
 
 ChordRowLayout layoutSignMove(const session::Section& section, const session::Section& sectionAfterMove,
                               const theory::Meter& songMeter, const double gridStepBeats, const RowWidths widths,
-                              const float visibleWidth, const SignPosition target)
+                              const float minWidth, const SignPosition target)
 {
     const auto signs = repeatSignsOf(section, widths);
     const bool signAlreadyThere = signs && std::ranges::contains(signs->both(), target, positionOf);
     const auto heldSign = signAlreadyThere ? std::nullopt : std::optional(rowSignAt(section, target, widths));
-    auto layout = layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, heldSign);
+    auto layout = layoutWithHeldSign(section, songMeter, gridStepBeats, widths, minWidth, heldSign);
     if (layout.heldSign && layout.endingBrackets && target.kind == SignKind::RepeatEnd)
     {
         if (session::hasEndings(sectionAfterMove))

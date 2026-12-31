@@ -238,6 +238,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
 
     void relayout();
     void updateSize();
+    [[nodiscard]] std::int32_t minWidth() const;
     [[nodiscard]] ChordRowLayout layoutOf(const session::Section& section) const;
     void shapeBlockTexts();
     [[nodiscard]] BlockSizes blockSizes(juce::Rectangle<float> block) const;

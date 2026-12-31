@@ -292,9 +292,15 @@ void ChordRow::updateSize()
     setSize(static_cast<std::int32_t>(std::ceil(width)), preferredHeight());
 }
 
+std::int32_t ChordRow::minWidth() const
+{
+    // A narrower row can scroll the view, which moves the dragged edge away from the mouse.
+    return isResizing() ? std::max(visibleWidth_, getWidth()) : visibleWidth_;
+}
+
 ChordRowLayout ChordRow::layoutOf(const session::Section& section) const
 {
-    return layoutChordRow(section, model_.songMeter, gridStepBeats(), rowWidths(), static_cast<float>(visibleWidth_));
+    return layoutChordRow(section, model_.songMeter, gridStepBeats(), rowWidths(), static_cast<float>(minWidth()));
 }
 
 RowWidths ChordRow::rowWidths() const
@@ -1020,6 +1026,7 @@ void ChordRow::finishDrag(const Drag& finished)
         if (finished.snappedStep)
         {
             callbacks_.onResizeEnd();
+            relayout();
         }
         return;
     case DragKind::Pressed:
