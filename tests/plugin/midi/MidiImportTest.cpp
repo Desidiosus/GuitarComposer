@@ -3,7 +3,6 @@
 
 #include "SessionTestData.h"
 #include "engine/math/FloatCompare.h"
-#include "engine/progression/Slots.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
@@ -30,9 +29,7 @@ void addBlock(MidiTrack& track, const double start, const double length,
 
 std::vector<progression::ChordSlot> slotsOf(const MidiFileContents& contents, const TrackChoice track = 0)
 {
-    return importedSlots(contents, track, kQuarterGrid, progression::maxLengthInBeats({}, testdata::kCommonTime),
-                         shippedCatalogue(), {}, guitar::VoicingSetup{})
-        .slots;
+    return importedSlots(contents, track, kQuarterGrid, shippedCatalogue(), {}, guitar::VoicingSetup{});
 }
 
 MidiTrack cThenG()
@@ -174,18 +171,6 @@ TEST_CASE("imported single notes keep the played note", "[midiimport]")
     CHECK(slots[0].chord->midiNotes == std::vector<std::int32_t>{64});
     REQUIRE(slots[1].chord.has_value());
     CHECK(slots[1].chord->midiNotes == std::vector<std::int32_t>{67});
-}
-
-TEST_CASE("imported chords past the bars left are counted as left out", "[midiimport]")
-{
-    MidiTrack track = cThenG();
-    addBlock(track, 12.0, 4.0, {45, 52, 57, 60, 64});
-
-    const auto imported = importedSlots({.tracks = {track}, .meter = {}}, 0, kQuarterGrid, testdata::kTwoBars,
-                                        shippedCatalogue(), {}, guitar::VoicingSetup{});
-
-    CHECK(imported.slots.size() == 2);
-    CHECK(imported.leftOut == 2);
 }
 
 TEST_CASE("a section from a file is named after it", "[midiimport]")

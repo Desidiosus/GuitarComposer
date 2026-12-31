@@ -2,14 +2,12 @@
 #include "engine/progression/Import.h"
 
 #include "SessionTestData.h"
-#include "engine/progression/Slots.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <vector>
 
 using namespace guitarcomposer;
-using namespace guitarcomposer::session;
 using namespace guitarcomposer::progression;
 using namespace testdata;
 
@@ -26,11 +24,6 @@ ImportedChord timed(const std::string_view symbol, const double start, const dou
 std::vector<ChordSlot> slotsOf(const std::vector<ImportedChord>& chords, const theory::Meter& meter = {})
 {
     return slotsFrom(chords, kQuarterGrid, meter);
-}
-
-std::vector<ChordSlot> twoSlots()
-{
-    return {slot("A", kCommonTimeBarBeats), slot("B", kCommonTimeBarBeats)};
 }
 
 } // namespace
@@ -110,36 +103,4 @@ TEST_CASE("a chord snapped to nothing is left out", "[import]")
 TEST_CASE("a chord longer than a slot can be is shortened", "[import]")
 {
     CHECK(slotsOf({timed("C", 0.0, kMaxSlotBeats + 44.0)}) == std::vector<ChordSlot>{slot("C", kMaxSlotBeats)});
-}
-
-TEST_CASE("inserted slots go in at the index in order", "[import]")
-{
-    auto section = fourChords();
-
-    CHECK(insertSlots(section, 1, twoSlots(), kCommonTime) == 2);
-    REQUIRE(section.slots.size() == 6);
-    CHECK(section.slots[1] == slot("A", kCommonTimeBarBeats));
-    CHECK(section.slots[2] == slot("B", kCommonTimeBarBeats));
-    CHECK(section.slots[3] == slot("C", kCommonTimeBarBeats));
-}
-
-TEST_CASE("slots inserted inside a repeat body grow the body", "[import]")
-{
-    auto section = withRepeat(fourChords(), Repeat{.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
-
-    insertSlots(section, 2, twoSlots(), kCommonTime);
-
-    REQUIRE(section.repeat.has_value());
-    CHECK(section.repeat->bodySlotCount == 4);
-}
-
-TEST_CASE("only the slots that fit are inserted", "[import]")
-{
-    auto section = fullSection();
-    section.slots.pop_back();
-
-    CHECK(insertSlots(section, 0, std::vector<ChordSlot>{slot("A", 1.0), slot("B", 1.0), slot("D", 1.0)},
-                      kCommonTime) == 1);
-    CHECK(section.slots.front() == slot("A", 1.0));
-    CHECK(isFull(section, kCommonTime));
 }

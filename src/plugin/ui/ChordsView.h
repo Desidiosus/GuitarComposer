@@ -130,7 +130,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<progression::SlotRange>
     slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
     std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
-    void reportLeftOut(std::size_t leftOut);
+    void reportLeftOut(const progression::SlotChanges& changes);
     void reportSectionPastMaxLength();
     void showProblem(const juce::String& message);
 

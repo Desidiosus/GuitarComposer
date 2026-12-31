@@ -5,6 +5,7 @@
 #include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "engine/progression/SlotsDetail.h"
+#include "engine/theory/time/Beats.h"
 
 #include <algorithm>
 #include <array>
@@ -60,6 +61,22 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords
         return std::nullopt;
     }
     return SlotChanges{.insertedSlots = inserted, .leftOutCount = edit.chords.size() - inserted.count};
+}
+
+std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double maxBeats)
+{
+    std::size_t count = 0;
+    double totalBeats = 0.0;
+    for (const auto& slot : slots)
+    {
+        totalBeats += slot.lengthBeats;
+        if (totalBeats > maxBeats + theory::kBeatTolerance)
+        {
+            break;
+        }
+        ++count;
+    }
+    return count;
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const InsertSlots& edit, const theory::Meter& songMeter)

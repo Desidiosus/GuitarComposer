@@ -361,11 +361,3 @@ TEST_CASE("a section past bar 64 after a time signature change keeps its chords"
     resizeSlots(section, kFirstChord, 0, kTwoBars, kQuarterNote, kTwoFour);
     CHECK(section == original);
 }
-
-TEST_CASE("only the slots that fit in the beats left are counted", "[slots]")
-{
-    const std::vector slots{slot("C", kCommonTimeBarBeats), slot("G", kCommonTimeBarBeats), slot("D", kQuarterNote)};
-
-    CHECK(slotCountWithin(slots, kTwoBars) == 2);
-    CHECK(slotCountWithin(slots, kCommonTimeBarBeats + kHalfBar) == 1);
-}

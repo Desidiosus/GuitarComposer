@@ -291,12 +291,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             const auto changes = applySectionEditWithoutRefresh(
                 kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target});
             refresh(slotsToSelectAfterAdding(changes));
-            if (changes.insertedSlots.count == 0)
-            {
-                showProblem(kSectionFullMessage);
-                return;
-            }
-            reportLeftOut(changes.leftOutCount);
+            reportLeftOut(changes);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },
@@ -460,29 +455,21 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
                 editor_.finishTyping();
             },
             .onProblem = [this](const juce::String& message) { showProblem(message); },
-            .beatsLeftInCurrentSection = [this]
-            { return progression::beatsLeft(currentSectionIn(*processor_.session()), processor_.songMeter()); },
+            .isCurrentSectionFull = [this]
+            { return progression::isFull(currentSectionIn(*processor_.session()), processor_.songMeter()); },
             .onSectionImport =
-                [this](const session::Section& section, const std::size_t leftOut)
+                [this](const session::Section& section, const progression::SlotChanges& changes)
             {
                 addAndOpen(kImportMidiStep,
                            [&section](session::Session& session) { return session::addSection(session, section); });
-                reportLeftOut(leftOut);
+                reportLeftOut(changes);
             },
             .onChordsImport =
-                [this](const RowDrop drop, const std::vector<progression::ChordSlot>& slots, const std::size_t leftOut)
+                [this](const progression::InsertSlots& edit)
             {
-                const auto imported = editSectionWithoutRefresh(kImportMidiStep,
-                                                                [&](session::Section& section)
-                                                                {
-                                                                    return progression::insertSlots(
-                                                                        section, drop.index, slots, state_->songMeter,
-                                                                        drop.segmentSource);
-                                                                });
-                refresh(chordEditor_.isOpen()
-                            ? slotsToSelectAfterAdding({.insertedSlots = {.first = drop.index, .count = imported}})
-                            : std::nullopt);
-                reportLeftOut(leftOut + slots.size() - imported);
+                const auto changes = applySectionEditWithoutRefresh(kImportMidiStep, edit);
+                refresh(chordEditor_.isOpen() ? slotsToSelectAfterAdding(changes) : std::nullopt);
+                reportLeftOut(changes);
             }};
 }
 
@@ -1044,11 +1031,16 @@ void ChordsView::reportSectionPastMaxLength()
     }
 }
 
-void ChordsView::reportLeftOut(const std::size_t leftOut)
+void ChordsView::reportLeftOut(const progression::SlotChanges& changes)
 {
-    if (leftOut > 0)
+    if (changes.insertedSlots.count == 0)
     {
-        showProblem(leftOutMessage(leftOut));
+        showProblem(kSectionFullMessage);
+        return;
+    }
+    if (changes.leftOutCount > 0)
+    {
+        showProblem(leftOutMessage(changes.leftOutCount));
     }
 }
 

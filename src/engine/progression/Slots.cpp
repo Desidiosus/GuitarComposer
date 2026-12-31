@@ -173,33 +173,9 @@ bool isPastMaxLength(const session::Section& section, const theory::Meter& songM
     return section.lengthBeats() > maxLengthInBeats(section, songMeter) + theory::kBeatTolerance;
 }
 
-std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double maxBeats)
-{
-    std::size_t count = 0;
-    double totalBeats = 0.0;
-    for (const auto& slot : slots)
-    {
-        totalBeats += slot.lengthBeats;
-        if (totalBeats > maxBeats + theory::kBeatTolerance)
-        {
-            break;
-        }
-        ++count;
-    }
-    return count;
-}
-
 bool isRestAt(const session::Section& section, const std::size_t index)
 {
     return index < section.slots.size() && !section.slots[index].chord;
-}
-
-std::size_t insertSlots(session::Section& section, const std::size_t index, const std::span<const ChordSlot> slots,
-                        const theory::Meter& songMeter, const SegmentSource segmentSource)
-{
-    const std::size_t count = slotCountWithin(slots, beatsLeft(section, songMeter));
-    const InsertPoint target{.index = index, .segmentSource = segmentSource};
-    return detail::insertSlotsUnchecked(section, target, slots.first(count)) ? count : 0;
 }
 
 namespace detail

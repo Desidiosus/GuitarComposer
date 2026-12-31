@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/MidiImporter.h"
 
-#include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/settings/UserSettings.h"
@@ -68,18 +67,17 @@ void MidiImporter::askForTrack(MidiFileContents contents, TrackImport import)
                         });
 }
 
-std::optional<ImportedSlots> MidiImporter::slotsToImport(const MidiFileContents& contents, const TrackChoice track,
-                                                         const double maxBeats)
+std::vector<progression::ChordSlot> MidiImporter::readSlotsOrReportProblem(const MidiFileContents& contents,
+                                                                           const TrackChoice track)
 {
     const auto grid = processor_.userSettings().read([](const UserSettings& stored) { return stored.chordRow.grid; });
-    auto imported = importedSlots(contents, track, gridStepBeats(grid), maxBeats, embeddedCatalogue(),
-                                  processor_.displayOptions(), processor_.guitarSetup());
-    if (imported.slots.empty())
+    auto slots = importedSlots(contents, track, gridStepBeats(grid), embeddedCatalogue(), processor_.displayOptions(),
+                               processor_.guitarSetup());
+    if (slots.empty())
     {
-        callbacks_.onProblem(imported.leftOut > 0 ? kSectionFullMessage : kNoChordsInFile);
-        return std::nullopt;
+        callbacks_.onProblem(kNoChordsInFile);
     }
-    return imported;
+    return slots;
 }
 
 void MidiImporter::importAsSection(const juce::File& file)
@@ -97,20 +95,25 @@ void MidiImporter::importAsSection(const juce::File& file)
 void MidiImporter::addImportedSection(const juce::File& file, const MidiFileContents& contents, const TrackChoice track)
 {
     const auto songMeter = processor_.songMeter();
-    session::Section section{.name = sectionNameFor(file), .meter = sectionMeterFor(contents.meter, songMeter)};
-    const auto imported = slotsToImport(contents, track, progression::maxLengthInBeats(section, songMeter));
-    if (!imported)
+    const session::Section section{.name = sectionNameFor(file), .meter = sectionMeterFor(contents.meter, songMeter)};
+    auto slots = readSlotsOrReportProblem(contents, track);
+    if (slots.empty())
     {
         return;
     }
-    section.slots = imported->slots;
-    callbacks_.onSectionImport(section, imported->leftOut);
+    const auto result = progression::applyEdit(section, progression::InsertSlots{.slots = std::move(slots)}, songMeter);
+    if (result.outcome == progression::EditOutcome::Rejected)
+    {
+        callbacks_.onProblem(kSectionFullMessage);
+        return;
+    }
+    callbacks_.onSectionImport(result.section, result.changes);
 }
 
 void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
 {
     callbacks_.onImportStart();
-    if (callbacks_.beatsLeftInCurrentSection() <= 0.0)
+    if (callbacks_.isCurrentSectionFull())
     {
         callbacks_.onProblem(kSectionFullMessage);
         return;
@@ -121,12 +124,12 @@ void MidiImporter::importIntoRow(const juce::File& file, const RowDrop drop)
 
 void MidiImporter::insertImported(const RowDrop drop, const MidiFileContents& contents, const TrackChoice track)
 {
-    const auto imported = slotsToImport(contents, track, callbacks_.beatsLeftInCurrentSection());
-    if (!imported)
+    auto slots = readSlotsOrReportProblem(contents, track);
+    if (slots.empty())
     {
         return;
     }
-    callbacks_.onChordsImport(drop, imported->slots, imported->leftOut);
+    callbacks_.onChordsImport({.slots = std::move(slots), .target = insertPointOf(drop)});
 }
 
 void MidiImporter::dismissQuestion()
