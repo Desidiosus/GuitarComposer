@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A section that is too long to fit in the view scrolls to follow the playhead while it plays. When you scroll away from the playhead, the view stays there until the playhead is back in view. The view doesn't follow while you drag something or type a chord name. Afterwards it goes back to the playhead, unless you had scrolled away before.
 - Dropping all chords of a repeat or an ending right beside where they were no longer removes the repeat or adds a rest.
 - While you drag a repeat sign, the red mark on a bar goes away when dropping the sign there would fix the bar.
+- When nothing you paste fits in the section, the message says that nothing was added.
 
 ## [0.3.0] - 2026-12-28
 
