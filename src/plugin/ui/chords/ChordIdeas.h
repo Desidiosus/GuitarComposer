@@ -27,7 +27,6 @@ class ChordIdeas
     struct Callbacks
     {
         std::function<void()> onEditStart;
-        std::function<void()> onEdit;
         std::function<void()> onScaleNameClick;
         std::function<void(bool open)> onPopupOpenChange;
         std::function<void()> onHoveredChordChange;

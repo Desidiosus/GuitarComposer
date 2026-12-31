@@ -27,7 +27,6 @@ class ScaleChoices
     struct Callbacks
     {
         std::function<void()> onEditStart;
-        std::function<void()> onEdit;
         std::function<void(WorkAreaPanel panel)> onPanelChange;
     };
 
@@ -36,7 +35,7 @@ class ScaleChoices
     [[nodiscard]] ScalesPanel& panel();
 
     void setState(const ChordsViewState& state);
-    void detectFromSections(std::vector<session::SectionId> sections);
+    void detectFromSections(const std::vector<session::SectionId>& sections);
     void detectFromRecordedChords(std::vector<progression::Chord> chords);
     void checkAuditionEnded();
 

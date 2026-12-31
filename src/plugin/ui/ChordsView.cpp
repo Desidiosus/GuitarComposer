@@ -150,21 +150,6 @@ SectionTabsModel tabsModel(const session::Session& session, const session::Secti
     return model;
 }
 
-template <typename Run, typename After> auto invokeThen(const Run& run, const After& after)
-{
-    if constexpr (std::is_void_v<std::invoke_result_t<const Run&>>)
-    {
-        run();
-        after();
-    }
-    else
-    {
-        auto result = run();
-        after();
-        return result;
-    }
-}
-
 } // namespace
 
 template <typename Change>
@@ -179,20 +164,14 @@ auto ChordsView::editSectionWithId(const std::string_view stepName, const sessio
                                   });
 }
 
-template <typename Change>
-auto ChordsView::editSectionWithoutRefresh(const std::string_view stepName, Change&& change) const
+template <typename Change> auto ChordsView::editSection(const std::string_view stepName, Change&& change) const
 {
     return editSectionWithId(stepName, processor_.currentSectionId(),
                              [&change](session::Session& session, const std::size_t index)
                              { return change(session.sections[index]); });
 }
 
-template <typename Change> auto ChordsView::editSection(const std::string_view stepName, Change&& change)
-{
-    return invokeThen([&] { return editSectionWithoutRefresh(stepName, change); }, [this] { refresh(); });
-}
-
-bool ChordsView::applySectionEdit(const std::string_view stepName, const progression::SectionEdit& edit)
+bool ChordsView::applySectionEdit(const std::string_view stepName, const progression::SectionEdit& edit) const
 {
     return editSection(stepName,
                        [this, &edit](session::Section& section)
@@ -210,13 +189,13 @@ ChordsView::applySectionEditAndSelect(const std::string_view stepName, const pro
     changeAndSelect(
         [&]
         {
-            editSectionWithoutRefresh(stepName,
-                                      [&](session::Section& section)
-                                      {
-                                          auto result = progression::applyEdit(section, edit, state_->songMeter);
-                                          section = std::move(result.section);
-                                          changes = result.changes;
-                                      });
+            editSection(stepName,
+                        [&](session::Section& section)
+                        {
+                            auto result = progression::applyEdit(section, edit, state_->songMeter);
+                            section = std::move(result.section);
+                            changes = result.changes;
+                        });
         },
         [&] { return findSlotsToSelectAfterEdit(changes); });
     return changes;
@@ -240,7 +219,6 @@ void ChordsView::startPendingEdit(const std::string_view stepName)
 void ChordsView::changeSectionInPendingEdit(const std::function<void(session::Section&)>& change)
 {
     pendingEdit_->change(change);
-    refresh();
 }
 
 void ChordsView::applySectionEditInPendingEdit(const progression::SectionEdit& edit)
@@ -327,12 +305,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         { dropDraggedSlots(moveStepName(dragged.size()), dragged, drop, false); },
         .onCopy = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
         { dropDraggedSlots(copyStepName(dragged.size()), dragged, drop, true); },
-        .onResizeStart =
-            [this](const std::size_t resizedSlotCount)
-        {
-            startPendingEdit(resizeStepName(resizedSlotCount));
-            refresh();
-        },
+        .onResizeStart = [this](const std::size_t resizedSlotCount)
+        { startPendingEdit(resizeStepName(resizedSlotCount)); },
         .onResize = [this](const progression::SectionEdit& edit) { resizeSlots(edit); },
         .onResizeEnd = [this] { pendingEdit_.reset(); },
         .onResizeCancel = [this] { cancelResize(); },
@@ -374,7 +348,6 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
 ChordEditor::Callbacks ChordsView::chordEditorCallbacks()
 {
     return {.onEditStart = [this] { editor_.finishTyping(); },
-            .onEdit = [this] { refresh(); },
             .onAudition = [this](const std::size_t slot) { audition(slot); },
             .onOpenChange =
                 [this](const bool open)
@@ -445,7 +418,6 @@ PlaybackButtons::Callbacks ChordsView::playbackCallbacks() const
 ChordIdeas::Callbacks ChordsView::chordIdeasCallbacks()
 {
     return {.onEditStart = [this] { editor_.finishTyping(); },
-            .onEdit = [this] { refresh(); },
             .onScaleNameClick = [this] { scaleChoices_.panel().scrollToCurrentScale(); },
             .onPopupOpenChange = [this](const bool open) { editor_.setIdeasOpen(open); },
             .onHoveredChordChange = [this] { updateFretboard(); }};
@@ -482,14 +454,12 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
 ScaleChoices::Callbacks ChordsView::scaleChoicesCallbacks()
 {
     return {.onEditStart = [this] { editor_.finishTyping(); },
-            .onEdit = [this] { refresh(); },
             .onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); }};
 }
 
 RecordingEditor::Callbacks ChordsView::recordingEditorCallbacks()
 {
-    return {.onChange = [this] { refresh(); },
-            .onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); },
+    return {.onPanelChange = [this](const WorkAreaPanel panel) { openPanel(panel); },
             .onSelect = [this] { editor_.clearSelection(); },
             .onHoveredChordChange =
                 [this]
@@ -515,7 +485,6 @@ void ChordsView::openPanel(const WorkAreaPanel panel)
         processor_.stopRecording();
     }
     setWorkAreaVisible(true);
-    refresh();
 }
 
 void ChordsView::setWorkAreaVisible(const bool visible)
@@ -600,13 +569,15 @@ void ChordsView::openSection(const session::SectionId id)
         return;
     }
     editor_.finishTyping();
-    if (id != processor_.currentSectionId())
+    if (id == processor_.currentSectionId())
     {
-        chordEditor_.close();
+        selectedSections_ = {id};
+        refresh();
+        return;
     }
-    processor_.setCurrentSection(id);
+    chordEditor_.close();
     selectedSections_ = {id};
-    refresh();
+    processor_.setCurrentSection(id);
 }
 
 void ChordsView::addAndOpen(const std::string_view stepName,
@@ -637,7 +608,6 @@ void ChordsView::renameSection(const session::SectionId id, const std::string& n
 {
     editSectionWithId(kRenameSectionStep, id, [&name](session::Session& session, const std::size_t index)
                       { session::renameSection(session.sections[index], name); });
-    refresh();
 }
 
 void ChordsView::duplicateSection(const session::SectionId id)
@@ -677,7 +647,6 @@ void ChordsView::askToClear(const session::SectionId id)
                    editor_.finishTyping();
                    editSectionWithId(kClearSectionStep, id, [](session::Session& session, const std::size_t index)
                                      { session::clearSection(session.sections[index]); });
-                   refresh();
                });
 }
 
@@ -702,7 +671,6 @@ void ChordsView::deleteSection(const session::SectionId id)
     editor_.finishTyping();
     editSectionWithId(kDeleteSectionStep, id, [](session::Session& session, const std::size_t index)
                       { return session::deleteSection(session, index); });
-    refresh();
 }
 
 ChordsView::CheckedEntry ChordsView::checkEntry(const session::Session& session, const std::size_t index,

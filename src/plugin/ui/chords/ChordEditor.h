@@ -22,7 +22,6 @@ class ChordEditor
     struct Callbacks
     {
         std::function<void()> onEditStart;
-        std::function<void()> onEdit;
         std::function<void(std::size_t slot)> onAudition;
         std::function<void(bool open)> onOpenChange;
         ChordCards::Callbacks variantCards;

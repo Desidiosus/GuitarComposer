@@ -15,7 +15,7 @@ PendingSectionEdit::PendingSectionEdit(GuitarComposerProcessor& processor, const
 
 PendingSectionEdit::~PendingSectionEdit()
 {
-    store_.endPendingEdit(kind_);
+    end();
 }
 
 bool PendingSectionEdit::isPending() const
@@ -31,6 +31,11 @@ void PendingSectionEdit::change(const std::function<void(session::Section&)>& ch
 void PendingSectionEdit::keep()
 {
     store_.keepEditInsteadOfCancelling();
+}
+
+void PendingSectionEdit::end()
+{
+    store_.endPendingEdit(kind_);
 }
 
 } // namespace guitarcomposer::plugin

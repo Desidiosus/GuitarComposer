@@ -59,12 +59,7 @@ ScaleBar::Callbacks ChordIdeas::scaleBarCallbacks()
             .onStop = [this] { scaleRun_.stop(); },
             .cards = cardCallbacks(),
             .onNameClick = [this] { callbacks_.onScaleNameClick(); },
-            .onChordTypeChange =
-                [this](const ScaleChordType chordType)
-            {
-                processor_.setScaleChordType(chordType);
-                callbacks_.onEdit();
-            }};
+            .onChordTypeChange = [this](const ScaleChordType chordType) { processor_.setScaleChordType(chordType); }};
 }
 
 ScaleBar::Model ChordIdeas::scaleBarModel(const ChordsViewState& state) const

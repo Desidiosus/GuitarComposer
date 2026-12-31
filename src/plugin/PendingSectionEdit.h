@@ -13,7 +13,8 @@ namespace guitarcomposer::plugin
 class GuitarComposerProcessor;
 class ProjectStore;
 
-/// Kept or cancelled when destroyed, as its session::PendingEditKind says. It can end earlier, and then does nothing.
+/// Kept or cancelled when it ends, as its session::PendingEditKind says. It does nothing after that.
+/// Destroying it ends it.
 class PendingSectionEdit
 {
   public:
@@ -26,6 +27,7 @@ class PendingSectionEdit
     void change(const std::function<void(session::Section&)>& change);
     /// Only for a session::PendingEditKind::CancelledAtEnd edit.
     void keep();
+    void end();
 
   private:
     ProjectStore& store_;

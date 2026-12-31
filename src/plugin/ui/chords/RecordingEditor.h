@@ -22,7 +22,6 @@ class RecordingEditor
   public:
     struct Callbacks
     {
-        std::function<void()> onChange;
         std::function<void(WorkAreaPanel panel)> onPanelChange;
         std::function<void()> onSelect;
         std::function<void()> onHoveredChordChange;
@@ -51,7 +50,6 @@ class RecordingEditor
     [[nodiscard]] RecordPanel::Callbacks panelCallbacks();
     [[nodiscard]] progression::Chord chordToPlayAt(std::size_t chordIndex) const;
     void toggleRecording();
-    void clearRecording();
     void play(std::size_t chordIndex) const;
 
     GuitarComposerProcessor& processor_;

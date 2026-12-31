@@ -33,12 +33,7 @@ EditChordPanel& ChordEditor::panel()
 EditChordPanel::Callbacks ChordEditor::panelCallbacks()
 {
     return {.onShapeChange = [this](const progression::Chord& chord) { applyPendingShape(chord); },
-            .onKeep =
-                [this]
-            {
-                pendingEdit_->keep();
-                callbacks_.onEdit();
-            },
+            .onKeep = [this] { pendingEdit_->keep(); },
             .onCancel = [this] { cancelPendingEdit(); },
             .onClose = [this] { close(); },
             .variantCards = callbacks_.variantCards};
@@ -57,11 +52,10 @@ void ChordEditor::close()
     {
         return;
     }
-    pendingEdit_.reset();
+    cancelPendingEdit();
     panel_.setVisible(false);
     panel_.clearChord();
     callbacks_.onOpenChange(false);
-    callbacks_.onEdit();
 }
 
 void ChordEditor::setState(const ChordsViewState& state, const std::optional<std::size_t> slotIndex,
@@ -142,15 +136,13 @@ void ChordEditor::changeChordInPendingEdit(std::optional<progression::Chord> cho
     const progression::ReplaceChord edit{.index = slotIndex_, .chord = std::move(chord)};
     pendingEdit_->change([&](session::Section& section)
                          { progression::applyEditInPlace(section, edit, processor_.songMeter()); });
-    callbacks_.onEdit();
 }
 
 void ChordEditor::cancelPendingEdit()
 {
     if (hasPendingEdit())
     {
-        pendingEdit_.reset();
-        callbacks_.onEdit();
+        pendingEdit_->end();
     }
 }
 

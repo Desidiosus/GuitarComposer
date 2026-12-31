@@ -94,10 +94,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void openSection(session::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
-    template <typename Change> auto editSectionWithoutRefresh(std::string_view stepName, Change&& change) const;
-    template <typename Change> auto editSection(std::string_view stepName, Change&& change);
+    template <typename Change> auto editSection(std::string_view stepName, Change&& change) const;
     /// Returns whether the section changed.
-    bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit);
+    bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit) const;
     progression::SlotChanges applySectionEditAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
                                                        const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);

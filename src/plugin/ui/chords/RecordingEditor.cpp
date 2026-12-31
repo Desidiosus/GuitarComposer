@@ -52,7 +52,7 @@ RecordPanel::Callbacks RecordingEditor::panelCallbacks()
 {
     return {.onPanelChange = callbacks_.onPanelChange,
             .onRecordClick = [this] { toggleRecording(); },
-            .onClearClick = [this] { clearRecording(); },
+            .onClearClick = [this] { processor_.clearRecording(); },
             .onPlay = [this](const std::size_t chordIndex) { play(chordIndex); },
             .onSelect = callbacks_.onSelect,
             .onHoveredChordChange = callbacks_.onHoveredChordChange,
@@ -88,13 +88,6 @@ void RecordingEditor::toggleRecording()
     {
         processor_.startRecording();
     }
-    callbacks_.onChange();
-}
-
-void RecordingEditor::clearRecording()
-{
-    processor_.clearRecording();
-    callbacks_.onChange();
 }
 
 void RecordingEditor::play(const std::size_t chordIndex) const

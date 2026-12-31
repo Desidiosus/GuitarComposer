@@ -34,12 +34,7 @@ PlaybackButtons::PlaybackButtons(Callbacks callbacks)
             callbacks_.onPlay();
         }
     };
-    loop_.onClick = [this]
-    {
-        loopOn_ = !loopOn_;
-        updateLoop();
-        callbacks_.onLoopChange(loopOn_);
-    };
+    loop_.onClick = [this] { callbacks_.onLoopChange(!loopOn_); };
     setHint(loop_, {.label = kLoopLabel, .text = "Play this section again and again"});
     updatePlayStop();
     addAndMakeVisible(playStop_);

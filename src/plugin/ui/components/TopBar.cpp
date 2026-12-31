@@ -122,16 +122,9 @@ TopBar::TopBar(Callbacks callbacks)
     undo_.onClick = std::move(callbacks.onUndo);
     redo_.onClick = std::move(callbacks.onRedo);
     previewSound_.onClick = [this, onChange = std::move(callbacks.onPreviewSoundChange)]
-    {
-        setPreviewSoundEnabled(!previewSoundOn_);
-        onChange(previewSoundOn_);
-    };
+    { onChange(!previewSoundOn_); };
     panic_.onClick = std::move(callbacks.onPanic);
-    followHost_.onClick = [this, onChange = std::move(callbacks.onFollowHostChange)]
-    {
-        setFollowHost(!followHostOn_);
-        onChange(followHostOn_);
-    };
+    followHost_.onClick = [this, onChange = std::move(callbacks.onFollowHostChange)] { onChange(!followHostOn_); };
     setHint(menu_, {.label = kMenuLabel, .text = "Start a new session or open the settings."});
     setHint(panic_, {.label = kPanicLabel, .text = "Stops playback and silences every note, stuck ones too."});
     setStepNames({});
