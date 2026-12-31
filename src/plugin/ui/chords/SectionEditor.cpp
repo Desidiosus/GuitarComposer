@@ -146,15 +146,20 @@ void SectionEditor::setModel(SectionTabsModel tabs, ChordRowModel row,
     }
 }
 
-void SectionEditor::setPlaybackState(const bool playing, const bool loop)
+void SectionEditor::setPlaying(const bool playing)
 {
-    playback_.setPlaybackState(playing, loop);
+    playback_.setPlaying(playing);
     if (playing != playing_)
     {
         playing_ = playing;
         row_.setPlaying(playing);
         showRepeat();
     }
+}
+
+void SectionEditor::setLoopEnabled(const bool enabled)
+{
+    playback_.setLoopEnabled(enabled);
 }
 
 ChordRow::Callbacks SectionEditor::withEditorCallbacks(ChordRow::Callbacks row)

@@ -495,7 +495,7 @@ void ChordsView::setWorkAreaVisible(const bool visible)
 
 void ChordsView::showPlayback()
 {
-    editor_.setPlaybackState(processor_.playback().sectionPlaying(), processor_.playbackSettings().loopSection);
+    editor_.setPlaying(processor_.playback().sectionPlaying());
     scaleChoices_.checkAuditionEnded();
     chordIdeas_.checkAuditionEnded();
     const auto beat = processor_.playback().sectionPlayingBeat();
@@ -966,6 +966,7 @@ void ChordsView::refresh()
         selectedSlot_ = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
     }
     showPlayback();
+    editor_.setLoopEnabled(processor_.playbackSettings().loopSection);
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);
     dismissImportOnSessionChange(state);

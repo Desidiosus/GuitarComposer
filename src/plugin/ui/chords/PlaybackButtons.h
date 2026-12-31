@@ -23,7 +23,8 @@ class PlaybackButtons final : public juce::Component
     explicit PlaybackButtons(Callbacks callbacks);
 
     void setCanPlay(bool canPlay);
-    void setPlaybackState(bool playing, bool loop);
+    void setPlaying(bool playing);
+    void setLoopEnabled(bool enabled);
     [[nodiscard]] static std::int32_t preferredWidth(std::int32_t height);
 
     void resized() override;

@@ -48,13 +48,17 @@ void PlaybackButtons::setCanPlay(const bool canPlay)
     updatePlayStop();
 }
 
-void PlaybackButtons::setPlaybackState(const bool playing, const bool loop)
+void PlaybackButtons::setPlaying(const bool playing)
 {
     if (std::exchange(playing_, playing) != playing)
     {
         updatePlayStop();
     }
-    if (std::exchange(loopOn_, loop) != loop)
+}
+
+void PlaybackButtons::setLoopEnabled(const bool enabled)
+{
+    if (std::exchange(loopOn_, enabled) != enabled)
     {
         updateLoop();
     }

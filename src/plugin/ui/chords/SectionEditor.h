@@ -38,7 +38,8 @@ class SectionEditor final : public juce::Component
                   std::function<void(std::vector<std::size_t> selected)> onRepeatClick);
 
     void setModel(SectionTabsModel tabs, ChordRowModel row, std::optional<progression::SlotRange> slotsToSelect);
-    void setPlaybackState(bool playing, bool loop);
+    void setPlaying(bool playing);
+    void setLoopEnabled(bool enabled);
     void setPlayhead(std::optional<double> writtenBeats);
     void setIdeasOpen(bool open);
     void finishTyping();
