@@ -388,9 +388,9 @@ juce::Font smallBoldFont(const juce::Component& component)
     return scaledFont(component, Metrics::kSmallFontSize, FontWeight::Bold);
 }
 
-std::int32_t scaledToFont(const juce::Component& component, const std::int32_t width)
+std::int32_t scaledToFont(const juce::Component& component, const std::int32_t pixels)
 {
-    return scaledPixels(static_cast<float>(width), fontScaleOf(component));
+    return scaledPixels(static_cast<float>(pixels), fontScaleOf(component));
 }
 
 float scaledLength(const juce::Component& component, const std::int32_t pixels)
