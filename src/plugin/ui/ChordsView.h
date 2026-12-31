@@ -24,7 +24,6 @@
 #include "plugin/ui/fretboard/FretboardView.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>

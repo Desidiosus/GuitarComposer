@@ -17,6 +17,7 @@
 #include "plugin/ui/ContentArea.h"
 #include "plugin/ui/Theme.h"
 
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string_view>
