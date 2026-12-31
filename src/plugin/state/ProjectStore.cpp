@@ -71,21 +71,20 @@ bool isSameSession(const std::shared_ptr<const session::Session>& first,
     return first == second || *first == *second;
 }
 
-bool needsUpdate(const ProjectState& before, const ProjectState& after)
-{
-    return !isSameSession(before.history.shared(), after.history.shared()) ||
-           !isSameSession(before.history.committedSession(), after.history.committedSession()) ||
-           before.history.stepNames() != after.history.stepNames() ||
-           before.currentSectionId != after.currentSectionId || before.recording != after.recording ||
-           before.settings != after.settings || before.scaleRankingRecordedChords != after.scaleRankingRecordedChords;
-}
-
 // Opening a section is navigation, so it needs no save.
 // Pending edits can change the session many times, so only the result needs a save.
 bool needsSave(const ProjectState& before, const ProjectState& after)
 {
     return !isSameSession(before.history.committedSession(), after.history.committedSession()) ||
            before.recording != after.recording || before.settings != after.settings;
+}
+
+bool needsUpdate(const ProjectState& before, const ProjectState& after)
+{
+    return needsSave(before, after) || !isSameSession(before.history.shared(), after.history.shared()) ||
+           before.history.stepNames() != after.history.stepNames() ||
+           before.currentSectionId != after.currentSectionId ||
+           before.scaleRankingRecordedChords != after.scaleRankingRecordedChords;
 }
 
 } // namespace
