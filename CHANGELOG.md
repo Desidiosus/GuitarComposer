@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - When nothing you paste fits in the section, the message says that nothing was added.
 - When you make the last chord shorter with the view scrolled all the way to the right, the chord follows the mouse and no longer shrinks to its smallest length.
 - A full section no longer has an empty bar 65 after it.
+- The view scrolls to the chords you paste, unless the section is playing.
 
 ## [0.3.0] - 2026-12-28
 
