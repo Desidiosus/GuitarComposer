@@ -71,5 +71,6 @@ TimeSignature signatureAt(const Meter& meter, double beat);
 /// Drops the changes that start at \p signature or after it.
 void changeSignature(Meter& meter, const TimeSignature& signature);
 double barLengthInBeats(const TimeSignature& signature);
+double barLengthInBeatsAt(const Meter& meter, double beat);
 
 } // namespace guitarcomposer::theory

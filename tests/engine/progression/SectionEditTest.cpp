@@ -200,6 +200,17 @@ TEST_CASE("inserted chords go in one bar each in the order given", "[section-edi
     CHECK(applyEdit(section, edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 1, .count = 2});
 }
 
+TEST_CASE("inserted chords each last one bar of the section's meter where they start", "[section-edit]")
+{
+    const Section original{
+        .meter = theory::Meter{.changes = {{.startBeats = kCommonTimeBarBeats, .numerator = 3, .denominator = 4}}}};
+    const InsertChords edit{.chords = {chordNamed("Am"), chordNamed("F")}};
+
+    const auto section = editedSection(original, edit, kTwoFour);
+
+    CHECK(section.slots == std::vector{slot("Am", kCommonTimeBarBeats), slot("F", 3.0)});
+}
+
 TEST_CASE("chords inserted before the end sign all go inside the repeat", "[section-edit]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});

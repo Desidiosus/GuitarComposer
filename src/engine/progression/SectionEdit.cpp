@@ -15,6 +15,7 @@
 #include <ranges>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace guitarcomposer::progression
 {
@@ -27,9 +28,15 @@ bool isRestOrPlayable(const std::optional<Chord>& chord)
     return !chord || hasPlayableNotes(*chord);
 }
 
+double newBarLength(const theory::Meter& meter, const double startBeats)
+{
+    return std::min(theory::barLengthInBeatsAt(meter, startBeats), kMaxSlotBeats);
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& edit, const theory::Meter& songMeter)
 {
-    const double lengthBeats = std::min(barLengthInBeatsAt(section, edit.index, songMeter), kMaxSlotBeats);
+    const double lengthBeats =
+        newBarLength(session::sectionMeter(section, songMeter), section.startBeatsOf(edit.index));
     if (!isRestOrPlayable(edit.chord) || !isValidSlotLength(lengthBeats))
     {
         return std::nullopt;
@@ -40,29 +47,6 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& e
         return std::nullopt;
     }
     return SlotChanges{.insertedSlots = {.first = edit.index, .count = 1}};
-}
-
-std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords& edit, const theory::Meter& songMeter)
-{
-    if (!std::ranges::all_of(edit.chords, hasPlayableNotes))
-    {
-        return std::nullopt;
-    }
-    SlotRange inserted{.first = edit.target.index};
-    for (const auto& chord : edit.chords)
-    {
-        const InsertBar bar{.index = inserted.end(), .chord = chord, .segmentSource = edit.target.segmentSource};
-        if (applyEditInPlace(section, bar, songMeter) == EditOutcome::Rejected)
-        {
-            break;
-        }
-        ++inserted.count;
-    }
-    if (inserted.count == 0)
-    {
-        return std::nullopt;
-    }
-    return SlotChanges{.insertedSlots = inserted, .leftOutCount = edit.chords.size() - inserted.count};
 }
 
 std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double maxBeats)
@@ -90,6 +74,28 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertSlots&
     }
     return SlotChanges{.insertedSlots = {.first = edit.target.index, .count = count},
                        .leftOutCount = edit.slots.size() - count};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords& edit, const theory::Meter& songMeter)
+{
+    if (!std::ranges::all_of(edit.chords, hasPlayableNotes))
+    {
+        return std::nullopt;
+    }
+    const auto meter = session::sectionMeter(section, songMeter);
+    double startBeats = section.startBeatsOf(edit.target.index);
+    std::vector<ChordSlot> bars;
+    for (const auto& chord : edit.chords)
+    {
+        const double lengthBeats = newBarLength(meter, startBeats);
+        if (!isValidSlotLength(lengthBeats))
+        {
+            return std::nullopt;
+        }
+        bars.push_back({.chord = chord, .lengthBeats = lengthBeats});
+        startBeats += lengthBeats;
+    }
+    return tryEdit(section, InsertSlots{.slots = std::move(bars), .target = edit.target}, songMeter);
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)

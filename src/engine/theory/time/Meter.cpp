@@ -89,7 +89,7 @@ bool isOnBarLine(const Meter& meter, const double beat)
 
 bool spansWholeBar(const Meter& meter, const double from, const double to)
 {
-    return from + barLengthInBeats(signatureAt(meter, from)) < to + kBeatTolerance;
+    return from + barLengthInBeatsAt(meter, from) < to + kBeatTolerance;
 }
 
 double nextBarLine(const Meter& meter, const double beat)
@@ -99,7 +99,7 @@ double nextBarLine(const Meter& meter, const double beat)
     {
         return bar.beats;
     }
-    return bar.beats + barLengthInBeats(signatureAt(meter, bar.beats));
+    return bar.beats + barLengthInBeatsAt(meter, bar.beats);
 }
 
 BarPosition barPosition(const Meter& meter, const double beat)
@@ -124,6 +124,11 @@ void changeSignature(Meter& meter, const TimeSignature& signature)
 double barLengthInBeats(const TimeSignature& signature)
 {
     return beatLength(signature) * signature.numerator;
+}
+
+double barLengthInBeatsAt(const Meter& meter, const double beat)
+{
+    return barLengthInBeats(signatureAt(meter, beat));
 }
 
 } // namespace guitarcomposer::theory
