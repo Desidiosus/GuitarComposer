@@ -14,6 +14,8 @@ option(GUITARCOMPOSER_BUILD_LAB "Build the developer lab into the plugin" OFF)
 option(GUITARCOMPOSER_COPY_PLUGINS "Copy the plugins into ~/.vst3, ~/.lv2 and ~/.clap after building" ON)
 
 if(MSVC)
+    # Users don't need to install the Visual C++ Redistributable.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/utf-8>)
 endif()
 
