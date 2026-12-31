@@ -7,24 +7,44 @@ on:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
 
-env:
-  PLUGIN_BUILD_PACKAGES: >-
-    ninja-build libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev
-    libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev
-    libxrender-dev libglu1-mesa-dev mesa-common-dev
-
-# The Linux jobs run on the oldest supported Ubuntu with its compiler. The release
-# binaries need a glibc and libstdc++ at least as new as the ones they were built with.
 jobs:
+  # This job runs on the oldest supported Ubuntu with its compiler. The release
+  # binaries need a glibc and libstdc++ at least as new as the ones they were built with.
   linux:
     runs-on: ubuntu-24.04
+    outputs:
+      release-notes: ${{ steps.release-notes.outputs.text }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the project version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(packaging/project-version.sh)"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the project version $version"
+            exit 1
+          fi
+
+      - name: Take the release notes from the changelog
+        id: release-notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes="$(awk -v version="$version" '/^## / { inSection = ($2 == "[" version "]"); next } inSection' CHANGELOG.md)"
+          if ! grep -q '[^[:space:]]' <<< "$notes"; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          printf 'text<<END_OF_NOTES\n%s\nEND_OF_NOTES\n' "$notes" >> "$GITHUB_OUTPUT"
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-14 clang-tidy-19 $PLUGIN_BUILD_PACKAGES
+          sudo apt-get install -y g++-14 clang-tidy-19 \
+            ninja-build libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev \
+            libxcomposite-dev libxcursor-dev libxext-dev libxi-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libglu1-mesa-dev mesa-common-dev
 
       - name: Configure
         run: >
@@ -38,11 +58,25 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-      - name: Collect the licence texts
-        run: packaging/collect-licences.sh build "$RUNNER_TEMP/licences"
-
       - name: Lint
         run: run-clang-tidy-19 -p build -quiet -extra-arg=-w $(git ls-files 'src/*.cpp' 'tests/*.cpp')
+
+      - name: Package
+        run: |
+          package="$(packaging/create-package-folder.sh build linux x86_64 \
+            LV2/GuitarComposer.lv2 Standalone/GuitarComposer)"
+
+          strip --strip-unneeded "$package/GuitarComposer" "$package/GuitarComposer.clap" \
+            "$package"/GuitarComposer.vst3/Contents/x86_64-linux/*.so "$package"/GuitarComposer.lv2/*.so
+
+          tar -C dist -czf "$package.tar.gz" "$(basename "$package")"
+
+      - name: Store the download
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*.tar.gz
+          retention-days: 7
 
   # Older macOS versions lack std::from_chars for double.
   macos:
@@ -58,6 +92,27 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          package="$(packaging/create-package-folder.sh build macos arm64 Standalone/GuitarComposer.app)"
+
+          strip -x "$package"/GuitarComposer.{app,clap,vst3}/Contents/MacOS/GuitarComposer
+
+          # The build leaves the bundles without a valid signature, and macOS calls those damaged.
+          for bundle in "$package"/GuitarComposer.{app,clap,vst3}; do
+            codesign --force --sign - "$bundle"
+            codesign --verify --strict "$bundle"
+          done
+
+          ditto -c -k --norsrc --keepParent "$package" "$package.zip"
+
+      - name: Store the download
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: dist/*.zip
+          retention-days: 7
 
   windows:
     runs-on: windows-2025
@@ -86,6 +141,7 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+  # Linux downloads are published first, so a macOS failure doesn't hold them back.
   release:
     if: startsWith(github.ref, 'refs/tags/')
     needs: linux
@@ -93,114 +149,31 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++-14 $PLUGIN_BUILD_PACKAGES
-
-      - name: Configure
-        run: >
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14
-          -DGUITARCOMPOSER_BUILD_LAB=OFF -DGUITARCOMPOSER_COPY_PLUGINS=OFF
-
-      - name: Check that the tag matches the project version
-        run: |
-          version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)"
-          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match the project version $version"
-            exit 1
-          fi
-
-      - name: Take the release notes from the changelog
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v version="$version" '/^## / { inSection = ($2 == "[" version "]"); next } inSection' CHANGELOG.md \
-            > "$RUNNER_TEMP/release-notes.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/release-notes.md"; then
-            echo "::error::CHANGELOG.md has no section for $version"
-            exit 1
-          fi
-
-      - name: Build
-        run: cmake --build build
-
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
-
-      - name: Package
-        id: package
-        run: |
-          artefacts=build/src/plugin/GuitarComposer_artefacts/Release
-          name="GuitarComposer-${GITHUB_REF_NAME#v}-linux-x86_64"
-          package="dist/$name"
-          mkdir -p "$package"
-
-          cp -r "$artefacts/CLAP/GuitarComposer.clap" "$artefacts/VST3/GuitarComposer.vst3" \
-            "$artefacts/LV2/GuitarComposer.lv2" "$artefacts/Standalone/GuitarComposer" "$package/"
-          strip --strip-unneeded "$package/GuitarComposer" "$package/GuitarComposer.clap" \
-            "$package"/GuitarComposer.vst3/Contents/x86_64-linux/*.so "$package"/GuitarComposer.lv2/*.so
-
-          cp LICENSE packaging/linux/README.md packaging/linux/install.sh "$package/"
-          packaging/collect-licences.sh build "$package/licences"
-
-          tar -C dist -czf "dist/$name.tar.gz" "$name"
-          echo "archive=dist/$name.tar.gz" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_NOTES: ${{ needs.linux.outputs.release-notes }}
         run: >
-          gh release create "$GITHUB_REF_NAME" "${{ steps.package.outputs.archive }}"
-          --verify-tag --notes-file "$RUNNER_TEMP/release-notes.md" --title "GuitarComposer ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" *.tar.gz
+          --verify-tag --notes "$RELEASE_NOTES" --title "GuitarComposer ${GITHUB_REF_NAME#v}"
 
-  # Linux downloads are published first, so a macOS failure doesn't hold them back.
   release-macos:
-    needs: release
-    runs-on: macos-26
+    needs: [release, macos]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Configure
-        run: >
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DGUITARCOMPOSER_BUILD_LAB=OFF -DGUITARCOMPOSER_COPY_PLUGINS=OFF
-
-      - name: Build
-        run: cmake --build build
-
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
-
-      - name: Package
-        id: package
-        run: |
-          artefacts=build/src/plugin/GuitarComposer_artefacts/Release
-          name="GuitarComposer-${GITHUB_REF_NAME#v}-macos-arm64"
-          package="dist/$name"
-          mkdir -p "$package"
-
-          cp -R "$artefacts/CLAP/GuitarComposer.clap" "$artefacts/VST3/GuitarComposer.vst3" \
-            "$artefacts/Standalone/GuitarComposer.app" "$package/"
-          strip -x "$package"/GuitarComposer.{app,clap,vst3}/Contents/MacOS/GuitarComposer
-
-          # The build leaves the bundles without a valid signature, and macOS calls those damaged.
-          for bundle in "$package"/GuitarComposer.{app,clap,vst3}; do
-            codesign --force --sign - "$bundle"
-            codesign --verify --strict "$bundle"
-          done
-
-          cp LICENSE packaging/macos/README.md packaging/macos/install.sh "$package/"
-          packaging/collect-licences.sh build "$package/licences"
-
-          ditto -c -k --norsrc --keepParent "$package" "dist/$name.zip"
-          echo "archive=dist/$name.zip" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" "${{ steps.package.outputs.archive }}"
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" *.zip
