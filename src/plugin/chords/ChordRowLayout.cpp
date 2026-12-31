@@ -295,7 +295,8 @@ ChordRowLayout layoutWithHeldSign(const session::Section& section, const theory:
         layout.addBlockButton = RowSpan{.left = layout.sectionEnd, .width = barAtEnd};
     }
     const float contentEnd = layout.addBlockButton ? layout.addBlockButton->right() : layout.sectionEnd;
-    layout.width = std::max(minWidth, contentEnd + barAtEnd);
+    const float maxSectionEnd = xAt(layout, progression::maxLengthInBeats(section, songMeter));
+    layout.width = std::max({minWidth, contentEnd, std::min(contentEnd + barAtEnd, maxSectionEnd)});
     layout.meter = session::sectionMeter(section, songMeter);
     layout.gridStepBeats = gridStepBeats;
     if (layout.repeatSigns)

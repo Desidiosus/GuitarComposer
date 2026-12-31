@@ -144,6 +144,21 @@ TEST_CASE("the row fills the view and ends one bar past the add block button", "
     CHECK_THAT(layoutOf(longSection).width, WithinAbs((kLongSection + 2) * kBarWidth, kTolerance));
 }
 
+TEST_CASE("the row ends at bar 64 when the section is nearly or completely full", "[chord-row-layout]")
+{
+    for (const auto barCount : {kBarsInFullSection - 1, kBarsInFullSection})
+    {
+        CHECK_THAT(layoutOf(oneBarChords(barCount)).width, WithinAbs(kBarsInFullSection * kBarWidth, kTolerance));
+    }
+}
+
+TEST_CASE("the row of a section past bar 64 ends with its last chord", "[chord-row-layout]")
+{
+    const auto layout = layoutOf(oneBarChords(kBarsInFullSection + 1));
+
+    CHECK_THAT(layout.width, WithinAbs(layout.sectionEnd, kTolerance));
+}
+
 TEST_CASE("bar lines follow a three four section meter", "[chord-row-layout]")
 {
     auto section = fourChords();
