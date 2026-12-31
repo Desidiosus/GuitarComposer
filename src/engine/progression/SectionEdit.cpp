@@ -117,7 +117,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& e
     {
         return std::nullopt;
     }
-    if (moved.empty() || detail::moveLeavesSlotsInPlace(section, moved, edit.target))
+    if (moved.empty() || moveLeavesSlotsInPlace(section, moved, edit.target))
     {
         return SlotChanges{};
     }

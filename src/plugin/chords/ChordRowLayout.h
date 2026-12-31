@@ -202,6 +202,8 @@ RowDrop insertDropAt(const ChordRowLayout& layout, float x);
 progression::InsertPoint insertPointOf(RowDrop drop);
 InsertLine insertLineAt(const ChordRowLayout& layout, RowDrop drop, const InsertLineSizes& sizes);
 RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Section& section, float x);
+std::optional<RowDrop> movedSlotsDropAt(const ChordRowLayout& layout, const session::Section& section,
+                                        std::span<const std::size_t> moved, float x);
 std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const session::Section& section,
                                          std::size_t from, float x, bool copying);
 bool isEdge(RowHitKind hit);

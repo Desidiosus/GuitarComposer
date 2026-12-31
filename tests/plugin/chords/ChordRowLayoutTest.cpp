@@ -1399,6 +1399,31 @@ TEST_CASE("an ending's only chord dropped beside itself has no drop", "[chord-ro
     }
 }
 
+TEST_CASE("several chords dropped on their own place have no drop", "[chord-row-layout]")
+{
+    const auto section = fourChords();
+    const auto layout = layoutOf(section);
+    const std::vector<std::size_t> middleChords{1, 2};
+
+    for (const float bars : {1.1f, 2.0f, 2.9f})
+    {
+        CHECK_FALSE(movedSlotsDropAt(layout, section, middleChords, kBarWidth * bars).has_value());
+    }
+    CHECK(movedSlotsDropAt(layout, section, middleChords, kBarWidth * 4) == insertAt(4));
+}
+
+TEST_CASE("all chords of a repeat have no drop on its signs", "[chord-row-layout]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
+    const auto layout = layoutOf(section);
+    const std::vector<std::size_t> repeatChords{1, 2};
+
+    for (const auto& sign : {layout.repeatSigns->start, layout.repeatSigns->end})
+    {
+        CHECK_FALSE(movedSlotsDropAt(layout, section, repeatChords, sign.area.centre()).has_value());
+    }
+}
+
 TEST_CASE("a body's only chord dropped beside the first ending's start has no drop", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});

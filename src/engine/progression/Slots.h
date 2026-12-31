@@ -24,6 +24,8 @@ bool isPastMaxLength(const session::Section& section, const theory::Meter& songM
 std::size_t slotCountWithin(std::span<const ChordSlot> slots, double maxBeats);
 bool isRestAt(const session::Section& section, std::size_t index);
 bool removingLeavesRest(const session::Section& section, std::size_t index);
+/// \p moved is sorted ascending and not empty.
+bool moveLeavesSlotsInPlace(const session::Section& section, std::span<const std::size_t> moved, InsertPoint target);
 
 /// Returns how many slots went in. The ones that don't fit are left out from the end.
 std::size_t insertSlots(session::Section& section, std::size_t index, std::span<const ChordSlot> slots,

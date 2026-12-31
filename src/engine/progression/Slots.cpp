@@ -258,14 +258,6 @@ bool includesWholeBodyOrFirstEnding(const session::Section& section, const std::
 
 } // namespace
 
-namespace detail
-{
-
-std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
-{
-    return index - static_cast<std::size_t>(std::ranges::lower_bound(erased, index) - erased.begin());
-}
-
 bool moveLeavesSlotsInPlace(const session::Section& section, const std::span<const std::size_t> moved,
                             const InsertPoint target)
 {
@@ -273,6 +265,14 @@ bool moveLeavesSlotsInPlace(const session::Section& section, const std::span<con
     const bool insertsWithinOrBeside = moved.front() <= target.index && target.index <= moved.back() + 1;
     return contiguous && insertsWithinOrBeside &&
            (staysInSameSegment(section, moved, target) || includesWholeBodyOrFirstEnding(section, moved));
+}
+
+namespace detail
+{
+
+std::size_t indexAfterErasing(const std::size_t index, const std::span<const std::size_t> erased)
+{
+    return index - static_cast<std::size_t>(std::ranges::lower_bound(erased, index) - erased.begin());
 }
 
 InsertPoint insertPointAfterRemoving(const session::Section& section, const session::Section& sectionWithoutMovedSlots,

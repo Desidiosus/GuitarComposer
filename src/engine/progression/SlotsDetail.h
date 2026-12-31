@@ -18,7 +18,6 @@ std::vector<std::size_t> indicesInRange(const session::Section& section, std::sp
 std::vector<std::size_t> removeSlots(session::Section& section, std::span<const std::size_t> indices);
 /// \p erased is sorted ascending.
 std::size_t indexAfterErasing(std::size_t index, std::span<const std::size_t> erased);
-bool moveLeavesSlotsInPlace(const session::Section& section, std::span<const std::size_t> moved, InsertPoint target);
 /// The index of \p target counts the \p erased slots, and the index of the result doesn't.
 /// An insert at the result goes into the same segment as \p target, unless removing the slots emptied it.
 InsertPoint insertPointAfterRemoving(const session::Section& section, const session::Section& sectionWithoutMovedSlots,

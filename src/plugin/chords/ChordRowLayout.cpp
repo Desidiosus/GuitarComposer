@@ -588,6 +588,14 @@ RowDrop replaceOrInsertDropAt(const ChordRowLayout& layout, const session::Secti
     return insertDropAt(layout, x);
 }
 
+std::optional<RowDrop> movedSlotsDropAt(const ChordRowLayout& layout, const session::Section& section,
+                                        const std::span<const std::size_t> moved, const float x)
+{
+    const auto drop = insertDropAt(layout, x);
+    const bool staysInPlace = progression::moveLeavesSlotsInPlace(section, moved, insertPointOf(drop));
+    return staysInPlace ? std::nullopt : std::optional(drop);
+}
+
 std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const session::Section& section,
                                          const std::size_t from, const float x, const bool copying)
 {
@@ -600,12 +608,7 @@ std::optional<RowDrop> draggedSlotDropAt(const ChordRowLayout& layout, const ses
     {
         return drop;
     }
-    const auto insertDrop = insertDropAt(layout, x);
-    const progression::MoveSlots move{.indices = {from}, .target = insertPointOf(insertDrop)};
-    const auto result = progression::applyEdit(section, move, layout.meter);
-    const bool staysInPlace =
-        result.outcome == progression::EditOutcome::Unchanged && result.changes.insertedSlots.count == 0;
-    return staysInPlace ? std::nullopt : std::optional(insertDrop);
+    return movedSlotsDropAt(layout, section, std::array{from}, x);
 }
 
 bool isEdge(const RowHitKind hit)

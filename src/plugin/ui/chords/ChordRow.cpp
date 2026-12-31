@@ -35,6 +35,7 @@ constexpr auto kMultipleSelectedHint = "Ctrl+click a chord to add or remove it. 
 constexpr auto kEditingRowHint = "Click a chord to edit its shape. Press Enter to type a new one. "
                                  "Drag to move it. Alt-drag to copy it or replace another chord.";
 constexpr auto kMultipleDraggedHint = "Drop them to move them here. Hold Alt to copy them.";
+constexpr auto kMultipleDraggedInPlaceHint = "Hold Alt to copy them.";
 constexpr auto kAddHint = "Click to add a bar of rest. Press Enter to type a chord into it.";
 constexpr auto kEndEdgeHint = "Drag to change how long the chord lasts.";
 constexpr auto kMultipleEndEdgeHint = "Drag to make them all longer or shorter by the same amount.";
@@ -495,7 +496,8 @@ void ChordRow::showHint()
     }
     if (drag_.kind == DragKind::Move && drag_.isMultiple())
     {
-        setHint(*this, multipleHint(drag_.dragged.size(), kMultipleDraggedHint));
+        setHint(*this,
+                multipleHint(drag_.dragged.size(), drag_.drop ? kMultipleDraggedHint : kMultipleDraggedInPlaceHint));
         return;
     }
     const bool hasIncomingDrag = hover_.incomingDrag != IncomingDrag::None;
@@ -903,7 +905,7 @@ std::optional<RowDrop> ChordRow::dropAt(const float x, const bool copying) const
 {
     if (drag_.isMultiple())
     {
-        return insertDropAt(layout_, x);
+        return copying ? insertDropAt(layout_, x) : movedSlotsDropAt(layout_, model_.section, drag_.dragged, x);
     }
     return draggedSlotDropAt(layout_, model_.section, drag_.pressedSlot, x, copying);
 }
