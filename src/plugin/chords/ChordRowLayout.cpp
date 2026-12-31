@@ -418,17 +418,18 @@ ChordRowLayout layoutSignMove(const session::Section& section, const session::Se
     const bool signAlreadyThere = signs && std::ranges::contains(signs->both(), target, positionOf);
     const auto heldSign = signAlreadyThere ? std::nullopt : std::optional(rowSignAt(section, target, widths));
     auto layout = layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, heldSign);
-    const bool movesEndSign = layout.heldSign && target.kind == SignKind::RepeatEnd;
-    if (!movesEndSign || !layout.endingBrackets)
+    if (layout.heldSign && layout.endingBrackets && target.kind == SignKind::RepeatEnd)
     {
-        return layout;
+        if (session::hasEndings(sectionAfterMove))
+        {
+            layout.endingBrackets = endingBracketsOf(layout, sectionAfterMove, *layout.heldSign);
+        }
+        else
+        {
+            layout.endingBrackets->heldSignRemovesEndings = true;
+        }
     }
-    if (!session::hasEndings(sectionAfterMove))
-    {
-        layout.endingBrackets->heldSignRemovesEndings = true;
-        return layout;
-    }
-    layout.endingBrackets = endingBracketsOf(layout, sectionAfterMove, *layout.heldSign);
+    layout.barErrors = barErrorsOf(layout, sectionAfterMove);
     return layout;
 }
 

@@ -1511,6 +1511,25 @@ TEST_CASE("a start sign held at an earlier bar keeps the bars at their beats", "
     CHECK_THAT(beatsAt(layout, firstBarMiddle), WithinAbs(kCommonTimeBarBeats / 2, kTolerance));
 }
 
+TEST_CASE("a sign held at a bar line clears its bar error", "[chord-row-layout]")
+{
+    const auto section =
+        withRepeat({.slots = {slot("C", kCommonTimeBarBeats), slot("G", kHalfBar), slot("Am", kHalfBar)}},
+                   {.startSlot = 0, .bodySlotCount = 2});
+
+    CHECK(barNumbersWithErrors(signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 2})) == std::vector{2});
+    CHECK(signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 3}).barErrors.empty());
+}
+
+TEST_CASE("a held sign leaves the other sign's bar error", "[chord-row-layout]")
+{
+    const auto section = withRepeat({.slots = {slot("C", kHalfBar), slot("G", kHalfBar),
+                                               slot("Am", kCommonTimeBarBeats), slot("D", kCommonTimeBarBeats)}},
+                                    {.startSlot = 1, .bodySlotCount = 2});
+
+    CHECK(barNumbersWithErrors(signMoveLayout(section, {.kind = SignKind::RepeatEnd, .index = 4})) == std::vector{1});
+}
+
 TEST_CASE("a sign held over its own place leaves the layout as it is", "[chord-row-layout]")
 {
     const auto section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
