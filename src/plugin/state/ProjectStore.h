@@ -71,14 +71,13 @@ class ProjectStore
     void changeRecording(const std::function<void(session::Recording&)>& change);
     /// A changed tuning or capo ends a pending session::PendingEditKind::CancelledAtEnd edit.
     /// An invalid tempo or time signature leaves every setting unchanged.
-    /// Returns whether the settings changed.
-    bool changeSettings(const std::function<void(ProjectSettings&)>& change);
+    void changeSettings(const std::function<void(ProjectSettings&)>& change);
     /// Stops ranking scales by recorded chords.
     void setScaleRankingSections(std::vector<session::SectionId> sections);
     void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
 
   private:
-    bool changeProject(const std::function<void(ProjectState&)>& change);
+    void changeProject(const std::function<void(ProjectState&)>& change);
     void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
 
     Callbacks callbacks_;

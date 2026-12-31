@@ -817,10 +817,7 @@ std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterChange(const
 
 void ChordsView::changeListenerCallback(juce::ChangeBroadcaster*)
 {
-    if (processor_.changeCount() != refreshedAtChange_)
-    {
-        refresh();
-    }
+    refresh();
 }
 
 void ChordsView::dismissConfirmWithoutSection(const session::Session& session)
@@ -1000,7 +997,6 @@ void ChordsView::refresh()
         // Set before the chord row selects the slots, or that would cancel the pending edit.
         selectedSlot_ = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
     }
-    refreshedAtChange_ = processor_.changeCount();
     showPlayback();
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);

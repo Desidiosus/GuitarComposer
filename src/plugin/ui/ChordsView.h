@@ -166,7 +166,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
                                         }};
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<ChordsViewState> state_;
-    std::uint64_t refreshedAtChange_ = 0;
     std::optional<session::SectionId> confirming_;
     std::optional<std::size_t> selectedSlot_;
     // Set before a change, because the refresh for it runs before the change returns.

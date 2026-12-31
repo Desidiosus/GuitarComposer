@@ -476,11 +476,11 @@ TEST_CASE("changed settings ask for one update and one save", "[project-store]")
     const auto section = harness.idAt(0);
     const auto change = [section](ProjectSettings& settings) { changeEverySetting(settings, section); };
 
-    CHECK(harness.store.changeSettings(change));
+    harness.store.changeSettings(change);
     CHECK(harness.updateCount == 1);
     CHECK(harness.saveCount == 1);
 
-    CHECK_FALSE(harness.store.changeSettings(change));
+    harness.store.changeSettings(change);
     CHECK(harness.updateCount == 1);
     CHECK(harness.saveCount == 1);
 }

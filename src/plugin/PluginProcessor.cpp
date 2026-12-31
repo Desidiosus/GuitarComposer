@@ -157,11 +157,7 @@ void GuitarComposerProcessor::setCapo(const std::int32_t capo)
 
 void GuitarComposerProcessor::changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
 {
-    if (store_.changeSettings([&change](ProjectSettings& settings)
-                              { settings.instrument = change(settings.instrument); }))
-    {
-        notifyListenersNow();
-    }
+    store_.changeSettings([&change](ProjectSettings& settings) { settings.instrument = change(settings.instrument); });
 }
 
 guitar::VoicingSetup GuitarComposerProcessor::guitarSetup() const
@@ -186,14 +182,14 @@ void GuitarComposerProcessor::userSettingsChanged()
 
 void GuitarComposerProcessor::notifyListeners()
 {
-    ++changes_;
-    sendChangeMessage();
-}
-
-void GuitarComposerProcessor::notifyListenersNow()
-{
-    ++changes_;
-    sendSynchronousChangeMessage();
+    if (juce::MessageManager::existsAndIsCurrentThread())
+    {
+        sendSynchronousChangeMessage();
+    }
+    else
+    {
+        sendChangeMessage();
+    }
 }
 
 std::shared_ptr<const session::Session> GuitarComposerProcessor::session() const

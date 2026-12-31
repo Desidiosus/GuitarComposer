@@ -106,7 +106,7 @@ SavedProject projectToSave(const ProjectState& project)
 
 ProjectStore::ProjectStore(Callbacks callbacks) : callbacks_(std::move(callbacks)) {}
 
-bool ProjectStore::changeProject(const std::function<void(ProjectState&)>& change)
+void ProjectStore::changeProject(const std::function<void(ProjectState&)>& change)
 {
     bool updateNeeded = false;
     bool saveNeeded = false;
@@ -125,7 +125,6 @@ bool ProjectStore::changeProject(const std::function<void(ProjectState&)>& chang
     {
         callbacks_.onUpdateNeeded();
     }
-    return updateNeeded;
 }
 
 void ProjectStore::load(SavedProject saved)
@@ -204,9 +203,9 @@ void ProjectStore::changeRecording(const std::function<void(session::Recording&)
     changeProject([&change](ProjectState& project) { change(project.recording); });
 }
 
-bool ProjectStore::changeSettings(const std::function<void(ProjectSettings&)>& change)
+void ProjectStore::changeSettings(const std::function<void(ProjectSettings&)>& change)
 {
-    return changeProject(
+    changeProject(
         [&change](ProjectState& project)
         {
             auto settings = project.settings;

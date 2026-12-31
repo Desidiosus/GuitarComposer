@@ -107,9 +107,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     guitar::VoicingSetup guitarSetup() const;
     guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
-    /// A listener that refreshed at this count can skip a queued change message.
-    std::uint64_t changeCount() const { return changes_.load(); }
-    void notifyListenersNow();
+    /// Listeners are up to date when this returns, unless it is called outside the message thread.
+    void notifyListeners();
 
   protected:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
@@ -120,8 +119,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     [[nodiscard]] session::Recording withCurrentTake(session::Recording recording) const;
     void changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
     void markProjectChanged();
-    /// Every change message must go through this or notifyListenersNow(), or changeCount() misses it.
-    void notifyListeners();
     void collectPlayedNotes();
     void applySongMeterChange();
     void updatePlayback();
@@ -129,7 +126,6 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     Playback playback_;
     std::atomic<std::uint32_t> processCalls_{0};
-    std::atomic<std::uint64_t> changes_{0};
     theory::TimeSignature reportedSignature_{};
 
     juce::SharedResourcePointer<SharedUserSettings> userSettings_;
