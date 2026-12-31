@@ -4,6 +4,7 @@
 #include "plugin/EmbeddedData.h"
 #include "plugin/guitar/CommonShapeLists.h"
 #include "plugin/midi/MidiClip.h"
+#include "plugin/ui/ContentArea.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Theme.h"
 
@@ -182,7 +183,7 @@ void ChordLibraryView::paint(juce::Graphics& g)
 
 void ChordLibraryView::resized()
 {
-    auto area = viewContent(*this);
+    auto area = viewContentArea(getLocalBounds());
     filters_.setBounds(area.removeFromLeft(scaledToFont(*this, Metrics::kFilterPanelWidth)));
     area.removeFromLeft(Metrics::kGutter);
     area.removeFromRight(Metrics::kGutter);

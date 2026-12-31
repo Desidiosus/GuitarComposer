@@ -4,6 +4,7 @@
 #include "BinaryData.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/FieldLook.h"
+#include "plugin/ui/FontScale.h"
 #include "plugin/ui/MenuLook.h"
 #include "plugin/ui/Theme.h"
 #include "plugin/ui/components/WordButton.h"
@@ -98,11 +99,6 @@ juce::Font textFontAt(const float fontScale, const FontWeight weight)
     return fontOf(Metrics::kFontSize * fontScale, weight);
 }
 
-std::int32_t scaledPixels(const float pixels, const float fontScale)
-{
-    return juce::roundToInt(pixels * fontScale);
-}
-
 ThemedLookAndFeel::ThemedLookAndFeel()
 {
     setTheme(ColourTheme::Dark);
@@ -111,7 +107,7 @@ ThemedLookAndFeel::ThemedLookAndFeel()
 void ThemedLookAndFeel::setLook(const WindowSettings& window)
 {
     setTheme(window.theme);
-    fontScale_ = static_cast<float>(window.fontPercent) / kWholePercent;
+    fontScale_ = fontScaleAt(window.fontPercent);
 }
 
 void ThemedLookAndFeel::setTheme(const ColourTheme theme)

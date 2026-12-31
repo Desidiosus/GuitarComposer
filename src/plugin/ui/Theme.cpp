@@ -3,6 +3,7 @@
 
 #include "BinaryData.h"
 #include "plugin/ui/FieldLook.h"
+#include "plugin/ui/FontScale.h"
 #include "plugin/ui/MenuLook.h"
 
 #include <algorithm>
@@ -198,11 +199,6 @@ void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, const juc
     g.setColour(button.isFrontTab() || isMouseOver ? palette.text : palette.secondaryText);
     g.setFont(textFont(button));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
-}
-
-juce::Rectangle<std::int32_t> viewContent(const juce::Component& view)
-{
-    return view.getLocalBounds().reduced(Metrics::kGutter, 0).withTrimmedBottom(Metrics::kGap);
 }
 
 juce::Component& popupHostOf(const juce::Component& component)

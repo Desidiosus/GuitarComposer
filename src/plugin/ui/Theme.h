@@ -59,7 +59,6 @@ void paintSelectionRing(juce::Graphics& g, const Palette& palette, juce::Rectang
 /// Needs Metrics::kFocusRingOutset of space around \p shape.
 void drawFocusRingAround(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> shape, float cornerRadius);
 void drawTabLabel(juce::Graphics& g, const juce::TabBarButton& button, juce::Rectangle<float> area, bool isMouseOver);
-juce::Rectangle<std::int32_t> viewContent(const juce::Component& view);
 juce::Component& popupHostOf(const juce::Component& component);
 juce::PopupMenu themedMenu(const juce::Component& owner);
 void showButtonMenu(juce::Button& button, juce::PopupMenu menu, std::function<void(std::int32_t)> onChoose = {});

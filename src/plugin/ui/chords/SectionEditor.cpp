@@ -7,6 +7,7 @@
 #include "engine/text/Join.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/chords/RepeatHint.h"
+#include "plugin/ui/ContentArea.h"
 #include "plugin/ui/Depth.h"
 #include "plugin/ui/Hint.h"
 #include "plugin/ui/Theme.h"
@@ -322,7 +323,7 @@ void SectionEditor::resized()
                         .reduced(Metrics::kGutter, 0));
     viewport_.setScrollBarThickness(scrollBarThickness());
     const auto panel = panelArea();
-    auto area = panel.reduced(Metrics::kGutter);
+    auto area = sectionPanelContentArea(panel);
     auto toolbar = area.removeFromTop(toolbarHeight());
     playback_.setBounds(toolbar.withWidth(PlaybackButtons::preferredWidth(toolbar.getHeight()))
                             .withX(panel.getX() + Metrics::kPanelEdgeInset));

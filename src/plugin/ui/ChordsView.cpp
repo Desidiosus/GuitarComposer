@@ -15,6 +15,7 @@
 #include "plugin/midi/SectionClip.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/ui/ChordsViewLayout.h"
+#include "plugin/ui/ContentArea.h"
 #include "plugin/ui/Theme.h"
 
 #include <format>
@@ -1110,7 +1111,7 @@ void ChordsView::visibilityChanged()
 
 void ChordsView::resized()
 {
-    const auto content = viewContent(*this);
+    const auto content = viewContentArea(getLocalBounds());
     auto& scaleBar = chordIdeas_.scaleBar();
     auto& popup = chordIdeas_.popup();
     const auto layout = layOutChordsView({.top = content.getY(), .height = content.getHeight()},

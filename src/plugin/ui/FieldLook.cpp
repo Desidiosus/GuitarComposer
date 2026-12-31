@@ -2,6 +2,7 @@
 #include "plugin/ui/FieldLook.h"
 
 #include "plugin/ui/Depth.h"
+#include "plugin/ui/FontScale.h"
 #include "plugin/ui/Metrics.h"
 #include "plugin/ui/Theme.h"
 
