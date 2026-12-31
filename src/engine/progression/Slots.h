@@ -39,7 +39,7 @@ struct SlotRange
 
 InsertPoint pastePoint(const session::Section& section, std::optional<std::size_t> lastSelected);
 
-// The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
+/// \p indices is sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);
 
 } // namespace guitarcomposer::progression
