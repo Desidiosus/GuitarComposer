@@ -1,0 +1,2 @@
+# The Windows CI job runs these scripts in bash.
+*.sh text eol=lf
