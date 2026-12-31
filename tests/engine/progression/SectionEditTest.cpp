@@ -4,12 +4,16 @@
 #include "MidiPitches.h"
 #include "SectionEditHelpers.h"
 #include "SessionTestData.h"
+#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
+#include <variant>
 #include <vector>
 
 using namespace guitarcomposer;
@@ -38,6 +42,31 @@ progression::Chord chordWithTooManyNotes()
 InsertSlots pasteAfter(const Section& section, const std::optional<std::size_t> lastSelected)
 {
     return {.slots = oneBarChords({"A", "B"}).slots, .target = pastePoint(section, lastSelected)};
+}
+
+std::vector<SectionEdit> oneOfEachEdit()
+{
+    const auto twoChords = oneBarChords({"Am", "F"}).slots;
+    return {InsertBar{.index = 1},
+            InsertChords{.chords = {chordNamed("Am"), chordNamed("F")}, .target = {.index = 1}},
+            InsertSlots{.slots = twoChords, .target = {.index = 1}},
+            ReplaceChord{.index = 1, .chord = chordNamed("Am")},
+            DeleteSlots{{1}},
+            CutSlots{{1}},
+            MultiplySlotLengths{.indices = {1}, .factor = kDoubled},
+            ResizeSlots{.indices = {0}, .endBeats = kTwoBars, .gridStepBeats = kQuarterNote},
+            MoveSlotStart{.index = 1, .startBeats = kHalfBar, .gridStepBeats = kQuarterNote},
+            MoveSlots{.indices = {1}, .target = {.index = kBarsInFullSection}},
+            CopySlots{.indices = {1}, .target = {.index = 0}},
+            MoveSlotOnto{.index = 1, .replacedIndex = 0},
+            CopySlotOnto{.index = 1, .replacedIndex = 0},
+            AddRepeat{},
+            RemoveRepeat{},
+            AddEndings{.firstSelected = 2},
+            RemoveEndings{},
+            MoveRepeatStart{.index = 0},
+            MoveRepeatEnd{.index = 4},
+            SetPassCount{.passCount = kMaxPassCount}};
 }
 
 } // namespace
@@ -620,4 +649,28 @@ TEST_CASE("a section past bar 64 still takes edits that add no length", "[sectio
     CHECK(applyEdit(section, MoveSlots{.indices = {0}, .target = {.index = 2}}, kTwoFour).outcome ==
           EditOutcome::Changed);
     checkRejected(section, InsertBar{}, kTwoFour);
+}
+
+TEST_CASE("every kind of edit leaves a full section valid", "[section-edit]")
+{
+    const auto edits = oneOfEachEdit();
+    std::set<std::size_t> testedKinds;
+    for (const auto& edit : edits)
+    {
+        testedKinds.insert(edit.index());
+    }
+    REQUIRE(testedKinds.size() == std::variant_size_v<SectionEdit>);
+
+    const Repeat repeat = GENERATE(Repeat{.startSlot = 1, .bodySlotCount = 2},
+                                   Repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    const auto section = withRepeat(oneBarChords(kBarsInFullSection), repeat);
+    for (const auto& edit : edits)
+    {
+        CAPTURE(edit.index());
+        const auto result = applyEdit(section, edit, kCommonTime);
+
+        CHECK_FALSE(isPastMaxLength(result.section, kCommonTime));
+        CHECK((!result.section.repeat || isValidRepeat(*result.section.repeat, result.section.slots.size())));
+        CHECK((result.outcome == EditOutcome::Changed || result.section == section));
+    }
 }
