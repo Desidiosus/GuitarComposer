@@ -74,6 +74,7 @@ bool isSameSession(const std::shared_ptr<const session::Session>& first,
 bool needsUpdate(const ProjectState& before, const ProjectState& after)
 {
     return !isSameSession(before.history.shared(), after.history.shared()) ||
+           !isSameSession(before.history.committedSession(), after.history.committedSession()) ||
            before.history.stepNames() != after.history.stepNames() ||
            before.currentSectionId != after.currentSectionId || before.recording != after.recording ||
            before.settings != after.settings || before.scaleRankingRecordedChords != after.scaleRankingRecordedChords;

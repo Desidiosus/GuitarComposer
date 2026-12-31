@@ -447,6 +447,19 @@ TEST_CASE("a tried shape asks for a save only when it is kept", "[project-store]
     CHECK(harness.session().sections[0].slots.empty() != kept);
 }
 
+TEST_CASE("keeping a second tried shape asks for an update", "[project-store]")
+{
+    StoreHarness harness;
+    startTriedShapeEdit(harness.store, "C");
+    harness.store.keepEditInsteadOfCancelling();
+    startTriedShapeEdit(harness.store, "D");
+    harness.updateCount = 0;
+
+    harness.store.keepEditInsteadOfCancelling();
+
+    CHECK(harness.updateCount == 1);
+}
+
 TEST_CASE("saving during a tried shape saves the session from before it", "[project-store]")
 {
     StoreHarness harness;
