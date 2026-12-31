@@ -60,12 +60,15 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
         bool operator==(const ScrollTarget&) const = default;
     };
 
+    using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
+    using FindSlotsToSelectAfterEdit =
+        std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
     using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, progression::Chord>;
 
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
-    void refresh(std::optional<progression::SlotRange> slotsToSelect = std::nullopt);
+    void refresh();
     void keepSectionChoices(ChordsViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
@@ -95,8 +98,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     template <typename Change> auto editSection(std::string_view stepName, Change&& change);
     /// Returns whether the section changed.
     bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit);
-    progression::SlotChanges applySectionEditWithoutRefresh(std::string_view stepName,
-                                                            const progression::SectionEdit& edit) const;
+    progression::SlotChanges applySectionEditAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
+                                                       const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
+    void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);
     void startPendingEdit(std::string_view stepName);
     void changeSectionInPendingEdit(const std::function<void(session::Section&)>& change);
     void applySectionEditInPendingEdit(const progression::SectionEdit& edit);
@@ -165,6 +169,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     std::uint64_t refreshedAtChange_ = 0;
     std::optional<session::SectionId> confirming_;
     std::optional<std::size_t> selectedSlot_;
+    // Set before a change, because the refresh for it runs before the change returns.
+    FindSlotsToSelect findSlotsToSelectOnRefresh_;
     // View state, outside undo and not saved.
     std::vector<session::SectionId> selectedSections_;
     std::optional<ScrollTarget> lastScrollTarget_;
