@@ -1087,9 +1087,9 @@ std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDro
         return std::nullopt;
     }
     refresh(slotsToSelectAfterAdding(changes));
-    if (const auto leftOutChordCount = chords.size() - dropped.count; leftOutChordCount > 0)
+    if (changes.leftOutCount > 0)
     {
-        showProblem(leftOutChordsMessage(leftOutChordCount));
+        showProblem(leftOutChordsMessage(changes.leftOutCount));
     }
     return dropped;
 }

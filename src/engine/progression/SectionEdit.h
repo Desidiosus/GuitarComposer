@@ -137,6 +137,7 @@ struct SlotChanges
     std::vector<std::size_t> erasedSlots{};
     /// Counted after the edit
     SlotRange insertedSlots{};
+    std::size_t leftOutCount = 0;
 
     [[nodiscard]] std::optional<std::size_t> indexAfterEdit(std::size_t slot) const;
 };

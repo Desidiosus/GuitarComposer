@@ -213,7 +213,9 @@ TEST_CASE("inserted chords that don't fit are left out from the end", "[section-
     const InsertChords edit{.chords = {chordNamed("Am"), chordNamed("F")}};
 
     CHECK(editedSection(section, edit).slots.front().chord == chordNamed("Am"));
-    CHECK(applyEdit(section, edit, kCommonTime).changes.insertedSlots == SlotRange{.first = 0, .count = 1});
+    const auto changes = applyEdit(section, edit, kCommonTime).changes;
+    CHECK(changes.insertedSlots == SlotRange{.first = 0, .count = 1});
+    CHECK(changes.leftOutCount == 1);
     checkRejected(fullSection(), edit);
 }
 

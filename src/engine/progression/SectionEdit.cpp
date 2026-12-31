@@ -54,7 +54,11 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords
         }
         ++inserted.count;
     }
-    return inserted.count > 0 ? std::optional(SlotChanges{.insertedSlots = inserted}) : std::nullopt;
+    if (inserted.count == 0)
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{.insertedSlots = inserted, .leftOutCount = edit.chords.size() - inserted.count};
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)

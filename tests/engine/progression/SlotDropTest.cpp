@@ -121,7 +121,8 @@ void checkEverySlotIsKeptOrDropped(const Section& section, const SectionEdit& ed
                                    const std::vector<ChordSlot>& keptSlots, const std::vector<ChordSlot>& dropped)
 {
     const auto [outcome, edited, changes] = applyEdit(section, edit, kCommonTime);
-    const auto& [erased, inserted] = changes;
+    const auto& erased = changes.erasedSlots;
+    const auto& inserted = changes.insertedSlots;
     if (inserted.count == 0)
     {
         CHECK(edited == section);
