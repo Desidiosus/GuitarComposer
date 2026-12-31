@@ -33,6 +33,16 @@ double newBarLength(const theory::Meter& meter, const double startBeats)
     return std::min(theory::barLengthInBeatsAt(meter, startBeats), kMaxSlotBeats);
 }
 
+std::optional<SlotChanges> tryInsertSlots(session::Section& section, const InsertPoint target,
+                                          const std::span<const ChordSlot> slots)
+{
+    if (!helpers::insertSlotsWithoutLengthCheck(section, target, slots))
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{.insertedSlots = {.first = target.index, .count = slots.size()}};
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& edit, const theory::Meter& songMeter)
 {
     const double lengthBeats =
@@ -42,12 +52,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertBar& e
         return std::nullopt;
     }
     const std::array bar{ChordSlot{.chord = edit.chord, .lengthBeats = lengthBeats}};
-    if (!helpers::insertSlotsWithoutLengthCheck(section, {.index = edit.index, .segmentSource = edit.segmentSource},
-                                                bar))
-    {
-        return std::nullopt;
-    }
-    return SlotChanges{.insertedSlots = {.first = edit.index, .count = 1}};
+    return tryInsertSlots(section, {.index = edit.index, .segmentSource = edit.segmentSource}, bar);
 }
 
 std::size_t slotCountWithin(const std::span<const ChordSlot> slots, const double maxBeats)
@@ -224,12 +229,7 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const MoveSlots& e
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlots& edit, const theory::Meter&)
 {
-    const auto copied = slotsAt(section, edit.indices);
-    if (!helpers::insertSlotsWithoutLengthCheck(section, edit.target, copied))
-    {
-        return std::nullopt;
-    }
-    return SlotChanges{.insertedSlots = {.first = edit.target.index, .count = copied.size()}};
+    return tryInsertSlots(section, edit.target, slotsAt(section, edit.indices));
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const CopySlotOnto& edit, const theory::Meter&)
