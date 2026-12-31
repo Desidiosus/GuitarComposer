@@ -30,6 +30,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ui/components/WheelAccumulatorTest.cpp
         ui/ComponentLayoutTest.cpp
         ui/PixelGridTest.cpp
+        ui/FontScaleTest.cpp
         ui/ChordsViewLayoutTest.cpp
         settings/UserSettingsTest.cpp
         settings/UserSettingsFileTest.cpp
