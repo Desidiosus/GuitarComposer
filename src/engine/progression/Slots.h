@@ -42,8 +42,7 @@ struct SlotRange
     bool operator==(const SlotRange&) const = default;
 };
 
-SlotRange pasteSlots(session::Section& section, std::optional<std::size_t> lastSelected,
-                     std::span<const ChordSlot> slots, const theory::Meter& songMeter);
+InsertPoint pastePoint(const session::Section& section, std::optional<std::size_t> lastSelected);
 
 // The functions below take slot indices sorted ascending without duplicates. Out-of-range indices are ignored.
 std::vector<ChordSlot> slotsAt(const session::Section& section, std::span<const std::size_t> indices);

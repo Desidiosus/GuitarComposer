@@ -307,9 +307,6 @@ std::vector<ChordSlot> slotsAt(const session::Section& section, const std::span<
            std::ranges::to<std::vector>();
 }
 
-namespace
-{
-
 InsertPoint pastePoint(const session::Section& section, const std::optional<std::size_t> lastSelected)
 {
     if (!lastSelected)
@@ -317,15 +314,6 @@ InsertPoint pastePoint(const session::Section& section, const std::optional<std:
         return {.index = section.slots.size()};
     }
     return {.index = *lastSelected + 1, .segmentSource = SegmentSource::PreviousSlot};
-}
-
-} // namespace
-
-SlotRange pasteSlots(session::Section& section, const std::optional<std::size_t> lastSelected,
-                     const std::span<const ChordSlot> slots, const theory::Meter& songMeter)
-{
-    const auto [index, segmentSource] = pastePoint(section, lastSelected);
-    return {.first = index, .count = insertSlots(section, index, slots, songMeter, segmentSource)};
 }
 
 void resizeSlots(session::Section& section, const std::span<const std::size_t> indices, const std::size_t draggedIndex,

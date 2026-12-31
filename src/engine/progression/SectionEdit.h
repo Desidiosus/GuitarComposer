@@ -30,6 +30,13 @@ struct InsertChords
     InsertPoint target{};
 };
 
+/// The last slots are left out if they don't fit.
+struct InsertSlots
+{
+    std::vector<ChordSlot> slots{};
+    InsertPoint target{};
+};
+
 struct ReplaceChord
 {
     std::size_t index = 0;
@@ -119,9 +126,9 @@ struct CopySlots
     InsertPoint target{};
 };
 
-using SectionEdit = std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
-                                 MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat, AddEndings,
-                                 RemoveEndings, MoveRepeatStart, MoveRepeatEnd, SetPassCount>;
+using SectionEdit = std::variant<InsertBar, InsertChords, InsertSlots, ReplaceChord, DeleteSlots, CutSlots,
+                                 MultiplySlotLengths, MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat,
+                                 RemoveRepeat, AddEndings, RemoveEndings, MoveRepeatStart, MoveRepeatEnd, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

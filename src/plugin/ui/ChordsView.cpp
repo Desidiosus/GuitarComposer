@@ -287,11 +287,16 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onPaste =
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
-            const auto pasted = editSectionWithoutRefresh(
-                kPasteChordsStep, [&](session::Section& section)
-                { return progression::pasteSlots(section, lastSelected, slots, state_->songMeter); });
-            refresh(slotsToSelectAfterAdding({.insertedSlots = pasted}));
-            reportLeftOut(slots.size() - pasted.count);
+            const auto target = progression::pastePoint(currentSectionIn(*state_->session), lastSelected);
+            const auto changes = applySectionEditWithoutRefresh(
+                kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target});
+            refresh(slotsToSelectAfterAdding(changes));
+            if (changes.insertedSlots.count == 0)
+            {
+                showProblem(kSectionFullMessage);
+                return;
+            }
+            reportLeftOut(changes.leftOutCount);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },

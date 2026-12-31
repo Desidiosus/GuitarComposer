@@ -35,6 +35,11 @@ progression::Chord chordWithTooManyNotes()
     return {.midiNotes = std::vector(kMaxChordNotes + 1, kC3)};
 }
 
+InsertSlots pasteAfter(const Section& section, const std::optional<std::size_t> lastSelected)
+{
+    return {.slots = oneBarChords({"A", "B"}).slots, .target = pastePoint(section, lastSelected)};
+}
+
 } // namespace
 
 TEST_CASE("a new chord lasts one bar of the song meter", "[section-edit]")
@@ -222,6 +227,77 @@ TEST_CASE("inserted chords that don't fit are left out from the end", "[section-
 TEST_CASE("one chord with too many notes rejects all inserted chords", "[section-edit]")
 {
     checkRejected(fourChords(), InsertChords{.chords = {chordNamed("Am"), chordWithTooManyNotes()}});
+}
+
+TEST_CASE("chords pasted after a repeat body's last chord join the body", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
+
+    const auto edited = editedSection(section, pasteAfter(section, 1));
+
+    CHECK(edited.slots == oneBarChords({"Em", "C", "A", "B", "G", "D"}).slots);
+    CHECK(edited.repeat == Repeat{.startSlot = 0, .bodySlotCount = 4});
+}
+
+TEST_CASE("chords pasted after a chord in the first ending join the ending", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 1});
+
+    const auto edited = editedSection(section, pasteAfter(section, 1));
+
+    CHECK(edited.slots == oneBarChords({"Em", "C", "A", "B", "G", "D"}).slots);
+    CHECK(edited.repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 3});
+}
+
+TEST_CASE("chords pasted with nothing selected go after everything", "[section-edit]")
+{
+    const auto section = withRepeat(fourChords(), {.bodySlotCount = 3, .firstEndingSlotCount = 1});
+
+    const auto edited = editedSection(section, pasteAfter(section, std::nullopt));
+
+    CHECK(edited.slots == oneBarChords({"Em", "C", "G", "D", "A", "B"}).slots);
+    CHECK(edited.repeat == section.repeat);
+}
+
+TEST_CASE("inserted chords and rests keep their lengths", "[section-edit]")
+{
+    const InsertSlots edit{.slots = {slot("A", kQuarterNote), noChord(kHalfBar)}, .target = {.index = 1}};
+
+    CHECK(editedSection(oneBarChords({"Em", "C"}), edit).slots ==
+          std::vector{slot("Em", kCommonTimeBarBeats), slot("A", kQuarterNote), noChord(kHalfBar),
+                      slot("C", kCommonTimeBarBeats)});
+}
+
+TEST_CASE("chords and rests past bar 64 are left out from the end", "[section-edit]")
+{
+    const auto section = sectionWithOneBarLeft();
+    const InsertSlots edit{.slots = {slot("A", kHalfBar), slot("B", kCommonTimeBarBeats), noChord(kQuarterNote)}};
+
+    const auto edited = editedSection(section, edit);
+
+    CHECK(edited.slots.size() == section.slots.size() + 1);
+    CHECK(edited.slots.front() == slot("A", kHalfBar));
+    const auto changes = applyEdit(section, edit, kCommonTime).changes;
+    CHECK(changes.insertedSlots == SlotRange{.first = 0, .count = 1});
+    CHECK(changes.leftOutCount == 2);
+}
+
+TEST_CASE("inserted chords that end exactly at bar 64 all go in", "[section-edit]")
+{
+    const auto section = sectionWithOneBarLeft();
+    const InsertSlots edit{.slots = {slot("A", kHalfBar), slot("B", kHalfBar)}};
+
+    CHECK(isFull(editedSection(section, edit), kCommonTime));
+    CHECK(applyEdit(section, edit, kCommonTime).changes.leftOutCount == 0);
+}
+
+TEST_CASE("inserting chords is rejected when the first one doesn't fit", "[section-edit]")
+{
+    const InsertSlots edit{.slots = {slot("A", kTwoBars), slot("B", kQuarterNote)}};
+
+    checkRejected(sectionWithOneBarLeft(), edit);
+    checkRejected(fullSection(), edit);
+    checkRejected(oneBarChords(kBarsInFullSection), edit, kTwoFour);
 }
 
 TEST_CASE("a replaced chord keeps its length", "[section-edit]")

@@ -9,7 +9,6 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
 #include <limits>
-#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -217,82 +216,6 @@ TEST_CASE("slot lengths a rounding error apart are equal", "[slots]")
     constexpr double kSum = 0.3;
     CHECK(noChord(kTenth + kFifth) == noChord(kSum));
     CHECK_FALSE(noChord(kSum) == noChord(kFifth));
-}
-
-namespace
-{
-
-constexpr std::size_t kPastedCount = 2;
-constexpr std::size_t kBodySlots = 2;
-constexpr std::size_t kLastBodySlot = kBodySlots - 1;
-constexpr std::size_t kFirstEndingSlot = 1;
-constexpr std::size_t kFirstSlot = 0;
-constexpr std::size_t kSecondSlot = 1;
-constexpr std::size_t kSectionEnd = 4;
-
-std::vector<ChordSlot> twoChords()
-{
-    return {slot("A", kCommonTimeBarBeats), slot("B", kCommonTimeBarBeats)};
-}
-
-Section sectionWithOneSlotFirstEnding()
-{
-    return withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 1, .passCount = 2, .firstEndingSlotCount = 1});
-}
-
-} // namespace
-
-TEST_CASE("pasting after a repeat body's last chord joins the body", "[slots]")
-{
-    auto section = withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2});
-    const auto pasted = twoChords();
-
-    const auto result = pasteSlots(section, kLastBodySlot, pasted, kCommonTime);
-
-    CHECK(result.first == kBodySlots);
-    CHECK(result.count == kPastedCount);
-    CHECK(section.repeat->bodySlotCount == kBodySlots + kPastedCount);
-}
-
-TEST_CASE("pasting after a chord in the first ending joins the ending", "[slots]")
-{
-    auto section = sectionWithOneSlotFirstEnding();
-    const auto pasted = twoChords();
-
-    const auto result = pasteSlots(section, kFirstEndingSlot, pasted, kCommonTime);
-
-    CHECK(result.first == kFirstEndingSlot + 1);
-    CHECK(section.repeat->firstEndingSlotCount == 1 + kPastedCount);
-    CHECK(section.slots[kFirstEndingSlot + 1] == pasted[0]);
-    CHECK(section.slots[kFirstEndingSlot + kPastedCount] == pasted[1]);
-}
-
-TEST_CASE("pasting with nothing selected goes after everything", "[slots]")
-{
-    auto section = sectionWithOneSlotFirstEnding();
-    const auto pasted = twoChords();
-
-    const auto result = pasteSlots(section, std::nullopt, pasted, kCommonTime);
-
-    CHECK(result.first == kSectionEnd);
-    CHECK(section.slots.size() == kSectionEnd + kPastedCount);
-    CHECK(section.slots[kSectionEnd] == pasted[0]);
-    CHECK(section.slots[kSectionEnd + 1] == pasted[1]);
-    CHECK(section.repeat == sectionWithOneSlotFirstEnding().repeat);
-}
-
-TEST_CASE("pasting into a full section pastes only what fits", "[slots]")
-{
-    auto section = fullSection();
-    section.slots.pop_back();
-    const std::vector pasted{slot("A", kQuarterNote), slot("B", kQuarterNote)};
-
-    const auto result = pasteSlots(section, kFirstSlot, pasted, kCommonTime);
-
-    CHECK(result.first == kSecondSlot);
-    CHECK(result.count == 1);
-    CHECK(section.slots[kSecondSlot] == pasted[0]);
-    CHECK(isFull(section, kCommonTime));
 }
 
 TEST_CASE("a section of 64 one-bar chords is full", "[slots]")

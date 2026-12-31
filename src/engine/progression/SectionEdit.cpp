@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace guitarcomposer::progression
@@ -59,6 +60,17 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const InsertChords
         return std::nullopt;
     }
     return SlotChanges{.insertedSlots = inserted, .leftOutCount = edit.chords.size() - inserted.count};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const InsertSlots& edit, const theory::Meter& songMeter)
+{
+    const std::size_t count = slotCountWithin(edit.slots, beatsLeft(section, songMeter));
+    if (count == 0 || !detail::insertSlotsUnchecked(section, edit.target, std::span(edit.slots).first(count)))
+    {
+        return std::nullopt;
+    }
+    return SlotChanges{.insertedSlots = {.first = edit.target.index, .count = count},
+                       .leftOutCount = edit.slots.size() - count};
 }
 
 std::optional<SlotChanges> tryEdit(session::Section& section, const ReplaceChord& edit, const theory::Meter&)
