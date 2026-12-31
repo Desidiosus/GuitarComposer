@@ -401,11 +401,10 @@ void ChordsView::pressEndings(const std::size_t firstSelected)
 {
     if (session::hasEndings(currentSectionIn(*state_->session)))
     {
-        editSection(kRemoveEndingsStep, progression::removeEndings);
+        applySectionEdit(kRemoveEndingsStep, progression::RemoveEndings{});
         return;
     }
-    editSection(kAddEndingsStep, [this, firstSelected](session::Section& section)
-                { progression::addEndingsAt(section, state_->songMeter, firstSelected); });
+    applySectionEdit(kAddEndingsStep, progression::AddEndings{firstSelected});
 }
 
 SectionTabs::Callbacks ChordsView::tabCallbacks()

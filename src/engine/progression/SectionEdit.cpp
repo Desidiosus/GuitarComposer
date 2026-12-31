@@ -186,6 +186,33 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const RemoveRepeat
     return SlotChanges{};
 }
 
+std::optional<SlotChanges> tryEdit(session::Section& section, const AddEndings& edit, const theory::Meter& songMeter)
+{
+    if (!section.repeat || section.repeat->hasEndings() || edit.firstSelected >= section.repeat->end())
+    {
+        return std::nullopt;
+    }
+    auto& repeat = *section.repeat;
+    const auto start = wholeBarsAround(section, songMeter, {.first = edit.firstSelected, .count = 1}).first;
+    if (start <= repeat.startSlot)
+    {
+        return std::nullopt;
+    }
+    repeat.firstEndingSlotCount = repeat.end() - start;
+    repeat.bodySlotCount = start - repeat.startSlot;
+    return SlotChanges{};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const RemoveEndings&, const theory::Meter&)
+{
+    if (section.repeat)
+    {
+        auto& repeat = *section.repeat;
+        repeat.bodySlotCount += std::exchange(repeat.firstEndingSlotCount, 0);
+    }
+    return SlotChanges{};
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
 {
     if (!section.repeat)
@@ -232,6 +259,11 @@ EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit,
     auto result = applyEdit(section, edit, songMeter);
     section = std::move(result.section);
     return result.outcome;
+}
+
+bool canAddEndings(const session::Section& section, const std::size_t firstSelected, const theory::Meter& songMeter)
+{
+    return applyEdit(section, AddEndings{firstSelected}, songMeter).outcome == EditOutcome::Changed;
 }
 
 bool canInsertBar(const session::Section& section, const std::size_t index, const theory::Meter& songMeter)

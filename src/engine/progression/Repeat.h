@@ -25,11 +25,6 @@ SlotRange wholeBarsAround(const session::Section& section, const theory::Meter& 
 SlotRange selectionRange(const session::Section& section, std::span<const std::size_t> selected);
 bool canChangeRepeat(const session::Section& section);
 
-bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
-/// The first ending starts at the bar line at or before \p firstSelected and ends at the end sign.
-void addEndingsAt(session::Section& section, const theory::Meter& songMeter, std::size_t firstSelected);
-/// The first ending's slots stay in the repeat.
-void removeEndings(session::Section& section);
 /// \p section must have endings.
 std::int32_t firstEndingBarCount(const session::Section& section, const theory::Meter& meter);
 

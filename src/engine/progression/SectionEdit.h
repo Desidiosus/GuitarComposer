@@ -40,6 +40,17 @@ struct RemoveRepeat
 {
 };
 
+struct AddEndings
+{
+    /// The first ending starts at the bar line at or before this slot.
+    std::size_t firstSelected = 0;
+};
+
+/// The first ending's slots stay in the repeat.
+struct RemoveEndings
+{
+};
+
 struct SetPassCount
 {
     std::int32_t passCount = kMinPassCount;
@@ -97,9 +108,9 @@ struct CopySlots
     InsertPoint target{};
 };
 
-using SectionEdit =
-    std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths, MoveSlots,
-                 CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat, SetPassCount>;
+using SectionEdit = std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
+                                 MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat, AddEndings,
+                                 RemoveEndings, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {
@@ -131,6 +142,8 @@ struct EditResult
 [[nodiscard]] EditResult applyEdit(const session::Section& section, const SectionEdit& edit,
                                    const theory::Meter& songMeter);
 EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter);
+[[nodiscard]] bool canAddEndings(const session::Section& section, std::size_t firstSelected,
+                                 const theory::Meter& songMeter);
 [[nodiscard]] bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);
 
 } // namespace guitarcomposer::progression

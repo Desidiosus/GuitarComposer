@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <utility>
 
 namespace guitarcomposer::progression
 {
@@ -20,22 +19,6 @@ bool validPassCount(const std::int32_t passCount)
 std::int32_t barNumberAt(const session::Section& section, const theory::Meter& meter, const std::size_t index)
 {
     return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
-}
-
-std::optional<std::size_t> newFirstEndingStart(const session::Section& section, const theory::Meter& songMeter,
-                                               const std::size_t firstSelected)
-{
-    if (!section.repeat || section.repeat->hasEndings())
-    {
-        return std::nullopt;
-    }
-    const auto& repeat = *section.repeat;
-    if (firstSelected >= repeat.end())
-    {
-        return std::nullopt;
-    }
-    const auto start = wholeBarsAround(section, songMeter, {.first = firstSelected, .count = 1}).first;
-    return start > repeat.startSlot ? std::optional(start) : std::nullopt;
 }
 
 bool canMoveSign(const session::Section& section, const theory::Meter& songMeter, const std::size_t startSlot,
@@ -94,30 +77,6 @@ SlotRange selectionRange(const session::Section& section, const std::span<const 
 bool canChangeRepeat(const session::Section& section)
 {
     return section.repeat.has_value() || hasChords(section);
-}
-
-bool canAddEndingsAt(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)
-{
-    return newFirstEndingStart(section, songMeter, firstSelected).has_value();
-}
-
-void addEndingsAt(session::Section& section, const theory::Meter& songMeter, const std::size_t firstSelected)
-{
-    if (const auto start = newFirstEndingStart(section, songMeter, firstSelected))
-    {
-        auto& repeat = *section.repeat;
-        repeat.firstEndingSlotCount = repeat.end() - *start;
-        repeat.bodySlotCount = *start - repeat.startSlot;
-    }
-}
-
-void removeEndings(session::Section& section)
-{
-    if (section.repeat)
-    {
-        auto& repeat = *section.repeat;
-        repeat.bodySlotCount += std::exchange(repeat.firstEndingSlotCount, 0);
-    }
 }
 
 std::int32_t firstEndingBarCount(const session::Section& section, const theory::Meter& meter)

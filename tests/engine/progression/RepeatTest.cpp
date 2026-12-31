@@ -29,9 +29,8 @@ Section halfBarsInSecondBar()
 
 TEST_CASE("the bars from a chord to the end sign become the first ending", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 4, .passCount = 3});
-
-    addEndingsAt(section, kCommonTime, 2);
+    const auto section =
+        editedSection(withRepeat(fourChords(), {.bodySlotCount = 4, .passCount = 3}), AddEndings{.firstSelected = 2});
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 2});
@@ -39,9 +38,8 @@ TEST_CASE("the bars from a chord to the end sign become the first ending", "[rep
 
 TEST_CASE("a chord inside a bar starts the first ending at its bar line", "[repeat]")
 {
-    Section section = withRepeat(halfBarsInSecondBar(), {.bodySlotCount = 4});
-
-    addEndingsAt(section, kCommonTime, 2);
+    const auto section =
+        editedSection(withRepeat(halfBarsInSecondBar(), {.bodySlotCount = 4}), AddEndings{.firstSelected = 2});
 
     CHECK(section.repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 3});
 }
@@ -50,41 +48,35 @@ TEST_CASE("the first ending leaves a bar of the repeat before it", "[repeat]")
 {
     const Section fromSecondBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 1, .bodySlotCount = 3});
 
-    CHECK_FALSE(canAddEndingsAt(fromSecondBar, kCommonTime, 1));
-    CHECK_FALSE(canAddEndingsAt(fromSecondBar, kCommonTime, 2));
-    CHECK(canAddEndingsAt(fromSecondBar, kCommonTime, 3));
+    checkRejected(fromSecondBar, AddEndings{.firstSelected = 1});
+    checkRejected(fromSecondBar, AddEndings{.firstSelected = 2});
+    CHECK(editedSection(fromSecondBar, AddEndings{.firstSelected = 3}).repeat ==
+          Repeat{.startSlot = 1, .bodySlotCount = 2, .firstEndingSlotCount = 1});
 }
 
 TEST_CASE("chords outside the repeat can't start the endings", "[repeat]")
 {
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    Section section = original;
+    const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
 
-    addEndingsAt(section, kCommonTime, 0);
-    addEndingsAt(section, kCommonTime, 3);
-
-    CHECK_FALSE(canAddEndingsAt(original, kCommonTime, 0));
-    CHECK_FALSE(canAddEndingsAt(original, kCommonTime, 3));
-    CHECK(section == original);
+    checkRejected(section, AddEndings{.firstSelected = 0});
+    checkRejected(section, AddEndings{.firstSelected = 3});
 }
 
 TEST_CASE("a repeat with endings gets no more", "[repeat]")
 {
-    const Section section = withRepeat(fourChords(), {.bodySlotCount = 3, .firstEndingSlotCount = 1});
-
-    CHECK_FALSE(canAddEndingsAt(section, kCommonTime, 1));
+    checkRejected(withRepeat(fourChords(), {.bodySlotCount = 3, .firstEndingSlotCount = 1}),
+                  AddEndings{.firstSelected = 1});
 }
 
 TEST_CASE("a section without a repeat gets no endings", "[repeat]")
 {
-    CHECK_FALSE(canAddEndingsAt(fourChords(), kCommonTime, 1));
+    checkRejected(fourChords(), AddEndings{.firstSelected = 1});
 }
 
 TEST_CASE("removing the endings keeps the first ending's chords in the repeat", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 2});
-
-    removeEndings(section);
+    const auto section = editedSection(
+        withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 2}), RemoveEndings{});
 
     CHECK(section.slots == fourChords().slots);
     CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});

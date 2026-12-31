@@ -194,7 +194,7 @@ bool ChordRow::canChangeEndings() const
         return false;
     }
     return section.repeat->hasEndings() ||
-           progression::canAddEndingsAt(section, model_.songMeter, selection_.indices().front());
+           progression::canAddEndings(section, selection_.indices().front(), model_.songMeter);
 }
 
 bool ChordRow::runIfAllowed(const ChordRowCommand command)
