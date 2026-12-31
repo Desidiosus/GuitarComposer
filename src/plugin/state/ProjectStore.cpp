@@ -91,8 +91,17 @@ bool needsUpdate(const ProjectState& before, const ProjectState& after)
 
 const session::Section& currentSectionIn(const ProjectState& project)
 {
-    const auto& session = project.history.session();
-    return session.sections[*session::indexOf(session, project.currentSectionId)];
+    return session::existingSection(project.history.session(), project.currentSectionId);
+}
+
+const session::Section& committedCurrentSectionIn(const ProjectState& project)
+{
+    return session::existingSection(*project.history.committedSession(), project.currentSectionId);
+}
+
+const PlaybackSettings& playbackSettingsIn(const ProjectState& project)
+{
+    return project.settings.playbackSettings;
 }
 
 SavedProject projectToSave(const ProjectState& project)

@@ -69,14 +69,19 @@ void MainEditor::changeListenerCallback(juce::ChangeBroadcaster*)
 void MainEditor::refreshTopBar()
 {
     refreshHistory();
-    topBar_.setPreviewSoundEnabled(processor_.playbackSettings().previewSound);
+    topBar_.setPreviewSoundEnabled(processor_.store().read(playbackSettingsIn).previewSound);
     refreshTransport();
 }
 
 void MainEditor::refreshTransport()
 {
-    topBar_.setTransport(processor_.playbackSettings().followHost, processor_.playback().tempo(),
+    topBar_.setTransport(processor_.store().read(playbackSettingsIn).followHost, processor_.playback().tempo(),
                          processor_.playback().timeSignature());
+}
+
+void MainEditor::changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change)
+{
+    processor_.store().changeSettings([&change](ProjectSettings& settings) { change(settings.playbackSettings); });
 }
 
 void MainEditor::askToStartNewSession()
@@ -90,7 +95,8 @@ void MainEditor::askToStartNewSession()
 
 void MainEditor::refreshHistory()
 {
-    topBar_.setStepNames(processor_.stepNames());
+    topBar_.setStepNames(
+        processor_.store().read([](const ProjectState& project) { return project.history.stepNames(); }));
 }
 
 bool MainEditor::keyPressed(const juce::KeyPress& key)

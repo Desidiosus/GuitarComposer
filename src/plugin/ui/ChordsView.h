@@ -84,12 +84,10 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void openChordEditor(std::size_t slot);
     void updateChordEditor();
     void showPlayback();
-    [[nodiscard]] session::Section sectionBeforePendingEdit() const;
     void resizeSlots(const progression::SectionEdit& edit);
     void cancelResize();
     void pressRepeat(const std::vector<std::size_t>& selected);
     void pressEndings(std::size_t firstSelected);
-    [[nodiscard]] const session::Section& currentSectionIn(const session::Session& session) const;
     void openSection(session::SectionId id);
     template <typename Change>
     auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
@@ -112,8 +110,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void deleteSection(session::SectionId id);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
-    [[nodiscard]] CheckedEntry checkEntry(const session::Session& session, std::size_t index, const std::string& typed,
-                                          const std::string& opened) const;
+    [[nodiscard]] CheckedEntry checkEntry(std::size_t index, const std::string& typed, const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
     [[nodiscard]] std::optional<std::string> problemWith(std::size_t index, const std::string& typed,
                                                          const std::string& opened) const;

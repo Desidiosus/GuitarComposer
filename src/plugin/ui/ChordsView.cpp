@@ -156,18 +156,19 @@ SectionTabsModel tabsModel(const session::Session& session, const session::Secti
 template <typename Change>
 auto ChordsView::editSectionWithId(const std::string_view stepName, const session::SectionId id, Change&& change) const
 {
-    return processor_.editSession(stepName,
-                                  [id, &change](session::Session& session)
-                                  {
-                                      using Result = std::invoke_result_t<Change&, session::Session&, std::size_t>;
-                                      const auto index = session::indexOf(session, id);
-                                      return index ? change(session, *index) : Result();
-                                  });
+    return processor_.store().editSession(stepName,
+                                          [id, &change](session::Session& session)
+                                          {
+                                              using Result =
+                                                  std::invoke_result_t<Change&, session::Session&, std::size_t>;
+                                              const auto index = session::indexOf(session, id);
+                                              return index ? change(session, *index) : Result();
+                                          });
 }
 
 template <typename Change> auto ChordsView::editSection(const std::string_view stepName, Change&& change) const
 {
-    return editSectionWithId(stepName, processor_.currentSectionId(),
+    return editSectionWithId(stepName, state_->currentSection,
                              [&change](session::Session& session, const std::size_t index)
                              { return change(session.sections[index]); });
 }
@@ -214,7 +215,7 @@ void ChordsView::changeAndSelect(const std::function<void()>& change, FindSlotsT
 
 void ChordsView::startPendingEdit(const std::string_view stepName)
 {
-    pendingEdit_.emplace(processor_, stepName, session::PendingEditKind::KeptAtEnd);
+    pendingEdit_.emplace(processor_.store(), stepName, session::PendingEditKind::KeptAtEnd);
 }
 
 void ChordsView::applySectionEditInPendingEdit(const progression::SectionEdit& edit)
@@ -226,8 +227,19 @@ void ChordsView::applySectionEditInPendingEdit(const progression::SectionEdit& e
 ChordsView::ChordsView(GuitarComposerProcessor& processor)
     : processor_(processor),
       fretboard_(embeddedTunings(),
-                 {.onTuningChange = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
-                  .onCapoChange = [this](const std::int32_t capo) { processor_.setCapo(capo); },
+                 {.onTuningChange =
+                      [this](const guitar::Tuning& tuning)
+                  {
+                      processor_.store().changeSettings(
+                          [&tuning](ProjectSettings& settings)
+                          { settings.instrument = settings.instrument.withTuning(tuning); });
+                  },
+                  .onCapoChange =
+                      [this](const std::int32_t capo)
+                  {
+                      processor_.store().changeSettings([capo](ProjectSettings& settings)
+                                                        { settings.instrument = settings.instrument.withCapo(capo); });
+                  },
                   .onNoteClick = [this](const FretClick& click)
                   { processor_.playback().audition(MidiClip{.name = {}, .chords = {{click.midi}}}); },
                   .onNoteEdit = [this](const FretClick& click) { editNotesAt(click); }}),
@@ -284,7 +296,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         .onPaste =
             [this](const std::optional<std::size_t> lastSelected, const std::vector<progression::ChordSlot>& slots)
         {
-            const auto target = progression::pastePoint(currentSectionIn(*state_->session), lastSelected);
+            const auto target = progression::pastePoint(currentSectionIn(*state_), lastSelected);
             return addSlotsAndSelect(kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target},
                                      leftOutMessage);
         },
@@ -369,7 +381,7 @@ void ChordsView::updateChordEditor()
 
 void ChordsView::pressEndings(const std::size_t firstSelected)
 {
-    if (session::hasEndings(currentSectionIn(*state_->session)))
+    if (session::hasEndings(currentSectionIn(*state_)))
     {
         applySectionEdit(kRemoveEndingsStep, progression::RemoveEndings{});
         return;
@@ -383,7 +395,7 @@ SectionTabs::Callbacks ChordsView::tabCallbacks()
             .onSelectionToggle =
                 [this](const session::SectionId id)
             {
-                selectedSections_ = toggledSelection(selectedSections_, id, processor_.currentSectionId());
+                selectedSections_ = toggledSelection(selectedSections_, id, state_->currentSection);
                 refresh();
             },
             .onDetectRequest = [this](const session::SectionId id) { scaleChoices_.detectFromSections({id}); },
@@ -397,7 +409,7 @@ SectionTabs::Callbacks ChordsView::tabCallbacks()
 
 SectionDragButton::Callbacks ChordsView::sectionDragCallbacks() const
 {
-    return {.clip = [this] { return sectionClip(currentSectionIn(*state_->session), state_->songMeter); },
+    return {.clip = [this] { return sectionClip(currentSectionIn(*state_), state_->songMeter); },
             .bpm = [this] { return processor_.playback().tempo(); }};
 }
 
@@ -405,7 +417,12 @@ PlaybackButtons::Callbacks ChordsView::playbackCallbacks() const
 {
     return {.onPlay = [this] { processor_.playback().playSection(); },
             .onStop = [this] { processor_.playback().stopSection(); },
-            .onLoopChange = [this](const bool loop) { processor_.setLoopSection(loop); }};
+            .onLoopChange =
+                [this](const bool loop)
+            {
+                processor_.store().changeSettings([loop](ProjectSettings& settings)
+                                                  { settings.playbackSettings.loopSection = loop; });
+            }};
 }
 
 ChordIdeas::Callbacks ChordsView::chordIdeasCallbacks()
@@ -426,7 +443,7 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
             },
             .onProblem = [this](const juce::String& message) { showProblem(message); },
             .isCurrentSectionFull = [this]
-            { return progression::isFull(currentSectionIn(*processor_.session()), processor_.songMeter()); },
+            { return progression::isFull(currentSectionIn(*state_), state_->songMeter); },
             .onSectionImport =
                 [this](const session::Section& section, const progression::SlotChanges& changes)
             {
@@ -497,24 +514,19 @@ void ChordsView::showPlayback()
         editor_.setPlayhead(std::nullopt);
         return;
     }
-    editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_->session), *beat));
-}
-
-session::Section ChordsView::sectionBeforePendingEdit() const
-{
-    return currentSectionIn(*processor_.committedSession());
+    editor_.setPlayhead(progression::writtenBeatAt(currentSectionIn(*state_), *beat));
 }
 
 void ChordsView::resizeSlots(const progression::SectionEdit& edit)
 {
-    const auto sectionBeforeResize = sectionBeforePendingEdit();
+    const auto sectionBeforeResize = processor_.store().read(committedCurrentSectionIn);
     pendingEdit_->change([&](session::Section& section)
                          { progression::applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
 }
 
 void ChordsView::cancelResize()
 {
-    const auto sectionBeforeResize = sectionBeforePendingEdit();
+    const auto sectionBeforeResize = processor_.store().read(committedCurrentSectionIn);
     pendingEdit_->change([&sectionBeforeResize](session::Section& section)
                          { progression::copySlotLengths(sectionBeforeResize, section); });
     pendingEdit_.reset();
@@ -522,7 +534,7 @@ void ChordsView::cancelResize()
 
 void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 {
-    if (currentSectionIn(*state_->session).repeat)
+    if (currentSectionIn(*state_).repeat)
     {
         applySectionEdit(kRemoveRepeatStep, progression::RemoveRepeat{});
         return;
@@ -549,11 +561,6 @@ RoleAndMoodCallbacks ChordsView::roleAndMoodCallbacks()
                      .onClose = [this] { pendingEdit_.reset(); }}};
 }
 
-const session::Section& ChordsView::currentSectionIn(const session::Session& session) const
-{
-    return session.sections[session::indexOf(session, processor_.currentSectionId()).value_or(0)];
-}
-
 void ChordsView::openSection(const session::SectionId id)
 {
     // On a touch screen, another finger can press a tab during a resize.
@@ -562,7 +569,7 @@ void ChordsView::openSection(const session::SectionId id)
         return;
     }
     editor_.finishTyping();
-    if (id == processor_.currentSectionId())
+    if (id == state_->currentSection)
     {
         selectedSections_ = {id};
         refresh();
@@ -570,7 +577,7 @@ void ChordsView::openSection(const session::SectionId id)
     }
     chordEditor_.close();
     selectedSections_ = {id};
-    processor_.setCurrentSection(id);
+    processor_.store().openSection(id);
 }
 
 void ChordsView::addAndOpen(const std::string_view stepName,
@@ -580,12 +587,12 @@ void ChordsView::addAndOpen(const std::string_view stepName,
     // An edit runs twice while a shape is tried, which would give the new section two ids.
     chordEditor_.close();
     const auto added =
-        processor_.editSession(stepName,
-                               [&add](session::Session& session) -> std::optional<session::SectionId>
-                               {
-                                   const auto index = add(session);
-                                   return index ? std::optional(session.sections[*index].id) : std::nullopt;
-                               });
+        processor_.store().editSession(stepName,
+                                       [&add](session::Session& session) -> std::optional<session::SectionId>
+                                       {
+                                           const auto index = add(session);
+                                           return index ? std::optional(session.sections[*index].id) : std::nullopt;
+                                       });
     if (added)
     {
         openSection(*added);
@@ -666,10 +673,10 @@ void ChordsView::deleteSection(const session::SectionId id)
                       { return session::deleteSection(session, index); });
 }
 
-ChordsView::CheckedEntry ChordsView::checkEntry(const session::Session& session, const std::size_t index,
-                                                const std::string& typed, const std::string& opened) const
+ChordsView::CheckedEntry ChordsView::checkEntry(const std::size_t index, const std::string& typed,
+                                                const std::string& opened) const
 {
-    const auto& slots = currentSectionIn(session).slots;
+    const auto& slots = currentSectionIn(*state_).slots;
     std::optional<theory::Chord> displayedName;
     if (index < slots.size() && slots[index].chord)
     {
@@ -710,15 +717,14 @@ std::optional<std::string> ChordsView::problemIn(const CheckedEntry& entry)
 std::optional<std::string> ChordsView::problemWith(const std::size_t index, const std::string& typed,
                                                    const std::string& opened) const
 {
-    return problemIn(checkEntry(*processor_.session(), index, typed, opened));
+    return problemIn(checkEntry(index, typed, opened));
 }
 
 std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index, const std::string& typed,
                                                         const std::string& opened)
 {
-    const auto session = processor_.session();
-    const auto& section = currentSectionIn(*session);
-    const auto entry = checkEntry(*session, index, typed, opened);
+    const auto& section = currentSectionIn(*state_);
+    const auto entry = checkEntry(index, typed, opened);
     if (auto problem = problemIn(entry))
     {
         return problem;
@@ -737,8 +743,7 @@ std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index,
 
 void ChordsView::audition(const std::size_t slot) const
 {
-    const auto session = processor_.session();
-    if (const auto& slots = currentSectionIn(*session).slots; slot < slots.size() && slots[slot].chord)
+    if (const auto& slots = currentSectionIn(*state_).slots; slot < slots.size() && slots[slot].chord)
     {
         processor_.playback().audition(MidiClip{.name = {}, .chords = {slots[slot].chord->midiNotes}});
     }
@@ -746,12 +751,12 @@ void ChordsView::audition(const std::size_t slot) const
 
 void ChordsView::undo()
 {
-    undoOrRedo([this] { processor_.undo(); });
+    undoOrRedo([this] { processor_.store().undo(); });
 }
 
 void ChordsView::redo()
 {
-    undoOrRedo([this] { processor_.redo(); });
+    undoOrRedo([this] { processor_.store().redo(); });
 }
 
 void ChordsView::undoOrRedo(const std::function<void()>& step)
@@ -762,17 +767,18 @@ void ChordsView::undoOrRedo(const std::function<void()>& step)
         return;
     }
     editor_.finishTyping();
-    const auto before = currentSectionIn(*processor_.committedSession());
+    const auto before = processor_.store().read(committedCurrentSectionIn);
     changeAndSelect(step, [&] { return slotsToSelectAfterChange(before); });
 }
 
 std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterChange(const session::Section& before) const
 {
-    if (!selectedSlot_ || processor_.currentSectionId() != before.id)
+    const auto after = processor_.store().read(committedCurrentSectionIn);
+    if (!selectedSlot_ || after.id != before.id)
     {
         return std::nullopt;
     }
-    return session::slotAfterChange(before, currentSectionIn(*processor_.committedSession()), *selectedSlot_)
+    return session::slotAfterChange(before, after, *selectedSlot_)
         .transform([](const std::size_t slot) { return progression::SlotRange{.first = slot, .count = 1}; });
 }
 
@@ -816,14 +822,22 @@ ChordsViewState ChordsView::readViewState() const
                                    .selectedSections = {},
                                    .scaleChordType = {},
                                    .scaleRankingSource = {},
+                                   .loopSection = {},
                                    .songMeter = {}};
         });
-    state.profile = processor_.profileWith(state.hand);
-    state.session = processor_.session();
-    state.currentSection = processor_.currentSectionId();
+    processor_.store().read(
+        [&state](const ProjectState& project)
+        {
+            const auto& settings = project.settings;
+            state.profile = profileFrom(settings.instrument, state.hand);
+            state.session = project.history.shared();
+            state.currentSection = project.currentSectionId;
+            state.scaleChordType = settings.scaleChordType;
+            state.scaleRankingSource = {.sections = settings.scaleRankingSections,
+                                        .recordedChords = project.scaleRankingRecordedChords};
+            state.loopSection = settings.playbackSettings.loopSection;
+        });
     state.scale = songScaleOf(*state.session);
-    state.scaleChordType = processor_.scaleChordType();
-    state.scaleRankingSource = processor_.scaleRankingSource();
     state.songMeter = processor_.songMeter();
     return state;
 }
@@ -856,14 +870,13 @@ void ChordsView::select(const std::optional<std::size_t> slot)
 void ChordsView::editNotesAt(const FretClick& click)
 {
     editor_.finishTyping();
-    const auto session = processor_.session();
-    const auto& slots = currentSectionIn(*session).slots;
-    if (!selectedSlot_ || !state_ || *selectedSlot_ >= slots.size())
+    const auto* selected = selectedSlot(*state_);
+    if (selected == nullptr)
     {
         return;
     }
     const auto slot = *selectedSlot_;
-    auto chord = progression::editedAt(slots[slot].chord, {.string = click.string, .fret = click.fret},
+    auto chord = progression::editedAt(selected->chord, {.string = click.string, .fret = click.fret},
                                        fretboardProfile(*state_), embeddedCatalogue());
     if (chordEditor_.hasPendingEdit())
     {
@@ -878,7 +891,7 @@ void ChordsView::editNotesAt(const FretClick& click)
 
 const progression::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& state) const
 {
-    const auto& slots = currentSectionIn(*state.session).slots;
+    const auto& slots = currentSectionIn(state).slots;
     return selectedSlot_ && *selectedSlot_ < slots.size() ? &slots[*selectedSlot_] : nullptr;
 }
 
@@ -959,7 +972,6 @@ void ChordsView::refresh()
         selectedSlot_ = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
     }
     showPlayback();
-    editor_.setLoopEnabled(processor_.playbackSettings().loopSection);
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);
     dismissImportOnSessionChange(state);
@@ -971,9 +983,10 @@ void ChordsView::refresh()
         return;
     }
     state_ = std::move(state);
+    editor_.setLoopEnabled(state_->loopSection);
     editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selectedSections),
-                     chordRowModel(state_->scale, currentSectionIn(*state_->session), state_->songMeter,
-                                   state_->chordNames, state_->chordRow.grid),
+                     chordRowModel(state_->scale, currentSectionIn(*state_), state_->songMeter, state_->chordNames,
+                                   state_->chordRow.grid),
                      slotsToSelect);
     chordIdeas_.setState(*state_, selectedSlot(*state_));
     scaleChoices_.setState(*state_);
@@ -997,7 +1010,7 @@ void ChordsView::showProblem(const juce::String& message)
 
 void ChordsView::reportSectionPastMaxLength()
 {
-    if (!progression::isPastMaxLength(currentSectionIn(*state_->session), state_->songMeter))
+    if (!progression::isPastMaxLength(currentSectionIn(*state_), state_->songMeter))
     {
         sectionReportedPastMaxLength_.reset();
         return;

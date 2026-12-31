@@ -39,6 +39,7 @@ struct ChangedSection
 };
 
 [[nodiscard]] std::optional<std::size_t> indexOf(const Session& session, SectionId id);
+[[nodiscard]] const Section& existingSection(const Session& session, SectionId id);
 /// Reports only the first changed section.
 [[nodiscard]] std::optional<ChangedSection> changedSection(const Session& before, const Session& after);
 

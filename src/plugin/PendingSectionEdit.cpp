@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/PendingSectionEdit.h"
 
-#include "plugin/PluginProcessor.h"
+#include "plugin/state/ProjectStore.h"
 
 namespace guitarcomposer::plugin
 {
 
-PendingSectionEdit::PendingSectionEdit(GuitarComposerProcessor& processor, const std::string_view stepName,
+PendingSectionEdit::PendingSectionEdit(ProjectStore& store, const std::string_view stepName,
                                        const session::PendingEditKind kind)
-    : store_(processor.store_), kind_(kind)
+    : store_(store), kind_(kind)
 {
     store_.startPendingEdit(stepName, kind);
 }

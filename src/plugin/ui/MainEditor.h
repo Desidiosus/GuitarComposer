@@ -11,6 +11,7 @@
 #include "plugin/ui/settings/SettingsPopup.h"
 
 #include <cstdint>
+#include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <optional>
 #include <vector>
@@ -57,6 +58,7 @@ class MainEditor final : public juce::AudioProcessorEditor,
     void refreshTopBar();
     void refreshHistory();
     void refreshTransport();
+    void changePlaybackSettings(const std::function<void(PlaybackSettings&)>& change);
     void addView(Component& view, const juce::String& name, const juce::String& hintText);
     void setCurrentView(std::int32_t index);
     void layoutContent();
@@ -80,12 +82,19 @@ class MainEditor final : public juce::AudioProcessorEditor,
                     .onViewChange = [this](const std::int32_t index) { setCurrentView(index); },
                     .onUndo = [this] { chordsView_.undo(); },
                     .onRedo = [this] { chordsView_.redo(); },
-                    .onPreviewSoundChange = [this](const bool on) { processor_.setPreviewSoundEnabled(on); },
+                    .onPreviewSoundChange = [this](const bool on)
+                    { changePlaybackSettings([on](PlaybackSettings& settings) { settings.previewSound = on; }); },
                     .onPanic = [this] { processor_.playback().panic(); },
-                    .onFollowHostChange = [this](const bool follow) { processor_.setFollowHost(follow); },
-                    .onTempoChange = [this](const double bpm) { processor_.setInternalTempo(bpm); },
-                    .onSignatureChange = [this](const theory::TimeSignature& signature)
-                    { processor_.setInternalSignature(signature); }}};
+                    .onFollowHostChange = [this](const bool follow)
+                    { changePlaybackSettings([follow](PlaybackSettings& settings) { settings.followHost = follow; }); },
+                    .onTempoChange = [this](const double bpm)
+                    { changePlaybackSettings([bpm](PlaybackSettings& settings) { settings.internalBpm = bpm; }); },
+                    .onSignatureChange =
+                        [this](const theory::TimeSignature& signature)
+                    {
+                        changePlaybackSettings([&signature](PlaybackSettings& settings)
+                                               { settings.internalSignature = signature; });
+                    }}};
     ChordsView chordsView_{processor_};
     ChordLibraryView chordLibraryView_{processor_};
 #if GUITARCOMPOSER_LAB

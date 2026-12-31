@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeGenerator.h"
 #include "plugin/audio/Playback.h"
-#include "plugin/audio/PlaybackSettings.h"
-#include "plugin/chords/ScaleChordType.h"
-#include "plugin/chords/ScaleRanking.h"
 #include "plugin/settings/SharedUserSettings.h"
-#include "plugin/state/InstrumentState.h"
 #include "plugin/state/ProjectStore.h"
 
 #include <atomic>
@@ -16,10 +11,6 @@
 #include <cstdint>
 #include <functional>
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <memory>
-#include <string_view>
-#include <utility>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -55,7 +46,8 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     void getStateInformation(juce::MemoryBlock& destination) override;
     void setStateInformation(const void* data, std::int32_t size) override;
 
-    /// Settings and recordings are saved with the project, so change those through the processor.
+    ProjectStore& store() { return store_; }
+    /// Change settings through ProjectStore and recordings through GuitarComposerProcessor, so the project saves them.
     Playback& playback() { return playback_; }
     std::uint32_t processCallCount() const { return processCalls_.load(); }
     theory::Meter songMeter() const { return {.changes = {playback_.timeSignature()}}; }
@@ -73,39 +65,12 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     juce::String formatName() const;
 
-    /// Saved with the project, so the current section survives closing the window.
-    session::SectionId currentSectionId() const;
-    void setCurrentSection(session::SectionId id);
-    /// Saved with the project.
-    ScaleChordType scaleChordType() const;
-    void setScaleChordType(ScaleChordType chordType);
-    /// ScaleRankingSource::sections can name deleted sections.
-    /// The sections are saved with the project. The recorded chords aren't.
-    ScaleRankingSource scaleRankingSource() const;
-    void setScaleRankingSections(const std::vector<session::SectionId>& sections);
-    void setScaleRankingRecordedChords(std::vector<progression::Chord> chords);
-    PlaybackSettings playbackSettings() const;
-    void setPreviewSoundEnabled(bool enabled);
-    void setLoopSection(bool loop);
-    void setFollowHost(bool follow);
-    void setInternalTempo(double bpm);
-    void setInternalSignature(const theory::TimeSignature& signature);
-    std::shared_ptr<const session::Session> session() const;
-    /// Leaves out every pending edit.
-    std::shared_ptr<const session::Session> committedSession() const;
-    template <typename Change> auto editSession(std::string_view stepName, Change&& change);
-    void undo();
-    void redo();
-    session::StepNames stepNames() const;
     /// Resets the whole project and clears the undo history.
     void startNewSession();
 
     SharedUserSettings& userSettings() const { return *userSettings_; }
     theory::DisplayOptions displayOptions() const;
-    void setTuning(const guitar::Tuning& tuning);
-    void setCapo(std::int32_t capo);
     guitar::VoicingSetup guitarSetup() const;
-    guitar::Profile profileWith(const HandSettings& hand) const;
     void userSettingsChanged() override;
     /// Listeners are up to date when this returns, unless it is called outside the message thread.
     void notifyListeners();
@@ -114,10 +79,7 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
 
   private:
-    friend class PendingSectionEdit;
-
     [[nodiscard]] session::Recording withCurrentTake(session::Recording recording) const;
-    void changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change);
     void markProjectChanged();
     void collectPlayedNotes();
     void applySongMeterChange();
@@ -144,10 +106,5 @@ class GuitarComposerProcessor final : public juce::AudioProcessor,
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GuitarComposerProcessor)
 };
-
-template <typename Change> auto GuitarComposerProcessor::editSession(const std::string_view stepName, Change&& change)
-{
-    return store_.editSession(stepName, std::forward<Change>(change));
-}
 
 } // namespace guitarcomposer::plugin

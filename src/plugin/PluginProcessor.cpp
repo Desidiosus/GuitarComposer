@@ -13,10 +13,7 @@
 #endif
 
 #include <cstdint>
-#include <memory>
-#include <optional>
 #include <utility>
-#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -140,31 +137,13 @@ void GuitarComposerProcessor::updateLabSettings(const std::function<void(juce::V
 }
 #endif
 
-guitar::Profile GuitarComposerProcessor::profileWith(const HandSettings& hand) const
-{
-    return store_.read([&hand](const ProjectState& project) { return profileFrom(project.settings.instrument, hand); });
-}
-
-void GuitarComposerProcessor::setTuning(const guitar::Tuning& tuning)
-{
-    changeInstrument([&tuning](const SongInstrument& instrument) { return instrument.withTuning(tuning); });
-}
-
-void GuitarComposerProcessor::setCapo(const std::int32_t capo)
-{
-    changeInstrument([capo](const SongInstrument& instrument) { return instrument.withCapo(capo); });
-}
-
-void GuitarComposerProcessor::changeInstrument(const std::function<SongInstrument(const SongInstrument&)>& change)
-{
-    store_.changeSettings([&change](ProjectSettings& settings) { settings.instrument = change(settings.instrument); });
-}
-
 guitar::VoicingSetup GuitarComposerProcessor::guitarSetup() const
 {
     auto [hand, known] = userSettings_->read([](const UserSettings& settings)
                                              { return std::pair(settings.hand, settings.knownShapes); });
-    return guitar::VoicingSetup{.profile = profileWith(hand),
+    auto profile =
+        store_.read([&hand](const ProjectState& project) { return profileFrom(project.settings.instrument, hand); });
+    return guitar::VoicingSetup{.profile = std::move(profile),
                                 .known = std::move(known),
                                 .library = &embeddedData().shapes,
                                 .commonShapes = &embeddedData().commonShapes};
@@ -192,72 +171,6 @@ void GuitarComposerProcessor::notifyListeners()
     }
 }
 
-std::shared_ptr<const session::Session> GuitarComposerProcessor::session() const
-{
-    return store_.read([](const ProjectState& project) { return project.history.shared(); });
-}
-
-std::shared_ptr<const session::Session> GuitarComposerProcessor::committedSession() const
-{
-    return store_.read([](const ProjectState& project) { return project.history.committedSession(); });
-}
-
-void GuitarComposerProcessor::undo()
-{
-    store_.undo();
-}
-
-void GuitarComposerProcessor::redo()
-{
-    store_.redo();
-}
-
-session::StepNames GuitarComposerProcessor::stepNames() const
-{
-    return store_.read([](const ProjectState& project) { return project.history.stepNames(); });
-}
-
-session::SectionId GuitarComposerProcessor::currentSectionId() const
-{
-    return store_.read([](const ProjectState& project) { return project.currentSectionId; });
-}
-
-void GuitarComposerProcessor::setCurrentSection(const session::SectionId id)
-{
-    store_.openSection(id);
-}
-
-PlaybackSettings GuitarComposerProcessor::playbackSettings() const
-{
-    return store_.read([](const ProjectState& project) { return project.settings.playbackSettings; });
-}
-
-void GuitarComposerProcessor::setPreviewSoundEnabled(const bool enabled)
-{
-    store_.changeSettings([enabled](ProjectSettings& settings) { settings.playbackSettings.previewSound = enabled; });
-}
-
-void GuitarComposerProcessor::setLoopSection(const bool loop)
-{
-    store_.changeSettings([loop](ProjectSettings& settings) { settings.playbackSettings.loopSection = loop; });
-}
-
-void GuitarComposerProcessor::setFollowHost(const bool follow)
-{
-    store_.changeSettings([follow](ProjectSettings& settings) { settings.playbackSettings.followHost = follow; });
-}
-
-void GuitarComposerProcessor::setInternalTempo(const double bpm)
-{
-    store_.changeSettings([bpm](ProjectSettings& settings) { settings.playbackSettings.internalBpm = bpm; });
-}
-
-void GuitarComposerProcessor::setInternalSignature(const theory::TimeSignature& signature)
-{
-    store_.changeSettings([&signature](ProjectSettings& settings)
-                          { settings.playbackSettings.internalSignature = signature; });
-}
-
 void GuitarComposerProcessor::updatePlayback()
 {
     store_.read(
@@ -266,36 +179,6 @@ void GuitarComposerProcessor::updatePlayback()
             playback_.setSettings(project.settings.playbackSettings);
             playback_.publishSection(sectionTimeline(currentSectionIn(project), songMeter()));
         });
-}
-
-ScaleChordType GuitarComposerProcessor::scaleChordType() const
-{
-    return store_.read([](const ProjectState& project) { return project.settings.scaleChordType; });
-}
-
-void GuitarComposerProcessor::setScaleChordType(const ScaleChordType chordType)
-{
-    store_.changeSettings([chordType](ProjectSettings& settings) { settings.scaleChordType = chordType; });
-}
-
-ScaleRankingSource GuitarComposerProcessor::scaleRankingSource() const
-{
-    return store_.read(
-        [](const ProjectState& project)
-        {
-            return ScaleRankingSource{.sections = project.settings.scaleRankingSections,
-                                      .recordedChords = project.scaleRankingRecordedChords};
-        });
-}
-
-void GuitarComposerProcessor::setScaleRankingSections(const std::vector<session::SectionId>& sections)
-{
-    store_.setScaleRankingSections(sections);
-}
-
-void GuitarComposerProcessor::setScaleRankingRecordedChords(std::vector<progression::Chord> chords)
-{
-    store_.setScaleRankingRecordedChords(std::move(chords));
 }
 
 void GuitarComposerProcessor::markProjectChanged()

@@ -40,7 +40,7 @@ struct ProjectSettings
     SongInstrument instrument;
     PlaybackSettings playbackSettings;
     ScaleChordType scaleChordType = kDefaultScaleChordType;
-    /// Empty means every section.
+    /// Empty means every section. Can name deleted sections.
     std::vector<session::SectionId> scaleRankingSections;
 
     bool operator==(const ProjectSettings&) const = default;

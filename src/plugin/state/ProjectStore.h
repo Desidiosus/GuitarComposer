@@ -30,6 +30,9 @@ struct ProjectState
 };
 
 [[nodiscard]] const session::Section& currentSectionIn(const ProjectState& project);
+/// Leaves out every pending edit.
+[[nodiscard]] const session::Section& committedCurrentSectionIn(const ProjectState& project);
+[[nodiscard]] const PlaybackSettings& playbackSettingsIn(const ProjectState& project);
 [[nodiscard]] SavedProject projectToSave(const ProjectState& project);
 
 /// Readers and changes run under the store's lock.

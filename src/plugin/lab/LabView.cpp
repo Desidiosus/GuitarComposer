@@ -42,22 +42,37 @@ LabView::LabView(GuitarComposerProcessor& owner)
     : processor_(owner),
       context_{
           .processor = owner, .audition = [this](const MidiClip& clip) { auditionRequested(clip); }, .worker = worker_},
-      labInstrumentBar_(embeddedTunings(),
-                        {.tuningChanged = [this](const guitar::Tuning& tuning) { processor_.setTuning(tuning); },
-                         .capoChanged = [this](const std::int32_t capo) { processor_.setCapo(capo); },
-                         .searchLimitsChanged =
-                             [this](const std::int32_t maxSpan, const std::int32_t maxFingers)
-                         {
-                             storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
-                             showLatestSettings();
-                         }})
+      labInstrumentBar_(
+          embeddedTunings(),
+          {.tuningChanged =
+               [this](const guitar::Tuning& tuning)
+           {
+               processor_.store().changeSettings([&tuning](ProjectSettings& settings)
+                                                 { settings.instrument = settings.instrument.withTuning(tuning); });
+           },
+           .capoChanged =
+               [this](const std::int32_t capo)
+           {
+               processor_.store().changeSettings([capo](ProjectSettings& settings)
+                                                 { settings.instrument = settings.instrument.withCapo(capo); });
+           },
+           .searchLimitsChanged =
+               [this](const std::int32_t maxSpan, const std::int32_t maxFingers)
+           {
+               storeLab(context_, {{ids::kShapeMaxSpan, maxSpan}, {ids::kShapeMaxFingers, maxFingers}});
+               showLatestSettings();
+           }})
 {
     header_.setText("GuitarComposer lab  |  " + processor_.formatName() + "  |  " +
                         juce::String(juce::PluginHostType().getHostDescription()),
                     juce::dontSendNotification);
 
-    previewToggle_.setToggleState(processor_.playbackSettings().previewSound, juce::dontSendNotification);
-    previewToggle_.onClick = [this] { processor_.setPreviewSoundEnabled(previewToggle_.getToggleState()); };
+    previewToggle_.setToggleState(processor_.store().read(playbackSettingsIn).previewSound, juce::dontSendNotification);
+    previewToggle_.onClick = [this]
+    {
+        processor_.store().changeSettings([on = previewToggle_.getToggleState()](ProjectSettings& settings)
+                                          { settings.playbackSettings.previewSound = on; });
+    };
     panicButton_.onClick = [this] { processor_.playback().panic(); };
 
     hostNotice_.setText("Your DAW hasn't started this plugin yet. Press play and stop once to wake it up.",
@@ -165,7 +180,7 @@ void LabView::changeListenerCallback(juce::ChangeBroadcaster*)
 void LabView::showLatestSettings()
 {
     auto latest = currentAnalysisSettings();
-    previewToggle_.setToggleState(processor_.playbackSettings().previewSound, juce::dontSendNotification);
+    previewToggle_.setToggleState(processor_.store().read(playbackSettingsIn).previewSound, juce::dontSendNotification);
     labInstrumentBar_.setProfile(latest.setup.profile);
     refreshTabsIfChanged(std::move(latest));
     tabs_.repaint();

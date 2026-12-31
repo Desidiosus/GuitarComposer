@@ -10,7 +10,6 @@
 namespace guitarcomposer::plugin
 {
 
-class GuitarComposerProcessor;
 class ProjectStore;
 
 /// Kept or cancelled when it ends, as its session::PendingEditKind says. It does nothing after that.
@@ -18,7 +17,7 @@ class ProjectStore;
 class PendingSectionEdit
 {
   public:
-    PendingSectionEdit(GuitarComposerProcessor& processor, std::string_view stepName, session::PendingEditKind kind);
+    PendingSectionEdit(ProjectStore& store, std::string_view stepName, session::PendingEditKind kind);
     ~PendingSectionEdit();
     PendingSectionEdit(const PendingSectionEdit&) = delete;
     PendingSectionEdit& operator=(const PendingSectionEdit&) = delete;

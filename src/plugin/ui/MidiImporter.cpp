@@ -83,7 +83,7 @@ std::vector<progression::ChordSlot> MidiImporter::readSlotsOrReportProblem(const
 void MidiImporter::importAsSection(const juce::File& file)
 {
     callbacks_.onImportStart();
-    if (session::isFull(*processor_.session()))
+    if (processor_.store().read([](const ProjectState& project) { return session::isFull(project.history.session()); }))
     {
         callbacks_.onProblem(kSessionFull);
         return;

@@ -127,7 +127,7 @@ void ChordEditor::changeChordInPendingEdit(std::optional<progression::Chord> cho
 {
     if (!hasPendingEdit())
     {
-        pendingEdit_.emplace(processor_, kChangeShapeStep, session::PendingEditKind::CancelledAtEnd);
+        pendingEdit_.emplace(processor_.store(), kChangeShapeStep, session::PendingEditKind::CancelledAtEnd);
     }
     if (chord && originalChord_)
     {

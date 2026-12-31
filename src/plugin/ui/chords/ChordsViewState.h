@@ -31,10 +31,16 @@ struct ChordsViewState
     std::vector<session::SectionId> selectedSections;
     ScaleChordType scaleChordType = kDefaultScaleChordType;
     ScaleRankingSource scaleRankingSource;
+    bool loopSection = false;
     theory::Meter songMeter;
 
     bool operator==(const ChordsViewState&) const = default;
 };
+
+inline const session::Section& currentSectionIn(const ChordsViewState& state)
+{
+    return session::existingSection(*state.session, state.currentSection);
+}
 
 inline guitar::Profile fretboardProfile(const ChordsViewState& state)
 {

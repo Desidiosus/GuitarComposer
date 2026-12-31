@@ -83,12 +83,12 @@ void ScaleChoices::setState(const ChordsViewState& state)
 void ScaleChoices::detectFromSections(const std::vector<session::SectionId>& sections)
 {
     callbacks_.onEditStart();
-    const auto scale = detectScale(session::chordsIn(*processor_.session(), sections));
+    const auto scale = detectScale(session::chordsIn(*state_->session, sections));
     if (!scale)
     {
         return;
     }
-    processor_.setScaleRankingSections(sections);
+    processor_.store().setScaleRankingSections(sections);
     useDetectedScale(*scale);
 }
 
@@ -101,8 +101,8 @@ void ScaleChoices::detectFromRecordedChords(std::vector<progression::Chord> chor
         return;
     }
     callbacks_.onPanelChange(WorkAreaPanel::Scales);
-    processor_.setScaleRankingRecordedChords(std::move(chords));
-    const bool isCurrentScale = processor_.session()->scale == *scale;
+    processor_.store().setScaleRankingRecordedChords(std::move(chords));
+    const bool isCurrentScale = state_->session->scale == *scale;
     useDetectedScale(*scale);
     setStatusMessage(panel_, {.label = textOf(theory::formatKey(*scale, theory::Accidentals::Unicode)),
                               .text = isCurrentScale ? kDetectedCurrentScaleMessage : kDetectedScaleMessage});
@@ -166,7 +166,7 @@ void ScaleChoices::pick(const theory::Scale& scale)
 
 void ScaleChoices::setSongScale(const std::string_view stepName, const theory::Scale& scale) const
 {
-    processor_.editSession(stepName, [&scale](session::Session& session) { session.scale = scale; });
+    processor_.store().editSession(stepName, [&scale](session::Session& session) { session.scale = scale; });
 }
 
 void ScaleChoices::useDetectedScale(const theory::Scale& scale)

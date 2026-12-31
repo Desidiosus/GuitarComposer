@@ -261,7 +261,8 @@ void ShapesTab::refresh()
 
 void ShapesTab::applyCapo(const std::int32_t capo) const
 {
-    context_.processor.setCapo(capo);
+    context_.processor.store().changeSettings([capo](ProjectSettings& settings)
+                                              { settings.instrument = settings.instrument.withCapo(capo); });
 }
 
 void ShapesTab::requestAnalysis()

@@ -94,6 +94,11 @@ std::optional<std::size_t> indexOf(const Session& session, const SectionId id)
     return static_cast<std::size_t>(found - session.sections.begin());
 }
 
+const Section& existingSection(const Session& session, const SectionId id)
+{
+    return session.sections[*indexOf(session, id)];
+}
+
 std::optional<ChangedSection> changedSection(const Session& before, const Session& after)
 {
     for (std::size_t index = 0; index < after.sections.size(); ++index)
