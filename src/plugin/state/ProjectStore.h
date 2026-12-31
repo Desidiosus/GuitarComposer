@@ -86,7 +86,8 @@ class ProjectStore
                                      ScaleRankingSource rankingSource);
 
   private:
-    void changeProject(const std::function<void(ProjectState&)>& change);
+    /// Returns whether an update was needed.
+    bool changeProject(const std::function<void(ProjectState&)>& change);
     void editSessionWith(std::string_view stepName, const std::function<void(session::Session&)>& change);
 
     Callbacks callbacks_;

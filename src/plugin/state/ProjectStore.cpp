@@ -114,7 +114,7 @@ SavedProject projectToSave(const ProjectState& project)
 
 ProjectStore::ProjectStore(Callbacks callbacks) : callbacks_(std::move(callbacks)) {}
 
-void ProjectStore::changeProject(const std::function<void(ProjectState&)>& change)
+bool ProjectStore::changeProject(const std::function<void(ProjectState&)>& change)
 {
     bool updateNeeded = false;
     bool saveNeeded = false;
@@ -133,6 +133,7 @@ void ProjectStore::changeProject(const std::function<void(ProjectState&)>& chang
     {
         callbacks_.onUpdateNeeded();
     }
+    return updateNeeded;
 }
 
 void ProjectStore::load(SavedProject saved)
@@ -225,7 +226,12 @@ void ProjectStore::redo()
 
 void ProjectStore::changeRecording(const std::function<void(session::Recording&)>& change)
 {
-    changeProject([&change](ProjectState& project) { change(project.recording); });
+    // Stopping or clearing a take changes the window even when the stored recording stays the same.
+    const bool updated = changeProject([&change](ProjectState& project) { change(project.recording); });
+    if (!updated)
+    {
+        callbacks_.onUpdateNeeded();
+    }
 }
 
 void ProjectStore::changeSettings(const std::function<void(ProjectSettings&)>& change)

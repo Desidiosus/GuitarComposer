@@ -543,16 +543,18 @@ TEST_CASE("an invalid tempo or time signature changes no settings", "[project-st
     CHECK(harness.saveCount == 0);
 }
 
-TEST_CASE("only a changed recording asks for a save", "[project-store]")
+TEST_CASE("setting the same recording again asks for an update but no save", "[project-store]")
 {
     StoreHarness harness;
     const auto setRecording = [](Recording& recording) { recording = kRecording; };
 
     harness.store.changeRecording(setRecording);
-    harness.store.changeRecording(setRecording);
-
     CHECK(harness.saved().recording == kRecording);
     CHECK(harness.updateCount == 1);
+    CHECK(harness.saveCount == 1);
+
+    harness.store.changeRecording(setRecording);
+    CHECK(harness.updateCount == 2);
     CHECK(harness.saveCount == 1);
 }
 

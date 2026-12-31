@@ -75,7 +75,6 @@ void GuitarComposerProcessor::stopRecording()
 {
     store_.changeRecording([this](session::Recording& recording)
                            { session::appendTake(recording, playback_.stopRecording()); });
-    notifyListeners();
 }
 
 void GuitarComposerProcessor::clearRecording()
@@ -91,7 +90,6 @@ void GuitarComposerProcessor::clearRecording()
         // The host may have saved the notes of the current take.
         markProjectChanged();
     }
-    notifyListeners();
 }
 
 void GuitarComposerProcessor::collectPlayedNotes()
