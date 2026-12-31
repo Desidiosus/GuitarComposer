@@ -291,7 +291,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
             const auto changes = applySectionEditWithoutRefresh(
                 kPasteChordsStep, progression::InsertSlots{.slots = slots, .target = target});
             refresh(slotsToSelectAfterAdding(changes));
-            reportLeftOut(changes);
+            reportLeftOut(changes, leftOutMessage);
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },
@@ -462,14 +462,14 @@ MidiImporter::Callbacks ChordsView::importerCallbacks()
             {
                 addAndOpen(kImportMidiStep,
                            [&section](session::Session& session) { return session::addSection(session, section); });
-                reportLeftOut(changes);
+                reportLeftOut(changes, leftOutMessage);
             },
             .onChordsImport =
                 [this](const progression::InsertSlots& edit)
             {
                 const auto changes = applySectionEditWithoutRefresh(kImportMidiStep, edit);
                 refresh(chordEditor_.isOpen() ? slotsToSelectAfterAdding(changes) : std::nullopt);
-                reportLeftOut(changes);
+                reportLeftOut(changes, leftOutMessage);
             }};
 }
 
@@ -1031,7 +1031,8 @@ void ChordsView::reportSectionPastMaxLength()
     }
 }
 
-void ChordsView::reportLeftOut(const progression::SlotChanges& changes)
+void ChordsView::reportLeftOut(const progression::SlotChanges& changes,
+                               juce::String (*const leftOutMessageFor)(std::size_t leftOutCount))
 {
     if (changes.insertedSlots.count == 0)
     {
@@ -1040,7 +1041,7 @@ void ChordsView::reportLeftOut(const progression::SlotChanges& changes)
     }
     if (changes.leftOutCount > 0)
     {
-        showProblem(leftOutMessage(changes.leftOutCount));
+        showProblem(leftOutMessageFor(changes.leftOutCount));
     }
 }
 
@@ -1076,19 +1077,10 @@ std::optional<progression::SlotRange> ChordsView::dropDraggedChords(const RowDro
 {
     const auto changes =
         applySectionEditWithoutRefresh(dropStepName(drop, chords.size()), chordDropEdit(chordsOf(chords), drop));
-    const auto& dropped = changes.insertedSlots;
-    if (dropped.count == 0)
-    {
-        refresh();
-        showProblem(kSectionFullMessage);
-        return std::nullopt;
-    }
     refresh(slotsToSelectAfterAdding(changes));
-    if (changes.leftOutCount > 0)
-    {
-        showProblem(leftOutChordsMessage(changes.leftOutCount));
-    }
-    return dropped;
+    reportLeftOut(changes, leftOutChordsMessage);
+    const auto& dropped = changes.insertedSlots;
+    return dropped.count > 0 ? std::optional(dropped) : std::nullopt;
 }
 
 void ChordsView::visibilityChanged()
