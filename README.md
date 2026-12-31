@@ -4,9 +4,9 @@ GuitarComposer is an open-source songwriting tool for guitarists. You write a so
 section, and it shows you which scales fit them, which chords could come next and how to play them on
 the guitar.
 
-It runs as a standalone app and as a CLAP or VST3 plugin on 64-bit Linux, and on Macs with Apple Silicon
-and macOS 26 or newer. On Linux, it also runs as an LV2 plugin. Windows support is planned. You can
-download it from the
+It runs as a standalone app and as a CLAP or VST3 plugin on 64-bit Linux and Windows, and on Macs with
+Apple Silicon and macOS 26 or newer. On Linux, it also runs as an LV2 plugin. The Windows build is
+untested. You can download it from the
 [releases page](https://github.com/Desidiosus/GuitarComposer/releases).
 
 ![The Chords view with a verse in C major, its repeat and the fretboard](.github/screenshot.png)
@@ -36,10 +36,12 @@ next. The [changelog](CHANGELOG.md) lists what's new.
 
 GuitarComposer is developed on Linux. It also builds on macOS, where only the VST3 plugin has been
 tried in a DAW (Studio Pro 8 on Apple Silicon). It needs macOS 26 or newer, because older versions lack
-`std::from_chars` for `double`. You need:
+`std::from_chars` for `double`. CI also builds it on Windows with MSVC, but nobody has tried that build in a
+DAW yet. You need:
 
 - CMake 3.28 or newer
-- A C++23 compiler, such as GCC 14 or newer, or a recent Apple Clang (tested with version 21)
+- A C++23 compiler, such as GCC 14 or newer, a recent Apple Clang (tested with version 21)
+  or a recent MSVC
 - Ninja (optional, but the commands below use it)
 - Git, which CMake uses to fetch JUCE and the other dependencies
 
