@@ -213,6 +213,62 @@ std::optional<SlotChanges> tryEdit(session::Section& section, const RemoveEnding
     return SlotChanges{};
 }
 
+bool canMoveSign(const session::Section& section, const theory::Meter& songMeter, const std::size_t startIndex,
+                 const std::size_t endIndex, const std::size_t movedSignIndex)
+{
+    const auto meter = session::sectionMeter(section, songMeter);
+    return endIndex <= section.slots.size() && isBarLineAt(section, meter, movedSignIndex) &&
+           theory::spansWholeBar(meter, theory::nextBarLine(meter, section.startBeatsOf(startIndex)),
+                                 section.startBeatsOf(endIndex));
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const MoveRepeatStart& edit,
+                                   const theory::Meter& songMeter)
+{
+    if (!section.repeat)
+    {
+        return std::nullopt;
+    }
+    auto& repeat = *section.repeat;
+    if (edit.index == repeat.startSlot)
+    {
+        return SlotChanges{};
+    }
+    const auto bodyEnd = repeat.bodyEnd();
+    if (!canMoveSign(section, songMeter, edit.index, bodyEnd, edit.index))
+    {
+        return std::nullopt;
+    }
+    repeat.startSlot = edit.index;
+    repeat.bodySlotCount = bodyEnd - edit.index;
+    return SlotChanges{};
+}
+
+std::optional<SlotChanges> tryEdit(session::Section& section, const MoveRepeatEnd& edit, const theory::Meter& songMeter)
+{
+    if (!section.repeat)
+    {
+        return std::nullopt;
+    }
+    auto& repeat = *section.repeat;
+    if (edit.index == repeat.end())
+    {
+        return SlotChanges{};
+    }
+    if (!canMoveSign(section, songMeter, repeat.startSlot, edit.index, edit.index))
+    {
+        return std::nullopt;
+    }
+    if (repeat.hasEndings() && edit.index > repeat.bodyEnd())
+    {
+        repeat.firstEndingSlotCount = edit.index - repeat.bodyEnd();
+        return SlotChanges{};
+    }
+    repeat.bodySlotCount = edit.index - repeat.startSlot;
+    repeat.firstEndingSlotCount = 0;
+    return SlotChanges{};
+}
+
 std::optional<SlotChanges> tryEdit(session::Section& section, const SetPassCount& edit, const theory::Meter&)
 {
     if (!section.repeat)

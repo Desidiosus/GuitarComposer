@@ -158,6 +158,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
 
     struct DropPreview
     {
+        session::Section editedSection;
         ChordRowLayout layout;
         progression::SlotChanges changes;
 
@@ -266,7 +267,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void setIncomingDrop(RowDrop drop);
     void updateIncomingPreview();
     [[nodiscard]] progression::SectionEdit incomingDropEdit(RowDrop drop) const;
-    [[nodiscard]] std::optional<DropPreview> previewOf(const progression::EditResult& result) const;
+    [[nodiscard]] std::optional<DropPreview> previewOf(progression::EditResult result) const;
     [[nodiscard]] const DropPreview* dropPreview() const;
     [[nodiscard]] std::optional<Hint> signDropHint() const;
     [[nodiscard]] std::optional<Hint> signDropHintForRowDrag() const;

@@ -21,15 +21,6 @@ std::int32_t barNumberAt(const session::Section& section, const theory::Meter& m
     return theory::barStartAt(meter, section.startBeatsOf(index)).bar;
 }
 
-bool canMoveSign(const session::Section& section, const theory::Meter& songMeter, const std::size_t startSlot,
-                 const std::size_t endSlot, const std::size_t movedSlot)
-{
-    const auto meter = session::sectionMeter(section, songMeter);
-    return endSlot <= section.slots.size() && isBarLineAt(section, meter, movedSlot) &&
-           theory::spansWholeBar(meter, theory::nextBarLine(meter, section.startBeatsOf(startSlot)),
-                                 section.startBeatsOf(endSlot));
-}
-
 } // namespace
 
 bool isValidRepeat(const Repeat& repeat, const std::size_t slotCount)
@@ -85,50 +76,6 @@ std::int32_t firstEndingBarCount(const session::Section& section, const theory::
     const std::int32_t firstBarNumber = barNumberAt(section, meter, repeat.bodyEnd());
     const std::int32_t barNumberAfterRepeat = barNumberAt(section, meter, repeat.end());
     return std::max(1, barNumberAfterRepeat - firstBarNumber);
-}
-
-bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, const std::size_t firstSlot)
-{
-    return section.repeat && firstSlot < section.repeat->bodyEnd() &&
-           canMoveSign(section, songMeter, firstSlot, section.repeat->bodyEnd(), firstSlot);
-}
-
-bool canMoveRepeatEnd(const session::Section& section, const theory::Meter& songMeter, const std::size_t endSlot)
-{
-    return section.repeat && endSlot > section.repeat->startSlot &&
-           canMoveSign(section, songMeter, section.repeat->startSlot, endSlot, endSlot);
-}
-
-void moveRepeatStart(session::Section& section, const std::size_t firstSlot)
-{
-    if (!section.repeat || firstSlot >= section.repeat->bodyEnd())
-    {
-        return;
-    }
-    auto& repeat = *section.repeat;
-    repeat.bodySlotCount = repeat.bodyEnd() - firstSlot;
-    repeat.startSlot = firstSlot;
-}
-
-void moveRepeatEnd(session::Section& section, const std::size_t endSlot)
-{
-    if (!section.repeat || endSlot <= section.repeat->startSlot || endSlot > section.slots.size())
-    {
-        return;
-    }
-    auto& repeat = *section.repeat;
-    if (!repeat.hasEndings() || movingRepeatEndRemovesEndings(section, endSlot))
-    {
-        repeat.bodySlotCount = endSlot - repeat.startSlot;
-        repeat.firstEndingSlotCount = 0;
-        return;
-    }
-    repeat.firstEndingSlotCount = endSlot - repeat.bodyEnd();
-}
-
-bool movingRepeatEndRemovesEndings(const session::Section& section, const std::size_t endSlot)
-{
-    return hasEndings(section) && endSlot <= section.repeat->bodyEnd();
 }
 
 } // namespace guitarcomposer::progression

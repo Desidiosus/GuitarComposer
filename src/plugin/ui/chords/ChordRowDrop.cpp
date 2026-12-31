@@ -155,9 +155,9 @@ std::optional<Hint> ChordRow::signHint() const
         return std::nullopt;
     }
     const auto label = *kind == SignKind::RepeatStart ? kRepeatStartLabel : kRepeatEndLabel;
-    if (const auto* signDrag = currentSignDrag(); signDrag && *kind == SignKind::RepeatEnd)
+    if (currentSignDrag() && drag_.preview && *kind == SignKind::RepeatEnd)
     {
-        if (const auto text = heldEndSignHint(model_.section, model_.songMeter, signDrag->target.index))
+        if (const auto text = heldEndSignHint(model_.section, drag_.preview->editedSection, model_.songMeter))
         {
             return Hint{.label = label, .text = textOf(*text)};
         }

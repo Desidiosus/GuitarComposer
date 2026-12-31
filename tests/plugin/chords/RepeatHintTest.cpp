@@ -2,6 +2,7 @@
 #include "plugin/chords/RepeatHint.h"
 
 #include "SessionTestData.h"
+#include "engine/progression/SectionEdit.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
@@ -259,11 +260,21 @@ TEST_CASE("a moved chord that leaves a rest behind names the rest", "[repeat-hin
                          std::vector<std::size_t>{2}) == "Drop it to move it inside the first ending, after the rest.");
 }
 
+namespace
+{
+
+std::optional<std::string> hintForEndSignHeldAt(const Section& section, const std::size_t index)
+{
+    return heldEndSignHint(section, applyEdit(section, MoveRepeatEnd{index}, kCommonTime).section, kCommonTime);
+}
+
+} // namespace
+
 TEST_CASE("an end sign held further right says how long the first ending gets", "[repeat-hint]")
 {
     const auto repeated = withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding);
 
-    CHECK(heldEndSignHint(repeated, kCommonTime, 4) == "Let go here to make the first ending 2 bars long.");
+    CHECK(hintForEndSignHeldAt(repeated, 4) == "Let go here to make the first ending 2 bars long.");
 }
 
 TEST_CASE("an end sign held inside the first ending says how long the ending gets", "[repeat-hint]")
@@ -271,21 +282,21 @@ TEST_CASE("an end sign held inside the first ending says how long the ending get
     const auto repeated =
         withRepeat(sectionOf(kFourBars), {.startSlot = 0, .bodySlotCount = 1, .firstEndingSlotCount = 3});
 
-    CHECK(heldEndSignHint(repeated, kCommonTime, 2) == "Let go here to make the first ending 1 bar long.");
+    CHECK(hintForEndSignHeldAt(repeated, 2) == "Let go here to make the first ending 1 bar long.");
 }
 
 TEST_CASE("an end sign held at the first ending's start says the endings go", "[repeat-hint]")
 {
     const auto repeated = withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding);
 
-    CHECK(heldEndSignHint(repeated, kCommonTime, 2) ==
+    CHECK(hintForEndSignHeldAt(repeated, 2) ==
           "Let go here to remove the endings. Their chords then play once after the repeat.");
 }
 
 TEST_CASE("an end sign held at its own place or without endings has no endings hint", "[repeat-hint]")
 {
-    CHECK_FALSE(heldEndSignHint(withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding), kCommonTime, 3).has_value());
-    CHECK_FALSE(heldEndSignHint(withRepeat(sectionOf(kFourBars), kMiddleBars), kCommonTime, 4).has_value());
+    CHECK_FALSE(hintForEndSignHeldAt(withRepeat(sectionOf(kFourBars), kThirdBarFirstEnding), 3).has_value());
+    CHECK_FALSE(hintForEndSignHeldAt(withRepeat(sectionOf(kFourBars), kMiddleBars), 4).has_value());
 }
 
 TEST_CASE("the ending labels follow the pass count", "[repeat-hint]")

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "plugin/Utf8Text.h"
 #include "plugin/ui/Theme.h"

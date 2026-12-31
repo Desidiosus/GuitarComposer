@@ -181,21 +181,19 @@ EndingLabels endingLabels(const std::int32_t passCount)
             .last = std::format("{}.", passCount)};
 }
 
-std::optional<std::string> heldEndSignHint(const session::Section& section, const theory::Meter& songMeter,
-                                           const std::size_t endSlot)
+std::optional<std::string> heldEndSignHint(const session::Section& section, const session::Section& sectionAfterMove,
+                                           const theory::Meter& songMeter)
 {
-    if (!session::hasEndings(section) || endSlot == section.repeat->end())
+    if (!session::hasEndings(section) || sectionAfterMove.repeat == section.repeat)
     {
         return std::nullopt;
     }
-    if (progression::movingRepeatEndRemovesEndings(section, endSlot))
+    if (!session::hasEndings(sectionAfterMove))
     {
         return kHeldEndSignRemovesEndingsHint;
     }
-    auto withMovedEndSign = section;
-    progression::moveRepeatEnd(withMovedEndSign, endSlot);
     const auto barCount =
-        progression::firstEndingBarCount(withMovedEndSign, session::sectionMeter(withMovedEndSign, songMeter));
+        progression::firstEndingBarCount(sectionAfterMove, session::sectionMeter(sectionAfterMove, songMeter));
     return std::format("Let go here to make the first ending {} {} long.", barCount, barCount == 1 ? "bar" : "bars");
 }
 

@@ -23,6 +23,6 @@ void resizeFromDragStart(session::Section& section, const session::Section& drag
 /// \p sign can stay where it is even when that is inside a bar.
 SignPosition nearestSignPosition(const ChordRowLayout& layout, const session::Section& section,
                                  const theory::Meter& songMeter, const RowSign& sign, float x);
-void moveSign(session::Section& section, SignPosition target);
+progression::SectionEdit signMoveEdit(SignPosition target);
 
 } // namespace guitarcomposer::plugin

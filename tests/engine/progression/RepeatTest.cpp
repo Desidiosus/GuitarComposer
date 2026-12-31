@@ -6,8 +6,6 @@
 #include "engine/progression/SectionEdit.h"
 
 #include <catch2/catch_test_macros.hpp>
-#include <cstddef>
-#include <vector>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::session;
@@ -84,117 +82,100 @@ TEST_CASE("removing the endings keeps the first ending's chords in the repeat", 
 
 TEST_CASE("dragging the start sign moves chords in or out of the body", "[repeat]")
 {
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
-    Section earlier = original;
-    Section later = original;
-    Section pastTheEnd = original;
+    const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 3});
 
-    moveRepeatStart(earlier, 0);
-    moveRepeatStart(later, 2);
-    moveRepeatStart(pastTheEnd, 3);
-
-    CHECK(earlier.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = 2});
-    CHECK(later.repeat == Repeat{.startSlot = 2, .bodySlotCount = 1, .passCount = 2});
-    CHECK(pastTheEnd == original);
+    CHECK(editedSection(section, MoveRepeatStart{0}).repeat ==
+          Repeat{.startSlot = 0, .bodySlotCount = 3, .passCount = 3});
+    CHECK(editedSection(section, MoveRepeatStart{2}).repeat ==
+          Repeat{.startSlot = 2, .bodySlotCount = 1, .passCount = 3});
 }
 
 TEST_CASE("dragging the end sign moves chords in or out of the body", "[repeat]")
 {
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 2});
-    Section later = original;
-    Section ontoTheStart = original;
+    const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2, .passCount = 3});
 
-    moveRepeatEnd(later, 4);
-    moveRepeatEnd(ontoTheStart, 1);
-
-    CHECK(later.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3, .passCount = 2});
-    CHECK(ontoTheStart == original);
+    CHECK(editedSection(section, MoveRepeatEnd{4}).repeat ==
+          Repeat{.startSlot = 1, .bodySlotCount = 3, .passCount = 3});
+    CHECK(editedSection(section, MoveRepeatEnd{2}).repeat ==
+          Repeat{.startSlot = 1, .bodySlotCount = 1, .passCount = 3});
 }
 
 TEST_CASE("a repeat sign moves only to bar lines", "[repeat]")
 {
     const Section section = withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 1});
 
-    CHECK(canMoveRepeatEnd(section, kCommonTime, 3));
-    CHECK(canMoveRepeatEnd(section, kCommonTime, 4));
-    CHECK_FALSE(canMoveRepeatEnd(section, kCommonTime, 2));
+    checkRejected(section, MoveRepeatEnd{2});
+    CHECK(editedSection(section, MoveRepeatEnd{3}).repeat == Repeat{.bodySlotCount = 3});
+}
+
+TEST_CASE("a repeat sign inside a bar can stay where it is", "[repeat]")
+{
+    const Section section = withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 2});
+
+    checkUnchanged(section, MoveRepeatEnd{2});
+    checkUnchanged(withRepeat(halfBarsInSecondBar(), {.startSlot = 2, .bodySlotCount = 2}), MoveRepeatStart{2});
 }
 
 TEST_CASE("a repeat sign stays a whole bar away from the other sign", "[repeat]")
 {
     const Section startInsideBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 2, .bodySlotCount = 2});
-    const Section endInsideBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 2});
+    const Section endInsideBar = withRepeat(halfBarsInSecondBar(), {.startSlot = 1, .bodySlotCount = 1});
 
-    CHECK_FALSE(canMoveRepeatEnd(startInsideBar, kCommonTime, 3));
-    CHECK(canMoveRepeatEnd(startInsideBar, kCommonTime, 4));
-    CHECK_FALSE(canMoveRepeatStart(endInsideBar, kCommonTime, 1));
-    CHECK(canMoveRepeatStart(endInsideBar, kCommonTime, 0));
+    checkRejected(startInsideBar, MoveRepeatEnd{3});
+    checkRejected(withRepeat(halfBarsInSecondBar(), {.startSlot = 0, .bodySlotCount = 2}), MoveRepeatStart{1});
+    CHECK(editedSection(endInsideBar, MoveRepeatStart{0}).repeat == Repeat{.startSlot = 0, .bodySlotCount = 2});
 }
 
-TEST_CASE("the start sign can't pass the end sign", "[repeat]")
+TEST_CASE("the repeat signs can't pass each other", "[repeat]")
 {
     const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
 
-    CHECK(canMoveRepeatStart(section, kCommonTime, 2));
-    CHECK_FALSE(canMoveRepeatStart(section, kCommonTime, 3));
-    CHECK_FALSE(canMoveRepeatEnd(section, kCommonTime, 1));
+    checkRejected(section, MoveRepeatStart{3});
+    checkRejected(section, MoveRepeatEnd{1});
+}
+
+TEST_CASE("the end sign can't move past the end of the section", "[repeat]")
+{
+    checkRejected(withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2}), MoveRepeatEnd{5});
 }
 
 TEST_CASE("a section without a repeat has no signs to move", "[repeat]")
 {
-    CHECK_FALSE(canMoveRepeatStart(fourChords(), kCommonTime, 0));
-    CHECK_FALSE(canMoveRepeatEnd(fourChords(), kCommonTime, 4));
+    checkRejected(fourChords(), MoveRepeatStart{0});
+    checkRejected(fourChords(), MoveRepeatEnd{4});
 }
 
 TEST_CASE("the start sign stays a whole bar before the first ending", "[repeat]")
 {
     const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
 
-    CHECK(canMoveRepeatStart(section, kCommonTime, 1));
-    CHECK_FALSE(canMoveRepeatStart(section, kCommonTime, 2));
-}
-
-TEST_CASE("dragging the start sign keeps the endings", "[repeat]")
-{
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
-
-    moveRepeatStart(section, 1);
-
-    CHECK(section.repeat == Repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
+    checkRejected(section, MoveRepeatStart{2});
+    CHECK(editedSection(section, MoveRepeatStart{1}).repeat ==
+          Repeat{.startSlot = 1, .bodySlotCount = 1, .firstEndingSlotCount = 1});
 }
 
 TEST_CASE("the end sign dragged right adds bars to the first ending", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
 
-    moveRepeatEnd(section, 4);
-
-    CHECK(section.repeat == Repeat{.bodySlotCount = 2, .firstEndingSlotCount = 2});
+    CHECK(editedSection(section, MoveRepeatEnd{4}).repeat == Repeat{.bodySlotCount = 2, .firstEndingSlotCount = 2});
 }
 
 TEST_CASE("the end sign dragged left inside the first ending shortens it", "[repeat]")
 {
-    Section section = withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 3});
+    const Section section = withRepeat(fourChords(), {.bodySlotCount = 1, .firstEndingSlotCount = 3});
 
-    moveRepeatEnd(section, 2);
-
-    CHECK(section.repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 1});
+    CHECK(editedSection(section, MoveRepeatEnd{2}).repeat == Repeat{.bodySlotCount = 1, .firstEndingSlotCount = 1});
 }
 
-TEST_CASE("only an end sign move up to the first ending's start removes the endings", "[repeat]")
+TEST_CASE("the end sign dragged to the first ending's start removes the endings", "[repeat]")
 {
-    const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .firstEndingSlotCount = 1});
+    const Section section = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});
 
-    CHECK(movingRepeatEndRemovesEndings(section, 1));
-    CHECK(movingRepeatEndRemovesEndings(section, 2));
-    CHECK_FALSE(movingRepeatEndRemovesEndings(section, 3));
-    CHECK_FALSE(movingRepeatEndRemovesEndings(section, 4));
-}
-
-TEST_CASE("an end sign move removes no endings from a repeat without them", "[repeat]")
-{
-    CHECK_FALSE(movingRepeatEndRemovesEndings(withRepeat(fourChords(), {.bodySlotCount = 2}), 1));
-    CHECK_FALSE(movingRepeatEndRemovesEndings(fourChords(), 1));
+    const auto ontoTheStart = editedSection(section, MoveRepeatEnd{2});
+    CHECK(ontoTheStart.slots == fourChords().slots);
+    CHECK(ontoTheStart.repeat == Repeat{.bodySlotCount = 2, .passCount = 3});
+    CHECK(editedSection(section, MoveRepeatEnd{1}).repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
 }
 
 TEST_CASE("the first ending's bar count counts bars and not chords", "[repeat]")
@@ -211,20 +192,6 @@ TEST_CASE("a first ending that ends inside its first bar counts as one bar", "[r
     const Section endingOfHalfBar = withRepeat(halfBarsInSecondBar(), {.bodySlotCount = 1, .firstEndingSlotCount = 1});
 
     CHECK(firstEndingBarCount(endingOfHalfBar, kCommonTime) == 1);
-}
-
-TEST_CASE("the end sign dragged to the first ending's start removes the endings", "[repeat]")
-{
-    const Section original = withRepeat(fourChords(), {.bodySlotCount = 2, .passCount = 3, .firstEndingSlotCount = 1});
-    Section ontoTheStart = original;
-    Section intoTheBody = original;
-
-    moveRepeatEnd(ontoTheStart, 2);
-    moveRepeatEnd(intoTheBody, 1);
-
-    CHECK(ontoTheStart.slots == fourChords().slots);
-    CHECK(ontoTheStart.repeat == Repeat{.bodySlotCount = 2, .passCount = 3});
-    CHECK(intoTheBody.repeat == Repeat{.bodySlotCount = 1, .passCount = 3});
 }
 
 TEST_CASE("a repeat is valid only when it stays inside its section", "[repeat]")
@@ -308,6 +275,11 @@ TEST_CASE("a section without chords gets no repeat", "[repeat]")
 {
     checkRejected({}, AddRepeat{});
     checkRejected({.slots = {noChord(kCommonTimeBarBeats)}}, AddRepeat{});
+}
+
+TEST_CASE("a repeat from past the end of the section is rejected", "[repeat]")
+{
+    checkRejected(fourChords(), AddRepeat{.indices = {9}});
 }
 
 TEST_CASE("removing a repeat keeps its chords", "[repeat]")

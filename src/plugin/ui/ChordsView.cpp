@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/ui/ChordsView.h"
 
-#include "engine/progression/Repeat.h"
 #include "engine/progression/Slots.h"
 #include "engine/progression/Unroll.h"
 #include "engine/session/Moods.h"
@@ -363,7 +362,7 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
                         { applySectionEditInPendingEdit(progression::SetPassCount{passCount}); },
                         .onClose = [this] { pendingEdit_.reset(); }},
         .onSignMove = [this](const SignPosition target)
-        { editSection(kMoveRepeatSignStep, [target](session::Section& section) { moveSign(section, target); }); },
+        { applySectionEdit(kMoveRepeatSignStep, signMoveEdit(target)); },
         .onEditChordRequest = [this](const std::size_t slot) { openChordEditor(slot); }};
 }
 

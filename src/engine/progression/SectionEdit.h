@@ -51,6 +51,17 @@ struct RemoveEndings
 {
 };
 
+struct MoveRepeatStart
+{
+    std::size_t index = 0;
+};
+
+/// Moving the end sign to the first ending's start or further left removes the endings.
+struct MoveRepeatEnd
+{
+    std::size_t index = 0;
+};
+
 struct SetPassCount
 {
     std::int32_t passCount = kMinPassCount;
@@ -110,7 +121,7 @@ struct CopySlots
 
 using SectionEdit = std::variant<InsertBar, InsertChords, ReplaceChord, DeleteSlots, CutSlots, MultiplySlotLengths,
                                  MoveSlots, CopySlots, MoveSlotOnto, CopySlotOnto, AddRepeat, RemoveRepeat, AddEndings,
-                                 RemoveEndings, SetPassCount>;
+                                 RemoveEndings, MoveRepeatStart, MoveRepeatEnd, SetPassCount>;
 
 enum class EditOutcome : std::uint8_t
 {

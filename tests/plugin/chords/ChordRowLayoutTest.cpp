@@ -3,6 +3,7 @@
 
 #include "ChordRowLayoutHelpers.h"
 #include "SessionTestData.h"
+#include "plugin/chords/ChordPlacement.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -41,8 +42,9 @@ constexpr bool kCopying = true;
 
 ChordRowLayout signMoveLayout(const Section& section, const SignPosition target)
 {
-    return layoutSignMove(section, kCommonTime, kEighth, {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible,
-                          target);
+    const auto sectionAfterMove = applyEdit(section, signMoveEdit(target), kCommonTime).section;
+    return layoutSignMove(section, sectionAfterMove, kCommonTime, kEighth,
+                          {.beatWidth = kBeatWidth, .signWidth = kSignWidth}, kVisible, target);
 }
 
 ChordRowLayout layoutWithWideEndSignArea(const Section& section)

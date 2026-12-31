@@ -410,9 +410,9 @@ ChordRowLayout layoutChordRow(const session::Section& section, const theory::Met
     return layoutWithHeldSign(section, songMeter, gridStepBeats, widths, visibleWidth, std::nullopt);
 }
 
-ChordRowLayout layoutSignMove(const session::Section& section, const theory::Meter& songMeter,
-                              const double gridStepBeats, const RowWidths widths, const float visibleWidth,
-                              const SignPosition target)
+ChordRowLayout layoutSignMove(const session::Section& section, const session::Section& sectionAfterMove,
+                              const theory::Meter& songMeter, const double gridStepBeats, const RowWidths widths,
+                              const float visibleWidth, const SignPosition target)
 {
     const auto signs = repeatSignsOf(section, widths);
     const bool signAlreadyThere = signs && std::ranges::contains(signs->both(), target, positionOf);
@@ -423,14 +423,12 @@ ChordRowLayout layoutSignMove(const session::Section& section, const theory::Met
     {
         return layout;
     }
-    if (progression::movingRepeatEndRemovesEndings(section, target.index))
+    if (!session::hasEndings(sectionAfterMove))
     {
         layout.endingBrackets->heldSignRemovesEndings = true;
         return layout;
     }
-    auto withMovedEndSign = section;
-    progression::moveRepeatEnd(withMovedEndSign, target.index);
-    layout.endingBrackets = endingBracketsOf(layout, withMovedEndSign, *layout.heldSign);
+    layout.endingBrackets = endingBracketsOf(layout, sectionAfterMove, *layout.heldSign);
     return layout;
 }
 

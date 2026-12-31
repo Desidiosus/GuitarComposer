@@ -28,10 +28,4 @@ bool canChangeRepeat(const session::Section& section);
 /// \p section must have endings.
 std::int32_t firstEndingBarCount(const session::Section& section, const theory::Meter& meter);
 
-bool canMoveRepeatStart(const session::Section& section, const theory::Meter& songMeter, std::size_t firstSlot);
-bool canMoveRepeatEnd(const session::Section& section, const theory::Meter& songMeter, std::size_t endSlot);
-void moveRepeatStart(session::Section& section, std::size_t firstSlot);
-void moveRepeatEnd(session::Section& section, std::size_t endSlot);
-bool movingRepeatEndRemovesEndings(const session::Section& section, std::size_t endSlot);
-
 } // namespace guitarcomposer::progression

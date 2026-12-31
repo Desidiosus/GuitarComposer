@@ -175,8 +175,9 @@ ChordRowLayout layoutChordRow(const session::Section& section, const theory::Met
                               RowWidths widths, float visibleWidth);
 /// The sign's old place keeps its area.
 /// The ending brackets stay where they are when the move removes the endings.
-ChordRowLayout layoutSignMove(const session::Section& section, const theory::Meter& songMeter, double gridStepBeats,
-                              RowWidths widths, float visibleWidth, SignPosition target);
+ChordRowLayout layoutSignMove(const session::Section& section, const session::Section& sectionAfterMove,
+                              const theory::Meter& songMeter, double gridStepBeats, RowWidths widths,
+                              float visibleWidth, SignPosition target);
 double beatsAt(const ChordRowLayout& layout, float x);
 float xAt(const ChordRowLayout& layout, double beats);
 /// In x order

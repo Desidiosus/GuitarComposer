@@ -39,8 +39,8 @@ std::string repeatSignHint(bool playing, std::optional<std::int32_t> passCount);
 
 std::optional<std::string> barErrorHint(const session::Section& section, const theory::Meter& songMeter, SignKind kind);
 
-std::optional<std::string> heldEndSignHint(const session::Section& section, const theory::Meter& songMeter,
-                                           std::size_t endSlot);
+std::optional<std::string> heldEndSignHint(const session::Section& section, const session::Section& sectionAfterMove,
+                                           const theory::Meter& songMeter);
 
 /// \p action starts the text, like "Drop it to add it".
 /// \p moved are the dragged slots of a move, sorted ascending.

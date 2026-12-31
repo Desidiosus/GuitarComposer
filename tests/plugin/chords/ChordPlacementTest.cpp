@@ -3,7 +3,6 @@
 
 #include "ChordRowLayoutHelpers.h"
 #include "SessionTestData.h"
-#include "engine/progression/Repeat.h"
 #include "progression/SectionEditHelpers.h"
 
 #include <array>
@@ -128,16 +127,12 @@ TEST_CASE("a drag changes the lengths and leaves the section's chords alone", "[
 
 TEST_CASE("a dropped repeat sign moves its side of the repeat", "[chord-placement]")
 {
-    const Section original = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
-    Section startMoved = original;
-    Section endMoved = original;
+    const Section section = withRepeat(fourChords(), {.startSlot = 1, .bodySlotCount = 2});
 
-    moveSign(startMoved, {.kind = SignKind::RepeatStart, .index = 0});
-    moveSign(endMoved, {.kind = SignKind::RepeatEnd, .index = 4});
-
-    CHECK(startMoved.repeat == Repeat{.startSlot = 0, .bodySlotCount = 3});
-    CHECK(endMoved.repeat == Repeat{.startSlot = 1, .bodySlotCount = 3});
-    CHECK(endMoved.slots == original.slots);
+    CHECK(editedSection(section, signMoveEdit({.kind = SignKind::RepeatStart, .index = 0})).repeat ==
+          Repeat{.startSlot = 0, .bodySlotCount = 3});
+    CHECK(editedSection(section, signMoveEdit({.kind = SignKind::RepeatEnd, .index = 4})).repeat ==
+          Repeat{.startSlot = 1, .bodySlotCount = 3});
 }
 
 TEST_CASE("a held repeat sign snaps to the nearest bar line", "[chord-placement]")

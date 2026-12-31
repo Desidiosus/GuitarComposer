@@ -955,28 +955,31 @@ void ChordRow::updatePreview()
     drag_.preview.reset();
     if (const auto* signDrag = currentSignDrag())
     {
+        auto result = progression::applyEdit(model_.section, signMoveEdit(signDrag->target), model_.songMeter);
+        auto layout = layoutSignMove(model_.section, result.section, model_.songMeter, gridStepBeats(), rowWidths(),
+                                     static_cast<float>(visibleWidth_), signDrag->target);
         drag_.preview =
-            DropPreview{.layout = layoutSignMove(model_.section, model_.songMeter, gridStepBeats(), rowWidths(),
-                                                 static_cast<float>(visibleWidth_), signDrag->target),
-                        .changes = {}};
+            DropPreview{.editedSection = std::move(result.section), .layout = std::move(layout), .changes = {}};
         return;
     }
     if (drag_.kind == DragKind::Move && drag_.drop && !replacedSlot())
     {
-        const auto result = progression::applyEdit(
-            model_.section, slotDropEdit(drag_.dragged, *drag_.drop, drag_.copying), model_.songMeter);
+        auto result = progression::applyEdit(model_.section, slotDropEdit(drag_.dragged, *drag_.drop, drag_.copying),
+                                             model_.songMeter);
         drag_.rejected = result.outcome == progression::EditOutcome::Rejected;
-        drag_.preview = previewOf(result);
+        drag_.preview = previewOf(std::move(result));
     }
 }
 
-std::optional<ChordRow::DropPreview> ChordRow::previewOf(const progression::EditResult& result) const
+std::optional<ChordRow::DropPreview> ChordRow::previewOf(progression::EditResult result) const
 {
     if (result.changes.insertedSlots.count == 0)
     {
         return std::nullopt;
     }
-    return DropPreview{.layout = layoutOf(result.section), .changes = result.changes};
+    auto layout = layoutOf(result.section);
+    return DropPreview{
+        .editedSection = std::move(result.section), .layout = std::move(layout), .changes = std::move(result.changes)};
 }
 
 const ChordRow::DropPreview* ChordRow::dropPreview() const
