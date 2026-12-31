@@ -403,6 +403,21 @@ EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit,
     return result.outcome;
 }
 
+void copySlotLengths(const session::Section& source, session::Section& target)
+{
+    for (auto&& [sourceSlot, targetSlot] : std::views::zip(source.slots, target.slots))
+    {
+        targetSlot.lengthBeats = sourceSlot.lengthBeats;
+    }
+}
+
+void applyResize(session::Section& section, const session::Section& sectionBeforeResize, const SectionEdit& edit,
+                 const theory::Meter& songMeter)
+{
+    // Starting from the lengths before the drag lets a chord get its length back in a section past the max length.
+    copySlotLengths(applyEdit(sectionBeforeResize, edit, songMeter).section, section);
+}
+
 bool canAddEndings(const session::Section& section, const std::size_t firstSelected, const theory::Meter& songMeter)
 {
     return applyEdit(section, AddEndings{firstSelected}, songMeter).outcome == EditOutcome::Changed;

@@ -296,3 +296,27 @@ TEST_CASE("a start move with an invalid start or grid step is rejected", "[slot-
     checkRejected(fourChords(), moveSecondStart(kNotANumber, kQuarterNote));
     checkRejected(fourChords(), moveSecondStart(kHalfBar, 0.0));
 }
+
+TEST_CASE("a drag in a section past bar 64 can give a chord its length back", "[slot-resize]")
+{
+    const auto sectionBeforeResize = oneBarChords(kBarsInFullSection);
+    auto section = sectionBeforeResize;
+    const auto dragTo = [&](const double endBeats)
+    { applyResize(section, sectionBeforeResize, resizeSlot(0, endBeats, kQuarterNote), kTwoFour); };
+
+    dragTo(kHalfBar);
+    CHECK(section.slots.front() == slot("Em", kHalfBar));
+    dragTo(kCommonTimeBarBeats);
+    CHECK(section == sectionBeforeResize);
+}
+
+TEST_CASE("a drag changes the lengths and leaves the section's chords alone", "[slot-resize]")
+{
+    const auto sectionBeforeResize = fourChords();
+    auto section = sectionBeforeResize;
+    section.slots.front() = slot("Bm", section.slots.front().lengthBeats);
+
+    applyResize(section, sectionBeforeResize, resizeSlot(0, kHalfBar, kQuarterNote), kCommonTime);
+
+    CHECK(section.slots.front() == slot("Bm", kHalfBar));
+}

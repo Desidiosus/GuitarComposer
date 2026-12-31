@@ -528,14 +528,14 @@ void ChordsView::resizeSlots(const progression::SectionEdit& edit)
 {
     const auto sectionBeforeResize = sectionBeforePendingEdit();
     changeSectionInPendingEdit([&](session::Section& section)
-                               { applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
+                               { progression::applyResize(section, sectionBeforeResize, edit, state_->songMeter); });
 }
 
 void ChordsView::cancelResize()
 {
     const auto sectionBeforeResize = sectionBeforePendingEdit();
     changeSectionInPendingEdit([&sectionBeforeResize](session::Section& section)
-                               { copySlotLengths(sectionBeforeResize, section); });
+                               { progression::copySlotLengths(sectionBeforeResize, section); });
     pendingEdit_.reset();
 }
 

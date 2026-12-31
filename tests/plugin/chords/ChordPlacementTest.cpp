@@ -19,7 +19,6 @@ namespace
 {
 
 constexpr std::array<std::size_t, 1> kFirstChord{0};
-constexpr double kHalfBar = kCommonTimeBarBeats / 2;
 constexpr bool kMoving = false;
 constexpr bool kCopying = true;
 
@@ -95,34 +94,6 @@ TEST_CASE("several dragged chords dropped on another replace nothing", "[chord-p
 
     CHECK(editedSection(fourChords(), slotDropEdit(dragged, kOntoLast, kMoving)).slots ==
           oneBarChords({"G", "Em", "C", "D"}).slots);
-}
-
-TEST_CASE("a drag past bar 64 can shorten a chord and give its length back", "[chord-placement]")
-{
-    const auto sectionBeforeResize = oneBarChords(kBarsInFullSection);
-    auto section = sectionBeforeResize;
-    const auto dragTo = [&](const double endBeats)
-    {
-        const ResizeSlots edit{.indices = {0}, .endBeats = endBeats, .gridStepBeats = 1.0};
-        applyResize(section, sectionBeforeResize, edit, kTwoFour);
-    };
-
-    dragTo(kHalfBar);
-    CHECK(section.slots.front() == slot("Em", kHalfBar));
-    dragTo(kCommonTimeBarBeats);
-    CHECK(section == sectionBeforeResize);
-}
-
-TEST_CASE("a drag changes the lengths and leaves the section's chords alone", "[chord-placement]")
-{
-    const auto sectionBeforeResize = fourChords();
-    auto section = sectionBeforeResize;
-    section.slots.front() = slot("Bm", section.slots.front().lengthBeats);
-    const ResizeSlots edit{.indices = {0}, .endBeats = kHalfBar, .gridStepBeats = 1.0};
-
-    applyResize(section, sectionBeforeResize, edit, kCommonTime);
-
-    CHECK(section.slots.front() == slot("Bm", kHalfBar));
 }
 
 TEST_CASE("a dropped repeat sign moves its side of the repeat", "[chord-placement]")

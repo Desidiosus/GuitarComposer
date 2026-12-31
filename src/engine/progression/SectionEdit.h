@@ -181,6 +181,10 @@ struct EditResult
 [[nodiscard]] EditResult applyEdit(const session::Section& section, const SectionEdit& edit,
                                    const theory::Meter& songMeter);
 EditOutcome applyEditInPlace(session::Section& section, const SectionEdit& edit, const theory::Meter& songMeter);
+void copySlotLengths(const session::Section& source, session::Section& target);
+/// Changes only the slot lengths of \p section.
+void applyResize(session::Section& section, const session::Section& sectionBeforeResize, const SectionEdit& edit,
+                 const theory::Meter& songMeter);
 [[nodiscard]] bool canAddEndings(const session::Section& section, std::size_t firstSelected,
                                  const theory::Meter& songMeter);
 [[nodiscard]] bool canInsertBar(const session::Section& section, std::size_t index, const theory::Meter& songMeter);

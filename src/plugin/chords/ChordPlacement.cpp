@@ -41,21 +41,6 @@ progression::SectionEdit slotDropEdit(const std::span<const std::size_t> dragged
     return progression::MoveSlots{.indices = std::move(indices), .target = target};
 }
 
-void copySlotLengths(const session::Section& source, session::Section& target)
-{
-    for (auto&& [sourceSlot, targetSlot] : std::views::zip(source.slots, target.slots))
-    {
-        targetSlot.lengthBeats = sourceSlot.lengthBeats;
-    }
-}
-
-void applyResize(session::Section& section, const session::Section& sectionBeforeResize,
-                 const progression::SectionEdit& edit, const theory::Meter& songMeter)
-{
-    // Starting from the lengths before the drag lets a chord get its length back in a section past the max length.
-    copySlotLengths(progression::applyEdit(sectionBeforeResize, edit, songMeter).section, section);
-}
-
 progression::SectionEdit signMoveEdit(const SignPosition target)
 {
     switch (target.kind)
