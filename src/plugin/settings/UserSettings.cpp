@@ -270,7 +270,8 @@ std::string toJson(const UserSettings& settings, const std::string_view previous
                               {"playAsGuitarChords", settings.recording.playAsGuitarChords},
                               {"hand", handJson(settings.hand)},
                               {"window", windowJson(settings.window)},
-                              {"knownShapes", known}};
+                              {"knownShapes", known},
+                              {"knownShapesOnly", settings.knownShapesOnly}};
 
     auto document = OrderedJson::parse(previousText, nullptr, false);
     if (document.is_discarded() || !document.is_object())
@@ -306,6 +307,7 @@ std::optional<UserSettings> userSettingsFromJson(const std::string_view text)
     settings.hand = handFrom(memberOrNull(document, "hand"));
     settings.window = windowFrom(memberOrNull(document, "window"));
     settings.knownShapes = knownShapesFrom(document);
+    settings.knownShapesOnly = boolean(document, "knownShapesOnly").value_or(settings.knownShapesOnly);
     return settings;
 }
 

@@ -805,6 +805,7 @@ ChordsViewState ChordsView::readViewState() const
                                    .chordRow = stored.chordRow,
                                    .recordingSettings = stored.recording,
                                    .knownShapes = stored.knownShapes,
+                                   .knownShapesOnly = stored.knownShapesOnly,
                                    .profile = {},
                                    .session = {},
                                    .scale = {},

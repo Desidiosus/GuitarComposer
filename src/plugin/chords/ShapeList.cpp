@@ -68,6 +68,20 @@ const ShapeList* EditedChordShapes::list() const
     return list_ && !waitingForList_ ? &*list_ : nullptr;
 }
 
+ShapeList EditedChordShapes::listForKnownShapesOnly(const guitar::KnownShapes& known) const
+{
+    auto list = *list_;
+    std::erase_if(list.shapes,
+                  [&](const guitar::ChordShape& listed)
+                  {
+                      const auto id = guitar::ShapeId::of(listed.shape, list.request.context.profile.tuning);
+                      const bool isKept = known.contains(id) || listed.shape == wantedRequest_->currentShape ||
+                                          listed.shape == originalShape_;
+                      return !isKept;
+                  });
+    return list;
+}
+
 const std::optional<guitar::Shape>& EditedChordShapes::originalShape() const
 {
     return originalShape_;

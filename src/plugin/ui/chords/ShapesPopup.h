@@ -4,6 +4,7 @@
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/guitar/shapes/Shape.h"
 #include "plugin/ui/components/ModalPopup.h"
+#include "plugin/ui/components/Switch.h"
 #include "plugin/ui/components/WordButton.h"
 #include "plugin/ui/library/CardGridView.h"
 
@@ -23,6 +24,7 @@ class ShapesPopup final : public ModalPopup
         juce::String title;
         std::vector<guitar::LibraryCard> cards;
         CardMarks marks;
+        bool knownShapesOnly = false;
         bool mirrored = false;
     };
 
@@ -30,6 +32,7 @@ class ShapesPopup final : public ModalPopup
     {
         std::function<void(const guitar::Shape& shape)> onPick;
         std::function<void(const guitar::LibraryCard& card)> onToggleKnown;
+        std::function<void(bool knownShapesOnly)> onKnownShapesOnlyChange;
     };
 
     ShapesPopup(Callbacks callbacks, const juce::String& hintLabel);
@@ -44,11 +47,13 @@ class ShapesPopup final : public ModalPopup
   private:
     [[nodiscard]] juce::Rectangle<std::int32_t> dialogArea() const override;
     [[nodiscard]] juce::Rectangle<std::int32_t> headerArea() const;
+    [[nodiscard]] juce::Rectangle<std::int32_t> knownShapesOnlySwitchArea() const;
     [[nodiscard]] juce::Rectangle<std::int32_t> footerArea() const;
     void scrollToRingedCard();
 
     juce::String title_;
-    bool pickingShape_ = false;
+    bool knownShapesOnly_ = false;
+    Switch knownShapesOnlySwitch_;
     juce::Viewport viewport_;
     CardGridView grid_;
     WordButton done_;

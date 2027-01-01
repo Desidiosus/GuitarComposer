@@ -67,7 +67,8 @@ EditChordPanel::EditChordPanel(Callbacks callbacks)
            .next = {.label = kTitle, .text = kNextHint}}),
       variants_(callbacks_.variantCards, kVariantColumns, kVariantsOptions),
       shapesPopup_({.onPick = [this](const guitar::Shape& shape) { applyPendingShape(shape); },
-                    .onToggleKnown = callbacks_.onToggleKnown},
+                    .onToggleKnown = callbacks_.onToggleKnown,
+                    .onKnownShapesOnlyChange = callbacks_.onKnownShapesOnlyChange},
                    kTitle)
 {
     close_.onClick = [this] { callbacks_.onClose(); };
@@ -99,10 +100,15 @@ void EditChordPanel::setChord(EditedChord chord)
     {
         return;
     }
+    const bool knownShapesOnlyChanged = chord_ && chord.knownShapesOnly != chord_->knownShapesOnly;
     chord_ = std::move(chord);
     if (const auto request = shapes_.setChord(shapeListRequest(), chord_->hasPendingEdit))
     {
         requestShapes(*request);
+    }
+    if (knownShapesOnlyChanged && hasShapes())
+    {
+        updatePopupList();
     }
     updateVariants();
     updateDisplay();
@@ -189,17 +195,24 @@ void EditChordPanel::openShapesPopup()
 {
     if (hasShapes())
     {
+        updatePopupList();
         shapesPopup_.setModel(shapesPopupModel());
         shapesPopup_.open(*this);
     }
+}
+
+// Starring a shape doesn't update the list, so a star clicked by mistake can be clicked again.
+void EditChordPanel::updatePopupList()
+{
+    popupList_ = chord_->knownShapesOnly ? shapes_.listForKnownShapesOnly(chord_->knownShapes) : *shapes_.list();
 }
 
 ShapesPopup::Model EditChordPanel::shapesPopupModel() const
 {
     const auto& context = chord_->context;
     std::vector<guitar::LibraryCard> cards;
-    cards.reserve(shapes_.list()->shapes.size());
-    for (const auto& listed : shapes_.list()->shapes)
+    cards.reserve(popupList_->shapes.size());
+    for (const auto& listed : popupList_->shapes)
     {
         const auto inversion = inversionOf(chord_->name, listed.shape, context.profile);
         const auto id = guitar::ShapeId::of(listed.shape, context.profile.tuning);
@@ -212,11 +225,12 @@ ShapesPopup::Model EditChordPanel::shapesPopupModel() const
                          .moved = false,
                          .known = chord_->knownShapes.contains(id)});
     }
-    return {
-        .title = textOf(guitar::chordNameText(chord_->name.withoutInversion(), context)) + " shapes",
-        .cards = std::move(cards),
-        .marks = {.ringedCard = displayedShapeIndex_, .outlinedCard = shapes_.list()->indexOf(shapes_.originalShape())},
-        .mirrored = chord_->mirrored};
+    return {.title = textOf(guitar::chordNameText(chord_->name.withoutInversion(), context)) + " shapes",
+            .cards = std::move(cards),
+            .marks = {.ringedCard = popupList_->indexOf(chord_->shape),
+                      .outlinedCard = popupList_->indexOf(shapes_.originalShape())},
+            .knownShapesOnly = chord_->knownShapesOnly,
+            .mirrored = chord_->mirrored};
 }
 
 void EditChordPanel::updateVariants()

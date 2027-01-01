@@ -23,7 +23,6 @@ namespace
 
 constexpr std::int32_t kCardInset = static_cast<std::int32_t>(Metrics::kOutlineWidth) + Metrics::kLibraryCardPadding;
 constexpr float kNarrowestName = 0.8f;
-constexpr auto kNoMatchText = "No shapes match. Try another search or fewer filters.";
 
 const Hint kMarkKnownHint{.label = "Known", .text = "Mark this shape as one you can play."};
 const Hint kUnmarkKnownHint{.label = "Known", .text = "Unmark this shape if you can't play it yet."};
@@ -133,8 +132,8 @@ CardGridView::CardGroups CardGridView::cardGroups(const std::vector<guitar::Libr
     return groups;
 }
 
-CardGridView::CardGridView(Callbacks callbacks, Hint clickHint)
-    : callbacks_(std::move(callbacks)), clickHint_(std::move(clickHint))
+CardGridView::CardGridView(Callbacks callbacks, Hint clickHint, juce::String emptyText)
+    : callbacks_(std::move(callbacks)), clickHint_(std::move(clickHint)), emptyText_(std::move(emptyText))
 {
     setHint(*this, {});
 }
@@ -172,7 +171,7 @@ void CardGridView::setWaitingForCards(const bool waiting)
     waitingForCards_ = waiting;
 }
 
-bool CardGridView::isNoMatchVisible() const
+bool CardGridView::isEmptyTextVisible() const
 {
     return cards_.empty() && !waitingForCards_;
 }
@@ -188,7 +187,7 @@ void CardGridView::layOut(const juce::Viewport& viewport)
     auto sizes = gridSizesFor(*this);
     sizes.cardHeight = tallestCardHeight(widestCardWidth(width, sizes));
     grid_ = layoutCardGrid(width, groups_.sizes, !groups_.headings.empty(), sizes);
-    setSize(width, isNoMatchVisible() ? sizes.headingHeight : grid_.height);
+    setSize(width, isEmptyTextVisible() ? sizes.headingHeight : grid_.height);
     repaint();
     hoverUnderMouse();
 }
@@ -202,9 +201,9 @@ std::int32_t CardGridView::tallestCardHeight(const std::int32_t cardWidth) const
 
 void CardGridView::paint(juce::Graphics& g)
 {
-    if (isNoMatchVisible())
+    if (isEmptyTextVisible())
     {
-        paintNoMatch(g);
+        paintEmptyText(g);
         return;
     }
     const auto clip = g.getClipBounds();
@@ -225,11 +224,11 @@ void CardGridView::paint(juce::Graphics& g)
     }
 }
 
-void CardGridView::paintNoMatch(juce::Graphics& g) const
+void CardGridView::paintEmptyText(juce::Graphics& g) const
 {
     g.setColour(paletteOf(*this).secondaryText);
     g.setFont(textFont(*this));
-    g.drawText(kNoMatchText, getLocalBounds(), juce::Justification::centredLeft);
+    g.drawText(emptyText_, getLocalBounds(), juce::Justification::centredLeft);
 }
 
 void CardGridView::paintHeading(juce::Graphics& g, const GridItem& item) const

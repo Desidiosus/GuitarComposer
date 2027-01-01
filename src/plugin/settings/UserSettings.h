@@ -124,6 +124,7 @@ struct UserSettings
     HandSettings hand;
     WindowSettings window;
     guitar::KnownShapes knownShapes;
+    bool knownShapesOnly = false;
 
     bool operator==(const UserSettings&) const = default;
 };

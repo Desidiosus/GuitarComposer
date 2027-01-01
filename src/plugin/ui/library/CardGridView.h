@@ -33,7 +33,7 @@ class CardGridView final : public juce::Component
     };
 
     /// The label of \p clickHint names the cards without a name.
-    CardGridView(Callbacks callbacks, Hint clickHint);
+    CardGridView(Callbacks callbacks, Hint clickHint, juce::String emptyText);
 
     void setCards(std::vector<guitar::LibraryCard> cards, bool withHeadings, bool mirrored);
     void setMarks(const CardMarks& marks);
@@ -65,7 +65,7 @@ class CardGridView final : public juce::Component
         std::vector<juce::String> headings;
     };
 
-    [[nodiscard]] bool isNoMatchVisible() const;
+    [[nodiscard]] bool isEmptyTextVisible() const;
     [[nodiscard]] bool isStarVisible() const;
     [[nodiscard]] static CardGroups cardGroups(const std::vector<guitar::LibraryCard>& cards, bool byCategory);
     [[nodiscard]] std::int32_t tallestCardHeight(std::int32_t cardWidth) const;
@@ -74,7 +74,7 @@ class CardGridView final : public juce::Component
     void hoverUnderMouse();
     void repaintCard(std::size_t card);
     void setHintFor(const std::optional<Target>& target);
-    void paintNoMatch(juce::Graphics& g) const;
+    void paintEmptyText(juce::Graphics& g) const;
     void paintHeading(juce::Graphics& g, const GridItem& item) const;
     void paintCard(juce::Graphics& g, const GridItem& item) const;
     void paintName(juce::Graphics& g, const guitar::LibraryCard& card, juce::Rectangle<std::int32_t> area,
@@ -84,6 +84,7 @@ class CardGridView final : public juce::Component
 
     Callbacks callbacks_;
     Hint clickHint_;
+    juce::String emptyText_;
     CardMarks marks_;
     std::vector<guitar::LibraryCard> cards_;
     CardGroups groups_;

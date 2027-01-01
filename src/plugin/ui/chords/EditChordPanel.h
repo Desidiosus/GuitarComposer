@@ -33,6 +33,7 @@ struct EditedChord
     std::optional<guitar::Shape> shape;
     guitar::LibraryContext context;
     guitar::KnownShapes knownShapes;
+    bool knownShapesOnly = false;
     bool hasPendingEdit = false;
     bool mirrored = false;
     std::optional<theory::Scale> scale;
@@ -47,6 +48,7 @@ class EditChordPanel final : public juce::Component
     {
         std::function<void(const progression::Chord& chord)> onShapeChange;
         std::function<void(const guitar::LibraryCard& card)> onToggleKnown;
+        std::function<void(bool knownShapesOnly)> onKnownShapesOnlyChange;
         std::function<void()> onKeep;
         std::function<void()> onCancel;
         std::function<void()> onClose;
@@ -78,6 +80,7 @@ class EditChordPanel final : public juce::Component
     void step(std::int32_t change) const;
     void applyPendingShape(const guitar::Shape& shape) const;
     void openShapesPopup();
+    void updatePopupList();
     [[nodiscard]] std::vector<std::int32_t> rootStringsOf(const guitar::Shape& shape) const;
     [[nodiscard]] ShapesPopup::Model shapesPopupModel() const;
     void updateVariants();
@@ -98,6 +101,7 @@ class EditChordPanel final : public juce::Component
     Callbacks callbacks_;
     std::optional<EditedChord> chord_;
     EditedChordShapes shapes_;
+    std::optional<ShapeList> popupList_;
     std::optional<std::size_t> displayedShapeIndex_;
     std::optional<DisplayedShape> displayedShape_;
     WordButton close_;

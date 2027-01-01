@@ -28,6 +28,7 @@ TEST_CASE("user settings round-trip through JSON", "[user-settings]")
     settings.window = {
         .size = {.width = 1600, .height = 1000}, .fontPercent = 125, .theme = ColourTheme::Light, .statusBar = false};
     settings.knownShapes.insert(testdata::standardId(guitar::Shape{{-1, 3, 2, 0, 1, 0}}));
+    settings.knownShapesOnly = true;
     CHECK(userSettingsFromJson(toJson(settings)) == settings);
 }
 

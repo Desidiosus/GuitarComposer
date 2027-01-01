@@ -26,6 +26,7 @@ struct ChordsViewState
     ChordRowSettings chordRow;
     RecordingSettings recordingSettings;
     guitar::KnownShapes knownShapes;
+    bool knownShapesOnly = false;
     guitar::Profile profile;
     std::shared_ptr<const session::Session> session;
     std::optional<theory::Scale> scale;

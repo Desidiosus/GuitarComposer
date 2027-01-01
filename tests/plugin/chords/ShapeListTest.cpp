@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ShapeList.h"
 
+#include "GuitarTestData.h"
 #include "TestHelpers.h"
 #include "engine/guitar/instrument/Tuning.h"
 #include "plugin/chords/SteppedIndex.h"
@@ -8,7 +9,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <utility>
+#include <vector>
 
 using namespace guitarcomposer;
 using namespace guitarcomposer::plugin;
@@ -60,6 +63,11 @@ EditedChordShapes shapesOfC()
     return shapes;
 }
 
+std::vector<guitar::Shape> shapesIn(const ShapeList& list)
+{
+    return list.shapes | std::views::transform(&guitar::ChordShape::shape) | std::ranges::to<std::vector>();
+}
+
 EditedChordShapes shapesOfCWithoutTopString()
 {
     auto list = listForC();
@@ -92,6 +100,23 @@ TEST_CASE("the shape count text starts with a listed shape's number", "[shape-li
     CHECK(shapeCountText(0, kShapeCount) == "1 of 23");
     CHECK(shapeCountText(std::nullopt, kShapeCount) == "23 shapes");
     CHECK(shapeCountText(std::nullopt, 1) == "1 shape");
+}
+
+TEST_CASE("Known only leaves out other shapes that are not known", "[shape-list]")
+{
+    const auto shapes = shapesOfCWithoutTopString();
+
+    const auto list = shapes.listForKnownShapesOnly({testdata::standardId(kOpenCOverE)});
+
+    CHECK(shapesIn(list) == std::vector{kOpenCWithoutTopString, kOpenCOverE});
+}
+
+TEST_CASE("Known only keeps the pending and the original shape", "[shape-list]")
+{
+    auto shapes = shapesOfCWithoutTopString();
+    shapes.setChord(requestForC(), true);
+
+    CHECK(shapesIn(shapes.listForKnownShapesOnly({})) == std::vector{kOpenCWithoutTopString, kOpenC});
 }
 
 TEST_CASE("an inversion from the list keeps the list", "[shape-list]")

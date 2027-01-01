@@ -14,11 +14,18 @@
 namespace guitarcomposer::plugin
 {
 
+namespace
+{
+
+constexpr auto kNoMatchText = "No shapes match. Try another search or fewer filters.";
+
+} // namespace
+
 ChordLibraryView::ChordLibraryView(GuitarComposerProcessor& processor)
     : processor_(processor), filters_([this](const guitar::LibraryFilter& filter) { filterChanged(filter); }),
       grid_({.onClick = [this](const guitar::LibraryCard& card) { play(card); },
              .onToggleKnown = [this](const guitar::LibraryCard& card) { toggleKnown(card); }},
-            {.label = {}, .text = "Click to hear this shape."})
+            {.label = {}, .text = "Click to hear this shape."}, kNoMatchText)
 {
     addAndMakeVisible(filters_);
     viewport_.setViewedComponent(&grid_, false);

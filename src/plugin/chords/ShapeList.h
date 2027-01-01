@@ -5,6 +5,7 @@
 #include "engine/guitar/ChordShapes.h"
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/progression/Chord.h"
 #include "engine/theory/chords/Chord.h"
 
@@ -44,6 +45,8 @@ class EditedChordShapes
     void setList(ShapeList list);
     /// Null while the chord's list is being made.
     [[nodiscard]] const ShapeList* list() const;
+    /// Also keeps the chord's current and original shape. Call it only when the chord has a list.
+    [[nodiscard]] ShapeList listForKnownShapesOnly(const guitar::KnownShapes& known) const;
     [[nodiscard]] const std::optional<guitar::Shape>& originalShape() const;
 
   private:
