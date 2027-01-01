@@ -66,7 +66,9 @@ EditChordPanel::EditChordPanel(Callbacks callbacks)
            .previous = {.label = kTitle, .text = kPreviousHint},
            .next = {.label = kTitle, .text = kNextHint}}),
       variants_(callbacks_.variantCards, kVariantColumns, kVariantsOptions),
-      shapesPopup_({.onPick = [this](const guitar::Shape& shape) { applyPendingShape(shape); }}, kTitle)
+      shapesPopup_({.onPick = [this](const guitar::Shape& shape) { applyPendingShape(shape); },
+                    .onToggleKnown = callbacks_.onToggleKnown},
+                   kTitle)
 {
     close_.onClick = [this] { callbacks_.onClose(); };
     cancel_.onClick = [this] { callbacks_.onCancel(); };
@@ -200,6 +202,7 @@ ShapesPopup::Model EditChordPanel::shapesPopupModel() const
     for (const auto& listed : shapes_.list()->shapes)
     {
         const auto inversion = inversionOf(chord_->name, listed.shape, context.profile);
+        const auto id = guitar::ShapeId::of(listed.shape, context.profile.tuning);
         cards.push_back({.shape = listed.shape,
                          .fingering = listed.fingering,
                          .category = guitar::ShapeCategory::Generated,
@@ -207,7 +210,7 @@ ShapesPopup::Model EditChordPanel::shapesPopupModel() const
                          .nameUnderCapo = {},
                          .rootStrings = rootStringsOf(listed.shape),
                          .moved = false,
-                         .known = false});
+                         .known = chord_->knownShapes.contains(id)});
     }
     return {
         .title = textOf(guitar::chordNameText(chord_->name.withoutInversion(), context)) + " shapes",

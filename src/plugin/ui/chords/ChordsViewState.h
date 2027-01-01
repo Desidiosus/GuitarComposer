@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/guitar/instrument/Profile.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/session/Session.h"
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/time/Meter.h"
@@ -24,6 +25,7 @@ struct ChordsViewState
     ChordNameSettings chordNames;
     ChordRowSettings chordRow;
     RecordingSettings recordingSettings;
+    guitar::KnownShapes knownShapes;
     guitar::Profile profile;
     std::shared_ptr<const session::Session> session;
     std::optional<theory::Scale> scale;

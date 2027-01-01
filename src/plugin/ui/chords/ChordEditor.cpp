@@ -33,6 +33,12 @@ EditChordPanel& ChordEditor::panel()
 EditChordPanel::Callbacks ChordEditor::panelCallbacks()
 {
     return {.onShapeChange = [this](const progression::Chord& chord) { applyPendingShape(chord); },
+            .onToggleKnown =
+                [this](const guitar::LibraryCard& card)
+            {
+                processor_.userSettings().setShapeKnown(guitar::ShapeId::of(card.shape, fretboardProfile_.tuning),
+                                                        !card.known);
+            },
             .onKeep = [this] { pendingEdit_->keep(); },
             .onCancel = [this] { cancelPendingEdit(); },
             .onClose = [this] { close(); },
@@ -106,6 +112,7 @@ std::optional<EditedChord> ChordEditor::editedChord(const ChordsViewState& state
                                    .library = &embeddedData().shapes,
                                    .profile = listProfile,
                                    .options = display},
+                       .knownShapes = state.knownShapes,
                        .hasPendingEdit = hasPendingEdit(),
                        .mirrored = state.leftHanded,
                        .scale = state.scale};

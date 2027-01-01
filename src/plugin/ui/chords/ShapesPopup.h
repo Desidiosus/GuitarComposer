@@ -29,6 +29,7 @@ class ShapesPopup final : public ModalPopup
     struct Callbacks
     {
         std::function<void(const guitar::Shape& shape)> onPick;
+        std::function<void(const guitar::LibraryCard& card)> onToggleKnown;
     };
 
     ShapesPopup(Callbacks callbacks, const juce::String& hintLabel);

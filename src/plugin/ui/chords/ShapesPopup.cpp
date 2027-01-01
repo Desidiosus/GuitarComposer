@@ -27,7 +27,7 @@ ShapesPopup::ShapesPopup(Callbacks callbacks, const juce::String& hintLabel)
                  const juce::ScopedValueSetter whilePicking(pickingShape_, true);
                  onPick(card.shape);
              },
-             .onToggleKnown = {}},
+             .onToggleKnown = std::move(callbacks.onToggleKnown)},
             {.label = hintLabel, .text = kCardHint}),
       done_("Done", WordButtonStyle::Raised, checkIcon())
 {

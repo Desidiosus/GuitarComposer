@@ -3,6 +3,7 @@
 
 #include "engine/guitar/ChordLibrary.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/progression/Chord.h"
 #include "engine/theory/chords/Chord.h"
 #include "engine/theory/scales/Scale.h"
@@ -31,6 +32,7 @@ struct EditedChord
     std::string nameText;
     std::optional<guitar::Shape> shape;
     guitar::LibraryContext context;
+    guitar::KnownShapes knownShapes;
     bool hasPendingEdit = false;
     bool mirrored = false;
     std::optional<theory::Scale> scale;
@@ -44,6 +46,7 @@ class EditChordPanel final : public juce::Component
     struct Callbacks
     {
         std::function<void(const progression::Chord& chord)> onShapeChange;
+        std::function<void(const guitar::LibraryCard& card)> onToggleKnown;
         std::function<void()> onKeep;
         std::function<void()> onCancel;
         std::function<void()> onClose;
