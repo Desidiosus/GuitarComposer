@@ -629,7 +629,10 @@ bool isVariationInGroup(const ListedCard& card, const ListedCard& listed)
         return false;
     }
     const auto rootMove = listed.chord->rootPitchClass - card.chord->rootPitchClass - *shift;
-    return theory::pitchClassOf(rootMove) == 0 && oneStringApart(listed.card.shape, card.card.shape, *shift);
+    const bool isGenerated = card.card.category == ShapeCategory::Generated;
+    const bool sameFingerCount = card.card.fingering.fingerCount() == listed.card.fingering.fingerCount();
+    return theory::pitchClassOf(rootMove) == 0 && oneStringApart(listed.card.shape, card.card.shape, *shift) &&
+           (isGenerated || sameFingerCount);
 }
 
 using VariationGroup = std::tuple<std::uint16_t, bool, std::int32_t>;

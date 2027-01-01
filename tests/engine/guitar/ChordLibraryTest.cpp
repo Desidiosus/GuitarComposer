@@ -53,6 +53,11 @@ const Shape kThreeStringFragment{{-1, -1, -1, 1, 1, 1}};
 const Shape kOpenCShape{{-1, 3, 2, 0, 1, 0}};
 const Shape kCOverGShape{{3, 3, 2, 0, 1, 0}};
 const Shape kEOverBShape{{-1, 2, 2, 1, 0, 0}};
+const Shape kAOverEShape{{0, 0, 2, 2, 2, 0}};
+const Shape kOpenCWithoutSecondStringShape{{-1, 3, 2, 0, -1, 0}};
+const Shape kCOverEShape{{-1, -1, 2, 0, 1, 0}};
+const Shape kDOverAShape{{-1, 0, 0, 2, 3, 2}};
+const Shape kGOverBShape{{-1, 2, 0, 0, 0, 3}};
 const Shape kSmallFShape{{-1, -1, 3, 2, 1, 1}};
 const Shape kAShapeMinorWithoutTopString{{-1, 1, 3, 3, 2, -1}};
 const std::array kStandardBarres{kEShapeBarre, Shape{{1, 3, 3, 1, 1, 1}}, kAShapeBarre, Shape{{-1, 1, 3, 3, 2, 1}}};
@@ -830,15 +835,33 @@ TEST_CASE("moved movable shapes keep the barres first", "[chord-library]")
     CHECK(moved[1].shape == kAShapeBarre.movedBy(kAShapeCMove));
 }
 
-TEST_CASE("a shape one string apart from a listed shape is left out", "[chord-library]")
+TEST_CASE("a shape one string apart with the same finger count is left out", "[chord-library]")
 {
     const auto cards = cardsFor({});
 
     CHECK(hasCardWith(cards, kOpenEShape));
     CHECK_FALSE(hasCardWith(cards, kEOverBShape));
-    CHECK(hasCardWith(cards, kOpenCShape));
-    CHECK_FALSE(hasCardWith(cards, kCOverGShape));
+    CHECK_FALSE(hasCardWith(cards, kAOverEShape));
     CHECK_FALSE(hasCardWithId(cards, kAShapeMinorWithoutTopString));
+}
+
+TEST_CASE("a shape one string apart with another finger count stays", "[chord-library]")
+{
+    const auto inversion = GENERATE(kCOverGShape, kCOverEShape, kDOverAShape, kGOverBShape);
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = notesRoot(inversion)});
+
+    CHECK(hasCardWith(cards, inversion));
+}
+
+TEST_CASE("a generated shape one string apart from a listed shape is left out", "[chord-library]")
+{
+    const auto context = libraryContext();
+    REQUIRE(std::ranges::contains(generatedEntries(chordOf("C"), context), kOpenCWithoutSecondStringShape,
+                                  &LibraryEntry::shape));
+    const auto cards = cardsWithGenerated(LibraryFilter{.search = "C"}, context, defaultEntries());
+
+    CHECK(hasCardWith(cards, kOpenCShape));
+    CHECK_FALSE(hasCardWith(cards, kOpenCWithoutSecondStringShape));
 }
 
 TEST_CASE("a shape two strings apart from a listed shape stays", "[chord-library]")
