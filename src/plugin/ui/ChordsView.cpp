@@ -288,10 +288,10 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         },
         .onLengthsChange = [this](const LengthChange change, const progression::MultiplySlotLengths& edit)
         { applySectionEdit(lengthChangeStepName(change), edit); },
-        .onCommit = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return commitTypedChord(index, typed, opened); },
-        .typingProblem = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return typingProblem(index, typed, opened); },
+        .onCommit = [this](const std::size_t index, const std::string& typed)
+        { return commitTypedChord(index, typed); },
+        .typingProblem = [this](const std::size_t index, const std::string& typed)
+        { return typingProblem(index, typed); },
         .onMove = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
         { dropDraggedSlots(moveStepName(dragged.size()), dragged, drop, false); },
         .onCopy = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
@@ -643,28 +643,25 @@ void ChordsView::deleteSection(const session::SectionId id)
                       { return session::deleteSection(session, index); });
 }
 
-TypingOutcome ChordsView::typingOutcome(const std::size_t index, const std::string& typed,
-                                        const std::string& opened) const
+TypingOutcome ChordsView::typingOutcome(const std::size_t index, const std::string& typed) const
 {
     const auto& slots = currentSectionIn(*state_).slots;
     const auto replacedChord = index < slots.size() ? slots[index].chord : std::nullopt;
-    return readTyping(typed, opened, replacedChord, state_->scale, embeddedCatalogue(), processor_.displayOptions(),
+    return readTyping(typed, replacedChord, state_->scale, embeddedCatalogue(), displayOptionsOf(state_->chordNames),
                       processor_.guitarSetup());
 }
 
-std::optional<std::string> ChordsView::typingProblem(const std::size_t index, const std::string& typed,
-                                                     const std::string& opened) const
+std::optional<std::string> ChordsView::typingProblem(const std::size_t index, const std::string& typed) const
 {
-    const auto outcome = typingOutcome(index, typed, opened);
+    const auto outcome = typingOutcome(index, typed);
     const auto* problem = std::get_if<TypingProblem>(&outcome);
     return problem != nullptr ? std::optional(problem->message) : std::nullopt;
 }
 
-std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index, const std::string& typed,
-                                                        const std::string& opened)
+std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index, const std::string& typed)
 {
     const auto& section = currentSectionIn(*state_);
-    const auto outcome = typingOutcome(index, typed, opened);
+    const auto outcome = typingOutcome(index, typed);
     if (const auto* problem = std::get_if<TypingProblem>(&outcome))
     {
         return problem->message;

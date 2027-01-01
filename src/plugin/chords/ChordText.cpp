@@ -114,8 +114,7 @@ SlotText slotText(const progression::ChordSlot& slot, const std::optional<theory
             .fit = scaleFitOfSlot(slot, scale)};
 }
 
-TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,
-                         const std::optional<progression::Chord>& replacedChord,
+TypingOutcome readTyping(const std::string_view typed, const std::optional<progression::Chord>& replacedChord,
                          const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
                          const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
@@ -129,7 +128,9 @@ TypingOutcome readTyping(const std::string_view typed, const std::string_view op
     {
         return TypedRest{};
     }
-    if (text == text::trimmed(opened))
+    const auto displayedName =
+        replacedChord ? progression::displayedName(*replacedChord, scale, catalogue, options) : std::nullopt;
+    if (text == slotLabel({.chord = replacedChord}, displayedName, catalogue, options))
     {
         return TypedUnchanged{};
     }
@@ -138,7 +139,7 @@ TypingOutcome readTyping(const std::string_view typed, const std::string_view op
         return TypingProblem{typingProblemMessage(text, parsed.error())};
     }
     const auto& typedName = std::get<theory::Chord>(*parsed);
-    if (replacedChord && typedName == progression::displayedName(*replacedChord, scale, catalogue, options))
+    if (typedName == displayedName)
     {
         return TypedUnchanged{};
     }

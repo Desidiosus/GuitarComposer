@@ -105,12 +105,9 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void deleteSection(session::SectionId id);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
-    [[nodiscard]] TypingOutcome typingOutcome(std::size_t index, const std::string& typed,
-                                              const std::string& opened) const;
-    [[nodiscard]] std::optional<std::string> typingProblem(std::size_t index, const std::string& typed,
-                                                           const std::string& opened) const;
-    [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed,
-                                                              const std::string& opened);
+    [[nodiscard]] TypingOutcome typingOutcome(std::size_t index, const std::string& typed) const;
+    [[nodiscard]] std::optional<std::string> typingProblem(std::size_t index, const std::string& typed) const;
+    [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed);
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);

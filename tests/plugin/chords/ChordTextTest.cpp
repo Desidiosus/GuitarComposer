@@ -47,11 +47,10 @@ Section afterTyping(const Section& section, const std::size_t index, const std::
     return applyEdit(section, editFromTyping(section, index, chord), kCommonTime).section;
 }
 
-TypingOutcome typingOutcome(const std::string_view typed, const std::string_view opened,
-                            const std::optional<Chord>& replacedChord,
+TypingOutcome typingOutcome(const std::string_view typed, const std::optional<Chord>& replacedChord,
                             const std::optional<theory::Scale>& scale = std::nullopt)
 {
-    return readTyping(typed, opened, replacedChord, scale, shippedCatalogue(), {}, shippedSetup());
+    return readTyping(typed, replacedChord, scale, shippedCatalogue(), {}, shippedSetup());
 }
 
 std::vector<SlotText> amRestAndF()
@@ -172,7 +171,7 @@ TEST_CASE("a blues song keeps its blue note inside", "[chord-text]")
 
 TEST_CASE("typing a chord name gives a playable chord", "[chord-text]")
 {
-    const auto outcome = typingOutcome("Am7", "", std::nullopt);
+    const auto outcome = typingOutcome("Am7", std::nullopt);
 
     CHECK(outcome == TypingOutcome{chordFromName(chordOf("Am7"), shippedCatalogue(), shippedSetup())});
 }
@@ -181,40 +180,38 @@ TEST_CASE("an empty or N.C. entry means a rest", "[chord-text]")
 {
     for (const auto* typed : {"", "   ", "N.C."})
     {
-        CHECK(typingOutcome(typed, "C", chordNamed("C")) == TypingOutcome{TypedRest{}});
+        CHECK(typingOutcome(typed, chordNamed("C")) == TypingOutcome{TypedRest{}});
     }
 }
 
-TEST_CASE("unchanged text leaves the chord alone", "[chord-text]")
+TEST_CASE("typing a unison label back leaves the chord alone", "[chord-text]")
 {
-    CHECK(typingOutcome("B unison", "B unison", progression::Chord{.midiNotes = {kB2}}) ==
-          TypingOutcome{TypedUnchanged{}});
+    CHECK(typingOutcome("B unison", progression::Chord{.midiNotes = {kB2}}) == TypingOutcome{TypedUnchanged{}});
 }
 
 TEST_CASE("typing the displayed name back leaves the chord alone", "[chord-text]")
 {
-    CHECK(typingOutcome("C", "C", chordNamed("C")) == TypingOutcome{TypedUnchanged{}});
-    CHECK(typingOutcome(" Cmaj ", "C", chordNamed("C")) == TypingOutcome{TypedUnchanged{}});
-    CHECK(typingOutcome("Cmaj", "C", progression::Chord{.midiNotes = {kC3, kE3, kG3}}) ==
-          TypingOutcome{TypedUnchanged{}});
+    CHECK(typingOutcome("C", chordNamed("C")) == TypingOutcome{TypedUnchanged{}});
+    CHECK(typingOutcome(" Cmaj ", chordNamed("C")) == TypingOutcome{TypedUnchanged{}});
+    CHECK(typingOutcome("Cmaj", progression::Chord{.midiNotes = {kC3, kE3, kG3}}) == TypingOutcome{TypedUnchanged{}});
 }
 
 TEST_CASE("typing the name spelled in key leaves the chord alone", "[chord-text]")
 {
     const auto dFlatMajor = key(theory::Letter::D, theory::kFlat, "major");
 
-    CHECK(typingOutcome("Dbmaj", "D♭", chordNamed("C#"), dFlatMajor) == TypingOutcome{TypedUnchanged{}});
+    CHECK(typingOutcome("Dbmaj", chordNamed("C#"), dFlatMajor) == TypingOutcome{TypedUnchanged{}});
 }
 
 TEST_CASE("a name with no note at the start asks for one", "[chord-text]")
 {
-    CHECK(typingOutcome("Hm7", "", std::nullopt) ==
+    CHECK(typingOutcome("Hm7", std::nullopt) ==
           TypingOutcome{TypingProblem{"Start the chord with a note, like A or F♯."}});
 }
 
 TEST_CASE("a typed chord with too many notes is a problem", "[chord-text]")
 {
-    CHECK(typingOutcome("C13b9#9#11b13/B", "Am", chordNamed("Am")) ==
+    CHECK(typingOutcome("C13b9#9#11b13/B", chordNamed("Am")) ==
           TypingOutcome{TypingProblem{"This chord has too many notes to play."}});
 }
 

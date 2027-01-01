@@ -32,13 +32,12 @@ ChordField::ChordField(Callbacks callbacks) : callbacks_(std::move(callbacks)), 
     onTextChange = [this] { checkWhileTyping(); };
 }
 
-void ChordField::open(const std::size_t index, const std::string& opened, const Geometry& geometry)
+void ChordField::open(const std::size_t index, const std::string& text, const Geometry& geometry)
 {
     index_ = index;
-    opened_ = opened;
     pause_.stopTimer();
     clearProblem();
-    setText(textOf(opened_), juce::dontSendNotification);
+    setText(textOf(text), juce::dontSendNotification);
     setGeometry(geometry);
     setVisible(true);
     enterModalState();
@@ -131,7 +130,7 @@ void ChordField::commit(const Commit how)
     const auto problem = [&]
     {
         const juce::ScopedValueSetter ownEdit(committing_, true);
-        return callbacks_.onCommit(index, getText().toStdString(), opened_);
+        return callbacks_.onCommit(index, getText().toStdString());
     }();
     if (problem)
     {
@@ -176,7 +175,7 @@ void ChordField::checkAfterPause()
     {
         return;
     }
-    if (const auto problem = callbacks_.typingProblem(*index_, getText().toStdString(), opened_))
+    if (const auto problem = callbacks_.typingProblem(*index_, getText().toStdString()))
     {
         showProblem(*problem);
     }

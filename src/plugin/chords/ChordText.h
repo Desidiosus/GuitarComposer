@@ -61,8 +61,7 @@ struct TypingProblem
 
 using TypingOutcome = std::variant<TypedUnchanged, TypedRest, progression::Chord, TypingProblem>;
 
-TypingOutcome readTyping(std::string_view typed, std::string_view opened,
-                         const std::optional<progression::Chord>& replacedChord,
+TypingOutcome readTyping(std::string_view typed, const std::optional<progression::Chord>& replacedChord,
                          const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
                          const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
 std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
