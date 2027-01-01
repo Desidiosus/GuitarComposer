@@ -51,6 +51,8 @@ const Shape kOpenC{{-1, 3, 2, 0, 1, 0}};
 const Shape kAShapeC{{-1, 3, 5, 5, 5, 3}};
 const Shape kCShapeD{{-1, 5, 4, 2, 3, 2}};
 const Shape kAShapeBm{{-1, 2, 4, 4, 3, 2}};
+const Shape kSmallAShapeBm{{-1, -1, 4, 4, 3, 2}};
+const Shape kSmallAShapeBmWithOpenA{{-1, 0, 4, 4, 3, 2}};
 const Shape kEShapeBm{{7, 9, 9, 7, 7, 7}};
 const Shape kAShapeBmWithoutTopString{{-1, 2, 4, 4, 3, -1}};
 const Shape kOpenGInOpenGTuning{{-1, 0, 0, 0, 0, 0}};
@@ -69,13 +71,10 @@ const Shape kOpenEsus4WithoutLowStrings{{-1, -1, 2, 2, 0, 0}};
 const Shape kFourStringC{{-1, -1, 5, 5, 5, 0}};
 const Shape kFiveStringC{{-1, 3, 5, 5, 5, 0}};
 const Shape kOpenAWithLowEWithoutTopString{{0, 0, 2, 2, 2, -1}};
-const std::array kNearCopiesOfOpenA{kOpenAWithLowEWithoutTopString,
-                                    Shape{{0, 0, -1, 2, 2, 0}},
-                                    Shape{{0, 0, 2, -1, 2, 0}},
-                                    Shape{{0, -1, 2, 2, 2, 0}},
-                                    kOpenAWithLowE,
-                                    kOpenAWithoutLowStrings,
-                                    Shape{{-1, 0, 2, 2, 2, -1}}};
+const std::array kLibraryNearCopiesOfOpenA{kOpenAWithLowE, kOpenAWithoutLowStrings};
+const std::array kGeneratedNearCopiesOfOpenA{kOpenAWithLowEWithoutTopString, Shape{{0, 0, -1, 2, 2, 0}},
+                                             Shape{{0, 0, 2, -1, 2, 0}}, Shape{{0, -1, 2, 2, 2, 0}},
+                                             Shape{{-1, 0, 2, 2, 2, -1}}};
 
 const std::vector<std::int32_t> kOpenAWithLowEWithoutTopStringFingers{0, 0, 1, 1, 1, 0};
 
@@ -103,6 +102,16 @@ bool isListed(const std::vector<ChordShape>& listedShapes, const Shape& shape)
     return std::ranges::contains(listedShapes, shape, &ChordShape::shape);
 }
 
+bool isVariedShape(const std::vector<ChordShape>& listedShapes, const Shape& shape)
+{
+    return std::ranges::contains(listedShapes | std::views::take(kMaxVariedShapes), shape, &ChordShape::shape);
+}
+
+bool isListedAfterVariedShapes(const std::vector<ChordShape>& listedShapes, const Shape& shape)
+{
+    return isListed(listedShapes, shape) && !isVariedShape(listedShapes, shape);
+}
+
 std::optional<std::int32_t> bassOf(const ChordShape& chordShape)
 {
     return chordShape.shape.bassPitchClass(Profile{});
@@ -110,25 +119,27 @@ std::optional<std::int32_t> bassOf(const ChordShape& chordShape)
 
 } // namespace
 
-TEST_CASE("a chord lists at most 24 shapes in the same order every time", "[chord-shapes]")
+TEST_CASE("a chord without near-copies lists at most 24 shapes", "[chord-shapes]")
 {
-    const auto shapes = shapesFor("C");
+    CHECK(shapesFor("Cmaj7").size() == kMaxVariedShapes);
+}
 
-    CHECK(shapes.size() == kMaxChordShapes);
-    CHECK(shapesFor("C") == shapes);
+TEST_CASE("a chord lists its shapes in the same order every time", "[chord-shapes]")
+{
+    CHECK(shapesFor("C") == shapesFor("C"));
 }
 
 TEST_CASE("open shapes come first then standard barres then library then generated", "[chord-shapes]")
 {
     const auto shapes = shapesFor("Am");
 
-    REQUIRE(shapes.size() > 2);
+    REQUIRE(shapes.size() > kMaxVariedShapes);
     CHECK(shapes[0].shape == kOpenAm);
     CHECK(shapes[0].group == ShapeGroup::Common);
     CHECK(shapes[1].shape == kEShapeAm);
     CHECK(shapes[1].group == ShapeGroup::StandardBarre);
-    CHECK(shapes.back().group == ShapeGroup::Generated);
-    CHECK(std::ranges::is_sorted(shapes, {}, &ChordShape::group));
+    CHECK(shapes[kMaxVariedShapes - 1].group == ShapeGroup::Generated);
+    CHECK(std::ranges::is_sorted(shapes | std::views::take(kMaxVariedShapes), {}, &ChordShape::group));
 }
 
 TEST_CASE("only e and a shape barres are standard barre shapes", "[chord-shapes]")
@@ -220,7 +231,7 @@ TEST_CASE("a library shape has its fingering from the library", "[chord-shapes]"
 
 TEST_CASE("no shape is listed twice", "[chord-shapes]")
 {
-    const auto chord = GENERATE(as<std::string>{}, "C", "F", "Bm", "G#m", "C6");
+    const auto chord = GENERATE(as<std::string>{}, "C", "F", "Bm", "G#m", "C6", "A", "Am");
     auto shapes = shapesFor(chord);
 
     std::ranges::sort(shapes, {}, &ChordShape::shape);
@@ -228,38 +239,29 @@ TEST_CASE("no shape is listed twice", "[chord-shapes]")
     CHECK(std::ranges::adjacent_find(shapes, {}, &ChordShape::shape) == shapes.end());
 }
 
-TEST_CASE("near-copies of an open shape are left out", "[chord-shapes]")
+TEST_CASE("library near-copies of an open shape are listed after the other shapes", "[chord-shapes]")
 {
     const auto shapes = shapesFor("A");
 
     REQUIRE(isListed(shapes, kOpenA));
-    for (const auto& nearCopy : kNearCopiesOfOpenA)
+    for (const auto& nearCopy : kLibraryNearCopiesOfOpenA)
     {
-        CHECK_FALSE(isListed(shapes, nearCopy));
+        CHECK(isListedAfterVariedShapes(shapes, nearCopy));
     }
 }
 
-TEST_CASE("near-copies from the library are listed when asked for", "[chord-shapes]")
+TEST_CASE("generated near-copies of an open shape are left out", "[chord-shapes]")
 {
-    const auto shapes =
-        chordShapes(chordOf("A"), std::nullopt, defaultEntries(), libraryContext(), LibraryNearCopies::Include);
+    const auto aShapes = shapesFor("A");
+    REQUIRE(isListed(aShapes, kOpenA));
+    for (const auto& nearCopy : kGeneratedNearCopiesOfOpenA)
+    {
+        CHECK_FALSE(isListed(aShapes, nearCopy));
+    }
 
-    CHECK(groupOf(shapes, kOpenAWithLowE) == ShapeGroup::OtherLibrary);
-    CHECK(groupOf(shapes, kOpenAWithoutLowStrings) == ShapeGroup::OtherLibrary);
-
-    const auto cShapes =
-        chordShapes(chordOf("C"), std::nullopt, defaultEntries(), libraryContext(), LibraryNearCopies::Include);
-    CHECK(isListed(cShapes, kOpenCOverE));
-    CHECK(isListed(cShapes, kOpenCOverEWithoutLowStrings));
-}
-
-TEST_CASE("generated near-copies of an open shape are always left out", "[chord-shapes]")
-{
-    const auto nearCopies = GENERATE(LibraryNearCopies::Exclude, LibraryNearCopies::Include);
-    const auto shapes = chordShapes(chordOf("C"), std::nullopt, defaultEntries(), libraryContext(), nearCopies);
-
-    REQUIRE(isListed(shapes, kOpenC));
-    CHECK_FALSE(isListed(shapes, kGeneratedNearCopyOfOpenC));
+    const auto cShapes = shapesFor("C");
+    REQUIRE(isListed(cShapes, kOpenC));
+    CHECK_FALSE(isListed(cShapes, kGeneratedNearCopyOfOpenC));
 }
 
 TEST_CASE("a generated shape is left out when a smaller version of it is listed", "[chord-shapes]")
@@ -273,54 +275,54 @@ TEST_CASE("a generated shape is left out when a smaller version of it is listed"
 TEST_CASE("an open shape is listed next to a fuller version with another bass", "[chord-shapes]")
 {
     const auto cShapes = shapesFor("C");
-    CHECK(isListed(cShapes, kOpenC));
+    CHECK(isVariedShape(cShapes, kOpenC));
+    CHECK(isVariedShape(cShapes, kOpenCWithLowG));
     CHECK(groupOf(cShapes, kOpenCWithLowG) == ShapeGroup::OtherLibrary);
 
     const auto d7Shapes = shapesFor("D7");
-    CHECK(isListed(d7Shapes, kOpenD7));
+    CHECK(isVariedShape(d7Shapes, kOpenD7));
+    CHECK(isVariedShape(d7Shapes, kOpenD7WithLowFSharp));
     CHECK(groupOf(d7Shapes, kOpenD7WithLowFSharp) == ShapeGroup::OtherLibrary);
 }
 
-TEST_CASE("an open shape is left out for a fuller version with the same bass", "[chord-shapes]")
+TEST_CASE("an open shape is listed after the others if a fuller one has its bass", "[chord-shapes]")
 {
     const auto cShapes = shapesFor("C");
     CHECK(isListed(cShapes, kOpenCOverE));
-    CHECK_FALSE(isListed(cShapes, kOpenCOverEWithoutLowStrings));
+    CHECK(isListedAfterVariedShapes(cShapes, kOpenCOverEWithoutLowStrings));
 
     const auto esus4Shapes = shapesFor("Esus4");
     CHECK(isListed(esus4Shapes, kOpenEsus4));
-    CHECK_FALSE(isListed(esus4Shapes, kOpenEsus4WithoutLowStrings));
+    CHECK(isListedAfterVariedShapes(esus4Shapes, kOpenEsus4WithoutLowStrings));
 }
 
 TEST_CASE("a fuller open shape takes the place of its smaller version", "[chord-shapes]")
 {
     const auto shapes = shapesFor("Bb6");
-    const auto shapesWithNearCopies =
-        chordShapes(chordOf("Bb6"), std::nullopt, defaultEntries(), libraryContext(), LibraryNearCopies::Include);
 
-    REQUIRE(shapesWithNearCopies[0].shape == kOpenBFlat6WithoutTopString);
-    CHECK(shapes[0].shape == kOpenBFlat6);
+    CHECK(shapes.front().shape == kOpenBFlat6);
+    CHECK(isListedAfterVariedShapes(shapes, kOpenBFlat6WithoutTopString));
 }
 
 TEST_CASE("smaller versions of a barre shape are kept", "[chord-shapes]")
 {
     const auto shapes = shapesFor("A");
 
-    CHECK(isListed(shapes, kEShapeA));
-    CHECK(isListed(shapes, kSmallEShapeA));
+    CHECK(isVariedShape(shapes, kEShapeA));
+    CHECK(isVariedShape(shapes, kSmallEShapeA));
 }
 
 TEST_CASE("smaller barre shapes stay next to versions with an open string", "[chord-shapes]")
 {
     const auto fShapes = shapesFor("F");
-    REQUIRE(isListed(fShapes, kEShapeF));
-    REQUIRE(isListed(fShapes, kSmallEShapeFWithOpenA));
-    CHECK(isListed(fShapes, kSmallEShapeF));
+    REQUIRE(isVariedShape(fShapes, kEShapeF));
+    REQUIRE(isVariedShape(fShapes, kSmallEShapeFWithOpenA));
+    CHECK(isVariedShape(fShapes, kSmallEShapeF));
 
     const auto dShapes = shapesFor("D");
-    REQUIRE(isListed(dShapes, kAShapeD));
-    REQUIRE(isListed(dShapes, kSmallAShapeDWithOpenA));
-    CHECK(isListed(dShapes, kSmallAShapeD));
+    REQUIRE(isVariedShape(dShapes, kAShapeD));
+    REQUIRE(isVariedShape(dShapes, kSmallAShapeDWithOpenA));
+    CHECK(isVariedShape(dShapes, kSmallAShapeD));
 }
 
 TEST_CASE("smaller versions of non-standard barre shapes are kept", "[chord-shapes]")
@@ -335,9 +337,9 @@ TEST_CASE("smaller versions of non-standard barre shapes are kept", "[chord-shap
     const auto shapes = shapesFor(versions.chord);
 
     CAPTURE(versions.chord);
-    REQUIRE(isListed(shapes, versions.fullShape));
-    REQUIRE(isListed(shapes, versions.shapeWithOpenString));
-    CHECK(isListed(shapes, versions.smallerShape));
+    REQUIRE(isVariedShape(shapes, versions.fullShape));
+    REQUIRE(isVariedShape(shapes, versions.shapeWithOpenString));
+    CHECK(isVariedShape(shapes, versions.smallerShape));
 }
 
 TEST_CASE("a smaller barre shape is kept when its full shape comes later", "[chord-shapes]")
@@ -350,12 +352,21 @@ TEST_CASE("a smaller barre shape is kept when its full shape comes later", "[cho
     CHECK(smallerShape < fullShape);
 }
 
-TEST_CASE("near-copies of a barre shape with an open string are left out", "[chord-shapes]")
+TEST_CASE("a smaller barre shape that comes after 24 varied shapes is left out", "[chord-shapes]")
+{
+    const auto shapes = shapesFor("D6");
+
+    REQUIRE(isListed(shapes, kAShapeBm));
+    REQUIRE(isListed(shapes, kSmallAShapeBmWithOpenA));
+    CHECK_FALSE(isListed(shapes, kSmallAShapeBm));
+}
+
+TEST_CASE("near-copies of a barre shape with an open string are listed last", "[chord-shapes]")
 {
     const auto shapes = shapesFor("A");
 
     REQUIRE(isListed(shapes, kOpenBarreShapeA));
-    CHECK_FALSE(isListed(shapes, kOpenBarreShapeAWithoutLowE));
+    CHECK(isListedAfterVariedShapes(shapes, kOpenBarreShapeAWithoutLowE));
 }
 
 TEST_CASE("common chords have shapes in open position and up the neck", "[chord-shapes]")
@@ -395,11 +406,13 @@ TEST_CASE("a current shape missing from the list comes first", "[chord-shapes]")
 
     const auto shapes = shapesFor("A", kOpenAWithLowEWithoutTopString);
 
-    REQUIRE(shapes.size() == kMaxChordShapes);
+    REQUIRE(shapes.size() == shapesWithoutCurrent.size());
     CHECK(shapes.front().shape == kOpenAWithLowEWithoutTopString);
     CHECK(shapes.front().group == ShapeGroup::Current);
-    CHECK(
-        std::ranges::equal(shapes | std::views::drop(1), shapesWithoutCurrent | std::views::take(kMaxChordShapes - 1)));
+    CHECK(std::ranges::equal(shapes | std::views::take(kMaxVariedShapes) | std::views::drop(1),
+                             shapesWithoutCurrent | std::views::take(kMaxVariedShapes - 1)));
+    CHECK(std::ranges::equal(shapes | std::views::drop(kMaxVariedShapes),
+                             shapesWithoutCurrent | std::views::drop(kMaxVariedShapes)));
 }
 
 TEST_CASE("an added current shape has a fingering", "[chord-shapes]")
@@ -411,7 +424,9 @@ TEST_CASE("an added current shape has a fingering", "[chord-shapes]")
 
 TEST_CASE("a listed current shape keeps its place", "[chord-shapes]")
 {
-    CHECK(shapesFor("A", kEShapeA) == shapesFor("A"));
+    const auto shape = GENERATE(kEShapeA, kOpenAWithLowE);
+
+    CHECK(shapesFor("A", shape) == shapesFor("A"));
 }
 
 TEST_CASE("shapes follow the tuning", "[chord-shapes]")

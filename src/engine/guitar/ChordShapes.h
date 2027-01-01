@@ -15,7 +15,7 @@
 namespace guitarcomposer::guitar
 {
 
-inline constexpr std::size_t kMaxChordShapes = 24;
+inline constexpr std::size_t kMaxVariedShapes = 24;
 
 enum class ShapeGroup : std::uint8_t
 {
@@ -24,12 +24,6 @@ enum class ShapeGroup : std::uint8_t
     StandardBarre,
     OtherLibrary,
     Generated
-};
-
-enum class LibraryNearCopies : std::uint8_t
-{
-    Exclude,
-    Include
 };
 
 struct ChordShape
@@ -44,7 +38,6 @@ struct ChordShape
 /// An inversion gets the same list as its root position.
 /// \p currentShape is put first when the list doesn't hold it.
 std::vector<ChordShape> chordShapes(const theory::Chord& chord, const std::optional<Shape>& currentShape,
-                                    std::span<const LibraryEntry> entries, const LibraryContext& context,
-                                    LibraryNearCopies nearCopies = LibraryNearCopies::Exclude);
+                                    std::span<const LibraryEntry> entries, const LibraryContext& context);
 
 } // namespace guitarcomposer::guitar

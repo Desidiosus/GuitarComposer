@@ -63,13 +63,10 @@ bool isNearCopyOf(const Shape& shape, const Shape& openShape)
     return openShape.usesOpenStrings() && std::ranges::equal(shape.frets, openShape.frets, isNearCopyFret);
 }
 
-bool isExcludedBy(const ChordShape& candidate, const ChordShape& listed, const LibraryNearCopies nearCopies)
+bool isNearCopyOf(const ChordShape& candidate, const ChordShape& listed)
 {
-    if (candidate.group == ShapeGroup::Generated)
-    {
-        return isNearCopyOf(candidate.shape, listed.shape) || isNearCopyOf(listed.shape, candidate.shape);
-    }
-    return nearCopies == LibraryNearCopies::Exclude && isNearCopyOf(candidate.shape, listed.shape);
+    return isNearCopyOf(candidate.shape, listed.shape) ||
+           (candidate.group == ShapeGroup::Generated && isNearCopyOf(listed.shape, candidate.shape));
 }
 
 auto listOrder(const ChordShape& chordShape)
@@ -138,20 +135,28 @@ std::vector<Shape> barreShapesWithoutOpenStrings(const std::vector<ChordShape>& 
 class ShapeListBuilder
 {
   public:
-    ShapeListBuilder(std::vector<Shape> barreShapes, const LibraryNearCopies nearCopies)
-        : barreShapes_(std::move(barreShapes)), nearCopies_(nearCopies)
-    {
-    }
+    explicit ShapeListBuilder(std::vector<Shape> barreShapes) : barreShapes_(std::move(barreShapes)) {}
 
-    [[nodiscard]] bool isFull() const { return shapes_.size() >= kMaxChordShapes; }
+    [[nodiscard]] bool hasMaxVariedShapes() const { return variedShapes_.size() >= kMaxVariedShapes; }
 
-    void add(ChordShape candidate)
+    void addIfVaried(ChordShape candidate)
     {
-        if (isFull() || isExcluded(candidate))
+        if (hasMaxVariedShapes() || isListed(candidate.shape) || isNearCopyOfVariedShape(candidate))
         {
             return;
         }
-        shapes_.push_back(std::move(candidate));
+        variedShapes_.push_back(std::move(candidate));
+    }
+
+    void addNearCopies(std::vector<ChordShape> libraryShapes)
+    {
+        for (auto& candidate : libraryShapes)
+        {
+            if (!isListed(candidate.shape) && isNearCopyOfVariedShape(candidate))
+            {
+                nearCopies_.push_back(std::move(candidate));
+            }
+        }
     }
 
     void putFirstIfMissing(const Shape& shape, const LibraryContext& context)
@@ -160,21 +165,27 @@ class ShapeListBuilder
         {
             return;
         }
-        if (isFull())
+        if (hasMaxVariedShapes())
         {
-            shapes_.pop_back();
+            variedShapes_.pop_back();
         }
         auto fingering = fingeringFor(shape, ShapeId::of(shape, context.profile.tuning), *context.library);
-        shapes_.insert(shapes_.begin(),
-                       {.shape = shape, .fingering = std::move(fingering), .group = ShapeGroup::Current});
+        variedShapes_.insert(variedShapes_.begin(),
+                             {.shape = shape, .fingering = std::move(fingering), .group = ShapeGroup::Current});
     }
 
-    std::vector<ChordShape> release() { return std::move(shapes_); }
+    std::vector<ChordShape> release()
+    {
+        auto shapes = std::move(variedShapes_);
+        std::ranges::move(nearCopies_, std::back_inserter(shapes));
+        return shapes;
+    }
 
   private:
     [[nodiscard]] bool isListed(const Shape& shape) const
     {
-        return std::ranges::contains(shapes_, shape, &ChordShape::shape);
+        return std::ranges::contains(variedShapes_, shape, &ChordShape::shape) ||
+               std::ranges::contains(nearCopies_, shape, &ChordShape::shape);
     }
 
     [[nodiscard]] bool isSmallerVersionOfBarreShape(const Shape& shape) const
@@ -183,48 +194,40 @@ class ShapeListBuilder
                                    [&](const Shape& barreShape) { return isSmallerVersionOf(shape, barreShape); });
     }
 
-    [[nodiscard]] bool isExcluded(const ChordShape& candidate) const
+    [[nodiscard]] bool isNearCopyOfVariedShape(const ChordShape& candidate) const
     {
-        if (isListed(candidate.shape))
-        {
-            return true;
-        }
         return !isSmallerVersionOfBarreShape(candidate.shape) &&
-               std::ranges::any_of(shapes_, [&](const ChordShape& listed)
-                                   { return isExcludedBy(candidate, listed, nearCopies_); });
+               std::ranges::any_of(variedShapes_,
+                                   [&](const ChordShape& variedShape) { return isNearCopyOf(candidate, variedShape); });
     }
 
     std::vector<Shape> barreShapes_;
-    LibraryNearCopies nearCopies_;
-    std::vector<ChordShape> shapes_;
+    std::vector<ChordShape> variedShapes_;
+    std::vector<ChordShape> nearCopies_;
 };
 
 } // namespace
 
 std::vector<ChordShape> chordShapes(const theory::Chord& chord, const std::optional<Shape>& currentShape,
-                                    const std::span<const LibraryEntry> entries, const LibraryContext& context,
-                                    const LibraryNearCopies nearCopies)
+                                    const std::span<const LibraryEntry> entries, const LibraryContext& context)
 {
     const auto listedChord = chord.withoutInversion();
     auto libraryShapes = libraryShapesForChord(theory::chordTones(listedChord, context.catalogue), entries, context);
-    if (nearCopies == LibraryNearCopies::Exclude)
+    ShapeListBuilder shapes(barreShapesWithoutOpenStrings(libraryShapes));
+    for (auto& shape : withFullerOpenShapes(libraryShapes, context.profile))
     {
-        libraryShapes = withFullerOpenShapes(libraryShapes, context.profile);
+        shapes.addIfVaried(std::move(shape));
     }
-    ShapeListBuilder shapes(barreShapesWithoutOpenStrings(libraryShapes), nearCopies);
-    for (auto& shape : libraryShapes)
-    {
-        shapes.add(std::move(shape));
-    }
-    if (!shapes.isFull())
+    if (!shapes.hasMaxVariedShapes())
     {
         for (auto& entry : generatedEntries(listedChord, context))
         {
-            shapes.add({.shape = std::move(entry.shape),
-                        .fingering = std::move(entry.fingering),
-                        .group = ShapeGroup::Generated});
+            shapes.addIfVaried({.shape = std::move(entry.shape),
+                                .fingering = std::move(entry.fingering),
+                                .group = ShapeGroup::Generated});
         }
     }
+    shapes.addNearCopies(std::move(libraryShapes));
     if (currentShape)
     {
         shapes.putFirstIfMissing(*currentShape, context);
