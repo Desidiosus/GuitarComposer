@@ -81,6 +81,13 @@ ScaleFit scaleFitOfSlot(const progression::ChordSlot& slot, const std::optional<
     return scaleFitOf(theory::PitchClassSet::of(slot.chord->midiNotes), *scale);
 }
 
+std::optional<theory::Chord> displayedNameOf(const std::optional<progression::Chord>& chord,
+                                             const std::optional<theory::Scale>& scale,
+                                             const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
+{
+    return chord ? progression::displayedName(*chord, scale, catalogue, options) : std::nullopt;
+}
+
 } // namespace
 
 std::string slotLabel(const progression::ChordSlot& slot, const std::optional<theory::Chord>& displayedName,
@@ -106,8 +113,7 @@ std::string slotLabel(const progression::ChordSlot& slot, const std::optional<th
 SlotText slotText(const progression::ChordSlot& slot, const std::optional<theory::Scale>& scale,
                   const theory::Catalogue& catalogue, const theory::DisplayOptions& options)
 {
-    const auto displayedName = slot.chord ? progression::displayedName(*slot.chord, scale, catalogue, options)
-                                          : std::optional<theory::Chord>{};
+    const auto displayedName = displayedNameOf(slot.chord, scale, catalogue, options);
     const auto chordScale = chordScaleIn(scale, catalogue);
     return {.label = slotLabel(slot, displayedName, catalogue, options),
             .numeral = slotNumeral(displayedName, chordScale, catalogue, options),
@@ -128,8 +134,7 @@ TypingOutcome readTyping(const std::string_view typed, const std::optional<progr
     {
         return TypedRest{};
     }
-    const auto displayedName =
-        replacedChord ? progression::displayedName(*replacedChord, scale, catalogue, options) : std::nullopt;
+    const auto displayedName = displayedNameOf(replacedChord, scale, catalogue, options);
     if (text == slotLabel({.chord = replacedChord}, displayedName, catalogue, options))
     {
         return TypedUnchanged{};
