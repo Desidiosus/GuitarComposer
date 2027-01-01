@@ -58,7 +58,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
         bool operator==(const ScrollTarget&) const = default;
     };
 
-    using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
     using FindSlotsToSelectAfterEdit =
         std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
 
@@ -90,15 +89,13 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit) const;
     progression::SlotChanges applySectionEditAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
                                                        const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
-    void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);
     void startPendingEdit(std::string_view stepName);
     void applySectionEditInPendingEdit(const progression::SectionEdit& edit);
     [[nodiscard]] const session::Section* sectionWithId(session::SectionId id) const;
     void confirmFor(session::SectionId id, Confirmation confirmation, std::function<void()> act);
     void askToClear(session::SectionId id);
     void askToDelete(session::SectionId id);
-    void undoOrRedo(const std::function<void()>& step);
-    [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
+    [[nodiscard]] bool isUndoOrRedoBlocked();
     [[nodiscard]] TypingOutcome typingOutcome(std::size_t index, const std::string& typed) const;
     [[nodiscard]] std::optional<std::string> typingProblem(std::size_t index, const std::string& typed) const;
     [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed);
@@ -148,8 +145,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<ChordsViewState> state_;
     std::optional<session::SectionId> confirming_;
-    // Set before a change, because the refresh for it runs before the change returns.
-    FindSlotsToSelect findSlotsToSelectOnRefresh_;
     std::optional<ScrollTarget> lastScrollTarget_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;

@@ -33,11 +33,35 @@ void ChordsController::setSelectedSlotIndex(const std::optional<std::size_t> ind
     selection_.slotIndex = index;
 }
 
-void ChordsController::updateSelection()
+std::optional<progression::SlotRange> ChordsController::updateSelection()
 {
+    const auto findSlotsToSelect = std::exchange(findSlotsToSelectOnUpdate_, nullptr);
+    const auto slotsToSelect = findSlotsToSelect ? findSlotsToSelect() : std::nullopt;
+    const auto currentSection = currentSectionId();
+    const bool otherSection = std::exchange(currentSectionAtLastUpdate_, currentSection) != currentSection;
+    if (slotsToSelect)
+    {
+        // Set before the chord row selects the slots, or that would cancel the pending edit.
+        selection_.slotIndex = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
+    }
+    else if (otherSection)
+    {
+        selection_.slotIndex.reset();
+    }
     selection_.sections = store_.read(
         [this](const ProjectState& project)
         { return stillSelected(selection_.sections, project.history.session(), project.currentSectionId); });
+    return slotsToSelect;
+}
+
+void ChordsController::changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect)
+{
+    findSlotsToSelectOnUpdate_ = std::move(findSlotsToSelect);
+    change();
+    if (findSlotsToSelectOnUpdate_)
+    {
+        callbacks_.onUpdateNeeded();
+    }
 }
 
 void ChordsController::openSection(const session::SectionId id)
@@ -106,6 +130,34 @@ void ChordsController::deleteSection(const session::SectionId id)
 {
     editSection(kDeleteSectionStep, id,
                 [](session::Session& session, const std::size_t index) { session::deleteSection(session, index); });
+}
+
+void ChordsController::undo()
+{
+    undoOrRedo([this] { store_.undo(); });
+}
+
+void ChordsController::redo()
+{
+    undoOrRedo([this] { store_.redo(); });
+}
+
+void ChordsController::undoOrRedo(const std::function<void()>& step)
+{
+    callbacks_.onEditStart();
+    const auto before = store_.read(committedCurrentSectionIn);
+    changeAndSelect(step, [&] { return selectedSlotAfterChange(before); });
+}
+
+std::optional<progression::SlotRange> ChordsController::selectedSlotAfterChange(const session::Section& before) const
+{
+    const auto after = store_.read(committedCurrentSectionIn);
+    if (!selection_.slotIndex || after.id != before.id)
+    {
+        return std::nullopt;
+    }
+    return session::slotAfterChange(before, after, *selection_.slotIndex)
+        .transform([](const std::size_t slot) { return progression::SlotRange{.first = slot, .count = 1}; });
 }
 
 session::SectionId ChordsController::currentSectionId() const

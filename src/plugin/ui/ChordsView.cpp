@@ -158,7 +158,7 @@ ChordsView::applySectionEditAndSelect(const std::string_view stepName, const pro
                                       const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit)
 {
     progression::SlotChanges changes;
-    changeAndSelect(
+    controller_.changeAndSelect(
         [&]
         {
             editSection(stepName,
@@ -171,16 +171,6 @@ ChordsView::applySectionEditAndSelect(const std::string_view stepName, const pro
         },
         [&] { return findSlotsToSelectAfterEdit(changes); });
     return changes;
-}
-
-void ChordsView::changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect)
-{
-    findSlotsToSelectOnRefresh_ = std::move(findSlotsToSelect);
-    change();
-    if (findSlotsToSelectOnRefresh_)
-    {
-        refresh();
-    }
 }
 
 void ChordsView::startPendingEdit(const std::string_view stepName)
@@ -610,36 +600,24 @@ void ChordsView::audition(const std::size_t slot) const
 
 void ChordsView::undo()
 {
-    undoOrRedo([this] { processor_.store().undo(); });
+    if (!isUndoOrRedoBlocked())
+    {
+        controller_.undo();
+    }
 }
 
 void ChordsView::redo()
 {
-    undoOrRedo([this] { processor_.store().redo(); });
+    if (!isUndoOrRedoBlocked())
+    {
+        controller_.redo();
+    }
 }
 
-void ChordsView::undoOrRedo(const std::function<void()>& step)
+bool ChordsView::isUndoOrRedoBlocked()
 {
     // Undoing mid-drag would change the chips and the chord row under the pointer.
-    if (isDragAndDropActiveIn(*this))
-    {
-        return;
-    }
-    editor_.finishTyping();
-    const auto before = processor_.store().read(committedCurrentSectionIn);
-    changeAndSelect(step, [&] { return slotsToSelectAfterChange(before); });
-}
-
-std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterChange(const session::Section& before) const
-{
-    const auto after = processor_.store().read(committedCurrentSectionIn);
-    const auto selectedSlot = controller_.selection().slotIndex;
-    if (!selectedSlot || after.id != before.id)
-    {
-        return std::nullopt;
-    }
-    return session::slotAfterChange(before, after, *selectedSlot)
-        .transform([](const std::size_t slot) { return progression::SlotRange{.first = slot, .count = 1}; });
+    return isDragAndDropActiveIn(*this);
 }
 
 void ChordsView::changeListenerCallback(juce::ChangeBroadcaster*)
@@ -764,15 +742,7 @@ void ChordsView::updateFretboard()
 
 void ChordsView::refresh()
 {
-    const auto findSlotsToSelect = std::exchange(findSlotsToSelectOnRefresh_, nullptr);
-    const auto slotsToSelect = findSlotsToSelect ? findSlotsToSelect() : std::nullopt;
-    if (slotsToSelect)
-    {
-        // Set before the chord row selects the slots, or that would cancel the pending edit.
-        controller_.setSelectedSlotIndex(slotsToSelect->count == 1 ? std::optional(slotsToSelect->first)
-                                                                   : std::nullopt);
-    }
-    controller_.updateSelection();
+    const auto slotsToSelect = controller_.updateSelection();
     showPlayback();
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);

@@ -57,8 +57,18 @@ struct ControllerHarness
 
     void updateSelection()
     {
-        controller.updateSelection();
+        slotsToSelect = controller.updateSelection();
         selectionAtLastUpdate = controller.selection();
+    }
+
+    void insertChordAtStart(const std::size_t sectionIndex)
+    {
+        store.editSession(kStep,
+                          [sectionIndex](session::Session& session)
+                          {
+                              auto& slots = session.sections[sectionIndex].slots;
+                              slots.insert(slots.begin(), slot("Am", kCommonTimeBarBeats));
+                          });
     }
 
     void finishTyping()
@@ -72,6 +82,7 @@ struct ControllerHarness
 
     std::optional<progression::ChordSlot> typedChord;
     ChordsViewSelection selectionAtLastUpdate;
+    std::optional<progression::SlotRange> slotsToSelect;
     ProjectStore store{{.onUpdateNeeded = [this] { updateSelection(); }, .onSaveNeeded = [] {}}};
     ChordsController controller{
         store, {.onEditStart = [this] { finishTyping(); }, .onUpdateNeeded = [this] { updateSelection(); }}};
@@ -258,4 +269,93 @@ TEST_CASE("a section is renamed or cleared without opening it", "[chords-control
     CHECK(changed.name == kNewName);
     CHECK(changed.slots.empty());
     CHECK(harness.currentSectionId() == harness.idAt(0));
+}
+
+TEST_CASE("undoing a delete brings the section back as the current one", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords(), fourChords()});
+    const auto deleted = harness.idAt(1);
+    harness.controller.toggleSectionSelection(harness.idAt(2));
+    harness.controller.deleteSection(deleted);
+
+    harness.controller.undo();
+
+    CHECK(harness.idAt(1) == deleted);
+    CHECK(harness.currentSectionId() == deleted);
+    CHECK(harness.selectedSections() == std::vector{deleted});
+}
+
+TEST_CASE("undo that opens another selected section keeps both selected", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    const auto first = harness.idAt(0);
+    const auto second = harness.idAt(1);
+    harness.controller.renameSection(second, kNewName);
+    harness.controller.toggleSectionSelection(second);
+
+    harness.controller.undo();
+
+    CHECK(harness.currentSectionId() == second);
+    CHECK(harness.selectedSections() == std::vector{first, second});
+}
+
+TEST_CASE("the selected chord stays selected when undo or redo moves it", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.insertChordAtStart(0);
+    harness.controller.setSelectedSlotIndex(2);
+
+    harness.controller.undo();
+    CHECK(harness.controller.selection().slotIndex == 1);
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 1, .count = 1});
+
+    harness.controller.redo();
+    CHECK(harness.controller.selection().slotIndex == 2);
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 2, .count = 1});
+}
+
+TEST_CASE("undo that opens another section selects no chord there", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.insertChordAtStart(1);
+    harness.controller.setSelectedSlotIndex(2);
+
+    harness.controller.undo();
+
+    CHECK(harness.currentSectionId() == harness.idAt(1));
+    CHECK_FALSE(harness.slotsToSelect.has_value());
+    CHECK_FALSE(harness.controller.selection().slotIndex.has_value());
+}
+
+TEST_CASE("the selected chord stays selected when its section is renamed", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.controller.setSelectedSlotIndex(2);
+
+    harness.controller.renameSection(harness.currentSectionId(), kNewName);
+
+    CHECK(harness.controller.selection().slotIndex == 2);
+}
+
+TEST_CASE("a change that changes nothing still selects its slots", "[chords-controller]")
+{
+    constexpr progression::SlotRange kSlotsToSelect{.first = 1, .count = 1};
+    ControllerHarness harness({fourChords()});
+
+    harness.controller.changeAndSelect([] {}, [kSlotsToSelect] { return kSlotsToSelect; });
+
+    CHECK(harness.slotsToSelect == kSlotsToSelect);
+    CHECK(harness.controller.selection().slotIndex == kSlotsToSelect.first);
+}
+
+TEST_CASE("undo first removes a chord that is being typed", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.controller.changeRole(session::SectionRole::Chorus);
+    harness.typedChord = slot("Am", kCommonTimeBarBeats);
+
+    harness.controller.undo();
+
+    CHECK(harness.session().sections.front().slots == fourChords().slots);
+    CHECK(harness.session().sections.front().role == session::SectionRole::Chorus);
 }
