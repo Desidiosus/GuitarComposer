@@ -448,9 +448,8 @@ void ShapesTab::toggleKnown() const
         return;
     }
     const auto& ranked = shapes_[*selected_];
-    context_.processor.userSettings().update([id = guitar::ShapeId::of(ranked.shape, setup_.profile.tuning),
-                                              known = ranked.traits.familiarity != guitar::Familiarity::Known](
-                                                 UserSettings& settings) { setShapeKnown(settings, id, known); });
+    context_.processor.userSettings().setShapeKnown(guitar::ShapeId::of(ranked.shape, setup_.profile.tuning),
+                                                    ranked.traits.familiarity != guitar::Familiarity::Known);
 }
 
 std::optional<MidiClip> ShapesTab::currentClip() const

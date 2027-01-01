@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/shapes/ShapeLibrary.h"
 #include "plugin/settings/UserSettingsFile.h"
 
 #include <cstdint>
@@ -48,6 +49,8 @@ class SharedUserSettings final : juce::AsyncUpdater, juce::Timer
         return [this, fieldOf](const auto value)
         { update([fieldOf, value](UserSettings& settings) { fieldOf(settings) = value; }); };
     }
+
+    void setShapeKnown(const guitar::ShapeId& id, bool known);
 
     void addListener(Listener& listener);
     void removeListener(Listener& listener);

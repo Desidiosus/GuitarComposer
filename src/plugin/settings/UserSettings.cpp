@@ -340,16 +340,4 @@ guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand)
     return profile.clamped();
 }
 
-void setShapeKnown(UserSettings& settings, const guitar::ShapeId& id, const bool known)
-{
-    if (known)
-    {
-        settings.knownShapes.insert(id);
-    }
-    else
-    {
-        settings.knownShapes.erase(id);
-    }
-}
-
 } // namespace guitarcomposer::plugin

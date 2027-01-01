@@ -32,6 +32,22 @@ void SharedUserSettings::update(const UserSettingsFile::Change& change)
     }
 }
 
+void SharedUserSettings::setShapeKnown(const guitar::ShapeId& id, const bool known)
+{
+    update(
+        [id, known](UserSettings& settings)
+        {
+            if (known)
+            {
+                settings.knownShapes.insert(id);
+            }
+            else
+            {
+                settings.knownShapes.erase(id);
+            }
+        });
+}
+
 void SharedUserSettings::addListener(Listener& listener)
 {
     listeners_.add(listener);

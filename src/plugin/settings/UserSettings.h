@@ -138,6 +138,4 @@ theory::DisplayOptions displayOptionsOf(const ChordNameSettings& names);
 
 guitar::Profile withHand(guitar::Profile profile, const HandSettings& hand);
 
-void setShapeKnown(UserSettings& settings, const guitar::ShapeId& id, bool known);
-
 } // namespace guitarcomposer::plugin

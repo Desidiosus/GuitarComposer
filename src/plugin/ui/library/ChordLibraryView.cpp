@@ -171,9 +171,7 @@ void ChordLibraryView::play(const guitar::LibraryCard& card) const
 
 void ChordLibraryView::toggleKnown(const guitar::LibraryCard& card) const
 {
-    processor_.userSettings().update(
-        [id = guitar::ShapeId::of(card.shape, context_.profile.tuning), known = !card.known](UserSettings& settings)
-        { setShapeKnown(settings, id, known); });
+    processor_.userSettings().setShapeKnown(guitar::ShapeId::of(card.shape, context_.profile.tuning), !card.known);
 }
 
 void ChordLibraryView::paint(juce::Graphics& g)
