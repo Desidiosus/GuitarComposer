@@ -648,9 +648,21 @@ std::optional<NearCopyGroup> nearCopyGroup(const ListedCard& candidate)
                          movesToAnyRoot ? 0 : candidate.chord->rootPitchClass};
 }
 
-std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const LibraryFilter& filter,
-                                        const std::optional<ChordWithTones>& searched, const KnownShapes& known,
-                                        const LibraryContext& context)
+ListedCard listedCard(const LibraryEntry& entry, LibraryCard card, const LibraryFilter& filter,
+                      const std::optional<ChordWithTones>& searched, const LibraryContext& context)
+{
+    auto chord = cardChord(entry, filter, searched);
+    if (chord)
+    {
+        card.rootStrings = card.shape.stringsPlaying(chord->rootPitchClass, context.profile);
+    }
+    const auto order = listOrder(entry, shapeDifficulty(card.shape, card.fingering), context);
+    return {.card = std::move(card), .chord = std::move(chord), .order = order};
+}
+
+std::optional<ListedCard> filteredCard(const LibraryEntry& entry, const LibraryFilter& filter,
+                                       const std::optional<ChordWithTones>& searched, const KnownShapes& known,
+                                       const LibraryContext& context)
 {
     if (const auto nameText = searched ? std::string_view{} : text::trimmed(filter.search);
         !passesShowFilter(entry, filter.show) || !nameContains(entry.name, nameText))
@@ -668,19 +680,7 @@ std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const Library
     {
         return std::nullopt;
     }
-    return card;
-}
-
-ListedCard listedCard(const LibraryEntry& entry, LibraryCard card, const LibraryFilter& filter,
-                      const std::optional<ChordWithTones>& searched, const LibraryContext& context)
-{
-    auto chord = cardChord(entry, filter, searched);
-    if (chord)
-    {
-        card.rootStrings = card.shape.stringsPlaying(chord->rootPitchClass, context.profile);
-    }
-    const auto order = listOrder(entry, shapeDifficulty(card.shape, card.fingering), context);
-    return {.card = std::move(card), .chord = std::move(chord), .order = order};
+    return listedCard(entry, *std::move(card), filter, searched, context);
 }
 
 using NearCopyGroups = std::map<NearCopyGroup, std::vector<std::size_t>>;
@@ -883,28 +883,28 @@ std::vector<LibraryCard> libraryCards(const std::span<const LibraryEntry> listed
     std::vector<ListedCard> listedCards;
     for (const auto& entry : std::array{listed, generated} | std::views::join)
     {
-        auto card = filteredCard(entry, filter, searched, known, context);
-        if (!card || !seenShapes.insert(card->shape).second)
+        auto candidate = filteredCard(entry, filter, searched, known, context);
+        if (!candidate || !seenShapes.insert(candidate->card.shape).second)
         {
             continue;
         }
-        auto candidate = listedCard(entry, *std::move(card), filter, searched, context);
-        const bool isNearCopy = !recordUnlessNearCopy(candidate, listedCards, groups);
-        if (!isNearCopy || candidate.card.known)
+        const bool isNearCopy = !recordUnlessNearCopy(*candidate, listedCards, groups);
+        if (!isNearCopy || candidate->card.known)
         {
-            listedCards.push_back(std::move(candidate));
+            listedCards.push_back(*std::move(candidate));
         }
     }
     // These are added after the near-copy check, so they don't hide other shapes.
-    // A search can already have some of them as generated shapes.
     for (const auto& entry : knownEntriesMissingFrom(listed, known, context))
     {
-        if (auto card = filteredCard(entry, filter, searched, known, context);
-            card && !isListedAsCommon(card->shape, listedCards, context.profile.tuning))
+        auto candidate = filteredCard(entry, filter, searched, known, context);
+        if (!candidate || isListedAsCommon(candidate->card.shape, listedCards, context.profile.tuning))
         {
-            std::erase_if(listedCards, [&](const ListedCard& other) { return other.card.shape == card->shape; });
-            listedCards.push_back(listedCard(entry, *std::move(card), filter, searched, context));
+            continue;
         }
+        // A search may already list this shape as a generated one.
+        std::erase_if(listedCards, [&](const ListedCard& other) { return other.card.shape == candidate->card.shape; });
+        listedCards.push_back(*std::move(candidate));
     }
     std::ranges::stable_sort(listedCards, {}, &ListedCard::order);
     std::vector<LibraryCard> cards;
