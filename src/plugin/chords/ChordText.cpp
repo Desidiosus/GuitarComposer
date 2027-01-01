@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "plugin/chords/ChordText.h"
 
-#include "engine/progression/Chord.h"
 #include "engine/text/Characters.h"
 #include "engine/text/Search.h"
 #include "engine/theory/Constants.h"
@@ -27,6 +26,7 @@ namespace
 
 constexpr std::string_view kMissingRootMessage = "Start the chord with a note, like A or F♯.";
 constexpr std::string_view kNotAChordMessage = "This isn't a chord name.";
+constexpr std::string_view kTooManyNotesMessage = "This chord has too many notes to play.";
 constexpr std::string_view kEllipsis = "…";
 constexpr std::array<std::string_view, 2> kRestSpellings{"N.C.", "NC"};
 constexpr double kLabelStepsPerBeat = 100.0;
@@ -115,7 +115,9 @@ SlotText slotText(const progression::ChordSlot& slot, const std::optional<theory
 }
 
 TypingOutcome readTyping(const std::string_view typed, const std::string_view opened,
-                         const std::optional<theory::Chord>& displayedName)
+                         const std::optional<progression::Chord>& replacedChord,
+                         const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
+                         const theory::DisplayOptions& options, const guitar::VoicingSetup& setup)
 {
     const auto text = text::trimmed(typed);
     if (text.empty())
@@ -135,12 +137,17 @@ TypingOutcome readTyping(const std::string_view typed, const std::string_view op
     {
         return TypingProblem{typingProblemMessage(text, parsed.error())};
     }
-    const auto& chord = std::get<theory::Chord>(*parsed);
-    if (chord == displayedName)
+    const auto& typedName = std::get<theory::Chord>(*parsed);
+    if (replacedChord && typedName == progression::displayedName(*replacedChord, scale, catalogue, options))
     {
         return TypedUnchanged{};
     }
-    return TypedName{chord};
+    auto typedChord = progression::chordFromName(typedName, catalogue, setup);
+    if (!progression::hasPlayableNotes(typedChord))
+    {
+        return TypingProblem{std::string(kTooManyNotesMessage)};
+    }
+    return typedChord;
 }
 
 std::optional<std::string> typingStartProblem(const std::string_view typed)

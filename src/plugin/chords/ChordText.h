@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/shapes/ShapeGenerator.h"
+#include "engine/progression/Chord.h"
 #include "engine/progression/SectionEdit.h"
 #include "engine/session/Section.h"
 #include "engine/theory/Catalogue.h"
@@ -24,7 +26,6 @@ namespace guitarcomposer::plugin
 
 inline constexpr std::size_t kMaxQuotedCharacters = 12;
 inline constexpr std::string_view kRestLabel = "N.C.";
-inline constexpr std::string_view kTooManyNotesMessage = "This chord has too many notes to play.";
 
 struct SlotText
 {
@@ -51,13 +52,6 @@ struct TypedRest
     bool operator==(const TypedRest&) const = default;
 };
 
-struct TypedName
-{
-    theory::Chord chord;
-
-    bool operator==(const TypedName&) const = default;
-};
-
 struct TypingProblem
 {
     std::string message;
@@ -65,10 +59,12 @@ struct TypingProblem
     bool operator==(const TypingProblem&) const = default;
 };
 
-using TypingOutcome = std::variant<TypedUnchanged, TypedRest, TypedName, TypingProblem>;
+using TypingOutcome = std::variant<TypedUnchanged, TypedRest, progression::Chord, TypingProblem>;
 
 TypingOutcome readTyping(std::string_view typed, std::string_view opened,
-                         const std::optional<theory::Chord>& displayedName);
+                         const std::optional<progression::Chord>& replacedChord,
+                         const std::optional<theory::Scale>& scale, const theory::Catalogue& catalogue,
+                         const theory::DisplayOptions& options, const guitar::VoicingSetup& setup);
 std::string typingProblemMessage(std::string_view typed, const theory::ParseError& error);
 std::optional<std::string> typingStartProblem(std::string_view typed);
 

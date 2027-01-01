@@ -643,68 +643,38 @@ void ChordsView::deleteSection(const session::SectionId id)
                       { return session::deleteSection(session, index); });
 }
 
-ChordsView::CheckedEntry ChordsView::checkEntry(const std::size_t index, const std::string& typed,
-                                                const std::string& opened) const
+TypingOutcome ChordsView::typingOutcome(const std::size_t index, const std::string& typed,
+                                        const std::string& opened) const
 {
     const auto& slots = currentSectionIn(*state_).slots;
-    std::optional<theory::Chord> displayedName;
-    if (index < slots.size() && slots[index].chord)
-    {
-        displayedName = progression::displayedName(*slots[index].chord, state_->scale, embeddedCatalogue(),
-                                                   processor_.displayOptions());
-    }
-
-    const auto outcome = readTyping(typed, opened, displayedName);
-    if (const auto* problem = std::get_if<TypingProblem>(&outcome))
-    {
-        return *problem;
-    }
-    if (std::holds_alternative<TypedRest>(outcome))
-    {
-        return TypedRest{};
-    }
-    if (const auto* name = std::get_if<TypedName>(&outcome))
-    {
-        auto chord = progression::chordFromName(name->chord, embeddedCatalogue(), processor_.guitarSetup());
-        if (!progression::hasPlayableNotes(chord))
-        {
-            return TypingProblem{std::string(kTooManyNotesMessage)};
-        }
-        return chord;
-    }
-    return TypedUnchanged{};
-}
-
-std::optional<std::string> ChordsView::problemIn(const CheckedEntry& entry)
-{
-    if (const auto* problem = std::get_if<TypingProblem>(&entry))
-    {
-        return problem->message;
-    }
-    return std::nullopt;
+    const auto replacedChord = index < slots.size() ? slots[index].chord : std::nullopt;
+    return readTyping(typed, opened, replacedChord, state_->scale, embeddedCatalogue(), processor_.displayOptions(),
+                      processor_.guitarSetup());
 }
 
 std::optional<std::string> ChordsView::typingProblem(const std::size_t index, const std::string& typed,
                                                      const std::string& opened) const
 {
-    return problemIn(checkEntry(index, typed, opened));
+    const auto outcome = typingOutcome(index, typed, opened);
+    const auto* problem = std::get_if<TypingProblem>(&outcome);
+    return problem != nullptr ? std::optional(problem->message) : std::nullopt;
 }
 
 std::optional<std::string> ChordsView::commitTypedChord(const std::size_t index, const std::string& typed,
                                                         const std::string& opened)
 {
     const auto& section = currentSectionIn(*state_);
-    const auto entry = checkEntry(index, typed, opened);
-    if (auto problem = problemIn(entry))
+    const auto outcome = typingOutcome(index, typed, opened);
+    if (const auto* problem = std::get_if<TypingProblem>(&outcome))
     {
-        return problem;
+        return problem->message;
     }
-    if (std::holds_alternative<TypedRest>(entry))
+    if (std::holds_alternative<TypedRest>(outcome))
     {
         const auto step = index < section.slots.size() ? kTypeChordStep : kAddRestStep;
         applySectionEdit(step, editFromTyping(section, index, std::nullopt));
     }
-    else if (const auto* chord = std::get_if<progression::Chord>(&entry))
+    else if (const auto* chord = std::get_if<progression::Chord>(&outcome))
     {
         applySectionEdit(kTypeChordStep, editFromTyping(section, index, *chord));
     }

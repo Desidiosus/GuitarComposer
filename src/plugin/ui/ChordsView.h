@@ -29,7 +29,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <variant>
 #include <vector>
 
 namespace guitarcomposer::plugin
@@ -61,7 +60,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
     using FindSlotsToSelectAfterEdit =
         std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
-    using CheckedEntry = std::variant<TypingProblem, TypedUnchanged, TypedRest, progression::Chord>;
 
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
@@ -107,8 +105,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void deleteSection(session::SectionId id);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
-    [[nodiscard]] CheckedEntry checkEntry(std::size_t index, const std::string& typed, const std::string& opened) const;
-    [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
+    [[nodiscard]] TypingOutcome typingOutcome(std::size_t index, const std::string& typed,
+                                              const std::string& opened) const;
     [[nodiscard]] std::optional<std::string> typingProblem(std::size_t index, const std::string& typed,
                                                            const std::string& opened) const;
     [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed,
