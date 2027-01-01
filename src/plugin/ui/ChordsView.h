@@ -9,11 +9,11 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordText.h"
+#include "plugin/chords/ChordsViewState.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/MidiImporter.h"
 #include "plugin/ui/chords/ChordEditor.h"
 #include "plugin/ui/chords/ChordIdeas.h"
-#include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/RecordingEditor.h"
 #include "plugin/ui/chords/ScaleChoices.h"
 #include "plugin/ui/chords/SectionEditor.h"
@@ -68,7 +68,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
     void refresh();
-    void keepSectionChoices(ChordsViewState& state);
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] RoleAndMoodCallbacks roleAndMoodCallbacks();
@@ -125,7 +124,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
-    [[nodiscard]] std::optional<theory::Scale> songScaleOf(const session::Session& session) const;
     void dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged, RowDrop drop, bool copying);
     [[nodiscard]] std::optional<progression::SlotRange>
     slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;

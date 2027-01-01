@@ -5,8 +5,8 @@
 #include "engine/session/Recording.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/chords/ChordsViewState.h"
 #include "plugin/chords/RecordedChords.h"
-#include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/RecordPanel.h"
 
 #include <cstddef>

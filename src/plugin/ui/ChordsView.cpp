@@ -4,7 +4,6 @@
 #include "engine/progression/Slots.h"
 #include "engine/progression/Unroll.h"
 #include "engine/session/Moods.h"
-#include "engine/session/SongScale.h"
 #include "plugin/EmbeddedData.h"
 #include "plugin/chords/ChordPlacement.h"
 #include "plugin/chords/ChordText.h"
@@ -129,11 +128,6 @@ std::string_view dropStepName(const RowDrop drop, const std::size_t chordCount)
 std::string_view lengthChangeStepName(const LengthChange change)
 {
     return change == LengthChange::Halve ? kHalveChordLengthsStep : kDoubleChordLengthsStep;
-}
-
-bool detectsSameScale(const session::Session& session, const session::Session& other)
-{
-    return session.scale == other.scale && session::chordsIn(session, {}) == session::chordsIn(other, {});
 }
 
 SectionTabsModel tabsModel(const session::Session& session, const session::SectionId current,
@@ -795,52 +789,9 @@ void ChordsView::dismissImportOnSessionChange(const ChordsViewState& state)
 
 ChordsViewState ChordsView::readViewState() const
 {
-    auto state = processor_.userSettings().read(
-        [](const UserSettings& stored)
-        {
-            return ChordsViewState{.hand = stored.hand,
-                                   .fretboard = stored.fretboard,
-                                   .leftHanded = stored.leftHanded,
-                                   .chordNames = stored.chordNames,
-                                   .chordRow = stored.chordRow,
-                                   .recordingSettings = stored.recording,
-                                   .knownShapes = stored.knownShapes,
-                                   .knownShapesOnly = stored.knownShapesOnly,
-                                   .profile = {},
-                                   .session = {},
-                                   .scale = {},
-                                   .currentSection = {},
-                                   .selectedSections = {},
-                                   .scaleChordType = {},
-                                   .scaleRankingSource = {},
-                                   .loopSection = {},
-                                   .songMeter = {}};
-        });
-    processor_.store().read(
-        [&state](const ProjectState& project)
-        {
-            const auto& settings = project.settings;
-            state.profile = profileFrom(settings.instrument, state.hand);
-            state.session = project.history.shared();
-            state.currentSection = project.currentSectionId;
-            state.scaleChordType = settings.scaleChordType;
-            state.scaleRankingSource = {.sections = settings.scaleRankingSections,
-                                        .recordedChords = project.scaleRankingRecordedChords};
-            state.loopSection = settings.playbackSettings.loopSection;
-        });
-    state.scale = songScaleOf(*state.session);
-    state.songMeter = processor_.songMeter();
-    return state;
-}
-
-// Resizing a chord sends a change per mouse move, so detection runs only when the chords change.
-std::optional<theory::Scale> ChordsView::songScaleOf(const session::Session& session) const
-{
-    if (state_ && detectsSameScale(*state_->session, session))
-    {
-        return state_->scale;
-    }
-    return session::songScale(session, embeddedCatalogue());
+    const auto userSettings = processor_.userSettings().read([](const UserSettings& stored) { return stored; });
+    return readChordsViewState(userSettings, processor_.store(), processor_.songMeter(), selectedSections_, state_,
+                               embeddedCatalogue());
 }
 
 void ChordsView::select(const std::optional<std::size_t> slot)
@@ -966,7 +917,7 @@ void ChordsView::refresh()
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);
     dismissImportOnSessionChange(state);
-    keepSectionChoices(state);
+    selectedSections_ = state.selectedSections;
     recordingEditor_.setState(state);
     if (state == state_ && !slotsToSelect)
     {
@@ -985,12 +936,6 @@ void ChordsView::refresh()
     updateChordEditor();
     resized();
     reportSectionPastMaxLength();
-}
-
-void ChordsView::keepSectionChoices(ChordsViewState& state)
-{
-    selectedSections_ = stillSelected(selectedSections_, *state.session, state.currentSection);
-    state.selectedSections = selectedSections_;
 }
 
 void ChordsView::showProblem(const juce::String& message)

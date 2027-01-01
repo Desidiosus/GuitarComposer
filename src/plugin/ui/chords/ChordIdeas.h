@@ -7,10 +7,10 @@
 #include "engine/theory/harmony/Suggest.h"
 #include "engine/theory/scales/Scale.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/chords/ChordsViewState.h"
 #include "plugin/chords/ScaleChips.h"
 #include "plugin/ui/AuditionHandle.h"
 #include "plugin/ui/chords/ChordCards.h"
-#include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/NextChordPopup.h"
 #include "plugin/ui/chords/ScaleBar.h"
 

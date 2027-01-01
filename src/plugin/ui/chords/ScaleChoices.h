@@ -6,10 +6,10 @@
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/scales/ScaleFinder.h"
 #include "plugin/PluginProcessor.h"
+#include "plugin/chords/ChordsViewState.h"
 #include "plugin/chords/ScaleRanking.h"
 #include "plugin/chords/SectionSelection.h"
 #include "plugin/ui/AuditionHandle.h"
-#include "plugin/ui/chords/ChordsViewState.h"
 #include "plugin/ui/chords/ScalesPanel.h"
 
 #include <functional>

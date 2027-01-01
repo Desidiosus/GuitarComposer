@@ -4,6 +4,7 @@
 #include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/shapes/ShapeLibrary.h"
 #include "engine/session/Session.h"
+#include "engine/theory/Catalogue.h"
 #include "engine/theory/scales/Scale.h"
 #include "engine/theory/time/Meter.h"
 #include "plugin/chords/ScaleChordType.h"
@@ -17,9 +18,10 @@
 namespace guitarcomposer::plugin
 {
 
+class ProjectStore;
+
 struct ChordsViewState
 {
-    HandSettings hand;
     FretboardSettings fretboard;
     bool leftHanded = false;
     ChordNameSettings chordNames;
@@ -39,6 +41,11 @@ struct ChordsViewState
 
     bool operator==(const ChordsViewState&) const = default;
 };
+
+ChordsViewState readChordsViewState(const UserSettings& userSettings, const ProjectStore& store,
+                                    const theory::Meter& songMeter,
+                                    const std::vector<session::SectionId>& selectedSections,
+                                    const std::optional<ChordsViewState>& previous, const theory::Catalogue& catalogue);
 
 inline const session::Section& currentSectionIn(const ChordsViewState& state)
 {

@@ -6,7 +6,7 @@
 #include "engine/progression/ChordSlot.h"
 #include "plugin/PendingSectionEdit.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/ui/chords/ChordsViewState.h"
+#include "plugin/chords/ChordsViewState.h"
 #include "plugin/ui/chords/EditChordPanel.h"
 
 #include <cstddef>
