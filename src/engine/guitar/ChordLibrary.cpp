@@ -187,20 +187,15 @@ bool frettedEnoughToBeOpen(const Shape& shape)
 bool belongsInLibrary(const LibraryShape& libraryShape, const ShapeId& id, const Profile& profile)
 {
     return id.matchesTuning(libraryShape.tuning) && libraryShape.shape.fitsOnNeck(profile) &&
-           !hasTooFewStringsToMove(id, libraryShape.shape);
+           !hasTooFewStringsToMove(id, libraryShape.shape) &&
+           (id.movable() || frettedEnoughToBeOpen(libraryShape.shape));
 }
 
-std::optional<ShapeCategory> categoryOf(const ShapeId& id, const Shape& shape)
+LibraryEntry entryNamedFromNotes(const Shape& shape, const ShapeId& id, const LibraryContext& context)
 {
-    if (id.movable())
-    {
-        return ShapeCategory::Movable;
-    }
-    if (!frettedEnoughToBeOpen(shape))
-    {
-        return std::nullopt;
-    }
-    return ShapeCategory::Open;
+    auto entry = unnamedEntry(shape, id, id.movable() ? ShapeCategory::Movable : ShapeCategory::Open, context);
+    nameFromNotes(entry, context);
+    return entry;
 }
 
 void appendCommonEntries(std::vector<LibraryEntry>& entries, std::set<ShapeId>& listed, const CommonShapeList& common,
@@ -728,9 +723,7 @@ std::vector<LibraryEntry> knownEntriesMissingFrom(const std::span<const LibraryE
         const auto shape = id.movable() ? id.pattern().movedBy(kFirstFret) : id.pattern();
         if (id.matchesTuning(tuning) && shape.fitsOnNeck(context.profile))
         {
-            auto entry = unnamedEntry(shape, id, id.movable() ? ShapeCategory::Movable : ShapeCategory::Open, context);
-            nameFromNotes(entry, context);
-            entries.push_back(std::move(entry));
+            entries.push_back(entryNamedFromNotes(shape, id, context));
         }
     }
     return entries;
@@ -800,18 +793,10 @@ std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const Co
     for (const auto& libraryShape : context.library->shapes())
     {
         const auto id = ShapeId::of(libraryShape.shape, context.profile.tuning);
-        if (!belongsInLibrary(libraryShape, id, context.profile) || !listed.insert(id).second)
+        if (belongsInLibrary(libraryShape, id, context.profile) && listed.insert(id).second)
         {
-            continue;
+            entries.push_back(entryNamedFromNotes(libraryShape.shape, id, context));
         }
-        const auto category = categoryOf(id, libraryShape.shape);
-        if (!category)
-        {
-            continue;
-        }
-        auto entry = unnamedEntry(libraryShape.shape, id, *category, context);
-        nameFromNotes(entry, context);
-        entries.push_back(std::move(entry));
     }
     sortByCachedKey(entries | std::views::drop(commonCount), [&](const LibraryEntry& entry)
                     { return std::pair{listOrder(entry, entry.difficulty, context), entry.shape}; });
