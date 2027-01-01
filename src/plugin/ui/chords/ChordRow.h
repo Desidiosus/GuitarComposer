@@ -76,7 +76,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
             onPaste;
         std::function<void(LengthChange change, const progression::MultiplySlotLengths& edit)> onLengthsChange;
         ChordField::ProblemCheck onCommit;
-        ChordField::ProblemCheck checked;
+        ChordField::ProblemCheck typingProblem;
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onCopy;
         std::function<void(std::size_t resizedSlotCount)> onResizeStart;

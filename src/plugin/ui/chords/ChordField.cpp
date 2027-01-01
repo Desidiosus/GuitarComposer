@@ -176,7 +176,7 @@ void ChordField::checkAfterPause()
     {
         return;
     }
-    if (const auto problem = callbacks_.checked(*index_, getText().toStdString(), opened_))
+    if (const auto problem = callbacks_.typingProblem(*index_, getText().toStdString(), opened_))
     {
         showProblem(*problem);
     }

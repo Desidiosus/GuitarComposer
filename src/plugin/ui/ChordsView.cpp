@@ -290,8 +290,8 @@ ChordRow::Callbacks ChordsView::chordRowCallbacks()
         { applySectionEdit(lengthChangeStepName(change), edit); },
         .onCommit = [this](const std::size_t index, const std::string& typed, const std::string& opened)
         { return commitTypedChord(index, typed, opened); },
-        .checked = [this](const std::size_t index, const std::string& typed, const std::string& opened)
-        { return problemWith(index, typed, opened); },
+        .typingProblem = [this](const std::size_t index, const std::string& typed, const std::string& opened)
+        { return typingProblem(index, typed, opened); },
         .onMove = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
         { dropDraggedSlots(moveStepName(dragged.size()), dragged, drop, false); },
         .onCopy = [this](const std::vector<std::size_t>& dragged, const RowDrop drop)
@@ -684,8 +684,8 @@ std::optional<std::string> ChordsView::problemIn(const CheckedEntry& entry)
     return std::nullopt;
 }
 
-std::optional<std::string> ChordsView::problemWith(const std::size_t index, const std::string& typed,
-                                                   const std::string& opened) const
+std::optional<std::string> ChordsView::typingProblem(const std::size_t index, const std::string& typed,
+                                                     const std::string& opened) const
 {
     return problemIn(checkEntry(index, typed, opened));
 }

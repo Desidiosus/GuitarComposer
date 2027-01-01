@@ -109,8 +109,8 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
     [[nodiscard]] CheckedEntry checkEntry(std::size_t index, const std::string& typed, const std::string& opened) const;
     [[nodiscard]] static std::optional<std::string> problemIn(const CheckedEntry& entry);
-    [[nodiscard]] std::optional<std::string> problemWith(std::size_t index, const std::string& typed,
-                                                         const std::string& opened) const;
+    [[nodiscard]] std::optional<std::string> typingProblem(std::size_t index, const std::string& typed,
+                                                           const std::string& opened) const;
     [[nodiscard]] std::optional<std::string> commitTypedChord(std::size_t index, const std::string& typed,
                                                               const std::string& opened);
     void audition(std::size_t slot) const;

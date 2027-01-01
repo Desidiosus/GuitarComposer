@@ -22,7 +22,7 @@ class ChordField final : public juce::TextEditor
     struct Callbacks
     {
         ProblemCheck onCommit;
-        ProblemCheck checked;
+        ProblemCheck typingProblem;
         std::function<void(std::size_t index)> onTab;
         std::function<void()> onFinish;
     };

@@ -136,7 +136,7 @@ std::size_t steppedSlot(const std::optional<std::size_t> focus, const bool towar
 
 ChordRow::ChordRow(Callbacks callbacks)
     : callbacks_(std::move(callbacks)), field_({.onCommit = callbacks_.onCommit,
-                                                .checked = callbacks_.checked,
+                                                .typingProblem = callbacks_.typingProblem,
                                                 .onTab = [this](const std::size_t index) { typeNext(index); },
                                                 .onFinish = [this] { grabKeyboardFocus(); }}),
       repeatCount_({.onOpen = callbacks_.repeatCount.onOpen,
