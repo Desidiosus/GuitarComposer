@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - In MIDI import and Complex detection, arpeggios that change chord on every beat come in as one chord per beat.
 - In MIDI import and Complex detection, a bar of single notes that is repeated right away comes in as one chord per bar.
 - In the chord library, a shape stays in the list when you click its star, also when Known only or Not yet is selected. It is filtered again when you change a filter or leave the library.
+- Edit chord also lists shapes that are almost the same as an open shape of the chord, after the first 24. A now has 002220 and xx2220.
 
 ### Fixed
 
