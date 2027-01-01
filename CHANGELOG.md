@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - In MIDI import and Complex detection, passing tones in an arpeggio are left out of its chord. C E G A G E comes in as C, not C6.
 - In MIDI import and Complex detection, arpeggios that change chord on every beat come in as one chord per beat.
 - In MIDI import and Complex detection, a bar of single notes that is repeated right away comes in as one chord per bar.
+- In the chord library, a shape stays in the list when you click its star, also when Known only or Not yet is selected. It is filtered again when you change a filter or leave the library.
 
 ### Fixed
 
@@ -38,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - A full section no longer has an empty bar 65 after it.
 - The view scrolls to the chords you paste, unless the section is playing.
 - The row under the mouse in the Scales list is highlighted.
+- The chord library lists common inversions such as C/G, G/B and D/A with the other chords on that root. Before, only a search for the inversion found them.
+- Shapes you have marked as known are always in the chord library when they match the filters. Some were missing, also when Known only is selected.
 
 ## [0.3.0] - 2026-12-28
 
