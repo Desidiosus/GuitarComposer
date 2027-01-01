@@ -49,6 +49,7 @@ void ChordLibraryView::changeListenerCallback(juce::ChangeBroadcaster*)
 
 void ChordLibraryView::visibilityChanged()
 {
+    knownShapesWhenFiltered_.reset();
     refresh();
 }
 
@@ -66,7 +67,7 @@ void ChordLibraryView::refresh()
                                          .profile = setup.profile,
                                          .options = processor_.displayOptions()};
     const bool contextChanged = context != context_;
-    if (!contextChanged && setup.known == known_ && leftHanded == leftHanded_)
+    if (!contextChanged && knownShapesWhenFiltered_ && setup.known == known_ && leftHanded == leftHanded_)
     {
         return;
     }
@@ -156,6 +157,7 @@ void ChordLibraryView::requestGeneratedEntries()
 void ChordLibraryView::filterChanged(const guitar::LibraryFilter& filter)
 {
     filter_ = filter;
+    knownShapesWhenFiltered_.reset();
     requestGeneratedEntries();
     updateCards();
     viewport_.setViewPosition(0, 0);
@@ -163,9 +165,18 @@ void ChordLibraryView::filterChanged(const guitar::LibraryFilter& filter)
 
 void ChordLibraryView::updateCards()
 {
+    if (!knownShapesWhenFiltered_)
+    {
+        knownShapesWhenFiltered_ = known_;
+    }
+    // A card stays when its star is clicked, so the user can click it again after a mistake.
+    auto cards = guitar::libraryCards(listed_, generated_, filter_, *knownShapesWhenFiltered_, context_);
+    for (auto& card : cards)
+    {
+        card.known = known_.contains(guitar::ShapeId::of(card.shape, context_.profile.tuning));
+    }
     grid_.setWaitingForCards(generating_ || commonShapesPending());
-    grid_.setCards(guitar::libraryCards(listed_, generated_, filter_, known_, context_),
-                   filter_.show == guitar::ShowFilter::All, leftHanded_);
+    grid_.setCards(std::move(cards), filter_.show == guitar::ShowFilter::All, leftHanded_);
     filters_.setCounts(guitar::countKnown(known_, context_.profile.tuning));
     grid_.layOut(viewport_);
 }

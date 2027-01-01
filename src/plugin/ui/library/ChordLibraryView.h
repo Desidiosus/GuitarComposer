@@ -45,6 +45,7 @@ class ChordLibraryView final : public juce::Component, juce::ChangeListener
     guitar::LibraryContext context_;
     guitar::LibraryFilter filter_;
     guitar::KnownShapes known_;
+    std::optional<guitar::KnownShapes> knownShapesWhenFiltered_;
     bool leftHanded_ = false;
     std::optional<guitar::Tuning> commonShapesPendingFor_;
     std::vector<guitar::LibraryEntry> listed_;
