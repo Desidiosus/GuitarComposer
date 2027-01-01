@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "engine/guitar/instrument/Profile.h"
 #include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
