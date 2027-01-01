@@ -505,7 +505,12 @@ void ChordsView::pressRepeat(const std::vector<std::size_t>& selected)
 RoleAndMoodCallbacks ChordsView::roleAndMoodCallbacks()
 {
     return {.onRoleChange = [this](const std::optional<session::SectionRole> role) { controller_.changeRole(role); },
-            .mood = {.onOpen = [this] { startPendingEdit(kChangeMoodStep); },
+            .mood = {.onOpen =
+                         [this]
+                     {
+                         editor_.finishTyping();
+                         startPendingEdit(kChangeMoodStep);
+                     },
                      .onToggle =
                          [this](const std::string& word)
                      {
