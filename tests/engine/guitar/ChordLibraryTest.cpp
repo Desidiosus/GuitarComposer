@@ -55,6 +55,13 @@ const Shape kCOverGShape{{3, 3, 2, 0, 1, 0}};
 const Shape kEOverBShape{{-1, 2, 2, 1, 0, 0}};
 const Shape kAOverEShape{{0, 0, 2, 2, 2, 0}};
 const Shape kOpenCWithoutSecondStringShape{{-1, 3, 2, 0, -1, 0}};
+const Shape kOpenCWithTopGShape{{-1, 3, 2, 0, 1, 3}};
+const Shape kOpenDDiminishedSeventhShape{{-1, -1, 0, 1, 0, 1}};
+const Shape kCOverGWithTopGShape{{3, 3, 2, 0, 1, 3}};
+const Shape kMovableCOverGShape{{3, -1, 5, 5, 5, -1}};
+const Shape kMovableDOverAShape{{5, -1, 7, 7, 7, -1}};
+const Shape kCommonBDiminishedShape{{-1, 2, 3, 4, 3, -1}};
+const Shape kCSharpDiminishedShape{{-1, 4, 5, 6, 5, -1}};
 const Shape kCOverEShape{{-1, -1, 2, 0, 1, 0}};
 const Shape kDOverAShape{{-1, 0, 0, 2, 3, 2}};
 const Shape kGOverBShape{{-1, 2, 0, 0, 0, 3}};
@@ -69,9 +76,11 @@ constexpr std::int32_t kHighFretsStart = 9;
 constexpr std::int32_t kPitchClassCSharp = 1;
 constexpr std::int32_t kPitchClassBFlat = 10;
 constexpr std::int32_t kHighestFretUpTheNeck = 22;
+constexpr std::int32_t kHighestFretOnShortNeck = 9;
 constexpr std::int32_t kMinMovableStrings = 4;
 constexpr std::int32_t kSmallHandSpan = 3;
 constexpr std::int32_t kPlainTriadHighestFret = 5;
+const Shape kHighOpenCShape{{-1, 10, 10, 9, 8, 0}};
 const Shape kHighOpenAShape{{-1, 0, 7, 9, 10, 9}};
 
 const Shape kOneFrettedNoteShape{{3, -1, 0, 0, 0, 0}};
@@ -222,11 +231,26 @@ std::int32_t notesRoot(const Shape& shape)
 }
 
 std::vector<LibraryCard> cardsWithGenerated(const LibraryFilter& filter, const LibraryContext& context,
-                                            const std::vector<LibraryEntry>& entries)
+                                            const std::vector<LibraryEntry>& entries, const KnownShapes& known = {})
 {
     const auto chord = searchedChord(filter.search);
     const auto generated = chord ? generatedEntries(*chord, context) : std::vector<LibraryEntry>{};
-    return libraryCards(entries, generated, filter, {}, context);
+    return libraryCards(entries, generated, filter, known, context);
+}
+
+std::vector<std::ptrdiff_t> entryIndicesOfCards(const std::vector<LibraryCard>& cards, const ShapeCategory category,
+                                                const std::vector<LibraryEntry>& entries)
+{
+    std::vector<std::ptrdiff_t> indices;
+    for (const auto& card : cards)
+    {
+        if (card.category == category)
+        {
+            const auto entry = std::ranges::find(entries, card.shape, &LibraryEntry::shape);
+            indices.push_back(std::distance(entries.begin(), entry));
+        }
+    }
+    return indices;
 }
 
 bool hasDoubleAccidental(const std::string& name)
@@ -874,6 +898,140 @@ TEST_CASE("a shape two strings apart from a listed shape stays", "[chord-library
 TEST_CASE("a slash chord search finds a shape left out of the full list", "[chord-library]")
 {
     CHECK(hasCardWith(cardsFor(LibraryFilter{.search = "E/B"}), kEOverBShape));
+}
+
+TEST_CASE("a known shape one string apart from a listed shape stays", "[chord-library]")
+{
+    const KnownShapes known{standardId(kOpenEShape), standardId(kEOverBShape)};
+    const auto knownFilter = GENERATE(KnownFilter::All, KnownFilter::Known);
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = notesRoot(kOpenEShape), .known = knownFilter}, known);
+
+    CHECK(hasCardWith(cards, kOpenEShape));
+    CHECK(hasCardWith(cards, kEOverBShape));
+}
+
+TEST_CASE("a known shape still hides an unknown shape one string apart", "[chord-library]")
+{
+    const KnownShapes known{standardId(kOpenEShape)};
+
+    CHECK_FALSE(hasCardWith(cardsFor({}, known), kEOverBShape));
+}
+
+TEST_CASE("a known shape from outside the library is listed", "[chord-library]")
+{
+    REQUIRE(entriesWithId(defaultEntries(), kCOverGWithTopGShape).empty());
+    const KnownShapes known{standardId(kCOverGWithTopGShape)};
+    const auto knownFilter = GENERATE(KnownFilter::All, KnownFilter::Known);
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = notesRoot(kOpenCShape), .known = knownFilter}, known);
+
+    const auto& card = cardWith(cards, kCOverGWithTopGShape);
+    CHECK(card.known);
+    CHECK(card.name == "C/G");
+    CHECK(card.category == ShapeCategory::Open);
+}
+
+TEST_CASE("a known movable shape from outside the library moves to the root", "[chord-library]")
+{
+    REQUIRE(entriesWithId(defaultEntries(), kMovableCOverGShape).empty());
+    const KnownShapes known{standardId(kMovableCOverGShape)};
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = notesRoot(kOpenDShape)}, known);
+
+    CHECK(cardWith(cards, kMovableDOverAShape).category == ShapeCategory::Movable);
+}
+
+TEST_CASE("a known shape with the pattern of a common chord moves to the root", "[chord-library]")
+{
+    const KnownShapes known{standardId(kCSharpDiminishedShape)};
+    const auto knownFilter = GENERATE(KnownFilter::All, KnownFilter::Known);
+    const auto cards =
+        cardsFor(LibraryFilter{.rootPitchClass = notesRoot(kCSharpDiminishedShape), .known = knownFilter}, known);
+
+    CHECK(hasCardWith(cards, kCSharpDiminishedShape));
+}
+
+TEST_CASE("a known common chord is listed once", "[chord-library]")
+{
+    const KnownShapes known{standardId(kCommonBDiminishedShape)};
+    const auto root = GENERATE(std::optional<std::int32_t>{}, notesRoot(kCommonBDiminishedShape));
+    const auto cards = cardsFor(LibraryFilter{.rootPitchClass = root, .known = KnownFilter::Known}, known);
+
+    REQUIRE(cards.size() == 1);
+    CHECK(cards.front().shape == kCommonBDiminishedShape);
+    CHECK(cards.front().category == ShapeCategory::Common);
+}
+
+TEST_CASE("a known shape above the highest fret is not listed", "[chord-library]")
+{
+    auto context = libraryContext();
+    const KnownShapes known{standardId(kHighOpenCShape)};
+    REQUIRE(hasCardWith(libraryCards({}, {}, {}, known, context), kHighOpenCShape));
+    context.profile.highestFret = kHighestFretOnShortNeck;
+
+    CHECK_FALSE(hasCardWith(libraryCards({}, {}, {}, known, context), kHighOpenCShape));
+}
+
+TEST_CASE("common chords and generated shapes keep their order", "[chord-library]")
+{
+    const auto context = libraryContext();
+    const auto generated = generatedEntries(chordOf("C"), context);
+    const auto searched = cardsWithGenerated(LibraryFilter{.search = "C"}, context, defaultEntries());
+
+    const auto commonEntryIndices = entryIndicesOfCards(cardsFor({}), ShapeCategory::Common, defaultEntries());
+    const auto generatedEntryIndices = entryIndicesOfCards(searched, ShapeCategory::Generated, generated);
+    REQUIRE(commonEntryIndices.size() > 1);
+    REQUIRE(generatedEntryIndices.size() > 1);
+    CHECK(std::ranges::is_sorted(commonEntryIndices));
+    CHECK(std::ranges::is_sorted(generatedEntryIndices));
+}
+
+TEST_CASE("a known shape from outside the library is listed once in a search", "[chord-library]")
+{
+    const auto context = libraryContext();
+    REQUIRE(
+        std::ranges::contains(generatedEntries(chordOf("C/G"), context), kCOverGWithTopGShape, &LibraryEntry::shape));
+    const KnownShapes known{standardId(kCOverGWithTopGShape)};
+    const auto cards = cardsWithGenerated(LibraryFilter{.search = "C/G"}, context, defaultEntries(), known);
+
+    CHECK(std::ranges::count(cards, kCOverGWithTopGShape, &LibraryCard::shape) == 1);
+    CHECK(cardWith(cards, kCOverGWithTopGShape).category == ShapeCategory::Open);
+    CHECK(std::ranges::is_sorted(cards, {}, &LibraryCard::category));
+}
+
+TEST_CASE("known shapes from outside the library hide no other shape", "[chord-library]")
+{
+    const auto context = libraryContext();
+    KnownShapes known;
+    for (const auto& entry : generatedEntries(chordOf(GENERATE("C", "C/E", "Am", "E7")), context))
+    {
+        known.insert(standardId(entry.shape));
+    }
+    const auto filter = GENERATE(LibraryFilter{}, LibraryFilter{.search = "C"},
+                                 LibraryFilter{.rootPitchClass = notesRoot(kOpenCShape)});
+    const auto cards = cardsWithGenerated(filter, context, defaultEntries(), known);
+
+    for (const auto& card : cardsWithGenerated(filter, context, defaultEntries()))
+    {
+        INFO(formatShape(card.shape));
+        CHECK(hasCardWith(cards, card.shape));
+    }
+}
+
+TEST_CASE("a known triad from outside the library comes before sevenths", "[chord-library]")
+{
+    REQUIRE(entriesWithId(defaultEntries(), kOpenCWithTopGShape).empty());
+    const auto shapes = shapesOf(cardsFor({}, KnownShapes{standardId(kOpenCWithTopGShape)}));
+
+    const auto triad = std::ranges::find(shapes, kOpenCWithTopGShape);
+    const auto seventh = std::ranges::find(shapes, kOpenDDiminishedSeventhShape);
+    REQUIRE(seventh != shapes.end());
+    CHECK(triad < seventh);
+}
+
+TEST_CASE("a known shape made for other string intervals is not listed", "[chord-library]")
+{
+    const KnownShapes known{ShapeId::of(kCOverGWithTopGShape, tuningNamed("dadgad"))};
+
+    CHECK_FALSE(hasCardWith(cardsFor({}, known), kCOverGWithTopGShape));
 }
 
 TEST_CASE("cards mark the strings that sound the root", "[chord-library]")

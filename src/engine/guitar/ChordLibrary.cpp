@@ -281,12 +281,17 @@ template <std::ranges::random_access_range Items, typename KeyOf> void sortByCac
     std::ranges::move(keyed | std::views::values, std::ranges::begin(items));
 }
 
-template <typename RankOf>
-void appendInListOrder(std::vector<LibraryEntry>& entries, std::vector<LibraryEntry> group, RankOf rankOf)
+using ListOrder = std::tuple<ShapeCategory, ListRank, double>;
+
+ListOrder listOrder(const LibraryEntry& entry, const double difficulty, const LibraryContext& context)
 {
-    sortByCachedKey(group, [&](const LibraryEntry& entry)
-                    { return std::tuple{rankOf(entry), entry.difficulty, entry.shape}; });
-    std::ranges::move(group, std::back_inserter(entries));
+    if (entry.category == ShapeCategory::Common || entry.category == ShapeCategory::Generated)
+    {
+        // Common and generated shapes already come in their own order.
+        return {entry.category, ListRank{}, 0.0};
+    }
+    const auto rank = entry.category == ShapeCategory::Open ? openRank(entry, context) : movableRank(entry, context);
+    return {entry.category, rank, difficulty};
 }
 
 bool isLowercaseNoteLetter(const char letter)
@@ -572,7 +577,7 @@ struct ListedCard
 {
     LibraryCard card;
     std::optional<CardChord> chord;
-    ListRank rank{};
+    ListOrder order;
 };
 
 std::optional<CardChord> cardChord(const LibraryEntry& entry, const LibraryFilter& filter,
@@ -678,8 +683,8 @@ ListedCard listedCard(const LibraryEntry& entry, LibraryCard card, const Library
     {
         card.rootStrings = card.shape.stringsPlaying(chord->rootPitchClass, context.profile);
     }
-    const auto rank = card.moved ? movableRank(entry, context) : ListRank{};
-    return {.card = std::move(card), .chord = std::move(chord), .rank = rank};
+    const auto order = listOrder(entry, shapeDifficulty(card.shape, card.fingering), context);
+    return {.card = std::move(card), .chord = std::move(chord), .order = order};
 }
 
 using VariationGroups = std::map<VariationGroup, std::vector<std::size_t>>;
@@ -702,13 +707,40 @@ bool recordNewVariation(const ListedCard& candidate, const std::span<const Liste
     return true;
 }
 
-void sortMovedInListOrder(std::vector<ListedCard>& cards)
+std::vector<LibraryEntry> knownEntriesMissingFrom(const std::span<const LibraryEntry> listed, const KnownShapes& known,
+                                                  const LibraryContext& context)
 {
-    const auto isMoved = [](const ListedCard& listed) { return listed.card.moved; };
-    const auto moved = std::ranges::find_if(cards, isMoved);
-    const auto movedEnd = std::ranges::find_if_not(moved, cards.end(), isMoved);
-    sortByCachedKey(std::ranges::subrange(moved, movedEnd), [](const ListedCard& listed)
-                    { return std::pair{listed.rank, shapeDifficulty(listed.card.shape, listed.card.fingering)}; });
+    const auto& tuning = context.profile.tuning;
+    auto missing = known;
+    for (const auto& entry : listed)
+    {
+        const auto id = ShapeId::of(entry.shape, tuning);
+        // Common chords can't move to other roots, so a known movable shape needs its own entry.
+        if (entry.category != ShapeCategory::Common || !id.movable())
+        {
+            missing.erase(id);
+        }
+    }
+    std::vector<LibraryEntry> entries;
+    for (const auto& id : missing)
+    {
+        const auto shape = id.movable() ? id.pattern().movedBy(kFirstFret) : id.pattern();
+        if (id.matchesTuning(tuning) && shape.fitsOnNeck(context.profile))
+        {
+            auto entry = unnamedEntry(shape, id, id.movable() ? ShapeCategory::Movable : ShapeCategory::Open, context);
+            nameFromNotes(entry, context);
+            entries.push_back(std::move(entry));
+        }
+    }
+    return entries;
+}
+
+bool isListedAsCommon(const Shape& shape, const std::span<const ListedCard> cards, const Tuning& tuning)
+{
+    const auto id = ShapeId::of(shape, tuning);
+    return std::ranges::any_of(
+        cards, [&](const ListedCard& listed)
+        { return listed.card.category == ShapeCategory::Common && ShapeId::of(listed.card.shape, tuning) == id; });
 }
 
 } // namespace
@@ -762,9 +794,8 @@ std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const Co
     std::set<ShapeId> listed;
     std::vector<LibraryEntry> entries;
     appendCommonEntries(entries, listed, common, context);
+    const auto commonCount = entries.size();
 
-    std::vector<LibraryEntry> open;
-    std::vector<LibraryEntry> movable;
     for (const auto& libraryShape : context.library->shapes())
     {
         const auto id = ShapeId::of(libraryShape.shape, context.profile.tuning);
@@ -779,11 +810,10 @@ std::vector<LibraryEntry> libraryEntries(const LibraryContext& context, const Co
         }
         auto entry = unnamedEntry(libraryShape.shape, id, *category, context);
         nameFromNotes(entry, context);
-        (id.movable() ? movable : open).push_back(std::move(entry));
+        entries.push_back(std::move(entry));
     }
-    appendInListOrder(entries, std::move(open), [&](const LibraryEntry& entry) { return openRank(entry, context); });
-    appendInListOrder(entries, std::move(movable),
-                      [&](const LibraryEntry& entry) { return movableRank(entry, context); });
+    sortByCachedKey(entries | std::views::drop(commonCount), [&](const LibraryEntry& entry)
+                    { return std::pair{listOrder(entry, entry.difficulty, context), entry.shape}; });
     return entries;
 }
 
@@ -872,13 +902,25 @@ std::vector<LibraryCard> libraryCards(const std::span<const LibraryEntry> listed
         {
             continue;
         }
-        if (auto candidate = listedCard(entry, *std::move(card), filter, searched, context);
-            recordNewVariation(candidate, listedCards, groups))
+        auto candidate = listedCard(entry, *std::move(card), filter, searched, context);
+        const bool isNearCopy = !recordNewVariation(candidate, listedCards, groups);
+        if (!isNearCopy || candidate.card.known)
         {
             listedCards.push_back(std::move(candidate));
         }
     }
-    sortMovedInListOrder(listedCards);
+    // These are added after the near-copy check, so they don't hide other shapes.
+    // A search can already have some of them as generated shapes.
+    for (const auto& entry : knownEntriesMissingFrom(listed, known, context))
+    {
+        if (auto card = filteredCard(entry, filter, searched, known, context);
+            card && !isListedAsCommon(card->shape, listedCards, context.profile.tuning))
+        {
+            std::erase_if(listedCards, [&](const ListedCard& other) { return other.card.shape == card->shape; });
+            listedCards.push_back(listedCard(entry, *std::move(card), filter, searched, context));
+        }
+    }
+    std::ranges::stable_sort(listedCards, {}, &ListedCard::order);
     std::vector<LibraryCard> cards;
     std::ranges::move(listedCards | std::views::transform(&ListedCard::card), std::back_inserter(cards));
     return cards;
