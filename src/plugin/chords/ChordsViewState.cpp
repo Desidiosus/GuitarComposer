@@ -2,7 +2,6 @@
 #include "plugin/chords/ChordsViewState.h"
 
 #include "engine/session/SongScale.h"
-#include "plugin/chords/SectionSelection.h"
 #include "plugin/state/InstrumentState.h"
 #include "plugin/state/ProjectStore.h"
 
@@ -58,7 +57,6 @@ ChordsViewState readChordsViewState(const UserSettings& userSettings, const Proj
                                    .songMeter = songMeter};
         });
     state.scale = songScaleOf(*state.session, previous, catalogue);
-    state.selection.sections = stillSelected(selection.sections, *state.session, state.currentSection);
     return state;
 }
 

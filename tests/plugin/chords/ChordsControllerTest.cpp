@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "plugin/chords/ChordsController.h"
+
+#include "SessionTestData.h"
+#include "plugin/state/ProjectStore.h"
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace guitarcomposer::plugin;
+using namespace testdata;
+namespace progression = guitarcomposer::progression;
+namespace session = guitarcomposer::session;
+
+namespace
+{
+
+constexpr auto kStep = "Edit";
+constexpr auto kNewName = "Renamed";
+
+SavedProject projectWith(std::vector<session::Section> sections)
+{
+    auto project = newProject();
+    project.session = withSectionIds({.sections = std::move(sections)});
+    project.currentSectionId = project.session.sections.front().id;
+    return project;
+}
+
+struct ControllerHarness
+{
+    explicit ControllerHarness(std::vector<session::Section> sections) { store.load(projectWith(std::move(sections))); }
+
+    [[nodiscard]] session::Session session() const
+    {
+        return store.read([](const ProjectState& project) { return project.history.session(); });
+    }
+    [[nodiscard]] session::SectionId idAt(const std::size_t index) const { return session().sections[index].id; }
+    [[nodiscard]] session::SectionId currentSectionId() const
+    {
+        return store.read([](const ProjectState& project) { return project.currentSectionId; });
+    }
+    [[nodiscard]] session::Section currentSection() const
+    {
+        return store.read([](const ProjectState& project) { return currentSectionIn(project); });
+    }
+    [[nodiscard]] std::vector<session::SectionId> selectedSections() const { return selectionAtLastUpdate.sections; }
+    [[nodiscard]] std::optional<std::string> undoStepName() const
+    {
+        return store.read([](const ProjectState& project) { return project.history.stepNames().undo; });
+    }
+
+    void updateSelection()
+    {
+        controller.updateSelection();
+        selectionAtLastUpdate = controller.selection();
+    }
+
+    void finishTyping()
+    {
+        if (const auto chord = std::exchange(typedChord, std::nullopt))
+        {
+            store.editSession(kStep, [&chord](session::Session& session)
+                              { session.sections.front().slots.push_back(*chord); });
+        }
+    }
+
+    std::optional<progression::ChordSlot> typedChord;
+    ChordsViewSelection selectionAtLastUpdate;
+    ProjectStore store{{.onUpdateNeeded = [this] { updateSelection(); }, .onSaveNeeded = [] {}}};
+    ChordsController controller{
+        store, {.onEditStart = [this] { finishTyping(); }, .onUpdateNeeded = [this] { updateSelection(); }}};
+};
+
+struct SectionEditCase
+{
+    std::string stepName;
+    std::function<void(ControllerHarness&)> edit;
+};
+
+SectionEditCase generateAddingEdit()
+{
+    return GENERATE(SectionEditCase{"Add section", [](ControllerHarness& harness) { harness.controller.addSection(); }},
+                    SectionEditCase{"Duplicate section", [](ControllerHarness& harness)
+                                    { harness.controller.duplicateSection(harness.idAt(0)); }},
+                    SectionEditCase{"Import MIDI", [](ControllerHarness& harness)
+                                    { harness.controller.addImportedSection(fourChords()); }});
+}
+
+SectionEditCase generateChangingEdit()
+{
+    return GENERATE(SectionEditCase{"Rename section", [](ControllerHarness& harness)
+                                    { harness.controller.renameSection(harness.idAt(0), kNewName); }},
+                    SectionEditCase{"Change role", [](ControllerHarness& harness)
+                                    { harness.controller.changeRole(session::SectionRole::Chorus); }},
+                    SectionEditCase{"Clear section", [](ControllerHarness& harness)
+                                    { harness.controller.clearSection(harness.idAt(0)); }},
+                    SectionEditCase{"Delete section", [](ControllerHarness& harness)
+                                    { harness.controller.deleteSection(harness.idAt(0)); }});
+}
+
+void checkTypedChordIsKept(const SectionEditCase& sectionEdit)
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    const auto typed = slot("Am", kCommonTimeBarBeats);
+    harness.typedChord = typed;
+
+    sectionEdit.edit(harness);
+
+    CHECK(harness.undoStepName() == sectionEdit.stepName);
+    harness.store.undo();
+    CHECK(harness.session().sections.front().slots.back() == typed);
+}
+
+} // namespace
+
+TEST_CASE("adding a section opens it and selects it alone", "[chords-controller]")
+{
+    const auto adding = generateAddingEdit();
+    ControllerHarness harness({fourChords(), fourChords()});
+    const auto before = harness.session().sections;
+    harness.controller.toggleSectionSelection(harness.idAt(1));
+
+    adding.edit(harness);
+
+    REQUIRE(harness.session().sections.size() == before.size() + 1);
+    const auto current = harness.currentSectionId();
+    CHECK(current != before[0].id);
+    CHECK(current != before[1].id);
+    CHECK(harness.selectedSections() == std::vector{current});
+}
+
+TEST_CASE("an imported section keeps its chords", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+
+    harness.controller.addImportedSection(unevenChords());
+
+    CHECK(harness.currentSection().slots == unevenChords().slots);
+}
+
+TEST_CASE("duplicating another section opens a copy of it", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), unevenChords()});
+
+    harness.controller.duplicateSection(harness.idAt(1));
+
+    CHECK(harness.currentSection().slots == unevenChords().slots);
+}
+
+TEST_CASE("adding a section keeps a typed chord as its own step", "[chords-controller]")
+{
+    checkTypedChordIsKept(generateAddingEdit());
+}
+
+TEST_CASE("changing a section keeps a typed chord as its own step", "[chords-controller]")
+{
+    checkTypedChordIsKept(generateChangingEdit());
+}
+
+TEST_CASE("opening a section keeps a typed chord", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    const auto typed = slot("Am", kCommonTimeBarBeats);
+    harness.typedChord = typed;
+
+    harness.controller.openSection(harness.idAt(1));
+
+    CHECK(harness.session().sections.front().slots.back() == typed);
+    CHECK(harness.currentSectionId() == harness.idAt(1));
+}
+
+TEST_CASE("opening one of the selected sections selects it alone", "[chords-controller]")
+{
+    const auto opened = GENERATE(std::size_t{0}, std::size_t{1});
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.controller.toggleSectionSelection(harness.idAt(1));
+    REQUIRE(harness.selectedSections().size() == 2);
+
+    harness.controller.openSection(harness.idAt(opened));
+
+    CHECK(harness.currentSectionId() == harness.idAt(opened));
+    CHECK(harness.selectedSections() == std::vector{harness.idAt(opened)});
+}
+
+TEST_CASE("a section can't be opened during a resize", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.store.startPendingEdit(kStep, session::PendingEditKind::KeptAtEnd);
+
+    harness.controller.openSection(harness.idAt(1));
+
+    CHECK(harness.currentSectionId() == harness.idAt(0));
+    CHECK(harness.selectedSections() == std::vector{harness.idAt(0)});
+}
+
+TEST_CASE("deleting a selected section drops it from the selection", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords(), fourChords()});
+    const auto first = harness.idAt(0);
+    const auto last = harness.idAt(2);
+    harness.controller.toggleSectionSelection(harness.idAt(1));
+    harness.controller.toggleSectionSelection(last);
+
+    harness.controller.deleteSection(harness.idAt(1));
+
+    CHECK(harness.selectedSections() == std::vector{first, last});
+}
+
+TEST_CASE("loading a project drops selected sections that are gone", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords(), fourChords()});
+    harness.controller.toggleSectionSelection(harness.idAt(1));
+    harness.controller.toggleSectionSelection(harness.idAt(2));
+    auto loaded = harness.store.read(projectToSave);
+    loaded.session.sections.pop_back();
+
+    harness.store.load(loaded);
+
+    CHECK(harness.selectedSections() == std::vector{harness.idAt(0), harness.idAt(1)});
+}
+
+TEST_CASE("loading another project selects its current section alone", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.controller.toggleSectionSelection(harness.idAt(1));
+
+    harness.store.load(projectWith({fourChords()}));
+
+    CHECK(harness.selectedSections() == std::vector{harness.currentSectionId()});
+}
+
+TEST_CASE("a role is given to the current section", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.controller.openSection(harness.idAt(1));
+
+    harness.controller.changeRole(session::SectionRole::Chorus);
+
+    CHECK_FALSE(harness.session().sections[0].role.has_value());
+    CHECK(harness.session().sections[1].role == session::SectionRole::Chorus);
+}
+
+TEST_CASE("a section is renamed or cleared without opening it", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    const auto other = harness.idAt(1);
+
+    harness.controller.renameSection(other, kNewName);
+    harness.controller.clearSection(other);
+
+    const auto changed = harness.session().sections[1];
+    CHECK(changed.name == kNewName);
+    CHECK(changed.slots.empty());
+    CHECK(harness.currentSectionId() == harness.idAt(0));
+}

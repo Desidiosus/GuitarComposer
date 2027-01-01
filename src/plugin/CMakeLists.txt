@@ -114,6 +114,7 @@ target_sources(GuitarComposer PRIVATE
     chords/ScaleRows.cpp
     chords/RecordedChords.cpp
     chords/ChordsViewState.cpp
+    chords/ChordsController.cpp
     chords/ShapeList.cpp
     EmbeddedData.cpp
     PendingSectionEdit.cpp

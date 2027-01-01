@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <optional>
 #include <utility>
-#include <vector>
 
 using namespace guitarcomposer::plugin;
 using namespace testdata;
@@ -97,14 +96,6 @@ TEST_CASE("a picked scale is the song scale whatever the chords are", "[chords-v
     harness.store.editSession(kStep, [](session::Session& session) { session.scale = kDDorian; });
 
     CHECK(harness.state(previous).scale == kDDorian);
-}
-
-TEST_CASE("the current section is always selected", "[chords-view-state]")
-{
-    const StateHarness harness(fourChords());
-    const auto state = harness.state();
-
-    CHECK(state.selection.sections == std::vector{state.currentSection});
 }
 
 TEST_CASE("the selected slot gives its chord and shape", "[chords-view-state]")

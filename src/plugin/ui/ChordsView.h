@@ -8,6 +8,7 @@
 #include "plugin/PluginProcessor.h"
 #include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordText.h"
+#include "plugin/chords/ChordsController.h"
 #include "plugin/chords/ChordsViewState.h"
 #include "plugin/settings/UserSettings.h"
 #include "plugin/ui/MidiImporter.h"
@@ -65,6 +66,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
     void refresh();
+    [[nodiscard]] ChordsController::Callbacks controllerCallbacks();
     [[nodiscard]] ChordRow::Callbacks chordRowCallbacks();
     [[nodiscard]] SectionTabs::Callbacks tabCallbacks();
     [[nodiscard]] RoleAndMoodCallbacks roleAndMoodCallbacks();
@@ -83,9 +85,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void cancelResize();
     void pressRepeat(const std::vector<std::size_t>& selected);
     void pressEndings(std::size_t firstSelected);
-    void openSection(session::SectionId id);
-    template <typename Change>
-    auto editSectionWithId(std::string_view stepName, session::SectionId id, Change&& change) const;
     template <typename Change> auto editSection(std::string_view stepName, Change&& change) const;
     /// Returns whether the section changed.
     bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit) const;
@@ -94,15 +93,10 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);
     void startPendingEdit(std::string_view stepName);
     void applySectionEditInPendingEdit(const progression::SectionEdit& edit);
-    void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);
-    void addSection();
-    void renameSection(session::SectionId id, const std::string& name);
-    void duplicateSection(session::SectionId id);
     [[nodiscard]] const session::Section* sectionWithId(session::SectionId id) const;
     void confirmFor(session::SectionId id, Confirmation confirmation, std::function<void()> act);
     void askToClear(session::SectionId id);
     void askToDelete(session::SectionId id);
-    void deleteSection(session::SectionId id);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> slotsToSelectAfterChange(const session::Section& before) const;
     [[nodiscard]] TypingOutcome typingOutcome(std::size_t index, const std::string& typed) const;
@@ -128,6 +122,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void showProblem(const juce::String& message);
 
     GuitarComposerProcessor& processor_;
+    ChordsController controller_;
     // Outlives the components below, because closing their popups ends it.
     std::optional<PendingSectionEdit> pendingEdit_;
     FretboardView fretboard_;
@@ -155,8 +150,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     std::optional<session::SectionId> confirming_;
     // Set before a change, because the refresh for it runs before the change returns.
     FindSlotsToSelect findSlotsToSelectOnRefresh_;
-    // View state, outside undo and not saved.
-    ChordsViewSelection selection_;
     std::optional<ScrollTarget> lastScrollTarget_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;

@@ -57,6 +57,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         chords/ScaleRowsTest.cpp
         chords/RecordedChordsTest.cpp
         chords/ChordsViewStateTest.cpp
+        chords/ChordsControllerTest.cpp
         midi/ScaleRunTest.cpp
         midi/SectionClipTest.cpp
         midi/MidiImportTest.cpp
@@ -106,6 +107,7 @@ target_sources(guitarcomposer_plugin_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ScaleRows.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/RecordedChords.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordsViewState.cpp
+        ${PROJECT_SOURCE_DIR}/src/plugin/chords/ChordsController.cpp
         ${PROJECT_SOURCE_DIR}/src/plugin/chords/ShapeList.cpp)
 
 if(GUITARCOMPOSER_BUILD_LAB)
