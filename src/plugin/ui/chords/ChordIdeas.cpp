@@ -32,12 +32,12 @@ std::optional<progression::Chord> ChordIdeas::hoveredChord() const
     return hoveredChord_;
 }
 
-void ChordIdeas::setState(const ChordsViewState& state, const progression::ChordSlot* selected)
+void ChordIdeas::setState(const ChordsViewState& state)
 {
     scale_ = state.scale;
     display_ = displayOptionsOf(state.chordNames);
     scaleBar_.setModel(scaleBarModel(state));
-    setSelectedSlot(selected);
+    setSelectedSlot(selectedSlotIn(state));
 }
 
 void ChordIdeas::setSelectedSlot(const progression::ChordSlot* slot)

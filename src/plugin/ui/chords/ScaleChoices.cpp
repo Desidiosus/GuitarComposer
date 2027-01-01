@@ -119,7 +119,7 @@ ScalesPanel::Callbacks ScaleChoices::panelCallbacks()
             .onAudition = [this](const theory::Scale& scale) { audition(scale); },
             .onAuditionStop = [this] { scaleAudition_.stop(); },
             .onDetect = [this](const DetectSource source)
-            { detectFromSections(detectSections(source, state_->currentSection, state_->selectedSections)); },
+            { detectFromSections(detectSections(source, state_->currentSection, state_->selection.sections)); },
             .onPanelChange = callbacks_.onPanelChange};
 }
 
@@ -154,7 +154,7 @@ std::string ScaleChoices::rankingLine() const
 
 AvailableDetectSources ScaleChoices::detectChoicesNow() const
 {
-    return availableDetectSources(*state_->session, state_->currentSection, state_->selectedSections);
+    return availableDetectSources(*state_->session, state_->currentSection, state_->selection.sections);
 }
 
 void ScaleChoices::pick(const theory::Scale& scale)

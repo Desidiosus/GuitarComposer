@@ -39,7 +39,7 @@ class ChordIdeas
     [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
     [[nodiscard]] ChordCards::Callbacks cardCallbacks();
 
-    void setState(const ChordsViewState& state, const progression::ChordSlot* selected);
+    void setState(const ChordsViewState& state);
     void setSelectedSlot(const progression::ChordSlot* slot);
     void setPopupOpen(bool open);
     void checkAuditionEnded();

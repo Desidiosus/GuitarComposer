@@ -187,6 +187,14 @@ std::string noteHint(const guitar::Tuning& tuning, const std::int32_t string, co
     return pitchName(midi, scale, display) + ", " + stringName(tuning, string, scale, display) + ", " + fret;
 }
 
+FretboardChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard)
+{
+    const auto shape = progression::displayedShape(chord, fretboard);
+    return FretboardChord{.midiNotes = chord.midiNotes,
+                          .shape = shape ? std::optional(*shape) : std::nullopt,
+                          .problem = shape ? std::nullopt : std::optional(shape.error())};
+}
+
 CellFill cellFill(const std::optional<FretboardChord>& chord, const std::int32_t string,
                   const std::int32_t fretFromCapo, const std::int32_t midi,
                   const std::optional<std::int32_t> hoveredMidi)

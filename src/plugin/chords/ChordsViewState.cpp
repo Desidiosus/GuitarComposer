@@ -32,8 +32,7 @@ std::optional<theory::Scale> songScaleOf(const session::Session& session,
 } // namespace
 
 ChordsViewState readChordsViewState(const UserSettings& userSettings, const ProjectStore& store,
-                                    const theory::Meter& songMeter,
-                                    const std::vector<session::SectionId>& selectedSections,
+                                    const theory::Meter& songMeter, const ChordsViewSelection& selection,
                                     const std::optional<ChordsViewState>& previous, const theory::Catalogue& catalogue)
 {
     auto state = store.read(
@@ -51,7 +50,7 @@ ChordsViewState readChordsViewState(const UserSettings& userSettings, const Proj
                                    .session = project.history.shared(),
                                    .scale = {},
                                    .currentSection = project.currentSectionId,
-                                   .selectedSections = {},
+                                   .selection = selection,
                                    .scaleChordType = settings.scaleChordType,
                                    .scaleRankingSource = {.sections = settings.scaleRankingSections,
                                                           .recordedChords = project.scaleRankingRecordedChords},
@@ -59,8 +58,25 @@ ChordsViewState readChordsViewState(const UserSettings& userSettings, const Proj
                                    .songMeter = songMeter};
         });
     state.scale = songScaleOf(*state.session, previous, catalogue);
-    state.selectedSections = stillSelected(selectedSections, *state.session, state.currentSection);
+    state.selection.sections = stillSelected(selection.sections, *state.session, state.currentSection);
     return state;
+}
+
+const progression::ChordSlot* selectedSlotIn(const ChordsViewState& state)
+{
+    const auto& slots = currentSectionIn(state).slots;
+    const auto index = state.selection.slotIndex;
+    return index && *index < slots.size() ? &slots[*index] : nullptr;
+}
+
+std::optional<FretboardChord> selectedFretboardChordIn(const ChordsViewState& state)
+{
+    const auto* slot = selectedSlotIn(state);
+    if (slot == nullptr)
+    {
+        return std::nullopt;
+    }
+    return slot->chord ? fretboardChordOf(*slot->chord, fretboardProfile(state)) : FretboardChord{};
 }
 
 } // namespace guitarcomposer::plugin

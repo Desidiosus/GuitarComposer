@@ -34,9 +34,8 @@ class ChordEditor
     [[nodiscard]] bool isOpen() const { return open_; }
     void open();
     void close();
-    /// Closes the editor when \p slot has no chord.
-    void setState(const ChordsViewState& state, std::optional<std::size_t> slotIndex,
-                  const progression::ChordSlot* slot);
+    /// Closes the editor unless a single slot with a chord is selected.
+    void setState(const ChordsViewState& state);
     [[nodiscard]] bool hasPendingEdit() const;
     void changeChordInPendingEdit(std::optional<progression::Chord> chord);
     void cancelPendingEdit();

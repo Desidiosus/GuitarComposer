@@ -83,14 +83,6 @@ ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const ses
     return model;
 }
 
-FretboardChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard)
-{
-    const auto shape = progression::displayedShape(chord, fretboard);
-    return FretboardChord{.midiNotes = chord.midiNotes,
-                          .shape = shape ? std::optional(*shape) : std::nullopt,
-                          .problem = shape ? std::nullopt : std::optional(shape.error())};
-}
-
 std::string_view deleteStepName(const std::size_t slotCount)
 {
     return slotCount == 1 ? kDeleteChordStep : kDeleteChordsStep;
@@ -365,12 +357,7 @@ void ChordsView::openChordEditor(const std::size_t slot)
     editor_.selectAndScrollTo(slot);
     processor_.stopRecording();
     chordEditor_.open();
-    updateChordEditor();
-}
-
-void ChordsView::updateChordEditor()
-{
-    chordEditor_.setState(*state_, selectedSlot_, selectedSlot(*state_));
+    chordEditor_.setState(*state_);
 }
 
 void ChordsView::pressEndings(const std::size_t firstSelected)
@@ -389,7 +376,7 @@ SectionTabs::Callbacks ChordsView::tabCallbacks()
             .onSelectionToggle =
                 [this](const session::SectionId id)
             {
-                selectedSections_ = toggledSelection(selectedSections_, id, state_->currentSection);
+                selection_.sections = toggledSelection(selection_.sections, id, state_->currentSection);
                 refresh();
             },
             .onDetectRequest = [this](const session::SectionId id) { scaleChoices_.detectFromSections({id}); },
@@ -565,12 +552,12 @@ void ChordsView::openSection(const session::SectionId id)
     editor_.finishTyping();
     if (id == state_->currentSection)
     {
-        selectedSections_ = {id};
+        selection_.sections = {id};
         refresh();
         return;
     }
     chordEditor_.close();
-    selectedSections_ = {id};
+    selection_.sections = {id};
     processor_.store().openSection(id);
 }
 
@@ -757,11 +744,11 @@ void ChordsView::undoOrRedo(const std::function<void()>& step)
 std::optional<progression::SlotRange> ChordsView::slotsToSelectAfterChange(const session::Section& before) const
 {
     const auto after = processor_.store().read(committedCurrentSectionIn);
-    if (!selectedSlot_ || after.id != before.id)
+    if (!selection_.slotIndex || after.id != before.id)
     {
         return std::nullopt;
     }
-    return session::slotAfterChange(before, after, *selectedSlot_)
+    return session::slotAfterChange(before, after, *selection_.slotIndex)
         .transform([](const std::size_t slot) { return progression::SlotRange{.first = slot, .count = 1}; });
 }
 
@@ -790,21 +777,22 @@ void ChordsView::dismissImportOnSessionChange(const ChordsViewState& state)
 ChordsViewState ChordsView::readViewState() const
 {
     const auto userSettings = processor_.userSettings().read([](const UserSettings& stored) { return stored; });
-    return readChordsViewState(userSettings, processor_.store(), processor_.songMeter(), selectedSections_, state_,
+    return readChordsViewState(userSettings, processor_.store(), processor_.songMeter(), selection_, state_,
                                embeddedCatalogue());
 }
 
 void ChordsView::select(const std::optional<std::size_t> slot)
 {
-    if (slot != selectedSlot_)
+    if (slot != selection_.slotIndex)
     {
-        selectedSlot_ = slot;
+        selection_.slotIndex = slot;
         chordEditor_.cancelPendingEdit();
     }
     if (state_)
     {
-        updateChordEditor();
-        chordIdeas_.setSelectedSlot(selectedSlot(*state_));
+        state_->selection.slotIndex = selection_.slotIndex;
+        chordEditor_.setState(*state_);
+        chordIdeas_.setSelectedSlot(selectedSlotIn(*state_));
         updateFretboard();
     }
 }
@@ -812,12 +800,12 @@ void ChordsView::select(const std::optional<std::size_t> slot)
 void ChordsView::editNotesAt(const FretClick& click)
 {
     editor_.finishTyping();
-    const auto* selected = selectedSlot(*state_);
+    const auto* selected = selectedSlotIn(*state_);
     if (selected == nullptr)
     {
         return;
     }
-    const auto slot = *selectedSlot_;
+    const auto slot = *state_->selection.slotIndex;
     auto chord = progression::editedAt(selected->chord, {.string = click.string, .fret = click.fret},
                                        fretboardProfile(*state_), embeddedCatalogue());
     if (chordEditor_.hasPendingEdit())
@@ -829,26 +817,6 @@ void ChordsView::editNotesAt(const FretClick& click)
         applySectionEdit(kChangeChordNotesStep, progression::ReplaceChord{.index = slot, .chord = std::move(chord)});
     }
     audition(slot);
-}
-
-const progression::ChordSlot* ChordsView::selectedSlot(const ChordsViewState& state) const
-{
-    const auto& slots = currentSectionIn(state).slots;
-    return selectedSlot_ && *selectedSlot_ < slots.size() ? &slots[*selectedSlot_] : nullptr;
-}
-
-std::optional<FretboardChord> ChordsView::selectedChord(const ChordsViewState& state) const
-{
-    const auto* slot = selectedSlot(state);
-    if (!slot)
-    {
-        return std::nullopt;
-    }
-    if (!slot->chord)
-    {
-        return FretboardChord{};
-    }
-    return fretboardChordOf(*slot->chord, fretboardProfile(state));
 }
 
 std::optional<progression::Chord> ChordsView::hoveredChord() const
@@ -864,7 +832,7 @@ std::optional<FretboardChord> ChordsView::fretboardChord(const ChordsViewState& 
     {
         return fretboardChordOf(*chord, fretboardProfile(state));
     }
-    return selectedChord(state);
+    return selectedFretboardChordIn(state);
 }
 
 // ReSharper disable CppUseStructuredBinding
@@ -896,7 +864,7 @@ void ChordsView::updateFretboard()
         return;
     }
     if (const ScrollTarget target{
-            .section = state_->currentSection, .slot = selectedSlot_, .hoveredChord = hoveredChord()};
+            .section = state_->currentSection, .slot = state_->selection.slotIndex, .hoveredChord = hoveredChord()};
         target != lastScrollTarget_)
     {
         fretboard_.scrollIntoView(*model.chord->shape);
@@ -911,29 +879,29 @@ void ChordsView::refresh()
     if (slotsToSelect)
     {
         // Set before the chord row selects the slots, or that would cancel the pending edit.
-        selectedSlot_ = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
+        selection_.slotIndex = slotsToSelect->count == 1 ? std::optional(slotsToSelect->first) : std::nullopt;
     }
     showPlayback();
     auto state = readViewState();
     dismissConfirmWithoutSection(*state.session);
     dismissImportOnSessionChange(state);
-    selectedSections_ = state.selectedSections;
+    selection_ = state.selection;
     recordingEditor_.setState(state);
     if (state == state_ && !slotsToSelect)
     {
-        updateChordEditor();
+        chordEditor_.setState(*state_);
         return;
     }
     state_ = std::move(state);
     editor_.setLoopEnabled(state_->loopSection);
-    editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selectedSections),
+    editor_.setModel(tabsModel(*state_->session, state_->currentSection, state_->selection.sections),
                      chordRowModel(state_->scale, currentSectionIn(*state_), state_->songMeter, state_->chordNames,
                                    state_->chordRow.grid),
                      slotsToSelect);
-    chordIdeas_.setState(*state_, selectedSlot(*state_));
+    chordIdeas_.setState(*state_);
     scaleChoices_.setState(*state_);
     updateFretboard();
-    updateChordEditor();
+    chordEditor_.setState(*state_);
     resized();
     reportSectionPastMaxLength();
 }
@@ -992,7 +960,8 @@ ChordsView::slotsToSelectAfterAdding(const progression::SlotChanges& changes) co
     {
         return added;
     }
-    return progression::SlotRange{.first = changes.indexAfterEdit(*selectedSlot_).value_or(added.first), .count = 1};
+    return progression::SlotRange{.first = changes.indexAfterEdit(*selection_.slotIndex).value_or(added.first),
+                                  .count = 1};
 }
 
 std::optional<progression::SlotRange>

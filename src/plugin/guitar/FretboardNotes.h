@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/guitar/instrument/Profile.h"
 #include "engine/guitar/instrument/Tuning.h"
 #include "engine/guitar/shapes/NotePlacement.h"
 #include "engine/guitar/shapes/Shape.h"
+#include "engine/progression/Chord.h"
 #include "engine/theory/DisplayOptions.h"
 #include "engine/theory/scales/Scale.h"
 
@@ -34,6 +36,8 @@ struct FretboardChord
 
     bool operator==(const FretboardChord&) const = default;
 };
+
+FretboardChord fretboardChordOf(const progression::Chord& chord, const guitar::Profile& fretboard);
 
 enum class CellFill : std::uint8_t
 {

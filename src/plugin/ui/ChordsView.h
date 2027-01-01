@@ -81,7 +81,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void setWorkAreaVisible(bool visible);
     [[nodiscard]] ChordEditor::Callbacks chordEditorCallbacks();
     void openChordEditor(std::size_t slot);
-    void updateChordEditor();
     void showPlayback();
     void resizeSlots(const progression::SectionEdit& edit);
     void cancelResize();
@@ -118,9 +117,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void audition(std::size_t slot) const;
     void select(std::optional<std::size_t> slot);
     void editNotesAt(const FretClick& click);
-    [[nodiscard]] const progression::ChordSlot* selectedSlot(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<progression::Chord> hoveredChord() const;
-    [[nodiscard]] std::optional<FretboardChord> selectedChord(const ChordsViewState& state) const;
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
@@ -162,11 +159,10 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     juce::TimedCallback playbackCheck_{[this] { showPlayback(); }};
     std::optional<ChordsViewState> state_;
     std::optional<session::SectionId> confirming_;
-    std::optional<std::size_t> selectedSlot_;
     // Set before a change, because the refresh for it runs before the change returns.
     FindSlotsToSelect findSlotsToSelectOnRefresh_;
     // View state, outside undo and not saved.
-    std::vector<session::SectionId> selectedSections_;
+    ChordsViewSelection selection_;
     std::optional<ScrollTarget> lastScrollTarget_;
     std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;

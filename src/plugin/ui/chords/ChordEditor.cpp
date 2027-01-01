@@ -66,20 +66,20 @@ void ChordEditor::close()
     callbacks_.onOpenChange(false);
 }
 
-void ChordEditor::setState(const ChordsViewState& state, const std::optional<std::size_t> slotIndex,
-                           const progression::ChordSlot* slot)
+void ChordEditor::setState(const ChordsViewState& state)
 {
     if (!open_)
     {
         return;
     }
-    auto chord = slotIndex && slot != nullptr ? editedChord(state, *slotIndex, *slot) : std::nullopt;
+    const auto* slot = selectedSlotIn(state);
+    auto chord = slot != nullptr ? editedChord(state, *state.selection.slotIndex, *slot) : std::nullopt;
     if (!chord)
     {
         close();
         return;
     }
-    slotIndex_ = *slotIndex;
+    slotIndex_ = chord->slotIndex;
     fretboardProfile_ = fretboardProfile(state);
     if (!chord->hasPendingEdit)
     {
