@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - When you make the last chord shorter with the view scrolled all the way to the right, the chord follows the mouse and no longer shrinks to its smallest length.
 - A full section no longer has an empty bar 65 after it.
 - The view scrolls to the chords you paste, unless the section is playing.
+- The row under the mouse in the Scales list is highlighted.
 
 ## [0.3.0] - 2026-12-28
 
