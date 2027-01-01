@@ -55,11 +55,15 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void resized() override;
     void lookAndFeelChanged() override;
     void parentHierarchyChanged() override;
+    void mouseEnter(const juce::MouseEvent& event) override;
+    void mouseMove(const juce::MouseEvent& event) override;
+    void mouseExit(const juce::MouseEvent& event) override;
 
     std::int32_t getNumRows() override;
     void paintListBoxItem(std::int32_t row, juce::Graphics& g, std::int32_t width, std::int32_t height,
                           bool rowIsSelected) override;
     void listBoxItemClicked(std::int32_t row, const juce::MouseEvent& event) override;
+    void listWasScrolled() override;
 
   private:
     struct Columns
@@ -76,6 +80,8 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void togglePlayback(const theory::Scale& scale) const;
     void layOutHeader(juce::Rectangle<std::int32_t> content);
     void showDetectMenu();
+    void refreshHover();
+    void setHoveredRow(std::optional<std::int32_t> row);
     [[nodiscard]] Columns columnsIn(juce::Rectangle<std::int32_t> area) const;
     [[nodiscard]] std::int32_t rowWidth() const;
     [[nodiscard]] std::optional<std::int32_t> findCurrentRow() const;
@@ -84,12 +90,13 @@ class ScalesPanel final : public juce::Component, juce::ListBoxModel
     void paintNoScalesText(juce::Graphics& g) const;
     void paintCurrentRowBackground(juce::Graphics& g, const Palette& palette, juce::Rectangle<float> area) const;
     void paintBrightness(juce::Graphics& g, juce::Rectangle<std::int32_t> column, double brightness,
-                         bool isCurrent) const;
+                         juce::Colour trackColour, juce::Colour markerColour) const;
 
     Callbacks callbacks_;
     HeaderMenuButton panelMenuButton_;
     Model model_;
     std::optional<std::int32_t> currentRow_;
+    std::optional<std::int32_t> hoveredRow_;
     std::optional<theory::Scale> playing_;
     theory::ScaleFilters filters_;
     SearchField search_{"Search scales",

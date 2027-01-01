@@ -44,6 +44,7 @@ constexpr double kDarkest = -1.0;
 constexpr double kBrightest = 1.0;
 constexpr float kPlayIconScale = 0.95f;
 constexpr std::int32_t kHeaderLineThickness = 1;
+constexpr float kHoveredRowOpacity = 0.5f;
 
 bool hasAnyChoice(const AvailableDetectSources& detect)
 {
@@ -126,6 +127,7 @@ ScalesPanel::ScalesPanel(Callbacks callbacks, const theory::Catalogue& catalogue
     list_.setOutlineThickness(0);
     list_.setWantsKeyboardFocus(false);
     list_.setMouseClickGrabsKeyboardFocus(false);
+    list_.addMouseListener(this, true);
     setHint(list_, {.label = "Scales", .text = "Click a scale to use it for the song. The play button plays it."});
     addAndMakeVisible(list_);
     setMouseClickGrabsKeyboardFocus(false);
@@ -138,6 +140,7 @@ void ScalesPanel::setModel(Model model)
     detect_.setEnabled(hasAnyChoice(model_.detect));
     list_.updateContent();
     list_.getViewport()->setViewPosition(0, 0);
+    refreshHover();
     list_.repaint();
     repaint(rankingArea_);
 }
@@ -258,6 +261,7 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     }
     const auto& palette = paletteOf(*this);
     const bool isCurrent = currentRow_ == row;
+    const bool isHovered = !isCurrent && hoveredRow_ == row;
     const auto area = juce::Rectangle(rowWidth(), height);
     if (isCurrent)
     {
@@ -268,10 +272,15 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
         g.setColour(palette.rowStripe);
         g.fillRect(area);
     }
+    if (isHovered)
+    {
+        g.setColour(palette.selectedRow.withMultipliedAlpha(kHoveredRowOpacity));
+        g.fillRoundedRectangle(area.toFloat(), Metrics::kControlRadius);
+    }
 
     const auto [play, scale, notesFit, chordsFit, mode, brightness] = columnsIn(area);
     const auto textColour = isCurrent ? palette.onSelectedRow : palette.text;
-    g.setColour(isCurrent ? palette.onSelectedRow : palette.secondaryText);
+    g.setColour(isCurrent || isHovered ? textColour : palette.secondaryText);
     const auto iconSize = static_cast<float>(play.getWidth()) * kPlayIconScale;
     fillIcon(g, playOrStopIcon(playing_ == scaleRow->scale), play.toFloat().withSizeKeepingCentre(iconSize, iconSize));
 
@@ -281,7 +290,8 @@ void ScalesPanel::paintListBoxItem(const std::int32_t row, juce::Graphics& g, st
     drawInColumn(g, textOf(scaleRow->notesFit), notesFit);
     drawInColumn(g, textOf(scaleRow->chordsFit), chordsFit);
     drawInColumn(g, textOf(scaleRow->mode), mode);
-    paintBrightness(g, brightness, scaleRow->brightness, isCurrent);
+    const auto trackColour = isCurrent || isHovered ? palette.selectedRowTrack : palette.outline;
+    paintBrightness(g, brightness, scaleRow->brightness, trackColour, textColour);
 }
 
 void ScalesPanel::paintCurrentRowBackground(juce::Graphics& g, const Palette& palette,
@@ -302,23 +312,23 @@ void ScalesPanel::drawInColumn(const juce::Graphics& g, const juce::String& text
 }
 
 void ScalesPanel::paintBrightness(juce::Graphics& g, const juce::Rectangle<std::int32_t> column,
-                                  const double brightness, const bool isCurrent) const
+                                  const double brightness, const juce::Colour trackColour,
+                                  const juce::Colour markerColour) const
 {
-    const auto& palette = paletteOf(*this);
     const auto barWidth = static_cast<float>(std::min(scaledToFont(*this, kBrightnessBarWidth), column.getWidth()));
     const auto barHeight = scaledLength(*this, kBrightnessBarHeight);
     const auto bar = column.toFloat()
                          .withTrimmedLeft(scaledLength(*this, Metrics::kGap))
                          .withWidth(barWidth)
                          .withSizeKeepingCentre(barWidth, barHeight);
-    g.setColour(isCurrent ? palette.selectedRowTrack : palette.outline);
+    g.setColour(trackColour);
     g.fillRoundedRectangle(bar, barHeight / 2.0f);
 
     const auto fraction = static_cast<float>(std::clamp((brightness - kDarkest) / (kBrightest - kDarkest), 0.0, 1.0));
     const auto markerWidth = scaledLength(*this, kBrightnessMarkerWidth);
     const auto markerHeight = scaledLength(*this, kBrightnessMarkerHeight);
     const auto markerX = bar.getX() + fraction * (bar.getWidth() - markerWidth);
-    g.setColour(isCurrent ? palette.onSelectedRow : palette.text);
+    g.setColour(markerColour);
     g.fillRoundedRectangle(juce::Rectangle(markerX, bar.getCentreY() - markerHeight / 2.0f, markerWidth, markerHeight),
                            kBrightnessMarkerCornerRadius);
 }
@@ -341,6 +351,50 @@ void ScalesPanel::listBoxItemClicked(const std::int32_t row, const juce::MouseEv
     else if (callbacks_.onPick)
     {
         callbacks_.onPick(scale);
+    }
+}
+
+void ScalesPanel::listWasScrolled()
+{
+    refreshHover();
+}
+
+void ScalesPanel::mouseEnter(const juce::MouseEvent&)
+{
+    refreshHover();
+}
+
+void ScalesPanel::mouseMove(const juce::MouseEvent&)
+{
+    refreshHover();
+}
+
+void ScalesPanel::mouseExit(const juce::MouseEvent&)
+{
+    setHoveredRow(std::nullopt);
+}
+
+void ScalesPanel::refreshHover()
+{
+    const auto position = list_.getMouseXYRelative();
+    const auto row = list_.getRowContainingPosition(position.x, position.y);
+    const bool isOverRow = row >= 0 && list_.getViewport()->getViewedComponent()->isMouseOver(true);
+    setHoveredRow(isOverRow ? std::optional(row) : std::nullopt);
+}
+
+void ScalesPanel::setHoveredRow(const std::optional<std::int32_t> row)
+{
+    if (row == hoveredRow_)
+    {
+        return;
+    }
+    const auto previousRow = std::exchange(hoveredRow_, row);
+    for (const auto changedRow : {previousRow, hoveredRow_})
+    {
+        if (changedRow)
+        {
+            list_.repaintRow(*changedRow);
+        }
     }
 }
 
