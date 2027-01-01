@@ -1052,7 +1052,7 @@ TEST_CASE("searched cards mark the searched root", "[chord-library]")
     CHECK(c6->rootStrings == std::vector{kSecondString});
 }
 
-TEST_CASE("a filtered out shape leaves its variation listed", "[chord-library]")
+TEST_CASE("a filtered out shape leaves its near-copy listed", "[chord-library]")
 {
     const KnownShapes known{standardId(kEOverBShape)};
 

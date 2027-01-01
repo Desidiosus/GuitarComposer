@@ -625,31 +625,32 @@ bool oneStringApart(const Shape& first, const Shape& second, const std::int32_t 
     return differentStrings == 1;
 }
 
-bool isVariationInGroup(const ListedCard& card, const ListedCard& listed)
+bool isNearCopyOf(const ListedCard& candidate, const ListedCard& listed)
 {
-    assert(card.chord && listed.chord);
-    const auto shift = shiftBetween(listed.card.shape, card.card.shape);
-    if (!shift || (*shift != 0 && !canMoveToAnyRoot(card.card)))
+    assert(candidate.chord && listed.chord);
+    const auto shift = shiftBetween(listed.card.shape, candidate.card.shape);
+    if (!shift || (*shift != 0 && !canMoveToAnyRoot(candidate.card)))
     {
         return false;
     }
-    const auto rootMove = listed.chord->rootPitchClass - card.chord->rootPitchClass - *shift;
-    const bool isGenerated = card.card.category == ShapeCategory::Generated;
-    const bool sameFingerCount = card.card.fingering.fingerCount() == listed.card.fingering.fingerCount();
-    return theory::pitchClassOf(rootMove) == 0 && oneStringApart(listed.card.shape, card.card.shape, *shift) &&
+    const auto rootMove = listed.chord->rootPitchClass - candidate.chord->rootPitchClass - *shift;
+    const bool isGenerated = candidate.card.category == ShapeCategory::Generated;
+    const bool sameFingerCount = candidate.card.fingering.fingerCount() == listed.card.fingering.fingerCount();
+    return theory::pitchClassOf(rootMove) == 0 && oneStringApart(listed.card.shape, candidate.card.shape, *shift) &&
            (isGenerated || sameFingerCount);
 }
 
-using VariationGroup = std::tuple<std::uint16_t, bool, std::int32_t>;
+using NearCopyGroup = std::tuple<std::uint16_t, bool, std::int32_t>;
 
-std::optional<VariationGroup> variationGroup(const ListedCard& listed)
+std::optional<NearCopyGroup> nearCopyGroup(const ListedCard& candidate)
 {
-    if (!listed.chord)
+    if (!candidate.chord)
     {
         return std::nullopt;
     }
-    const bool freely = canMoveToAnyRoot(listed.card);
-    return VariationGroup{listed.chord->intervals.mask(), freely, freely ? 0 : listed.chord->rootPitchClass};
+    const bool movesToAnyRoot = canMoveToAnyRoot(candidate.card);
+    return NearCopyGroup{candidate.chord->intervals.mask(), movesToAnyRoot,
+                         movesToAnyRoot ? 0 : candidate.chord->rootPitchClass};
 }
 
 std::optional<LibraryCard> filteredCard(const LibraryEntry& entry, const LibraryFilter& filter,
@@ -687,19 +688,19 @@ ListedCard listedCard(const LibraryEntry& entry, LibraryCard card, const Library
     return {.card = std::move(card), .chord = std::move(chord), .order = order};
 }
 
-using VariationGroups = std::map<VariationGroup, std::vector<std::size_t>>;
+using NearCopyGroups = std::map<NearCopyGroup, std::vector<std::size_t>>;
 
-bool recordNewVariation(const ListedCard& candidate, const std::span<const ListedCard> earlierCards,
-                        VariationGroups& groups)
+bool recordUnlessNearCopy(const ListedCard& candidate, const std::span<const ListedCard> earlierCards,
+                          NearCopyGroups& groups)
 {
-    const auto group = variationGroup(candidate);
+    const auto group = nearCopyGroup(candidate);
     if (!group)
     {
         return true;
     }
     auto& members = groups[*group];
-    if (std::ranges::any_of(members, [&](const std::size_t earlier)
-                            { return isVariationInGroup(candidate, earlierCards[earlier]); }))
+    if (std::ranges::any_of(members,
+                            [&](const std::size_t earlier) { return isNearCopyOf(candidate, earlierCards[earlier]); }))
     {
         return false;
     }
@@ -893,7 +894,7 @@ std::vector<LibraryCard> libraryCards(const std::span<const LibraryEntry> listed
 {
     const auto searched = searchedChordWithTones(filter.search, context);
     std::set<Shape> seenShapes;
-    VariationGroups groups;
+    NearCopyGroups groups;
     std::vector<ListedCard> listedCards;
     for (const auto& entry : std::array{listed, generated} | std::views::join)
     {
@@ -903,7 +904,7 @@ std::vector<LibraryCard> libraryCards(const std::span<const LibraryEntry> listed
             continue;
         }
         auto candidate = listedCard(entry, *std::move(card), filter, searched, context);
-        const bool isNearCopy = !recordNewVariation(candidate, listedCards, groups);
+        const bool isNearCopy = !recordUnlessNearCopy(candidate, listedCards, groups);
         if (!isNearCopy || candidate.card.known)
         {
             listedCards.push_back(std::move(candidate));
