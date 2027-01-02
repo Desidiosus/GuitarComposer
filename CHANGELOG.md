@@ -28,6 +28,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - In the light theme, the Break, Solo and Interlude colors are easier to tell apart.
 - In the light theme, every second row of the Scales list is a little darker.
 - The line at the section's end is gone. The shaded bars show where the section ends.
+- Chords from a MIDI file dropped into the chord row are selected, like pasted chords.
+- Dragging a copy of a chord into a full section says that the section is full. So does a move that doesn't go in.
+- The message about a section longer than 64 bars comes once per section, not each time you open its tab.
 
 ### Fixed
 
