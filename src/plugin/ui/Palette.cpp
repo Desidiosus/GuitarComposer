@@ -248,8 +248,8 @@ const Palette kLightPalette{.background = juce::Colour(0xffe7dcc8),
                             .numeralAlpha = 0.9f,
                             .roles = std::to_array<juce::Colour>(
                                 {juce::Colour(0xff74685a), juce::Colour(0xff1b7f86), juce::Colour(0xff877800),
-                                 juce::Colour(0xff8350b4), juce::Colour(0xff4e7f17), juce::Colour(0xffbb4f12),
-                                 juce::Colour(0xffc22f2f), juce::Colour(0xffb3478b), juce::Colour(0xff0b76a8)}),
+                                 juce::Colour(0xff8350b4), juce::Colour(0xff4e7f17), juce::Colour(0xffc6650a),
+                                 juce::Colour(0xffb71824), juce::Colour(0xffd15aa3), juce::Colour(0xff0b76a8)}),
                             .fretboard = kLightFretboardColours};
 
 } // namespace
