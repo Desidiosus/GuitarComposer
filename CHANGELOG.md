@@ -24,6 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - In MIDI import and Complex detection, a bar of single notes that is repeated right away comes in as one chord per bar.
 - In the chord library, a shape stays in the list when you click its star, also when Known only or Not yet is selected. It is filtered again when you change a filter or leave the library.
 - Edit chord also lists shapes that are almost the same as an open shape of the chord, after the first 24. A now has 002220 and xx2220.
+- In the dark theme, the selected chord, the playhead and the line under the open view tab are a muted orange.
+- In the light theme, the Break, Solo and Interlude colors are easier to tell apart.
+- In the light theme, every second row of the Scales list is a little darker.
+- The line at the section's end is gone. The shaded bars show where the section ends.
 
 ### Fixed
 
