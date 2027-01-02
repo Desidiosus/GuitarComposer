@@ -245,9 +245,7 @@ std::optional<progression::SlotRange> ChordsController::pasteSlots(std::vector<p
 
 void ChordsController::importSlots(const progression::InsertSlots& edit)
 {
-    editCurrentSectionAndSelect(
-        kImportMidiStep, edit, [this](const progression::SlotChanges& changes)
-        { return callbacks_.isEditingChord() ? slotsToSelectAfterAdding(changes) : std::nullopt; });
+    addSlotsAndSelect(kImportMidiStep, edit);
 }
 
 void ChordsController::dropSlots(const std::vector<std::size_t>& dragged, const RowDrop drop, const bool copying)

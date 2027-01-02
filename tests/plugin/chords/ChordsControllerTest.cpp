@@ -548,6 +548,10 @@ TEST_CASE("added chords are selected", "[chords-controller]")
         const auto pasted = oneBarChords({"Am", "F"}).slots;
         CHECK(harness.controller.pasteSlots(pasted, 1) == kAdded);
     }
+    SECTION("imported")
+    {
+        harness.controller.importSlots({.slots = oneBarChords({"Am", "F"}).slots, .target = {.index = 2}});
+    }
     SECTION("copied in the chord row")
     {
         harness.controller.dropSlots({0, 1}, {.index = 2}, true);
