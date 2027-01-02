@@ -379,7 +379,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void drawBlockText(juce::Graphics& g, const BlockText& text, juce::Rectangle<float> area, const BlockSizes& sizes,
                        juce::Colour nameColour, juce::Colour numeralColour) const;
     void drawPastEnd(juce::Graphics& g) const;
-    void drawSectionEnd(juce::Graphics& g) const;
     void drawRepeatSigns(juce::Graphics& g) const;
     void drawAddBlockButton(juce::Graphics& g) const;
     [[nodiscard]] bool isIncomingDropRejected(RowDrop drop) const;

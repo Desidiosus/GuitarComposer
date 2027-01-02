@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "engine/math/FloatCompare.h"
 #include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "plugin/chords/RepeatHint.h"
@@ -22,7 +23,6 @@ namespace guitarcomposer::plugin
 namespace
 {
 
-constexpr float kEndLineWidth = 2.0f;
 constexpr std::int32_t kAddBlockButtonPlusSize = 11;
 constexpr float kInsertButtonPlusSize = 8.0f;
 constexpr float kPlusLineWidth = 1.5f;
@@ -105,6 +105,11 @@ void paintVerticalLineCentredOn(const juce::Graphics& g, const PixelGrid& pixels
                                 const float centreX, const float width)
 {
     paintVerticalLine(g, pixels, area, centreX - width / 2, width);
+}
+
+bool isBarLineInSection(const ChordRowLayout& layout, const float barLineX)
+{
+    return !layout.blocks.empty() && (barLineX < layout.sectionEnd || math::almostEqual(barLineX, layout.sectionEnd));
 }
 
 void drawSign(const juce::Graphics& g, const PixelGrid& pixels, const SignKind kind, const juce::Rectangle<float> area,
@@ -447,16 +452,14 @@ void ChordRow::drawLane(juce::Graphics& g) const
         }
     }
     drawPastEnd(g);
-    const auto sectionEnd = drawnLayout().sectionEnd;
     for (const auto& line : lines)
     {
         if (line.barNumber && !signReplacesLineAt(drawnLayout(), line.x))
         {
-            g.setColour(line.x < sectionEnd ? palette.focus : palette.pastSectionBarLine);
+            g.setColour(isBarLineInSection(drawnLayout(), line.x) ? palette.focus : palette.pastSectionBarLine);
             paintVerticalLineCentredOn(g, pixels, area, line.x, kBarLineWidth);
         }
     }
-    drawSectionEnd(g);
     drawRepeatSigns(g);
 }
 
@@ -621,16 +624,6 @@ void ChordRow::drawPastEnd(juce::Graphics& g) const
     const auto pixels = pixelGridOf(g, *this);
     g.setColour(paletteOf(*this).pastSectionShade);
     g.fillRect(laneArea().withLeft(pixels.x(drawnLayout().sectionEnd)));
-}
-
-void ChordRow::drawSectionEnd(juce::Graphics& g) const
-{
-    if (const auto& layout = drawnLayout();
-        !model_.section.slots.empty() && !signReplacesLineAt(layout, layout.sectionEnd))
-    {
-        g.setColour(paletteOf(*this).text);
-        paintVerticalLineCentredOn(g, pixelGridOf(g, *this), laneArea(), layout.sectionEnd, kEndLineWidth);
-    }
 }
 
 std::optional<juce::Rectangle<float>> ChordRow::drawnBlockBounds(const std::size_t slot) const
