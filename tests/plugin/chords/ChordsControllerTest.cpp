@@ -2,6 +2,7 @@
 #include "plugin/chords/ChordsController.h"
 
 #include "SessionTestData.h"
+#include "plugin/midi/MidiImport.h"
 #include "plugin/state/ProjectStore.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -83,11 +84,16 @@ struct ControllerHarness
     std::optional<progression::ChordSlot> typedChord;
     ChordsViewSelection selectionAtLastUpdate;
     std::optional<progression::SlotRange> slotsToSelect;
+    bool isEditingChord = false;
+    std::vector<std::string> problems;
     ProjectStore store{{.onUpdateNeeded = [this] { updateSelection(); }, .onSaveNeeded = [] {}}};
-    ChordsController controller{store,
-                                {.onEditStart = [this] { finishTyping(); },
-                                 .onUpdateNeeded = [this] { updateSelection(); },
-                                 .songMeter = [] { return kCommonTime; }}};
+    ChordsController controller{
+        store,
+        {.onEditStart = [this] { finishTyping(); },
+         .onUpdateNeeded = [this] { updateSelection(); },
+         .songMeter = [] { return kCommonTime; },
+         .isEditingChord = [this] { return isEditingChord; },
+         .onProblem = [this](const juce::String& message) { problems.push_back(message.toStdString()); }}};
 };
 
 struct SectionEditCase
@@ -135,7 +141,26 @@ SectionEditCase generateChordEdit()
         SectionEditCase{"Double chord lengths", [](ControllerHarness& harness)
                         { harness.controller.multiplySlotLengths({.indices = {1}, .factor = 2.0}); }},
         SectionEditCase{"Halve chord lengths", [](ControllerHarness& harness)
-                        { harness.controller.multiplySlotLengths({.indices = {1}, .factor = 0.5}); }});
+                        { harness.controller.multiplySlotLengths({.indices = {1}, .factor = 0.5}); }},
+        SectionEditCase{"Paste chords",
+                        [](ControllerHarness& harness) { harness.controller.pasteSlots(unevenChords().slots, 1); }},
+        SectionEditCase{"Import MIDI", [](ControllerHarness& harness)
+                        { harness.controller.importSlots({.slots = unevenChords().slots}); }},
+        SectionEditCase{"Move chord",
+                        [](ControllerHarness& harness) { harness.controller.dropSlots({0}, {.index = 2}, false); }},
+        SectionEditCase{"Move chords",
+                        [](ControllerHarness& harness) { harness.controller.dropSlots({0, 1}, {.index = 3}, false); }},
+        SectionEditCase{"Copy chord",
+                        [](ControllerHarness& harness) { harness.controller.dropSlots({0}, {.index = 2}, true); }},
+        SectionEditCase{"Copy chords",
+                        [](ControllerHarness& harness) { harness.controller.dropSlots({0, 1}, {.index = 3}, true); }},
+        SectionEditCase{"Add chord", [](ControllerHarness& harness)
+                        { harness.controller.dropChords({chordNamed("Am")}, {.index = 2}); }},
+        SectionEditCase{"Add chords", [](ControllerHarness& harness)
+                        { harness.controller.dropChords({chordNamed("Am"), chordNamed("F")}, {.index = 2}); }},
+        SectionEditCase{
+            "Pick chord", [](ControllerHarness& harness)
+            { harness.controller.dropChords({chordNamed("Am")}, {.kind = DropKind::Replace, .index = 2}); }});
 }
 
 SectionEditCase generateRepeatEdit()
@@ -369,17 +394,6 @@ TEST_CASE("the selected chord stays selected when its section is renamed", "[cho
     CHECK(harness.controller.selection().slotIndex == 2);
 }
 
-TEST_CASE("a change that changes nothing still selects its slots", "[chords-controller]")
-{
-    constexpr progression::SlotRange kSlotsToSelect{.first = 1, .count = 1};
-    ControllerHarness harness({fourChords()});
-
-    harness.controller.changeAndSelect([] {}, [kSlotsToSelect] { return kSlotsToSelect; });
-
-    CHECK(harness.slotsToSelect == kSlotsToSelect);
-    CHECK(harness.controller.selection().slotIndex == kSlotsToSelect.first);
-}
-
 TEST_CASE("undo first removes a chord that is being typed", "[chords-controller]")
 {
     ControllerHarness harness({fourChords()});
@@ -494,4 +508,163 @@ TEST_CASE("deleting the last chord selects nothing", "[chords-controller]")
     REQUIRE(harness.slotsToSelect.has_value());
     CHECK(harness.slotsToSelect->count == 0);
     CHECK_FALSE(harness.controller.selection().slotIndex.has_value());
+}
+
+TEST_CASE("moved chords are selected where they ended up", "[chords-controller]")
+{
+    const bool editingChord = GENERATE(false, true);
+    ControllerHarness harness({fourChords()});
+    harness.isEditingChord = editingChord;
+    harness.controller.setSelectedSlotIndex(0);
+
+    harness.controller.dropSlots({0}, {.index = 3}, false);
+
+    CHECK(harness.currentSection().slots[2] == fourChords().slots[0]);
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 2, .count = 1});
+    CHECK(harness.controller.selection().slotIndex == 2);
+}
+
+TEST_CASE("the edited chord stays selected when its move leaves a rest", "[chords-controller]")
+{
+    ControllerHarness harness(
+        {withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2, .firstEndingSlotCount = 1})});
+    harness.isEditingChord = true;
+    harness.controller.setSelectedSlotIndex(2);
+
+    harness.controller.dropSlots({2}, {.index = 4}, false);
+
+    REQUIRE(progression::isRestAt(harness.currentSection(), 2));
+    CHECK(harness.currentSection().slots[4] == fourChords().slots[2]);
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 4, .count = 1});
+}
+
+TEST_CASE("added chords are selected", "[chords-controller]")
+{
+    constexpr progression::SlotRange kAdded{.first = 2, .count = 2};
+    ControllerHarness harness({fourChords()});
+
+    SECTION("pasted")
+    {
+        const auto pasted = oneBarChords({"Am", "F"}).slots;
+        CHECK(harness.controller.pasteSlots(pasted, 1) == kAdded);
+    }
+    SECTION("copied in the chord row")
+    {
+        harness.controller.dropSlots({0, 1}, {.index = 2}, true);
+    }
+    SECTION("dropped from outside the chord row")
+    {
+        CHECK(harness.controller.dropChords({chordNamed("Am"), chordNamed("F")}, {.index = 2}) == kAdded);
+    }
+
+    CHECK(harness.slotsToSelect == kAdded);
+    CHECK_FALSE(harness.controller.selection().slotIndex.has_value());
+}
+
+TEST_CASE("the edited chord stays selected when chords are added before it", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.isEditingChord = true;
+    harness.controller.setSelectedSlotIndex(1);
+
+    SECTION("pasted")
+    {
+        harness.controller.pasteSlots(oneBarChords({"Am", "F"}).slots, 0);
+    }
+    SECTION("imported")
+    {
+        harness.controller.importSlots({.slots = oneBarChords({"Am", "F"}).slots});
+    }
+    SECTION("copied in the chord row")
+    {
+        harness.controller.dropSlots({1, 2}, {.index = 0}, true);
+    }
+    SECTION("dropped from outside the chord row")
+    {
+        harness.controller.dropChords({chordNamed("Am"), chordNamed("F")}, {.index = 0});
+    }
+
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 3, .count = 1});
+    CHECK(harness.controller.selection().slotIndex == 3);
+}
+
+TEST_CASE("a chord dropped on an identical chord selects it", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+
+    harness.controller.dropChords({*fourChords().slots[1].chord}, {.kind = DropKind::Replace, .index = 1});
+
+    CHECK_FALSE(harness.undoStepName().has_value());
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 1, .count = 1});
+}
+
+TEST_CASE("a chord dropped on the edited chord is selected", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.isEditingChord = true;
+    harness.controller.setSelectedSlotIndex(1);
+
+    harness.controller.dropChords({chordNamed("Am")}, {.kind = DropKind::Replace, .index = 1});
+
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 1, .count = 1});
+    CHECK(harness.controller.selection().slotIndex == 1);
+}
+
+TEST_CASE("chords added to a full section change nothing and say it is full", "[chords-controller]")
+{
+    ControllerHarness harness({fullSection()});
+    harness.controller.setSelectedSlotIndex(1);
+
+    SECTION("pasted")
+    {
+        CHECK_FALSE(harness.controller.pasteSlots(fourChords().slots, 1).has_value());
+    }
+    SECTION("imported")
+    {
+        harness.controller.importSlots({.slots = fourChords().slots});
+    }
+    SECTION("dropped from outside the chord row")
+    {
+        CHECK_FALSE(harness.controller.dropChords({chordNamed("Am")}, {.index = 1}).has_value());
+    }
+
+    CHECK(harness.problems == std::vector<std::string>{kSectionFullMessage});
+    CHECK(harness.currentSection().slots == fullSection().slots);
+    CHECK_FALSE(harness.undoStepName().has_value());
+    CHECK(harness.controller.selection().slotIndex == 1);
+}
+
+TEST_CASE("the message says how much was left out", "[chords-controller]")
+{
+    ControllerHarness harness({oneBarChords(kBarsInFullSection - 1)});
+
+    SECTION("pasted")
+    {
+        harness.controller.pasteSlots(fourChords().slots, std::nullopt);
+        CHECK(harness.problems == std::vector{leftOutMessage(3).toStdString()});
+    }
+    SECTION("imported")
+    {
+        harness.controller.importSlots({.slots = fourChords().slots});
+        CHECK(harness.problems == std::vector{leftOutMessage(3).toStdString()});
+    }
+    SECTION("dropped from outside the chord row")
+    {
+        harness.controller.dropChords({chordNamed("Am"), chordNamed("F")}, {.index = 1});
+        CHECK(harness.problems == std::vector{leftOutChordsMessage(1).toStdString()});
+    }
+
+    CHECK(harness.currentSection().slots.size() == kBarsInFullSection);
+}
+
+TEST_CASE("a chord moved to its own place keeps the selection", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.controller.setSelectedSlotIndex(1);
+
+    harness.controller.dropSlots({1}, {.index = 2}, false);
+
+    CHECK_FALSE(harness.undoStepName().has_value());
+    CHECK(harness.controller.selection().slotIndex == 1);
+    CHECK(harness.problems.empty());
 }

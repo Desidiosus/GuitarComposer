@@ -2,11 +2,9 @@
 #pragma once
 
 #include "engine/progression/SectionEdit.h"
-#include "engine/progression/Slots.h"
 #include "engine/session/Session.h"
 #include "plugin/PendingSectionEdit.h"
 #include "plugin/PluginProcessor.h"
-#include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordText.h"
 #include "plugin/chords/ChordsController.h"
 #include "plugin/chords/ChordsViewState.h"
@@ -27,7 +25,6 @@
 #include <functional>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -58,9 +55,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
         bool operator==(const ScrollTarget&) const = default;
     };
 
-    using FindSlotsToSelectAfterEdit =
-        std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
-
     void dismissConfirmWithoutSection(const session::Session& session);
     void dismissImportOnSessionChange(const ChordsViewState& state);
     [[nodiscard]] ChordsViewState readViewState() const;
@@ -83,9 +77,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void resizeSlots(const progression::SectionEdit& edit);
     void cancelResize();
     void pressRepeat(const std::vector<std::size_t>& selected);
-    template <typename Change> auto editSection(std::string_view stepName, Change&& change) const;
-    progression::SlotChanges applySectionEditAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
-                                                       const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void startPendingEdit(std::string_view stepName);
     void applySectionEditInPendingEdit(const progression::SectionEdit& edit);
     [[nodiscard]] const session::Section* sectionWithId(session::SectionId id) const;
@@ -103,15 +94,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
-    void dropDraggedSlots(std::string_view stepName, std::span<const std::size_t> dragged, RowDrop drop, bool copying);
-    [[nodiscard]] std::optional<progression::SlotRange>
-    slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
-    std::optional<progression::SlotRange>
-    addSlotsAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
-                      juce::String (*leftOutMessageFor)(std::size_t leftOutCount));
-    std::optional<progression::SlotRange> dropDraggedChords(RowDrop drop, std::span<const DraggedChord> chords);
-    void reportLeftOut(const progression::SlotChanges& changes,
-                       juce::String (*leftOutMessageFor)(std::size_t leftOutCount));
     void reportSectionPastMaxLength();
     void showProblem(const juce::String& message);
 

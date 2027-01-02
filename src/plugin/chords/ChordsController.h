@@ -2,6 +2,7 @@
 #pragma once
 
 #include "engine/progression/Chord.h"
+#include "engine/progression/ChordSlot.h"
 #include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
@@ -12,6 +13,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <juce_core/juce_core.h>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -32,9 +34,9 @@ class ChordsController
         /// Called when the selection may have changed without a change to the project.
         std::function<void()> onUpdateNeeded;
         std::function<theory::Meter()> songMeter;
+        std::function<bool()> isEditingChord;
+        std::function<void(const juce::String& message)> onProblem;
     };
-
-    using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
 
     ChordsController(ProjectStore& store, Callbacks callbacks);
 
@@ -43,7 +45,6 @@ class ChordsController
     /// Call it after every change to the project and from Callbacks::onUpdateNeeded. Returns the slots to select in the
     /// chord row.
     std::optional<progression::SlotRange> updateSelection();
-    void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);
 
     void openSection(session::SectionId id);
     void toggleSectionSelection(session::SectionId id);
@@ -62,6 +63,11 @@ class ChordsController
     void deleteSlots(const std::vector<std::size_t>& indices);
     void cutSlots(const std::vector<std::size_t>& indices);
     void multiplySlotLengths(const progression::MultiplySlotLengths& edit);
+    std::optional<progression::SlotRange> pasteSlots(std::vector<progression::ChordSlot> slots,
+                                                     std::optional<std::size_t> lastSelected);
+    void importSlots(const progression::InsertSlots& edit);
+    void dropSlots(const std::vector<std::size_t>& dragged, RowDrop drop, bool copying);
+    std::optional<progression::SlotRange> dropChords(std::vector<progression::Chord> chords, RowDrop drop);
     void removeRepeat();
     void addOrRemoveEndings(std::size_t firstSelected);
     void moveRepeatSign(SignPosition target);
@@ -70,6 +76,7 @@ class ChordsController
     void redo();
 
   private:
+    using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
     using FindSlotsToSelectAfterEdit =
         std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
 
@@ -78,10 +85,15 @@ class ChordsController
     [[nodiscard]] bool hasPendingEditToKeep() const;
     void editSection(std::string_view stepName, session::SectionId id,
                      const std::function<void(session::Session&, std::size_t index)>& change);
+    void changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect);
+    [[nodiscard]] std::optional<progression::SlotRange>
+    slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
+    std::optional<progression::SlotRange> addSlotsAndSelect(std::string_view stepName,
+                                                            const progression::SectionEdit& edit);
+    void reportProblem(const progression::SectionEdit& edit, const progression::EditResult& result) const;
     void editCurrentSection(std::string_view stepName, const progression::SectionEdit& edit);
-    progression::SlotChanges editCurrentSectionAndSelect(std::string_view stepName,
-                                                         const progression::SectionEdit& edit,
-                                                         const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
+    progression::EditResult editCurrentSectionAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
+                                                        const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> selectedSlotAfterChange(const session::Section& before) const;
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);

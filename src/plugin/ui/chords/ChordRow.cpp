@@ -1036,7 +1036,10 @@ void ChordRow::finishDrag(const Drag& finished)
         }
         return;
     case DragKind::Move:
-        finishMove(finished);
+        if (finished.drop)
+        {
+            callbacks_.onSlotsDrop(finished.dragged, *finished.drop, finished.copying);
+        }
         return;
     case DragKind::SignPressed:
         if (finished.sign->from.kind == SignKind::RepeatEnd)
@@ -1052,15 +1055,6 @@ void ChordRow::finishDrag(const Drag& finished)
         return;
     case DragKind::None:
         return;
-    }
-}
-
-void ChordRow::finishMove(const Drag& finished)
-{
-    if (finished.drop)
-    {
-        const auto& moveOrCopy = finished.copying ? callbacks_.onCopy : callbacks_.onMove;
-        moveOrCopy(finished.dragged, *finished.drop);
     }
 }
 

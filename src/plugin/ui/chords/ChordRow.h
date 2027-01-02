@@ -77,8 +77,7 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
         std::function<void(const progression::MultiplySlotLengths& edit)> onLengthsChange;
         ChordField::TypedTextCallback onCommit;
         ChordField::TypedTextCallback typingProblem;
-        std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
-        std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onCopy;
+        std::function<void(std::vector<std::size_t> dragged, RowDrop drop, bool copying)> onSlotsDrop;
         std::function<void(std::size_t resizedSlotCount)> onResizeStart;
         std::function<void(const progression::SectionEdit& edit)> onResize;
         std::function<void()> onResizeEnd;
@@ -335,7 +334,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void typeNext(std::size_t index);
     void startMove(const juce::MouseEvent& event);
     void finishDrag(const Drag& finished);
-    void finishMove(const Drag& finished);
     void dragResize(float x);
     void dragMove(const juce::MouseEvent& event);
     [[nodiscard]] std::optional<RowDrop> dropAt(float x, bool copying) const;
