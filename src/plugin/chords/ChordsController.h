@@ -90,10 +90,10 @@ class ChordsController
     slotsToSelectAfterAdding(const progression::SlotChanges& changes) const;
     std::optional<progression::SlotRange> addSlotsAndSelect(std::string_view stepName,
                                                             const progression::SectionEdit& edit);
-    void reportProblem(const progression::SectionEdit& edit, const progression::EditResult& result) const;
     void editCurrentSection(std::string_view stepName, const progression::SectionEdit& edit);
-    progression::EditResult editCurrentSectionAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
-                                                        const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
+    progression::SlotChanges editCurrentSectionAndSelect(std::string_view stepName,
+                                                         const progression::SectionEdit& edit,
+                                                         const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> selectedSlotAfterChange(const session::Section& before) const;
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);

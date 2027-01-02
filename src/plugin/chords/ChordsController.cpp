@@ -44,6 +44,7 @@ constexpr std::string_view kRemoveRepeatStep = "Remove repeat";
 constexpr std::string_view kAddEndingsStep = "Add endings";
 constexpr std::string_view kRemoveEndingsStep = "Remove endings";
 constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
+constexpr auto kNothingMovedMessage = "The section is full, so nothing was moved.";
 
 std::optional<progression::SlotRange> insertedSlotsOf(const progression::SlotChanges& changes)
 {
@@ -72,7 +73,8 @@ std::optional<juce::String> problemAfter(const progression::SectionEdit& edit, c
 {
     if (result.outcome == progression::EditOutcome::Rejected)
     {
-        return kSectionFullMessage;
+        const bool movesSlots = std::holds_alternative<progression::MoveSlots>(edit);
+        return movesSlots ? kNothingMovedMessage : kSectionFullMessage;
     }
     const auto leftOutCount = result.changes.leftOutCount;
     if (leftOutCount == 0)
@@ -243,10 +245,9 @@ std::optional<progression::SlotRange> ChordsController::pasteSlots(std::vector<p
 
 void ChordsController::importSlots(const progression::InsertSlots& edit)
 {
-    const auto result = editCurrentSectionAndSelect(
+    editCurrentSectionAndSelect(
         kImportMidiStep, edit, [this](const progression::SlotChanges& changes)
         { return callbacks_.isEditingChord() ? slotsToSelectAfterAdding(changes) : std::nullopt; });
-    reportProblem(edit, result);
 }
 
 void ChordsController::dropSlots(const std::vector<std::size_t>& dragged, const RowDrop drop, const bool copying)
@@ -356,18 +357,9 @@ ChordsController::slotsToSelectAfterAdding(const progression::SlotChanges& chang
 std::optional<progression::SlotRange> ChordsController::addSlotsAndSelect(const std::string_view stepName,
                                                                           const progression::SectionEdit& edit)
 {
-    const auto result = editCurrentSectionAndSelect(stepName, edit, [this](const progression::SlotChanges& changes)
-                                                    { return slotsToSelectAfterAdding(changes); });
-    reportProblem(edit, result);
-    return insertedSlotsOf(result.changes);
-}
-
-void ChordsController::reportProblem(const progression::SectionEdit& edit, const progression::EditResult& result) const
-{
-    if (const auto problem = problemAfter(edit, result))
-    {
-        callbacks_.onProblem(*problem);
-    }
+    const auto changes = editCurrentSectionAndSelect(stepName, edit, [this](const progression::SlotChanges& added)
+                                                     { return slotsToSelectAfterAdding(added); });
+    return insertedSlotsOf(changes);
 }
 
 void ChordsController::editCurrentSection(const std::string_view stepName, const progression::SectionEdit& edit)
@@ -375,7 +367,7 @@ void ChordsController::editCurrentSection(const std::string_view stepName, const
     editCurrentSectionAndSelect(stepName, edit, [](const progression::SlotChanges&) { return std::nullopt; });
 }
 
-progression::EditResult
+progression::SlotChanges
 ChordsController::editCurrentSectionAndSelect(const std::string_view stepName, const progression::SectionEdit& edit,
                                               const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit)
 {
@@ -390,7 +382,11 @@ ChordsController::editCurrentSectionAndSelect(const std::string_view stepName, c
     };
     changeAndSelect([&] { store_.editSession(stepName, applyToSection); },
                     [&] { return findSlotsToSelectAfterEdit(result.changes); });
-    return result;
+    if (const auto problem = problemAfter(edit, result))
+    {
+        callbacks_.onProblem(*problem);
+    }
+    return result.changes;
 }
 
 void ChordsController::addAndOpen(const std::string_view stepName,

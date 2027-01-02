@@ -623,6 +623,10 @@ TEST_CASE("chords added to a full section change nothing and say it is full", "[
     {
         harness.controller.importSlots({.slots = fourChords().slots});
     }
+    SECTION("copied in the chord row")
+    {
+        harness.controller.dropSlots({0}, {.index = 2}, true);
+    }
     SECTION("dropped from outside the chord row")
     {
         CHECK_FALSE(harness.controller.dropChords({chordNamed("Am")}, {.index = 1}).has_value());
@@ -667,4 +671,17 @@ TEST_CASE("a chord moved to its own place keeps the selection", "[chords-control
     CHECK_FALSE(harness.undoStepName().has_value());
     CHECK(harness.controller.selection().slotIndex == 1);
     CHECK(harness.problems.empty());
+}
+
+TEST_CASE("a move that leaves a rest is rejected in a full section", "[chords-controller]")
+{
+    const auto lastSlot = kBarsInFullSection - 1;
+    const auto section = withRepeat(oneBarChords(kBarsInFullSection),
+                                    {.startSlot = 0, .bodySlotCount = lastSlot, .firstEndingSlotCount = 1});
+    ControllerHarness harness({section});
+
+    harness.controller.dropSlots({lastSlot}, {.index = 0}, false);
+
+    CHECK(harness.problems == std::vector<std::string>{"The section is full, so nothing was moved."});
+    CHECK(harness.currentSection().slots == section.slots);
 }
