@@ -16,7 +16,6 @@
 #include "plugin/ui/Theme.h"
 
 #include <cstdint>
-#include <format>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -36,12 +35,6 @@ constexpr std::string_view kRepeatStep = "Repeat chords";
 constexpr std::string_view kChangeRepeatCountStep = "Change repeat count";
 constexpr std::int32_t kProblemDisplayMs = 6000;
 constexpr std::int32_t kPlaybackChecksPerSecond = 30;
-
-juce::String sectionPastMaxLengthMessage()
-{
-    return std::format("This section is longer than {} bars, so no more chords can be added.",
-                       progression::kMaxBarsPerSection);
-}
 
 ChordRowModel chordRowModel(const std::optional<theory::Scale>& scale, const session::Section& section,
                             const theory::Meter& songMeter, const ChordNameSettings& chordNames, const GridStep grid)
@@ -649,27 +642,13 @@ void ChordsView::refresh()
     updateFretboard();
     chordEditor_.setState(*state_);
     resized();
-    reportSectionPastMaxLength();
+    controller_.reportSectionPastMaxLength();
 }
 
 void ChordsView::showProblem(const juce::String& message)
 {
     problemPopup_.showWithoutArrow(editor_, message);
     problemTimeout_.startTimer(kProblemDisplayMs);
-}
-
-void ChordsView::reportSectionPastMaxLength()
-{
-    if (!progression::isPastMaxLength(currentSectionIn(*state_), state_->songMeter))
-    {
-        sectionReportedPastMaxLength_.reset();
-        return;
-    }
-    if (sectionReportedPastMaxLength_ != state_->currentSection)
-    {
-        sectionReportedPastMaxLength_ = state_->currentSection;
-        showProblem(sectionPastMaxLengthMessage());
-    }
 }
 
 void ChordsView::visibilityChanged()

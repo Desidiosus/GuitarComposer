@@ -15,6 +15,7 @@
 #include <functional>
 #include <juce_core/juce_core.h>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,6 +46,8 @@ class ChordsController
     /// Call it after every change to the project and from Callbacks::onUpdateNeeded. Returns the slots to select in the
     /// chord row.
     std::optional<progression::SlotRange> updateSelection();
+    /// Reports the current section once. Reports it again if it gets within the max length and then passes it.
+    void reportSectionPastMaxLength();
 
     void openSection(session::SectionId id);
     void toggleSectionSelection(session::SectionId id);
@@ -105,6 +108,7 @@ class ChordsController
     session::SectionId currentSectionAtLastUpdate_{};
     // Set before a change, because the selection is updated before the change returns.
     FindSlotsToSelect findSlotsToSelectOnUpdate_;
+    std::set<session::SectionId> sectionsReportedPastMaxLength_;
 };
 
 } // namespace guitarcomposer::plugin

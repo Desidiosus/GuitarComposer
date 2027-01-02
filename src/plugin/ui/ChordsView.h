@@ -94,7 +94,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     [[nodiscard]] std::optional<FretboardChord> fretboardChord(const ChordsViewState& state) const;
     [[nodiscard]] FretboardModel fretboardModel(const ChordsViewState& state) const;
     void updateFretboard();
-    void reportSectionPastMaxLength();
     void showProblem(const juce::String& message);
 
     GuitarComposerProcessor& processor_;
@@ -125,7 +124,6 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     std::optional<ChordsViewState> state_;
     std::optional<session::SectionId> confirming_;
     std::optional<ScrollTarget> lastScrollTarget_;
-    std::optional<session::SectionId> sectionReportedPastMaxLength_;
     WorkAreaPanel workAreaPanel_ = WorkAreaPanel::Scales;
 };
 

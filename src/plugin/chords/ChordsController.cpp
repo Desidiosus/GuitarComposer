@@ -8,6 +8,7 @@
 #include "plugin/midi/MidiImport.h"
 #include "plugin/state/ProjectStore.h"
 
+#include <format>
 #include <utility>
 #include <variant>
 
@@ -45,6 +46,12 @@ constexpr std::string_view kAddEndingsStep = "Add endings";
 constexpr std::string_view kRemoveEndingsStep = "Remove endings";
 constexpr std::string_view kMoveRepeatSignStep = "Move repeat sign";
 constexpr auto kNothingMovedMessage = "The section is full, so nothing was moved.";
+
+juce::String sectionPastMaxLengthMessage()
+{
+    return std::format("This section is longer than {} bars, so no more chords can be added.",
+                       progression::kMaxBarsPerSection);
+}
 
 std::optional<progression::SlotRange> insertedSlotsOf(const progression::SlotChanges& changes)
 {
@@ -116,6 +123,20 @@ std::optional<progression::SlotRange> ChordsController::updateSelection()
         [this](const ProjectState& project)
         { return stillSelected(selection_.sections, project.history.session(), project.currentSectionId); });
     return slotsToSelect;
+}
+
+void ChordsController::reportSectionPastMaxLength()
+{
+    const auto section = currentSection();
+    if (!progression::isPastMaxLength(section, callbacks_.songMeter()))
+    {
+        sectionsReportedPastMaxLength_.erase(section.id);
+        return;
+    }
+    if (sectionsReportedPastMaxLength_.insert(section.id).second)
+    {
+        callbacks_.onProblem(sectionPastMaxLengthMessage());
+    }
 }
 
 void ChordsController::changeAndSelect(const std::function<void()>& change, FindSlotsToSelect findSlotsToSelect)

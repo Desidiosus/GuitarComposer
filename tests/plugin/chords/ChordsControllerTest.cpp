@@ -85,13 +85,14 @@ struct ControllerHarness
     ChordsViewSelection selectionAtLastUpdate;
     std::optional<progression::SlotRange> slotsToSelect;
     bool isEditingChord = false;
+    guitarcomposer::theory::Meter songMeter = kCommonTime;
     std::vector<std::string> problems;
     ProjectStore store{{.onUpdateNeeded = [this] { updateSelection(); }, .onSaveNeeded = [] {}}};
     ChordsController controller{
         store,
         {.onEditStart = [this] { finishTyping(); },
          .onUpdateNeeded = [this] { updateSelection(); },
-         .songMeter = [] { return kCommonTime; },
+         .songMeter = [this] { return songMeter; },
          .isEditingChord = [this] { return isEditingChord; },
          .onProblem = [this](const juce::String& message) { problems.push_back(message.toStdString()); }}};
 };
@@ -688,4 +689,41 @@ TEST_CASE("a move that leaves a rest is rejected in a full section", "[chords-co
 
     CHECK(harness.problems == std::vector<std::string>{"The section is full, so nothing was moved."});
     CHECK(harness.currentSection().slots == section.slots);
+}
+
+TEST_CASE("each section past the max length is reported once", "[chords-controller]")
+{
+    ControllerHarness harness({fullSection(), fourChords(), fullSection()});
+    harness.songMeter = kTwoFour;
+    const auto openAndReport = [&harness](const std::size_t index)
+    {
+        harness.controller.openSection(harness.idAt(index));
+        harness.controller.reportSectionPastMaxLength();
+    };
+
+    openAndReport(0);
+    openAndReport(0);
+    CHECK(harness.problems.size() == 1);
+    openAndReport(1);
+    CHECK(harness.problems.size() == 1);
+    openAndReport(2);
+    CHECK(harness.problems.size() == 2);
+    openAndReport(0);
+    openAndReport(2);
+    CHECK(harness.problems.size() == 2);
+}
+
+TEST_CASE("a section that gets past the max length again is reported again", "[chords-controller]")
+{
+    ControllerHarness harness({fullSection()});
+    const std::string message = "This section is longer than 64 bars, so no more chords can be added.";
+
+    harness.songMeter = kTwoFour;
+    harness.controller.reportSectionPastMaxLength();
+    harness.songMeter = kCommonTime;
+    harness.controller.reportSectionPastMaxLength();
+    harness.songMeter = kTwoFour;
+    harness.controller.reportSectionPastMaxLength();
+
+    CHECK(harness.problems == std::vector{message, message});
 }
