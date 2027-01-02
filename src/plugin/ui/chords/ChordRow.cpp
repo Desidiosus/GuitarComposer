@@ -570,14 +570,6 @@ void ChordRow::selectAndAudition(const std::size_t slot)
     }
 }
 
-void ChordRow::addAndSelectRest(const RowDrop drop)
-{
-    if (callbacks_.onAddRest(drop))
-    {
-        select(drop.index);
-    }
-}
-
 void ChordRow::setEditingChord(const bool editing)
 {
     editingChord_ = editing;
@@ -698,7 +690,7 @@ void ChordRow::mouseDown(const juce::MouseEvent& event)
     case RowHitKind::Gap:
         if (const auto& drop = hover.insertDrop)
         {
-            addAndSelectRest(*drop);
+            callbacks_.onAddRest(*drop);
         }
         return;
     case RowHitKind::StartEdge:
@@ -824,7 +816,7 @@ void ChordRow::finishRectangleDrag(const RectangleDrag& finished)
     const auto [kind, index] = hoverAt(finished.start.toFloat()).hit;
     if (kind == RowHitKind::AddBlockButton)
     {
-        addAndSelectRest(insertAt(index));
+        callbacks_.onAddRest(insertAt(index));
     }
 }
 

@@ -277,10 +277,7 @@ void ChordRow::pasteCopied()
 
 void ChordRow::deleteSelected()
 {
-    const auto indices = selection_.indices();
-    callbacks_.onDelete(indices);
-    const auto first = indices.front();
-    select(first < model_.section.slots.size() ? std::optional(first) : std::nullopt);
+    callbacks_.onDelete(selection_.indices());
 }
 
 progression::MultiplySlotLengths ChordRow::lengthChangeEdit(const LengthChange change) const
@@ -298,7 +295,7 @@ bool ChordRow::canChangeSelectedLengths(const LengthChange change) const
 
 void ChordRow::changeSelectedLengths(const LengthChange change)
 {
-    callbacks_.onLengthsChange(change, lengthChangeEdit(change));
+    callbacks_.onLengthsChange(lengthChangeEdit(change));
 }
 
 void ChordRow::copySelectedNames() const

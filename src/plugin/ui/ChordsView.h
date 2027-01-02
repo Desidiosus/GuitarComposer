@@ -83,10 +83,7 @@ class ChordsView final : public juce::Component, public juce::DragAndDropContain
     void resizeSlots(const progression::SectionEdit& edit);
     void cancelResize();
     void pressRepeat(const std::vector<std::size_t>& selected);
-    void pressEndings(std::size_t firstSelected);
     template <typename Change> auto editSection(std::string_view stepName, Change&& change) const;
-    /// Returns whether the section changed.
-    bool applySectionEdit(std::string_view stepName, const progression::SectionEdit& edit) const;
     progression::SlotChanges applySectionEditAndSelect(std::string_view stepName, const progression::SectionEdit& edit,
                                                        const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void startPendingEdit(std::string_view stepName);

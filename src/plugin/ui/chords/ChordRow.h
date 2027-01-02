@@ -68,13 +68,13 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     struct Callbacks
     {
         std::function<void(std::size_t slot)> onAudition;
-        std::function<bool(RowDrop drop)> onAddRest;
+        std::function<void(RowDrop drop)> onAddRest;
         std::function<void(std::vector<std::size_t> slots)> onDelete;
         std::function<void(std::vector<std::size_t> slots)> onCut;
         std::function<std::optional<progression::SlotRange>(std::optional<std::size_t> lastSelected,
                                                             std::vector<progression::ChordSlot> slots)>
             onPaste;
-        std::function<void(LengthChange change, const progression::MultiplySlotLengths& edit)> onLengthsChange;
+        std::function<void(const progression::MultiplySlotLengths& edit)> onLengthsChange;
         ChordField::TypedTextCallback onCommit;
         ChordField::TypedTextCallback typingProblem;
         std::function<void(std::vector<std::size_t> dragged, RowDrop drop)> onMove;
@@ -303,7 +303,6 @@ class ChordRow final : public juce::Component, public juce::DragAndDropTarget, p
     void selectAndAudition(std::size_t slot);
     bool stepSelection(bool towardsEnd, bool extending);
     void stepSelectionToNextChord(bool towardsEnd);
-    void addAndSelectRest(RowDrop drop);
     void scrollIntoView(juce::Rectangle<float> area) const;
     void scrollBlockIntoView(std::size_t slot) const;
     void scrollAddedIntoView(progression::SlotRange added) const;

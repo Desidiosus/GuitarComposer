@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "engine/progression/Chord.h"
+#include "engine/progression/SectionEdit.h"
 #include "engine/progression/Slots.h"
 #include "engine/session/Section.h"
 #include "engine/session/Session.h"
+#include "engine/theory/time/Meter.h"
+#include "plugin/chords/ChordRowLayout.h"
 #include "plugin/chords/ChordsViewState.h"
 
 #include <cstddef>
@@ -11,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace guitarcomposer::plugin
 {
@@ -26,6 +31,7 @@ class ChordsController
         std::function<void()> onEditStart;
         /// Called when the selection may have changed without a change to the project.
         std::function<void()> onUpdateNeeded;
+        std::function<theory::Meter()> songMeter;
     };
 
     using FindSlotsToSelect = std::function<std::optional<progression::SlotRange>()>;
@@ -49,14 +55,33 @@ class ChordsController
     void clearSection(session::SectionId id);
     void deleteSection(session::SectionId id);
 
+    void addRest(RowDrop drop);
+    /// Adds a slot if \p index is the slot count.
+    void commitTypedChord(std::size_t index, std::optional<progression::Chord> chord);
+    void changeChordNotes(std::size_t index, std::optional<progression::Chord> chord);
+    void deleteSlots(const std::vector<std::size_t>& indices);
+    void cutSlots(const std::vector<std::size_t>& indices);
+    void multiplySlotLengths(const progression::MultiplySlotLengths& edit);
+    void removeRepeat();
+    void addOrRemoveEndings(std::size_t firstSelected);
+    void moveRepeatSign(SignPosition target);
+
     void undo();
     void redo();
 
   private:
+    using FindSlotsToSelectAfterEdit =
+        std::function<std::optional<progression::SlotRange>(const progression::SlotChanges&)>;
+
     [[nodiscard]] session::SectionId currentSectionId() const;
+    [[nodiscard]] session::Section currentSection() const;
     [[nodiscard]] bool hasPendingEditToKeep() const;
     void editSection(std::string_view stepName, session::SectionId id,
                      const std::function<void(session::Session&, std::size_t index)>& change);
+    void editCurrentSection(std::string_view stepName, const progression::SectionEdit& edit);
+    progression::SlotChanges editCurrentSectionAndSelect(std::string_view stepName,
+                                                         const progression::SectionEdit& edit,
+                                                         const FindSlotsToSelectAfterEdit& findSlotsToSelectAfterEdit);
     void undoOrRedo(const std::function<void()>& step);
     [[nodiscard]] std::optional<progression::SlotRange> selectedSlotAfterChange(const session::Section& before) const;
     void addAndOpen(std::string_view stepName, const std::function<std::optional<std::size_t>(session::Session&)>& add);

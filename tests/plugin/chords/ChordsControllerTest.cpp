@@ -57,7 +57,7 @@ struct ControllerHarness
 
     void updateSelection()
     {
-        slotsToSelect = controller.updateSelection();
+        slotsToSelect = controller.updateSelection().or_else([this] { return slotsToSelect; });
         selectionAtLastUpdate = controller.selection();
     }
 
@@ -84,8 +84,10 @@ struct ControllerHarness
     ChordsViewSelection selectionAtLastUpdate;
     std::optional<progression::SlotRange> slotsToSelect;
     ProjectStore store{{.onUpdateNeeded = [this] { updateSelection(); }, .onSaveNeeded = [] {}}};
-    ChordsController controller{
-        store, {.onEditStart = [this] { finishTyping(); }, .onUpdateNeeded = [this] { updateSelection(); }}};
+    ChordsController controller{store,
+                                {.onEditStart = [this] { finishTyping(); },
+                                 .onUpdateNeeded = [this] { updateSelection(); },
+                                 .songMeter = [] { return kCommonTime; }}};
 };
 
 struct SectionEditCase
@@ -113,6 +115,36 @@ SectionEditCase generateChangingEdit()
                                     { harness.controller.clearSection(harness.idAt(0)); }},
                     SectionEditCase{"Delete section", [](ControllerHarness& harness)
                                     { harness.controller.deleteSection(harness.idAt(0)); }});
+}
+
+SectionEditCase generateChordEdit()
+{
+    return GENERATE(
+        SectionEditCase{"Add rest", [](ControllerHarness& harness) { harness.controller.addRest({.index = 1}); }},
+        SectionEditCase{"Add rest", [](ControllerHarness& harness)
+                        { harness.controller.commitTypedChord(fourChords().slots.size(), std::nullopt); }},
+        SectionEditCase{"Type chord",
+                        [](ControllerHarness& harness) { harness.controller.commitTypedChord(1, std::nullopt); }},
+        SectionEditCase{"Type chord", [](ControllerHarness& harness)
+                        { harness.controller.commitTypedChord(fourChords().slots.size(), chordNamed("Am")); }},
+        SectionEditCase{"Change chord notes",
+                        [](ControllerHarness& harness) { harness.controller.changeChordNotes(1, chordNamed("Am")); }},
+        SectionEditCase{"Delete chord", [](ControllerHarness& harness) { harness.controller.deleteSlots({1}); }},
+        SectionEditCase{"Delete chords", [](ControllerHarness& harness) { harness.controller.deleteSlots({1, 2}); }},
+        SectionEditCase{"Cut chords", [](ControllerHarness& harness) { harness.controller.cutSlots({1}); }},
+        SectionEditCase{"Double chord lengths", [](ControllerHarness& harness)
+                        { harness.controller.multiplySlotLengths({.indices = {1}, .factor = 2.0}); }},
+        SectionEditCase{"Halve chord lengths", [](ControllerHarness& harness)
+                        { harness.controller.multiplySlotLengths({.indices = {1}, .factor = 0.5}); }});
+}
+
+SectionEditCase generateRepeatEdit()
+{
+    return GENERATE(
+        SectionEditCase{"Remove repeat", [](ControllerHarness& harness) { harness.controller.removeRepeat(); }},
+        SectionEditCase{"Add endings", [](ControllerHarness& harness) { harness.controller.addOrRemoveEndings(2); }},
+        SectionEditCase{"Move repeat sign", [](ControllerHarness& harness)
+                        { harness.controller.moveRepeatSign({.kind = SignKind::RepeatEnd, .index = 2}); }});
 }
 
 void checkTypedChordIsKept(const SectionEditCase& sectionEdit)
@@ -358,4 +390,108 @@ TEST_CASE("undo first removes a chord that is being typed", "[chords-controller]
 
     CHECK(harness.session().sections.front().slots == fourChords().slots);
     CHECK(harness.session().sections.front().role == session::SectionRole::Chorus);
+}
+
+TEST_CASE("a chord edit is one undo step", "[chords-controller]")
+{
+    const auto chordEdit = generateChordEdit();
+    ControllerHarness harness({fourChords()});
+
+    chordEdit.edit(harness);
+
+    CHECK(harness.undoStepName() == chordEdit.stepName);
+    CHECK(harness.currentSection().slots != fourChords().slots);
+    harness.controller.undo();
+    CHECK(harness.currentSection().slots == fourChords().slots);
+}
+
+TEST_CASE("a repeat edit is one undo step", "[chords-controller]")
+{
+    constexpr progression::Repeat kRepeat{.startSlot = 0, .bodySlotCount = 3};
+    const auto repeatEdit = generateRepeatEdit();
+    ControllerHarness harness({withRepeat(fourChords(), kRepeat)});
+
+    repeatEdit.edit(harness);
+
+    CHECK(harness.undoStepName() == repeatEdit.stepName);
+    CHECK(harness.currentSection().repeat != kRepeat);
+    harness.controller.undo();
+    CHECK(harness.currentSection().repeat == kRepeat);
+}
+
+TEST_CASE("endings are removed from a repeat that has them", "[chords-controller]")
+{
+    ControllerHarness harness(
+        {withRepeat(fourChords(), {.startSlot = 0, .bodySlotCount = 2, .firstEndingSlotCount = 1})});
+
+    harness.controller.addOrRemoveEndings(0);
+
+    CHECK(harness.undoStepName() == "Remove endings");
+    CHECK_FALSE(session::hasEndings(harness.currentSection()));
+}
+
+TEST_CASE("chord edits change only the current section", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords(), fourChords()});
+    harness.controller.openSection(harness.idAt(1));
+
+    harness.controller.deleteSlots({0});
+
+    CHECK(harness.session().sections[0].slots == fourChords().slots);
+    CHECK(harness.session().sections[1].slots.size() == fourChords().slots.size() - 1);
+}
+
+TEST_CASE("an added rest is selected", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+
+    harness.controller.addRest({.index = 2});
+
+    CHECK(progression::isRestAt(harness.currentSection(), 2));
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 2, .count = 1});
+}
+
+TEST_CASE("a chord typed after the last one is not selected", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.controller.setSelectedSlotIndex(1);
+
+    harness.controller.commitTypedChord(fourChords().slots.size(), chordNamed("Am"));
+
+    CHECK(harness.controller.selection().slotIndex == 1);
+}
+
+TEST_CASE("cutting a chord keeps its rest selected", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+    harness.controller.setSelectedSlotIndex(1);
+
+    harness.controller.cutSlots({1});
+
+    CHECK(progression::isRestAt(harness.currentSection(), 1));
+    CHECK(harness.controller.selection().slotIndex == 1);
+}
+
+TEST_CASE("deleting chords selects the chord that takes their place", "[chords-controller]")
+{
+    ControllerHarness harness({fourChords()});
+
+    harness.controller.deleteSlots({1, 2});
+
+    CHECK(harness.currentSection().slots[1] == fourChords().slots.back());
+    CHECK(harness.slotsToSelect == progression::SlotRange{.first = 1, .count = 1});
+    CHECK(harness.controller.selection().slotIndex == 1);
+}
+
+TEST_CASE("deleting the last chord selects nothing", "[chords-controller]")
+{
+    const auto lastSlot = fourChords().slots.size() - 1;
+    ControllerHarness harness({fourChords()});
+    harness.controller.setSelectedSlotIndex(lastSlot);
+
+    harness.controller.deleteSlots({lastSlot});
+
+    REQUIRE(harness.slotsToSelect.has_value());
+    CHECK(harness.slotsToSelect->count == 0);
+    CHECK_FALSE(harness.controller.selection().slotIndex.has_value());
 }
